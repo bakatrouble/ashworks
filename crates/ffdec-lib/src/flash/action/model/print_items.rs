@@ -6,7 +6,6 @@
 //! Documented deviations: `spaceBeforeCallParenthesis`
 //! dropped (no plain-core writer equivalent).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -121,12 +120,12 @@ macro_rules! two_operand {
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
                 let args = [
-                    self.$first.tokens(local_data).into_as2(),
-                    self.$second.tokens(local_data).into_as2(),
+                    self.$first.tokens(local_data).render_as2(),
+                    self.$second.tokens(local_data).render_as2(),
                 ];
-                ItemTokens::As2(crate::flash::action::model::action_item::call_tokens(
-                    $printed, &args,
-                ))
+                ItemTokens::literal_as2(
+                    &(crate::flash::action::model::action_item::call_tokens($printed, &args)),
+                )
             }
 
             fn has_side_effect(&self) -> bool {
@@ -302,9 +301,12 @@ impl GraphTargetItem for CloneSpriteActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As2(
-            quote!(duplicateMovieClip($(self.target.tokens(local_data).into_as2()),$(self.source.tokens(local_data).into_as2()),$(self.depth.tokens(local_data).into_as2()))),
-        )
+        ItemTokens::literal_as2(&format!(
+            "duplicateMovieClip({},{},{})",
+            self.target.tokens(local_data).render_as2(),
+            self.source.tokens(local_data).render_as2(),
+            self.depth.tokens(local_data).render_as2()
+        ))
     }
 
     fn has_side_effect(&self) -> bool {

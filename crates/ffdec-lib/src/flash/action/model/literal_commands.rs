@@ -74,10 +74,9 @@ macro_rules! literal_command {
                 // spaceBeforeCallParenthesis(0); the shared
                 // macro also covers EnumerationAssignmentValue
                 // (no upstream site; inert at shipped defaults).
-                ItemTokens::As2(crate::flash::action::model::action_item::call_tokens(
-                    $printed,
-                    &[],
-                ))
+                ItemTokens::literal_as2(
+                    &(crate::flash::action::model::action_item::call_tokens($printed, &[])),
+                )
             }
 
             fn has_side_effect(&self) -> bool {

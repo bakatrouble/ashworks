@@ -6,7 +6,6 @@
 //! Documented deviations: `spaceBeforeCallParenthesis`
 //! landed (6e-110).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -122,13 +121,13 @@ impl GraphTargetItem for GotoFrame2ActionItem {
         } else {
             "gotoAndStop"
         };
-        let frame_toks = self.frame.tokens(local_data).into_as2();
-        let body: genco_lang_as2::Tokens = if self.scene_bias_flag {
-            quote!($(self.scene_bias.to_string()), $frame_toks)
+        let frame_toks = self.frame.tokens(local_data).render_as2();
+        let body: String = if self.scene_bias_flag {
+            format!("{}, {frame_toks}", self.scene_bias)
         } else {
             frame_toks
         };
-        ItemTokens::As2(quote!($callee($body)))
+        ItemTokens::literal_as2(&format!("{callee}({body})"))
     }
 
     fn has_side_effect(&self) -> bool {

@@ -5,7 +5,6 @@
 //! Documented deviation: `spaceBeforeCallParenthesis`
 //! dropped (no plain-core writer equivalent).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -73,9 +72,7 @@ impl GraphTargetItem for StrictModeActionItem {
             let text = "#strict";
             ItemTokens::literal_as2(text)
         } else {
-            ItemTokens::As2(
-                quote!($(genco::tokens::static_literal("§§strict"))($(self.mode.to_string()))),
-            )
+            ItemTokens::literal_as2(&format!("§§strict({})", self.mode))
         }
     }
 
@@ -168,8 +165,8 @@ impl GraphTargetItem for PopActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let out = genco_lang_as2::Tokens::new();
-        ItemTokens::As2(out)
+        let out = String::new();
+        ItemTokens::literal_as2(&(out))
     }
 
     fn is_empty(&self) -> bool {

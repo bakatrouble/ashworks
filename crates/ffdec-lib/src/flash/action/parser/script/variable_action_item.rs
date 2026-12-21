@@ -213,11 +213,11 @@ impl GraphTargetItem for VariableActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
+        let mut out = String::new();
         if let Some(boxed) = &self.boxed_value {
-            out.append(boxed.tokens_try_with(local_data, "", false).into_as2());
+            out.push_str(&boxed.tokens_try_with(local_data, "", false).render_as2());
         }
-        ItemTokens::As2(out)
+        ItemTokens::literal_as2(&out)
     }
 
     fn has_return_value(&self) -> bool {

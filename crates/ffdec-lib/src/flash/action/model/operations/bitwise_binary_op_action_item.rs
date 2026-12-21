@@ -14,7 +14,6 @@
 //! numeric literals). The coerce argument of Java's
 //! operand `toString` is dropped, as in the base port.
 
-use genco::quote;
 use std::rc::Rc;
 
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
@@ -100,22 +99,22 @@ pub fn binary_bitwise_tokens(
     local_data: &LocalData,
 ) -> crate::graph::item_tokens::ItemTokens {
     let precedence = bin.get_precedence();
-    let left_toks = operand_bitwise_tokens(bin.left_side.as_ref(), local_data).into_as2();
+    let left_toks = operand_bitwise_tokens(bin.left_side.as_ref(), local_data).render_as2();
     let left_precedence = bin.left_side.get_precedence();
-    let left_toks: genco_lang_as2::Tokens =
-        if left_precedence > precedence && left_precedence != NOPRECEDENCE {
-            quote!(($left_toks))
-        } else {
-            left_toks
-        };
+    let left_toks: String = if left_precedence > precedence && left_precedence != NOPRECEDENCE {
+        format!("({left_toks})")
+    } else {
+        left_toks
+    };
     let right_precedence = bin.right_side.get_precedence();
-    let right_toks = operand_bitwise_tokens(bin.right_side.as_ref(), local_data).into_as2();
-    let right_toks: genco_lang_as2::Tokens =
-        if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
-            quote!(($right_toks))
-        } else {
-            right_toks
-        };
+    let right_toks = operand_bitwise_tokens(bin.right_side.as_ref(), local_data).render_as2();
+    let right_toks: String = if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
+        format!("({right_toks})")
+    } else {
+        right_toks
+    };
     let operator = &bin.operator;
-    crate::graph::item_tokens::ItemTokens::As2(quote!($left_toks $operator $right_toks))
+    crate::graph::item_tokens::ItemTokens::literal_as2(&format!(
+        "{left_toks} {operator} {right_toks}"
+    ))
 }

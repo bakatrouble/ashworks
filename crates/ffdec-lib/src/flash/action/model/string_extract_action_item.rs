@@ -160,13 +160,13 @@ macro_rules! string_extract_item {
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
                 let args = [
-                    self.value().tokens(local_data).into_as2(),
-                    self.index.tokens(local_data).into_as2(),
-                    self.count.tokens(local_data).into_as2(),
+                    self.value().tokens(local_data).render_as2(),
+                    self.index.tokens(local_data).render_as2(),
+                    self.count.tokens(local_data).render_as2(),
                 ];
-                ItemTokens::As2(crate::flash::action::model::action_item::call_tokens(
-                    $printed, &args,
-                ))
+                ItemTokens::literal_as2(
+                    &(crate::flash::action::model::action_item::call_tokens($printed, &args)),
+                )
             }
 
             fn get_result(&self) -> Option<EcmaValue> {

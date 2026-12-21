@@ -11,7 +11,6 @@
 //! dependency-set cycle guard is dropped (port box
 //! trees cannot cycle).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -114,13 +113,13 @@ impl GraphTargetItem for TypeOfActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks = self.value().tokens(local_data).into_as2();
-        let body: genco_lang_as2::Tokens = if self.value().get_precedence() > PRECEDENCE_UNARY {
-            quote!(typeof ($value_toks))
+        let value_toks = self.value().tokens(local_data).render_as2();
+        let body: String = if self.value().get_precedence() > PRECEDENCE_UNARY {
+            format!("typeof ({value_toks})")
         } else {
-            quote!(typeof $value_toks)
+            format!("typeof {value_toks}")
         };
-        ItemTokens::As2(body)
+        ItemTokens::literal_as2(&(body))
     }
 
     fn is_compile_time(&self) -> bool {
@@ -241,14 +240,13 @@ impl GraphTargetItem for MBStringLengthActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks = self.value().tokens(local_data).into_as2();
-        let value_toks: genco_lang_as2::Tokens =
-            if self.value().get_precedence() > PRECEDENCE_PRIMARY {
-                quote!(($value_toks))
-            } else {
-                value_toks
-            };
-        ItemTokens::As2(quote!(mblength($value_toks)))
+        let value_toks = self.value().tokens(local_data).render_as2();
+        let value_toks: String = if self.value().get_precedence() > PRECEDENCE_PRIMARY {
+            format!("({value_toks})")
+        } else {
+            value_toks
+        };
+        ItemTokens::literal_as2(&format!("mblength({value_toks})"))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

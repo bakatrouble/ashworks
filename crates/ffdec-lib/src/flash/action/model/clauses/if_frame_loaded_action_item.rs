@@ -6,7 +6,6 @@
 //! Documented deviations: `spaceBeforeCallParenthesis`
 //! dropped (no plain-core writer equivalent).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -97,16 +96,13 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let frame_toks = self.frame.tokens(local_data).into_as2();
+        let frame_toks = self.frame.tokens(local_data).render_as2();
         let actions_toks =
-            crate::graph::graph::Graph::graph_to_tokens(&self.actions, local_data).into_as2();
-        ItemTokens::As2(quote! {
-            ifFrameLoaded($frame_toks) {
-                $(ref toks { toks.indent(); })
-                $actions_toks
-                $(ref toks { toks.unindent(); })
-            }
-        })
+            crate::graph::graph::Graph::graph_to_tokens(&self.actions, local_data).render_as2();
+        ItemTokens::literal_as2(&format!(
+            "ifFrameLoaded({frame_toks}) {}",
+            crate::graph::item_tokens::braced_text(&actions_toks)
+        ))
     }
 
     fn needs_semicolon(&self) -> bool {

@@ -8,7 +8,6 @@
 //! constraints (Java `Double.compare` on a null result
 //! would NPE).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -210,9 +209,9 @@ impl GraphTargetItem for StartDragActionItem {
                 .constrain
                 .get_result()
                 .is_some_and(|result| to_number_as2(&result).to_bits() == 0.0f64.to_bits());
-        let mut args_toks: Vec<genco_lang_as2::Tokens> = vec![
-            self.target.tokens(local_data).into_as2(),
-            self.lock_center.tokens(local_data).into_as2(),
+        let mut args_toks: Vec<String> = vec![
+            self.target.tokens(local_data).render_as2(),
+            self.lock_center.tokens(local_data).render_as2(),
         ];
         if !constrain_zero {
             for item in [
@@ -224,10 +223,10 @@ impl GraphTargetItem for StartDragActionItem {
             .into_iter()
             .flatten()
             {
-                args_toks.push(item.tokens(local_data).into_as2());
+                args_toks.push(item.tokens(local_data).render_as2());
             }
         }
-        ItemTokens::As2(quote!(startDrag($(for arg in args_toks join (,) => $arg))))
+        ItemTokens::literal_as2(&format!("startDrag({})", args_toks.join(",")))
     }
 
     fn has_side_effect(&self) -> bool {

@@ -8,7 +8,6 @@
 //! concrete-`ActionItem` scope constructor ports as the
 //! empty-items form.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -100,8 +99,11 @@ impl GraphTargetItem for WithActionItem {
         let mut owned = local_data.clone();
         owned.as2_class_member_scope = None;
         let body_toks =
-            crate::graph::graph_target_item::block_tokens(&owned, &self.items, None).into_as2();
-        ItemTokens::As2(quote!(with($(self.scope.tokens(local_data).into_as2())) $body_toks))
+            crate::graph::graph_target_item::block_tokens(&owned, &self.items, None).render_as2();
+        ItemTokens::literal_as2(&format!(
+            "with({}) {body_toks}",
+            self.scope.tokens(local_data).render_as2()
+        ))
     }
 
     fn needs_semicolon(&self) -> bool {

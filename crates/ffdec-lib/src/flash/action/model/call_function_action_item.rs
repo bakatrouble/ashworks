@@ -7,7 +7,6 @@
 //! `spaceBeforeCallParenthesis` landed (6e-110); name validation uses the
 //! documented `is_valid_name` stand-in.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -121,7 +120,7 @@ impl GraphTargetItem for CallFunctionActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let callee: genco_lang_as2::Tokens = if self
+        let callee: String = if self
             .function_name
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
@@ -131,27 +130,27 @@ impl GraphTargetItem for CallFunctionActionItem {
                 &to_string_no_quotes_text(self.function_name.as_ref(), local_data),
                 &[],
             ) {
-                append_no_quotes_tokens(self.function_name.as_ref(), local_data).into_as2()
+                append_no_quotes_tokens(self.function_name.as_ref(), local_data).render_as2()
             } else {
-                self.function_name.tokens(local_data).into_as2()
+                self.function_name.tokens(local_data).render_as2()
             }
         } else {
             let name_toks = self
                 .function_name
                 .tokens_try_with(local_data, "", false)
-                .into_as2();
+                .render_as2();
             if self.function_name.get_precedence() > self.get_precedence() {
-                quote!(($name_toks))
+                format!("({name_toks})")
             } else {
                 name_toks
             }
         };
-        let args_toks: Vec<genco_lang_as2::Tokens> = self
+        let args_toks: Vec<String> = self
             .arguments
             .iter()
-            .map(|arg| append_nl_tokens(arg.as_ref(), local_data).into_as2())
+            .map(|arg| append_nl_tokens(arg.as_ref(), local_data).render_as2())
             .collect();
-        ItemTokens::As2(quote!($callee($(for arg in args_toks join (,) => $arg))))
+        ItemTokens::literal_as2(&format!("{callee}({})", args_toks.join(",")))
     }
 
     fn is_compile_time(&self) -> bool {

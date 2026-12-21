@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.action.model.CastOpActionItem`
 //! (`toSource` deferred with `ActionSourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -105,8 +104,11 @@ impl GraphTargetItem for CastOpActionItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let constructor_toks =
-            strip_quotes_tokens(self.constructor.as_ref(), local_data).into_as2();
-        ItemTokens::As2(quote!($constructor_toks($(self.object.tokens(local_data).into_as2()))))
+            strip_quotes_tokens(self.constructor.as_ref(), local_data).render_as2();
+        ItemTokens::literal_as2(&format!(
+            "{constructor_toks}({})",
+            self.object.tokens(local_data).render_as2()
+        ))
     }
 
     fn has_return_value(&self) -> bool {

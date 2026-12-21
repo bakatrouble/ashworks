@@ -6,7 +6,6 @@
 //! Documented deviations: `startClass`/`endClass` writer
 //! hooks dropped (no plain-core equivalents).
 
-use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
@@ -85,26 +84,21 @@ impl GraphTargetItem for InterfaceActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let name_toks = append_no_quotes_tokens(self.name.as_ref(), local_data).into_as2();
-        let extends_toks: Option<genco_lang_as2::Tokens> = if self.super_interfaces.is_empty() {
-            None
+        let name_toks = append_no_quotes_tokens(self.name.as_ref(), local_data).render_as2();
+        let extends_toks: String = if self.super_interfaces.is_empty() {
+            String::new()
         } else {
-            let items_toks: Vec<genco_lang_as2::Tokens> = self
+            let items_toks: Vec<String> = self
                 .super_interfaces
                 .iter()
                 .map(|item| {
                     let stripped = without_global(item.as_ref());
-                    append_no_quotes_tokens(stripped.as_ref(), local_data).into_as2()
+                    append_no_quotes_tokens(stripped.as_ref(), local_data).render_as2()
                 })
                 .collect();
-            Some(quote!($[' ']extends $(for item in &items_toks join (, ) => $item)))
+            format!(" extends {}", items_toks.join(", "))
         };
-        ItemTokens::As2(quote! {
-            interface $name_toks$extends_toks {
-                $(ref toks { toks.indent(); })
-                $(ref toks { toks.unindent(); })
-            }
-        })
+        ItemTokens::literal_as2(&format!("interface {name_toks}{extends_toks} {{}}"))
     }
 
     fn needs_semicolon(&self) -> bool {

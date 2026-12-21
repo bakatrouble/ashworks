@@ -56,8 +56,8 @@ impl GraphTargetItem for TemporaryRegisterMark {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let out = genco_lang_as2::Tokens::new();
-        ItemTokens::As2(out)
+        let out = String::new();
+        ItemTokens::literal_as2(&(out))
     }
 
     fn is_empty(&self) -> bool {

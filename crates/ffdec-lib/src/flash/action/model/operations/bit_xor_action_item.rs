@@ -6,7 +6,6 @@
 //! `toSource` and missing-result stance as in
 //! `arithmetic`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -118,13 +117,13 @@ impl GraphTargetItem for BitXorActionItem {
                 .binary_base()
                 .left_side
                 .tokens_try_with(local_data, "", false)
-                .into_as2();
-            let left_toks: genco_lang_as2::Tokens = if left_side_precedence > PRECEDENCE_UNARY {
-                quote!(($left_toks))
+                .render_as2();
+            let left_toks: String = if left_side_precedence > PRECEDENCE_UNARY {
+                format!("({left_toks})")
             } else {
                 left_toks
             };
-            return ItemTokens::As2(quote!(~$left_toks));
+            return ItemTokens::literal_as2(&format!("~{left_toks}"));
         }
         binary_bitwise_tokens(self.binary_base(), local_data)
     }

@@ -8,7 +8,6 @@
 //! dropped (no plain-core writer equivalent); `Return`
 //! accepts an optional value (Java null value slot).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -126,8 +125,11 @@ impl GraphTargetItem for ReturnActionItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         match self.value() {
-            None => ItemTokens::As2(quote!(return)),
-            Some(value) => ItemTokens::As2(quote!(return $(value.tokens(local_data).into_as2()))),
+            None => ItemTokens::literal_as2("return"),
+            Some(value) => ItemTokens::literal_as2(&format!(
+                "return {}",
+                value.tokens(local_data).render_as2()
+            )),
         }
     }
 
@@ -262,7 +264,10 @@ impl GraphTargetItem for ThrowActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As2(quote!(throw $(self.value().tokens(local_data).into_as2())))
+        ItemTokens::literal_as2(&format!(
+            "throw {}",
+            self.value().tokens(local_data).render_as2()
+        ))
     }
 
     fn has_side_effect(&self) -> bool {

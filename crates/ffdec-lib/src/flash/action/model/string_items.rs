@@ -8,7 +8,6 @@
 //! `escape_action_script_string` (Java
 //! `Helper.escapeActionScriptString`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -79,11 +78,11 @@ macro_rules! string_command {
                 // spaceBeforeCallParenthesis(1); shared with
                 // SetTarget (no upstream site; inert at
                 // shipped defaults).
-                ItemTokens::As2(
-                    crate::flash::action::model::action_item::quoted_call_tokens(
+                ItemTokens::literal_as2(
+                    &(crate::flash::action::model::action_item::quoted_call_tokens(
                         $printed,
                         &escape_action_script_string(&self.$field),
-                    ),
+                    )),
                 )
             }
 
@@ -196,7 +195,7 @@ impl GraphTargetItem for GotoFrameActionItem {
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         let frame = (self.frame + 1).to_string();
-        ItemTokens::As2(quote!(gotoAndStop($frame)))
+        ItemTokens::literal_as2(&format!("gotoAndStop({frame})"))
     }
 
     fn has_side_effect(&self) -> bool {
@@ -298,13 +297,14 @@ impl GraphTargetItem for GetURLActionItem {
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         let url_text = format!("\"{}\"", escape_action_script_string(&self.url_string));
-        let target_toks: Option<genco_lang_as2::Tokens> = if self.target_string.is_empty() {
+        let target_toks: String = (if self.target_string.is_empty() {
             None
         } else {
             let text = format!(", \"{}\"", escape_action_script_string(&self.target_string));
-            Some(ItemTokens::literal_as2(&text).into_as2())
-        };
-        ItemTokens::As2(quote!(getURL($url_text$target_toks)))
+            Some(ItemTokens::literal_as2(&text).render_as2())
+        })
+        .unwrap_or_default();
+        ItemTokens::literal_as2(&format!("getURL({url_text}{target_toks})"))
     }
 
     fn has_side_effect(&self) -> bool {

@@ -120,10 +120,10 @@ macro_rules! call_like {
                 // Whole-template build lives in the shared
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
-                let args = [self.value().tokens(local_data).into_as2()];
-                ItemTokens::As2(crate::flash::action::model::action_item::call_tokens(
-                    $printed, &args,
-                ))
+                let args = [self.value().tokens(local_data).render_as2()];
+                ItemTokens::literal_as2(
+                    &(crate::flash::action::model::action_item::call_tokens($printed, &args)),
+                )
             }
 
             fn has_side_effect(&self) -> bool {

@@ -9,7 +9,6 @@
 //! set-type `getObject` dispatch covers the ported
 //! set-type items.
 
-use genco::quote;
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -153,14 +152,15 @@ impl GraphTargetItem for ForInActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let label_toks: Option<genco_lang_as2::Tokens> = if self.label_used.get() {
+        let label_toks: String = if self.label_used.get() {
             let loop_id = self.loop_base.loop_ref.borrow().id;
-            Some(quote!($(i32::try_from(loop_id).unwrap_or(i32::MAX).to_string()):))
+            format!("{}:", i32::try_from(loop_id).unwrap_or(i32::MAX))
         } else {
-            None
+            String::new()
         };
-        let var_toks: Option<genco_lang_as2::Tokens> = set_type_object(self.variable_name.as_ref())
-            .map(|mut object_item| {
+        let var_toks: String = set_type_object(self.variable_name.as_ref()).map_or_else(
+            String::new,
+            |mut object_item| {
                 let is_define_register = self
                     .variable_name
                     .as_any()
@@ -172,38 +172,36 @@ impl GraphTargetItem for ForInActionItem {
                 {
                     variable.print_obfuscated_name = true;
                 }
-                let object_toks = strip_quotes_tokens(object_item.as_ref(), local_data).into_as2();
+                let object_toks =
+                    strip_quotes_tokens(object_item.as_ref(), local_data).render_as2();
                 if is_define_register {
-                    quote!(var $object_toks)
+                    format!("var {object_toks}")
                 } else {
                     object_toks
                 }
-            });
-        let enum_toks = self.enum_variable.tokens(local_data).into_as2();
-        let enum_toks: genco_lang_as2::Tokens =
-            if self.enum_variable.get_precedence() > PRECEDENCE_PRIMARY {
-                quote!(($enum_toks))
-            } else {
-                enum_toks
-            };
-        let commands_toks: Vec<genco_lang_as2::Tokens> = self
+            },
+        );
+        let enum_toks = self.enum_variable.tokens(local_data).render_as2();
+        let enum_toks: String = if self.enum_variable.get_precedence() > PRECEDENCE_PRIMARY {
+            format!("({enum_toks})")
+        } else {
+            enum_toks
+        };
+        let commands_toks: Vec<String> = self
             .commands
             .iter()
             .map(|command| {
                 crate::graph::graph_target_item::semicoloned_tokens(command.as_ref(), local_data)
-                    .into_as2()
+                    .render_as2()
             })
             .collect();
-        // Per-command breaks stay explicit: loop iterations
-        // share one template row.
-        ItemTokens::As2(quote! {
-            $label_toks
-            for($var_toks in $enum_toks) {
-                $(ref toks { toks.indent(); })
-                $(for command in &commands_toks => $command $['\r'])
-                $(ref toks { toks.unindent(); })
-            }
-        })
+        let body_text = crate::graph::item_tokens::braced_text(&commands_toks.join("\n"));
+        let for_text = format!("for({var_toks} in {enum_toks}) {body_text}");
+        if label_toks.is_empty() {
+            ItemTokens::literal_as2(&for_text)
+        } else {
+            ItemTokens::literal_as2(&format!("{label_toks}\n{for_text}"))
+        }
     }
 
     fn needs_semicolon(&self) -> bool {

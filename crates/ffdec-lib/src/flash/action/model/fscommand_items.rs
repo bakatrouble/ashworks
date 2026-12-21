@@ -5,7 +5,6 @@
 //! Documented deviations: `spaceBeforeCallParenthesis`
 //! landed (6e-110).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -122,14 +121,14 @@ impl GraphTargetItem for FSCommandActionItem {
         let command_toks = self
             .command
             .tokens_try_with(local_data, "", false)
-            .into_as2();
-        let parameter_toks: Option<genco_lang_as2::Tokens> =
-            self.parameter.as_ref().map(|parameter| {
-                let parameter_toks_inner =
-                    parameter.tokens_try_with(local_data, "", false).into_as2();
-                quote!(,$parameter_toks_inner)
-            });
-        ItemTokens::As2(quote!(fscommand($command_toks$parameter_toks)))
+            .render_as2();
+        let parameter_toks: String = self.parameter.as_ref().map_or_default(|parameter| {
+            let parameter_toks_inner = parameter
+                .tokens_try_with(local_data, "", false)
+                .render_as2();
+            format!(",{parameter_toks_inner}")
+        });
+        ItemTokens::literal_as2(&format!("fscommand({command_toks}{parameter_toks})"))
     }
 
     fn has_side_effect(&self) -> bool {
@@ -265,12 +264,12 @@ impl GraphTargetItem for FSCommand2ActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let args_toks: Vec<genco_lang_as2::Tokens> = self
+        let args_toks: Vec<String> = self
             .arguments
             .iter()
-            .map(|arg| arg.tokens(local_data).into_as2())
+            .map(|arg| arg.tokens(local_data).render_as2())
             .collect();
-        ItemTokens::As2(quote!(fscommand2($(for arg in args_toks join (,) => $arg))))
+        ItemTokens::literal_as2(&format!("fscommand2({})", args_toks.join(",")))
     }
 
     fn has_side_effect(&self) -> bool {

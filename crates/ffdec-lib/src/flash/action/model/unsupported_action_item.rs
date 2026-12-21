@@ -7,7 +7,6 @@
 //! "Unsupported by decompiler" in the default locale)
 //! is inlined; locale selection is not ported.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -71,9 +70,7 @@ impl GraphTargetItem for UnsupportedActionItem {
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         let value = &self.value;
-        ItemTokens::As2(
-            quote!($(genco::tokens::static_literal("// Unsupported by decompiler:"))$value),
-        )
+        ItemTokens::literal_as2(&format!("// Unsupported by decompiler:{value}"))
     }
 
     fn has_side_effect(&self) -> bool {

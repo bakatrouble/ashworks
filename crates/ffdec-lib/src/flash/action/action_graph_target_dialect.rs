@@ -15,7 +15,6 @@
 //!   initializer (the port trait passes a non-null
 //!   value where Java checks `value != null`).
 
-use genco::quote;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
@@ -123,9 +122,9 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
         temp_index: i32,
         value: &dyn GraphTargetItem,
     ) -> crate::graph::item_tokens::ItemTokens {
-        let value_toks = value.tokens_try_with(local_data, "", false).into_as2();
-        crate::graph::item_tokens::ItemTokens::As2(
-            quote!(var _temp$(suffix)_$(temp_index) = $value_toks),
-        )
+        let value_toks = value.tokens_try_with(local_data, "", false).render_as2();
+        crate::graph::item_tokens::ItemTokens::literal_as2(&format!(
+            "var _temp{suffix}_{temp_index} = {value_toks}"
+        ))
     }
 }

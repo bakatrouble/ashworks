@@ -6,7 +6,6 @@
 //! empty (Java fallback); highlight/function hooks
 //! dropped; scope swap runs on a cloned `LocalData`.
 
-use genco::quote;
 use std::any::Any;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -229,7 +228,7 @@ impl FunctionActionItem {
         } else {
             print_identifier(&fname)
         };
-        crate::graph::item_tokens::ItemTokens::As2(quote!($[' ']$text))
+        crate::graph::item_tokens::ItemTokens::literal_as2(&format!(" {text}"))
     }
 }
 
@@ -281,17 +280,17 @@ impl GraphTargetItem for FunctionActionItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let _name = self.printed_name(local_data);
-        let kind_toks: Option<genco_lang_as2::Tokens> = match (self.is_getter, self.is_setter) {
-            (true, true) => Some(quote!($[' ']get$[' ']set)),
-            (true, false) => Some(quote!($[' ']get)),
-            (false, true) => Some(quote!($[' ']set)),
-            (false, false) => None,
+        let kind_toks: &str = match (self.is_getter, self.is_setter) {
+            (true, true) => " get set",
+            (true, false) => " get",
+            (false, true) => " set",
+            (false, false) => "",
         };
-        let name_toks: Option<genco_lang_as2::Tokens> =
+        let name_toks: String =
             if self.calculated_function_name.is_some() || !self.function_name.is_empty() {
-                Some(self.function_name_tokens(local_data).into_as2())
+                self.function_name_tokens(local_data).render_as2()
             } else {
-                None
+                String::new()
             };
         let params: Vec<String> = self
             .param_names
@@ -325,14 +324,12 @@ impl GraphTargetItem for FunctionActionItem {
             .as_ref()
             .map(|s| s.for_function(self));
         owned.as2_class_member_scope = scoped;
-        let body_toks = Graph::graph_to_tokens(&self.actions, &owned).into_as2();
-        ItemTokens::As2(quote! {
-            function$kind_toks$name_toks($(for p in &params join (, ) => $p)) {
-                $(ref toks { toks.indent(); })
-                $body_toks
-                $(ref toks { toks.unindent(); })
-            }
-        })
+        let body_toks = Graph::graph_to_tokens(&self.actions, &owned).render_as2();
+        ItemTokens::literal_as2(&format!(
+            "function{kind_toks}{name_toks}({}) {}",
+            params.join(", "),
+            crate::graph::item_tokens::braced_text(&body_toks)
+        ))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

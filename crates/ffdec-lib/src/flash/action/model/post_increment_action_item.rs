@@ -105,11 +105,13 @@ macro_rules! post_op_item {
                 // Whole-template build lives in the shared
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
-                let object_toks = self.object.tokens(local_data).into_as2();
-                ItemTokens::As2(crate::flash::action::model::action_item::post_op_tokens(
-                    object_toks,
-                    $suffix,
-                ))
+                let object_toks = self.object.tokens(local_data).render_as2();
+                ItemTokens::literal_as2(
+                    &(crate::flash::action::model::action_item::post_op_tokens(
+                        &object_toks,
+                        $suffix,
+                    )),
+                )
             }
 
             fn get_result(&self) -> Option<EcmaValue> {

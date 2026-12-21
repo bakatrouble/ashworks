@@ -8,7 +8,6 @@
 //! `LocalData`; absent command lists print no block
 //! (Java passes them to `appendBlock`).
 
-use genco::quote;
 use std::any::Any;
 
 use crate::graph::block::{Block, collect_breaks, collect_continues};
@@ -132,72 +131,71 @@ impl GraphTargetItem for TryActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let try_toks: Option<genco_lang_as2::Tokens> =
-            self.try_commands.as_ref().map(|try_commands| {
-                crate::graph::graph_target_item::block_tokens(local_data, try_commands, None)
-                    .into_as2()
-            });
-        let catch_toks: Vec<genco_lang_as2::Tokens> = (0..self.catch_exception_names.len())
+        use std::fmt::Write as _;
+        let try_toks: String =
+            self.try_commands
+                .as_ref()
+                .map_or_else(String::new, |try_commands| {
+                    crate::graph::graph_target_item::block_tokens(local_data, try_commands, None)
+                        .render_as2()
+                });
+        let catch_toks: Vec<String> = (0..self.catch_exception_names.len())
             .map(|index| {
                 let name_item = &self.catch_exception_names[index];
                 let name_text = to_string_no_quotes_text(name_item.as_ref(), local_data);
-                let name_toks: genco_lang_as2::Tokens = if name_text.is_empty() {
-                    let text = Self::DEFAULT_EXCEPTION_NAME;
-                    ItemTokens::literal_as2(text).into_as2()
+                let name_toks: String = if name_text.is_empty() {
+                    Self::DEFAULT_EXCEPTION_NAME.to_string()
                 } else if !is_valid_name(&name_text, &[]) {
-                    let text = print_identifier(&name_text);
-                    ItemTokens::literal_as2(&text).into_as2()
+                    print_identifier(&name_text)
                 } else {
-                    strip_quotes_tokens(name_item.as_ref(), local_data).into_as2()
+                    strip_quotes_tokens(name_item.as_ref(), local_data).render_as2()
                 };
-                let type_toks: Option<genco_lang_as2::Tokens> =
-                    match self.catch_exception_types.get(index) {
-                        Some(Some(exception_type)) => {
-                            let type_toks_inner =
-                                append_no_quotes_tokens(exception_type.as_ref(), local_data)
-                                    .into_as2();
-                            Some(quote!(:$type_toks_inner))
-                        }
-                        _ => None,
-                    };
+                let type_toks: String = match self.catch_exception_types.get(index) {
+                    Some(Some(exception_type)) => {
+                        let type_toks_inner =
+                            append_no_quotes_tokens(exception_type.as_ref(), local_data)
+                                .render_as2();
+                        format!(":{type_toks_inner}")
+                    }
+                    _ => String::new(),
+                };
                 let mut owned = local_data.clone();
                 if let Some(scope) = &owned.as2_class_member_scope {
                     owned.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
                 }
-                let body_toks: genco_lang_as2::Tokens = if let Some(commands) =
-                    self.catch_commands.get(index)
-                {
-                    crate::graph::graph_target_item::block_tokens(&owned, commands, None).into_as2()
+                let body_toks: String = if let Some(commands) = self.catch_commands.get(index) {
+                    crate::graph::graph_target_item::block_tokens(&owned, commands, None)
+                        .render_as2()
                 } else {
-                    genco_lang_as2::Tokens::new()
+                    String::new()
                 };
-                quote!(catch($name_toks$type_toks) $body_toks)
+                format!("catch({name_toks}{type_toks}) {body_toks}")
             })
             .collect();
         let finally_non_empty = self
             .finally_commands
             .as_ref()
             .is_some_and(|commands| !commands.is_empty());
-        let finally_toks: Option<genco_lang_as2::Tokens> =
-            if self.catch_exception_names.is_empty() || finally_non_empty {
-                let body_toks: Option<genco_lang_as2::Tokens> =
-                    self.finally_commands.as_ref().map(|finally_commands| {
+        let mut out = format!("try{try_toks}");
+        for catch_tok in &catch_toks {
+            out.push(' ');
+            out.push_str(catch_tok);
+        }
+        if self.catch_exception_names.is_empty() || finally_non_empty {
+            let body_toks: String =
+                self.finally_commands
+                    .as_ref()
+                    .map_or_else(String::new, |finally_commands| {
                         crate::graph::graph_target_item::block_tokens(
                             local_data,
                             finally_commands,
                             None,
                         )
-                        .into_as2()
+                        .render_as2()
                     });
-                Some(quote!(finally $body_toks))
-            } else {
-                None
-            };
-        ItemTokens::As2(quote! {
-            try$try_toks
-            $(for catch in &catch_toks => $catch)
-            $finally_toks
-        })
+            let _ = write!(out, " finally {body_toks}");
+        }
+        ItemTokens::literal_as2(&out)
     }
 
     fn needs_semicolon(&self) -> bool {

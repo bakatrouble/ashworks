@@ -9,7 +9,6 @@
 //! dependency-set cycle guard is dropped (port box
 //! trees cannot cycle).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -180,21 +179,23 @@ impl GraphTargetItem for SetVariableActionItem {
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_default(|item| item.to_string_no_quotes(local_data));
-            let tail: genco_lang_as2::Tokens = if let Some(operator) = &self.compound_operator {
-                let value_toks: Option<genco_lang_as2::Tokens> = self
+            let tail: String = if let Some(operator) = &self.compound_operator {
+                let value_toks: String = self
                     .compound_value
                     .as_ref()
-                    .map(|compound| compound.tokens(local_data).into_as2());
-                quote!($[' ']$operator= $value_toks)
+                    .map_or_default(|compound| compound.tokens(local_data).render_as2());
+                format!(" {operator}= {value_toks}")
             } else {
-                let value_toks = self.value().tokens(local_data).into_as2();
-                quote!($[' ']= $value_toks)
+                let value_toks = self.value().tokens(local_data).render_as2();
+                format!(" = {value_toks}")
             };
-            return ItemTokens::As2(quote!($(print_identifier(&name_text))$tail));
+            return ItemTokens::literal_as2(&format!("{}{tail}", print_identifier(&name_text)));
         }
-        ItemTokens::As2(
-            quote!(set($(self.name.tokens(local_data).into_as2()),$(self.value().tokens(local_data).into_as2()))),
-        )
+        ItemTokens::literal_as2(&format!(
+            "set({},{})",
+            self.name.tokens(local_data).render_as2(),
+            self.value().tokens(local_data).render_as2()
+        ))
     }
 
     fn is_compile_time(&self) -> bool {

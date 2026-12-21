@@ -7,7 +7,6 @@
 //! landed (6e-110); name validation uses the documented
 //! stand-in.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -135,21 +134,19 @@ impl GraphTargetItem for NewMethodActionItem {
             matches!(item.value, PushValue::Undefined)
                 || matches!(&item.value, PushValue::Str(text) if text.is_empty())
         });
-        let head: genco_lang_as2::Tokens = if As2ClassMemberScope::can_shorten(
+        let head: String = if As2ClassMemberScope::can_shorten(
             self.script_object.as_ref(),
             self.method_name.as_ref(),
             local_data,
         ) {
-            append_no_quotes_tokens(self.method_name.as_ref(), local_data).into_as2()
+            append_no_quotes_tokens(self.method_name.as_ref(), local_data).render_as2()
         } else {
-            let object_toks = self.script_object.tokens(local_data).into_as2();
-            let tail: genco_lang_as2::Tokens = if blank_method {
-                genco_lang_as2::Tokens::new()
+            let object_toks = self.script_object.tokens(local_data).render_as2();
+            let tail: String = if blank_method {
+                String::new()
             } else {
                 match direct {
-                    Some(item) if matches!(item.value, PushValue::Undefined) => {
-                        genco_lang_as2::Tokens::new()
-                    }
+                    Some(item) if matches!(item.value, PushValue::Undefined) => String::new(),
                     Some(item)
                         if matches!(&item.value, PushValue::Str(_))
                             && super::action_item::is_valid_name(
@@ -159,22 +156,22 @@ impl GraphTargetItem for NewMethodActionItem {
                     {
                         let name_toks =
                             append_no_quotes_tokens(self.method_name.as_ref(), local_data)
-                                .into_as2();
-                        quote!(.$name_toks)
+                                .render_as2();
+                        format!(".{name_toks}")
                     }
                     _ => {
-                        quote!([$(self.method_name.tokens(local_data).into_as2())])
+                        format!("[{}]", self.method_name.tokens(local_data).render_as2())
                     }
                 }
             };
-            quote!($object_toks$tail)
+            format!("{object_toks}{tail}")
         };
-        let args_toks: Vec<genco_lang_as2::Tokens> = self
+        let args_toks: Vec<String> = self
             .arguments
             .iter()
-            .map(|arg| arg.tokens(local_data).into_as2())
+            .map(|arg| arg.tokens(local_data).render_as2())
             .collect();
-        ItemTokens::As2(quote!(new $head($(for arg in args_toks join (,) => $arg))))
+        ItemTokens::literal_as2(&format!("new {head}({})", args_toks.join(",")))
     }
 
     fn has_side_effect(&self) -> bool {

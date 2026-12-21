@@ -134,15 +134,15 @@ macro_rules! load_like {
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
                 let args = [
-                    self.url_string.tokens(local_data).into_as2(),
-                    self.$second.tokens(local_data).into_as2(),
+                    self.url_string.tokens(local_data).render_as2(),
+                    self.$second.tokens(local_data).render_as2(),
                 ];
-                ItemTokens::As2(
-                    crate::flash::action::model::action_item::call_suffix_tokens(
+                ItemTokens::literal_as2(
+                    &(crate::flash::action::model::action_item::call_suffix_tokens(
                         $printed,
                         &args,
                         method_suffix(self.method),
-                    ),
+                    )),
                 )
             }
 

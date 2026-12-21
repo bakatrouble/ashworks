@@ -226,45 +226,36 @@ pub fn strip_quotes_tokens(
 /// interpolate genco templates on stable, so the macro
 /// delegates here with precomputed sub-token-trees).
 #[must_use]
-pub fn call_tokens(name: &str, args: &[genco_lang_as2::Tokens]) -> genco_lang_as2::Tokens {
-    quote!($name($(for arg in args join (,) => $arg)))
+pub fn call_tokens(name: &str, args: &[String]) -> String {
+    format!("{name}({})", args.join(","))
 }
 
 /// `name(arg, ...)` with a raw suffix appended after
 /// the last argument (load-items method suffix).
 #[must_use]
-pub fn call_suffix_tokens(
-    name: &str,
-    args: &[genco_lang_as2::Tokens],
-    suffix: &str,
-) -> genco_lang_as2::Tokens {
-    quote!($name($(for arg in args join (,) => $arg)$suffix))
+pub fn call_suffix_tokens(name: &str, args: &[String], suffix: &str) -> String {
+    format!("{name}({}{suffix})", args.join(","))
 }
 
 /// `name("escaped")` call template (string items).
 #[must_use]
-pub fn quoted_call_tokens(name: &str, escaped: &str) -> genco_lang_as2::Tokens {
-    let text = format!("\"{escaped}\"");
-    quote!($name($text))
+pub fn quoted_call_tokens(name: &str, escaped: &str) -> String {
+    format!("{name}(\"{escaped}\")")
 }
 
 /// Pre-increment/decrement template: the object
 /// parenthesized when `wrap`, then the suffix.
 #[must_use]
-pub fn pre_op_tokens(
-    object: genco_lang_as2::Tokens,
-    wrap: bool,
-    suffix: &str,
-) -> genco_lang_as2::Tokens {
+pub fn pre_op_tokens(object: &str, wrap: bool, suffix: &str) -> String {
     if wrap {
-        quote!(($object)$suffix)
+        format!("({object}){suffix}")
     } else {
-        quote!($object$suffix)
+        format!("{object}{suffix}")
     }
 }
 
 /// Post-increment/decrement template: object then suffix.
 #[must_use]
-pub fn post_op_tokens(object: genco_lang_as2::Tokens, suffix: &str) -> genco_lang_as2::Tokens {
-    quote!($object$suffix)
+pub fn post_op_tokens(object: &str, suffix: &str) -> String {
+    format!("{object}{suffix}")
 }

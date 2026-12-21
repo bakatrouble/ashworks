@@ -18,7 +18,6 @@
 //! through the shared value — readers use the cached
 //! flags or `computed_value()` read-only.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -202,9 +201,12 @@ impl GraphTargetItem for GetVariableActionItem {
         if valid_string_name {
             strip_quotes_tokens(self.name.as_ref(), local_data)
         } else {
-            ItemTokens::As2(
-                quote!(eval($(self.name.tokens_try_with(local_data, "", false).into_as2()))),
-            )
+            ItemTokens::literal_as2(&format!(
+                "eval({})",
+                self.name
+                    .tokens_try_with(local_data, "", false)
+                    .render_as2()
+            ))
         }
     }
 

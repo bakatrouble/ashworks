@@ -6,7 +6,6 @@
 //! Documented deviations: identifier printing uses
 //! the identity stand-in.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -115,7 +114,7 @@ impl GraphTargetItem for InitObjectActionItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Java iterates values in reverse (stack order).
-        let pairs_toks: Vec<genco_lang_as2::Tokens> = (0..self.values.len())
+        let pairs_toks: Vec<String> = (0..self.values.len())
             .rev()
             .map(|index| {
                 let name = &self.names[index];
@@ -123,26 +122,26 @@ impl GraphTargetItem for InitObjectActionItem {
                     .as_any()
                     .downcast_ref::<DirectValueActionItem>()
                     .is_some_and(crate::graph::simple_value::SimpleValue::is_simple_value);
-                let name_toks: genco_lang_as2::Tokens = if simple_direct {
+                let name_toks: String = if simple_direct {
                     let printed =
                         print_identifier(&to_string_no_quotes_text(name.as_ref(), local_data));
-                    ItemTokens::literal_as2(&printed).into_as2()
+                    ItemTokens::literal_as2(&printed).render_as2()
                 } else {
-                    let name_toks = name.tokens(local_data).into_as2();
-                    quote!(($name_toks))
+                    let name_toks = name.tokens(local_data).render_as2();
+                    format!("({name_toks})")
                 };
                 let value = &self.values[index];
-                let value_toks: genco_lang_as2::Tokens =
-                    if value.as_any().downcast_ref::<TernarOpItem>().is_some() {
-                        let value_toks = value.tokens(local_data).into_as2();
-                        quote!(($value_toks))
-                    } else {
-                        value.tokens(local_data).into_as2()
-                    };
-                quote!($name_toks:$value_toks)
+                let value_toks: String = if value.as_any().downcast_ref::<TernarOpItem>().is_some()
+                {
+                    let value_toks = value.tokens(local_data).render_as2();
+                    format!("({value_toks})")
+                } else {
+                    value.tokens(local_data).render_as2()
+                };
+                format!("{name_toks}:{value_toks}")
             })
             .collect();
-        ItemTokens::As2(quote!({$(for pair in pairs_toks join (,) => $pair)}))
+        ItemTokens::literal_as2(&format!("{{{}}}", pairs_toks.join(",")))
     }
 
     fn has_side_effect(&self) -> bool {
