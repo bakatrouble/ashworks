@@ -161,25 +161,22 @@ impl<'a> Lower<'a> {
     }
 
     /// Rendered text of an IR expression through the existing
-    /// token printer (raw-text fallback rendering).
+    /// token printer (raw-text fallback rendering). AS2-only
+    /// kinds render through the AS2 AST lowering instead.
     fn expr_text(&self, expr: &ExprRef) -> String {
         if is_as2_expr(expr) {
-            tokens::as2_tokens_to_string(&tokens::as2_expr_tokens(self.ctx, expr))
+            super::lower_as2::expr_source(self.ctx, expr)
         } else {
             tokens::tokens_to_string(&tokens::expr_tokens(self.ctx, expr))
         }
     }
 
     /// Rendered text of an IR statement through the existing
-    /// token printer (raw-text fallback rendering).
+    /// token printer (raw-text fallback rendering). AS2-only
+    /// kinds render through the AS2 AST lowering instead.
     fn stmt_text(&self, stmt: &Stmt) -> String {
         if is_as2_stmt(stmt) {
-            let body = Body {
-                stmts: vec![stmt.clone()],
-                dialect: super::Dialect::As2,
-                temp_declarations: std::collections::HashSet::new(),
-            };
-            tokens::as2_tokens_to_string(&tokens::as2_body_tokens(self.ctx, &body))
+            super::lower_as2::stmt_source(self.ctx, stmt)
         } else {
             tokens::tokens_to_string(&tokens::stmt_tokens(self.ctx, stmt))
         }

@@ -240,8 +240,10 @@ fn define_button1_actions_wrap_on_press() {
         .button_actionscript
         .as_deref()
         .unwrap_or_else(|| panic!("button1 actionscript present: {element:?}"));
+    // The AST printer's canonical newline is `\n` (the old
+    // genco AS2 layout used `\r\n`): formatting-only change.
     assert!(
-        script.starts_with("on(press){\r\n"),
+        script.starts_with("on(press){\n"),
         "v1 wrap opens on(press): {script:?}"
     );
     assert!(script.contains("\"btn1\""), "string rendered: {script}");

@@ -43,10 +43,9 @@ use crate::flash::action::reader::entry::{
 };
 use crate::flash::tags::do_action_tag::DoActionTag;
 use crate::graph::model::local_data::LocalData;
+use crate::ir::lower::indent_lines;
+use crate::ir::lower_as2::body_source;
 use crate::ir::names::PrintCtx;
-use crate::ir::tokens::{as2_body_tokens, as2_tokens_to_string};
-use genco::quote;
-use genco_lang_as2::Tokens;
 
 /// AS1/2 frame action tags -> source text
 /// (Java `convertActionScript12(da)` per
@@ -118,15 +117,14 @@ pub fn actions_to_script(
     path: &str,
     deobfuscation_mode: i32,
 ) -> Option<String> {
-    let tokens = append_actions(
+    append_actions(
         bytes,
         version,
         inside_do_init_action,
         needs_detection,
         path,
         deobfuscation_mode,
-    )?;
-    Some(as2_tokens_to_string(&tokens))
+    )
 }
 
 /// Parses, cleans, translates and renders action
@@ -140,7 +138,7 @@ fn append_actions(
     needs_detection: bool,
     path: &str,
     deobfuscation_mode: i32,
-) -> Option<Tokens> {
+) -> Option<String> {
     // Java: SWF.getCachedActionList feeds
     // `deobfuscationMode` (1 under
     // autoDeobfuscate) into the reader, which
@@ -203,7 +201,7 @@ fn append_actions(
         version,
     );
     let print_ctx = PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As2);
-    Some(as2_body_tokens(&print_ctx, &body))
+    Some(body_source(&print_ctx, &body))
 }
 
 /// `header { ... }` wrapped conversion (Java
@@ -218,12 +216,8 @@ pub(super) fn wrapped_actions_to_script(
     deobfuscation_mode: i32,
 ) -> Option<String> {
     let body = append_actions(bytes, version, false, false, "-", deobfuscation_mode)?;
-    let out: Tokens = quote! {
-        $header {
-            $(ref toks { toks.indent(); })
-            $body
-            $(ref toks { toks.unindent(); })
-        }
-    };
-    Some(as2_tokens_to_string(&out))
+    // Every body line indented one level (the leading newline
+    // makes `indent_lines` prefix the first line too).
+    let indented = indent_lines(&format!("\n{body}"), 1);
+    Some(format!("{header}{{{indented}\n}}"))
 }

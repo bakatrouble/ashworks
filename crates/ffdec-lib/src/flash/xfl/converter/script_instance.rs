@@ -15,14 +15,14 @@ use super::script::{actions_to_script, wrapped_actions_to_script};
 
 /// DefineButton (v1) button actions (Java
 /// `XFLConverter.java:1847-1855`: the writer
-/// emits `on(press){\r\n` + converted
+/// emits `on(press){` + newline + converted
 /// `ButtonAction` + `}`; ButtonAction's own
 /// prefix/suffix are identity,
 /// `ButtonAction.java:152-160`).
 #[must_use]
 pub fn button1_actionscript(bytes: &[u8], version: i32, deobfuscation_mode: i32) -> Option<String> {
     let script = actions_to_script(bytes, version, false, false, "-", deobfuscation_mode)?;
-    Some(format!("on(press){{\r\n{script}}}"))
+    Some(format!("on(press){{\n{script}}}"))
 }
 
 /// DefineButton2 cond actions (Java
