@@ -12,10 +12,11 @@ path = "src/lib.rs"
 ash-asc-parser = { workspace = true }
 ash-cli-kit = { workspace = true }
 ash-config = { workspace = true }
+ash-doc-ir = { workspace = true }
 ash-ids = { workspace = true }
 ash-mxml = { workspace = true }
+ash-print = { workspace = true }
 ash-swc = { workspace = true }
-genco-lang-xml = { workspace = true }
 quick-xml = { workspace = true }
 rayon = { workspace = true }
 

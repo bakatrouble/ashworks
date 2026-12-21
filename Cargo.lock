@@ -259,10 +259,11 @@ dependencies = [
  "ash-asc-parser",
  "ash-cli-kit",
  "ash-config",
+ "ash-doc-ir",
  "ash-ids",
  "ash-mxml",
+ "ash-print",
  "ash-swc",
- "genco-lang-xml",
  "quick-xml",
  "rayon",
 ]

@@ -9,7 +9,7 @@
 //! documented gap.
 
 use crate::model::DocComment;
-use crate::xml_genco::{append_tag, esc_attr};
+use crate::xml_genco::append_tag;
 
 /// Tag emission order (`ClassTable.getAllTags`).
 const TAG_ORDER: &[&str] = &[
@@ -58,18 +58,14 @@ pub(crate) fn emit_metadata(out: &mut String, metadata: &[crate::model::Metadata
     for meta in metadata {
         out.push_str("\n<metadata>\n\t");
         let mut attrs: Vec<(&str, String)> = vec![("owner", owner.to_string())];
-        let mut fallback = format!("<{} owner='{}' ", meta.name, esc_attr(owner));
         for arg in &meta.args {
             if let Some(key) = &arg.key {
                 attrs.push((key, arg.value.clone()));
-                fallback.push_str(&format!("{}='{}' ", esc_attr(key), esc_attr(&arg.value)));
             } else {
                 attrs.push(("value", arg.value.clone()));
-                fallback.push_str(&format!("value='{}' ", esc_attr(&arg.value)));
             }
         }
-        fallback.push('>');
-        out.push_str(&crate::xml_genco::open_or(&meta.name, &attrs, fallback));
+        out.push_str(&crate::xml_genco::open_tag(&meta.name, &attrs));
         out.push_str(&format!("\n\t</{}>\n</metadata>", meta.name));
     }
 }

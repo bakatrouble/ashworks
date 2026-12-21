@@ -1,8 +1,8 @@
-//! Genco-xml rendering for migrated `toplevel.xml` surfaces:
-//! record open tags and CDATA tag wrappers. Bodies stay raw text (the CDATA breakout split
-//! and tag stream assembly are unchanged); only the tag
-//! scaffolding is item-rendered, with the pre-migration
-//! manual string as fallback when rendering returns `Err`.
+//! Shared-XML-printer rendering for migrated `toplevel.xml`
+//! surfaces: record open tags and CDATA tag wrappers. Bodies
+//! stay raw text (the CDATA breakout split and tag stream
+//! assembly are unchanged); only the tag scaffolding is
+//! tree-rendered.
 //!
 //! Enumerated deltas vs the manual shapes (DOM-equal):
 //! - trailing/double spaces before `>` normalize away
@@ -18,70 +18,53 @@
 
 /// Options mirroring the manual emission: single-quoted
 /// attribute values (the reference shape `TopLevelGenerator`
-/// probed), everything else genco-xml defaults (inert for
-/// these items beyond the deltas above).
-fn options() -> genco_lang_xml::FormatOptions {
-    genco_lang_xml::FormatOptions {
-        attribute_quote: genco_lang_xml::AttributeQuote::Single,
-        ..genco_lang_xml::FormatOptions::default()
-    }
+/// probed), everything else the standalone printer defaults
+/// (inert for these items beyond the deltas above).
+fn options() -> ash_print::xml::XmlPrintOptions {
+    let mut options = ash_print::xml::XmlPrintOptions::standalone();
+    options.attribute_quote = Some('\'');
+    options
 }
 
-fn owned_attrs<'a>(attrs: &'a [(&'a str, String)]) -> Vec<genco_lang_xml::Attribute<'a>> {
+fn owned_attrs<'a>(attrs: &'a [(&'a str, String)]) -> Vec<(&'a str, &'a str)> {
     attrs
         .iter()
-        .map(|(name, value)| genco_lang_xml::Attribute { name, value })
+        .map(|(name, value)| (*name, value.as_str()))
         .collect()
 }
 
 /// Render `<name attrs>body</name>` with a raw (unescaped)
-/// body fragment. `None` on render failure.
-fn render_element(name: &str, attrs: &[(&str, String)], body: &str) -> Option<String> {
-    let mut tokens = genco_lang_xml::Tokens::new();
-    tokens.append(body.to_string());
-    let element = genco_lang_xml::Element::tokens(name, &owned_attrs(attrs), &tokens);
-    options().format(&element).ok()
-}
-
-/// [`render_element`] with the manual string as fallback.
-pub(super) fn element_or(
-    name: &str,
-    attrs: &[(&str, String)],
-    body: &str,
-    fallback: String,
-) -> String {
-    render_element(name, attrs, body).unwrap_or(fallback)
+/// body fragment.
+fn render_element(name: &str, attrs: &[(&str, String)], body: &str) -> String {
+    let options = options();
+    let node = ash_print::xml::element::<String>(
+        name,
+        &owned_attrs(attrs),
+        vec![ash_print::xml::raw::<String>(body)],
+        &options,
+    );
+    ash_print::xml::print_node_with_options(&node, &|_: &String| ash_doc_ir::Doc::empty(), &options)
+        .render(&ash_doc_ir::RenderOptions {
+            max_width: usize::MAX,
+            ..ash_doc_ir::RenderOptions::default()
+        })
 }
 
 /// Render just the open tag `<name attrs>` (empty-body paired
-/// render with the close tag stripped). `None` on failure.
-fn render_open(name: &str, attrs: &[(&str, String)]) -> Option<String> {
-    let rendered = render_element(name, attrs, "")?;
-    rendered
-        .strip_suffix(&format!("</{name}>"))
-        .map(str::to_string)
-}
-
-/// [`render_open`] with the manual open-tag string as fallback.
-pub(super) fn open_or(name: &str, attrs: &[(&str, String)], fallback: String) -> String {
-    render_open(name, attrs).unwrap_or(fallback)
+/// render with the close tag stripped).
+pub(super) fn open_tag(name: &str, attrs: &[(&str, String)]) -> String {
+    let rendered = render_element(name, attrs, "");
+    match rendered.strip_suffix(&format!("</{name}>")) {
+        Some(open) => open.to_string(),
+        None => rendered,
+    }
 }
 
 pub(crate) fn append_tag(out: &mut String, name: &str, value: &str) {
     let body = format!("<![CDATA[{}]]>", cdata(value));
-    let fallback = format!("<{name}>{body}</{name}>");
-    let rendered = crate::xml_genco::element_or(name, &[], &body, fallback);
+    let rendered = render_element(name, &[], &body);
     out.push('\n');
     out.push_str(&rendered);
-}
-
-pub(super) fn esc_attr(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&apos;")
 }
 
 fn cdata(value: &str) -> String {
