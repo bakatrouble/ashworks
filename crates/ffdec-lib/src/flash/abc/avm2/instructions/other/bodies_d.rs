@@ -111,9 +111,7 @@ pub mod get_slot_ins {
             let slot_index = ctx.operand(0);
             let (obj_in_reg, _obj_in_reg_ir) = ctx.pop_entry_required();
             let mut obj = crate::graph::item_arena::with_item(obj_in_reg, |item| {
-                item.get_through_register(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(obj_in_reg),
-                ))
+                item.get_through_register(obj_in_reg)
             })
             .expect("unit arena installed");
             let (slot_name, real_obj) =
@@ -127,12 +125,8 @@ pub mod get_slot_ins {
                 crate::graph::item_arena::alloc_current(Box::new(GetSlotAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        obj,
-                    )),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        obj_in_reg,
-                    )),
+                    obj,
+                    obj_in_reg,
                     slot_index,
                     slot_name,
                     Some(crate::graph::item_arena::alloc_current(slot_type)),
@@ -202,9 +196,7 @@ pub mod get_super_ins {
                 crate::graph::item_arena::alloc_current(Box::new(GetSuperAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        obj,
-                    )),
+                    obj,
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     Some(crate::graph::item_arena::alloc_current(
                         resolution.type_item,
@@ -350,12 +342,8 @@ pub mod has_next_ins {
                 crate::graph::item_arena::alloc_current(Box::new(HasNextAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Some(crate::graph::item_arena::alloc_current(
-                        crate::graph::item_arena::clone_id(cur_index),
-                    )),
-                    Some(crate::graph::item_arena::alloc_current(
-                        crate::graph::item_arena::clone_id(obj),
-                    )),
+                    Some(cur_index),
+                    Some(obj),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

@@ -32,10 +32,8 @@ impl InsBehavior for IsTypeLateIns {
             crate::graph::item_arena::alloc_current(Box::new(IsTypeAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    type_item,
-                )),
+                value,
+                type_item,
             ))),
             ctx.local_data,
             crate::ir::Dialect::As3,

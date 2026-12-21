@@ -39,9 +39,7 @@ impl BitNotAvm2Item {
                 instruction.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
                 line_start_ins.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
                 PRECEDENCE_UNARY,
-                Some(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(value),
-                )),
+                Some(value),
                 "~",
                 Some("int".to_string()),
             ),

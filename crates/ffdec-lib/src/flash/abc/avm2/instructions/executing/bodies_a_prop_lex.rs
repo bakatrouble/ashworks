@@ -67,9 +67,7 @@ pub mod call_prop_lex_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     false,
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        obj,
-                    )),
+                    obj,
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     args,
                     call_type.map(crate::graph::item_arena::alloc_current),

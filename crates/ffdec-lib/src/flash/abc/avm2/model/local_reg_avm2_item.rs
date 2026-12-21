@@ -181,9 +181,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
         match &self.computed_value {
             None => self_id,
             Some(computed) => crate::graph::item_arena::with_item(*computed, |item| {
-                item.get_through_register(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(*computed),
-                ))
+                item.get_through_register(*computed)
             })
             .expect("unit arena installed"),
         }

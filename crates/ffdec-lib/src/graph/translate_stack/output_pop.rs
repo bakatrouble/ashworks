@@ -95,9 +95,7 @@ impl TranslateStack {
                 value.base().dialect.clone(),
                 value.get_src(),
                 value.get_line_start_item(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    value_id,
-                )),
+                value_id,
                 temp,
                 "push".to_string(),
                 1,

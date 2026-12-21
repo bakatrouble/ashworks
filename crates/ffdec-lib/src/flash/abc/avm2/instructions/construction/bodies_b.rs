@@ -153,9 +153,7 @@ pub mod construct_prop_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ConstructPropAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        obj,
-                    )),
+                    obj,
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     args,
                     type_item.map(crate::graph::item_arena::alloc_current),
@@ -243,9 +241,7 @@ pub mod construct_super_ins {
                 .add_to_output(Box::new(ConstructSuperAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        obj,
-                    )),
+                    obj,
                     args,
                 )));
         }

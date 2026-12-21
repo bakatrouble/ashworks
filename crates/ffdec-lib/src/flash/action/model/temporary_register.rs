@@ -49,9 +49,7 @@ impl TemporaryRegister {
                 .unwrap_or_default(),
             crate::graph::item_arena::with_item(value, |item| item.get_precedence())
                 .unwrap_or_default(),
-            Some(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(value),
-            )),
+            Some(value),
         );
         Self {
             action_item,

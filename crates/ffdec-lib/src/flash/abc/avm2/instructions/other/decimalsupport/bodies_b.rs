@@ -49,9 +49,7 @@ pub mod decrement_p_ins {
                 crate::graph::item_arena::alloc_current(Box::new(DecrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Some(crate::graph::item_arena::alloc_current(
-                        crate::graph::item_arena::clone_id(value),
-                    )),
+                    Some(value),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -124,8 +122,8 @@ pub mod divide_p_ins {
                 crate::graph::item_arena::alloc_current(Box::new(DivideAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
+                    v1,
+                    v2,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -219,9 +217,7 @@ pub mod inc_local_p_ins {
                     crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(top),
-                        ),
+                        top,
                         Some(crate::graph::item_arena::alloc_current(decimal_type())),
                     ))),
                     ctx.local_data,
@@ -307,9 +303,7 @@ pub mod increment_p_ins {
                 crate::graph::item_arena::alloc_current(Box::new(IncrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Some(crate::graph::item_arena::alloc_current(
-                        crate::graph::item_arena::clone_id(value),
-                    )),
+                    Some(value),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -382,8 +376,8 @@ pub mod modulo_p_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ModuloAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
+                    v1,
+                    v2,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

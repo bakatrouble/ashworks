@@ -182,14 +182,10 @@ pub fn format_property_tokens(
         && let Some(computed) = &reg.computed_value
     {
         let through = crate::graph::item_arena::with_item(*computed, |item| {
-            item.get_through_not_compilable(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(*computed),
-            ))
+            item.get_through_not_compilable(*computed)
         })
         .expect("unit arena installed")
-        .unwrap_or_else(|| {
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(*computed))
-        });
+        .unwrap_or(*computed);
         if crate::graph::unit_arena::must_rc(through)
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()

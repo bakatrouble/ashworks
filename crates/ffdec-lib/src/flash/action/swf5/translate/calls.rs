@@ -98,9 +98,7 @@ pub fn call_method(
             let mut member = GetMemberActionItem::new(
                 src,
                 line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    script_object,
-                )),
+                script_object,
                 crate::graph::item_arena::alloc_current(Box::new(
                     DirectValueActionItem::new_value(
                         crate::flash::action::swf4::push::PushValue::Str(var_name.to_string()),
@@ -135,17 +133,7 @@ pub fn call_method(
         }
     }
     stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        CallMethodActionItem::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                script_object,
-            )),
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                method_name,
-            )),
-            args,
-        ),
+        CallMethodActionItem::new(src, line, script_object, method_name, args),
     )));
 }
 
@@ -160,14 +148,7 @@ pub fn new_object(
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);
     stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        NewObjectActionItem::new(
-            src_of(action),
-            line_of(local_data),
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                object_name,
-            )),
-            args,
-        ),
+        NewObjectActionItem::new(src_of(action), line_of(local_data), object_name, args),
     )));
 }
 
@@ -186,12 +167,8 @@ pub fn new_method(
         NewMethodActionItem::new(
             src_of(action),
             line_of(local_data),
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                script_object,
-            )),
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                method_name,
-            )),
+            script_object,
+            method_name,
             args,
         ),
     )));

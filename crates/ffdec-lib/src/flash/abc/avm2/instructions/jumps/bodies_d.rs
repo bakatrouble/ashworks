@@ -50,8 +50,8 @@ pub mod if_strict_ne_ins {
                 crate::graph::item_arena::alloc_current(Box::new(StrictNeqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
+                    v1,
+                    v2,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -89,8 +89,8 @@ pub mod if_strict_ne_ins {
                 crate::graph::item_arena::alloc_current(Box::new(StrictEqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
+                    v1,
+                    v2,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -160,15 +160,8 @@ pub mod if_true_ins {
         fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push(
-                crate::graph::item_arena::with_item(v1, |item| {
-                    item.invert(
-                        None,
-                        crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(v1),
-                        ),
-                    )
-                })
-                .expect("unit arena installed"),
+                crate::graph::item_arena::with_item(v1, |item| item.invert(None, v1))
+                    .expect("unit arena installed"),
             );
         }
     }

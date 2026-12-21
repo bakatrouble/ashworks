@@ -38,8 +38,7 @@ pub const MAX_UNKNOWN_ARGUMENTS: i64 = 65536;
 #[must_use]
 pub fn pop_long(stack: &mut TranslateStack) -> i64 {
     let item_box = pop_required(stack);
-    let item_id =
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(item_box));
+    let item_id = item_box;
     let item =
         crate::graph::item_arena::with_item(item_id, |item| item.get_through_duplicate(item_id))
             .unwrap_or(item_id);

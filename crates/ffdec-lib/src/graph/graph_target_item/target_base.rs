@@ -106,7 +106,9 @@ thread_local! {
 /// raises the same typed failure as the Java depth
 /// guard (`Graph.java:4748`) instead of grinding past
 /// the corpus timeout.
-const PRINT_CLONE_BUDGET: u64 = 2_000_000;
+/// Arena-copy budget (`item_arena::ARENA_COPY_BUDGET`, same
+/// value the owned-box clone budget used): deep arena copies
+/// (`copy_subtree`) trip the typed budget failure below.
 /// raised from 5M when closure builds started
 /// charging their bitset words (units changed). Calibration
 /// under the word-charging accounting: legit large bodies
@@ -200,7 +202,7 @@ pub(crate) fn check_print_budget() {
         return;
     }
     assert!(
-        cloned_items() <= PRINT_CLONE_BUDGET
+        cloned_items() <= crate::graph::item_arena::ARENA_COPY_BUDGET
             && path_steps() <= PATH_BUDGET_LIMIT.with(std::cell::Cell::get),
         "printGraph work budget exceeded."
     );
@@ -214,7 +216,7 @@ impl Clone for TargetBase {
         let over = CLONED_ITEMS.with(|c| {
             let v = c.get() + 1;
             c.set(v);
-            v > PRINT_CLONE_BUDGET
+            v > crate::graph::item_arena::ARENA_COPY_BUDGET
         });
         if over {
             // A single deep-clone burst (one `clone_box`

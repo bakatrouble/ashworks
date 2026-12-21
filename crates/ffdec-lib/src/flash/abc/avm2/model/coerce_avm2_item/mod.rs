@@ -66,9 +66,7 @@ impl CoerceAvm2Item {
                 instruction,
                 line_start_ins,
                 precedence,
-                Some(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(value),
-                )),
+                Some(value),
             ),
             type_obj,
         }

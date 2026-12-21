@@ -77,9 +77,7 @@ pub mod call_ins {
                     let dup_temp = dup.temp_index;
                     let dup_value = dup.base().value.map(crate::graph::item_arena::clone_id);
                     let receiver_through = crate::graph::item_arena::with_item(receiver, |item| {
-                        item.get_through_duplicate(crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(receiver),
-                        ))
+                        item.get_through_duplicate(receiver)
                     })
                     .expect("unit arena installed");
                     let mut new_object = None;
@@ -166,12 +164,8 @@ pub mod call_ins {
                 crate::graph::item_arena::alloc_current(Box::new(CallAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        receiver,
-                    )),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        function,
-                    )),
+                    receiver,
+                    function,
                     args,
                 ))),
                 ctx.local_data,
@@ -270,9 +264,7 @@ pub mod call_method_ins {
             let old_item = CallMethodAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    receiver,
-                )),
+                receiver,
                 method_name.clone(),
                 args,
             );

@@ -192,7 +192,7 @@ impl Action for ActionPushGetMember {
             GetMemberActionItem::new(
                 src,
                 line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
+                object,
                 crate::graph::item_arena::alloc_current(Box::new(member_item)),
             ),
         )));

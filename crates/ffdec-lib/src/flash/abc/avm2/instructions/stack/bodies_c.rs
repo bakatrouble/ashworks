@@ -121,10 +121,7 @@ pub mod push_scope_ins {
                         set.remove(&get_local_ip);
                     }
                 }
-            ctx.local_scope_stack
-                .push(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(top),
-                ));
+            ctx.local_scope_stack.push(top);
         }
 
         fn execute(

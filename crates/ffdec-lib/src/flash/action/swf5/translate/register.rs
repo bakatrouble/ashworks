@@ -97,9 +97,7 @@ pub fn store_register(
             matches!(&item.value, crate::flash::action::swf4::push::PushValue::Register(reg) if reg.number == register_number)
         });
     if same_direct_register {
-        stack.push(crate::graph::item_arena::alloc_current(
-            crate::graph::item_arena::clone_id(value),
-        ));
+        stack.push(value);
         return;
     }
     let same_store_register = crate::graph::unit_arena::must_rc(value)
@@ -107,9 +105,7 @@ pub fn store_register(
         .downcast_ref::<StoreRegisterActionItem>()
         .is_some_and(|item| item.register.number == register_number);
     if same_store_register {
-        stack.push(crate::graph::item_arena::alloc_current(
-            crate::graph::item_arena::clone_id(value),
-        ));
+        stack.push(value);
         return;
     }
     // Post-increment/decrement conversions.
@@ -162,13 +158,7 @@ pub fn store_register(
     {
         ld.variables.borrow_mut().remove(&key);
     }
-    let mut ret = StoreRegisterActionItem::new(
-        src,
-        line,
-        register,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
-        define,
-    );
+    let mut ret = StoreRegisterActionItem::new(src, line, register, value, define);
     // Compound detection (left side is this register).
     let inside =
         crate::graph::item_arena::with_item(value, |item| item.get_not_coerced_no_dup(value))
@@ -203,16 +193,12 @@ pub fn push_duplicate(
         .unwrap_or_default();
     if simple {
         let cloned = crate::graph::item_arena::clone_id(value);
-        stack.push(crate::graph::item_arena::alloc_current(
-            crate::graph::item_arena::clone_id(value),
-        ));
+        stack.push(value);
         stack.push(crate::graph::item_arena::alloc_current(cloned));
         return;
     }
     let temp = if let Some(existing) = temp_index_of(&**crate::graph::unit_arena::must_rc(value)) {
-        stack.push(crate::graph::item_arena::alloc_current(
-            crate::graph::item_arena::clone_id(value),
-        ));
+        stack.push(value);
         existing
     } else {
         let temp = {
@@ -226,7 +212,7 @@ pub fn push_duplicate(
             Some(ActionGraphTargetDialect::instance()),
             src,
             line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
+            value,
             temp,
             "dup",
             2,
@@ -237,7 +223,7 @@ pub fn push_duplicate(
                 Some(ActionGraphTargetDialect::instance()),
                 src,
                 line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
+                value,
                 temp,
             ),
         )));
@@ -248,7 +234,7 @@ pub fn push_duplicate(
             Some(ActionGraphTargetDialect::instance()),
             src,
             line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
+            value,
             temp,
         ),
     )));
@@ -297,12 +283,8 @@ pub fn stack_swap(
                 });
             }
         }
-        stack.push(crate::graph::item_arena::alloc_current(
-            crate::graph::item_arena::clone_id(o1),
-        ));
-        stack.push(crate::graph::item_arena::alloc_current(
-            crate::graph::item_arena::clone_id(o2),
-        ));
+        stack.push(o1);
+        stack.push(o2);
         return;
     }
     let temp = {
@@ -316,20 +298,18 @@ pub fn stack_swap(
         Some(ActionGraphTargetDialect::instance()),
         src,
         line,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(o2)),
+        o2,
         temp,
         "swap",
         1,
     )));
-    stack.push(crate::graph::item_arena::alloc_current(
-        crate::graph::item_arena::clone_id(o1),
-    ));
+    stack.push(o1);
     stack.push(crate::graph::item_arena::alloc_current(Box::new(
         TemporaryItem::new(
             Some(ActionGraphTargetDialect::instance()),
             src,
             line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(o2)),
+            o2,
             temp,
         ),
     )));

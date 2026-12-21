@@ -109,12 +109,9 @@ pub mod new_object_ins {
                 // NameValuePair paren rule (name_value_pair.rs):
                 // parens unless the not-coerced name is a
                 // string/number literal item.
-                let not_coerced = crate::graph::item_arena::with_item(name, |item| {
-                    item.get_not_coerced(crate::graph::item_arena::alloc_current(
-                        crate::graph::item_arena::clone_id(name),
-                    ))
-                })
-                .expect("unit arena installed");
+                let not_coerced =
+                    crate::graph::item_arena::with_item(name, |item| item.get_not_coerced(name))
+                        .expect("unit arena installed");
                 let nc_rc = crate::graph::unit_arena::must_rc(not_coerced);
                 let nc_any = nc_rc.as_any();
                 let name_paren = nc_any
@@ -140,12 +137,8 @@ pub mod new_object_ins {
                 args.insert(
                     0,
                     crate::graph::item_arena::alloc_current(Box::new(NameValuePair::new(
-                        crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(name),
-                        ),
-                        Some(crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(value),
-                        )),
+                        name,
+                        Some(value),
                     ))),
                 );
                 pairs_ir.insert(

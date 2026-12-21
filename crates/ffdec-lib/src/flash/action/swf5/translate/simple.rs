@@ -32,13 +32,7 @@ pub fn binary_version2(
         .is_some()
     {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            AddActionItem::new(
-                src,
-                line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(b)),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(a)),
-                true,
-            ),
+            AddActionItem::new(src, line, b, a, true),
         )));
     } else if any
         .downcast_ref::<crate::flash::action::swf5::ActionEquals2>()
@@ -82,12 +76,7 @@ pub fn binary_plain(
         .is_some()
     {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            BitXorActionItem::new(
-                *src,
-                *line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(b)),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(a)),
-            ),
+            BitXorActionItem::new(*src, *line, b, a),
         )));
     }
     plain!(
@@ -156,13 +145,7 @@ pub fn unary(
         .is_some()
     {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            TypeOfActionItem::new(
-                *src,
-                *line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    operand,
-                )),
-            ),
+            TypeOfActionItem::new(*src, *line, operand),
         )));
     }
     un!(
@@ -180,14 +163,7 @@ pub fn get_member(
     let member_name = pop_required(stack);
     let object = pop_required(stack);
     stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        GetMemberActionItem::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                member_name,
-            )),
-        ),
+        GetMemberActionItem::new(src, line, object, member_name),
     )));
 }
 
@@ -200,14 +176,7 @@ pub fn delete(
     let property_name = pop_required(stack);
     let object = pop_required(stack);
     stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        DeleteActionItem::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                property_name,
-            )),
-        ),
+        DeleteActionItem::new(src, line, object, property_name),
     )));
 }
 
@@ -219,14 +188,7 @@ pub fn delete2(
 ) {
     let property_name = pop_required(stack);
     stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        DeleteActionItem::with_optional_object(
-            src,
-            line,
-            None,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                property_name,
-            )),
-        ),
+        DeleteActionItem::with_optional_object(src, line, None, property_name),
     )));
 }
 
@@ -245,9 +207,7 @@ pub fn enumerate(
         src,
         line,
         crate::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
+            src, line, object,
         ))),
     )));
 }
@@ -263,11 +223,7 @@ pub fn enumerate2(
     stack.push(crate::graph::item_arena::alloc_current(Box::new(
         EnumeratedValueActionItem::new(),
     )));
-    stack.add_to_output(Box::new(EnumerateActionItem::new(
-        src,
-        line,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
-    )));
+    stack.add_to_output(Box::new(EnumerateActionItem::new(src, line, object)));
 }
 
 /// CastOp (SWF7).
@@ -279,14 +235,7 @@ pub fn cast_op(
     let object = pop_required(stack);
     let constructor = pop_required(stack);
     stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        CastOpActionItem::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                constructor,
-            )),
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
-        ),
+        CastOpActionItem::new(src, line, constructor, object),
     )));
 }
 
@@ -300,10 +249,7 @@ pub fn extends(
     let superclass = pop_required(stack);
     let subclass = pop_required(stack);
     stack.add_to_output(Box::new(ExtendsActionItem::new(
-        src,
-        line,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(subclass)),
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(superclass)),
+        src, line, subclass, superclass,
     )));
 }
 
@@ -315,9 +261,5 @@ pub fn throw(
     _output: &mut Vec<ItemId>,
 ) {
     let object = pop_required(stack);
-    stack.add_to_output(Box::new(ThrowActionItem::new(
-        src,
-        line,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
-    )));
+    stack.add_to_output(Box::new(ThrowActionItem::new(src, line, object)));
 }

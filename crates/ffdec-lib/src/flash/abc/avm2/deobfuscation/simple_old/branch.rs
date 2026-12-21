@@ -100,13 +100,8 @@ pub(super) fn handle_branch(
     let Some((top, top_ir)) = stack.pop_entry_impl() else {
         return BranchOutcome::FoldedReturn;
     };
-    let top_ir = top_ir.unwrap_or_else(|| {
-        super::ir_walk::convert_stack_item(
-            stack,
-            local_data,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(top)),
-        )
-    });
+    let top_ir =
+        top_ir.unwrap_or_else(|| super::ir_walk::convert_stack_item(stack, local_data, top));
     let (res, address) = if ins.definition.code == op::LookupSwitch {
         if !crate::ir::eval::is_compile_time(&top_ir) || crate::ir::query::has_side_effect(&top_ir)
         {

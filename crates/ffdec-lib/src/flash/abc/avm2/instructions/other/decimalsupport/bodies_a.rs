@@ -50,8 +50,8 @@ pub mod add_p_ins {
                 crate::graph::item_arena::alloc_current(Box::new(AddAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
+                    v1,
+                    v2,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -130,9 +130,7 @@ pub mod convert_m_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                     crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
                         "decimal",
                     )))),
@@ -220,9 +218,7 @@ pub mod convert_mp_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                     crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
                         "decimal",
                     )))),
@@ -325,9 +321,7 @@ pub mod dec_local_p_ins {
                     crate::graph::item_arena::alloc_current(Box::new(PostDecrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(top),
-                        ),
+                        top,
                         Some(crate::graph::item_arena::alloc_current(decimal_type())),
                     ))),
                     ctx.local_data,

@@ -47,9 +47,7 @@ pub mod convert_b_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                     crate::graph::item_arena::alloc_current(target_type),
                 ))),
                 ctx.local_data,
@@ -140,9 +138,7 @@ pub mod convert_d_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                     crate::graph::item_arena::alloc_current(target_type),
                 ))),
                 ctx.local_data,
@@ -233,9 +229,7 @@ pub mod convert_i_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                     crate::graph::item_arena::alloc_current(target_type),
                 ))),
                 ctx.local_data,
@@ -325,9 +319,7 @@ pub mod convert_o_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                     crate::graph::item_arena::alloc_current(target_type),
                 ))),
                 ctx.local_data,

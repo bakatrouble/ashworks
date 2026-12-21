@@ -51,12 +51,8 @@ pub mod multiply_p_ins {
                     MultiplyAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(v1),
-                        ),
-                        crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(v2),
-                        ),
+                        v1,
+                        v2,
                     ),
                 )));
         }
@@ -111,9 +107,7 @@ pub mod negate_p_ins {
                     NegAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(value),
-                        ),
+                        value,
                     ),
                 )));
         }
@@ -349,12 +343,8 @@ pub mod subtract_p_ins {
                     SubtractAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(v1),
-                        ),
-                        crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(v2),
-                        ),
+                        v1,
+                        v2,
                     ),
                 )));
         }

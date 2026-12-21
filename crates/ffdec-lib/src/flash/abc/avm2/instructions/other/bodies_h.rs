@@ -55,10 +55,8 @@ pub mod set_super_ins {
             let mut result = SetSuperAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                Some(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(value),
-                )),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(obj)),
+                Some(value),
+                obj,
                 crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
                 Some(crate::graph::item_arena::alloc_current(
                     resolution.type_item.clone_box(),
@@ -85,9 +83,7 @@ pub mod set_super_ins {
                     && objects_value_equals(
                         &**crate::graph::unit_arena::must_rc(
                             crate::graph::item_arena::with_item(obj, |item| {
-                                item.get_through_duplicate(crate::graph::item_arena::alloc_current(
-                                    crate::graph::item_arena::clone_id(obj),
-                                ))
+                                item.get_through_duplicate(obj)
                             })
                             .expect("unit arena installed"),
                         ),
@@ -179,9 +175,7 @@ pub mod throw_ins {
             ctx.stack.add_to_output(Box::new(ThrowAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                Some(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(value),
-                )),
+                Some(value),
             )));
         }
 

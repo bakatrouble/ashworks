@@ -53,9 +53,7 @@ pub mod check_filter_ins {
                 crate::graph::item_arena::alloc_current(Box::new(FilteredCheckAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        obj,
-                    )),
+                    obj,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -202,7 +200,7 @@ pub mod dxns_late_ins {
             ctx.stack.add_to_output(Box::new(DefaultXmlNamespace::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(xmlns)),
+                xmlns,
             )));
         }
 
@@ -271,9 +269,7 @@ pub mod esc_x_attr_ins {
                 crate::graph::item_arena::alloc_current(Box::new(EscapeXAttrAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -353,9 +349,7 @@ pub mod esc_x_elem_ins {
                 crate::graph::item_arena::alloc_current(Box::new(EscapeXElemAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

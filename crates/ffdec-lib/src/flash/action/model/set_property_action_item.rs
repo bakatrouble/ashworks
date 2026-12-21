@@ -72,9 +72,7 @@ impl SetPropertyActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                Some(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(value),
-                )),
+                Some(value),
             ),
             target,
             property_index,

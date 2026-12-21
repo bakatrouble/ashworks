@@ -47,9 +47,7 @@ impl InsBehavior for SetSlotIns {
         let value = ctx.pop_required();
         let obj_in_reg = ctx.pop_required();
         let obj_through = crate::graph::item_arena::with_item(obj_in_reg, |item| {
-            item.get_through_register(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(obj_in_reg),
-            ))
+            item.get_through_register(obj_in_reg)
         })
         .expect("unit arena installed");
         // Java mutates the shared activation item's
@@ -147,7 +145,7 @@ pub fn handle_set_slot(
     let mut result = SetSlotAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(obj)),
+        obj,
         crate::graph::item_arena::alloc_current(obj_no_reg),
         slot_index,
         slot_name,

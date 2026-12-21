@@ -321,19 +321,15 @@ impl GraphTargetItem for BinaryOpItemBase {
         // identity (documented in the file header).
         let mut cloned = self.clone();
         if let Some(rc) = crate::graph::item_arena::item_rc(self.left_side) {
-            cloned.left_side = crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(rc.simplify(
-                    self.coerce_left.as_deref().unwrap_or(""),
-                    crate::graph::item_arena::alloc_current(rc.clone_box()),
-                )),
+            cloned.left_side = rc.simplify(
+                self.coerce_left.as_deref().unwrap_or(""),
+                crate::graph::item_arena::alloc_current(rc.clone_box()),
             );
         }
         if let Some(rc) = crate::graph::item_arena::item_rc(self.right_side) {
-            cloned.right_side = crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(rc.simplify(
-                    self.coerce_right.as_deref().unwrap_or(""),
-                    crate::graph::item_arena::alloc_current(rc.clone_box()),
-                )),
+            cloned.right_side = rc.simplify(
+                self.coerce_right.as_deref().unwrap_or(""),
+                crate::graph::item_arena::alloc_current(rc.clone_box()),
             );
         }
         crate::graph::item_arena::alloc_current(

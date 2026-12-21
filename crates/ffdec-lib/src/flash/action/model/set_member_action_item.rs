@@ -78,9 +78,7 @@ impl SetMemberActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                Some(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(value),
-                )),
+                Some(value),
             ),
             object,
             object_name,

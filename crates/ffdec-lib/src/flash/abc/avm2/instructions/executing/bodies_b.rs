@@ -276,9 +276,7 @@ pub mod call_static_ins {
             let old_item = CallStaticAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    receiver,
-                )),
+                receiver,
                 method_name.clone(),
                 args,
             );

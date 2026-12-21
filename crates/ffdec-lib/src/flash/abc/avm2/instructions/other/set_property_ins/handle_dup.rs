@@ -73,18 +73,14 @@ pub(super) fn seg_dup_direct(
             src,
             line,
             crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-            Some(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(type_item),
-            )),
+            Some(type_item),
         )));
     } else {
         ctx.stack.add_to_output(Box::new(PreDecrementAvm2Item::new(
             src,
             line,
             crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-            Some(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(type_item),
-            )),
+            Some(type_item),
         )));
     }
     true

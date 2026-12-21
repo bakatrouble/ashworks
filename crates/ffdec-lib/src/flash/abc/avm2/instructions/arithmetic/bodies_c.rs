@@ -47,8 +47,8 @@ pub mod multiply_ins {
             let old_item = MultiplyAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
+                v1,
+                v2,
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),
@@ -133,7 +133,7 @@ pub mod negate_i_ins {
             let old_item = NegAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
+                object,
             );
             ctx.push_unary_ir(
                 crate::ir::UnOp::Neg,
@@ -213,7 +213,7 @@ pub mod negate_ins {
             let old_item = NegAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
+                object,
             );
             ctx.push_unary_ir(
                 crate::ir::UnOp::Neg,
@@ -291,9 +291,7 @@ pub mod not_ins {
             let inverted = crate::graph::item_arena::with_item(value, |item| {
                 item.invert(
                     Some(crate::graph::unit_arena::alloc_source_current(ctx.ins_rc())),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                 )
             })
             .expect("unit arena installed");

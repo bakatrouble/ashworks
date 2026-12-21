@@ -96,8 +96,7 @@ pub(crate) fn through_duplicate_ref(item: &dyn GraphTargetItem) -> Unwrapped<'_>
 fn reg_step(current: &dyn GraphTargetItem) -> Option<Unwrapped<'_>> {
     let reg = current.as_any().downcast_ref::<LocalRegAvm2Item>()?;
     let computed = reg.computed_value.as_ref()?;
-    let surrogate =
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(*computed));
+    let surrogate = *computed;
     match crate::graph::item_arena::with_item(*computed, |item| {
         item.get_through_not_compilable(surrogate)
     })

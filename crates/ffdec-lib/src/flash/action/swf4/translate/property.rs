@@ -53,12 +53,7 @@ pub fn translate_get_property(
     let target = pop_required(stack);
     let index_int = property_index(&**crate::graph::unit_arena::must_rc(index));
     stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        GetPropertyActionItem::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(target)),
-            index_int,
-        ),
+        GetPropertyActionItem::new(src, line, target, index_int),
     )));
 }
 
@@ -143,10 +138,6 @@ fn try_post_property(
 }
 
 /// Java `ActionSetProperty.translate`.
-#[expect(
-    clippy::too_many_lines,
-    reason = "Java translate body ported as written"
-)]
 pub fn translate_set_property(
     src: Option<crate::graph::item_arena::SourceId>,
     line: Option<crate::graph::item_arena::SourceId>,
@@ -155,20 +146,17 @@ pub fn translate_set_property(
     _output: &mut Vec<ItemId>,
 ) {
     let value_box = pop_required(stack);
-    let value_id =
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value_box));
+    let value_id = value_box;
     let value =
         crate::graph::item_arena::with_item(value_id, |item| item.get_through_duplicate(value_id))
             .unwrap_or(value_id);
     let index_box = pop_required(stack);
-    let index_id =
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(index_box));
+    let index_id = index_box;
     let index =
         crate::graph::item_arena::with_item(index_id, |item| item.get_through_duplicate(index_id))
             .unwrap_or(index_id);
     let target_box = pop_required(stack);
-    let target_id =
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(target_box));
+    let target_id = target_box;
     let target = crate::graph::item_arena::with_item(target_id, |item| {
         item.get_through_duplicate(target_id)
     })
@@ -196,13 +184,7 @@ pub fn translate_set_property(
     ) {
         return;
     }
-    let mut set_property = SetPropertyActionItem::new(
-        src,
-        line,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(target)),
-        index_int,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
-    );
+    let mut set_property = SetPropertyActionItem::new(src, line, target, index_int, value);
     if let Some(register) = crate::graph::unit_arena::must_rc(value)
         .as_any()
         .downcast_ref::<StoreRegisterActionItem>()

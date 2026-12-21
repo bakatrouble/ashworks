@@ -209,11 +209,9 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         Box::new(InitPropertyAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(obj)),
+            obj,
             crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
-            Some(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(value),
-            )),
+            Some(value),
             Some(crate::graph::item_arena::alloc_current(
                 resolution.type_item.clone_box(),
             )),
@@ -226,11 +224,9 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         Box::new(SetPropertyAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(obj)),
+            obj,
             crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
-            Some(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(value),
-            )),
+            Some(value),
             Some(crate::graph::item_arena::alloc_current(
                 resolution.type_item.clone_box(),
             )),

@@ -217,9 +217,7 @@ impl ThrowActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                Some(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(value),
-                )),
+                Some(value),
             ),
         }
     }

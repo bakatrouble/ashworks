@@ -106,11 +106,7 @@ pub fn translate_get_variable(
         )));
         return;
     }
-    let mut item = GetVariableActionItem::new(
-        src,
-        line,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(name)),
-    );
+    let mut item = GetVariableActionItem::new(src, line, name);
     item.set_computed_value(computed.map(crate::graph::item_arena::alloc_current));
     let simple = name_str.as_ref().is_some_and(|text| {
         matches!(
@@ -224,8 +220,7 @@ pub fn translate_set_variable(
     _output: &mut Vec<ItemId>,
 ) {
     let value_box = pop_required(stack);
-    let value_id =
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value_box));
+    let value_id = value_box;
     let value =
         crate::graph::item_arena::with_item(value_id, |item| item.get_through_duplicate(value_id))
             .unwrap_or(value_id);
@@ -268,12 +263,7 @@ pub fn translate_set_variable(
     {
         return;
     }
-    let mut set_var = SetVariableActionItem::new(
-        src,
-        line,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(name)),
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
-    );
+    let mut set_var = SetVariableActionItem::new(src, line, name, value);
     // Compound-assignment detection.
     #[expect(
         clippy::expect_used,

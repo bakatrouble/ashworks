@@ -63,10 +63,8 @@ pub fn define_local(
     stack.add_to_output(Box::new(DefineLocalActionItem::new(
         src,
         line,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(name)),
-        Some(crate::graph::item_arena::alloc_current(
-            crate::graph::item_arena::clone_id(value),
-        )),
+        name,
+        Some(value),
     )));
 }
 
@@ -78,12 +76,7 @@ pub fn define_local2(
     _output: &mut Vec<ItemId>,
 ) {
     let name = pop_required(stack);
-    stack.add_to_output(Box::new(DefineLocalActionItem::new(
-        src,
-        line,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(name)),
-        None,
-    )));
+    stack.add_to_output(Box::new(DefineLocalActionItem::new(src, line, name, None)));
 }
 
 /// Java `ActionSetMember.cleanupTemp`.
@@ -207,8 +200,7 @@ pub fn set_member(
     stack.allow_swap(output);
     stack.move_to_stack(output);
     let value_box = pop_required(stack);
-    let value_id =
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value_box));
+    let value_id = value_box;
     let value =
         crate::graph::item_arena::with_item(value_id, |item| item.get_through_duplicate(value_id))
             .unwrap_or(value_id);

@@ -262,9 +262,7 @@ pub fn fold_postfix_property_update(
                     update_src,
                     update_line,
                     crate::graph::item_arena::alloc_current(Box::new(property)),
-                    Some(crate::graph::item_arena::alloc_current(
-                        crate::graph::item_arena::clone_id(number_type),
-                    )),
+                    Some(number_type),
                 ),
             )));
     } else {
@@ -274,9 +272,7 @@ pub fn fold_postfix_property_update(
                     update_src,
                     update_line,
                     crate::graph::item_arena::alloc_current(Box::new(property)),
-                    Some(crate::graph::item_arena::alloc_current(
-                        crate::graph::item_arena::clone_id(number_type),
-                    )),
+                    Some(number_type),
                 ),
             )));
     }

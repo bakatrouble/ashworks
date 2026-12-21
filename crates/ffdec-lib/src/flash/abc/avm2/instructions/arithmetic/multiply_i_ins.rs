@@ -40,8 +40,8 @@ impl InsBehavior for MultiplyIIns {
             crate::graph::item_arena::alloc_current(Box::new(MultiplyAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
+                v1,
+                v2,
             ))),
         );
     }

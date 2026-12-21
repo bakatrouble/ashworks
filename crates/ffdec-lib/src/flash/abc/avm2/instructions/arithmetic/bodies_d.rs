@@ -42,8 +42,8 @@ pub mod subtract_ins {
             let old_item = SubtractAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
+                v1,
+                v2,
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),

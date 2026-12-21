@@ -73,9 +73,7 @@ impl SetVariableActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                Some(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(value),
-                )),
+                Some(value),
             ),
             name,
             compound_value: None,

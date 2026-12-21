@@ -76,9 +76,7 @@ pub fn get_url2(
             stack.add_to_output(Box::new(LoadVariablesNumActionItem::new(
                 src,
                 line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    url_string,
-                )),
+                url_string,
                 crate::graph::item_arena::alloc_current(level),
                 method,
             )));
@@ -86,12 +84,8 @@ pub fn get_url2(
             stack.add_to_output(Box::new(LoadVariablesActionItem::new(
                 src,
                 line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    url_string,
-                )),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    target_string,
-                )),
+                url_string,
+                target_string,
                 method,
             )));
         }
@@ -108,20 +102,14 @@ pub fn get_url2(
             stack.add_to_output(Box::new(UnLoadMovieActionItem::new(
                 src,
                 line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    target_string,
-                )),
+                target_string,
             )));
         } else {
             stack.add_to_output(Box::new(LoadMovieActionItem::new(
                 src,
                 line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    url_string,
-                )),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    target_string,
-                )),
+                url_string,
+                target_string,
                 method,
             )));
         }
@@ -161,9 +149,7 @@ pub fn get_url2(
             stack.add_to_output(Box::new(LoadMovieNumActionItem::new(
                 src,
                 line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    url_string,
-                )),
+                url_string,
                 crate::graph::item_arena::alloc_current(level),
                 method,
             )));
@@ -172,9 +158,7 @@ pub fn get_url2(
         stack.add_to_output(Box::new(PrintActionItem::new(
             src,
             line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                target_string,
-            )),
+            target_string,
             scheme.print_type.unwrap_or_else(|| {
                 crate::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
                     PushValue::Null,
@@ -185,9 +169,7 @@ pub fn get_url2(
         stack.add_to_output(Box::new(PrintAsBitmapActionItem::new(
             src,
             line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                target_string,
-            )),
+            target_string,
             scheme.print_type.unwrap_or_else(|| {
                 crate::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
                     PushValue::Null,
@@ -198,19 +180,15 @@ pub fn get_url2(
         stack.add_to_output(Box::new(FSCommandActionItem::new(
             src,
             line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(url_string)),
-            Some(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(target_string),
-            )),
+            url_string,
+            Some(target_string),
         )));
     } else {
         stack.add_to_output(Box::new(GetURL2ActionItem::new(
             src,
             line,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(url_string)),
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                target_string,
-            )),
+            url_string,
+            target_string,
             method,
         )));
     }

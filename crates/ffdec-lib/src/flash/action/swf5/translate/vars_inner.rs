@@ -85,10 +85,8 @@ pub(super) fn handle_set_member_inner(
             let mut rebuilt = GetMemberActionItem::new(
                 src.copied(),
                 line.copied(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    member_object.get_through_duplicate(crate::graph::item_arena::alloc_current(
-                        member_object.clone_box(),
-                    )),
+                member_object.get_through_duplicate(crate::graph::item_arena::alloc_current(
+                    member_object.clone_box(),
                 )),
                 crate::graph::item_arena::alloc_current(member_name_clone),
             );
@@ -183,11 +181,8 @@ pub(super) fn handle_set_member_inner(
         );
         set_mem.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
         set_mem.set_compound_operator(Some(operator));
-        set_mem.object = crate::graph::item_arena::alloc_current(
-            crate::graph::item_arena::clone_id(object.get_through_duplicate(
-                crate::graph::item_arena::alloc_current(object.clone_box()),
-            )),
-        );
+        set_mem.object = object
+            .get_through_duplicate(crate::graph::item_arena::alloc_current(object.clone_box()));
     }
     // StoreRegister define handling.
     if let Some(register) = value.as_any().downcast_ref::<StoreRegisterActionItem>()

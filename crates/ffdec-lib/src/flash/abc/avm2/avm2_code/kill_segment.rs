@@ -178,9 +178,7 @@ pub(super) fn kill_action(
                                 PreIncrementAvm2Item::new(
                                     src,
                                     line,
-                                    crate::graph::item_arena::alloc_current(
-                                        crate::graph::item_arena::clone_id(inside),
-                                    ),
+                                    inside,
                                     Some(crate::graph::item_arena::alloc_current(type_item)),
                                 ),
                             )));
@@ -191,9 +189,7 @@ pub(super) fn kill_action(
                                 PreDecrementAvm2Item::new(
                                     src,
                                     line,
-                                    crate::graph::item_arena::alloc_current(
-                                        crate::graph::item_arena::clone_id(inside),
-                                    ),
+                                    inside,
                                     Some(crate::graph::item_arena::alloc_current(type_item)),
                                 ),
                             )));
@@ -204,9 +200,7 @@ pub(super) fn kill_action(
                             PostIncrementAvm2Item::new(
                                 src,
                                 line,
-                                crate::graph::item_arena::alloc_current(
-                                    crate::graph::item_arena::clone_id(inside),
-                                ),
+                                inside,
                                 Some(crate::graph::item_arena::alloc_current(type_item)),
                             ),
                         )));
@@ -217,9 +211,7 @@ pub(super) fn kill_action(
                             PostDecrementAvm2Item::new(
                                 src,
                                 line,
-                                crate::graph::item_arena::alloc_current(
-                                    crate::graph::item_arena::clone_id(inside),
-                                ),
+                                inside,
                                 Some(crate::graph::item_arena::alloc_current(type_item)),
                             ),
                         )));

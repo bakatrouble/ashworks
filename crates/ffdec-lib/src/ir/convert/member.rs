@@ -59,9 +59,7 @@ fn base_is_empty_chain(object: &dyn GraphTargetItem) -> bool {
     if let Some(reg) = object.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
         && let Some(through) = crate::graph::item_arena::with_item(*computed, |item| {
-            item.get_through_not_compilable(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(*computed),
-            ))
+            item.get_through_not_compilable(*computed)
         })
         .expect("unit arena installed")
         && crate::graph::unit_arena::must_rc(through)

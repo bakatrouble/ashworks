@@ -126,9 +126,7 @@ impl LogicalOpItem for NotItem {
                     self.unary.base().dialect.clone(),
                     None,
                     None,
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        self_id,
-                    )),
+                    self_id,
                 )));
             }
             return crate::graph::item_arena::alloc_current(value_item.clone_box());

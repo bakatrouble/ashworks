@@ -48,12 +48,8 @@ impl AddActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ADDITIVE,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    left_side,
-                )),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    right_side,
-                )),
+                left_side,
+                right_side,
                 "+",
                 None,
                 None,

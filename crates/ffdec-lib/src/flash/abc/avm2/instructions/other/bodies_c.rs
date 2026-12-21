@@ -207,9 +207,7 @@ pub mod get_property_ins {
                     *fm_name =
                         crate::graph::item_arena::with_item(name_id, |item| item.base().value)
                             .unwrap_or_default();
-                    *multi_name = Some(crate::graph::item_arena::alloc_current(
-                        crate::graph::item_arena::clone_id(through_multi),
-                    ));
+                    *multi_name = Some(through_multi);
                     let tail_temp = {
                         {
                             {
@@ -362,9 +360,7 @@ pub mod get_property_ins {
                 crate::graph::item_arena::alloc_current(Box::new(GetPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        obj,
-                    )),
+                    obj,
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     Some(crate::graph::item_arena::alloc_current(
                         resolution.type_item,

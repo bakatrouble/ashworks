@@ -40,9 +40,7 @@ impl EscapeXAttrAvm2Item {
                 instruction,
                 line_start_ins,
                 NOPRECEDENCE,
-                Some(crate::graph::item_arena::alloc_current(
-                    crate::graph::item_arena::clone_id(expression),
-                )),
+                Some(expression),
             ),
         }
     }

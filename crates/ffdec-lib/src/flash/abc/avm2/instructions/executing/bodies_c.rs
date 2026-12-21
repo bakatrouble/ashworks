@@ -56,9 +56,7 @@ pub mod call_super_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     false,
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        receiver,
-                    )),
+                    receiver,
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     args,
                 ))),
@@ -162,9 +160,7 @@ pub mod call_super_void_ins {
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 true,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    receiver,
-                )),
+                receiver,
                 crate::graph::item_arena::alloc_current(Box::new(multiname)),
                 args,
             )));

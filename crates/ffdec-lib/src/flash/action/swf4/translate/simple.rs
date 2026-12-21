@@ -173,13 +173,7 @@ pub fn unary(
         .is_some()
     {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            MBStringLengthActionItem::new(
-                *src,
-                *line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    operand,
-                )),
-            ),
+            MBStringLengthActionItem::new(*src, *line, operand),
         )));
     }
     un!(
@@ -207,13 +201,7 @@ pub fn unary(
         .is_some()
     {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            RandomNumberActionItem::new(
-                *src,
-                *line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    operand,
-                )),
-            ),
+            RandomNumberActionItem::new(*src, *line, operand),
         )));
     }
 }
@@ -238,8 +226,8 @@ pub fn extract3(
                 src,
                 line,
                 crate::graph::item_arena::clone_id(value),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(index)),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(count)),
+                index,
+                count,
             ),
         )));
     } else if action
@@ -252,8 +240,8 @@ pub fn extract3(
                 src,
                 line,
                 crate::graph::item_arena::clone_id(value),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(index)),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(count)),
+                index,
+                count,
             ),
         )));
     }
@@ -339,11 +327,7 @@ pub fn clone_sprite(
     let source = pop_required(stack);
     let target = pop_required(stack);
     stack.add_to_output(Box::new(CloneSpriteActionItem::new(
-        src,
-        line,
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(source)),
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(target)),
-        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(depth)),
+        src, line, source, target, depth,
     )));
 }
 

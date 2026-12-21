@@ -107,11 +107,7 @@ impl Action for ActionToBoolean {
         let line = crate::flash::action::swf4::translate::line_of(local_data);
         let value = pop_required(stack);
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            ToBooleanActionItem::new(
-                src,
-                line,
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
-            ),
+            ToBooleanActionItem::new(src, line, value),
         )));
     }
 }

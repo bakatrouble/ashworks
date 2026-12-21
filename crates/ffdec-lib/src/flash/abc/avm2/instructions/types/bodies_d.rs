@@ -47,9 +47,7 @@ pub mod convert_s_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                     crate::graph::item_arena::alloc_current(target_type),
                 ))),
                 ctx.local_data,
@@ -141,9 +139,7 @@ pub mod convert_u_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                     crate::graph::item_arena::alloc_current(target_type),
                 ))),
                 ctx.local_data,
@@ -227,12 +223,8 @@ pub mod instance_of_ins {
                 crate::graph::item_arena::alloc_current(Box::new(InstanceOfAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        type_item,
-                    )),
+                    value,
+                    type_item,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -293,9 +285,7 @@ pub mod is_type_ins {
                 crate::graph::item_arena::alloc_current(Box::new(IsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        value,
-                    )),
+                    value,
                     crate::graph::item_arena::alloc_current(Box::new(
                         FullMultinameAvm2Item::new_no_name(
                             false,
