@@ -14,9 +14,11 @@ roxmltree = { workspace = true }
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
+ash-ast = { workspace = true }
 ash-css = { workspace = true }
+ash-doc-ir = { workspace = true }
+ash-print = { workspace = true }
 genco = { workspace = true }
-genco-lang-xml = { workspace = true }
 genco-lang-as3 = { workspace = true }
 quick-xml = { workspace = true }
 thiserror = { workspace = true }

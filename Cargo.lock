@@ -560,10 +560,12 @@ dependencies = [
 name = "ash-mxml"
 version = "0.1.0"
 dependencies = [
+ "ash-ast",
  "ash-css",
+ "ash-doc-ir",
+ "ash-print",
  "genco",
  "genco-lang-as3",
- "genco-lang-xml",
  "quick-xml",
  "roxmltree",
  "serde",

@@ -10,20 +10,20 @@ use crate::dom::Node;
 /// node kinds, prefixed (namespaced) elements/attributes, or any
 /// binding-expression braces.
 ///
-/// Rendered through genco-xml `Element`/`Text` items (
-/// genco adoption): attribute values and text are XML-escaped
-/// on emit where the manual writer interpolated them raw, so
-/// values containing `&`/`<`/`"` now serialize to parseable
-/// XML with identical DOM meaning (see
+/// Rendered through the shared XML printer: attribute values and
+/// text are XML-escaped on emit where the manual writer
+/// interpolated them raw, so values containing `&`/`<`/`"` now
+/// serialize to parseable XML with identical DOM meaning (see
 /// mxml-gencode.md). Gates and paired-element form unchanged.
 pub(super) fn ser_xml_node(node: &Node) -> Option<String> {
-    fn tokens(node: &Node) -> Option<genco_lang_xml::Tokens> {
+    fn xml_node(node: &Node) -> Option<ash_ast::xml::XmlNode<String>> {
+        let options = ash_print::xml::XmlPrintOptions::standalone();
         match node {
             Node::Text(t) => {
                 if t.contains('{') {
                     None
                 } else {
-                    Some(genco_lang_xml::Text::tokens(t))
+                    Some(ash_print::xml::text(t))
                 }
             }
             Node::Anonymous {
@@ -39,24 +39,30 @@ pub(super) fn ser_xml_node(node: &Node) -> Option<String> {
                     if a.name.contains(':') || a.value.contains('{') {
                         return None;
                     }
-                    attrs.push(genco_lang_xml::Attribute {
-                        name: &a.name,
-                        value: &a.value,
-                    });
+                    attrs.push((a.name.as_str(), a.value.as_str()));
                 }
-                let mut body = genco_lang_xml::Tokens::new();
+                let mut body = Vec::with_capacity(children.len());
                 for child in children {
-                    body.append(tokens(child)?);
+                    body.push(xml_node(child)?);
                 }
-                Some(genco_lang_xml::Element::tokens(&tag.local, &attrs, &body))
+                Some(ash_print::xml::element::<String>(
+                    &tag.local, &attrs, body, &options,
+                ))
             }
             _ => None,
         }
     }
-    let tokens = tokens(node)?;
-    genco_lang_xml::FormatOptions::default()
-        .format(&tokens)
-        .ok()
+    let node = xml_node(node)?;
+    let rendered = ash_print::xml::print_node_with_options(
+        &node,
+        &|_: &String| ash_doc_ir::Doc::empty(),
+        &ash_print::xml::XmlPrintOptions::standalone(),
+    )
+    .render(&ash_doc_ir::RenderOptions {
+        max_width: usize::MAX,
+        ..ash_doc_ir::RenderOptions::default()
+    });
+    Some(rendered)
 }
 
 /// `ValueInitializer.fixupXMLString`: drop `\r`, escape `\n`, and
