@@ -26,6 +26,7 @@ use crate::flash::action::action::Action;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -94,7 +95,7 @@ pub fn translate_simple(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
 ) {
     let src = src_of(action);
     let line = line_of(local_data);

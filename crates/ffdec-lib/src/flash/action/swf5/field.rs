@@ -19,12 +19,11 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::item_arena::ItemId;
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
@@ -261,7 +260,7 @@ impl Action for ActionDefineFunction {
         content: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut crate::graph::translate_stack::TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ItemId>,
         _reg_names: &SharedRegNames,
         _variables: &SharedActionItems,
         functions: &SharedActionItems,

@@ -19,7 +19,6 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
@@ -218,7 +217,7 @@ pub trait GraphHooks: GraphHooksCheck {
     fn make_all_commands(
         &self,
         graph: &Graph,
-        commands: &mut Vec<Box<dyn GraphTargetItem>>,
+        commands: &mut Vec<crate::graph::item_arena::ItemId>,
         stack: &mut TranslateStack,
     ) {
         graph.base_make_all_commands(commands, stack);

@@ -36,7 +36,7 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 pub use super::action_base::ActionBase;
@@ -186,7 +186,7 @@ pub trait Action: GraphSourceItem {
         _content: Vec<Vec<crate::ir::Stmt>>,
         _line_start_item: Option<Rc<dyn GraphSourceItem>>,
         _stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ItemId>,
         _reg_names: &super::action_graph_source::SharedRegNames,
         _variables: &super::action_graph_source::SharedActionItems,
         _functions: &super::action_graph_source::SharedActionItems,
@@ -209,7 +209,7 @@ pub trait Action: GraphSourceItem {
         &self,
         _local_data: &mut dyn BaseLocalData,
         _stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {
@@ -246,7 +246,7 @@ impl<T: Action> GraphSourceItem for T {
         &self,
         local_data: &mut dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         static_operation: i32,
         path: &str,
     ) {

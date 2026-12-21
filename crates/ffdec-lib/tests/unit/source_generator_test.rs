@@ -49,7 +49,7 @@ impl GraphSourceItem for StubItem {
         &self,
         _local_data: &mut dyn BaseLocalData,
         _stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ffdec_lib::graph::item_arena::ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {

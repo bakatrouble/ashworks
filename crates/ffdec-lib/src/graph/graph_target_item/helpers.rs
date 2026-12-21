@@ -5,6 +5,7 @@
 //! `appendBlock`, `toStringSemicoloned`.
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 
 /// Java `GraphTargetItem.objectsValueEquals` for two items
 /// (null handling at call sites via `Option`).
@@ -23,7 +24,7 @@ pub fn same_item_object(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem) -> boo
 /// Java `GraphTargetItem.checkDup`.
 pub fn check_dup(
     stack: &mut crate::graph::translate_stack::TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
     dup_source: &dyn GraphTargetItem,
     dup: &dyn GraphTargetItem,
 ) {
@@ -34,11 +35,18 @@ pub fn check_dup(
     if output.is_empty() {
         return;
     }
-    if output
-        .last()
-        .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
-        .is_none()
-    {
+    let Some(arena) = crate::graph::item_arena::current_arena() else {
+        return;
+    };
+    let last_is_set_temp = output.last().is_some_and(|id| {
+        arena
+            .borrow()
+            .get(*id)
+            .as_any()
+            .downcast_ref::<SetTemporaryItem>()
+            .is_some()
+    });
+    if !last_is_set_temp {
         return;
     }
     let dup_source = super::target_base::not_coerced_no_dup_ref(dup_source);
@@ -49,13 +57,15 @@ pub fn check_dup(
     let Some(d) = dup.as_any().downcast_ref::<DuplicateItem>() else {
         return;
     };
-    let Some(st) = output
-        .last()
-        .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
-    else {
-        return;
-    };
-    if ds.temp_index != d.temp_index || d.temp_index != st.temp_index {
+    let st_temp = output.last().and_then(|id| {
+        arena
+            .borrow()
+            .get(*id)
+            .as_any()
+            .downcast_ref::<SetTemporaryItem>()
+            .map(|st| st.temp_index)
+    });
+    if ds.temp_index != d.temp_index || Some(d.temp_index) != st_temp {
         return;
     }
     output.pop();
@@ -67,7 +77,7 @@ pub fn check_dup(
 pub fn check_dup2(
     item1: &dyn GraphTargetItem,
     item2: &dyn GraphTargetItem,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
     stack: &mut crate::graph::translate_stack::TranslateStack,
 ) -> i32 {
     use crate::graph::model::duplicate_item::DuplicateItem;
@@ -99,11 +109,17 @@ pub fn check_dup2(
     if temp_index_of(item2) != Some(temp) {
         return -2;
     }
-    if let Some(st) = output
-        .last()
-        .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
-        && st.temp_index == temp
-    {
+    let st_matches = output.last().is_some_and(|id| {
+        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetTemporaryItem>()
+                .is_some_and(|st| st.temp_index == temp)
+        })
+    });
+    if st_matches {
         output.pop();
         stack.move_to_stack(output);
     }

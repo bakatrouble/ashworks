@@ -178,11 +178,16 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
 /// Java segment: output tail `SetLocal` (same reg,
 /// single use) preceded by `PushItem`.
 fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
-    let Some(set_local) = ctx
-        .output
-        .last()
-        .and_then(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())
-    else {
+    let Some(set_local) = ctx.output.last().and_then(|id| {
+        crate::graph::item_arena::current_arena().and_then(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetLocalAvm2Item>()
+                .cloned()
+        })
+    }) else {
         return false;
     };
     if set_local.reg_index != reg_id {
@@ -201,18 +206,26 @@ fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
         return false;
     }
     if ctx.output.len() < 2
-        || ctx.output[ctx.output.len() - 2]
-            .as_any()
-            .downcast_ref::<PushItem>()
-            .is_none()
+        || !ctx.output.get(ctx.output.len() - 2).is_some_and(|id| {
+            crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                arena
+                    .borrow()
+                    .get(*id)
+                    .as_any()
+                    .downcast_ref::<PushItem>()
+                    .is_some()
+            })
+        })
     {
         return false;
     }
-    let Some(tail) = ctx.output.pop() else {
+    let Some(tail_id) = ctx.output.pop() else {
         return false;
     };
     ctx.stack.move_to_stack(ctx.output);
-    if let Some(value_rc) = tail.base().value.clone() {
+    let value_rc = crate::graph::item_arena::current_arena()
+        .and_then(|arena| arena.borrow().get(tail_id).base().value.clone());
+    if let Some(value_rc) = value_rc {
         // Java pushes the setlocal value reference;
         // share the `Rc` instead of deep-cloning it.
         ctx.stack
@@ -226,39 +239,41 @@ fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
 /// Java segment: output tail `IncLocal`/`DecLocal` for
 /// this register becomes pre-increment/decrement.
 fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2Item) -> bool {
-    let Some(last) = ctx.output.last() else {
+    let Some(last_id) = ctx.output.last().copied() else {
         return false;
     };
-    let last_any = last.as_any();
-    let inc = last_any.downcast_ref::<IncLocalAvm2Item>();
-    let dec = if inc.is_none() {
-        last_any
-            .downcast_ref::<crate::flash::abc::avm2::model::dec_local_avm2_item::DecLocalAvm2Item>()
-    } else {
-        None
-    };
-    let (is_inc, reg_matches, type_item) = if let Some(inc_item) = inc {
-        (
-            true,
-            inc_item.reg_index == reg_id,
-            inc_item.type_item.as_ref().map(|item| item.clone_box()),
-        )
-    } else if let Some(dec_item) = dec {
-        (
-            false,
-            dec_item.reg_index == reg_id,
-            dec_item.type_item.as_ref().map(|item| item.clone_box()),
-        )
-    } else {
-        return false;
+    let (is_inc, reg_matches, type_item) = {
+        let Some(arena) = crate::graph::item_arena::current_arena() else {
+            return false;
+        };
+        let arena = arena.borrow();
+        let last_any = arena.get(last_id).as_any();
+        if let Some(inc_item) = last_any.downcast_ref::<IncLocalAvm2Item>() {
+            (
+                true,
+                inc_item.reg_index == reg_id,
+                inc_item.type_item.as_ref().map(|item| item.clone_box()),
+            )
+        } else if let Some(dec_item) = last_any.downcast_ref::<
+            crate::flash::abc::avm2::model::dec_local_avm2_item::DecLocalAvm2Item,
+        >() {
+            (
+                false,
+                dec_item.reg_index == reg_id,
+                dec_item.type_item.as_ref().map(|item| item.clone_box()),
+            )
+        } else {
+            return false;
+        }
     };
     if !reg_matches {
         return false;
     }
-    let Some(tail) = ctx.output.pop() else {
+    let Some(tail_id) = ctx.output.pop() else {
         return false;
     };
-    let src = typed_src_of(tail.as_ref());
+    let src = crate::graph::item_arena::current_arena()
+        .and_then(|arena| typed_src_of(arena.borrow().get(tail_id)));
     ctx.stack.move_to_stack(ctx.output);
     let result_box: Box<dyn GraphTargetItem> = Box::new(result.clone());
     if is_inc {

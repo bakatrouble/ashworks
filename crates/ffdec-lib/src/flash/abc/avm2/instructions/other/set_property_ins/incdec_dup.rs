@@ -7,56 +7,13 @@ use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2I
 use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::duplicate_item::DuplicateItem;
-use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
-use crate::graph::model::push_item::PushItem;
-use crate::graph::model::set_temporary_item::SetTemporaryItem;
 
 use super::incdec_local::{
     LocalIncDec, output_set_local, push_pre_post, rewritten_getprop, set_local_value,
     unpack_set_local_incdec,
 };
 
-/// Shared dup-chain probe for TestIncDec4/6/10: output[-3]
-/// SetTemporary(same temp) hit as (is_increment, inc/dec item, value box).
-type DupChainHit = (bool, Box<dyn GraphTargetItem>, Box<dyn GraphTargetItem>);
-
-fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
-    let saved = output_set_local(ctx, 0)?;
-    let (is_increment, inner) = unpack_set_local_incdec(&saved)?;
-    let dup = inner.as_any().downcast_ref::<DuplicateItem>()?;
-    let dup_temp = dup.temp_index;
-    if ctx.output.len() < 2 {
-        return None;
-    }
-    let push_ds = ctx.output[ctx.output.len() - 2]
-        .as_any()
-        .downcast_ref::<PushItem>()
-        .and_then(|push| push.base().value.as_ref().map(|item| item.clone_box()))
-        .and_then(|value| {
-            value
-                .as_any()
-                .downcast_ref::<DuplicateSourceItem>()
-                .map(|ds| ds.temp_index)
-        })?;
-    if push_ds != dup_temp || ctx.output.len() < 3 {
-        return None;
-    }
-    let set_temp = ctx.output[ctx.output.len() - 3]
-        .as_any()
-        .downcast_ref::<SetTemporaryItem>()
-        .cloned()?;
-    if set_temp.temp_index != dup_temp {
-        return None;
-    }
-    let temp_value = set_temp
-        .base()
-        .value
-        .as_ref()
-        .map(|item| item.clone_box())?;
-    let inc_item = set_local_value(&saved)?;
-    Some((is_increment, inc_item, temp_value))
-}
+use super::incdec_dup_probe::dup_chain_probe;
 
 pub(super) fn seg4_with_result(
     ctx: &mut InsTranslateCtx,

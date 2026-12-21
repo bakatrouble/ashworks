@@ -132,10 +132,15 @@ pub(super) fn push_pre_post(
 /// `output.get(output.size() - 1 - back)`).
 pub(super) fn output_set_local(ctx: &InsTranslateCtx, back: usize) -> Option<SetLocalAvm2Item> {
     let index = ctx.output.len().checked_sub(back + 1)?;
-    ctx.output[index]
-        .as_any()
-        .downcast_ref::<SetLocalAvm2Item>()
-        .cloned()
+    let id = ctx.output[index];
+    crate::graph::item_arena::current_arena().and_then(|arena| {
+        arena
+            .borrow()
+            .get(id)
+            .as_any()
+            .downcast_ref::<SetLocalAvm2Item>()
+            .cloned()
+    })
 }
 
 /// Unpack a SetLocal holding Inc/Dec(inner): returns

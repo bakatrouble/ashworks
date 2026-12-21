@@ -14,7 +14,7 @@ use crate::flash::action::swf7::try_action::ActionTry;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_container::GraphSourceItemContainer;
 use crate::graph::graph_source_item_container::header_size_of;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 impl GraphSourceItemContainer for ActionTry {
@@ -115,7 +115,7 @@ impl GraphSourceItemContainer for ActionTry {
         contents: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,
         variables: &SharedActionItems,
         functions: &SharedActionItems,

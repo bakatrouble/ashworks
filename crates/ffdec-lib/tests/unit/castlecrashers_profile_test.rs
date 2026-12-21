@@ -62,9 +62,9 @@ fn run(
     action: &dyn Action,
     data: &mut ActionLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ffdec_lib::graph::item_arena::ItemId>,
 ) {
-    let taken = std::mem::take(output)
+    let taken = ffdec_lib::graph::item_arena::ids_to_boxes(&std::mem::take(output))
         .into_iter()
         .map(ffdec_lib::ir::node::Node::from_legacy)
         .collect();
@@ -72,15 +72,16 @@ fn run(
     action.action_translate(data, stack, output, 0, "");
     let mut all = stack.take_connected_output().unwrap_or_default();
     all.extend(
-        std::mem::take(output)
+        ffdec_lib::graph::item_arena::ids_to_boxes(&std::mem::take(output))
             .into_iter()
             .map(ffdec_lib::ir::node::Node::from_legacy),
     );
     all.append(&mut stack.output_queue);
-    *output = all
-        .into_iter()
-        .map(ffdec_lib::ir::node::Node::into_legacy)
-        .collect();
+    *output = ffdec_lib::graph::item_arena::ids_from_boxes(
+        all.into_iter()
+            .map(ffdec_lib::ir::node::Node::into_legacy)
+            .collect(),
+    );
 }
 
 fn lda() -> LocalDataArea {
@@ -90,7 +91,7 @@ fn lda() -> LocalDataArea {
 #[test]
 fn cc_to_boolean_translate_prints_and_results() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut data = local_data();
     stack.push(int_value(5));
     run(&ActionToBoolean::new(), &mut data, &mut stack, &mut output);
@@ -119,7 +120,7 @@ fn cc_to_boolean_execute() {
 #[test]
 fn cc_push_get_variable_translate() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut data = local_data();
     data.variables
         .borrow_mut()
@@ -163,7 +164,7 @@ fn cc_push_get_variable_translate() {
 #[test]
 fn cc_push_get_variable2_translate() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut data = local_data();
     run(
         &ActionPushGetVariable2::new(Some(PushValue::Int(7)), PushValue::Str("xyz".to_string())),
@@ -180,7 +181,7 @@ fn cc_push_get_variable2_translate() {
 #[test]
 fn cc_push_get_member_translate_and_execute() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut data = local_data();
     stack.push(str_value("obj"));
     run(
@@ -222,13 +223,15 @@ fn cc_push_set_member_execute_and_translate() {
     );
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut data = local_data();
     stack.push(str_value("obj"));
     run(&action, &mut data, &mut stack, &mut output);
+    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    let arena = arena.borrow();
     let text = output
         .iter()
-        .map(|item| render(item.as_ref()))
+        .map(|id| render(arena.get(*id)))
         .collect::<Vec<_>>()
         .join(" ");
     assert!(text.contains(".field"), "{text}");
@@ -239,7 +242,7 @@ fn cc_push_define_local_translate_and_execute() {
     let action =
         ActionPushDefineLocal::new(PushValue::Str("v".to_string()), Some(PushValue::Int(9)));
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut data = local_data();
     run(&action, &mut data, &mut stack, &mut output);
     assert!(data.variables.borrow().contains_key("v"));

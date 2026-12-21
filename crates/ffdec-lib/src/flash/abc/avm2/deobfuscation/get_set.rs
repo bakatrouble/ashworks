@@ -142,7 +142,7 @@ fn execute_instructions(
     let mut scope_stack = ScopeStack::new(true);
     let mut local_scope_stack = ScopeStack::new(true);
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
     let mut max_temp_index: i32 = 0;
     let set_local_pos_to_get_local_pos: Rc<
         std::cell::RefCell<
@@ -224,12 +224,15 @@ fn execute_instructions(
                 return;
             }
             let taken = stack.take_connected_output().unwrap_or_default();
-            let mut combined: Vec<Box<dyn GraphTargetItem>> = taken
-                .into_iter()
-                .map(crate::ir::node::Node::into_legacy)
-                .collect();
+            let mut combined: Vec<crate::graph::item_arena::ItemId> =
+                crate::graph::item_arena::ids_from_boxes(
+                    taken
+                        .into_iter()
+                        .map(crate::ir::node::Node::into_legacy)
+                        .collect(),
+                );
             combined.append(&mut output);
-            let combined = combined
+            let combined = crate::graph::item_arena::ids_to_boxes(&combined)
                 .into_iter()
                 .map(crate::ir::node::Node::from_legacy)
                 .collect();
@@ -260,10 +263,13 @@ fn execute_instructions(
             }
             let _ = ctx;
             if let Some(restored) = stack.take_connected_output() {
-                let mut restored: Vec<Box<dyn GraphTargetItem>> = restored
-                    .into_iter()
-                    .map(crate::ir::node::Node::into_legacy)
-                    .collect();
+                let mut restored: Vec<crate::graph::item_arena::ItemId> =
+                    crate::graph::item_arena::ids_from_boxes(
+                        restored
+                            .into_iter()
+                            .map(crate::ir::node::Node::into_legacy)
+                            .collect(),
+                    );
                 restored.append(&mut output);
                 output = restored;
             }

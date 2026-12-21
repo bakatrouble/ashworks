@@ -84,11 +84,25 @@ impl InsBehavior for DupIns {
                 // 1): the refcount bump through the old
                 // output list stays old-side until the
                 // output flip; S4 makes it pass-local.
-                for command in ctx.output.iter_mut().rev() {
-                    if let Some(set_temp) = command.as_any_mut().downcast_mut::<crate::graph::model::set_temporary_item::SetTemporaryItem>()
-                        && set_temp.temp_index == temp
-                    {
-                        set_temp.ref_count += 1;
+                for index in (0..ctx.output.len()).rev() {
+                    let matched = {
+                        let Some(arena) = crate::graph::item_arena::current_arena() else {
+                            break;
+                        };
+                        let mut arena = arena.borrow_mut();
+                        arena
+                            .get_mut(ctx.output[index])
+                            .as_any_mut()
+                            .downcast_mut::<crate::graph::model::set_temporary_item::SetTemporaryItem>()
+                            .is_some_and(|set_temp| {
+                                let found = set_temp.temp_index == temp;
+                                if found {
+                                    set_temp.ref_count += 1;
+                                }
+                                found
+                            })
+                    };
+                    if matched {
                         break;
                     }
                 }

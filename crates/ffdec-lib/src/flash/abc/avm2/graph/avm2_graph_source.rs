@@ -30,6 +30,7 @@ use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 /// AVM2 graph source (Java `AVM2GraphSource`).
@@ -191,7 +192,7 @@ impl GraphSource for Avm2GraphSource {
 
     fn translate_part(
         &self,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         _graph: &Graph,
         _part: &GraphPartRef,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,

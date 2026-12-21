@@ -16,7 +16,7 @@ use crate::flash::action::model::{
     ToStringActionItem, TypeOfActionItem,
 };
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::pop_required;
@@ -194,7 +194,7 @@ pub fn enumerate(
     src: Option<Rc<dyn GraphSourceItem>>,
     line: Option<Rc<dyn GraphSourceItem>>,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let object = pop_required(stack);
     stack.push(Box::new(EnumeratedValueActionItem::new()));
@@ -210,7 +210,7 @@ pub fn enumerate2(
     src: Option<Rc<dyn GraphSourceItem>>,
     line: Option<Rc<dyn GraphSourceItem>>,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let object = pop_required(stack);
     stack.push(Box::new(EnumeratedValueActionItem::new()));
@@ -238,7 +238,7 @@ pub fn extends(
     src: Option<Rc<dyn GraphSourceItem>>,
     line: Option<Rc<dyn GraphSourceItem>>,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let superclass = pop_required(stack);
     let subclass = pop_required(stack);
@@ -252,7 +252,7 @@ pub fn throw(
     src: Option<Rc<dyn GraphSourceItem>>,
     line: Option<Rc<dyn GraphSourceItem>>,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let object = pop_required(stack);
     stack.add_to_output(Box::new(ThrowActionItem::new(src, line, object)));

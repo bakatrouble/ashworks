@@ -18,6 +18,7 @@ use crate::flash::action::model::{
 use crate::flash::action::swf4::{ActionAdd, ActionEndDrag, ActionEquals};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::any_item::AnyItem;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::true_item::TrueItem;
@@ -185,7 +186,7 @@ pub fn extract3(
 }
 
 /// Pop with literal elision (Java `ActionPop`).
-pub fn pop(stack: &mut TranslateStack, _output: &mut Vec<Box<dyn GraphTargetItem>>) {
+pub fn pop(stack: &mut TranslateStack, _output: &mut Vec<ItemId>) {
     let value = pop_required(stack);
     let literal = value
         .as_any()
@@ -206,7 +207,7 @@ pub fn output1(
     line: Option<Rc<dyn GraphSourceItem>>,
     action: &dyn Action,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let operand = pop_required(stack);
     if action
@@ -241,7 +242,7 @@ pub fn clone_sprite(
     src: Option<Rc<dyn GraphSourceItem>>,
     line: Option<Rc<dyn GraphSourceItem>>,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let depth = pop_required(stack);
     let source = pop_required(stack);
@@ -256,7 +257,7 @@ pub fn start_drag(
     src: Option<Rc<dyn GraphSourceItem>>,
     line: Option<Rc<dyn GraphSourceItem>>,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let target = pop_required(stack);
     let lock_center = pop_required(stack);

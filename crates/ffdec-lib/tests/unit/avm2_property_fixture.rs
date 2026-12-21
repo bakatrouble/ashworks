@@ -124,7 +124,7 @@ pub struct InsFixture {
     pub local_reg_types: ffdec_lib::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
     pub scope_stack: ScopeStack,
     pub local_scope_stack: ScopeStack,
-    pub output: Vec<Box<dyn GraphTargetItem>>,
+    pub output: Vec<ffdec_lib::graph::item_arena::ItemId>,
     pub max_temp_index: i32,
     pub local_reg_assignment_ips: ffdec_lib::graph::fast_hasher::FastHashMap<i32, i32>,
 }

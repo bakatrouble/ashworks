@@ -12,7 +12,7 @@
 use std::any::Any;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -87,7 +87,7 @@ macro_rules! simple_action {
                 &self,
                 local_data: &mut dyn BaseLocalData,
                 stack: &mut TranslateStack,
-                output: &mut Vec<Box<dyn GraphTargetItem>>,
+                output: &mut Vec<ItemId>,
                 _static_operation: i32,
                 _path: &str,
             ) {

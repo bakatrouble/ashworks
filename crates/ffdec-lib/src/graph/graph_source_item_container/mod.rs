@@ -39,7 +39,7 @@ use crate::flash::action::swf5::field::ActionDefineFunction;
 use crate::flash::action::swf7::field::ActionDefineFunction2;
 use crate::flash::action::swf7::try_action::ActionTry;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 /// `ActionTry` container impl (split for the <400-line
@@ -80,7 +80,7 @@ pub trait GraphSourceItemContainer: std::fmt::Debug {
         contents: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,
         variables: &SharedActionItems,
         functions: &SharedActionItems,
@@ -199,7 +199,7 @@ impl GraphSourceItemContainer for ActionDefineFunction {
         contents: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,
         variables: &SharedActionItems,
         functions: &SharedActionItems,
@@ -253,7 +253,7 @@ impl GraphSourceItemContainer for ActionWith {
         contents: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,
         variables: &SharedActionItems,
         functions: &SharedActionItems,
@@ -309,7 +309,7 @@ impl GraphSourceItemContainer for ActionDefineFunction2 {
         contents: Vec<Vec<crate::ir::Stmt>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,
         variables: &SharedActionItems,
         functions: &SharedActionItems,

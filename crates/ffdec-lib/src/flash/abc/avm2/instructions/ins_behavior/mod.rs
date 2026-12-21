@@ -64,7 +64,7 @@ pub struct InsTranslateCtx<'a> {
     /// Current instruction (Java `ins`).
     pub ins: Rc<Avm2Instruction>,
     /// Output item list (Java `output`).
-    pub output: &'a mut Vec<Box<dyn GraphTargetItem>>,
+    pub output: &'a mut Vec<crate::graph::item_arena::ItemId>,
     /// Debug path (Java `path`).
     pub path: &'a str,
     /// Line-start instruction (Java

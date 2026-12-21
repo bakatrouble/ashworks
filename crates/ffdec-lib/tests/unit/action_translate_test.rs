@@ -51,27 +51,34 @@ fn str_value(text: &str) -> Box<dyn GraphTargetItem> {
 fn run(
     action: &dyn Action,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ffdec_lib::graph::item_arena::ItemId>,
 ) {
     let mut data = local_data();
-    let taken = std::mem::take(output)
+    let taken = ffdec_lib::graph::item_arena::ids_to_boxes(&std::mem::take(output))
         .into_iter()
         .map(ffdec_lib::ir::node::Node::from_legacy)
         .collect();
     stack.set_connected_output(0, taken, None);
     action.action_translate(&mut data, stack, output, 0, "");
-    *output = stack
-        .take_connected_output()
-        .unwrap_or_default()
-        .into_iter()
-        .map(ffdec_lib::ir::node::Node::into_legacy)
-        .collect();
+    *output = ffdec_lib::graph::item_arena::ids_from_boxes(
+        stack
+            .take_connected_output()
+            .unwrap_or_default()
+            .into_iter()
+            .map(ffdec_lib::ir::node::Node::into_legacy)
+            .collect(),
+    );
+}
+
+fn render_at(output: &[ffdec_lib::graph::item_arena::ItemId], index: usize) -> String {
+    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    render(arena.borrow().get(output[index]))
 }
 
 #[test]
 fn swf4_translate_binary_and_unary() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(int_value(1));
     stack.push(int_value(2));
     run(&ActionAdd::new(), &mut stack, &mut output);
@@ -91,7 +98,7 @@ fn swf4_translate_binary_and_unary() {
 #[test]
 fn swf4_translate_push() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut local = local_data();
     let push = ActionPush {
         base: ffdec_lib::flash::action::action::ActionBase::new(0x96, 0, "UTF-8"),
@@ -111,7 +118,7 @@ fn swf4_translate_push() {
 #[test]
 fn swf4_translate_get_variable() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("myVar"));
     run(&ActionGetVariable::new(), &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("variable item");
@@ -134,16 +141,16 @@ fn swf4_translate_get_variable() {
 #[test]
 fn swf4_translate_set_variable_and_postincrement() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("x"));
     stack.push(int_value(5));
     run(&ActionSetVariable::new(), &mut stack, &mut output);
     assert_eq!(output.len(), 1);
-    assert_eq!(render(output[0].as_ref()), "x = 5");
+    assert_eq!(render_at(&output, 0), "x = 5");
 
     // x++; via Increment(GetVariable x) assigned back to x.
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let get_var: Box<dyn GraphTargetItem> =
         Box::new(GetVariableActionItem::new(None, None, str_value("x")));
     stack.push(str_value("x"));
@@ -151,43 +158,45 @@ fn swf4_translate_set_variable_and_postincrement() {
     run(&ActionSetVariable::new(), &mut stack, &mut output);
     assert_eq!(output.len(), 1);
     assert!(
-        output[0]
+        ffdec_lib::graph::item_arena::current_arena().is_some_and(|arena| arena
+            .borrow()
+            .get(output[0])
             .as_any()
             .downcast_ref::<PostIncrementActionItem>()
-            .is_some()
+            .is_some())
     );
-    assert_eq!(render(output[0].as_ref()), "x++");
+    assert_eq!(render_at(&output, 0), "x++");
 }
 
 #[test]
 fn swf4_translate_pop_trace_and_start_drag() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(int_value(5));
     run(&ActionPop::new(), &mut stack, &mut output);
     assert!(output.is_empty(), "literal pop elides output");
     assert!(stack.is_empty());
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(int_value(5));
     run(&ActionTrace::new(), &mut stack, &mut output);
-    assert_eq!(render(output[0].as_ref()), "trace(5)");
+    assert_eq!(render_at(&output, 0), "trace(5)");
 
     // Zero constrain suppresses the bounds pops.
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     for item in [int_value(0), int_value(1), str_value("mc")] {
         stack.push(item);
     }
     run(&ActionStartDrag::new(), &mut stack, &mut output);
-    assert_eq!(render(output[0].as_ref()), "startDrag(\"mc\",1)");
+    assert_eq!(render_at(&output, 0), "startDrag(\"mc\",1)");
 }
 
 #[test]
 fn swf4_translate_get_property_and_get_url2() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("obj"));
     stack.push(int_value(0));
     run(&ActionGetProperty::new(), &mut stack, &mut output);
@@ -195,10 +204,10 @@ fn swf4_translate_get_property_and_get_url2() {
     assert_eq!(render(&**top), "getProperty(\"obj\", _X)");
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("http://x"));
     stack.push(str_value("t"));
     let action = ActionGetURL2::new(0, false, true, "UTF-8");
     run(&action, &mut stack, &mut output);
-    assert_eq!(render(output[0].as_ref()), "loadMovie(\"http://x\",\"t\")");
+    assert_eq!(render_at(&output, 0), "loadMovie(\"http://x\",\"t\")");
 }

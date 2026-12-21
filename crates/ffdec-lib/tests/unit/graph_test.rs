@@ -16,7 +16,6 @@ use ffdec_lib::graph::graph_part::reachability::leads_to;
 use ffdec_lib::graph::graph_part::visited::VisitedGraphParts;
 use ffdec_lib::graph::graph_source::GraphSource;
 use ffdec_lib::graph::graph_source_item::GraphSourceItem;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
@@ -63,7 +62,7 @@ impl GraphSourceItem for StubInsn {
         &self,
         _local_data: &mut dyn BaseLocalData,
         _stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ffdec_lib::graph::item_arena::ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {
@@ -194,7 +193,7 @@ impl GraphSource for StubCode {
     }
     fn translate_part(
         &self,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ffdec_lib::graph::item_arena::ItemId>,
         _graph: &Graph,
         _part: &GraphPartRef,
         _local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
@@ -208,7 +207,7 @@ impl GraphSource for StubCode {
             stack.push(Box::new(TrueItem::new(None, None, None)));
         }
         if self.emit_true {
-            output.push(Box::new(TrueItem::new(None, None, None)));
+            output.push(stack.alloc_item(Box::new(TrueItem::new(None, None, None))));
         }
         Ok(())
     }

@@ -14,6 +14,7 @@ use crate::flash::action::model::{
 use crate::flash::action::swf4::translate::pop_required;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -49,7 +50,7 @@ pub fn call_function(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let src = src_of(action);
     let line = line_of(local_data);
@@ -77,7 +78,7 @@ pub fn call_method(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
 ) {
     let src = src_of(action);
     let line = line_of(local_data);
@@ -141,7 +142,7 @@ pub fn new_object(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let object_name = pop_required(stack);
     let num_args = pop_long(stack);
@@ -159,7 +160,7 @@ pub fn new_method(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let method_name = pop_required(stack);
     let script_object = pop_required(stack);
@@ -179,7 +180,7 @@ pub fn init_array(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let num_args = pop_long(stack);
     let args = pop_init_args(stack, num_args, "ActionInitArray");
@@ -195,7 +196,7 @@ pub fn init_object(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let num_args = pop_long(stack);
     let mut values = Vec::new();
@@ -227,7 +228,7 @@ pub fn implements_op(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let subclass = pop_required(stack);
     let count = pop_long(stack);
@@ -246,7 +247,7 @@ pub fn fscommand2(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);

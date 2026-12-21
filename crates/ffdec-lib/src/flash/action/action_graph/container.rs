@@ -23,7 +23,7 @@ use super::super::swf7::try_action::ActionTry;
 use super::ActionGraph;
 use super::translate::{TranslateViaGraphParams, translate_via_graph};
 
-type ItemList = Vec<Box<dyn GraphTargetItem>>;
+type ItemList = Vec<crate::graph::item_arena::ItemId>;
 
 pub(super) enum ContainerOutcome {
     Continue(i32),

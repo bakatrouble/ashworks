@@ -7,10 +7,12 @@
 //! `folds` -- splits recorded for the line gate).
 //! `InitPropertyIns` is in `init_property_ins`.
 
+pub mod fold_helpers;
 pub mod folds;
 pub mod handle;
 pub mod incdec_air;
 pub mod incdec_dup;
+pub mod incdec_dup_probe;
 pub mod incdec_local;
 pub mod init_property_ins;
 pub mod init_vector;
@@ -89,14 +91,26 @@ pub(super) fn handle_compound(
             .and_then(|name| name.as_any().downcast_ref::<LocalRegAvm2Item>())
         && ctx.output.len() > 2
     {
-        let tail_value = ctx.output[ctx.output.len() - 1]
-            .as_any()
-            .downcast_ref::<SetLocalAvm2Item>()
-            .cloned();
-        let tail_name = ctx.output[ctx.output.len() - 2]
-            .as_any()
-            .downcast_ref::<SetLocalAvm2Item>()
-            .cloned();
+        let tail_value = ctx.output.last().and_then(|id| {
+            crate::graph::item_arena::current_arena().and_then(|arena| {
+                arena
+                    .borrow()
+                    .get(*id)
+                    .as_any()
+                    .downcast_ref::<SetLocalAvm2Item>()
+                    .cloned()
+            })
+        });
+        let tail_name = ctx.output.get(ctx.output.len() - 2).and_then(|id| {
+            crate::graph::item_arena::current_arena().and_then(|arena| {
+                arena
+                    .borrow()
+                    .get(*id)
+                    .as_any()
+                    .downcast_ref::<SetLocalAvm2Item>()
+                    .cloned()
+            })
+        });
         if let (Some(set_loc_val), Some(set_loc_name)) = (tail_value, tail_name)
             && set_loc_val.reg_index == value_local.reg_index
             && set_loc_name.reg_index == name_local.reg_index
@@ -173,11 +187,16 @@ pub(super) fn handle_compound(
             .as_any()
             .downcast_ref::<DuplicateItem>()
             .cloned()
-            && ctx
-                .output
-                .last()
-                .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
-                .is_some_and(|st| st.temp_index == dup.temp_index)
+            && ctx.output.last().is_some_and(|id| {
+                crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                    arena
+                        .borrow()
+                        .get(*id)
+                        .as_any()
+                        .downcast_ref::<SetTemporaryItem>()
+                        .is_some_and(|st| st.temp_index == dup.temp_index)
+                })
+            })
         {
             ctx.output.pop();
             ctx.stack.move_to_stack(ctx.output);

@@ -14,7 +14,7 @@ use crate::flash::action::script_value::value_to_ecma_primitive;
 use crate::flash::action::skip_next_action::SkipNextAction;
 use crate::flash::action::swf4::translate::pop_required;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 /// ToBoolean action (Java `ActionToBoolean`).
@@ -99,7 +99,7 @@ impl Action for ActionToBoolean {
         &self,
         local_data: &mut dyn BaseLocalData,
         stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {

@@ -27,7 +27,7 @@ use crate::flash::action::swf5::translate::vars::handle_set_member;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::{direct_value, read_value, value_content_length, value_to_string};
@@ -186,7 +186,7 @@ impl Action for ActionPushSetMember {
         &self,
         local_data: &mut dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {

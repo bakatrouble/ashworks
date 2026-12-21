@@ -17,7 +17,7 @@ use crate::flash::action::swf4::push::PushValue;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::{
@@ -157,7 +157,7 @@ impl Action for ActionPushGetVariable2 {
         &self,
         local_data: &mut dyn BaseLocalData,
         stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {

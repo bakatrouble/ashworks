@@ -84,10 +84,13 @@ impl TranslateStack {
         // returns; the flip restores the checkout instead),
         // so the drain always runs for these callers.
         if self.do_no_push_items_to_output {
-            let queue_boxes: Vec<Box<dyn GraphTargetItem>> = std::mem::take(&mut self.output_queue)
-                .into_iter()
-                .map(Node::into_legacy)
-                .collect();
+            let queue_boxes: Vec<crate::graph::item_arena::ItemId> =
+                crate::graph::item_arena::ids_from_boxes(
+                    std::mem::take(&mut self.output_queue)
+                        .into_iter()
+                        .map(Node::into_legacy)
+                        .collect(),
+                );
             out.extend(self.convert_queue_ir(&queue_boxes, ld, dialect));
             return;
         }
@@ -154,10 +157,13 @@ impl TranslateStack {
         let tail: Vec<Stmt> = out.drain(clen..).collect();
         out.extend(wrapped);
         out.extend(tail);
-        let queue_boxes: Vec<Box<dyn GraphTargetItem>> = std::mem::take(&mut self.output_queue)
-            .into_iter()
-            .map(Node::into_legacy)
-            .collect();
+        let queue_boxes: Vec<crate::graph::item_arena::ItemId> =
+            crate::graph::item_arena::ids_from_boxes(
+                std::mem::take(&mut self.output_queue)
+                    .into_iter()
+                    .map(Node::into_legacy)
+                    .collect(),
+            );
         out.extend(self.convert_queue_ir(&queue_boxes, ld, dialect));
     }
 
@@ -225,7 +231,7 @@ impl TranslateStack {
     /// demand (one context for the queue, as above).
     pub(crate) fn convert_queue_ir(
         &mut self,
-        items: &[Box<dyn GraphTargetItem>],
+        items: &[crate::graph::item_arena::ItemId],
         ld: &LocalData,
         dialect: Dialect,
     ) -> Vec<Stmt> {
@@ -234,13 +240,9 @@ impl TranslateStack {
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let stmts = crate::ir::convert::stmt::convert_list(
-            &mut cctx,
-            &items
-                .iter()
-                .map(std::convert::AsRef::as_ref)
-                .collect::<Vec<_>>(),
-        );
+        let arena = self.arena.borrow();
+        let refs: Vec<&dyn GraphTargetItem> = items.iter().map(|id| arena.get(*id)).collect();
+        let stmts = crate::ir::convert::stmt::convert_list(&mut cctx, &refs);
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
         let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);

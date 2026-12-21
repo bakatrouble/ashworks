@@ -20,6 +20,7 @@ use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::translate_stack::TranslateStack;
@@ -118,7 +119,7 @@ fn set_result_value(
 pub fn handle_result(
     value: Rc<dyn GraphTargetItem>,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
     local_reg_types: &crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
     line_start: Option<Rc<Avm2Instruction>>,
     result: Box<dyn GraphTargetItem>,
@@ -226,10 +227,15 @@ pub fn handle_result(
                 } else {
                     result.base_mut().value = Some(current.clone());
                 }
-                if output.last().is_some_and(|item| {
-                    item.as_any()
-                        .downcast_ref::<crate::graph::model::set_temporary_item::SetTemporaryItem>()
-                        .is_some()
+                if output.last().is_some_and(|id| {
+                    crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<crate::graph::model::set_temporary_item::SetTemporaryItem>()
+                            .is_some()
+                    })
                 }) {
                     output.pop();
                 }

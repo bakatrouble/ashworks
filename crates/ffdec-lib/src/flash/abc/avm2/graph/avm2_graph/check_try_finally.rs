@@ -11,7 +11,6 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::sl_take_items;
@@ -136,7 +135,7 @@ impl Avm2Graph {
                 ));
                 Rc::new(RefCell::new(copy))
             };
-            let mut target_boxes: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut target_boxes: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             let translated = graph.translate_part(
                 &mut target_boxes,
                 &cell2,
@@ -305,7 +304,7 @@ impl Avm2Graph {
                     );
                 }
             }
-            let mut switch_boxes: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut switch_boxes: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             let translated = graph.translate_part(
                 &mut switch_boxes,
                 cx.local_data,

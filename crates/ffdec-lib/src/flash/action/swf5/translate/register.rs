@@ -16,7 +16,7 @@ use crate::flash::action::swf4::push::RegisterNumber;
 use crate::flash::action::swf4::translate::pop_required;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::any_item::AnyItem;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
@@ -38,7 +38,7 @@ pub fn store_register(
     register_number: i32,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let src = super::src_of(action);
     let line = line_of(local_data);
@@ -173,7 +173,7 @@ pub fn push_duplicate(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
 ) {
     let src = super::src_of(action);
     let line = line_of(local_data);
@@ -229,7 +229,7 @@ pub fn stack_swap(
     action: &dyn Action,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
 ) {
     let src = super::src_of(action);
     let line = line_of(local_data);

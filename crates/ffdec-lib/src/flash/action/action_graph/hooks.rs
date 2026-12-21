@@ -20,7 +20,6 @@ use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
 use crate::graph::graph::print_state::{PrintCx, format_address};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::stop_part_kind::StopPartKind;
@@ -173,7 +172,7 @@ impl GraphHooks for ActionGraph {
     fn make_all_commands(
         &self,
         graph: &Graph,
-        commands: &mut Vec<Box<dyn GraphTargetItem>>,
+        commands: &mut Vec<crate::graph::item_arena::ItemId>,
         stack: &mut TranslateStack,
     ) {
         super::make_commands::make_all_commands_impl(self, graph, commands, stack);

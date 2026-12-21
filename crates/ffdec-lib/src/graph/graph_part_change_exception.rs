@@ -5,22 +5,20 @@
 
 use std::fmt;
 
-use crate::graph::graph_target_item::GraphTargetItem;
-
 /// Exception when part of the graph is changed (Java
 /// `GraphPartChangeException`).
 #[derive(thiserror::Error)]
 #[error("Graph part changed at ip {}", .ip)]
 pub struct GraphPartChangeException {
     ip: i32,
-    output: Vec<Box<dyn GraphTargetItem>>,
+    output: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl GraphPartChangeException {
     /// Constructs a new graph part change exception (Java
     /// constructor).
     #[must_use]
-    pub fn new(output: Vec<Box<dyn GraphTargetItem>>, ip: i32) -> Self {
+    pub fn new(output: Vec<crate::graph::item_arena::ItemId>, ip: i32) -> Self {
         Self { ip, output }
     }
 
@@ -32,13 +30,13 @@ impl GraphPartChangeException {
 
     /// Output (Java `getOutput()`).
     #[must_use]
-    pub fn get_output(&self) -> &[Box<dyn GraphTargetItem>] {
+    pub fn get_output(&self) -> &[crate::graph::item_arena::ItemId] {
         &self.output
     }
 
     /// Consumes the exception, returning the output.
     #[must_use]
-    pub fn into_output(self) -> Vec<Box<dyn GraphTargetItem>> {
+    pub fn into_output(self) -> Vec<crate::graph::item_arena::ItemId> {
         self.output
     }
 }

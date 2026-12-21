@@ -17,7 +17,7 @@ use crate::graph::graph::Graph;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 /// Typed graph-source access failure (
@@ -99,7 +99,7 @@ pub trait GraphSource {
     )]
     fn translate_part(
         &self,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         graph: &Graph,
         part: &GraphPartRef,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,

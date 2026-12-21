@@ -31,6 +31,7 @@ pub mod ir_carry;
 pub mod output;
 pub(crate) mod output_pop;
 pub(crate) mod output_stmt;
+pub(crate) mod sink;
 pub mod snapshot;
 
 pub use snapshot::StackSnapshot;

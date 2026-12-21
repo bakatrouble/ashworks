@@ -7,8 +7,6 @@ use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2I
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
-use crate::graph::model::break_item::BreakItem;
-use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::exit_item::is_exit_item;
 use crate::graph::model::has_temp_index::HasTempIndex;
 use crate::graph::model::pop_item::PopItem;
@@ -18,6 +16,8 @@ use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::model::temporary_item::TemporaryItem;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::node::Node;
+
+use super::sink::OutputSink;
 
 impl TranslateStack {
     /// Java `push(GraphTargetItem)` full semantics.
@@ -104,32 +104,49 @@ impl TranslateStack {
 
     /// Java `moveToStack(List)`: pushes the trailing push
     /// segment's values (bottom-to-top) onto the stack.
-    pub fn move_to_stack(&mut self, output: &mut Vec<Box<dyn GraphTargetItem>>) {
+    pub fn move_to_stack(&mut self, output: &mut Vec<ItemId>) {
         if !self.items.is_empty() {
             return;
         }
         let mut start = output.len();
-        while start > 0
-            && (output[start - 1].is_shared_carrier()
-                || output[start - 1]
-                    .as_any()
-                    .downcast_ref::<PushItem>()
-                    .is_some())
-        {
+        while start > 0 {
+            let id = output[start - 1];
+            let (is_shared, is_push) = {
+                let arena = self.arena.borrow();
+                let item = arena.get(id);
+                (
+                    item.is_shared_carrier(),
+                    item.as_any().downcast_ref::<PushItem>().is_some(),
+                )
+            };
+            if !(is_shared || is_push) {
+                break;
+            }
             start -= 1;
         }
         // The segment is the output tail: drain it in one
         // pass (per-element `remove(start)` shifts are
         // quadratic on long straight-line parts).
-        let segment: Vec<Box<dyn GraphTargetItem>> = output.drain(start..).collect();
-        for push in segment {
-            if push.is_shared_carrier() {
+        let segment: Vec<ItemId> = output.drain(start..).collect();
+        for id in segment {
+            let (is_shared, value_rc) = {
+                let arena = self.arena.borrow();
+                let item = arena.get(id);
+                (
+                    item.is_shared_carrier(),
+                    item.as_any()
+                        .downcast_ref::<PushItem>()
+                        .and_then(|push_item| push_item.base().value.clone()),
+                )
+            };
+            if is_shared {
                 // Already a bare value (finish_block put
-                // it back unwrapped); push it as-is.
-                self.push(push);
-            } else if let Some(push_item) = push.as_any().downcast_ref::<PushItem>()
-                && let Some(value_rc) = push_item.base().value.clone()
-            {
+                // it back unwrapped); push the id as-is.
+                self.heal_ir_alignment();
+                let recorded = self.arena.borrow().get(id).base().recorded_ir.clone();
+                self.ir_items.push(recorded);
+                self.items.push(id);
+            } else if let Some(value_rc) = value_rc {
                 // Java pushes the value reference itself
                 // (`TranslateStack.moveToStack`); share the
                 // `Rc` instead of deep-cloning the tree.
@@ -172,16 +189,12 @@ impl TranslateStack {
     }
 
     /// Java `finishBlock(List)` (no-branch form).
-    pub fn finish_block(&mut self, output: &mut Vec<Box<dyn GraphTargetItem>>) {
+    pub fn finish_block(&mut self, output: &mut Vec<ItemId>) {
         self.finish_block_make_branch(output, false);
     }
 
     /// Java `finishBlock(List, boolean)`.
-    pub fn finish_block_make_branch(
-        &mut self,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
-        make_branch: bool,
-    ) {
+    pub fn finish_block_make_branch(&mut self, output: &mut Vec<ItemId>, make_branch: bool) {
         if self.connected_output.is_none() {
             return;
         }
@@ -234,7 +247,7 @@ impl TranslateStack {
         // Collect-then-splice: same order, one tail move.
         let stack_ids: Vec<ItemId> = std::mem::take(&mut self.items);
         let mut retained: Vec<ItemId> = Vec::new();
-        let mut wrapped: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+        let mut wrapped: Vec<ItemId> = Vec::new();
         for id in stack_ids {
             let (resistant, not_pop) = {
                 let arena = self.arena.borrow();
@@ -250,11 +263,12 @@ impl TranslateStack {
             }
             if not_pop {
                 let item = self.arena.borrow().take_or_clone(id);
-                wrapped.push(if is_exit {
+                let wrapped_box = if is_exit {
                     item
                 } else {
                     Box::new(PushItem::new(item))
-                });
+                };
+                wrapped.push(self.arena.borrow_mut().alloc(wrapped_box));
             }
         }
         self.items = retained;
@@ -269,7 +283,7 @@ impl TranslateStack {
     }
 
     /// Java `allowSwap(List)` (active path only).
-    pub fn allow_swap(&mut self, output: &mut Vec<Box<dyn GraphTargetItem>>) {
+    pub fn allow_swap(&mut self, output: &mut Vec<ItemId>) {
         if !self.items.is_empty() {
             return;
         }
@@ -277,33 +291,43 @@ impl TranslateStack {
             return;
         }
         let len = output.len();
-        let Some(last_push) = output[len - 1].as_any().downcast_ref::<PushItem>() else {
-            return;
+        let (temp_value, temp_index_ok) = {
+            let arena = self.arena.borrow();
+            let Some(last_push) = arena
+                .get(output[len - 1])
+                .as_any()
+                .downcast_ref::<PushItem>()
+            else {
+                return;
+            };
+            let Some(last_value) = last_push.value() else {
+                return;
+            };
+            let Some(temp_item) = last_value.as_any().downcast_ref::<TemporaryItem>() else {
+                return;
+            };
+            let temp_value = temp_item.value().map(GraphTargetItem::clone_box);
+            let temp_index = temp_item.get_temp_index();
+            let set_temp_ok = arena
+                .get(output[len - 3])
+                .as_any()
+                .downcast_ref::<SetTemporaryItem>()
+                .is_some_and(|set_temp| {
+                    set_temp.suffix() == "swap" && set_temp.get_temp_index() == temp_index
+                });
+            (temp_value, set_temp_ok)
         };
-        let Some(last_value) = last_push.value() else {
-            return;
-        };
-        let Some(temp_item) = last_value.as_any().downcast_ref::<TemporaryItem>() else {
-            return;
-        };
-        let temp_value = temp_item
-            .value()
-            .map(super::super::graph_target_item::GraphTargetItem::clone_box);
-        let Some(set_temp) = output[len - 3].as_any().downcast_ref::<SetTemporaryItem>() else {
-            return;
-        };
-        if set_temp.suffix() != "swap" {
+        if !temp_index_ok {
             return;
         }
-        if set_temp.get_temp_index() != temp_item.get_temp_index() {
-            return;
-        }
-        let Some(second_push) = output[len - 2].as_any().downcast_ref::<PushItem>() else {
-            return;
+        let second_value = {
+            let arena = self.arena.borrow();
+            arena
+                .get(output[len - 2])
+                .as_any()
+                .downcast_ref::<PushItem>()
+                .and_then(|second_push| second_push.value().map(GraphTargetItem::clone_box))
         };
-        let second_value = second_push
-            .value()
-            .map(super::super::graph_target_item::GraphTargetItem::clone_box);
         output.truncate(len - 3);
         if let Some(second) = second_value {
             self.push(second);
@@ -320,76 +344,4 @@ pub(crate) fn is_branch_stack_resistant(item: &dyn GraphTargetItem) -> bool {
     // action slice); register concrete types here as they land.
     let _ = item;
     false
-}
-
-enum OutputSink<'a> {
-    Boxes(&'a mut Vec<Box<dyn GraphTargetItem>>),
-    Nodes(&'a mut Vec<Node>),
-}
-
-impl OutputSink<'_> {
-    fn len(&self) -> usize {
-        match self {
-            Self::Boxes(v) => v.len(),
-            Self::Nodes(v) => v.len(),
-        }
-    }
-
-    fn get(&self, i: usize) -> &dyn GraphTargetItem {
-        match self {
-            Self::Boxes(v) => v[i].as_ref(),
-            Self::Nodes(v) => v[i].legacy(),
-        }
-    }
-
-    fn is_script_end(&self, i: usize) -> bool {
-        self.get(i)
-            .as_any()
-            .downcast_ref::<ScriptEndItem>()
-            .is_some()
-    }
-
-    fn is_exit(&self, i: usize) -> bool {
-        is_exit_item(self.get(i))
-    }
-
-    fn is_break(&self, i: usize) -> bool {
-        self.get(i).as_any().downcast_ref::<BreakItem>().is_some()
-    }
-
-    fn is_continue(&self, i: usize) -> bool {
-        self.get(i)
-            .as_any()
-            .downcast_ref::<ContinueItem>()
-            .is_some()
-    }
-
-    fn take_queue(&mut self, queue: &mut Vec<Node>) {
-        match self {
-            Self::Boxes(v) => v.extend(queue.drain(..).map(Node::into_legacy)),
-            Self::Nodes(v) => v.append(queue),
-        }
-    }
-
-    fn splice(
-        &mut self,
-        clen: usize,
-        wrapped: Vec<Box<dyn GraphTargetItem>>,
-        queue: &mut Vec<Node>,
-    ) {
-        match self {
-            Self::Boxes(v) => {
-                let tail = v.split_off(clen);
-                v.extend(wrapped);
-                v.extend(queue.drain(..).map(Node::into_legacy));
-                v.extend(tail);
-            }
-            Self::Nodes(v) => {
-                let tail = v.split_off(clen);
-                v.extend(wrapped.into_iter().map(Node::from_legacy));
-                v.append(queue);
-                v.extend(tail);
-            }
-        }
-    }
 }

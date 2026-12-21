@@ -9,7 +9,7 @@
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 /// Item of graph source, usually an instruction (Java
@@ -20,7 +20,7 @@ pub trait GraphSourceItem: std::fmt::Debug {
         &self,
         local_data: &mut dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         static_operation: i32,
         path: &str,
     );

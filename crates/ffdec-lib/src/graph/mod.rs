@@ -56,3 +56,4 @@ pub mod translate_exception;
 pub mod translate_stack;
 pub mod type_function_item;
 pub mod type_item;
+pub mod unit_arena;

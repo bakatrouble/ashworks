@@ -6,12 +6,14 @@
 //! COW-style across cloned arenas. Duplication is explicit:
 //! `copy_subtree` (counted) or `share` (same id).
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::target_base::cloned_items;
+
+pub use crate::graph::unit_arena::{UnitArenaGuard, current_arena, ensure_unit, open_unit};
 
 /// Handle into an [`ItemArena`] (per-arena insertion counter).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -203,8 +205,7 @@ impl ItemArena {
 
     /// Explicit subtree copy into a fresh id (counted).
     pub fn copy_subtree(&mut self, id: ItemId) -> ItemId {
-        let copied = self.take_or_clone(id);
-        self.alloc(copied)
+        self.alloc(self.take_or_clone(id))
     }
 
     /// Takes the item out of its slot; the id must not be reused.
@@ -321,43 +322,6 @@ impl Default for SourceArena {
     }
 }
 
-thread_local! {
-    /// Unit arena current on this thread (one decompile
-    /// unit; mirrors the second-pass context lifetime).
-    static CURRENT_ARENA: RefCell<Option<Rc<RefCell<ItemArena>>>> =
-        const { RefCell::new(None) };
-}
-
-/// The unit arena current on this thread, if any.
-#[must_use]
-pub fn current_arena() -> Option<Rc<RefCell<ItemArena>>> {
-    CURRENT_ARENA.with(|current| current.borrow().clone())
-}
-
-/// Guard owning the installed unit arena; dropping it
-/// closes the current arena (unit end).
-pub struct UnitArenaGuard;
-
-/// Opens a fresh unit arena and installs it as current.
-/// Callers must check `current_arena() == None` first
-/// (nested units share the outer arena).
-#[must_use]
-pub fn open_unit() -> (Rc<RefCell<ItemArena>>, UnitArenaGuard) {
-    let arena = Rc::new(RefCell::new(ItemArena::new()));
-    CURRENT_ARENA.with(|current| {
-        *current.borrow_mut() = Some(arena.clone());
-    });
-    (arena, UnitArenaGuard)
-}
-
-impl Drop for UnitArenaGuard {
-    fn drop(&mut self) {
-        CURRENT_ARENA.with(|current| {
-            *current.borrow_mut() = None;
-        });
-    }
-}
-
 /// Allocates boxes into the current unit arena, returning ids.
 #[must_use]
 pub fn ids_from_boxes(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ItemId> {
@@ -388,13 +352,14 @@ pub fn ids_to_boxes(ids: &[ItemId]) -> Vec<Box<dyn GraphTargetItem>> {
     }
 }
 
-/// Current unit arena, installing a fresh one when absent
-/// (guard returned for the caller's conversion scope).
+/// Allocates legacy boxes from IR nodes into the
+/// current unit arena, returning ids.
 #[must_use]
-pub fn ensure_unit() -> (Rc<RefCell<ItemArena>>, Option<UnitArenaGuard>) {
-    if let Some(arena) = current_arena() {
-        return (arena, None);
-    }
-    let (arena, guard) = open_unit();
-    (arena, Some(guard))
+pub fn ids_from_nodes(nodes: Vec<crate::ir::node::Node>) -> Vec<ItemId> {
+    ids_from_boxes(
+        nodes
+            .into_iter()
+            .map(crate::ir::node::Node::into_legacy)
+            .collect(),
+    )
 }

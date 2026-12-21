@@ -13,7 +13,6 @@ use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
@@ -58,7 +57,7 @@ impl Avm2Graph {
             local_data2.local_scope_stack = Rc::new(RefCell::new(ScopeStack::allowing_empty()));
             let cell2: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data2));
 
-            let mut target_output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut target_output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             let mut switched_reg: i32 = -1;
             let mut finally_kind = FINALLY_KIND_UNKNOWN;
             let mut finally_throw_push_byte: Option<i32> = None;
@@ -94,13 +93,28 @@ impl Avm2Graph {
                 }
                 if can_enter_finally
                     && target_output.len() >= 2
-                    && let Some(last) = target_output
-                        .last()
-                        .and_then(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())
-                    && target_output[target_output.len() - 2]
-                        .as_any()
-                        .downcast_ref::<SetLocalAvm2Item>()
-                        .is_some()
+                    && let Some(last) = target_output.last().and_then(|id| {
+                        crate::graph::item_arena::current_arena().and_then(|arena| {
+                            arena
+                                .borrow()
+                                .get(*id)
+                                .as_any()
+                                .downcast_ref::<SetLocalAvm2Item>()
+                                .cloned()
+                        })
+                    })
+                    && target_output
+                        .get(target_output.len() - 2)
+                        .is_some_and(|id| {
+                            crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                                arena
+                                    .borrow()
+                                    .get(*id)
+                                    .as_any()
+                                    .downcast_ref::<SetLocalAvm2Item>()
+                                    .is_some()
+                            })
+                        })
                     && last
                         .get_value()
                         .and_then(|value| value.as_any().downcast_ref::<IntegerValueAvm2Item>())
@@ -116,9 +130,16 @@ impl Avm2Graph {
                     break;
                 }
                 if part_eq(&handler_part, &handler_start)
-                    && target_output
-                        .last()
-                        .is_some_and(|item| item.as_any().downcast_ref::<ThrowAvm2Item>().is_some())
+                    && target_output.last().is_some_and(|id| {
+                        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                            arena
+                                .borrow()
+                                .get(*id)
+                                .as_any()
+                                .downcast_ref::<ThrowAvm2Item>()
+                                .is_some()
+                        })
+                    })
                 {
                     finally_kind = FINALLY_KIND_INLINED;
                     break;

@@ -9,7 +9,7 @@ use std::rc::Rc;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
@@ -104,7 +104,7 @@ impl Action for ActionWith {
         content: Vec<Vec<crate::ir::Stmt>>,
         _line_start_item: Option<Rc<dyn GraphSourceItem>>,
         stack: &mut crate::graph::translate_stack::TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ItemId>,
         _reg_names: &SharedRegNames,
         _variables: &SharedActionItems,
         _functions: &SharedActionItems,

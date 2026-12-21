@@ -32,14 +32,18 @@ use super::typed_src_of;
     reason = "faithful port of the Java TestIncDec6-with-result rewrite"
 )]
 pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
-    let Some(set_prop) = ctx
-        .output
-        .last()
-        .and_then(|item| item.as_any().downcast_ref::<SetPropertyAvm2Item>())
-    else {
+    let Some(set_prop_clone) = ctx.output.last().and_then(|id| {
+        crate::graph::item_arena::current_arena().and_then(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetPropertyAvm2Item>()
+                .cloned()
+        })
+    }) else {
         return false;
     };
-    let set_prop_clone = set_prop.clone();
     let Some(set_value) = set_prop_clone
         .get_value()
         .map(crate::graph::graph_target_item::GraphTargetItem::clone_box)
@@ -125,12 +129,17 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     if ctx.output.len() < 2 {
         return false;
     }
-    let Some(temp_value) = ctx.output[ctx.output.len() - 2]
-        .as_any()
-        .downcast_ref::<SetTemporaryItem>()
-        .filter(|st| st.temp_index == dup_temp)
-        .and_then(|st| st.base().value.as_ref().map(|item| item.clone_box()))
-    else {
+    let Some(temp_value) = ctx.output.get(ctx.output.len() - 2).and_then(|id| {
+        crate::graph::item_arena::current_arena().and_then(|arena| {
+            let arena = arena.borrow();
+            arena
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetTemporaryItem>()
+                .filter(|st| st.temp_index == dup_temp)
+                .and_then(|st| st.base().value.as_ref().map(|item| item.clone_box()))
+        })
+    }) else {
         return false;
     };
     get_prop_clone.object = temp_value;
@@ -184,15 +193,23 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     reason = "faithful port of the Java chained-assignment rewrite"
 )]
 pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
-    let Some(set_type_pos) = ctx.output.iter().rposition(|item| {
-        crate::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(item.as_ref())
+    let Some(set_type_pos) = ctx.output.iter().rposition(|id| {
+        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+            crate::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(
+                arena.borrow().get(*id),
+            )
+        })
     }) else {
         return false;
     };
     if set_type_pos != ctx.output.len() - 1 {
         return false;
     }
-    let set_item_box = ctx.output[set_type_pos].clone_box();
+    let Some(set_item_box) = crate::graph::item_arena::current_arena()
+        .map(|arena| arena.borrow().take_or_clone(ctx.output[set_type_pos]))
+    else {
+        return false;
+    };
     let Some(set_value) = set_item_box
         .base()
         .value
@@ -256,11 +273,22 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
             if let (Some(dup_temp), Some(ds_temp)) = (dup_temp, ds_temp)
                 && ds_temp == dup_temp
                 && ctx.output.len() >= 2
-                && let Some(temp_value) = ctx.output[ctx.output.len() - 2]
-                    .as_any()
-                    .downcast_ref::<SetTemporaryItem>()
-                    .filter(|st| st.temp_index == dup_temp)
-                    .and_then(|st| st.base().value.as_ref().map(|item| item.clone_box()))
+                && let Some(temp_value) = ctx
+                    .output
+                    .get(ctx.output.len().saturating_sub(2))
+                    .and_then(|id| {
+                        crate::graph::item_arena::current_arena().and_then(|arena| {
+                            let arena = arena.borrow();
+                            arena
+                                .get(*id)
+                                .as_any()
+                                .downcast_ref::<SetTemporaryItem>()
+                                .filter(|st| st.temp_index == dup_temp)
+                                .and_then(|st| {
+                                    st.base().value.as_ref().map(|item| item.clone_box())
+                                })
+                        })
+                    })
             {
                 get_prop_clone.object = temp_value;
                 let inc_src = typed_src_of(set_local_value);

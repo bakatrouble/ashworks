@@ -8,7 +8,6 @@ use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::{BinOp, Dialect, Expr, ExprKind, ExprRef, Lit, Stmt};
 
@@ -28,7 +27,7 @@ impl Avm2Graph {
     pub(super) fn make_all_commands_impl(
         &self,
         graph: &Graph,
-        commands: &mut Vec<Box<dyn GraphTargetItem>>,
+        commands: &mut Vec<crate::graph::item_arena::ItemId>,
         stack: &mut TranslateStack,
     ) {
         let _ = self;
@@ -97,7 +96,8 @@ impl Avm2Graph {
                 }
             });
             if let Some(cloned) = cloned {
-                let stmts = stack.convert_queue_ir(&[cloned], &ld, Dialect::As3);
+                let cloned_id = stack.alloc_item(cloned);
+                let stmts = stack.convert_queue_ir(&[cloned_id], &ld, Dialect::As3);
                 output.extend(stmts);
             }
         }

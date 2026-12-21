@@ -27,7 +27,6 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::label_item::LabelItem;
 use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::translate_stack::TranslateStack;
@@ -45,7 +44,7 @@ use super::super::special::ActionStore;
 use super::ActionGraph;
 use super::container::{ContainerOutcome, handle_container};
 
-type ItemList = Vec<Box<dyn GraphTargetItem>>;
+type ItemList = Vec<crate::graph::item_arena::ItemId>;
 
 /// Java `Action.actionsPartToTree` (called from
 /// `ActionGraphSource.translatePart`).
@@ -116,9 +115,9 @@ pub fn actions_part_to_tree(
         }
         let actions_len = i32::try_from(source_actions.borrow().len()).unwrap_or(i32::MAX);
         if ip >= actions_len {
-            output.push(Box::new(ScriptEndItem::new(Some(
+            output.push(stack.alloc_item(Box::new(ScriptEndItem::new(Some(
                 ActionGraphTargetDialect::instance(),
-            ))));
+            )))));
             break;
         }
         // Java Action.java:1379:
@@ -140,12 +139,12 @@ pub fn actions_part_to_tree(
         {
             graph.make_all_commands(output, stack);
             let line_start = inner_cell.borrow().line_start_instruction();
-            output.push(Box::new(LabelItem::new(
+            output.push(stack.alloc_item(Box::new(LabelItem::new(
                 Some(ActionGraphTargetDialect::instance()),
                 Some(action_rc.clone()),
                 line_start,
                 label,
-            )));
+            ))));
         }
         if action_rc.is_ignored() {
             ip += 1;
@@ -238,10 +237,7 @@ pub fn actions_part_to_tree(
         .borrow_mut()
         .set_line_start_instruction(final_line_start);
     if ip > end + 1 {
-        return Err(GraphPartChangeException::new(
-            output.iter().map(|item| item.clone_box()).collect(),
-            ip,
-        ));
+        return Err(GraphPartChangeException::new(output.clone(), ip));
     }
     Ok(())
 }

@@ -20,7 +20,6 @@ use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncr
 use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
 use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
@@ -28,63 +27,7 @@ use crate::graph::model::push_item::PushItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::type_item::TypeItem;
 
-use super::super::super::localregs::get_local_type_ins::fold_unsigned::usages_of;
-
-fn boxes_type_eq(left: &dyn GraphTargetItem, right: &dyn GraphTargetItem) -> bool {
-    match (
-        left.as_any().downcast_ref::<TypeItem>(),
-        right.as_any().downcast_ref::<TypeItem>(),
-    ) {
-        (Some(left), Some(right)) => left.type_eq(right),
-        _ => false,
-    }
-}
-
-fn type_is(item: &dyn GraphTargetItem, expected: &TypeItem) -> bool {
-    item.as_any()
-        .downcast_ref::<TypeItem>()
-        .is_some_and(|ty| ty.type_eq(expected))
-}
-
-fn inc_dec_inner(item: &dyn GraphTargetItem) -> Option<(bool, Box<dyn GraphTargetItem>)> {
-    if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
-        return inc
-            .base()
-            .value
-            .as_ref()
-            .map(|value| (true, value.clone_box()));
-    }
-    if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
-        return dec
-            .base()
-            .value
-            .as_ref()
-            .map(|value| (false, value.clone_box()));
-    }
-    None
-}
-
-fn usages_contain_single(
-    ctx: &InsTranslateCtx,
-    saved_src: &std::rc::Rc<
-        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-    >,
-    loaded_src: &std::rc::Rc<
-        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-    >,
-) -> bool {
-    let Some(code) = ctx.code.clone() else {
-        return false;
-    };
-    let (Ok(saved_ip), Ok(loaded_ip)) = (
-        code.adr2pos(saved_src.get_address()),
-        code.adr2pos(loaded_src.get_address()),
-    ) else {
-        return false;
-    };
-    let usages = usages_of(ctx, saved_ip);
-    usages.len() == 1 && usages.contains(&loaded_ip)
-}
+use super::fold_helpers::{boxes_type_eq, inc_dec_inner, type_is, usages_contain_single};
 
 /// Java `foldPrefixPropertyUpdate`.
 #[expect(
@@ -241,26 +184,44 @@ pub fn fold_postfix_property_update(
         return false;
     }
     let start = ctx.output.len() - 3;
-    let Some(original) = ctx.output[start]
-        .as_any()
-        .downcast_ref::<SetTemporaryItem>()
-        .cloned()
-    else {
+    let Some(original) = ctx.output.get(start).and_then(|id| {
+        crate::graph::item_arena::current_arena().and_then(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetTemporaryItem>()
+                .cloned()
+        })
+    }) else {
         return false;
     };
-    let Some(old_value) = ctx.output[start + 1]
-        .as_any()
-        .downcast_ref::<PushItem>()
-        .and_then(|push| push.base().value.as_ref().map(|item| item.clone_box()))
+    let old_box = ctx.output.get(start + 1).and_then(|id| {
+        crate::graph::item_arena::current_arena().and_then(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<PushItem>()
+                .and_then(|push| push.base().value.as_ref().map(|item| item.clone_box()))
+        })
+    });
+    let Some(old_value) = old_box
+        .as_ref()
         .and_then(|item| item.as_any().downcast_ref::<DuplicateSourceItem>().cloned())
     else {
         return false;
     };
-    let Some(saved) = ctx.output[start + 2]
-        .as_any()
-        .downcast_ref::<SetLocalAvm2Item>()
-        .cloned()
-    else {
+    let Some(saved) = ctx.output.get(start + 2).and_then(|id| {
+        crate::graph::item_arena::current_arena().and_then(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetLocalAvm2Item>()
+                .cloned()
+        })
+    }) else {
         return false;
     };
     let Some(update) = saved.base().value.as_ref().map(|item| item.clone_box()) else {

@@ -194,12 +194,18 @@ pub mod new_class_ins {
             let cls_index = ctx.operand(0);
             let obj = ctx.pop_required();
 
+            let st_temp = ctx.output.last().and_then(|id| {
+                crate::graph::item_arena::current_arena().and_then(|arena| {
+                    arena
+                        .borrow()
+                        .get(*id)
+                        .as_any()
+                        .downcast_ref::<SetTemporaryItem>()
+                        .map(|st| st.temp_index)
+                })
+            });
             if let Some(ds) = obj.as_any().downcast_ref::<DuplicateSourceItem>()
-                && let Some(st) = ctx
-                    .output
-                    .last()
-                    .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
-                && ds.temp_index == st.temp_index
+                && st_temp == Some(ds.temp_index)
             {
                 ctx.output.pop();
                 ctx.stack.move_to_stack(ctx.output);

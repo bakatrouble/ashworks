@@ -326,12 +326,17 @@ pub fn unwrap_temporary_find_property(
         return obj;
     };
     for index in (0..ctx.output.len()).rev() {
-        if let Some(set_temp) = ctx
-            .output
-            .get(index)
-            .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
-            && set_temp.temp_index == temp_index
-        {
+        let matches = ctx.output.get(index).is_some_and(|id| {
+            crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                arena
+                    .borrow()
+                    .get(*id)
+                    .as_any()
+                    .downcast_ref::<SetTemporaryItem>()
+                    .is_some_and(|st| st.temp_index == temp_index)
+            })
+        });
+        if matches {
             ctx.output.remove(index);
             return value;
         }

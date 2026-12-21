@@ -26,6 +26,7 @@ use crate::flash::action::swf4::push::PushValue;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -207,7 +208,7 @@ pub fn translate_set_variable(
     line: Option<Rc<dyn GraphSourceItem>>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let value = pop_required(stack).get_through_duplicate();
     let name = pop_required(stack);

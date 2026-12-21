@@ -53,11 +53,16 @@ pub(super) fn fold_unsigned_local_post_update(
     ctx: &mut InsTranslateCtx,
     loaded: &LocalRegAvm2Item,
 ) -> bool {
-    let Some(write) = ctx
-        .output
-        .last()
-        .and_then(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())
-    else {
+    let Some(write) = ctx.output.last().and_then(|id| {
+        crate::graph::item_arena::current_arena().and_then(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetLocalAvm2Item>()
+                .cloned()
+        })
+    }) else {
         return false;
     };
     if write.reg_index == loaded.reg_index {

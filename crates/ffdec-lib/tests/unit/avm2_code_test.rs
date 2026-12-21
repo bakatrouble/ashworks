@@ -332,26 +332,33 @@ fn to_source_output_straight_line() {
     code.to_source_output(&mut params)
         .expect("toSourceOutput ok");
     assert!(params.local_regs.contains_key(&1));
-    assert!(
-        params
-            .output
-            .iter()
-            .map(|item| &**item)
-            .chain(
-                params
-                    .stack
-                    .output_queue
-                    .iter()
-                    .map(ffdec_lib::ir::node::Node::legacy)
-            )
-            .any(|item| {
-                item
+    let in_output = {
+        let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+        let arena = arena.borrow();
+        params.output.iter().any(|id| {
+            arena
+                .get(*id)
                 .as_any()
                 .downcast_ref::<
                     ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item,
                 >()
                 .is_some()
-            }),
+        })
+    };
+    assert!(
+        in_output
+            || params
+                .stack
+                .output_queue
+                .iter()
+                .map(ffdec_lib::ir::node::Node::legacy)
+                .any(|item| {
+                    item.as_any()
+                        .downcast_ref::<
+                            ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item,
+                        >()
+                        .is_some()
+                }),
         "setlocal item produced"
     );
 }

@@ -48,7 +48,7 @@ impl Graph {
             // of instruction translation (handlers append
             // legacy items and pop with the legacy
             // fallbacks); converted to statements below.
-            let mut out_vec: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut out_vec: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             stack.set_connected_output(
                 sl_len(current_ret),
                 Vec::new(),
@@ -79,9 +79,9 @@ impl Graph {
             // pending connected stream before the cell).
             let ld = cx.ir_ld();
             let dialect = cx.dialect();
-            let mut all_boxes = connected_boxes;
-            all_boxes.extend(out_vec);
-            let stmts = stack.convert_queue_ir(&all_boxes, &ld, dialect);
+            let mut all_ids = crate::graph::item_arena::ids_from_boxes(connected_boxes);
+            all_ids.extend(out_vec);
+            let stmts = stack.convert_queue_ir(&all_ids, &ld, dialect);
             sl_extend_plain(output, stmts);
             match translate_result {
                 Ok(()) => break,

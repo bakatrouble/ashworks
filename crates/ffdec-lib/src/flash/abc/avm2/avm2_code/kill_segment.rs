@@ -54,7 +54,8 @@ pub(super) fn kill_action(
     // getlocal R, getglobalscope, swap, setslot N, kill R
     let output_len = params.output.len();
     let saved = if output_len >= 2 {
-        Some(params.output[output_len - 2].clone_box())
+        crate::graph::item_arena::current_arena()
+            .map(|arena| arena.borrow().take_or_clone(params.output[output_len - 2]))
     } else {
         None
     };
@@ -73,10 +74,14 @@ pub(super) fn kill_action(
         .or(saved_set_local_value.clone());
 
     if output_len >= 2
-        && let Some(set_slot) = params.output[output_len - 1]
-            .as_any()
-            .downcast_ref::<SetSlotAvm2Item>()
-            .cloned()
+        && let Some(set_slot) = crate::graph::item_arena::current_arena().and_then(|arena| {
+            arena
+                .borrow()
+                .get(params.output[output_len - 1])
+                .as_any()
+                .downcast_ref::<SetSlotAvm2Item>()
+                .cloned()
+        })
         && let Some(set_loc) = &saved_set_local
         && (saved
             .as_ref()
@@ -161,18 +166,12 @@ pub(super) fn kill_action(
                         )));
                     }
                 } else if increment {
-                    params.output.push(Box::new(PostIncrementAvm2Item::new(
-                        src,
-                        line,
-                        inside,
-                        Some(type_item),
+                    params.output.push(params.stack.alloc_item(Box::new(
+                        PostIncrementAvm2Item::new(src, line, inside, Some(type_item)),
                     )));
                 } else {
-                    params.output.push(Box::new(PostDecrementAvm2Item::new(
-                        src,
-                        line,
-                        inside,
-                        Some(type_item),
+                    params.output.push(params.stack.alloc_item(Box::new(
+                        PostDecrementAvm2Item::new(src, line, inside, Some(type_item)),
                     )));
                 }
                 return Ok(KillAction::HandledSkip1);
@@ -181,6 +180,24 @@ pub(super) fn kill_action(
     }
 
     // SetProperty result-through-temporary rewrite.
+    let tail_is_set_prop = output_len >= 2
+        && crate::graph::item_arena::current_arena().is_some_and(|arena| {
+            arena
+                .borrow()
+                .get(params.output[output_len - 1])
+                .as_any()
+                .downcast_ref::<SetPropertyAvm2Item>()
+                .is_some()
+        });
+    let tail2_is_set_local_killed = output_len >= 2
+        && crate::graph::item_arena::current_arena().is_some_and(|arena| {
+            arena
+                .borrow()
+                .get(params.output[output_len - 2])
+                .as_any()
+                .downcast_ref::<SetLocalAvm2Item>()
+                .is_some_and(|set_local| set_local.reg_index == killed_reg)
+        });
     if output_len >= 2
         && !params.stack.is_empty()
         && params
@@ -189,35 +206,50 @@ pub(super) fn kill_action(
             .as_ref()
             .and_then(|peek| peek.as_any().downcast_ref::<LocalRegAvm2Item>())
             .is_some_and(|local| local.reg_index == killed_reg)
-        && params.output[output_len - 1]
-            .as_any()
-            .downcast_ref::<SetPropertyAvm2Item>()
-            .is_some()
-        && params.output[output_len - 2]
-            .as_any()
-            .downcast_ref::<SetLocalAvm2Item>()
-            .is_some_and(|set_local| set_local.reg_index == killed_reg)
+        && tail_is_set_prop
+        && tail2_is_set_local_killed
     {
-        let Some(set_loc) = params.output[output_len - 2]
-            .as_any()
-            .downcast_ref::<SetLocalAvm2Item>()
-            .cloned()
-        else {
+        let Some(arena) = crate::graph::item_arena::current_arena() else {
+            return Ok(KillAction::None);
+        };
+        let set_loc_opt = {
+            let arena = arena.borrow();
+            arena
+                .get(params.output[output_len - 2])
+                .as_any()
+                .downcast_ref::<SetLocalAvm2Item>()
+                .cloned()
+        };
+        let Some(set_loc) = set_loc_opt else {
             return Ok(KillAction::None);
         };
         let ins_after = code.code.get(ip + 1);
-        if ins_after.is_some_and(|next| next.definition.code == avm2_instructions::Pop)
-            && let Some(set_prop) = params.output[output_len - 1]
+        let set_prop_matches = {
+            let mut arena = arena.borrow_mut();
+            arena
+                .get_mut(params.output[output_len - 1])
                 .as_any_mut()
                 .downcast_mut::<SetPropertyAvm2Item>()
-            && set_prop
-                .base()
-                .value
-                .as_ref()
-                .and_then(|value| value.as_any().downcast_ref::<LocalRegAvm2Item>())
-                .is_some_and(|local| local.reg_index == killed_reg)
+                .is_some_and(|set_prop| {
+                    set_prop
+                        .base()
+                        .value
+                        .as_ref()
+                        .and_then(|value| value.as_any().downcast_ref::<LocalRegAvm2Item>())
+                        .is_some_and(|local| local.reg_index == killed_reg)
+                })
+        };
+        if ins_after.is_some_and(|next| next.definition.code == avm2_instructions::Pop)
+            && set_prop_matches
         {
-            set_prop.base_mut().value.clone_from(&set_loc.base().value);
+            let mut arena = arena.borrow_mut();
+            if let Some(set_prop) = arena
+                .get_mut(params.output[output_len - 1])
+                .as_any_mut()
+                .downcast_mut::<SetPropertyAvm2Item>()
+            {
+                set_prop.base_mut().value.clone_from(&set_loc.base().value);
+            }
             params.output.remove(output_len - 2);
             params.stack.pop();
             return Ok(KillAction::HandledSkip2);

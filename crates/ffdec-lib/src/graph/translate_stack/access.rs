@@ -132,3 +132,36 @@ impl TranslateStack {
         }
     }
 }
+
+impl TranslateStack {
+    /// Allocates a box into the unit arena, returning its
+    /// id (for `Vec<ItemId>` output lists).
+    pub fn alloc_item(&mut self, item: Box<dyn GraphTargetItem>) -> ItemId {
+        self.arena.borrow_mut().alloc(item)
+    }
+}
+
+use crate::graph::item_arena::ItemId;
+
+impl TranslateStack {
+    /// Pushes an arena item by id (output-list round-trip;
+    /// mirrors `push_impl` without re-allocating).
+    pub fn push_id(&mut self, id: ItemId) {
+        if !self.output_queue.is_empty() {
+            self.finish_block_connected(false);
+        }
+        let (recorded, is_shared) = {
+            let arena = self.arena.borrow();
+            let item = arena.get(id);
+            (item.base().recorded_ir.clone(), item.is_shared_carrier())
+        };
+        if self.connected_output.is_some() && !is_shared {
+            let size = self.connected_output.as_ref().map_or(0, Vec::len);
+            let pos = i32::try_from(self.prev_output_size + size).unwrap_or(i32::MAX);
+            self.arena.borrow_mut().get_mut(id).base_mut().output_pos = pos;
+        }
+        self.heal_ir_alignment();
+        self.ir_items.push(recorded);
+        self.items.push(id);
+    }
+}

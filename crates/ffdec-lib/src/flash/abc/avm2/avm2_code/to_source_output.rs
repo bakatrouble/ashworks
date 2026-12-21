@@ -46,7 +46,7 @@ pub struct ToSourceParams<'a> {
     /// Max temp index cell (Java `maxTempIndex`).
     pub max_temp_index: &'a mut i32,
     /// Output items (Java `output`).
-    pub output: &'a mut Vec<Box<dyn GraphTargetItem>>,
+    pub output: &'a mut Vec<crate::graph::item_arena::ItemId>,
     /// SWF version (Java `swfVersion`).
     pub swf_version: i32,
     /// Call stack (Java `callStack`).
@@ -315,7 +315,7 @@ fn translate_one(
         );
         params.stack.finish_block(params.output);
         params.stack.clear();
-        params.output.push(Box::new(item));
+        params.output.push(params.stack.alloc_item(Box::new(item)));
         return;
     }
     let Some(behavior) = behavior_for(ins.definition.code) else {

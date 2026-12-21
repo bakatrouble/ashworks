@@ -167,7 +167,7 @@ impl Avm2Code {
                     .clone_from(used_deobfuscations);
                 local_data.fully_qualified_names = fully_qualified_names.to_vec();
                 let mut stack = TranslateStack::new(None);
-                let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+                let mut output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
                 let mut local_regs: crate::graph::fast_hasher::FastHashMap<
                     i32,
                     std::rc::Rc<dyn GraphTargetItem>,

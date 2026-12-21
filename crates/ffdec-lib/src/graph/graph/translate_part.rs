@@ -20,6 +20,7 @@ use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part};
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
@@ -35,7 +36,7 @@ impl Graph {
         static_operation: i32,
     ) -> Result<Option<Box<dyn GraphTargetItem>>, GraphPartChangeException> {
         let mut stack = stack.clone();
-        let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+        let mut output: Vec<ItemId> = Vec::new();
         self.translate_part(
             &mut output,
             local_data,
@@ -57,7 +58,7 @@ impl Graph {
         part: &GraphPartRef,
         stack: &TranslateStack,
         static_operation: i32,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
     ) -> Result<Option<Box<dyn GraphTargetItem>>, GraphPartChangeException> {
         let mut stack = stack.clone();
         output.clear();
@@ -109,7 +110,7 @@ impl Graph {
         static_operation: i32,
     ) -> Result<(Option<crate::ir::ExprRef>, Vec<crate::ir::Stmt>), GraphPartChangeException> {
         let mut cloned_stack = stack.clone();
-        let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+        let mut output: Vec<ItemId> = Vec::new();
         let mut part = part.clone();
         self.translate_part(
             &mut output,
@@ -155,7 +156,7 @@ impl Graph {
     /// sub-part range is handed to `GraphSource::translate_part`.
     pub fn translate_part(
         &self,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         part: &GraphPartRef,
         stack: &mut TranslateStack,
@@ -167,10 +168,11 @@ impl Graph {
         };
         let code = code.clone();
         let sub = GraphPart::sub_parts(part);
-        let owned_output: Vec<crate::ir::node::Node> = std::mem::take(output)
-            .into_iter()
-            .map(crate::ir::node::Node::from_legacy)
-            .collect();
+        let owned_output: Vec<crate::ir::node::Node> =
+            crate::graph::item_arena::ids_to_boxes(&std::mem::take(output))
+                .into_iter()
+                .map(crate::ir::node::Node::from_legacy)
+                .collect();
         stack.set_connected_output(0, owned_output, Some(local_data.clone()));
         let mut result: Result<(), GraphPartChangeException> = Ok(());
         for p in &sub {
@@ -194,7 +196,7 @@ impl Graph {
             // back after each sub-part (documented deviation;
             // within one instruction the two routes' items keep
             // their relative order per route).
-            let mut scratch: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut scratch: Vec<ItemId> = Vec::new();
             if let Err(ex) = code.translate_part(
                 &mut scratch,
                 self,
@@ -212,15 +214,21 @@ impl Graph {
             if !scratch.is_empty()
                 && let Some(mut connected) = stack.take_connected_output()
             {
-                connected.extend(scratch.into_iter().map(crate::ir::node::Node::from_legacy));
+                connected.extend(
+                    crate::graph::item_arena::ids_to_boxes(&scratch)
+                        .into_iter()
+                        .map(crate::ir::node::Node::from_legacy),
+                );
                 stack.set_connected_output(0, connected, Some(local_data.clone()));
             }
         }
         if let Some(connected) = stack.take_connected_output() {
-            *output = connected
-                .into_iter()
-                .map(crate::ir::node::Node::into_legacy)
-                .collect();
+            *output = crate::graph::item_arena::ids_from_boxes(
+                connected
+                    .into_iter()
+                    .map(crate::ir::node::Node::into_legacy)
+                    .collect(),
+            );
         }
         result
     }

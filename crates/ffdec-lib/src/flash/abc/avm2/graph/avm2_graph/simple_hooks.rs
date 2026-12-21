@@ -11,7 +11,6 @@ use crate::graph::graph::hooks_trait::GraphHooks;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
@@ -234,7 +233,7 @@ impl GraphHooks for Avm2Graph {
     fn make_all_commands(
         &self,
         graph: &Graph,
-        commands: &mut Vec<Box<dyn GraphTargetItem>>,
+        commands: &mut Vec<crate::graph::item_arena::ItemId>,
         stack: &mut TranslateStack,
     ) {
         self.make_all_commands_impl(graph, commands, stack);

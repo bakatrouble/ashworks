@@ -19,7 +19,7 @@ pub struct UnknownJumpException {
     pub addr: i64,
     /// Output produced before the failure (Java
     /// `output`).
-    pub output: Vec<Box<dyn GraphTargetItem>>,
+    pub output: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl UnknownJumpException {
@@ -28,7 +28,7 @@ impl UnknownJumpException {
     pub fn new(
         stack: Vec<Box<dyn GraphTargetItem>>,
         addr: i64,
-        output: Vec<Box<dyn GraphTargetItem>>,
+        output: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             stack,

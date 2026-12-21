@@ -122,14 +122,16 @@ impl TranslateStack {
     /// list the drain actually wrote).
     pub(crate) fn pop_from_output_boxes(
         &mut self,
-        output: &mut Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>>,
+        output: &mut Vec<crate::graph::item_arena::ItemId>,
     ) -> Option<Box<dyn crate::graph::graph_target_item::GraphTargetItem>> {
-        let mut nodes: Vec<Node> = std::mem::take(output)
+        let mut nodes: Vec<Node> = crate::graph::item_arena::ids_to_boxes(&std::mem::take(output))
             .into_iter()
             .map(Node::from_legacy)
             .collect();
         let value = self.pop_from_output_inner(&mut nodes, 0, false);
-        output.extend(nodes.into_iter().map(Node::into_legacy));
+        *output = crate::graph::item_arena::ids_from_boxes(
+            nodes.into_iter().map(Node::into_legacy).collect(),
+        );
         value
     }
 

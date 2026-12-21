@@ -75,7 +75,7 @@ pub fn execute_instructions(
     class_index: i32,
 ) -> (bool, i32) {
     let _ = script_index;
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
     let mut stack = TranslateStack::new(Some(String::new()));
     let mut local_reg_types: FastHashMap<i32, Box<dyn GraphTargetItem>> = fast_hash_map();
     let mut local_reg_assignment_ips: FastHashMap<i32, i32> = fast_hash_map();
@@ -207,12 +207,9 @@ pub fn execute_instructions(
         }
         {
             let taken = stack.take_connected_output().unwrap_or_default();
-            let mut combined: Vec<Box<dyn GraphTargetItem>> = taken
-                .into_iter()
-                .map(crate::ir::node::Node::into_legacy)
-                .collect();
+            let mut combined = crate::graph::item_arena::ids_from_nodes(taken);
             combined.append(&mut output);
-            let combined = combined
+            let combined = crate::graph::item_arena::ids_to_boxes(&combined)
                 .into_iter()
                 .map(crate::ir::node::Node::from_legacy)
                 .collect();
@@ -245,10 +242,7 @@ pub fn execute_instructions(
             }
         }
         if let Some(restored) = stack.take_connected_output() {
-            let mut restored: Vec<Box<dyn GraphTargetItem>> = restored
-                .into_iter()
-                .map(crate::ir::node::Node::into_legacy)
-                .collect();
+            let mut restored = crate::graph::item_arena::ids_from_nodes(restored);
             restored.append(&mut output);
             output = restored;
         }

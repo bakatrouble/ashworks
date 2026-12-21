@@ -16,7 +16,7 @@ use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_strin
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -246,7 +246,7 @@ impl Action for ActionWaitForFrame {
         &self,
         local_data: &mut dyn BaseLocalData,
         stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ItemId>,
         static_operation: i32,
         path: &str,
     ) {

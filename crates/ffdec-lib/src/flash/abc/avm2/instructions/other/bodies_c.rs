@@ -194,12 +194,18 @@ pub mod get_property_ins {
                         .as_ref()
                         .map(|value| value.clone_box());
                     *multi_name = Some(through_multi);
+                    let tail_temp = ctx.output.last().and_then(|id| {
+                        crate::graph::item_arena::current_arena().and_then(|arena| {
+                            arena
+                                .borrow()
+                                .get(*id)
+                                .as_any()
+                                .downcast_ref::<SetTemporaryItem>()
+                                .map(|st| st.temp_index)
+                        })
+                    });
                     if let Some(temp_index) = temp_index
-                        && ctx
-                            .output
-                            .last()
-                            .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
-                            .is_some_and(|st| st.temp_index == temp_index)
+                        && tail_temp == Some(temp_index)
                     {
                         ctx.output.pop();
                     }
@@ -226,23 +232,29 @@ pub mod get_property_ins {
                         .map(|item| item.reg_index);
                     match (name_is_local, multi_is_local) {
                         (Some(reg1), Some(reg2)) => {
-                            let tail = ctx
-                                .output
-                                .last()
-                                .and_then(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())
-                                .filter(|set_local| {
-                                    set_local.reg_index == reg1 && set_local.reg_index == reg2
+                            let tail = ctx.output.last().and_then(|id| {
+                                crate::graph::item_arena::current_arena().and_then(|arena| {
+                                    let arena = arena.borrow();
+                                    arena
+                                        .get(*id)
+                                        .as_any()
+                                        .downcast_ref::<SetLocalAvm2Item>()
+                                        .filter(|set_local| {
+                                            set_local.reg_index == reg1
+                                                && set_local.reg_index == reg2
+                                        })
+                                        .map(|set_local| {
+                                            (
+                                                set_local
+                                                    .base()
+                                                    .value
+                                                    .as_ref()
+                                                    .map(|value| value.clone_box()),
+                                                set_local.typed_instruction(),
+                                            )
+                                        })
                                 })
-                                .map(|set_local| {
-                                    (
-                                        set_local
-                                            .base()
-                                            .value
-                                            .as_ref()
-                                            .map(|value| value.clone_box()),
-                                        set_local.typed_instruction(),
-                                    )
-                                });
+                            });
                             tail.and_then(|(value, src)| src.map(|src| (value, src)))
                         }
                         _ => None,

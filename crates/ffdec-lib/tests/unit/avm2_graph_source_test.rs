@@ -69,7 +69,7 @@ fn graph_source_basics_and_translate_part() {
 
     // translate_part through Avm2LocalData produces the
     // returnvoid item for the tail range.
-    let mut output: Vec<Box<dyn ffdec_lib::graph::graph_target_item::GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let graph = Graph::new(None, None, Vec::new(), 0);
     let part = GraphPart::new(1, 1);
     let cell: Rc<RefCell<dyn ffdec_lib::flash::base_local_data::BaseLocalData>> =

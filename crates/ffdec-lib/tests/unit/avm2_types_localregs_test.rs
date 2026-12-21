@@ -241,12 +241,13 @@ fn getlocal_inc_local_tail_splices_to_preincrement() {
     // finishBlock cannot flush the IncLocal item itself.
     let mut fx = Fixture::new();
     fx.local_regs.insert(1, std::rc::Rc::from(int_item(5)));
-    fx.output.push(Box::new(IncLocalAvm2Item::new(
-        None,
-        None,
-        1,
-        Some(Box::new(TypeItem::number())),
-    )));
+    fx.output
+        .push(fx.stack.alloc_item(Box::new(IncLocalAvm2Item::new(
+            None,
+            None,
+            1,
+            Some(Box::new(TypeItem::number())),
+        ))));
     fx.translate(avm2_instructions::GetLocal1, Vec::new());
     let popped = fx.stack.pop().expect("getlocal pushes value");
     assert!(

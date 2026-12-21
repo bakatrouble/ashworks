@@ -25,6 +25,7 @@ pub mod hooks_dispatch;
 pub mod hooks_trait;
 pub mod hooks_trait_check;
 pub mod loop_local_data;
+pub mod make_all_stack;
 pub mod make_graph;
 pub mod part_bitset;
 pub mod pops_temporaries;
@@ -66,8 +67,6 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::push_item::PushItem;
 use crate::graph::translate_stack::TranslateStack;
 use reachability_cache::{ReachabilityCache, ReachabilityContext};
 
@@ -338,37 +337,10 @@ impl Graph {
         ret
     }
 
-    /// Moves trailing push items to the stack (Java static
-    /// `makeAllStack`). Java pushes each push's raw `value`;
-    /// here the value is cloned (owned boxes cannot move out of
-    /// the removed item while it is a trait object).
-    pub fn make_all_stack(
-        commands: &mut Vec<Box<dyn GraphTargetItem>>,
-        stack: &mut TranslateStack,
-    ) {
-        let mut pcnt = 0;
-        for command in commands.iter().rev() {
-            if command.as_any().downcast_ref::<PushItem>().is_some() {
-                pcnt += 1;
-            } else {
-                break;
-            }
-        }
-        let split_at = commands.len() - pcnt;
-        let trailing: Vec<Box<dyn GraphTargetItem>> = commands.drain(split_at..).collect();
-        for item in trailing {
-            if let Some(push) = item.as_any().downcast_ref::<PushItem>()
-                && let Some(value) = push.value()
-            {
-                stack.push(value.clone_box());
-            }
-        }
-    }
-
     /// Moves all stack items to commands (Java `makeAllCommands`).
     pub fn base_make_all_commands(
         &self,
-        commands: &mut Vec<Box<dyn GraphTargetItem>>,
+        commands: &mut Vec<crate::graph::item_arena::ItemId>,
         stack: &mut TranslateStack,
     ) {
         stack.finish_block_make_branch(commands, true);

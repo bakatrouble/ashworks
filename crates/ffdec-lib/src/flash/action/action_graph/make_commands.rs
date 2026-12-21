@@ -19,13 +19,18 @@ use super::ActionGraph;
 pub(super) fn make_all_commands_impl(
     state: &ActionGraph,
     graph: &Graph,
-    commands: &mut Vec<Box<dyn GraphTargetItem>>,
+    commands: &mut Vec<crate::graph::item_arena::ItemId>,
     stack: &mut TranslateStack,
 ) {
     let enumerate = if commands.last().is_some_and(|last| {
-        last.as_any()
-            .downcast_ref::<EnumerateActionItem>()
-            .is_some()
+        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+            arena
+                .borrow()
+                .get(*last)
+                .as_any()
+                .downcast_ref::<EnumerateActionItem>()
+                .is_some()
+        })
     }) {
         commands.pop()
     } else {
@@ -59,8 +64,15 @@ pub(super) fn make_all_commands_impl(
         let Some(reg_id) = reg_id else {
             continue;
         };
-        for (index, command) in commands.iter_mut().enumerate() {
-            let Some(mark) = command.as_any().downcast_ref::<TemporaryRegisterMark>() else {
+        for (index, command_id) in commands.iter().enumerate() {
+            let Some(mark) = crate::graph::item_arena::current_arena().and_then(|arena| {
+                arena
+                    .borrow()
+                    .get(*command_id)
+                    .as_any()
+                    .downcast_ref::<TemporaryRegisterMark>()
+                    .cloned()
+            }) else {
                 continue;
             };
             if mark.temp_reg.get_reg_id() != reg_id {
@@ -95,7 +107,7 @@ pub(super) fn make_all_commands_impl(
                 replacement
             };
             if let Some(replacement) = replacement {
-                commands[index] = replacement;
+                commands[index] = stack.alloc_item(replacement);
             }
             break;
         }
@@ -191,7 +203,8 @@ pub(super) fn make_all_commands_stmt_impl(
             };
             if let Some(replacement) = replacement {
                 let ld = cx.ir_ld();
-                let stmts = stack.convert_queue_ir(&[replacement], &ld, Dialect::As2);
+                let replacement_id = stack.alloc_item(replacement);
+                let stmts = stack.convert_queue_ir(&[replacement_id], &ld, Dialect::As2);
                 if let Some(first) = stmts.into_iter().next() {
                     commands[index] = first;
                 }

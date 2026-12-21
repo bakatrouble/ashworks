@@ -19,7 +19,7 @@ use std::any::Any;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -95,7 +95,7 @@ impl Action for ActionCall {
         &self,
         local_data: &mut dyn BaseLocalData,
         stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {
@@ -211,7 +211,7 @@ impl Action for ActionGotoFrame2 {
         &self,
         local_data: &mut dyn BaseLocalData,
         stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {
@@ -284,7 +284,7 @@ impl Action for ActionSetTarget2 {
         &self,
         local_data: &mut dyn BaseLocalData,
         stack: &mut TranslateStack,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _output: &mut Vec<ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {

@@ -23,6 +23,7 @@ use crate::flash::action::swf4::push::{ActionPush, PushValue, RegisterNumber};
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::true_item::TrueItem;
 use crate::graph::translate_stack::TranslateStack;
@@ -32,7 +33,7 @@ pub fn translate_push(
     action: &ActionPush,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
 ) {
     let src: Option<Rc<dyn GraphSourceItem>> = Some(action.clone_rc());
     let line = local_data.line_start_instruction();
@@ -107,7 +108,7 @@ fn translate_register_push(
     action: &ActionPush,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
 ) -> Box<dyn GraphTargetItem> {
     let key = format!("__register{}", register.number);
     let (computed, reg_name) = match local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
@@ -146,10 +147,15 @@ fn translate_register_push(
         stored_temp.used = true;
     }
     stack.finish_block(output);
-    if let Some(mark_pos) = output.iter().position(|item| {
-        item.as_any()
-            .downcast_ref::<TemporaryRegisterMark>()
-            .is_some_and(|mark| mark.temp_reg.get_reg_id() == reg_id)
+    if let Some(mark_pos) = output.iter().position(|id| {
+        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<TemporaryRegisterMark>()
+                .is_some_and(|mark| mark.temp_reg.get_reg_id() == reg_id)
+        })
     }) {
         output.remove(mark_pos);
     }

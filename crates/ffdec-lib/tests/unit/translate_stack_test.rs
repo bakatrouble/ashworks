@@ -47,6 +47,11 @@ fn kind(item: &dyn GraphTargetItem) -> &'static str {
     }
 }
 
+fn kind_at(output: &[ffdec_lib::graph::item_arena::ItemId], index: usize) -> &'static str {
+    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    kind(arena.borrow().get(output[index]))
+}
+
 /// Finish/move cycles on the legacy output preserve
 /// values: the first finish wraps stack items as
 /// PushItems; move_to_stack shares them back as
@@ -60,14 +65,17 @@ fn finish_move_cycles_preserve_values() {
     let (mut stack, _local) = connected_stack(Some("t"));
     stack.push(int(10));
     stack.push(int(20));
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.set_connected_output(0, Vec::new(), stack.local_data.clone());
     stack.finish_block(&mut output);
     assert_eq!(output.len(), 2);
     assert!(
-        output
-            .iter()
-            .all(|item| item.as_any().downcast_ref::<PushItem>().is_some()),
+        ffdec_lib::graph::item_arena::current_arena().is_some_and(|arena| {
+            let arena = arena.borrow();
+            output
+                .iter()
+                .all(|id| arena.get(*id).as_any().downcast_ref::<PushItem>().is_some())
+        }),
         "first finish wraps stack items as pushes"
     );
     stack.move_to_stack(&mut output);
@@ -76,18 +84,29 @@ fn finish_move_cycles_preserve_values() {
     stack.finish_block(&mut output);
     assert_eq!(output.len(), 2);
     assert!(
-        output
-            .iter()
-            .all(|item| item.as_any().downcast_ref::<PushItem>().is_some()),
+        ffdec_lib::graph::item_arena::current_arena().is_some_and(|arena| {
+            let arena = arena.borrow();
+            output
+                .iter()
+                .all(|id| arena.get(*id).as_any().downcast_ref::<PushItem>().is_some())
+        }),
         "second finish wraps carriers as pushes again"
     );
     assert!(
-        output.iter().all(|item| item
-            .as_any()
-            .downcast_ref::<PushItem>()
-            .and_then(PushItem::value)
-            .is_some_and(|value| value.is_shared_carrier()
-                && value.as_any().downcast_ref::<IntegerValueItem>().is_some())),
+        ffdec_lib::graph::item_arena::current_arena().is_some_and(|arena| {
+            let arena = arena.borrow();
+            output.iter().all(|id| {
+                arena
+                    .get(*id)
+                    .as_any()
+                    .downcast_ref::<PushItem>()
+                    .and_then(PushItem::value)
+                    .is_some_and(|value| {
+                        value.is_shared_carrier()
+                            && value.as_any().downcast_ref::<IntegerValueItem>().is_some()
+                    })
+            })
+        }),
         "push values are carriers still downcasting to their pointee type"
     );
     stack.move_to_stack(&mut output);
@@ -119,15 +138,15 @@ fn finish_block_wraps_remaining_stack_as_pushes() {
     stack.add_to_output(int(3));
     // add_to_output queued 3 (stack non-empty); finish via pop of
     // a push flushes queue first. Direct finish_block call:
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.set_connected_output(0, Vec::new(), stack.local_data.clone());
     stack.finish_block(&mut output);
     // isExit is false (last queued item is not an exit): items 1,2
     // become pushes at clen=0, then queued 3 appended.
     assert_eq!(output.len(), 3);
-    assert_eq!(kind(output[0].as_ref()), "push");
-    assert_eq!(kind(output[1].as_ref()), "push");
-    assert_eq!(kind(output[2].as_ref()), "int");
+    assert_eq!(kind_at(&output, 0), "push");
+    assert_eq!(kind_at(&output, 1), "push");
+    assert_eq!(kind_at(&output, 2), "int");
     assert!(stack.is_empty());
 }
 
@@ -167,7 +186,7 @@ fn allow_swap_swaps_temp_value() {
     // Java allowSwap: [SetTemporary(swap), Push(x), Push(Temporary)]
     // with empty stack -> stack gets x then the temp's value.
     let (mut stack, _local) = connected_stack(Some("t"));
-    let mut output: Vec<Box<dyn GraphTargetItem>> = vec![
+    let mut output = ffdec_lib::graph::item_arena::ids_from_boxes(vec![
         Box::new(SetTemporaryItem::new(
             None,
             None,
@@ -185,7 +204,7 @@ fn allow_swap_swaps_temp_value() {
             int(3),
             5,
         )))),
-    ];
+    ]);
     stack.allow_swap(&mut output);
     assert!(output.is_empty(), "three outputs consumed");
     assert_eq!(stack.size(), 2);

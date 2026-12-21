@@ -159,26 +159,36 @@ pub(super) fn seg_10_with_result_air(
         return false;
     }
     let tail = ctx.output.len() - 1;
-    let Some(ds_temp) = ctx.output[tail]
-        .as_any()
-        .downcast_ref::<PushItem>()
-        .and_then(|push| push.base().value.as_ref().map(|item| item.clone_box()))
-        .and_then(|item| {
-            item.as_any()
-                .downcast_ref::<DuplicateSourceItem>()
-                .map(|ds| ds.temp_index)
+    let Some(ds_temp) = ctx.output.get(tail).and_then(|id| {
+        crate::graph::item_arena::current_arena().and_then(|arena| {
+            let arena = arena.borrow();
+            arena
+                .get(*id)
+                .as_any()
+                .downcast_ref::<PushItem>()
+                .and_then(|push| push.base().value.as_ref().map(|item| item.clone_box()))
+                .and_then(|item| {
+                    item.as_any()
+                        .downcast_ref::<DuplicateSourceItem>()
+                        .map(|ds| ds.temp_index)
+                })
         })
-    else {
+    }) else {
         return false;
     };
     if ds_temp != dup.temp_index {
         return false;
     }
-    let Some(set_temp) = ctx.output[tail - 1]
-        .as_any()
-        .downcast_ref::<SetTemporaryItem>()
-        .cloned()
-    else {
+    let Some(set_temp) = ctx.output.get(tail - 1).and_then(|id| {
+        crate::graph::item_arena::current_arena().and_then(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetTemporaryItem>()
+                .cloned()
+        })
+    }) else {
         return false;
     };
     if set_temp.temp_index != dup.temp_index {

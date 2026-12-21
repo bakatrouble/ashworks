@@ -73,10 +73,16 @@ pub(super) fn typed_src_line(
 }
 
 pub(super) fn output_tail_set_temp(ctx: &InsTranslateCtx) -> Option<SetTemporaryItem> {
-    ctx.output
-        .last()
-        .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
-        .cloned()
+    ctx.output.last().and_then(|id| {
+        crate::graph::item_arena::current_arena().and_then(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetTemporaryItem>()
+                .cloned()
+        })
+    })
 }
 
 /// Java `handleSetProperty` (InstructionDefinition).

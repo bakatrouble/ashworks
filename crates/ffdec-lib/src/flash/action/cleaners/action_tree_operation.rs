@@ -8,11 +8,9 @@
 //! `getActionScriptSource`) belong to the tags module
 //! and integrate against this trait.
 
-use crate::graph::graph_target_item::GraphTargetItem;
-
 /// Operation on an action tree (Java
 /// `ActionTreeOperation`).
 pub trait ActionTreeOperation {
     /// Runs the operation on the tree (Java `run`).
-    fn run(&self, tree: &mut Vec<Box<dyn GraphTargetItem>>);
+    fn run(&self, tree: &mut Vec<crate::graph::item_arena::ItemId>);
 }

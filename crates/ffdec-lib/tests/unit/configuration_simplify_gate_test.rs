@@ -48,7 +48,7 @@ fn stack_top_after_add(simplify: bool) -> String {
     let end = code.code.len() - 1;
 
     let abc_rc = Rc::new(make_abc());
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut max_temp = 0i32;
     let mut local_regs = ffdec_lib::graph::fast_hasher::fast_hash_map();
     let mut local_reg_types = ffdec_lib::graph::fast_hasher::fast_hash_map();

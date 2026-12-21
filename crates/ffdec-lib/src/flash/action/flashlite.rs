@@ -11,7 +11,7 @@ use std::any::Any;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -87,7 +87,7 @@ impl Action for ActionFSCommand2 {
         &self,
         local_data: &mut dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {
@@ -159,19 +159,19 @@ impl Action for ActionStrictMode {
     fn action_translate(
         &self,
         local_data: &mut dyn BaseLocalData,
-        _stack: &mut TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        stack: &mut TranslateStack,
+        output: &mut Vec<ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {
         if self.mode == 1 {
-            output.push(Box::new(
+            output.push(stack.alloc_item(Box::new(
                 crate::flash::action::model::StrictModeActionItem::new(
                     crate::flash::action::swf5::translate::src_of(self),
                     crate::flash::action::swf5::translate::line_of(local_data),
                     self.mode,
                 ),
-            ));
+            )));
         }
     }
 }

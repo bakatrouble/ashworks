@@ -68,10 +68,13 @@ fn make_all_commands_strips_new_function() {
     stack.set_connected_output(0, Vec::new(), None);
     stack.push(new_function_item());
     stack.push(local(1));
-    let mut commands: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut commands: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     graph.make_all_commands(&mut commands, &mut stack);
+    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    let arena = arena.borrow();
     assert!(
-        commands.iter().all(|item| item
+        commands.iter().all(|id| arena
+            .get(*id)
             .as_any()
             .downcast_ref::<NewFunctionAvm2Item>()
             .is_none()),

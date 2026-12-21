@@ -51,10 +51,10 @@ fn str_value(text: &str) -> Box<dyn GraphTargetItem> {
 fn run(
     action: &dyn Action,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ffdec_lib::graph::item_arena::ItemId>,
 ) {
     let mut data = local_data();
-    let taken = std::mem::take(output)
+    let taken = ffdec_lib::graph::item_arena::ids_to_boxes(&std::mem::take(output))
         .into_iter()
         .map(ffdec_lib::ir::node::Node::from_legacy)
         .collect();
@@ -62,21 +62,27 @@ fn run(
     action.action_translate(&mut data, stack, output, 0, "");
     let mut all = stack.take_connected_output().unwrap_or_default();
     all.extend(
-        std::mem::take(output)
+        ffdec_lib::graph::item_arena::ids_to_boxes(&std::mem::take(output))
             .into_iter()
             .map(ffdec_lib::ir::node::Node::from_legacy),
     );
     all.append(&mut stack.output_queue);
-    *output = all
-        .into_iter()
-        .map(ffdec_lib::ir::node::Node::into_legacy)
-        .collect();
+    *output = ffdec_lib::graph::item_arena::ids_from_boxes(
+        all.into_iter()
+            .map(ffdec_lib::ir::node::Node::into_legacy)
+            .collect(),
+    );
+}
+
+fn render_at(output: &[ffdec_lib::graph::item_arena::ItemId], index: usize) -> String {
+    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    render(arena.borrow().get(output[index]))
 }
 
 #[test]
 fn swf5_translate_add2_getmember_greater() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(int_value(1));
     stack.push(int_value(2));
     run(&ActionAdd2::new(), &mut stack, &mut output);
@@ -101,7 +107,7 @@ fn swf5_translate_add2_getmember_greater() {
 #[test]
 fn swf5_translate_calls_and_init() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     // args pushed 1, 2 then count, then name on top.
     stack.push(int_value(1));
     stack.push(int_value(2));
@@ -134,31 +140,31 @@ fn swf5_translate_calls_and_init() {
 #[test]
 fn swf5_translate_define_local_set_member_return() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("x"));
     stack.push(int_value(5));
     run(&ActionDefineLocal::new(), &mut stack, &mut output);
-    assert_eq!(render(output[0].as_ref()), "var x = 5");
+    assert_eq!(render_at(&output, 0), "var x = 5");
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("obj"));
     stack.push(str_value("field"));
     stack.push(int_value(5));
     run(&ActionSetMember::new(), &mut stack, &mut output);
-    assert_eq!(render(output[0].as_ref()), "\"obj\".field = 5");
+    assert_eq!(render_at(&output, 0), "\"obj\".field = 5");
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(int_value(5));
     run(&ActionReturn::new(), &mut stack, &mut output);
-    assert_eq!(render(output[0].as_ref()), "return 5");
+    assert_eq!(render_at(&output, 0), "return 5");
 }
 
 #[test]
 fn swf5_translate_store_register_duplicate_swap() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(int_value(5));
     let mut data = local_data();
     stack.set_connected_output(0, Vec::new(), None);
@@ -176,13 +182,13 @@ fn swf5_translate_store_register_duplicate_swap() {
     assert!(data.variables.borrow().contains_key("__register1"));
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("x"));
     run(&ActionPushDuplicate::new(), &mut stack, &mut output);
     assert_eq!(stack.size(), 2);
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("a"));
     stack.push(str_value("b"));
     run(&ActionStackSwap::new(), &mut stack, &mut output);
@@ -195,34 +201,34 @@ fn swf5_translate_store_register_duplicate_swap() {
 #[test]
 fn swf5_translate_enumerate_and_misc() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("obj"));
     run(&ActionEnumerate::new(), &mut stack, &mut output);
-    assert_eq!(render(output[0].as_ref()), "§§enumerate(obj)");
+    assert_eq!(render_at(&output, 0), "§§enumerate(obj)");
     assert_eq!(
         render(&**stack.peek_ref_rc().expect("enumerated")),
         "§§enumeration()"
     );
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("Number"));
     stack.push(int_value(5));
     run(&ActionCastOp::new(), &mut stack, &mut output);
     assert_eq!(render(&**stack.peek_ref_rc().expect("cast")), "Number(5)");
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("Sub"));
     stack.push(str_value("Base"));
     run(&ActionExtends::new("UTF-8"), &mut stack, &mut output);
-    assert_eq!(render(output[0].as_ref()), "\"Sub\" extends Base");
+    assert_eq!(render_at(&output, 0), "\"Sub\" extends Base");
 }
 
 #[test]
 fn flashlite_translate_fscommand2_strict() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.push(str_value("a"));
     stack.push(int_value(1));
     run(&ActionFSCommand2::new("UTF-8"), &mut stack, &mut output);
@@ -232,12 +238,12 @@ fn flashlite_translate_fscommand2_strict() {
     );
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     run(&ActionStrictMode::new(1), &mut stack, &mut output);
-    assert_eq!(render(output[0].as_ref()), "#strict");
+    assert_eq!(render_at(&output, 0), "#strict");
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     run(&ActionStrictMode::new(2), &mut stack, &mut output);
     assert!(output.is_empty());
 }

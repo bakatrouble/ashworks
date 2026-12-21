@@ -24,6 +24,7 @@ use crate::flash::action::swf4::translate::pop_required;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::any_item::AnyItem;
 use crate::graph::model::has_temp_index::temp_index_of;
 use crate::graph::model::local_data::LocalData;
@@ -56,7 +57,7 @@ pub fn define_local(
     line: Option<Rc<dyn GraphSourceItem>>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
 ) {
     stack.allow_swap(output);
     let value = pop_required(stack);
@@ -77,7 +78,7 @@ pub fn define_local2(
     src: Option<Rc<dyn GraphSourceItem>>,
     line: Option<Rc<dyn GraphSourceItem>>,
     stack: &mut TranslateStack,
-    _output: &mut Vec<Box<dyn GraphTargetItem>>,
+    _output: &mut Vec<ItemId>,
 ) {
     let name = pop_required(stack);
     stack.add_to_output(Box::new(DefineLocalActionItem::new(src, line, name, None)));
@@ -87,7 +88,7 @@ pub fn define_local2(
 fn cleanup_temp(
     dup1: &dyn GraphTargetItem,
     dup2: &dyn GraphTargetItem,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
     stack: &mut TranslateStack,
 ) {
     let index1 = temp_index_of(dup1).unwrap_or(-1);
@@ -97,10 +98,17 @@ fn cleanup_temp(
     }
     let index = if index1 < 0 { index2 } else { index1 };
     stack.finish_block(output);
-    if let Some(last) = output.last()
-        && let Some(sti) = last.as_any().downcast_ref::<SetTemporaryItem>()
-        && sti.temp_index == index
-    {
+    let sti_temp = output.last().and_then(|id| {
+        crate::graph::item_arena::current_arena().and_then(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetTemporaryItem>()
+                .map(|st| st.temp_index)
+        })
+    });
+    if sti_temp == Some(index) {
         output.pop();
     }
 }
@@ -117,7 +125,7 @@ pub fn handle_set_member(
     line: &Option<Rc<dyn GraphSourceItem>>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
 ) {
     // Pre-try increment/decrement stack-top branches.
     for increment in [true, false] {
@@ -173,7 +181,7 @@ pub fn handle_set_member(
     if setter {
         stack.finish_block(output);
         if let Some(last) = output.pop() {
-            stack.push(last);
+            stack.push_id(last);
             stack.move_to_stack(output);
         }
     }
@@ -190,7 +198,7 @@ fn handle_set_member_inner(
     line: Option<&Rc<dyn GraphSourceItem>>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
 ) {
     // Member-object increment branches.
     for increment in [true, false] {
@@ -357,7 +365,7 @@ pub fn set_member(
     line: &Option<Rc<dyn GraphSourceItem>>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    output: &mut Vec<ItemId>,
 ) {
     stack.finish_block(output);
     stack.allow_swap(output);
