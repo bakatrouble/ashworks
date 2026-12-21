@@ -11,6 +11,50 @@ The `ast-grep` binary (0.51) is expected on PATH
 (`cargo install ast-grep` or the release binary). The old
 `sg` alias is deprecated; use `ast-grep`.
 
+## Rules learned from the official docs
+
+From the rust-analyzer book (Structural Search and Replace)
+and the ast-grep rule-config guide, the parts that apply
+to this migration:
+
+1. SSR syntax is `<search> ==>> <replace>`. A `$<name>`
+   placeholder matches any AST node (expression, type,
+   path, pattern, item) and `$<name>` in the replacement
+   re-inserts the matched node. Placeholders can carry
+   constraints: `${<name>:kind(literal)}`, negated with
+   `not(...)`.
+2. SSR paths must resolve in the invocation context.
+   Search paths match by resolved item even if written
+   differently; replacement paths are rendered per match
+   context. Inherent method calls should be written in
+   UFCS form: `foo::Bar::baz($s, $a)` matches `$s.baz($a)`.
+3. The `rust-analyzer ssr` CLI (1.100.0) takes ONLY rule
+   arguments — one quoted rule per arg, no `--`, no file
+   paths (extra args are parsed as more rules, hence the
+   `Cannot find delimiter '==>>'` errors recorded below).
+   It loads the Cargo workspace of the CWD and rewrites
+   all matches in place (whole workspace; selection
+   scoping exists only in the editor). Run it from the
+   worktree root and review the diff afterwards:
+   `rust-analyzer ssr 'GraphTargetItem::clone_box($a) ==>> crate::graph::item_arena::clone_id($a)'`.
+4. ast-grep pattern objects parse patterns that do not
+   parse alone (bare types are ERROR nodes as patterns):
+   `pattern: {context: 'fn f(x: Box<dyn GraphTargetItem>) {}', selector: generic_type}`
+   — `context` supplies surrounding code so the pattern
+   parses as a type, `selector` picks the sub-syntax node
+   kind that is the actual matcher (`strictness` optional).
+   Typed patterns normally parse with this form.
+5. ast-grep atomic rules compose: `kind:` selects the
+   tree-sitter node, `regex:` (Rust regex; anchor `^`/`$`
+   for whole-node text) filters its text; relational
+   rules (`inside`, `has`, `follows`, `precedes`, with
+   `stopBy: end` to reach ancestors) and composite
+   `all`/`any`/`not` gate the match by surroundings —
+   e.g. excluding trait return types via
+   `not: {inside: {pattern: 'fn return_type(&self) -> ...'}}`.
+   `ast-grep scan -r <rule> -U <path>` applies the rule's
+   `fix:` without confirmation.
+
 ## Layout
 
 - `sgconfig.yml` — project config (`ruleDirs: [rules]`).
@@ -103,7 +147,9 @@ ast-grep knows syntax, not types. Renames whose validity
 depends on receiver/parameter types (trait signature
 flips, `Box<dyn GraphTargetItem>` → `ItemId` conversions,
 method renames across impls) belong to rust-analyzer SSR,
-which resolves paths against the loaded workspace:
+which resolves paths against the loaded workspace. CLI
+usage (learned rule 3 above): rule args only, no `--`, no
+file paths; run from the worktree root:
 
 ```bash
 rust-analyzer ssr 'fn $N($A) -> Box<dyn GraphTargetItem> ==>> fn $N($A) -> crate::graph::item_arena::ItemId'
@@ -124,3 +170,65 @@ use ast-grep-py byte-range scripting (above) with custom
 logic, rust-analyzer SSR, or a single-site edit — never
 text-regex patching, which drifts from the AST and
 corrupts semantics silently.
+
+## Why ast-grep-py for type flips (evidence)
+
+Type-node flips (`Box<dyn GraphTargetItem>` → `ItemId`)
+were tried in tier order. Preference order: (1)
+rust-analyzer SSR; (2) ast-grep YAML rule; (3)
+ast-grep-py byte-range edits only with the evidence
+below recorded here first.
+
+1. rust-analyzer SSR (1.100.0). Early attempts failed
+   identically — `can't parse 'rule', Parse error:
+   Cannot find delimiter '==>>'` — for the type form,
+   the no-spaces form, the `==>` form, and the UFCS
+   expression form
+   `GraphTargetItem::clone_box($a) ==>> crate::graph::item_arena::clone_id($a)`,
+   with and without `--`. Root cause (learned rule 3):
+   every non-rule argument (file path, `--`) is parsed
+   as another rule. Corrected usage verified on a
+   scratch cargo project: from the project root,
+   `rust-analyzer ssr 'Box<dyn T> ==>> Vec<i32>'`
+   (rule arg only) rewrote all 4 `Box<dyn T>` sites in
+   place — fields, parameters AND return types, with no
+   path scoping. So SSR works, but its whole-workspace
+   scope cannot express a layer-scoped flip (it would
+   also flip the trait signatures and unmigrated
+   layers). For the AS2 model flip, tier 2 is used.
+2. ast-grep YAML rules:
+   - Bare type patterns do not parse: patterns are
+     parsed as expressions (`Box<dyn GraphTargetItem>`
+     is an ERROR node), and
+     `ast-grep run -p 'Box<dyn GraphTargetItem>' --selector generic_type`
+     fails: `Cannot parse query as a valid pattern ...
+     selector 'generic_type' matches no node in the
+     context 'Box<dyn GraphTargetItem>'`.
+   - `kind: generic_type` + `regex:` scans the right
+     sites (`rewrite-box-type`, 302 in
+     `flash/action/model`) but `ast-grep run --kind generic_type`
+     matches every generic type (36 nodes in one model
+     file, 16 of them `Box<dyn GraphTargetItem>`) with
+     no text filter, so it cannot apply the flip.
+   - Pattern object with context+selector parses and
+     scans correctly (302 in the model dir), and
+     `ast-grep scan -r <rule> -U <path>` applies `fix:`
+     (16 changes on a scratch model file copy). Adding
+     a composite `not: {inside: ...}` gate for
+     `fn return_type(&self) -> Box<dyn GraphTargetItem>`
+     / `fn clone_box(&self) -> Box<dyn GraphTargetItem>`
+     ancestors excludes the trait returns it must not
+     flip (scratch file: 14 of 16 sites, both returns
+     untouched; an earlier variant without the return
+     type in the inside-pattern matched 16/16 — the
+     pattern must name the return type). This is the
+     rule applied for the AS2 model flip:
+     `rules/rewrite-box-type-context.yml`.
+3. ast-grep-py byte-range edits over `generic_type`
+   nodes selected by kind + exact text. Used for an
+   earlier AS2 model flip attempt (302 sites, applied
+   before the tier order was settled); that batch was
+   reverted with `git checkout` and redone via tier 2.
+   Tier 3 remains the fallback for transforms no rule
+   above can express (multi-statement restructures —
+   see "Transforms ast-grep cannot express").
