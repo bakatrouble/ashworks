@@ -103,7 +103,7 @@ impl Action for ActionCall {
         stack.add_to_output(Box::new(crate::flash::action::model::CallActionItem::new(
             super::translate::src_of(self),
             super::translate::line_of(local_data),
-            crate::graph::item_arena::clone_id(operand),
+            operand,
         )));
     }
 }

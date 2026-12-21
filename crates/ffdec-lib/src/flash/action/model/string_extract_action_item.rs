@@ -69,7 +69,7 @@ macro_rules! string_extract_item {
             pub fn new(
                 instruction: Option<crate::graph::item_arena::SourceId>,
                 line_start_ins: Option<crate::graph::item_arena::SourceId>,
-                value: Box<dyn GraphTargetItem>,
+                value: crate::graph::item_arena::ItemId,
                 index: crate::graph::item_arena::ItemId,
                 count: crate::graph::item_arena::ItemId,
             ) -> Self {
@@ -78,7 +78,7 @@ macro_rules! string_extract_item {
                         instruction,
                         line_start_ins,
                         PRECEDENCE_PRIMARY,
-                        Some(crate::graph::item_arena::alloc_current(value)),
+                        Some(value),
                     ),
                     index,
                     count,

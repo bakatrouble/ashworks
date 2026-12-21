@@ -63,11 +63,7 @@ fn variable(name: &str) -> ffdec_lib::graph::item_arena::ItemId {
 }
 
 fn trace(number: i64) -> Box<dyn GraphTargetItem> {
-    Box::new(TraceActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::clone_id(int_value(number)),
-    ))
+    Box::new(TraceActionItem::new(None, None, int_value(number)))
 }
 
 #[test]

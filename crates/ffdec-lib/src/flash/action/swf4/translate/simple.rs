@@ -24,14 +24,16 @@ use crate::graph::translate_stack::TranslateStack;
 use super::pop_required;
 use crate::flash::ecma::to_number_as2;
 
-fn pops2(stack: &mut TranslateStack) -> (Box<dyn GraphTargetItem>, Box<dyn GraphTargetItem>) {
+fn pops2(
+    stack: &mut TranslateStack,
+) -> (
+    crate::graph::item_arena::ItemId,
+    crate::graph::item_arena::ItemId,
+) {
     // Java: a = pop (right), b = pop (left); item(b, a).
     let a = pop_required(stack);
     let b = pop_required(stack);
-    (
-        crate::graph::item_arena::clone_id(b),
-        crate::graph::item_arena::clone_id(a),
-    )
+    (b, a)
 }
 
 /// Binary ops whose constructor takes `version2`
@@ -46,36 +48,18 @@ pub fn binary_version2(
     let any = action.as_any();
     if any.downcast_ref::<ActionAdd>().is_some() {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            AddActionItem::new(
-                src,
-                line,
-                crate::graph::item_arena::alloc_current(left),
-                crate::graph::item_arena::alloc_current(right),
-                false,
-            ),
+            AddActionItem::new(src, line, left, right, false),
         )));
     } else if any.downcast_ref::<ActionEquals>().is_some() {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            EqActionItem::new(
-                src,
-                line,
-                crate::graph::item_arena::alloc_current(left),
-                crate::graph::item_arena::alloc_current(right),
-                false,
-            ),
+            EqActionItem::new(src, line, left, right, false),
         )));
     } else if any
         .downcast_ref::<crate::flash::action::swf4::ActionLess>()
         .is_some()
     {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            LtActionItem::new(
-                src,
-                line,
-                crate::graph::item_arena::alloc_current(left),
-                crate::graph::item_arena::alloc_current(right),
-                false,
-            ),
+            LtActionItem::new(src, line, left, right, false),
         )));
     }
 }
@@ -93,12 +77,7 @@ pub fn binary_plain(
         ($action:ty, $item:ty) => {
             if any.downcast_ref::<$action>().is_some() {
                 stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    <$item>::new(
-                        src.clone(),
-                        line.clone(),
-                        crate::graph::item_arena::alloc_current(left.clone_box()),
-                        crate::graph::item_arena::alloc_current(right.clone_box()),
-                    ),
+                    <$item>::new(src.clone(), line.clone(), left, right),
                 )));
             }
         };
@@ -108,12 +87,7 @@ pub fn binary_plain(
         .is_some()
     {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            SubtractActionItem::new(
-                *src,
-                *line,
-                crate::graph::item_arena::alloc_current(left.clone_box()),
-                crate::graph::item_arena::alloc_current(right.clone_box()),
-            ),
+            SubtractActionItem::new(*src, *line, left, right),
         )));
     }
     plain!(
@@ -128,12 +102,7 @@ pub fn binary_plain(
         .is_some()
     {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            StringAddActionItem::new(
-                *src,
-                *line,
-                crate::graph::item_arena::alloc_current(left.clone_box()),
-                crate::graph::item_arena::alloc_current(right.clone_box()),
-            ),
+            StringAddActionItem::new(*src, *line, left, right),
         )));
     }
     plain!(
@@ -222,13 +191,7 @@ pub fn extract3(
         .is_some()
     {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            StringExtractActionItem::new(
-                src,
-                line,
-                crate::graph::item_arena::clone_id(value),
-                index,
-                count,
-            ),
+            StringExtractActionItem::new(src, line, value, index, count),
         )));
     } else if action
         .as_any()
@@ -236,13 +199,7 @@ pub fn extract3(
         .is_some()
     {
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            MBStringExtractActionItem::new(
-                src,
-                line,
-                crate::graph::item_arena::clone_id(value),
-                index,
-                count,
-            ),
+            MBStringExtractActionItem::new(src, line, value, index, count),
         )));
     }
 }
@@ -286,21 +243,13 @@ pub fn output1(
         .downcast_ref::<crate::flash::action::swf4::ActionTrace>()
         .is_some()
     {
-        stack.add_to_output(Box::new(TraceActionItem::new(
-            src,
-            line,
-            crate::graph::item_arena::clone_id(operand),
-        )));
+        stack.add_to_output(Box::new(TraceActionItem::new(src, line, operand)));
     } else if action
         .as_any()
         .downcast_ref::<crate::flash::action::swf4::ActionRemoveSprite>()
         .is_some()
     {
-        stack.add_to_output(Box::new(RemoveSpriteActionItem::new(
-            src,
-            line,
-            crate::graph::item_arena::clone_id(operand),
-        )));
+        stack.add_to_output(Box::new(RemoveSpriteActionItem::new(src, line, operand)));
     }
 }
 

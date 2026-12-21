@@ -57,14 +57,14 @@ macro_rules! call_like {
             pub fn new(
                 instruction: Option<crate::graph::item_arena::SourceId>,
                 line_start_ins: Option<crate::graph::item_arena::SourceId>,
-                value: Box<dyn GraphTargetItem>,
+                value: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
                     action_item: ActionItemBase::with_value(
                         instruction,
                         line_start_ins,
                         PRECEDENCE_PRIMARY,
-                        Some(crate::graph::item_arena::alloc_current(value)),
+                        Some(value),
                     ),
                 }
             }

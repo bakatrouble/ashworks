@@ -76,33 +76,17 @@ fn as2_literal_command_items() {
 
 #[test]
 fn as2_value_command_items() {
-    let eval = EvalActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::clone_id(str_value("x")),
-    );
+    let eval = EvalActionItem::new(None, None, str_value("x"));
     assert_eq!(render(&eval), "eval(\"x\")");
     assert!(eval.has_return_value());
 
-    let trace = TraceActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::clone_id(int_value(5)),
-    );
+    let trace = TraceActionItem::new(None, None, int_value(5));
     assert_eq!(render(&trace), "trace(5)");
 
-    let call = CallActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::clone_id(int_value(2)),
-    );
+    let call = CallActionItem::new(None, None, int_value(2));
     assert_eq!(render(&call), "call(2)");
 
-    let remove = RemoveSpriteActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::clone_id(str_value("mc")),
-    );
+    let remove = RemoveSpriteActionItem::new(None, None, str_value("mc"));
     assert_eq!(render(&remove), "removeMovieClip(\"mc\")");
 
     let return_value = ReturnActionItem::new(
@@ -244,9 +228,7 @@ fn as2_define_local_delete_enumerate_items() {
         ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
             str_value("x"),
         )),
-        Some(ffdec_lib::graph::item_arena::alloc_current(
-            ffdec_lib::graph::item_arena::clone_id(int_value(5)),
-        )),
+        Some(int_value(5)),
     );
     assert_eq!(render(&define), "var x = 5");
     assert!(define.has_side_effect());

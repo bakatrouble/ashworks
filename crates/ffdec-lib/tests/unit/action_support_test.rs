@@ -68,7 +68,12 @@ fn constant_pool_aware_trait_roundtrip() {
     // Registry answers false for non-implementors and the
     // skip-next registry is empty until profile actions.
     assert!(!is_constant_pool_aware(
-        TraceActionItem::new(None, None, dv_str("x")).as_any()
+        TraceActionItem::new(
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(dv_str("x")),
+        )
+        .as_any()
     ));
     assert!(!is_skip_next_action(list.actions[0].as_any()));
 }

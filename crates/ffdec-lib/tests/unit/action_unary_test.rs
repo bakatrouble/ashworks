@@ -216,7 +216,7 @@ fn as2_string_extract_random_and_enumerated() {
     let extract = StringExtractActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::clone_id(str_value("hello")),
+        str_value("hello"),
         ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
             int_value(2),
         )),

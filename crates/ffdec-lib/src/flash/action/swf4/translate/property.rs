@@ -59,9 +59,13 @@ pub fn translate_get_property(
 
 /// Post-increment/decrement conversion for SetProperty
 /// (Java branches; returns true when handled).
+#[expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
 fn try_post_property(
-    value: &dyn GraphTargetItem,
-    target: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
+    target: crate::graph::item_arena::ItemId,
     index_int: i32,
     src: Option<&crate::graph::item_arena::SourceId>,
     line: Option<&crate::graph::item_arena::SourceId>,
@@ -69,67 +73,60 @@ fn try_post_property(
     increment: bool,
 ) -> bool {
     let through =
-        value.get_through_duplicate(crate::graph::item_arena::alloc_current(value.clone_box()));
+        crate::graph::item_arena::with_item(value, |item| item.get_through_duplicate(value))
+            .expect("unit arena installed");
+    let through_rc = crate::graph::unit_arena::must_rc(through);
     let object = if increment {
-        crate::graph::unit_arena::must_rc(through)
+        through_rc
             .as_any()
             .downcast_ref::<IncrementActionItem>()
-            .map(|item| crate::graph::item_arena::clone_id(item.object))
+            .map(|item| item.object)
     } else {
-        crate::graph::unit_arena::must_rc(through)
+        through_rc
             .as_any()
             .downcast_ref::<DecrementActionItem>()
-            .map(|item| crate::graph::item_arena::clone_id(item.object))
+            .map(|item| item.object)
     };
     let Some(object) = object else {
         return false;
     };
     let stack_matches = stack
         .peek_ref_rc()
-        .is_some_and(|top| top.value_equals(&std::rc::Rc::new(object.clone_box())));
+        .is_some_and(|top| top.value_equals(&crate::graph::unit_arena::must_rc(object)));
     if stack_matches {
         stack.pop();
-        let mut marked = object;
-        mark_obfuscated(marked.as_mut());
+        crate::graph::item_arena::with_item_mut(object, |item| mark_obfuscated(item));
         if increment {
             stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                PostIncrementActionItem::new(
-                    src.copied(),
-                    line.copied(),
-                    crate::graph::item_arena::alloc_current(marked),
-                ),
+                PostIncrementActionItem::new(src.copied(), line.copied(), object),
             )));
         } else {
             stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                PostDecrementActionItem::new(
-                    src.copied(),
-                    line.copied(),
-                    crate::graph::item_arena::alloc_current(marked),
-                ),
+                PostDecrementActionItem::new(src.copied(), line.copied(), object),
             )));
         }
         return true;
     }
-    if let Some(property) = object.as_any().downcast_ref::<GetPropertyActionItem>()
+    let object_rc = crate::graph::unit_arena::must_rc(object);
+    if let Some(property) = object_rc.as_any().downcast_ref::<GetPropertyActionItem>()
         && crate::graph::item_arena::with_item(property.target, |item| {
-            item.value_equals(&std::rc::Rc::new(target.clone_box()))
+            item.value_equals(&crate::graph::unit_arena::must_rc(target))
         })
         .unwrap_or_default()
         && property.property_index == index_int
     {
-        let mut marked = object;
-        mark_obfuscated(marked.as_mut());
+        crate::graph::item_arena::with_item_mut(object, |item| mark_obfuscated(item));
         if increment {
             stack.add_to_output(Box::new(PostIncrementActionItem::new(
                 src.copied(),
                 line.copied(),
-                crate::graph::item_arena::alloc_current(marked),
+                object,
             )));
         } else {
             stack.add_to_output(Box::new(PostDecrementActionItem::new(
                 src.copied(),
                 line.copied(),
-                crate::graph::item_arena::alloc_current(marked),
+                object,
             )));
         }
         return true;
@@ -140,7 +137,8 @@ fn try_post_property(
 /// Java `ActionSetProperty.translate`.
 #[expect(
     clippy::too_many_lines,
-    reason = "Java translate body ported as written"
+    clippy::expect_used,
+    reason = "Java translate body ported as written; unit arena installed by translate entry points"
 )]
 pub fn translate_set_property(
     src: Option<crate::graph::item_arena::SourceId>,
@@ -167,8 +165,8 @@ pub fn translate_set_property(
     .unwrap_or(target_id);
     let index_int = property_index(&**crate::graph::unit_arena::must_rc(index));
     if try_post_property(
-        &**crate::graph::unit_arena::must_rc(value),
-        &**crate::graph::unit_arena::must_rc(target),
+        value,
+        target,
         index_int,
         src.as_ref(),
         line.as_ref(),
@@ -178,8 +176,8 @@ pub fn translate_set_property(
         return;
     }
     if try_post_property(
-        &**crate::graph::unit_arena::must_rc(value),
-        &**crate::graph::unit_arena::must_rc(target),
+        value,
+        target,
         index_int,
         src.as_ref(),
         line.as_ref(),
@@ -195,10 +193,11 @@ pub fn translate_set_property(
         && register.define
     {
         let register_number = register.register.number;
-        let inner_value = register.value().clone_box();
-        set_property.set_value(crate::graph::item_arena::alloc_current(
-            inner_value.clone_box(),
-        ));
+        let inner_value = register.value();
+        let inner_value_id = crate::graph::graph_target_item::GraphTargetItem::base(register)
+            .value
+            .expect("value set by constructor");
+        set_property.set_value(inner_value_id);
         let object_item = set_property.get_object();
         let mut replacement: Option<Box<dyn GraphTargetItem>> = None;
         if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()
@@ -207,12 +206,11 @@ pub fn translate_set_property(
                 .downcast_ref::<GetPropertyActionItem>()
             && property.value_equals(&crate::graph::unit_arena::must_rc(object_item))
         {
-            let mut marked = crate::graph::item_arena::clone_id(increment.object);
-            mark_obfuscated(marked.as_mut());
+            crate::graph::item_arena::with_item_mut(increment.object, |item| mark_obfuscated(item));
             replacement = Some(Box::new(PreIncrementActionItem::new(
                 src,
                 line,
-                crate::graph::item_arena::alloc_current(marked),
+                increment.object,
             )));
         } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
             && let Some(property) = crate::graph::unit_arena::must_rc(decrement.object)
@@ -220,22 +218,21 @@ pub fn translate_set_property(
                 .downcast_ref::<GetPropertyActionItem>()
             && property.value_equals(&crate::graph::unit_arena::must_rc(object_item))
         {
-            let mut marked = crate::graph::item_arena::clone_id(decrement.object);
-            mark_obfuscated(marked.as_mut());
+            crate::graph::item_arena::with_item_mut(decrement.object, |item| mark_obfuscated(item));
             replacement = Some(Box::new(PreDecrementActionItem::new(
                 src,
                 line,
-                crate::graph::item_arena::alloc_current(marked),
+                decrement.object,
             )));
         } else {
-            let mut owned_register = crate::graph::item_arena::clone_id(value);
-            if let Some(item) = owned_register
-                .as_any_mut()
-                .downcast_mut::<StoreRegisterActionItem>()
-            {
-                item.temporary = true;
-            }
-            set_property.set_value(crate::graph::item_arena::alloc_current(owned_register));
+            let owned_register =
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value));
+            crate::graph::item_arena::with_item_mut(owned_register, |item| {
+                if let Some(item) = item.as_any_mut().downcast_mut::<StoreRegisterActionItem>() {
+                    item.temporary = true;
+                }
+            });
+            set_property.set_value(owned_register);
         }
         let ret_item = replacement.unwrap_or_else(|| Box::new(set_property));
         let temporary = TemporaryRegister::new(
