@@ -18,6 +18,10 @@
 //! - `blank_lines_before` counts gap line terminators past the
 //!   first (the previous line's own terminator), i.e. empty lines
 //!   between the previous token and this node.
+//!
+//! The side-table types live in `ash-ast::as3::trivia` (moved with
+//! the AST) and are re-exported here; the builder stays with the
+//! parser because it needs the lexer token/gap stream.
 
 use std::collections::HashMap;
 
@@ -30,67 +34,7 @@ use crate::parser::{ParseError, parse_all};
 use crate::visit::Visit;
 use ash_ids::NodeId;
 
-/// Comment shape in the side table.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CommentKind {
-    /// `// …` (text includes the `//` prefix, no terminator).
-    Line,
-    /// `/* … */` including both delimiters, possibly multi-line.
-    Block,
-}
-
-/// One comment attached to a node.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TriviaComment {
-    pub kind: CommentKind,
-    /// Verbatim comment text as written.
-    pub text: String,
-}
-
-/// Trivia attached to one numbered node.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct NodeTrivia {
-    /// Comments on their own lines before the node, in source order.
-    pub leading: Vec<TriviaComment>,
-    /// Same-line comments after the node's last token, in order.
-    pub trailing: Vec<TriviaComment>,
-    /// Empty lines between the previous token and this node
-    /// (line terminators in the leading gap past the first).
-    pub blank_lines_before: u32,
-}
-
-impl NodeTrivia {
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.leading.is_empty() && self.trailing.is_empty() && self.blank_lines_before == 0
-    }
-}
-
-/// `NodeId` → trivia for one numbered program. Unnumbered or
-/// spanless nodes (hand-built trees) never appear: lookups miss.
-#[derive(Clone, Debug, Default)]
-pub struct TriviaTable {
-    by_node: HashMap<NodeId, NodeTrivia>,
-}
-
-impl TriviaTable {
-    /// Trivia for `id`, when any gap attached to that node.
-    #[must_use]
-    pub fn get(&self, id: NodeId) -> Option<&NodeTrivia> {
-        self.by_node.get(&id)
-    }
-
-    /// Number of nodes carrying trivia.
-    #[must_use]
-    pub fn len(&self) -> usize {
-        self.by_node.len()
-    }
-
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.by_node.is_empty()
-    }
-}
+pub use ash_ast::as3::trivia::{CommentKind, NodeTrivia, TriviaComment, TriviaTable};
 
 /// One numbered node's match span (pre-order index breaks ties:
 /// parents visit before children, so the minimum order at any
@@ -329,7 +273,7 @@ pub fn build_trivia_table(program: &Program, toks: &[Token], gaps: &[Gap]) -> Tr
                 } else {
                     newlines.saturating_sub(1)
                 };
-                let entry = table.by_node.entry(id).or_default();
+                let entry = table.entry(id);
                 entry.leading.extend(leading);
                 entry.blank_lines_before = entry.blank_lines_before.max(blanks);
             }
@@ -338,12 +282,7 @@ pub fn build_trivia_table(program: &Program, toks: &[Token], gaps: &[Gap]) -> Tr
             && i > 0
             && let Some(id) = trailing_owner(&stmts_by_end, &spans, &toks[i - 1], collector.program)
         {
-            table
-                .by_node
-                .entry(id)
-                .or_default()
-                .trailing
-                .extend(trailing);
+            table.entry(id).trailing.extend(trailing);
         }
     }
     table

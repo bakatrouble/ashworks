@@ -6,6 +6,7 @@ members = [
     "crates/transplant-lib",
     "bin/transplant",
     "crates/verify",
+    "crates/ast",
     "crates/asc-parser",
     "crates/as2",
     "crates/asc-semantics",
@@ -120,6 +121,7 @@ genco-lang-as2 = { path = "crates/genco-lang-as2" }
 genco-lang-as3 = { path = "crates/genco-lang-as3" }
 genco-lang-avmasm = { path = "crates/genco-lang-avmasm" }
 genco-lang-xml = { path = "crates/genco-lang-xml" }
+ash-ast = { path = "crates/ast" }
 ash-asc-parser = { path = "crates/asc-parser" }
 ash-as2 = { path = "crates/as2" }
 ash-asc-semantics = { path = "crates/asc-semantics" }

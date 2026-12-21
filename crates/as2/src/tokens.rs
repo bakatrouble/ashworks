@@ -41,6 +41,12 @@ impl std::fmt::Display for Token<'_> {
     }
 }
 
+impl ash_ast::as2::ast::TokenSpan for Token<'_> {
+    fn token_span(&self) -> Span {
+        self.span
+    }
+}
+
 impl PartialEq<TokenKind> for Token<'_> {
     fn eq(&self, other: &TokenKind) -> bool {
         self.kind == *other

@@ -1,0 +1,25 @@
+[package]
+name = "ash-ast"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+# Serialize impls for the AS3 Span/TypeRef/QNameRef (snapshot consumers
+# such as the asc-semantics Lowering facts dump). Off by default so
+# the leaf stays serde-light unless a consumer opts in, mirroring
+# the ash-asc-parser / ash-ids `serde` features. The AS2 types keep
+# their historic always-on `Serialize` derives (serde is a direct
+# dependency either way for those impls).
+serde = ["ash-ids/serde"]
+
+[dependencies]
+ash-ids = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+
+[lints]
+workspace = true

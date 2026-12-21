@@ -184,7 +184,7 @@ fn step_parser<'a>(expr: BP<'a, Expr>) -> BP<'a, Step<'a>> {
         .ignore_then(
             any::<'_, _, crate::parser::Extra<'_>>().try_map(|t: Token<'a>, span| {
                 if let TokenKind::Keyword(k) = t.kind
-                    && let Some(op) = BinaryOperator::for_keyword(k)
+                    && let Some(op) = super::operator::binary_operator_for_keyword(k)
                 {
                     return Ok(op);
                 }

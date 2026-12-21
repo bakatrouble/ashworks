@@ -16,8 +16,28 @@
 
 use crate::ast::{BinaryOperator, Expr, ExprKind, UnaryOperator};
 use crate::span::Span;
-use crate::tokens::Operator;
+use crate::tokens::{Keyword, Operator};
 use std::cmp::Ordering;
+
+/// Map a keyword operator (`eq`, `gt`, …) to its binary-operator
+/// AST meaning (the `BinaryOperator` type lives in `ash-ast`; this
+/// mapping needs the lexer [`Keyword`] table, so it stays here).
+#[must_use]
+pub(crate) fn binary_operator_for_keyword(keyword: Keyword) -> Option<BinaryOperator> {
+    Some(match keyword {
+        Keyword::InstanceOf => BinaryOperator::InstanceOf,
+        Keyword::Eq => BinaryOperator::StringEqual,
+        Keyword::Gt => BinaryOperator::StringGreaterThan,
+        Keyword::Ge => BinaryOperator::StringGreaterThanEqual,
+        Keyword::Lt => BinaryOperator::StringLessThan,
+        Keyword::Le => BinaryOperator::StringLessThanEqual,
+        Keyword::Ne => BinaryOperator::StringNotEqual,
+        Keyword::And => BinaryOperator::BooleanAnd,
+        Keyword::Or => BinaryOperator::BooleanOr,
+        Keyword::Add => BinaryOperator::StringAdd,
+        _ => return None,
+    })
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum OperatorPrecedence {
@@ -32,61 +52,59 @@ enum OperatorPrecedence {
     Assignment,
 }
 
-impl BinaryOperator {
-    fn should_swap(left: BinaryOperator, right: BinaryOperator) -> bool {
-        match right.precedence().cmp(&left.precedence()) {
-            Ordering::Greater => true,
-            Ordering::Equal if left.precedence() < OperatorPrecedence::Other => true,
-            _ => false,
-        }
+fn should_swap(left: BinaryOperator, right: BinaryOperator) -> bool {
+    match precedence(right).cmp(&precedence(left)) {
+        Ordering::Greater => true,
+        Ordering::Equal if precedence(left) < OperatorPrecedence::Other => true,
+        _ => false,
     }
+}
 
-    fn precedence(self) -> OperatorPrecedence {
-        match self {
-            BinaryOperator::Multiply | BinaryOperator::Divide | BinaryOperator::Modulo => {
-                OperatorPrecedence::MulDivMod
-            }
-            BinaryOperator::Add | BinaryOperator::Sub | BinaryOperator::StringAdd => {
-                OperatorPrecedence::AddSub
-            }
-            BinaryOperator::BitShiftRight
-            | BinaryOperator::BitShiftLeft
-            | BinaryOperator::BitShiftRightUnsigned => OperatorPrecedence::BitShifts,
-            BinaryOperator::LessThan
-            | BinaryOperator::LessThanEqual
-            | BinaryOperator::GreaterThan
-            | BinaryOperator::GreaterThanEqual
-            | BinaryOperator::StringLessThan
-            | BinaryOperator::StringGreaterThan
-            | BinaryOperator::StringGreaterThanEqual
-            | BinaryOperator::StringLessThanEqual
-            | BinaryOperator::InstanceOf => OperatorPrecedence::Comparison,
-            BinaryOperator::Equal
-            | BinaryOperator::StrictEqual
-            | BinaryOperator::NotEqual
-            | BinaryOperator::StrictNotEqual
-            | BinaryOperator::StringEqual
-            | BinaryOperator::StringNotEqual => OperatorPrecedence::Equality,
-            BinaryOperator::BitAnd | BinaryOperator::BitOr | BinaryOperator::BitXor => {
-                OperatorPrecedence::BitMath
-            }
-            BinaryOperator::LogicalOr
-            | BinaryOperator::LogicalAnd
-            | BinaryOperator::BooleanAnd
-            | BinaryOperator::BooleanOr => OperatorPrecedence::Logic,
-            BinaryOperator::Assign
-            | BinaryOperator::AddAssign
-            | BinaryOperator::SubAssign
-            | BinaryOperator::DivideAssign
-            | BinaryOperator::MultiplyAssign
-            | BinaryOperator::ModuloAssign
-            | BinaryOperator::BitAndAssign
-            | BinaryOperator::BitOrAssign
-            | BinaryOperator::BitXorAssign
-            | BinaryOperator::BitShiftLeftAssign
-            | BinaryOperator::BitShiftRightAssign
-            | BinaryOperator::BitShiftRightUnsignedAssign => OperatorPrecedence::Assignment,
+fn precedence(op: BinaryOperator) -> OperatorPrecedence {
+    match op {
+        BinaryOperator::Multiply | BinaryOperator::Divide | BinaryOperator::Modulo => {
+            OperatorPrecedence::MulDivMod
         }
+        BinaryOperator::Add | BinaryOperator::Sub | BinaryOperator::StringAdd => {
+            OperatorPrecedence::AddSub
+        }
+        BinaryOperator::BitShiftRight
+        | BinaryOperator::BitShiftLeft
+        | BinaryOperator::BitShiftRightUnsigned => OperatorPrecedence::BitShifts,
+        BinaryOperator::LessThan
+        | BinaryOperator::LessThanEqual
+        | BinaryOperator::GreaterThan
+        | BinaryOperator::GreaterThanEqual
+        | BinaryOperator::StringLessThan
+        | BinaryOperator::StringGreaterThan
+        | BinaryOperator::StringGreaterThanEqual
+        | BinaryOperator::StringLessThanEqual
+        | BinaryOperator::InstanceOf => OperatorPrecedence::Comparison,
+        BinaryOperator::Equal
+        | BinaryOperator::StrictEqual
+        | BinaryOperator::NotEqual
+        | BinaryOperator::StrictNotEqual
+        | BinaryOperator::StringEqual
+        | BinaryOperator::StringNotEqual => OperatorPrecedence::Equality,
+        BinaryOperator::BitAnd | BinaryOperator::BitOr | BinaryOperator::BitXor => {
+            OperatorPrecedence::BitMath
+        }
+        BinaryOperator::LogicalOr
+        | BinaryOperator::LogicalAnd
+        | BinaryOperator::BooleanAnd
+        | BinaryOperator::BooleanOr => OperatorPrecedence::Logic,
+        BinaryOperator::Assign
+        | BinaryOperator::AddAssign
+        | BinaryOperator::SubAssign
+        | BinaryOperator::DivideAssign
+        | BinaryOperator::MultiplyAssign
+        | BinaryOperator::ModuloAssign
+        | BinaryOperator::BitAndAssign
+        | BinaryOperator::BitOrAssign
+        | BinaryOperator::BitXorAssign
+        | BinaryOperator::BitShiftLeftAssign
+        | BinaryOperator::BitShiftRightAssign
+        | BinaryOperator::BitShiftRightUnsignedAssign => OperatorPrecedence::Assignment,
     }
 }
 
@@ -95,7 +113,7 @@ pub(crate) fn expr_for_binary_operator(op: BinaryOperator, a: Box<Expr>, b: Box<
         Expr {
             value: ExprKind::Ternary { condition, yes, no },
             ..
-        } if op.precedence() != OperatorPrecedence::Assignment => Expr::new(
+        } if precedence(op) != OperatorPrecedence::Assignment => Expr::new(
             Span::encompassing(condition.span, no.span),
             ExprKind::Ternary {
                 condition: Box::new(expr_for_binary_operator(op, a, condition)),
@@ -106,7 +124,7 @@ pub(crate) fn expr_for_binary_operator(op: BinaryOperator, a: Box<Expr>, b: Box<
         Expr {
             value: ExprKind::BinaryOperator(bop, ba, bb),
             ..
-        } if BinaryOperator::should_swap(op, bop) => {
+        } if should_swap(op, bop) => {
             let new_left = Box::new(expr_for_binary_operator(op, a, ba));
             Expr::new(
                 Span::encompassing(new_left.span, bb.span),

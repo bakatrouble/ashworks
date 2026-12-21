@@ -43,7 +43,7 @@ impl SourceSet {
     }
 
     pub fn get_source(&self, file_id: FileId) -> Option<&Arc<SourceFile>> {
-        self.sources.get(file_id.0)
+        self.sources.get(file_id.get())
     }
 }
 

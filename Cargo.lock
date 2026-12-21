@@ -184,6 +184,7 @@ dependencies = [
 name = "ash-as2"
 version = "0.1.0"
 dependencies = [
+ "ash-ast",
  "ash-ids",
  "ash-source",
  "chumsky",
@@ -251,6 +252,7 @@ dependencies = [
 name = "ash-asc-parser"
 version = "0.1.0"
 dependencies = [
+ "ash-ast",
  "ash-ids",
  "chumsky",
  "logos",
@@ -281,6 +283,14 @@ dependencies = [
  "genco-lang-xml",
  "quick-xml",
  "rayon",
+]
+
+[[package]]
+name = "ash-ast"
+version = "0.1.0"
+dependencies = [
+ "ash-ids",
+ "serde",
 ]
 
 [[package]]
