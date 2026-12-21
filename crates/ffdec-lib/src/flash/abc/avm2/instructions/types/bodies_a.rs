@@ -43,7 +43,7 @@ pub mod apply_type_ins {
             for _ in 0..arg_count {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
-                    params.push(item);
+                    params.push(crate::graph::item_arena::clone_id(item));
                 }
             }
             params.reverse();
@@ -52,7 +52,9 @@ pub mod apply_type_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ApplyTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(object),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        object,
+                    )),
                     crate::graph::item_arena::ids_from_boxes(params),
                 ))),
                 ctx.local_data,
@@ -132,7 +134,9 @@ pub mod as_type_ins {
                 crate::graph::item_arena::alloc_current(Box::new(AsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        value,
+                    )),
                     crate::graph::item_arena::alloc_current(Box::new(
                         FullMultinameAvm2Item::new_no_name(
                             false,
@@ -236,8 +240,12 @@ pub mod as_type_late_ins {
                 crate::graph::item_arena::alloc_current(Box::new(AsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(value),
-                    crate::graph::item_arena::alloc_current(cls),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        value,
+                    )),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        cls,
+                    )),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -322,7 +330,9 @@ pub mod coerce_a_ins {
                 crate::graph::item_arena::alloc_current(Box::new(CoerceAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        value,
+                    )),
                     crate::graph::item_arena::alloc_current(target_type),
                 ))),
                 ctx.local_data,

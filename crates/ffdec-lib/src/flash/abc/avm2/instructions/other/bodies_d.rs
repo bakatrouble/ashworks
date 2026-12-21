@@ -2,6 +2,11 @@
 //! Grouped InsBehavior bodies (get_scope_object_ins, get_slot_ins, get_super_ins, has_next2_ins, has_next_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
+#![expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
+
 pub mod get_scope_object_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -105,9 +110,12 @@ pub mod get_slot_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let slot_index = ctx.operand(0);
             let (obj_in_reg, _obj_in_reg_ir) = ctx.pop_entry_required();
-            let mut obj = obj_in_reg.get_through_register(crate::graph::item_arena::alloc_current(
-                obj_in_reg.clone_box(),
-            ));
+            let mut obj = crate::graph::item_arena::with_item(obj_in_reg, |item| {
+                item.get_through_register(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(obj_in_reg),
+                ))
+            })
+            .expect("unit arena installed");
             let (slot_name, real_obj) =
                 search_slot_name(ctx, slot_index, &**crate::graph::unit_arena::must_rc(obj));
             if let Some(real_obj) = real_obj {
@@ -122,7 +130,9 @@ pub mod get_slot_ins {
                     crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
                         obj,
                     )),
-                    crate::graph::item_arena::alloc_current(obj_in_reg),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        obj_in_reg,
+                    )),
                     slot_index,
                     slot_name,
                     Some(crate::graph::item_arena::alloc_current(slot_type)),
@@ -186,12 +196,15 @@ pub mod get_super_ins {
             let multiname_index = ctx.operand(0);
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
-            let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
+            let resolution =
+                resolve_property_type(ctx, &**crate::graph::unit_arena::must_rc(obj), &multiname);
             ctx.stack.push_auto(
                 crate::graph::item_arena::alloc_current(Box::new(GetSuperAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        obj,
+                    )),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     Some(crate::graph::item_arena::alloc_current(
                         resolution.type_item,
@@ -337,8 +350,12 @@ pub mod has_next_ins {
                 crate::graph::item_arena::alloc_current(Box::new(HasNextAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Some(crate::graph::item_arena::alloc_current(cur_index)),
-                    Some(crate::graph::item_arena::alloc_current(obj)),
+                    Some(crate::graph::item_arena::alloc_current(
+                        crate::graph::item_arena::clone_id(cur_index),
+                    )),
+                    Some(crate::graph::item_arena::alloc_current(
+                        crate::graph::item_arena::clone_id(obj),
+                    )),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

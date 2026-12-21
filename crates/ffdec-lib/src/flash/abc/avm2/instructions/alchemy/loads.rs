@@ -20,7 +20,7 @@ pub(super) fn loads_li8_translate(ctx: &mut InsTranslateCtx) {
         crate::graph::item_arena::alloc_current(Box::new(AlchemyLoadAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(ofs),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(ofs)),
             "i".to_string(),
             8,
         ))),
@@ -86,7 +86,7 @@ pub(super) fn loads_li16_translate(ctx: &mut InsTranslateCtx) {
         crate::graph::item_arena::alloc_current(Box::new(AlchemyLoadAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(ofs),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(ofs)),
             "i".to_string(),
             16,
         ))),
@@ -152,7 +152,7 @@ pub(super) fn loads_li32_translate(ctx: &mut InsTranslateCtx) {
         crate::graph::item_arena::alloc_current(Box::new(AlchemyLoadAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(ofs),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(ofs)),
             "i".to_string(),
             32,
         ))),
@@ -218,7 +218,7 @@ pub(super) fn loads_lf32_translate(ctx: &mut InsTranslateCtx) {
         crate::graph::item_arena::alloc_current(Box::new(AlchemyLoadAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(ofs),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(ofs)),
             "f".to_string(),
             32,
         ))),
@@ -284,7 +284,7 @@ pub(super) fn loads_lf64_translate(ctx: &mut InsTranslateCtx) {
         crate::graph::item_arena::alloc_current(Box::new(AlchemyLoadAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(ofs),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(ofs)),
             "f".to_string(),
             64,
         ))),

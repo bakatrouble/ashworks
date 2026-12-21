@@ -39,14 +39,16 @@ pub mod pop_ins {
             // for the output flip; old item drives the
             // discard checks and output below).
             let (top, _top_ir) = ctx.pop_entry_required();
-            let any = top.as_any();
+            let top_rc = crate::graph::unit_arena::must_rc(top);
+            let any = top_rc.as_any();
             if any.downcast_ref::<crate::graph::model::any_item::AnyItem>().is_some()
                     || any.downcast_ref::<crate::graph::mark_item::MarkItem>().is_some()
                     || any.downcast_ref::<crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item>().is_some()
                 {
                     return;
                 }
-            ctx.stack.add_to_output(top);
+            ctx.stack
+                .add_to_output(crate::graph::item_arena::clone_id(top));
         }
 
         fn execute(

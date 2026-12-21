@@ -20,7 +20,7 @@ pub use bodies_d::convert_s_ins;
 pub use bodies_d::convert_u_ins;
 pub use bodies_d::instance_of_ins;
 pub use bodies_d::is_type_ins;
-pub use bodies_d::is_type_late_ins;
+pub mod is_type_late_ins;
 pub use bodies_e::type_of_ins;
 
 mod behavior;

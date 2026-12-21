@@ -49,44 +49,50 @@ pub mod swap_ins {
                         && item.as_any().downcast_ref::<crate::graph::model::duplicate_item::DuplicateItem>().is_none())
                         || item.as_any().downcast_ref::<crate::flash::abc::avm2::model::escape_x_attr_avm2_item::EscapeXAttrAvm2Item>().is_some()
             };
-            let both_exceptions = o1.as_any().downcast_ref::<crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item>().is_some()
-                    && o2.as_any().downcast_ref::<crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item>().is_some();
-            if both_exceptions || (simple_or_escape(o1.as_ref()) && simple_or_escape(o2.as_ref())) {
-                let mut o1 = o1;
-                let mut o2 = o2;
-                o1.base_mut().more_src.push(
-                    crate::graph::graph_source_item_pos::GraphSourceItemPos::new(
-                        crate::graph::unit_arena::alloc_source_current(ins_rc.clone()),
-                        0,
-                    ),
+            let both_exceptions = crate::graph::unit_arena::must_rc(o1).as_any().downcast_ref::<crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item>().is_some()
+                    && crate::graph::unit_arena::must_rc(o2).as_any().downcast_ref::<crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item>().is_some();
+            if both_exceptions
+                || (simple_or_escape(&**crate::graph::unit_arena::must_rc(o1))
+                    && simple_or_escape(&**crate::graph::unit_arena::must_rc(o2)))
+            {
+                crate::graph::item_arena::with_item_mut(o1, |item| {
+                    item.base_mut().more_src.push(
+                        crate::graph::graph_source_item_pos::GraphSourceItemPos::new(
+                            crate::graph::unit_arena::alloc_source_current(ins_rc.clone()),
+                            0,
+                        ),
+                    );
+                });
+                crate::graph::item_arena::with_item_mut(o2, |item| {
+                    item.base_mut().more_src.push(
+                        crate::graph::graph_source_item_pos::GraphSourceItemPos::new(
+                            crate::graph::unit_arena::alloc_source_current(ins_rc.clone()),
+                            0,
+                        ),
+                    );
+                });
+                ctx.stack.push_ir(
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(o1)),
+                    o1_ir.clone(),
                 );
-                o2.base_mut().more_src.push(
-                    crate::graph::graph_source_item_pos::GraphSourceItemPos::new(
-                        crate::graph::unit_arena::alloc_source_current(ins_rc.clone()),
-                        0,
-                    ),
+                ctx.stack.push_ir(
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(o2)),
+                    o2_ir.clone(),
                 );
-                ctx.stack
-                    .push_ir(crate::graph::item_arena::alloc_current(o1), o1_ir.clone());
-                ctx.stack
-                    .push_ir(crate::graph::item_arena::alloc_current(o2), o2_ir.clone());
                 return;
             }
-            if o2
-                    .as_any()
+            if crate::graph::unit_arena::must_rc(o2).as_any()
                     .downcast_ref::<crate::graph::model::temporary_item::TemporaryItem>()
                     .is_some()
-                    || o2
-                        .as_any()
+                    || crate::graph::unit_arena::must_rc(o2).as_any()
                         .downcast_ref::<crate::graph::model::duplicate_item::DuplicateItem>()
                         .is_some()
-                    || o2
-                        .as_any()
+                    || crate::graph::unit_arena::must_rc(o2).as_any()
                         .downcast_ref::<crate::graph::model::duplicate_source_item::DuplicateSourceItem>()
                         .is_some()
                 {
-                    ctx.stack.push_ir(crate::graph::item_arena::alloc_current(o1), o1_ir);
-                    ctx.stack.push_ir(crate::graph::item_arena::alloc_current(o2), o2_ir);
+                    ctx.stack.push_ir(crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(o1)), o1_ir);
+                    ctx.stack.push_ir(crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(o2)), o2_ir);
                     return;
                 }
             *ctx.max_temp_index += 1;
@@ -96,20 +102,23 @@ pub mod swap_ins {
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(crate::graph::unit_arena::alloc_source_current(ins_rc.clone())),
                     line_start,
-                    crate::graph::item_arena::alloc_current(o2.clone_box()),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(o2)),
                     temp,
                     "swap",
                     1,
                 )));
-            let swap_line = o2.get_line();
-            ctx.stack
-                .push_ir(crate::graph::item_arena::alloc_current(o1), o1_ir);
+            let swap_line =
+                crate::graph::item_arena::with_item(o2, |item| item.get_line()).unwrap_or_default();
+            ctx.stack.push_ir(
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(o1)),
+                o1_ir,
+            );
             ctx.stack.push_ir(
                 crate::graph::item_arena::alloc_current(Box::new(crate::graph::model::temporary_item::TemporaryItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(crate::graph::unit_arena::alloc_source_current(ins_rc)),
                     line_start,
-                    crate::graph::item_arena::alloc_current(o2),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(o2)),
                     temp,
                 ))),
                 crate::ir::Expr::at(

@@ -43,8 +43,8 @@ pub mod less_than_ins {
             let old_item = LtAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(v1),
-                crate::graph::item_arena::alloc_current(v2),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),
@@ -132,8 +132,8 @@ pub mod strict_equals_ins {
             let old_item = StrictEqAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(v1),
-                crate::graph::item_arena::alloc_current(v2),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),

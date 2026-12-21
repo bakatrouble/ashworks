@@ -19,7 +19,7 @@ pub(super) fn sign_extend_sxi1_translate(ctx: &mut InsTranslateCtx) {
         crate::graph::item_arena::alloc_current(Box::new(AlchemySignExtendAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(value),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
             1,
         ))),
         ctx.local_data,
@@ -77,7 +77,7 @@ pub(super) fn sign_extend_sxi8_translate(ctx: &mut InsTranslateCtx) {
         crate::graph::item_arena::alloc_current(Box::new(AlchemySignExtendAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(value),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
             8,
         ))),
         ctx.local_data,
@@ -140,7 +140,7 @@ pub(super) fn sign_extend_sxi16_translate(ctx: &mut InsTranslateCtx) {
         crate::graph::item_arena::alloc_current(Box::new(AlchemySignExtendAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(value),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
             16,
         ))),
         ctx.local_data,

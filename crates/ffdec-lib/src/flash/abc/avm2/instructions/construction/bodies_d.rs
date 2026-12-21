@@ -2,6 +2,11 @@
 //! Grouped InsBehavior bodies (new_object_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
+#![expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
+
 pub mod new_object_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -64,7 +69,11 @@ pub mod new_object_ins {
             for _ in 0..arg_count.max(0) {
                 // No PopItems in this loop (upstream comment).
                 let (value, value_ir) = ctx.pop_entry_required();
-                if value.as_any().downcast_ref::<PopItem>().is_some() {
+                if crate::graph::unit_arena::must_rc(value)
+                    .as_any()
+                    .downcast_ref::<PopItem>()
+                    .is_some()
+                {
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
@@ -78,7 +87,11 @@ pub mod new_object_ins {
                     return;
                 }
                 let (name, name_ir) = ctx.pop_entry_required();
-                if value.as_any().downcast_ref::<PopItem>().is_some() {
+                if crate::graph::unit_arena::must_rc(value)
+                    .as_any()
+                    .downcast_ref::<PopItem>()
+                    .is_some()
+                {
                     // Upstream re-checks `value` (not `name`)
                     // here -- preserved as written (dead).
                     let ins_rc = ctx.ins_rc();
@@ -96,8 +109,12 @@ pub mod new_object_ins {
                 // NameValuePair paren rule (name_value_pair.rs):
                 // parens unless the not-coerced name is a
                 // string/number literal item.
-                let not_coerced =
-                    name.get_not_coerced(crate::graph::item_arena::alloc_current(name.clone_box()));
+                let not_coerced = crate::graph::item_arena::with_item(name, |item| {
+                    item.get_not_coerced(crate::graph::item_arena::alloc_current(
+                        crate::graph::item_arena::clone_id(name),
+                    ))
+                })
+                .expect("unit arena installed");
                 let nc_rc = crate::graph::unit_arena::must_rc(not_coerced);
                 let nc_any = nc_rc.as_any();
                 let name_paren = nc_any
@@ -123,8 +140,12 @@ pub mod new_object_ins {
                 args.insert(
                     0,
                     crate::graph::item_arena::alloc_current(Box::new(NameValuePair::new(
-                        crate::graph::item_arena::alloc_current(name),
-                        Some(crate::graph::item_arena::alloc_current(value)),
+                        crate::graph::item_arena::alloc_current(
+                            crate::graph::item_arena::clone_id(name),
+                        ),
+                        Some(crate::graph::item_arena::alloc_current(
+                            crate::graph::item_arena::clone_id(value),
+                        )),
                     ))),
                 );
                 pairs_ir.insert(

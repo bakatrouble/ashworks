@@ -43,8 +43,8 @@ pub mod equals_ins {
             let old_item = EqAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(v1),
-                crate::graph::item_arena::alloc_current(v2),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),
@@ -134,8 +134,8 @@ pub mod greater_equals_ins {
             let old_item = GeAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(v1),
-                crate::graph::item_arena::alloc_current(v2),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),
@@ -224,8 +224,8 @@ pub mod greater_than_ins {
             let old_item = GtAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(v1),
-                crate::graph::item_arena::alloc_current(v2),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),
@@ -313,8 +313,8 @@ pub mod less_equals_ins {
             let old_item = LeAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(v1),
-                crate::graph::item_arena::alloc_current(v2),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),

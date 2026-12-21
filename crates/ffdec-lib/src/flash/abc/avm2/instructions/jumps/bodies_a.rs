@@ -2,6 +2,11 @@
 //! Grouped InsBehavior bodies (if_eq_ins, if_false_ins, if_ge_ins, if_gt_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
+#![expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
+
 pub mod if_eq_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -45,8 +50,8 @@ pub mod if_eq_ins {
                 crate::graph::item_arena::alloc_current(Box::new(EqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(v1),
-                    crate::graph::item_arena::alloc_current(v2),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -84,8 +89,8 @@ pub mod if_eq_ins {
                 crate::graph::item_arena::alloc_current(Box::new(NeqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(v1),
-                    crate::graph::item_arena::alloc_current(v2),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -131,10 +136,17 @@ pub mod if_false_ins {
             let (v1, _v1_ir) = ctx.pop_entry_required();
             let ins_rc: crate::graph::item_arena::SourceId =
                 crate::graph::unit_arena::alloc_source_current(ctx.ins_rc());
-            ctx.stack.push(v1.invert(
-                Some(ins_rc),
-                crate::graph::item_arena::alloc_current(v1.clone_box()),
-            ));
+            ctx.stack.push(
+                crate::graph::item_arena::with_item(v1, |item| {
+                    item.invert(
+                        Some(ins_rc),
+                        crate::graph::item_arena::alloc_current(
+                            crate::graph::item_arena::clone_id(v1),
+                        ),
+                    )
+                })
+                .expect("unit arena installed"),
+            );
         }
 
         fn execute(
@@ -207,8 +219,8 @@ pub mod if_ge_ins {
                 crate::graph::item_arena::alloc_current(Box::new(GeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(v1),
-                    crate::graph::item_arena::alloc_current(v2),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -247,8 +259,8 @@ pub mod if_ge_ins {
                 crate::graph::item_arena::alloc_current(Box::new(LtAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(v1),
-                    crate::graph::item_arena::alloc_current(v2),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -300,8 +312,8 @@ pub mod if_gt_ins {
                 crate::graph::item_arena::alloc_current(Box::new(GtAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(v1),
-                    crate::graph::item_arena::alloc_current(v2),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -340,8 +352,8 @@ pub mod if_gt_ins {
                 crate::graph::item_arena::alloc_current(Box::new(LeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(v1),
-                    crate::graph::item_arena::alloc_current(v2),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

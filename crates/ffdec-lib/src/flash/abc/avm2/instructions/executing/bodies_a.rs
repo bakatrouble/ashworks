@@ -2,6 +2,11 @@
 //! Grouped InsBehavior bodies (call_ins, call_method_ins, call_prop_lex_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
+#![expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
+
 pub mod call_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -45,21 +50,25 @@ pub mod call_ins {
             true
         }
 
+        #[expect(
+            clippy::too_many_lines,
+            reason = "Java translate body ported as written"
+        )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
-                args.insert(0, item);
+                args.insert(0, crate::graph::item_arena::clone_id(item));
             }
             ctx.stack.allow_swap(ctx.output);
             let (mut receiver, _receiver_ir) = ctx.pop_entry_required();
-            let (mut function, _function_ir) = ctx.pop_entry_required();
+            let (function, _function_ir) = ctx.pop_entry_required();
 
             // Java identity (`==`) checks between shared
             // items port as structural value equality
             // (documented clone deviation, as in getlocal).
-            let gp_object = function
+            let gp_object = crate::graph::unit_arena::must_rc(function)
                 .as_any()
                 .downcast_ref::<GetPropertyAvm2Item>()
                 .map(|gp| crate::graph::item_arena::clone_id(gp.object));
@@ -67,9 +76,12 @@ pub mod call_ins {
                 if let Some(dup) = gp_object.as_any().downcast_ref::<DuplicateItem>() {
                     let dup_temp = dup.temp_index;
                     let dup_value = dup.base().value.map(crate::graph::item_arena::clone_id);
-                    let receiver_through = receiver.get_through_duplicate(
-                        crate::graph::item_arena::alloc_current(receiver.clone_box()),
-                    );
+                    let receiver_through = crate::graph::item_arena::with_item(receiver, |item| {
+                        item.get_through_duplicate(crate::graph::item_arena::alloc_current(
+                            crate::graph::item_arena::clone_id(receiver),
+                        ))
+                    })
+                    .expect("unit arena installed");
                     let mut new_object = None;
                     if let Some(dup_value) = &dup_value
                         && objects_value_equals(
@@ -79,15 +91,15 @@ pub mod call_ins {
                     {
                         new_object = Some(crate::graph::item_arena::clone_id(receiver_through));
                     }
-                    if receiver
+                    if crate::graph::unit_arena::must_rc(receiver)
                         .as_any()
                         .downcast_ref::<DuplicateSourceItem>()
                         .is_some()
                     {
-                        receiver =
-                            crate::graph::item_arena::clone_id(receiver.get_through_duplicate(
-                                crate::graph::item_arena::alloc_current(receiver.clone_box()),
-                            ));
+                        receiver = crate::graph::item_arena::with_item(receiver, |item| {
+                            item.get_through_duplicate(receiver)
+                        })
+                        .expect("unit arena installed");
                     }
                     let tail_is_set_temp = {
                         {
@@ -109,11 +121,15 @@ pub mod call_ins {
                         ctx.output.pop();
                         ctx.stack.move_to_stack(ctx.output);
                     }
-                    if let Some(new_object) = new_object
-                        && let Some(gp) =
-                            function.as_any_mut().downcast_mut::<GetPropertyAvm2Item>()
-                    {
-                        gp.object = crate::graph::item_arena::alloc_current(new_object);
+                    if let Some(new_object) = new_object {
+                        let new_object_id = crate::graph::item_arena::alloc_current(new_object);
+                        crate::graph::item_arena::with_item_mut(function, |item| {
+                            if let Some(gp) =
+                                item.as_any_mut().downcast_mut::<GetPropertyAvm2Item>()
+                            {
+                                gp.object = new_object_id;
+                            }
+                        });
                     }
                 } else if let Some(set_local) =
                     gp_object.as_any().downcast_ref::<SetLocalAvm2Item>()
@@ -123,20 +139,25 @@ pub mod call_ins {
                         .base()
                         .value
                         .map(crate::graph::item_arena::clone_id);
-                    let receiver_reg = receiver
+                    let receiver_reg = crate::graph::unit_arena::must_rc(receiver)
                         .as_any()
                         .downcast_ref::<LocalRegAvm2Item>()
                         .map(|item| item.reg_index);
                     if receiver_reg == Some(set_local_reg)
                         && let Some(value) = set_local_value
-                        && let Some(gp) =
-                            function.as_any_mut().downcast_mut::<GetPropertyAvm2Item>()
                     {
                         // Java: getProperty.object =
                         // object.value (null when unset --
                         // the port keeps the object then).
-                        gp.object = crate::graph::item_arena::alloc_current(value);
-                        receiver = crate::graph::item_arena::clone_id(gp.object);
+                        let value_id = crate::graph::item_arena::alloc_current(value);
+                        crate::graph::item_arena::with_item_mut(function, |item| {
+                            if let Some(gp) =
+                                item.as_any_mut().downcast_mut::<GetPropertyAvm2Item>()
+                            {
+                                gp.object = value_id;
+                            }
+                        });
+                        receiver = value_id;
                     }
                 }
             }
@@ -145,8 +166,12 @@ pub mod call_ins {
                 crate::graph::item_arena::alloc_current(Box::new(CallAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(receiver),
-                    crate::graph::item_arena::alloc_current(function),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        receiver,
+                    )),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        function,
+                    )),
                     crate::graph::item_arena::ids_from_boxes(args),
                 ))),
                 ctx.local_data,
@@ -237,7 +262,7 @@ pub mod call_method_ins {
             let mut args_ir: Vec<crate::ir::ExprRef> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, item_ir) = ctx.pop_entry_required();
-                args.insert(0, item);
+                args.insert(0, crate::graph::item_arena::clone_id(item));
                 args_ir.insert(0, item_ir);
             }
             let (receiver, receiver_ir) = ctx.pop_entry_required();
@@ -245,7 +270,9 @@ pub mod call_method_ins {
             let old_item = CallMethodAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(receiver),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                    receiver,
+                )),
                 method_name.clone(),
                 crate::graph::item_arena::ids_from_boxes(args),
             );

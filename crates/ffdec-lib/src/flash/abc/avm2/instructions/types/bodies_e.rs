@@ -43,7 +43,9 @@ pub mod type_of_ins {
                 crate::graph::item_arena::alloc_current(Box::new(TypeOfAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        value,
+                    )),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

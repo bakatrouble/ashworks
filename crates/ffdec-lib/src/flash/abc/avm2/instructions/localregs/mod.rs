@@ -9,7 +9,7 @@ pub use bodies_a::dec_local_ins;
 pub use bodies_a::get_local0_ins;
 pub use bodies_a::get_local1_ins;
 pub use bodies_a::get_local2_ins;
-pub use bodies_a::get_local3_ins;
+pub mod get_local3_ins;
 pub use bodies_b::get_local_ins;
 pub use bodies_b::inc_local_i_ins;
 pub use bodies_b::inc_local_ins;

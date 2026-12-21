@@ -151,7 +151,7 @@ pub mod get_property_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let mut multiname = resolve_multiname_translate(ctx, true, multiname_index);
-            let (mut obj, _obj_ir) = ctx.pop_entry_required();
+            let (obj, _obj_ir) = ctx.pop_entry_required();
 
             // Dup removals (Java `==` identity ports as
             // structural equality; documented clone
@@ -233,8 +233,13 @@ pub mod get_property_ins {
                     }
                 };
 
-            if let Some(find_prop) = obj.as_any_mut().downcast_mut::<FindPropertyAvm2Item>() {
-                let property_id = find_prop.property_name;
+            if let Some(property_id) = crate::graph::item_arena::with_item(obj, |item| {
+                item.as_any()
+                    .downcast_ref::<FindPropertyAvm2Item>()
+                    .map(|fp| fp.property_name)
+            })
+            .flatten()
+            {
                 crate::graph::item_arena::with_item_mut(property_id, |item| {
                     if let Some(fm) = item.as_any_mut().downcast_mut::<FullMultinameAvm2Item>() {
                         // LocalReg name dedup against a SetLocal
@@ -351,12 +356,15 @@ pub mod get_property_ins {
                 });
             }
 
-            let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
+            let resolution =
+                resolve_property_type(ctx, &**crate::graph::unit_arena::must_rc(obj), &multiname);
             ctx.stack.push_auto(
                 crate::graph::item_arena::alloc_current(Box::new(GetPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        obj,
+                    )),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     Some(crate::graph::item_arena::alloc_current(
                         resolution.type_item,

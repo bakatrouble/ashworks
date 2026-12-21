@@ -43,7 +43,7 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     // Java shares the operand reference between the
     // register map, the SetLocal item, and handleResult
     // (`localRegs.put(reg, value)`); wrap once and share.
-    let mut value_rc: Rc<dyn GraphTargetItem> = Rc::from(value);
+    let mut value_rc: Rc<dyn GraphTargetItem> = Rc::from(crate::graph::item_arena::clone_id(value));
 
     if let Some(comma) = value_rc.as_any().downcast_ref::<CommaExpressionItem>() {
         if let Some(last) = comma.commands.last() {

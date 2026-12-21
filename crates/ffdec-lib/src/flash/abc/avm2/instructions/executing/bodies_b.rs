@@ -51,11 +51,11 @@ pub mod call_prop_void_ins {
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
-                args.insert(0, item);
+                args.insert(0, crate::graph::item_arena::clone_id(item));
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
-            let obj = unwrap_temporary_find_property(ctx, obj);
+            let obj = unwrap_temporary_find_property(ctx, crate::graph::item_arena::clone_id(obj));
 
             let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
                     ctx,
@@ -155,11 +155,11 @@ pub mod call_property_ins {
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
-                args.insert(0, item);
+                args.insert(0, crate::graph::item_arena::clone_id(item));
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
-            let obj = unwrap_temporary_find_property(ctx, obj);
+            let obj = unwrap_temporary_find_property(ctx, crate::graph::item_arena::clone_id(obj));
 
             let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
                     ctx,
@@ -270,7 +270,7 @@ pub mod call_static_ins {
             let mut args_ir: Vec<crate::ir::ExprRef> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, item_ir) = ctx.pop_entry_required();
-                args.insert(0, item);
+                args.insert(0, crate::graph::item_arena::clone_id(item));
                 args_ir.insert(0, item_ir);
             }
             let (receiver, receiver_ir) = ctx.pop_entry_required();
@@ -278,7 +278,9 @@ pub mod call_static_ins {
             let old_item = CallStaticAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(receiver),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                    receiver,
+                )),
                 method_name.clone(),
                 crate::graph::item_arena::ids_from_boxes(args),
             );

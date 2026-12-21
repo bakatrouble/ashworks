@@ -100,7 +100,9 @@ pub mod inc_local_i_ins {
                     crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        crate::graph::item_arena::alloc_current(top),
+                        crate::graph::item_arena::alloc_current(
+                            crate::graph::item_arena::clone_id(top),
+                        ),
                         Some(crate::graph::item_arena::alloc_current(Box::new(
                             TypeItem::int(),
                         ))),
@@ -215,7 +217,9 @@ pub mod inc_local_ins {
                     crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        crate::graph::item_arena::alloc_current(top),
+                        crate::graph::item_arena::alloc_current(
+                            crate::graph::item_arena::clone_id(top),
+                        ),
                         Some(crate::graph::item_arena::alloc_current(Box::new(
                             TypeItem::number(),
                         ))),

@@ -193,7 +193,7 @@ impl InsTranslateCtx<'_> {
         clippy::expect_used,
         reason = "Java stack.pop() assumes a non-empty operand stack"
     )]
-    pub fn pop_entry_required(&mut self) -> (Box<dyn GraphTargetItem>, ExprRef) {
+    pub fn pop_entry_required(&mut self) -> (crate::graph::item_arena::ItemId, ExprRef) {
         // Java `pop()` recovery over the aliased output list
         // (see `pop_required`): retry the instruction output
         // list `finishBlock` drained into when the connected
@@ -215,19 +215,16 @@ impl InsTranslateCtx<'_> {
             ir = None;
         }
         if let Some(ir) = ir {
-            return (crate::graph::item_arena::clone_id(old), ir);
+            return (old, ir);
         }
         let mut cctx = ConvertCtx::new(self.local_data, Dialect::As3);
         cctx.gen_ns.clone_from(&self.stack.ir_gen_ns);
         cctx.memo = Some(&mut self.stack.ir_memo);
         cctx.computed_limit = Some(COMPUTED_LIMIT);
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let converted = convert_expr(
-            &mut cctx,
-            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(old)),
-        );
+        let converted = convert_expr(&mut cctx, old);
         self.stack.ir_gen_ns.clone_from(&cctx.gen_ns);
-        (crate::graph::item_arena::clone_id(old), converted)
+        (old, converted)
     }
 
     /// Pushes a flipped binary operation: IR built from

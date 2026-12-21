@@ -59,13 +59,15 @@ pub mod construct_ins {
             for _ in 0..arg_count.max(0) {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
-                    args.insert(0, item);
+                    args.insert(0, crate::graph::item_arena::clone_id(item));
                 }
             }
             let (obj, _obj_ir) = ctx.pop_entry_required();
 
             let mut is_xml = false;
-            if let Some(gpt) = obj.as_any().downcast_ref::<GetPropertyAvm2Item>()
+            if let Some(gpt) = crate::graph::unit_arena::must_rc(obj)
+                .as_any()
+                .downcast_ref::<GetPropertyAvm2Item>()
                 && let Some(fpt) = crate::graph::unit_arena::must_rc(gpt.object)
                     .as_any()
                     .downcast_ref::<FindPropertyAvm2Item>()
@@ -92,7 +94,9 @@ pub mod construct_ins {
                     &ctx.local_data.seen_methods,
                 );
             }
-            if let Some(glt) = obj.as_any().downcast_ref::<GetLexAvm2Item>()
+            if let Some(glt) = crate::graph::unit_arena::must_rc(obj)
+                .as_any()
+                .downcast_ref::<GetLexAvm2Item>()
                 && let Some(constants) = &ctx.local_data.constants_avm2
             {
                 is_xml = constants.multiname_get_name(
@@ -121,7 +125,9 @@ pub mod construct_ins {
             }
 
             let mut is_reg_exp = false;
-            if let Some(gpt) = obj.as_any().downcast_ref::<GetPropertyAvm2Item>()
+            if let Some(gpt) = crate::graph::unit_arena::must_rc(obj)
+                .as_any()
+                .downcast_ref::<GetPropertyAvm2Item>()
                 && let Some(fpt) = crate::graph::unit_arena::must_rc(gpt.object)
                     .as_any()
                     .downcast_ref::<FindPropertyAvm2Item>()
@@ -147,7 +153,9 @@ pub mod construct_ins {
                     &ctx.local_data.seen_methods,
                 );
             }
-            if let Some(glt) = obj.as_any().downcast_ref::<GetLexAvm2Item>()
+            if let Some(glt) = crate::graph::unit_arena::must_rc(obj)
+                .as_any()
+                .downcast_ref::<GetLexAvm2Item>()
                 && let Some(constants) = &ctx.local_data.constants_avm2
             {
                 is_reg_exp = constants.multiname_get_name(
@@ -195,7 +203,9 @@ pub mod construct_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ConstructAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        obj,
+                    )),
                     crate::graph::item_arena::ids_from_boxes(args),
                 ))),
                 ctx.local_data,

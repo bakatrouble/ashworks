@@ -10,12 +10,12 @@ pub use bodies_b::divide_ins;
 pub use bodies_b::increment_i_ins;
 pub use bodies_b::increment_ins;
 pub use bodies_b::modulo_ins;
-pub use bodies_b::multiply_i_ins;
+pub mod multiply_i_ins;
 pub use bodies_c::multiply_ins;
 pub use bodies_c::negate_i_ins;
 pub use bodies_c::negate_ins;
 pub use bodies_c::not_ins;
-pub use bodies_c::subtract_i_ins;
+pub mod subtract_i_ins;
 pub use bodies_d::subtract_ins;
 
 mod behavior;

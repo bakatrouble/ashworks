@@ -58,7 +58,9 @@ pub mod dec_local_i_ins {
                     crate::graph::item_arena::alloc_current(Box::new(PostDecrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        crate::graph::item_arena::alloc_current(top),
+                        crate::graph::item_arena::alloc_current(
+                            crate::graph::item_arena::clone_id(top),
+                        ),
                         Some(crate::graph::item_arena::alloc_current(Box::new(
                             TypeItem::int(),
                         ))),
@@ -172,7 +174,9 @@ pub mod dec_local_ins {
                     crate::graph::item_arena::alloc_current(Box::new(PostDecrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        crate::graph::item_arena::alloc_current(top),
+                        crate::graph::item_arena::alloc_current(
+                            crate::graph::item_arena::clone_id(top),
+                        ),
                         Some(crate::graph::item_arena::alloc_current(Box::new(
                             TypeItem::number(),
                         ))),
@@ -352,48 +356,6 @@ pub mod get_local2_ins {
     impl GetLocalTypeIns for GetLocal2Ins {
         fn register_id(&self, _ins: &Avm2Instruction) -> i32 {
             2
-        }
-    }
-}
-
-pub mod get_local3_ins {
-
-    // SPDX-License-Identifier: LGPL-3.0-or-later
-    //! Port of
-    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.GetLocal3Ins`
-    //! (behavior core; translate lands with
-    //! `GetLocalTypeIns` — see that module).
-
-    use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-    use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
-    use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
-
-    use crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::GetLocalTypeIns;
-
-    /// GetLocal3Ins instruction behavior (Java `GetLocal3Ins`).
-    pub struct GetLocal3Ins;
-
-    impl InsBehavior for GetLocal3Ins {
-        fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetLocal3,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetLocal3,
-                )
-            })
-        }
-
-        fn translate(&self, ctx: &mut InsTranslateCtx) {
-            crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::translate::translate_get_local(ctx, self.register_id(&ctx.ins));
-        }
-    }
-
-    impl GetLocalTypeIns for GetLocal3Ins {
-        fn register_id(&self, _ins: &Avm2Instruction) -> i32 {
-            3
         }
     }
 }

@@ -37,8 +37,12 @@ pub mod in_ins {
                 crate::graph::item_arena::alloc_current(Box::new(InAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(name),
-                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        name,
+                    )),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        obj,
+                    )),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -139,8 +143,12 @@ pub mod next_name_ins {
                 crate::graph::item_arena::alloc_current(Box::new(NextNameAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(index),
-                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        index,
+                    )),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        obj,
+                    )),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -200,8 +208,12 @@ pub mod next_value_ins {
                 crate::graph::item_arena::alloc_current(Box::new(NextValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(index),
-                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        index,
+                    )),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        obj,
+                    )),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

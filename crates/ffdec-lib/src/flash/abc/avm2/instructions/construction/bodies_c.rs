@@ -63,7 +63,11 @@ pub mod new_array_ins {
             for _ in 0..arg_count.max(0) {
                 let (item, item_ir) = ctx.pop_entry_required();
                 // No PopItems in this loop (upstream comment).
-                if item.as_any().downcast_ref::<PopItem>().is_some() {
+                if crate::graph::unit_arena::must_rc(item)
+                    .as_any()
+                    .downcast_ref::<PopItem>()
+                    .is_some()
+                {
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
@@ -76,7 +80,7 @@ pub mod new_array_ins {
                     );
                     return;
                 }
-                args.insert(0, item);
+                args.insert(0, crate::graph::item_arena::clone_id(item));
                 args_ir.insert(0, item_ir);
             }
             let old_item = NewArrayAvm2Item::new(

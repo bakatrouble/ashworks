@@ -45,7 +45,9 @@ pub mod get_descendants_ins {
                 crate::graph::item_arena::alloc_current(Box::new(GetDescendantsAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        obj,
+                    )),
                     Some(crate::graph::item_arena::alloc_current(Box::new(multiname))),
                 ))),
                 ctx.local_data,

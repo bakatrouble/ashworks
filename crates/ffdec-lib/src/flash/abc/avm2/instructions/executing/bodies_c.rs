@@ -48,7 +48,7 @@ pub mod call_super_ins {
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
-                args.insert(0, item);
+                args.insert(0, crate::graph::item_arena::clone_id(item));
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (receiver, _receiver_ir) = ctx.pop_entry_required();
@@ -57,7 +57,9 @@ pub mod call_super_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     false,
-                    crate::graph::item_arena::alloc_current(receiver),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        receiver,
+                    )),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     crate::graph::item_arena::ids_from_boxes(args),
                 ))),
@@ -154,7 +156,7 @@ pub mod call_super_void_ins {
             let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
-                args.insert(0, item);
+                args.insert(0, crate::graph::item_arena::clone_id(item));
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (receiver, _receiver_ir) = ctx.pop_entry_required();
@@ -162,7 +164,9 @@ pub mod call_super_void_ins {
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 true,
-                crate::graph::item_arena::alloc_current(receiver),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                    receiver,
+                )),
                 crate::graph::item_arena::alloc_current(Box::new(multiname)),
                 crate::graph::item_arena::ids_from_boxes(args),
             )));

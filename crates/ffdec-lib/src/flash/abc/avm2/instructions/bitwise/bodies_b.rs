@@ -43,8 +43,8 @@ pub mod lshift_ins {
             let old_item = LShiftAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(v1),
-                crate::graph::item_arena::alloc_current(v2),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),
@@ -133,8 +133,8 @@ pub mod rshift_ins {
             let old_item = RShiftAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(v1),
-                crate::graph::item_arena::alloc_current(v2),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),
@@ -223,8 +223,8 @@ pub mod urshift_ins {
             let old_item = URShiftAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(v1),
-                crate::graph::item_arena::alloc_current(v2),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),

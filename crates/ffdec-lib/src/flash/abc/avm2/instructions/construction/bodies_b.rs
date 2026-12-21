@@ -45,6 +45,10 @@ pub mod construct_prop_ins {
         // Java execute body is commented out upstream and
         // returns false (trait default ports it).
 
+        #[expect(
+            clippy::too_many_lines,
+            reason = "Java translate body ported as written"
+        )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
@@ -52,7 +56,7 @@ pub mod construct_prop_ins {
             for _ in 0..arg_count.max(0) {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
-                    args.insert(0, item);
+                    args.insert(0, crate::graph::item_arena::clone_id(item));
                 }
             }
             let mut multiname = resolve_multiname_translate(ctx, true, multiname_index);
@@ -124,12 +128,12 @@ pub mod construct_prop_ins {
 
             let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
                     ctx,
-                    obj.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(obj),
                     &multiname,
                 );
             let (is_static, type_item) = (resolution.is_static, Some(resolution.type_item));
 
-            if obj
+            if crate::graph::unit_arena::must_rc(obj)
                 .as_any()
                 .downcast_ref::<FindPropertyAvm2Item>()
                 .is_some()
@@ -140,7 +144,9 @@ pub mod construct_prop_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ConstructPropAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        obj,
+                    )),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     crate::graph::item_arena::ids_from_boxes(args),
                     type_item.map(crate::graph::item_arena::alloc_current),
@@ -221,7 +227,7 @@ pub mod construct_super_ins {
             for _ in 0..arg_count.max(0) {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
-                    args.insert(0, item);
+                    args.insert(0, crate::graph::item_arena::clone_id(item));
                 }
             }
             let (obj, _obj_ir) = ctx.pop_entry_required();
@@ -229,7 +235,9 @@ pub mod construct_super_ins {
                 .add_to_output(Box::new(ConstructSuperAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        obj,
+                    )),
                     crate::graph::item_arena::ids_from_boxes(args),
                 )));
         }
