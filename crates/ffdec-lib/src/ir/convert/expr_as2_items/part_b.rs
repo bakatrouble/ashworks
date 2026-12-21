@@ -90,9 +90,9 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             call_name(
                 "duplicateMovieClip",
                 vec![
-                    convert_expr(ctx, v.target.as_ref()),
-                    convert_expr(ctx, v.source.as_ref()),
-                    convert_expr(ctx, v.depth.as_ref()),
+                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.target)),
+                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.source)),
+                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.depth)),
                 ],
                 line,
             ),
@@ -112,11 +112,16 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
     }
     if let Some(v) = any.downcast_ref::<NewObjectActionItem>() {
         let text = print_identifier(
-            &v.object_name
+            &crate::graph::unit_arena::must_rc(v.object_name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_else(
-                    || v.object_name.tokens(ctx.ld()).render_as2(),
+                    || {
+                        crate::graph::item_arena::with_item(v.object_name, |item| {
+                            item.tokens(ctx.ld()).render_as2()
+                        })
+                        .unwrap_or_default()
+                    },
                     |d| d.to_string_no_quotes(ctx.ld()),
                 ),
         );
@@ -132,21 +137,24 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
     }
     if let Some(v) = any.downcast_ref::<GetPropertyActionItem>() {
         let name = property_name(v.property_index);
-        if is_empty_string(v.target.as_ref()) {
+        if is_empty_string(&**crate::graph::unit_arena::must_rc(v.target)) {
             return Some(("GetPropertyActionItem", name_expr(name, line)));
         }
         return Some((
             "GetPropertyActionItem",
             call_name(
                 "getProperty",
-                vec![convert_expr(ctx, v.target.as_ref()), name_expr(name, line)],
+                vec![
+                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.target)),
+                    name_expr(name, line),
+                ],
                 line,
             ),
         ));
     }
     if let Some(v) = any.downcast_ref::<SetPropertyActionItem>() {
         let name = property_name(v.property_index);
-        if is_empty_string(v.target.as_ref()) {
+        if is_empty_string(&**crate::graph::unit_arena::must_rc(v.target)) {
             return Some((
                 "SetPropertyActionItem",
                 Expr::at(
@@ -167,7 +175,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             call_name(
                 "setProperty",
                 vec![
-                    convert_expr(ctx, v.target.as_ref()),
+                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.target)),
                     name_expr(name, line),
                     convert_expr(ctx, &**v.value()),
                 ],
@@ -184,7 +192,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             unary_call(
                 ctx,
                 "§§enumerate",
-                &std::rc::Rc::new(v.object.clone_box()),
+                &std::rc::Rc::new(crate::graph::item_arena::clone_id(v.object)),
                 line,
             ),
         ));

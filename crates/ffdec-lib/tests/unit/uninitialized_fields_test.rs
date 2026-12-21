@@ -25,11 +25,20 @@ fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
 }
 
 fn get_var(name: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(GetVariableActionItem::new(None, None, dv_str(name)))
+    Box::new(GetVariableActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(dv_str(name)),
+    ))
 }
 
 fn get_member(object: Box<dyn GraphTargetItem>, name: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(GetMemberActionItem::new(None, None, object, dv_str(name)))
+    Box::new(GetMemberActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(object),
+        ffdec_lib::graph::item_arena::alloc_current(dv_str(name)),
+    ))
 }
 
 #[test]
@@ -49,9 +58,9 @@ fn full_path_variants() {
     let set = SetMemberActionItem::new(
         None,
         None,
-        get_var("Array"),
-        dv_str("customThing"),
-        dv_str("1"),
+        ffdec_lib::graph::item_arena::alloc_current(get_var("Array")),
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("customThing")),
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("1")),
     );
     assert_eq!(
         get_full_path(&set),
@@ -59,21 +68,37 @@ fn full_path_variants() {
     );
 
     // CallMethod: method name appended to script object path.
-    let call = CallMethodActionItem::new(None, None, get_var("Array"), dv_str("push"), Vec::new());
+    let call = CallMethodActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(get_var("Array")),
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("push")),
+        Vec::new(),
+    );
     assert_eq!(
         get_full_path(&call),
         Some(vec!["Array".to_string(), "push".to_string()])
     );
 
     // Delete with explicit object.
-    let delete = DeleteActionItem::new(None, None, get_var("Array"), dv_str("push"));
+    let delete = DeleteActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(get_var("Array")),
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("push")),
+    );
     assert_eq!(
         get_full_path(&delete),
         Some(vec!["Array".to_string(), "push".to_string()])
     );
 
     // Delete without object dequeues to no path.
-    let delete_no_object = DeleteActionItem::with_optional_object(None, None, None, dv_str("push"));
+    let delete_no_object = DeleteActionItem::with_optional_object(
+        None,
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("push")),
+    );
     assert_eq!(get_full_path(&delete_no_object), None);
 }
 

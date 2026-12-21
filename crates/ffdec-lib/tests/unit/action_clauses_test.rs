@@ -42,34 +42,56 @@ fn render(item: &dyn GraphTargetItem) -> String {
     writer.as_str().to_string()
 }
 
-fn int_value(number: i64) -> Box<dyn GraphTargetItem> {
-    Box::new(DirectValueActionItem::new_value(PushValue::Int(number)))
-}
-
-fn str_value(text: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(DirectValueActionItem::new_value(PushValue::Str(
-        text.to_string(),
+fn int_value(number: i64) -> ffdec_lib::graph::item_arena::ItemId {
+    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+        PushValue::Int(number),
     )))
 }
 
-fn variable(name: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(GetVariableActionItem::new(None, None, str_value(name)))
+fn str_value(text: &str) -> ffdec_lib::graph::item_arena::ItemId {
+    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+        PushValue::Str(text.to_string()),
+    )))
+}
+
+fn variable(name: &str) -> ffdec_lib::graph::item_arena::ItemId {
+    ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+        None,
+        None,
+        str_value(name),
+    )))
 }
 
 fn trace(number: i64) -> Box<dyn GraphTargetItem> {
-    Box::new(TraceActionItem::new(None, None, int_value(number)))
+    Box::new(TraceActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::clone_id(int_value(number)),
+    ))
 }
 
 #[test]
 fn as2_with_and_tell_target_clauses() {
-    let with = WithActionItem::new(None, None, variable("obj"), ids(vec![trace(5)]));
+    let with = WithActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
+            variable("obj"),
+        )),
+        ids(vec![trace(5)]),
+    );
     let text = render(&with);
     assert!(text.starts_with("with(obj)"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
     assert!(!with.has_return_value());
     assert!(!with.needs_semicolon());
 
-    let tell = TellTargetActionItem::new(None, None, id(str_value("mc")), ids(vec![trace(5)]));
+    let tell = TellTargetActionItem::new(
+        None,
+        None,
+        id(ffdec_lib::graph::item_arena::clone_id(str_value("mc"))),
+        ids(vec![trace(5)]),
+    );
     let text = render(&tell);
     assert!(text.starts_with("tellTarget(\"mc\")"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
@@ -78,7 +100,14 @@ fn as2_with_and_tell_target_clauses() {
 
 #[test]
 fn as2_if_frame_loaded_clause() {
-    let clause = IfFrameLoadedActionItem::new(int_value(2), ids(vec![trace(5)]), None, None);
+    let clause = IfFrameLoadedActionItem::new(
+        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
+            int_value(2),
+        )),
+        ids(vec![trace(5)]),
+        None,
+        None,
+    );
     let text = render(&clause);
     assert!(text.starts_with("ifFrameLoaded(2)"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
@@ -94,15 +123,20 @@ fn as2_interface_clause() {
     let global_chain: Box<dyn GraphTargetItem> = Box::new(GetMemberActionItem::new(
         None,
         None,
-        Box::new(GetMemberActionItem::new(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(GetMemberActionItem::new(
             None,
             None,
             variable("_global"),
             str_value("a"),
-        )),
+        ))),
         str_value("b"),
     ));
-    let interface = InterfaceActionItem::new(str_value("IFoo"), ids(vec![global_chain]));
+    let interface = InterfaceActionItem::new(
+        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
+            str_value("IFoo"),
+        )),
+        ids(vec![global_chain]),
+    );
     let text = render(&interface);
     assert!(
         text.starts_with("interface IFoo extends a.b"),
@@ -118,12 +152,12 @@ fn as2_for_in_clause() {
         None,
         None,
         loop_ref,
-        Box::new(SetVariableActionItem::new(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(SetVariableActionItem::new(
             None,
             None,
             str_value("k"),
             int_value(0),
-        )),
+        ))),
         variable("obj"),
         ids(vec![trace(5)]),
     );
@@ -137,7 +171,7 @@ fn as2_for_in_clause() {
 fn as2_try_clause() {
     let try_clause = TryActionItem::new(
         Some(ids(vec![trace(1)])),
-        vec![id(str_value("e"))],
+        vec![id(ffdec_lib::graph::item_arena::clone_id(str_value("e")))],
         vec![None],
         vec![ids(vec![trace(2)])],
         Some(ids(vec![trace(3)])),
@@ -150,7 +184,7 @@ fn as2_try_clause() {
 
     let anonymous = TryActionItem::new(
         Some(ids(vec![trace(1)])),
-        vec![id(str_value(""))],
+        vec![id(ffdec_lib::graph::item_arena::clone_id(str_value("")))],
         vec![None],
         vec![ids(vec![trace(2)])],
         None,
@@ -164,12 +198,18 @@ fn as2_class_clause() {
     let mut method = FunctionActionItem::new_empty();
     method.function_name = "method".to_string();
     let class = ClassActionItem::new(
-        id(str_value("MyClass")),
+        id(ffdec_lib::graph::item_arena::clone_id(str_value("MyClass"))),
         None,
         vec![],
         vec![
-            (id(str_value("field")), None),
-            (id(str_value("method")), Some(id(Box::new(method)))),
+            (
+                id(ffdec_lib::graph::item_arena::clone_id(str_value("field"))),
+                None,
+            ),
+            (
+                id(ffdec_lib::graph::item_arena::clone_id(str_value("method"))),
+                Some(id(Box::new(method))),
+            ),
         ],
         vec![false, false],
     );

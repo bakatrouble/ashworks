@@ -97,7 +97,8 @@ macro_rules! binop_as2 {
 }
 
 fn convert_get_variable(ctx: &mut ConvertCtx<'_>, v: &GetVariableActionItem, line: i32) -> ExprRef {
-    let direct = v.name.as_any().downcast_ref::<DirectValueActionItem>();
+    let name_rc = crate::graph::unit_arena::must_rc(v.name);
+    let direct = name_rc.as_any().downcast_ref::<DirectValueActionItem>();
     if let Some(d) = direct
         && v.print_obfuscated_name
     {
@@ -123,7 +124,7 @@ fn convert_get_variable(ctx: &mut ConvertCtx<'_>, v: &GetVariableActionItem, lin
             line,
         );
     }
-    let name = convert_expr(ctx, v.name.as_ref());
+    let name = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.name));
     Expr::at(
         ExprKind::GetVariable {
             name: call_name("eval", vec![name], line),
@@ -134,7 +135,8 @@ fn convert_get_variable(ctx: &mut ConvertCtx<'_>, v: &GetVariableActionItem, lin
 }
 
 fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, line: i32) -> ExprRef {
-    let direct = v.name.as_any().downcast_ref::<DirectValueActionItem>();
+    let name_rc = crate::graph::unit_arena::must_rc(v.name);
+    let direct = name_rc.as_any().downcast_ref::<DirectValueActionItem>();
     let valid_name = direct.is_some_and(|d| {
         d.is_string() && is_valid_name(&direct_display(d, ctx), &["this", "super"])
     });
@@ -150,7 +152,7 @@ fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, lin
             (
                 v.compound_value
                     .as_ref()
-                    .map(|x| convert_expr(ctx, x.as_ref())),
+                    .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x))),
                 Some(Rc::from(op.as_str())),
             )
         } else {
@@ -173,7 +175,7 @@ fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, lin
             line,
         );
     }
-    let name = convert_expr(ctx, v.name.as_ref());
+    let name = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.name));
     let value = v.base().value.map_or_else(
         || Expr::new(ExprKind::Empty),
         |x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)),

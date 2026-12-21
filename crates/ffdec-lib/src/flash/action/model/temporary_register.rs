@@ -42,12 +42,16 @@ impl TemporaryRegister {
     /// constructor: src/line/precedence taken from the
     /// value).
     #[must_use]
-    pub fn new(reg_id: i32, value: Box<dyn GraphTargetItem>) -> Self {
+    pub fn new(reg_id: i32, value: crate::graph::item_arena::ItemId) -> Self {
         let action_item = ActionItemBase::with_value(
-            value.get_src(),
-            value.get_line_start_item(),
-            value.get_precedence(),
-            Some(crate::graph::item_arena::alloc_current(value)),
+            crate::graph::item_arena::with_item(value, |item| item.get_src()).unwrap_or_default(),
+            crate::graph::item_arena::with_item(value, |item| item.get_line_start_item())
+                .unwrap_or_default(),
+            crate::graph::item_arena::with_item(value, |item| item.get_precedence())
+                .unwrap_or_default(),
+            Some(crate::graph::item_arena::alloc_current(
+                crate::graph::item_arena::clone_id(value),
+            )),
         );
         Self {
             action_item,

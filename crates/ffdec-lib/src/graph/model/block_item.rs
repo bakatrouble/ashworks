@@ -79,7 +79,7 @@ impl GraphTargetItem for BlockItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit_all(&self.commands);
+        visitor.visit_all_boxes(&self.commands);
     }
 
     fn has_return_value(&self) -> bool {

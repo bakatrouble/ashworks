@@ -40,7 +40,7 @@ fn property_name(property_index: i32) -> &'static str {
 pub struct GetPropertyActionItem {
     action_item: ActionItemBase,
     /// Target item (Java `target`).
-    pub target: Box<dyn GraphTargetItem>,
+    pub target: crate::graph::item_arena::ItemId,
     /// Property index into `PROPERTY_NAMES` (Java
     /// `propertyIndex`).
     pub property_index: i32,
@@ -53,7 +53,7 @@ impl Clone for GetPropertyActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            target: self.target.clone_box(),
+            target: self.target,
             property_index: self.property_index,
             use_get_property_function: self.use_get_property_function,
         }
@@ -66,7 +66,7 @@ impl GetPropertyActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        target: Box<dyn GraphTargetItem>,
+        target: crate::graph::item_arena::ItemId,
         property_index: i32,
     ) -> Self {
         Self {
@@ -104,7 +104,7 @@ impl GraphTargetItem for GetPropertyActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.target.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.target));
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -118,18 +118,24 @@ impl GraphTargetItem for GetPropertyActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
-        ret.extend(self.target.get_needed_sources());
+        ret.extend(
+            crate::graph::item_arena::with_item(self.target, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = property_name(self.property_index);
-        if is_empty_string(self.target.as_ref()) {
+        if is_empty_string(&**crate::graph::unit_arena::must_rc(self.target)) {
             return ItemTokens::literal_as2(name);
         }
         ItemTokens::literal_as2(&format!(
             "getProperty({}, {name})",
-            self.target.tokens(local_data).render_as2()
+            crate::graph::item_arena::with_item(self.target, |item| item
+                .tokens(local_data)
+                .render_as2())
+            .unwrap_or_default()
         ))
     }
 
@@ -149,7 +155,10 @@ impl GraphTargetItem for GetPropertyActionItem {
         match other.as_any().downcast_ref::<GetPropertyActionItem>() {
             Some(other_item) => {
                 self.property_index == other_item.property_index
-                    && self.target.item_equals(other_item.target.as_ref())
+                    && crate::graph::item_arena::with_item(self.target, |item| {
+                        item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.target))
+                    })
+                    .unwrap_or_default()
             }
             None => false,
         }
@@ -159,7 +168,10 @@ impl GraphTargetItem for GetPropertyActionItem {
         match other.as_any().downcast_ref::<GetPropertyActionItem>() {
             Some(other_item) => {
                 self.property_index == other_item.property_index
-                    && objects_value_equals(self.target.as_ref(), other_item.target.as_ref())
+                    && objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(self.target),
+                        &**crate::graph::unit_arena::must_rc(other_item.target),
+                    )
             }
             None => false,
         }

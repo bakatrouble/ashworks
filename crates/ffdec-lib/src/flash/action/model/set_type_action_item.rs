@@ -19,10 +19,10 @@ use crate::graph::graph_target_item::GraphTargetItem;
 pub trait SetTypeActionItem: GraphTargetItem {
     /// Gets object (Java `getObject`: the get-form of
     /// this assignment target).
-    fn get_object(&self) -> Box<dyn GraphTargetItem>;
+    fn get_object(&self) -> crate::graph::item_arena::ItemId;
 
     /// Gets value (Java `getValue`).
-    fn get_value(&self) -> Box<dyn GraphTargetItem>;
+    fn get_value(&self) -> crate::graph::item_arena::ItemId;
 
     /// Sets temp register (Java `setTempRegister`).
     fn set_temp_register(&mut self, reg_index: i32);
@@ -33,13 +33,13 @@ pub trait SetTypeActionItem: GraphTargetItem {
     /// Sets value (Java `setValue`; the post-increment
     /// items throw `UnsupportedOperationException`
     /// upstream, ported as a panic there).
-    fn set_value(&mut self, value: Box<dyn GraphTargetItem>);
+    fn set_value(&mut self, value: crate::graph::item_arena::ItemId);
 
     /// Gets compound value (Java `getCompoundValue`).
-    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem>;
+    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc>;
 
     /// Sets compound value (Java `setCompoundValue`).
-    fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>);
+    fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>);
 
     /// Sets compound operator (Java
     /// `setCompoundOperator`).
@@ -54,7 +54,7 @@ pub trait SetTypeActionItem: GraphTargetItem {
 /// items (Java interface call; the port matches
 /// concrete types as elsewhere).
 #[must_use]
-pub fn set_type_get_value(item: &dyn GraphTargetItem) -> Option<Box<dyn GraphTargetItem>> {
+pub fn set_type_get_value(item: &dyn GraphTargetItem) -> Option<crate::graph::item_arena::ItemId> {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -82,7 +82,7 @@ pub fn set_type_get_value(item: &dyn GraphTargetItem) -> Option<Box<dyn GraphTar
 /// `getObject` dispatch over the concrete set-type
 /// items (Java interface call).
 #[must_use]
-pub fn set_type_get_object(item: &dyn GraphTargetItem) -> Option<Box<dyn GraphTargetItem>> {
+pub fn set_type_get_object(item: &dyn GraphTargetItem) -> Option<crate::graph::item_arena::ItemId> {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -139,7 +139,10 @@ pub fn set_type_compound_operator(item: &dyn GraphTargetItem) -> Option<String> 
 /// items; returns false when the item is not one
 /// (Java interface call; post-increment forms
 /// panic upstream, preserved there).
-pub fn set_type_set_value(item: &mut dyn GraphTargetItem, value: Box<dyn GraphTargetItem>) -> bool {
+pub fn set_type_set_value(
+    item: &mut dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
+) -> bool {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;

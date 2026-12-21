@@ -34,9 +34,7 @@ use super::super::action_item::{
 };
 use super::super::as2_class_member_scope::As2ClassMemberScope;
 use super::super::function_action_item::FunctionActionItem;
-use super::super::get_member_action_item::GetMemberActionItem;
-use super::super::get_variable_action_item::GetVariableActionItem;
-use super::super::set_member_action_item::SetMemberActionItem;
+use super::class_helpers::{detect_uninitialized_vars, make_print_obfuscated};
 use super::without_global;
 
 /// One class trait entry (Java
@@ -76,53 +74,6 @@ impl Clone for ClassActionItem {
     }
 }
 
-/// Java `isThis` check: a `VariableActionItem` named
-/// `this`.
-fn is_this(item: &dyn GraphTargetItem) -> bool {
-    item.as_any()
-        .downcast_ref::<crate::flash::action::parser::script::variable_action_item::VariableActionItem>()
-        .is_some_and(|var| var.get_variable_name() == "this")
-}
-
-fn detect_uninitialized_vars(item: &dyn GraphTargetItem, ret: &mut Vec<Box<dyn GraphTargetItem>>) {
-    if let Some(member) = item.as_any().downcast_ref::<GetMemberActionItem>()
-        && is_this(member.object.as_ref())
-    {
-        ret.push(member.member_name.clone_box());
-    }
-    if let Some(member) = item.as_any().downcast_ref::<SetMemberActionItem>()
-        && is_this(member.object.as_ref())
-    {
-        ret.push(member.object_name.clone_box());
-    }
-    for sub in item.get_all_sub_items() {
-        detect_uninitialized_vars(sub.as_ref(), ret);
-    }
-}
-
-#[expect(
-    clippy::expect_used,
-    reason = "loop condition just checked the same downcast"
-)]
-fn make_print_obfuscated(item: &mut dyn GraphTargetItem) {
-    let mut current: &mut dyn GraphTargetItem = item;
-    while current
-        .as_any()
-        .downcast_ref::<GetMemberActionItem>()
-        .is_some()
-    {
-        let member = current
-            .as_any_mut()
-            .downcast_mut::<GetMemberActionItem>()
-            .expect("checked above");
-        member.print_obfuscated_member_name = true;
-        current = member.object.as_mut();
-    }
-    if let Some(variable) = current.as_any_mut().downcast_mut::<GetVariableActionItem>() {
-        variable.print_obfuscated_name = true;
-    }
-}
-
 impl ClassActionItem {
     /// Constructs the item (Java constructor, including
     /// uninitialized-var detection).
@@ -135,7 +86,7 @@ impl ClassActionItem {
         traits_static: Vec<bool>,
     ) -> Self {
         let empty = LocalData::empty();
-        let mut all_usages: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+        let mut all_usages: Vec<crate::graph::item_arena::ItemId> = Vec::new();
         for (_, value) in &traits {
             let action_ids: Vec<ItemId> = match (value, crate::graph::item_arena::current_arena()) {
                 (Some(value_id), Some(arena)) => {
@@ -156,7 +107,9 @@ impl ClassActionItem {
         }
         let mut uninitialized_vars: HashSet<String> = all_usages
             .iter()
-            .map(|item| to_string_no_quotes_text(item.as_ref(), &empty))
+            .map(|item| {
+                to_string_no_quotes_text(&**crate::graph::unit_arena::must_rc(*item), &empty)
+            })
             .collect();
         for (key, _) in &traits {
             if let Some(arena) = crate::graph::item_arena::current_arena() {

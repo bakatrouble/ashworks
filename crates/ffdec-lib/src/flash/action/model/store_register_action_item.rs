@@ -44,7 +44,7 @@ pub struct StoreRegisterActionItem {
     pub temporary: bool,
     /// Compound-assignment right side (Java
     /// `compoundValue`).
-    pub compound_value: Option<Box<dyn GraphTargetItem>>,
+    pub compound_value: Option<crate::graph::item_arena::ItemId>,
     /// Compound operator text (Java
     /// `compoundOperator`).
     pub compound_operator: Option<String>,
@@ -58,7 +58,7 @@ impl Clone for StoreRegisterActionItem {
             register: self.register.clone(),
             define: self.define,
             temporary: self.temporary,
-            compound_value: self.compound_value.as_ref().map(|value| value.clone_box()),
+            compound_value: self.compound_value,
             compound_operator: self.compound_operator.clone(),
             temp_register: self.temp_register,
         }
@@ -72,7 +72,7 @@ impl StoreRegisterActionItem {
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
         register: RegisterNumber,
-        value: Box<dyn GraphTargetItem>,
+        value: crate::graph::item_arena::ItemId,
         define: bool,
     ) -> Self {
         Self {
@@ -80,7 +80,9 @@ impl StoreRegisterActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                Some(crate::graph::item_arena::alloc_current(value)),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(value),
+                )),
             ),
             register,
             define,
@@ -132,7 +134,7 @@ impl GraphTargetItem for StoreRegisterActionItem {
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(&**self.value());
         if let Some(compound) = &self.compound_value {
-            visitor.visit(compound.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*compound));
         }
     }
 
@@ -170,10 +172,12 @@ impl GraphTargetItem for StoreRegisterActionItem {
             ItemTokens::literal_as2(&printed).render_as2()
         };
         let tail: String = if let Some(operator) = &self.compound_operator {
-            let value_toks: String = self
-                .compound_value
-                .as_ref()
-                .map_or_default(|compound| compound.tokens(local_data).render_as2());
+            let value_toks: String = self.compound_value.map_or_default(|__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |compound| {
+                    compound.tokens(local_data).render_as2()
+                })
+                .unwrap_or_default()
+            });
             format!(" {operator}= {value_toks}")
         } else {
             let value_is_undefined_direct = self
@@ -242,12 +246,12 @@ impl ActionItem for StoreRegisterActionItem {
 }
 
 impl SetTypeActionItem for StoreRegisterActionItem {
-    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+    fn get_object(&self) -> crate::graph::item_arena::ItemId {
         self.get_object_item()
     }
 
-    fn get_value(&self) -> Box<dyn GraphTargetItem> {
-        self.value().clone_box()
+    fn get_value(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(self.value().clone_box())
     }
 
     fn set_temp_register(&mut self, reg_index: i32) {
@@ -258,15 +262,15 @@ impl SetTypeActionItem for StoreRegisterActionItem {
         self.temp_register
     }
 
-    fn set_value(&mut self, value: Box<dyn GraphTargetItem>) {
-        self.action_item.base.value = Some(crate::graph::item_arena::alloc_current(value));
+    fn set_value(&mut self, value: crate::graph::item_arena::ItemId) {
+        self.action_item.base.value = Some(value);
     }
 
-    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.compound_value.as_deref()
+    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
+        self.compound_value.map(crate::graph::unit_arena::must_rc)
     }
 
-    fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+    fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>) {
         self.compound_value = value;
     }
 
@@ -284,14 +288,14 @@ impl StoreRegisterActionItem {
     /// item over the register; Java passes a null
     /// constant pool, ported as empty).
     #[must_use]
-    pub fn get_object_item(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(DirectValueActionItem::new(
+    pub fn get_object_item(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             -1,
             PushValue::Register(self.register.clone()),
             std::rc::Rc::default(),
-        ))
+        )))
     }
 }
 

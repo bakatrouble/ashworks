@@ -188,9 +188,12 @@ pub(super) fn translate_get_variable_named(
             line.cloned(),
         )));
     } else {
-        let mut item =
-            GetVariableActionItem::new(src.cloned(), line.cloned(), Box::new(name_item.clone()));
-        item.set_computed_value(computed);
+        let mut item = GetVariableActionItem::new(
+            src.cloned(),
+            line.cloned(),
+            crate::graph::item_arena::alloc_current(Box::new(name_item.clone())),
+        );
+        item.set_computed_value(computed.map(crate::graph::item_arena::alloc_current));
         stack.push(Box::new(item));
     }
 }

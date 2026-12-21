@@ -33,9 +33,9 @@ use super::direct_value_action_item::DirectValueActionItem;
 pub struct GetMemberActionItem {
     action_item: ActionItemBase,
     /// Object expression (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
     /// Member name item (Java `memberName`).
-    pub member_name: Box<dyn GraphTargetItem>,
+    pub member_name: crate::graph::item_arena::ItemId,
     /// Print the raw (obfuscated) member name (Java
     /// `printObfuscatedMemberName`).
     pub print_obfuscated_member_name: bool,
@@ -48,8 +48,8 @@ impl Clone for GetMemberActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            object: self.object.clone_box(),
-            member_name: self.member_name.clone_box(),
+            object: self.object,
+            member_name: self.member_name,
             print_obfuscated_member_name: self.print_obfuscated_member_name,
             is_getter: self.is_getter,
         }
@@ -62,8 +62,8 @@ impl GetMemberActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        object: Box<dyn GraphTargetItem>,
-        member_name: Box<dyn GraphTargetItem>,
+        object: crate::graph::item_arena::ItemId,
+        member_name: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -101,8 +101,8 @@ impl GraphTargetItem for GetMemberActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
-        visitor.visit(self.member_name.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.member_name));
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -116,27 +116,42 @@ impl GraphTargetItem for GetMemberActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
-        ret.extend(self.object.get_needed_sources());
-        ret.extend(self.member_name.get_needed_sources());
+        ret.extend(
+            crate::graph::item_arena::with_item(self.object, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
+        ret.extend(
+            crate::graph::item_arena::with_item(self.member_name, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if As2ClassMemberScope::can_shorten(
-            self.object.as_ref(),
-            self.member_name.as_ref(),
+            &**crate::graph::unit_arena::must_rc(self.object),
+            &**crate::graph::unit_arena::must_rc(self.member_name),
             local_data,
         ) {
-            let name_toks = strip_quotes_tokens(self.member_name.as_ref(), local_data).render_as2();
+            let name_toks = strip_quotes_tokens(
+                &**crate::graph::unit_arena::must_rc(self.member_name),
+                local_data,
+            )
+            .render_as2();
             return ItemTokens::literal_as2(&(name_toks));
         }
-        let object_toks = self.object.tokens(local_data).render_as2();
-        let direct = self
-            .member_name
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>();
+        let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
+            item.tokens(local_data).render_as2()
+        })
+        .unwrap_or_default();
+        let member_rc = crate::graph::unit_arena::must_rc(self.member_name);
+        let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
         if direct.is_some() && self.print_obfuscated_member_name {
-            let inner = strip_quotes_tokens(self.member_name.as_ref(), local_data).render_as2();
+            let inner = strip_quotes_tokens(
+                &**crate::graph::unit_arena::must_rc(self.member_name),
+                local_data,
+            )
+            .render_as2();
             return ItemTokens::literal_as2(&format!("{object_toks}.{}", print_identifier(&inner)));
         }
         let bracket = match direct {
@@ -148,12 +163,19 @@ impl GraphTargetItem for GetMemberActionItem {
             }
         };
         if bracket {
-            let name_toks = self.member_name.tokens(local_data).render_as2();
+            let name_toks = crate::graph::item_arena::with_item(self.member_name, |item| {
+                item.tokens(local_data).render_as2()
+            })
+            .unwrap_or_default();
             return ItemTokens::literal_as2(&format!("{object_toks}[{name_toks}]"));
         }
         ItemTokens::literal_as2(&format!(
             "{object_toks}.{}",
-            strip_quotes_tokens(self.member_name.as_ref(), local_data).render_as2()
+            strip_quotes_tokens(
+                &**crate::graph::unit_arena::must_rc(self.member_name),
+                local_data
+            )
+            .render_as2()
         ))
     }
 
@@ -172,10 +194,16 @@ impl GraphTargetItem for GetMemberActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<GetMemberActionItem>() {
             Some(other_item) => {
-                self.object.item_equals(other_item.object.as_ref())
-                    && self
-                        .member_name
-                        .item_equals(other_item.member_name.as_ref())
+                crate::graph::item_arena::with_item(self.object, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.object))
+                })
+                .unwrap_or_default()
+                    && crate::graph::item_arena::with_item(self.member_name, |item| {
+                        item.item_equals(&**crate::graph::unit_arena::must_rc(
+                            other_item.member_name,
+                        ))
+                    })
+                    .unwrap_or_default()
             }
             None => false,
         }
@@ -184,11 +212,13 @@ impl GraphTargetItem for GetMemberActionItem {
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<GetMemberActionItem>() {
             Some(other_item) => {
-                objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
-                    && objects_value_equals(
-                        self.member_name.as_ref(),
-                        other_item.member_name.as_ref(),
-                    )
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
+                ) && objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.member_name),
+                    &**crate::graph::unit_arena::must_rc(other_item.member_name),
+                )
             }
             None => false,
         }

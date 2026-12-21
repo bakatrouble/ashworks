@@ -147,7 +147,7 @@ pub fn store_register(
         src.clone(),
         line.clone(),
         register,
-        value.clone_box(),
+        crate::graph::item_arena::alloc_current(value.clone_box()),
         define,
     );
     // Compound detection (left side is this register).
@@ -162,7 +162,7 @@ pub fn store_register(
                 matches!(&item.value, crate::flash::action::swf4::push::PushValue::Register(reg) if reg.number == register_number)
             })
     {
-        ret.set_compound_value(Some(right));
+        ret.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
         ret.set_compound_operator(Some(operator));
     }
     stack.push(Box::new(ret));

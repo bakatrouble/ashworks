@@ -12,21 +12,21 @@ pub(super) fn convert_member(
     v: &GetMemberActionItem,
     line: i32,
 ) -> ExprRef {
-    if As2ClassMemberScope::can_shorten(v.object.as_ref(), v.member_name.as_ref(), ctx.ld()) {
-        let direct = v
-            .member_name
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>();
+    if As2ClassMemberScope::can_shorten(
+        &**crate::graph::unit_arena::must_rc(v.object),
+        &**crate::graph::unit_arena::must_rc(v.member_name),
+        ctx.ld(),
+    ) {
+        let member_rc = crate::graph::unit_arena::must_rc(v.member_name);
+        let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
         let text = direct
             .and_then(DirectValueActionItem::get_as_string)
             .unwrap_or_default();
         return name_expr(&text, line);
     }
-    let base = convert_expr(ctx, v.object.as_ref());
-    let direct = v
-        .member_name
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>();
+    let base = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
+    let member_rc = crate::graph::unit_arena::must_rc(v.member_name);
+    let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
     if let Some(d) = direct
         && v.print_obfuscated_member_name
     {
@@ -54,7 +54,7 @@ pub(super) fn convert_member(
         }
     };
     if bracket {
-        let index = convert_expr(ctx, v.member_name.as_ref());
+        let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.member_name));
         Expr::at(ExprKind::Index { base, index }, line)
     } else {
         let text = direct
@@ -82,53 +82,53 @@ pub(super) fn convert_set_member(
     v: &SetMemberActionItem,
     line: i32,
 ) -> ExprRef {
-    let target =
-        if As2ClassMemberScope::can_shorten(v.object.as_ref(), v.object_name.as_ref(), ctx.ld()) {
-            let text = v
-                .object_name
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
+    let target = if As2ClassMemberScope::can_shorten(
+        &**crate::graph::unit_arena::must_rc(v.object),
+        &**crate::graph::unit_arena::must_rc(v.object_name),
+        ctx.ld(),
+    ) {
+        let text = crate::graph::unit_arena::must_rc(v.object_name)
+            .as_any()
+            .downcast_ref::<DirectValueActionItem>()
+            .and_then(DirectValueActionItem::get_as_string)
+            .unwrap_or_default();
+        name_expr(&text, line)
+    } else {
+        let base = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
+        let object_rc = crate::graph::unit_arena::must_rc(v.object_name);
+        let direct = object_rc.as_any().downcast_ref::<DirectValueActionItem>();
+        let bracket = match direct {
+            None => true,
+            Some(d) => !d.is_string() || !is_valid_name(&direct_display(d, ctx), &[]),
+        };
+        if bracket {
+            let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object_name));
+            Expr::at(ExprKind::Index { base, index }, line)
+        } else {
+            let text = direct
                 .and_then(DirectValueActionItem::get_as_string)
                 .unwrap_or_default();
-            name_expr(&text, line)
-        } else {
-            let base = convert_expr(ctx, v.object.as_ref());
-            let direct = v
-                .object_name
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>();
-            let bracket = match direct {
-                None => true,
-                Some(d) => !d.is_string() || !is_valid_name(&direct_display(d, ctx), &[]),
-            };
-            if bracket {
-                let index = convert_expr(ctx, v.object_name.as_ref());
-                Expr::at(ExprKind::Index { base, index }, line)
-            } else {
-                let text = direct
-                    .and_then(DirectValueActionItem::get_as_string)
-                    .unwrap_or_default();
-                Expr::at(
-                    ExprKind::Member {
-                        base: Some(base),
-                        display: Rc::from(text.as_str()),
-                        dot: true,
-                        null_cond: false,
-                        eval_name: None,
-                        ty: None,
-                        call_type: None,
-                        name: None,
-                        namespace: None,
-                    },
-                    line,
-                )
-            }
-        };
+            Expr::at(
+                ExprKind::Member {
+                    base: Some(base),
+                    display: Rc::from(text.as_str()),
+                    dot: true,
+                    null_cond: false,
+                    eval_name: None,
+                    ty: None,
+                    call_type: None,
+                    name: None,
+                    namespace: None,
+                },
+                line,
+            )
+        }
+    };
     let (value, compound) = if let Some(op) = &v.compound_operator {
         (
             v.compound_value
                 .as_ref()
-                .map(|x| convert_expr(ctx, x.as_ref())),
+                .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x))),
             Some(Rc::from(op.as_str())),
         )
     } else {
@@ -152,8 +152,7 @@ pub(super) fn convert_call_function(
     v: &CallFunctionActionItem,
     line: i32,
 ) -> ExprRef {
-    let callee = if let Some(d) = v
-        .function_name
+    let callee = if let Some(d) = crate::graph::unit_arena::must_rc(v.function_name)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
     {
@@ -161,15 +160,15 @@ pub(super) fn convert_call_function(
         if is_valid_name(&text, &[]) {
             name_expr(&text, line)
         } else {
-            convert_expr(ctx, v.function_name.as_ref())
+            convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.function_name))
         }
     } else {
-        convert_expr(ctx, v.function_name.as_ref())
+        convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.function_name))
     };
     let args = v
         .arguments
         .iter()
-        .map(|a| convert_expr(ctx, a.as_ref()))
+        .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
         .collect();
     Expr::at(
         ExprKind::Call {
@@ -186,14 +185,13 @@ pub(super) fn convert_call_method(
     v: &CallMethodActionItem,
     line: i32,
 ) -> ExprRef {
-    let receiver = convert_expr(ctx, v.script_object.as_ref());
+    let receiver = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.script_object));
     let args: Vec<ExprRef> = v
         .arguments
         .iter()
-        .map(|a| convert_expr(ctx, a.as_ref()))
+        .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
         .collect();
-    if let Some(d) = v
-        .method_name
+    if let Some(d) = crate::graph::unit_arena::must_rc(v.method_name)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
     {
@@ -210,8 +208,8 @@ pub(super) fn convert_call_method(
             );
         }
         if As2ClassMemberScope::can_shorten(
-            v.script_object.as_ref(),
-            v.method_name.as_ref(),
+            &**crate::graph::unit_arena::must_rc(v.script_object),
+            &**crate::graph::unit_arena::must_rc(v.method_name),
             ctx.ld(),
         ) {
             let text = direct_display(d, ctx);
@@ -236,7 +234,7 @@ pub(super) fn convert_call_method(
                 line,
             );
         }
-        let index = convert_expr(ctx, v.method_name.as_ref());
+        let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.method_name));
         return Expr::at(
             ExprKind::Call {
                 callee: Expr::at(
@@ -252,7 +250,7 @@ pub(super) fn convert_call_method(
             line,
         );
     }
-    let index = convert_expr(ctx, v.method_name.as_ref());
+    let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.method_name));
     Expr::at(
         ExprKind::Call {
             callee: Expr::at(

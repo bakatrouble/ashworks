@@ -33,9 +33,9 @@ use super::direct_value_action_item::DirectValueActionItem;
 pub struct DeleteActionItem {
     action_item: ActionItemBase,
     /// Object operand, when present (Java `object`).
-    pub object: Option<Box<dyn GraphTargetItem>>,
+    pub object: Option<crate::graph::item_arena::ItemId>,
     /// Property name item (Java `propertyName`).
-    pub property_name: Box<dyn GraphTargetItem>,
+    pub property_name: crate::graph::item_arena::ItemId,
     /// Getter-call form (Java `isGetter`).
     pub is_getter: bool,
 }
@@ -44,8 +44,8 @@ impl Clone for DeleteActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            object: self.object.as_ref().map(|item| item.clone_box()),
-            property_name: self.property_name.clone_box(),
+            object: self.object,
+            property_name: self.property_name,
             is_getter: self.is_getter,
         }
     }
@@ -57,8 +57,8 @@ impl DeleteActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        object: Box<dyn GraphTargetItem>,
-        property_name: Box<dyn GraphTargetItem>,
+        object: crate::graph::item_arena::ItemId,
+        property_name: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self::with_optional_object(instruction, line_start_ins, Some(object), property_name)
     }
@@ -69,8 +69,8 @@ impl DeleteActionItem {
     pub fn with_optional_object(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        object: Option<Box<dyn GraphTargetItem>>,
-        property_name: Box<dyn GraphTargetItem>,
+        object: Option<crate::graph::item_arena::ItemId>,
+        property_name: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -108,9 +108,9 @@ impl GraphTargetItem for DeleteActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(object) = &self.object {
-            visitor.visit(object.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*object));
         }
-        visitor.visit(self.property_name.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.property_name));
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -125,55 +125,93 @@ impl GraphTargetItem for DeleteActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
         if let Some(object) = &self.object {
-            ret.extend(object.get_needed_sources());
+            ret.extend(
+                crate::graph::item_arena::with_item(*object, |item| item.get_needed_sources())
+                    .unwrap_or_default(),
+            );
         }
-        ret.extend(self.property_name.get_needed_sources());
+        ret.extend(
+            crate::graph::item_arena::with_item(self.property_name, |item| {
+                item.get_needed_sources()
+            })
+            .unwrap_or_default(),
+        );
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if let Some(object) = &self.object
             && As2ClassMemberScope::can_shorten(
-                object.as_ref(),
-                self.property_name.as_ref(),
+                &**crate::graph::unit_arena::must_rc(*object),
+                &**crate::graph::unit_arena::must_rc(self.property_name),
                 local_data,
             )
         {
-            let name_toks =
-                append_no_quotes_tokens(self.property_name.as_ref(), local_data).render_as2();
+            let name_toks = append_no_quotes_tokens(
+                &**crate::graph::unit_arena::must_rc(self.property_name),
+                local_data,
+            )
+            .render_as2();
             return ItemTokens::literal_as2(&format!("delete {name_toks}"));
         }
         if let Some(object) = &self.object {
-            let direct_string = self
-                .property_name
+            let direct_string = crate::graph::unit_arena::must_rc(self.property_name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .is_some_and(super::direct_value_action_item::DirectValueActionItem::is_string);
             let tail: String = if direct_string
                 && is_valid_name(
-                    &to_string_no_quotes_text(self.property_name.as_ref(), local_data),
+                    &to_string_no_quotes_text(
+                        &**crate::graph::unit_arena::must_rc(self.property_name),
+                        local_data,
+                    ),
                     &[],
                 ) {
-                let name_toks =
-                    append_no_quotes_tokens(self.property_name.as_ref(), local_data).render_as2();
+                let name_toks = append_no_quotes_tokens(
+                    &**crate::graph::unit_arena::must_rc(self.property_name),
+                    local_data,
+                )
+                .render_as2();
                 format!(".{name_toks}")
             } else {
-                format!("[{}]", self.property_name.tokens(local_data).render_as2())
+                format!(
+                    "[{}]",
+                    crate::graph::item_arena::with_item(self.property_name, |item| item
+                        .tokens(local_data)
+                        .render_as2())
+                    .unwrap_or_default()
+                )
             };
             return ItemTokens::literal_as2(&format!(
                 "delete {}{tail}",
-                append_no_quotes_tokens(object.as_ref(), local_data).render_as2()
+                append_no_quotes_tokens(&**crate::graph::unit_arena::must_rc(*object), local_data,)
+                    .render_as2()
             ));
         }
         let inner: String = if is_valid_name(
-            &to_string_no_quotes_text(self.property_name.as_ref(), local_data),
+            &to_string_no_quotes_text(
+                &**crate::graph::unit_arena::must_rc(self.property_name),
+                local_data,
+            ),
             &[],
         ) {
-            append_no_quotes_tokens(self.property_name.as_ref(), local_data).render_as2()
+            append_no_quotes_tokens(
+                &**crate::graph::unit_arena::must_rc(self.property_name),
+                local_data,
+            )
+            .render_as2()
         } else {
-            self.property_name.tokens(local_data).render_as2()
+            crate::graph::item_arena::with_item(self.property_name, |item| {
+                item.tokens(local_data).render_as2()
+            })
+            .unwrap_or_default()
         };
-        let inner: String = if self.property_name.get_precedence() > self.get_precedence() {
+        let inner: String = if crate::graph::item_arena::with_item(self.property_name, |item| {
+            item.get_precedence()
+        })
+        .unwrap_or_default()
+            > self.get_precedence()
+        {
             format!("({inner})")
         } else {
             inner
@@ -200,10 +238,19 @@ impl GraphTargetItem for DeleteActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<DeleteActionItem>() {
             Some(other_item) => {
-                self.property_name
-                    .item_equals(other_item.property_name.as_ref())
+                crate::graph::item_arena::with_item(self.property_name, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(
+                        other_item.property_name,
+                    ))
+                })
+                .unwrap_or_default()
                     && match (&self.object, &other_item.object) {
-                        (Some(left), Some(right)) => left.item_equals(right.as_ref()),
+                        (Some(left), Some(right)) => {
+                            crate::graph::item_arena::with_item(*left, |item| {
+                                item.item_equals(&**crate::graph::unit_arena::must_rc(*right))
+                            })
+                            .unwrap_or_default()
+                        }
                         (None, None) => true,
                         _ => false,
                     }
@@ -216,12 +263,13 @@ impl GraphTargetItem for DeleteActionItem {
         match other.as_any().downcast_ref::<DeleteActionItem>() {
             Some(other_item) => {
                 objects_value_equals(
-                    self.property_name.as_ref(),
-                    other_item.property_name.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.property_name),
+                    &**crate::graph::unit_arena::must_rc(other_item.property_name),
                 ) && match (&self.object, &other_item.object) {
-                    (Some(left), Some(right)) => {
-                        objects_value_equals(left.as_ref(), right.as_ref())
-                    }
+                    (Some(left), Some(right)) => objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(*left),
+                        &**crate::graph::unit_arena::must_rc(*right),
+                    ),
                     (None, None) => true,
                     _ => false,
                 }

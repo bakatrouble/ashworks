@@ -191,8 +191,8 @@ impl Action for ActionPushGetMember {
         stack.push(Box::new(GetMemberActionItem::new(
             src,
             line,
-            object,
-            Box::new(member_item),
+            crate::graph::item_arena::alloc_current(object),
+            crate::graph::item_arena::alloc_current(Box::new(member_item)),
         )));
     }
 }

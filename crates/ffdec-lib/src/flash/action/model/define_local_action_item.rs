@@ -52,7 +52,7 @@ const NAME_EXCEPTIONS: &[&str] = &[
 pub struct DefineLocalActionItem {
     action_item: ActionItemBase,
     /// Variable name item (Java `name`).
-    pub name: Box<dyn GraphTargetItem>,
+    pub name: crate::graph::item_arena::ItemId,
     temp_register: i32,
 }
 
@@ -60,7 +60,7 @@ impl Clone for DefineLocalActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            name: self.name.clone_box(),
+            name: self.name,
             temp_register: self.temp_register,
         }
     }
@@ -73,15 +73,15 @@ impl DefineLocalActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        name: Box<dyn GraphTargetItem>,
-        value: Option<Box<dyn GraphTargetItem>>,
+        name: crate::graph::item_arena::ItemId,
+        value: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                value.map(crate::graph::item_arena::alloc_current),
+                value,
             ),
             name,
             temp_register: -1,
@@ -120,7 +120,7 @@ impl GraphTargetItem for DefineLocalActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.name.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.name));
         if let Some(value) = self.value() {
             visitor.visit(&**value);
         }
@@ -140,13 +140,15 @@ impl GraphTargetItem for DefineLocalActionItem {
         if let Some(value) = self.value() {
             ret.extend(value.get_needed_sources());
         }
-        ret.extend(self.name.get_needed_sources());
+        ret.extend(
+            crate::graph::item_arena::with_item(self.name, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let invalid_direct_string = self
-            .name
+        let invalid_direct_string = crate::graph::unit_arena::must_rc(self.name)
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
             .is_some_and(|item| {
@@ -154,15 +156,15 @@ impl GraphTargetItem for DefineLocalActionItem {
                     && !is_valid_name(&item.to_string_no_quotes(local_data), NAME_EXCEPTIONS)
             });
         let name_toks: String = if invalid_direct_string {
-            let text = self
-                .name
+            let text = crate::graph::unit_arena::must_rc(self.name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_default(|item| item.to_string_no_quotes(local_data));
             let printed = print_identifier(&text);
             ItemTokens::literal_as2(&printed).render_as2()
         } else {
-            strip_quotes_tokens(self.name.as_ref(), local_data).render_as2()
+            strip_quotes_tokens(&**crate::graph::unit_arena::must_rc(self.name), local_data)
+                .render_as2()
         };
         let undefined_direct = self.value().is_some_and(|value| {
             value
@@ -198,7 +200,10 @@ impl GraphTargetItem for DefineLocalActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<DefineLocalActionItem>() {
             Some(other_item) => {
-                self.name.item_equals(other_item.name.as_ref())
+                crate::graph::item_arena::with_item(self.name, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.name))
+                })
+                .unwrap_or_default()
                     && match (self.value(), other_item.value()) {
                         (Some(left), Some(right)) => left.item_equals(&**right),
                         (None, None) => true,
@@ -212,12 +217,14 @@ impl GraphTargetItem for DefineLocalActionItem {
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<DefineLocalActionItem>() {
             Some(other_item) => {
-                objects_value_equals(self.name.as_ref(), other_item.name.as_ref())
-                    && match (self.value(), other_item.value()) {
-                        (Some(left), Some(right)) => objects_value_equals(&**left, &**right),
-                        (None, None) => true,
-                        _ => false,
-                    }
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.name),
+                    &**crate::graph::unit_arena::must_rc(other_item.name),
+                ) && match (self.value(), other_item.value()) {
+                    (Some(left), Some(right)) => objects_value_equals(&**left, &**right),
+                    (None, None) => true,
+                    _ => false,
+                }
             }
             None => false,
         }
@@ -235,19 +242,21 @@ impl ActionItem for DefineLocalActionItem {
 }
 
 impl SetTypeActionItem for DefineLocalActionItem {
-    fn get_object(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(DefineLocalActionItem::new(
+    fn get_object(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(DefineLocalActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
-            self.name.clone_box(),
+            self.name,
             None,
-        ))
+        )))
     }
 
-    fn get_value(&self) -> Box<dyn GraphTargetItem> {
+    fn get_value(&self) -> crate::graph::item_arena::ItemId {
         match self.value() {
-            Some(value) => value.clone_box(),
-            None => Box::new(crate::graph::model::any_item::AnyItem::new()),
+            Some(value) => crate::graph::item_arena::alloc_current(value.clone_box()),
+            None => crate::graph::item_arena::alloc_current(Box::new(
+                crate::graph::model::any_item::AnyItem::new(),
+            )),
         }
     }
 
@@ -259,16 +268,16 @@ impl SetTypeActionItem for DefineLocalActionItem {
         self.temp_register
     }
 
-    fn set_value(&mut self, value: Box<dyn GraphTargetItem>) {
-        self.action_item.base.value = Some(crate::graph::item_arena::alloc_current(value));
+    fn set_value(&mut self, value: crate::graph::item_arena::ItemId) {
+        self.action_item.base.value = Some(value);
     }
 
     // Java throws UnsupportedOperationException here.
-    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
         panic!("Not supported.");
     }
 
-    fn set_compound_value(&mut self, _value: Option<Box<dyn GraphTargetItem>>) {
+    fn set_compound_value(&mut self, _value: Option<crate::graph::item_arena::ItemId>) {
         panic!("Not supported.");
     }
 

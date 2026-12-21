@@ -163,12 +163,12 @@ macro_rules! post_op_item {
         }
 
         impl SetTypeActionItem for $name {
-            fn get_object(&self) -> Box<dyn GraphTargetItem> {
-                self.object.clone_box()
+            fn get_object(&self) -> crate::graph::item_arena::ItemId {
+                crate::graph::item_arena::alloc_current(self.object.clone_box())
             }
 
-            fn get_value(&self) -> Box<dyn GraphTargetItem> {
-                ($value_ctor)(self.object.clone_box())
+            fn get_value(&self) -> crate::graph::item_arena::ItemId {
+                crate::graph::item_arena::alloc_current(($value_ctor)(self.object.clone_box()))
             }
 
             fn set_temp_register(&mut self, reg_index: i32) {
@@ -179,15 +179,15 @@ macro_rules! post_op_item {
                 self.temp_register
             }
 
-            fn set_value(&mut self, _value: Box<dyn GraphTargetItem>) {
+            fn set_value(&mut self, _value: crate::graph::item_arena::ItemId) {
                 panic!("Not supported yet.");
             }
 
-            fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+            fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
                 panic!("Not supported.");
             }
 
-            fn set_compound_value(&mut self, _value: Option<Box<dyn GraphTargetItem>>) {
+            fn set_compound_value(&mut self, _value: Option<crate::graph::item_arena::ItemId>) {
                 panic!("Not supported.");
             }
 
@@ -208,15 +208,23 @@ macro_rules! post_op_item {
     };
 }
 
-fn one_value() -> Box<dyn GraphTargetItem> {
-    Box::new(DirectValueActionItem::new_value(PushValue::Int(1)))
+fn one_value() -> crate::graph::item_arena::ItemId {
+    crate::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+        PushValue::Int(1),
+    )))
 }
 
 post_op_item!(
     PostIncrementActionItem,
     "++",
     |object: Box<dyn GraphTargetItem>| -> Box<dyn GraphTargetItem> {
-        Box::new(AddActionItem::new(None, None, object, one_value(), true))
+        Box::new(AddActionItem::new(
+            None,
+            None,
+            crate::graph::item_arena::alloc_current(object),
+            one_value(),
+            true,
+        ))
     },
     "Post-increment (Java `PostIncrementActionItem`)."
 );
@@ -224,7 +232,12 @@ post_op_item!(
     PostDecrementActionItem,
     "--",
     |object: Box<dyn GraphTargetItem>| -> Box<dyn GraphTargetItem> {
-        Box::new(SubtractActionItem::new(None, None, object, one_value()))
+        Box::new(SubtractActionItem::new(
+            None,
+            None,
+            crate::graph::item_arena::alloc_current(object),
+            one_value(),
+        ))
     },
     "Post-decrement (Java `PostDecrementActionItem`)."
 );

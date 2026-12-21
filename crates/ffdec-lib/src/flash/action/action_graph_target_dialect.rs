@@ -75,7 +75,11 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
             EcmaValue::Array(array) => Box::new(InitArrayActionItem::new(
                 None,
                 None,
-                array.values().iter().map(|v| self.val_to_item(v)).collect(),
+                array
+                    .values()
+                    .iter()
+                    .map(|v| crate::graph::item_arena::alloc_current(self.val_to_item(v)))
+                    .collect(),
             )),
             // Java valToItem has no Decimal128/Float4 arms
             // (returns null); item forms are stand-ins.
@@ -106,7 +110,12 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
                     names.push(self.val_to_item(&EcmaValue::Str(name.clone())));
                     values.push(self.val_to_item(&object.get_attribute(name)));
                 }
-                Box::new(InitObjectActionItem::new(None, None, names, values))
+                Box::new(InitObjectActionItem::new(
+                    None,
+                    None,
+                    crate::graph::item_arena::ids_from_boxes(names),
+                    crate::graph::item_arena::ids_from_boxes(values),
+                ))
             }
         }
     }

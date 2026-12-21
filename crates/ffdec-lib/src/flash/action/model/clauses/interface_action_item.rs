@@ -24,7 +24,7 @@ use super::without_global;
 pub struct InterfaceActionItem {
     action_item: ActionItemBase,
     /// Interface name item (Java `name`).
-    pub name: Box<dyn GraphTargetItem>,
+    pub name: crate::graph::item_arena::ItemId,
     /// Super-interface items (Java `superInterfaces`).
     pub super_interfaces: Vec<ItemId>,
 }
@@ -33,7 +33,7 @@ impl Clone for InterfaceActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            name: self.name.clone_box(),
+            name: self.name,
             super_interfaces: self.super_interfaces.clone(),
         }
     }
@@ -42,7 +42,7 @@ impl Clone for InterfaceActionItem {
 impl InterfaceActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
-    pub fn new(name: Box<dyn GraphTargetItem>, super_interfaces: Vec<ItemId>) -> Self {
+    pub fn new(name: crate::graph::item_arena::ItemId, super_interfaces: Vec<ItemId>) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(None, None, NOPRECEDENCE),
             name,
@@ -73,7 +73,7 @@ impl GraphTargetItem for InterfaceActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.name.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.name));
         if let Some(arena) = current_arena() {
             let arena = arena.borrow();
             for id in &self.super_interfaces {
@@ -83,7 +83,9 @@ impl GraphTargetItem for InterfaceActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let name_toks = append_no_quotes_tokens(self.name.as_ref(), local_data).render_as2();
+        let name_toks =
+            append_no_quotes_tokens(&**crate::graph::unit_arena::must_rc(self.name), local_data)
+                .render_as2();
         let extends_toks: String = if self.super_interfaces.is_empty() {
             String::new()
         } else {
@@ -94,7 +96,8 @@ impl GraphTargetItem for InterfaceActionItem {
                     let Some(arena) = current_arena() else {
                         return String::new();
                     };
-                    let stripped = without_global(arena.borrow().get(*id));
+                    let owned = arena.borrow().get(*id).clone_box();
+                    let stripped = without_global(owned.as_ref());
                     append_no_quotes_tokens(stripped.as_ref(), local_data).render_as2()
                 })
                 .collect();

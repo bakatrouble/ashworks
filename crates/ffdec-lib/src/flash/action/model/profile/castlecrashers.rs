@@ -38,14 +38,14 @@ impl ToBooleanActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        value: Box<dyn GraphTargetItem>,
+        value: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                Some(crate::graph::item_arena::alloc_current(value)),
+                Some(value),
             ),
         }
     }

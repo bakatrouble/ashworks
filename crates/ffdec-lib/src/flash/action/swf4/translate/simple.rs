@@ -45,7 +45,13 @@ pub fn binary_version2(
     let (left, right) = pops2(stack);
     let any = action.as_any();
     if any.downcast_ref::<ActionAdd>().is_some() {
-        stack.push(Box::new(AddActionItem::new(src, line, left, right, false)));
+        stack.push(Box::new(AddActionItem::new(
+            src,
+            line,
+            crate::graph::item_arena::alloc_current(left),
+            crate::graph::item_arena::alloc_current(right),
+            false,
+        )));
     } else if any.downcast_ref::<ActionEquals>().is_some() {
         stack.push(Box::new(EqActionItem::new(src, line, left, right, false)));
     } else if any
@@ -77,10 +83,17 @@ pub fn binary_plain(
             }
         };
     }
-    plain!(
-        crate::flash::action::swf4::ActionSubtract,
-        SubtractActionItem
-    );
+    if any
+        .downcast_ref::<crate::flash::action::swf4::ActionSubtract>()
+        .is_some()
+    {
+        stack.push(Box::new(SubtractActionItem::new(
+            src.clone(),
+            line.clone(),
+            crate::graph::item_arena::alloc_current(left.clone_box()),
+            crate::graph::item_arena::alloc_current(right.clone_box()),
+        )));
+    }
     plain!(
         crate::flash::action::swf4::ActionMultiply,
         MultiplyActionItem
@@ -88,10 +101,17 @@ pub fn binary_plain(
     plain!(crate::flash::action::swf4::ActionDivide, DivideActionItem);
     plain!(crate::flash::action::swf4::ActionAnd, AndActionItem);
     plain!(crate::flash::action::swf4::ActionOr, OrActionItem);
-    plain!(
-        crate::flash::action::swf4::ActionStringAdd,
-        StringAddActionItem
-    );
+    if any
+        .downcast_ref::<crate::flash::action::swf4::ActionStringAdd>()
+        .is_some()
+    {
+        stack.push(Box::new(StringAddActionItem::new(
+            src.clone(),
+            line.clone(),
+            crate::graph::item_arena::alloc_current(left.clone_box()),
+            crate::graph::item_arena::alloc_current(right.clone_box()),
+        )));
+    }
     plain!(
         crate::flash::action::swf4::ActionStringEquals,
         StringEqActionItem
@@ -126,10 +146,16 @@ pub fn unary(
         crate::flash::action::swf4::ActionStringLength,
         StringLengthActionItem
     );
-    un!(
-        crate::flash::action::swf4::ActionMBStringLength,
-        MBStringLengthActionItem
-    );
+    if any
+        .downcast_ref::<crate::flash::action::swf4::ActionMBStringLength>()
+        .is_some()
+    {
+        stack.push(Box::new(MBStringLengthActionItem::new(
+            src.clone(),
+            line.clone(),
+            crate::graph::item_arena::alloc_current(operand.clone_box()),
+        )));
+    }
     un!(
         crate::flash::action::swf4::ActionAsciiToChar,
         AsciiToCharActionItem
@@ -150,10 +176,16 @@ pub fn unary(
         crate::flash::action::swf4::ActionToInteger,
         ToIntegerActionItem
     );
-    un!(
-        crate::flash::action::swf4::ActionRandomNumber,
-        RandomNumberActionItem
-    );
+    if any
+        .downcast_ref::<crate::flash::action::swf4::ActionRandomNumber>()
+        .is_some()
+    {
+        stack.push(Box::new(RandomNumberActionItem::new(
+            src.clone(),
+            line.clone(),
+            crate::graph::item_arena::alloc_current(operand.clone_box()),
+        )));
+    }
 }
 
 /// String extract (value, index, count pops).
@@ -248,7 +280,11 @@ pub fn clone_sprite(
     let source = pop_required(stack);
     let target = pop_required(stack);
     stack.add_to_output(Box::new(CloneSpriteActionItem::new(
-        src, line, source, target, depth,
+        src,
+        line,
+        crate::graph::item_arena::alloc_current(source),
+        crate::graph::item_arena::alloc_current(target),
+        crate::graph::item_arena::alloc_current(depth),
     )));
 }
 
@@ -285,12 +321,12 @@ pub fn start_drag(
     stack.add_to_output(Box::new(StartDragActionItem::new(
         src,
         line,
-        target,
-        lock_center,
-        constrain,
-        x1,
-        y1,
-        x2,
-        y2,
+        crate::graph::item_arena::alloc_current(target),
+        crate::graph::item_arena::alloc_current(lock_center),
+        crate::graph::item_arena::alloc_current(constrain),
+        x1.map(crate::graph::item_arena::alloc_current),
+        y1.map(crate::graph::item_arena::alloc_current),
+        x2.map(crate::graph::item_arena::alloc_current),
+        y2.map(crate::graph::item_arena::alloc_current),
     )));
 }

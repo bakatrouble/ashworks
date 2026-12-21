@@ -221,20 +221,20 @@ two_operand!(
 pub struct CloneSpriteActionItem {
     action_item: ActionItemBase,
     /// Source operand (Java `source`).
-    pub source: Box<dyn GraphTargetItem>,
+    pub source: crate::graph::item_arena::ItemId,
     /// Target operand (Java `target`).
-    pub target: Box<dyn GraphTargetItem>,
+    pub target: crate::graph::item_arena::ItemId,
     /// Depth operand (Java `depth`).
-    pub depth: Box<dyn GraphTargetItem>,
+    pub depth: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for CloneSpriteActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            source: self.source.clone_box(),
-            target: self.target.clone_box(),
-            depth: self.depth.clone_box(),
+            source: self.source,
+            target: self.target,
+            depth: self.depth,
         }
     }
 }
@@ -245,9 +245,9 @@ impl CloneSpriteActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        source: Box<dyn GraphTargetItem>,
-        target: Box<dyn GraphTargetItem>,
-        depth: Box<dyn GraphTargetItem>,
+        source: crate::graph::item_arena::ItemId,
+        target: crate::graph::item_arena::ItemId,
+        depth: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -284,18 +284,18 @@ impl GraphTargetItem for CloneSpriteActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.source.as_ref());
-        visitor.visit(self.target.as_ref());
-        visitor.visit(self.depth.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.source));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.target));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.depth));
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         needed(
             self,
             &[
-                self.source.as_ref(),
-                self.target.as_ref(),
-                self.depth.as_ref(),
+                &**crate::graph::unit_arena::must_rc(self.source),
+                &**crate::graph::unit_arena::must_rc(self.target),
+                &**crate::graph::unit_arena::must_rc(self.depth),
             ],
         )
     }
@@ -303,9 +303,18 @@ impl GraphTargetItem for CloneSpriteActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         ItemTokens::literal_as2(&format!(
             "duplicateMovieClip({},{},{})",
-            self.target.tokens(local_data).render_as2(),
-            self.source.tokens(local_data).render_as2(),
-            self.depth.tokens(local_data).render_as2()
+            crate::graph::item_arena::with_item(self.target, |item| item
+                .tokens(local_data)
+                .render_as2())
+            .unwrap_or_default(),
+            crate::graph::item_arena::with_item(self.source, |item| item
+                .tokens(local_data)
+                .render_as2())
+            .unwrap_or_default(),
+            crate::graph::item_arena::with_item(self.depth, |item| item
+                .tokens(local_data)
+                .render_as2())
+            .unwrap_or_default()
         ))
     }
 
@@ -328,9 +337,18 @@ impl GraphTargetItem for CloneSpriteActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<CloneSpriteActionItem>() {
             Some(other_item) => {
-                self.source.item_equals(other_item.source.as_ref())
-                    && self.target.item_equals(other_item.target.as_ref())
-                    && self.depth.item_equals(other_item.depth.as_ref())
+                crate::graph::item_arena::with_item(self.source, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.source))
+                })
+                .unwrap_or_default()
+                    && crate::graph::item_arena::with_item(self.target, |item| {
+                        item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.target))
+                    })
+                    .unwrap_or_default()
+                    && crate::graph::item_arena::with_item(self.depth, |item| {
+                        item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.depth))
+                    })
+                    .unwrap_or_default()
             }
             None => false,
         }
@@ -339,9 +357,16 @@ impl GraphTargetItem for CloneSpriteActionItem {
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<CloneSpriteActionItem>() {
             Some(other_item) => {
-                objects_value_equals(self.source.as_ref(), other_item.source.as_ref())
-                    && objects_value_equals(self.target.as_ref(), other_item.target.as_ref())
-                    && objects_value_equals(self.depth.as_ref(), other_item.depth.as_ref())
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.source),
+                    &**crate::graph::unit_arena::must_rc(other_item.source),
+                ) && objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.target),
+                    &**crate::graph::unit_arena::must_rc(other_item.target),
+                ) && objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.depth),
+                    &**crate::graph::unit_arena::must_rc(other_item.depth),
+                )
             }
             None => false,
         }

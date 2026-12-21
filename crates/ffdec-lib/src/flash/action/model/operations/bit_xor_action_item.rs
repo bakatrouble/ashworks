@@ -40,8 +40,8 @@ impl BitXorActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        left_side: Box<dyn GraphTargetItem>,
-        right_side: Box<dyn GraphTargetItem>,
+        left_side: crate::graph::item_arena::ItemId,
+        right_side: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             base: BitwiseBinaryOpActionItemBase::new(

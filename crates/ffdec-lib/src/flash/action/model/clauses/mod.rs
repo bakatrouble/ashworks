@@ -17,6 +17,7 @@
 //!   `LocalData` (the trait signature borrows it).
 
 pub mod class_action_item;
+mod class_helpers;
 pub mod for_in_action_item;
 pub mod if_frame_loaded_action_item;
 pub mod interface_action_item;
@@ -47,13 +48,23 @@ use super::get_variable_action_item::GetVariableActionItem;
 /// the innermost member name; other items clone
 /// unchanged.
 #[must_use]
+#[expect(
+    unused_assignments,
+    reason = "reset ends the arena holder borrow before reassignment"
+)]
 pub fn without_global(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
     // Collect member names outermost-first.
-    let mut members: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    let mut members: Vec<crate::graph::item_arena::ItemId> = Vec::new();
     let mut current: &dyn GraphTargetItem = item;
+    let mut holder: Option<crate::graph::item_arena::ItemRc> = None;
     while let Some(member) = current.as_any().downcast_ref::<GetMemberActionItem>() {
-        members.push(member.member_name.clone_box());
-        current = member.object.as_ref();
+        members.push(member.member_name);
+        let object_id = member.object;
+        current = item;
+        holder = Some(crate::graph::unit_arena::must_rc(object_id));
+        if let Some(rc) = holder.as_ref() {
+            current = &***rc;
+        }
     }
     if members.is_empty() {
         return item.clone_box();
@@ -61,8 +72,7 @@ pub fn without_global(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
     let Some(variable) = current.as_any().downcast_ref::<GetVariableActionItem>() else {
         return item.clone_box();
     };
-    let root_is_global = variable
-        .name
+    let root_is_global = crate::graph::unit_arena::must_rc(variable.name)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
         .is_some_and(
@@ -76,18 +86,16 @@ pub fn without_global(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
     let Some(innermost) = members.last() else {
         return item.clone_box();
     };
-    let mut result: Box<dyn GraphTargetItem> = Box::new(GetVariableActionItem::new(
-        None,
-        None,
-        innermost.clone_box(),
-    ));
+    let mut result: crate::graph::item_arena::ItemId = crate::graph::item_arena::alloc_current(
+        Box::new(GetVariableActionItem::new(None, None, *innermost)),
+    );
     for member_name in members.iter().rev().skip(1) {
-        result = Box::new(GetMemberActionItem::new(
+        result = crate::graph::item_arena::alloc_current(Box::new(GetMemberActionItem::new(
             None,
             None,
             result,
-            member_name.clone_box(),
-        ));
+            *member_name,
+        )));
     }
-    result
+    crate::graph::item_arena::clone_id(result)
 }

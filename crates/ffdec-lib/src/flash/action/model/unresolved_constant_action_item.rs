@@ -23,7 +23,7 @@ pub struct UnresolvedConstantActionItem {
     action_item: ActionItemBase,
     /// Value computed through a register once resolved
     /// (Java `computedRegValue`).
-    pub computed_reg_value: Option<Box<dyn GraphTargetItem>>,
+    pub computed_reg_value: Option<crate::graph::item_arena::ItemId>,
     index: i32,
 }
 
@@ -31,10 +31,7 @@ impl Clone for UnresolvedConstantActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            computed_reg_value: self
-                .computed_reg_value
-                .as_ref()
-                .map(|item| item.clone_box()),
+            computed_reg_value: self.computed_reg_value,
             index: self.index,
         }
     }

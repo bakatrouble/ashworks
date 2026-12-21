@@ -47,17 +47,17 @@ fn needed(
 pub struct ExtendsActionItem {
     action_item: ActionItemBase,
     /// Subclass operand (Java `subclass`).
-    pub subclass: Box<dyn GraphTargetItem>,
+    pub subclass: crate::graph::item_arena::ItemId,
     /// Superclass operand (Java `superclass`).
-    pub superclass: Box<dyn GraphTargetItem>,
+    pub superclass: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for ExtendsActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            subclass: self.subclass.clone_box(),
-            superclass: self.superclass.clone_box(),
+            subclass: self.subclass,
+            superclass: self.superclass,
         }
     }
 }
@@ -68,8 +68,8 @@ impl ExtendsActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        subclass: Box<dyn GraphTargetItem>,
-        superclass: Box<dyn GraphTargetItem>,
+        subclass: crate::graph::item_arena::ItemId,
+        superclass: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -105,19 +105,32 @@ impl GraphTargetItem for ExtendsActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.subclass.as_ref());
-        visitor.visit(self.superclass.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.subclass));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.superclass));
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        needed(self, &[self.subclass.as_ref(), self.superclass.as_ref()])
+        needed(
+            self,
+            &[
+                &**crate::graph::unit_arena::must_rc(self.subclass),
+                &**crate::graph::unit_arena::must_rc(self.superclass),
+            ],
+        )
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         ItemTokens::literal_as2(&format!(
             "{} extends {}",
-            self.subclass.tokens(local_data).render_as2(),
-            strip_quotes_tokens(self.superclass.as_ref(), local_data).render_as2()
+            crate::graph::item_arena::with_item(self.subclass, |item| item
+                .tokens(local_data)
+                .render_as2())
+            .unwrap_or_default(),
+            strip_quotes_tokens(
+                &**crate::graph::unit_arena::must_rc(self.superclass),
+                local_data
+            )
+            .render_as2()
         ))
     }
 
@@ -136,8 +149,16 @@ impl GraphTargetItem for ExtendsActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<ExtendsActionItem>() {
             Some(other_item) => {
-                self.subclass.item_equals(other_item.subclass.as_ref())
-                    && self.superclass.item_equals(other_item.superclass.as_ref())
+                crate::graph::item_arena::with_item(self.subclass, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.subclass))
+                })
+                .unwrap_or_default()
+                    && crate::graph::item_arena::with_item(self.superclass, |item| {
+                        item.item_equals(&**crate::graph::unit_arena::must_rc(
+                            other_item.superclass,
+                        ))
+                    })
+                    .unwrap_or_default()
             }
             None => false,
         }
@@ -146,11 +167,13 @@ impl GraphTargetItem for ExtendsActionItem {
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<ExtendsActionItem>() {
             Some(other_item) => {
-                objects_value_equals(self.subclass.as_ref(), other_item.subclass.as_ref())
-                    && objects_value_equals(
-                        self.superclass.as_ref(),
-                        other_item.superclass.as_ref(),
-                    )
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.subclass),
+                    &**crate::graph::unit_arena::must_rc(other_item.subclass),
+                ) && objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.superclass),
+                    &**crate::graph::unit_arena::must_rc(other_item.superclass),
+                )
             }
             None => false,
         }
@@ -178,21 +201,17 @@ impl SimpleValue for ExtendsActionItem {
 pub struct ImplementsOpActionItem {
     action_item: ActionItemBase,
     /// Subclass operand (Java `subclass`).
-    pub subclass: Box<dyn GraphTargetItem>,
+    pub subclass: crate::graph::item_arena::ItemId,
     /// Superclass operands (Java `superclasses`).
-    pub superclasses: Vec<Box<dyn GraphTargetItem>>,
+    pub superclasses: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for ImplementsOpActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            subclass: self.subclass.clone_box(),
-            superclasses: self
-                .superclasses
-                .iter()
-                .map(|item| item.clone_box())
-                .collect(),
+            subclass: self.subclass,
+            superclasses: self.superclasses.clone(),
         }
     }
 }
@@ -203,8 +222,8 @@ impl ImplementsOpActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        subclass: Box<dyn GraphTargetItem>,
-        superclasses: Vec<Box<dyn GraphTargetItem>>,
+        subclass: crate::graph::item_arena::ItemId,
+        superclasses: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -240,16 +259,19 @@ impl GraphTargetItem for ImplementsOpActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.subclass.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.subclass));
         for superclass in &self.superclasses {
-            visitor.visit(superclass.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*superclass));
         }
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        let mut ret = needed(self, &[self.subclass.as_ref()]);
+        let mut ret = needed(self, &[&**crate::graph::unit_arena::must_rc(self.subclass)]);
         for superclass in &self.superclasses {
-            ret.extend(superclass.get_needed_sources());
+            ret.extend(
+                crate::graph::item_arena::with_item(*superclass, |item| item.get_needed_sources())
+                    .unwrap_or_default(),
+            );
         }
         ret
     }
@@ -258,11 +280,19 @@ impl GraphTargetItem for ImplementsOpActionItem {
         let supers_toks: Vec<String> = self
             .superclasses
             .iter()
-            .map(|superclass| superclass.tokens(local_data).render_as2())
+            .map(|superclass| {
+                crate::graph::item_arena::with_item(*superclass, |item| {
+                    item.tokens(local_data).render_as2()
+                })
+                .unwrap_or_default()
+            })
             .collect();
         ItemTokens::literal_as2(&format!(
             "{} implements {}",
-            self.subclass.tokens(local_data).render_as2(),
+            crate::graph::item_arena::with_item(self.subclass, |item| item
+                .tokens(local_data)
+                .render_as2())
+            .unwrap_or_default(),
             supers_toks.join(",")
         ))
     }
@@ -282,7 +312,10 @@ impl GraphTargetItem for ImplementsOpActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<ImplementsOpActionItem>() {
             Some(other_item) => {
-                self.subclass.item_equals(other_item.subclass.as_ref())
+                crate::graph::item_arena::with_item(self.subclass, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.subclass))
+                })
+                .unwrap_or_default()
                     && items_list_equals(&self.superclasses, &other_item.superclasses)
             }
             None => false,
@@ -292,8 +325,10 @@ impl GraphTargetItem for ImplementsOpActionItem {
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<ImplementsOpActionItem>() {
             Some(other_item) => {
-                objects_value_equals(self.subclass.as_ref(), other_item.subclass.as_ref())
-                    && items_list_value_equals(&self.superclasses, &other_item.superclasses)
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.subclass),
+                    &**crate::graph::unit_arena::must_rc(other_item.subclass),
+                ) && items_list_value_equals(&self.superclasses, &other_item.superclasses)
             }
             None => false,
         }

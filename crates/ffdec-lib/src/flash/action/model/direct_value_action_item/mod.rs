@@ -59,7 +59,7 @@ pub struct DirectValueActionItem {
     pub constants: std::rc::Rc<[String]>,
     /// Value computed through a register once resolved
     /// (Java `computedRegValue`).
-    pub computed_reg_value: Option<Box<dyn GraphTargetItem>>,
+    pub computed_reg_value: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for DirectValueActionItem {
@@ -68,10 +68,7 @@ impl Clone for DirectValueActionItem {
             action_item: self.action_item.clone(),
             value: self.value.clone(),
             constants: self.constants.clone(),
-            computed_reg_value: self
-                .computed_reg_value
-                .as_ref()
-                .map(|value| value.clone_box()),
+            computed_reg_value: self.computed_reg_value,
         }
     }
 }
@@ -323,7 +320,8 @@ impl GraphTargetItem for DirectValueActionItem {
 
     fn get_result(&self) -> Option<EcmaValue> {
         if let Some(computed) = &self.computed_reg_value {
-            return computed.get_result();
+            return crate::graph::item_arena::with_item(*computed, |item| item.get_result())
+                .unwrap_or_default();
         }
         Some(match &self.value {
             PushValue::Constant(index) => EcmaValue::Str(self.resolve_constant(index.index)),

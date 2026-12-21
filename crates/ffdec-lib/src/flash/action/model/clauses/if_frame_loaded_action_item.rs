@@ -28,7 +28,7 @@ use super::super::action_item::{ActionItem, ActionItemBase};
 pub struct IfFrameLoadedActionItem {
     action_item: ActionItemBase,
     actions: Vec<ItemId>,
-    frame: Box<dyn GraphTargetItem>,
+    frame: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for IfFrameLoadedActionItem {
@@ -36,7 +36,7 @@ impl Clone for IfFrameLoadedActionItem {
         Self {
             action_item: self.action_item.clone(),
             actions: self.actions.clone(),
-            frame: self.frame.clone_box(),
+            frame: self.frame,
         }
     }
 }
@@ -45,7 +45,7 @@ impl IfFrameLoadedActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        frame: Box<dyn GraphTargetItem>,
+        frame: crate::graph::item_arena::ItemId,
         actions: Vec<ItemId>,
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
@@ -59,8 +59,8 @@ impl IfFrameLoadedActionItem {
 
     /// Frame operand (Java `getFrame`).
     #[must_use]
-    pub fn get_frame(&self) -> &dyn GraphTargetItem {
-        self.frame.as_ref()
+    pub fn get_frame(&self) -> crate::graph::item_arena::ItemRc {
+        crate::graph::unit_arena::must_rc(self.frame)
     }
 
     /// Body actions (Java `getActions`).
@@ -92,7 +92,7 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.frame.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.frame));
         if let Some(arena) = current_arena() {
             let arena = arena.borrow();
             for id in &self.actions {
@@ -102,7 +102,10 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let frame_toks = self.frame.tokens(local_data).render_as2();
+        let frame_toks = crate::graph::item_arena::with_item(self.frame, |item| {
+            item.tokens(local_data).render_as2()
+        })
+        .unwrap_or_default();
         let actions_toks = match current_arena() {
             Some(arena) => {
                 let arena = arena.borrow();

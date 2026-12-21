@@ -44,25 +44,25 @@ pub(super) fn strip_quotes_expr(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTarget
 pub(super) fn set_type_object(item: &dyn GraphTargetItem) -> Option<Box<dyn GraphTargetItem>> {
     let any = item.as_any();
     if let Some(v) = any.downcast_ref::<StoreRegisterActionItem>() {
-        return Some(v.get_object());
+        return Some(crate::graph::item_arena::clone_id(v.get_object()));
     }
     if let Some(v) = any.downcast_ref::<SetVariableActionItem>() {
-        return Some(v.get_object());
+        return Some(crate::graph::item_arena::clone_id(v.get_object()));
     }
     if let Some(v) = any.downcast_ref::<SetMemberActionItem>() {
-        return Some(v.get_object());
+        return Some(crate::graph::item_arena::clone_id(v.get_object()));
     }
     if let Some(v) = any.downcast_ref::<SetPropertyActionItem>() {
-        return Some(v.get_object());
+        return Some(crate::graph::item_arena::clone_id(v.get_object()));
     }
     if let Some(v) = any.downcast_ref::<DefineLocalActionItem>() {
-        return Some(v.get_object());
+        return Some(crate::graph::item_arena::clone_id(v.get_object()));
     }
     if let Some(v) = any.downcast_ref::<PostIncrementActionItem>() {
-        return Some(v.get_object());
+        return Some(crate::graph::item_arena::clone_id(v.get_object()));
     }
     if let Some(v) = any.downcast_ref::<PostDecrementActionItem>() {
-        return Some(v.get_object());
+        return Some(crate::graph::item_arena::clone_id(v.get_object()));
     }
     None
 }

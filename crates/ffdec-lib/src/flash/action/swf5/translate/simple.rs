@@ -34,7 +34,13 @@ pub fn binary_version2(
         .downcast_ref::<crate::flash::action::swf5::ActionAdd2>()
         .is_some()
     {
-        stack.push(Box::new(AddActionItem::new(src, line, b, a, true)));
+        stack.push(Box::new(AddActionItem::new(
+            src,
+            line,
+            crate::graph::item_arena::alloc_current(b),
+            crate::graph::item_arena::alloc_current(a),
+            true,
+        )));
     } else if any
         .downcast_ref::<crate::flash::action::swf5::ActionEquals2>()
         .is_some()
@@ -71,7 +77,17 @@ pub fn binary_plain(
     }
     plain!(crate::flash::action::swf5::ActionBitAnd, BitAndActionItem);
     plain!(crate::flash::action::swf5::ActionBitOr, BitOrActionItem);
-    plain!(crate::flash::action::swf5::ActionBitXor, BitXorActionItem);
+    if any
+        .downcast_ref::<crate::flash::action::swf5::ActionBitXor>()
+        .is_some()
+    {
+        stack.push(Box::new(BitXorActionItem::new(
+            src.clone(),
+            line.clone(),
+            crate::graph::item_arena::alloc_current(b.clone_box()),
+            crate::graph::item_arena::alloc_current(a.clone_box()),
+        )));
+    }
     plain!(
         crate::flash::action::swf5::ActionBitLShift,
         LShiftActionItem
@@ -135,7 +151,16 @@ pub fn unary(
         crate::flash::action::swf5::ActionToString,
         ToStringActionItem
     );
-    un!(crate::flash::action::swf5::ActionTypeOf, TypeOfActionItem);
+    if any
+        .downcast_ref::<crate::flash::action::swf5::ActionTypeOf>()
+        .is_some()
+    {
+        stack.push(Box::new(TypeOfActionItem::new(
+            src.clone(),
+            line.clone(),
+            crate::graph::item_arena::alloc_current(operand.clone_box()),
+        )));
+    }
     un!(
         crate::flash::action::swf5::ActionTargetPath,
         TargetPathActionItem
@@ -153,8 +178,8 @@ pub fn get_member(
     stack.push(Box::new(GetMemberActionItem::new(
         src,
         line,
-        object,
-        member_name,
+        crate::graph::item_arena::alloc_current(object),
+        crate::graph::item_arena::alloc_current(member_name),
     )));
 }
 
@@ -169,8 +194,8 @@ pub fn delete(
     stack.push(Box::new(DeleteActionItem::new(
         src,
         line,
-        object,
-        property_name,
+        crate::graph::item_arena::alloc_current(object),
+        crate::graph::item_arena::alloc_current(property_name),
     )));
 }
 
@@ -185,7 +210,7 @@ pub fn delete2(
         src,
         line,
         None,
-        property_name,
+        crate::graph::item_arena::alloc_current(property_name),
     )));
 }
 
@@ -201,7 +226,11 @@ pub fn enumerate(
     stack.add_to_output(Box::new(EnumerateActionItem::new(
         src.clone(),
         line.clone(),
-        Box::new(GetVariableActionItem::new(src, line, object)),
+        crate::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+            src,
+            line,
+            crate::graph::item_arena::alloc_current(object),
+        ))),
     )));
 }
 
@@ -214,7 +243,11 @@ pub fn enumerate2(
 ) {
     let object = pop_required(stack);
     stack.push(Box::new(EnumeratedValueActionItem::new()));
-    stack.add_to_output(Box::new(EnumerateActionItem::new(src, line, object)));
+    stack.add_to_output(Box::new(EnumerateActionItem::new(
+        src,
+        line,
+        crate::graph::item_arena::alloc_current(object),
+    )));
 }
 
 /// CastOp (SWF7).
@@ -228,8 +261,8 @@ pub fn cast_op(
     stack.push(Box::new(CastOpActionItem::new(
         src,
         line,
-        constructor,
-        object,
+        crate::graph::item_arena::alloc_current(constructor),
+        crate::graph::item_arena::alloc_current(object),
     )));
 }
 
@@ -243,7 +276,10 @@ pub fn extends(
     let superclass = pop_required(stack);
     let subclass = pop_required(stack);
     stack.add_to_output(Box::new(ExtendsActionItem::new(
-        src, line, subclass, superclass,
+        src,
+        line,
+        crate::graph::item_arena::alloc_current(subclass),
+        crate::graph::item_arena::alloc_current(superclass),
     )));
 }
 
@@ -255,5 +291,9 @@ pub fn throw(
     _output: &mut Vec<ItemId>,
 ) {
     let object = pop_required(stack);
-    stack.add_to_output(Box::new(ThrowActionItem::new(src, line, object)));
+    stack.add_to_output(Box::new(ThrowActionItem::new(
+        src,
+        line,
+        crate::graph::item_arena::alloc_current(object),
+    )));
 }

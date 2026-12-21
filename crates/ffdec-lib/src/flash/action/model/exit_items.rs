@@ -58,7 +58,7 @@ impl ReturnActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        value: Box<dyn GraphTargetItem>,
+        value: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self::with_optional_value(instruction, line_start_ins, Some(value))
     }
@@ -69,14 +69,14 @@ impl ReturnActionItem {
     pub fn with_optional_value(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        value: Option<Box<dyn GraphTargetItem>>,
+        value: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                value.map(crate::graph::item_arena::alloc_current),
+                value,
             ),
         }
     }
@@ -209,14 +209,16 @@ impl ThrowActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        value: Box<dyn GraphTargetItem>,
+        value: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                Some(crate::graph::item_arena::alloc_current(value)),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(value),
+                )),
             ),
         }
     }

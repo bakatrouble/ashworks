@@ -105,8 +105,9 @@ pub fn translate_get_variable(
         stack.push(Box::new(EvalActionItem::new(src, line, name)));
         return;
     }
-    let mut item = GetVariableActionItem::new(src, line, name);
-    item.set_computed_value(computed);
+    let mut item =
+        GetVariableActionItem::new(src, line, crate::graph::item_arena::alloc_current(name));
+    item.set_computed_value(computed.map(crate::graph::item_arena::alloc_current));
     let simple = name_str.as_ref().is_some_and(|text| {
         matches!(
             text.as_str(),
@@ -177,7 +178,9 @@ fn try_post_var(
     let Some(get_var) = object.as_any().downcast_ref::<GetVariableActionItem>() else {
         return false;
     };
-    if !get_var.name.value_equals(name) {
+    if !crate::graph::item_arena::with_item(get_var.name, |item| item.value_equals(name))
+        .unwrap_or_default()
+    {
         return false;
     }
     let mut marked = object;
@@ -249,8 +252,8 @@ pub fn translate_set_variable(
     let mut set_var = SetVariableActionItem::new(
         src.clone(),
         line.clone(),
-        name.clone_box(),
-        value.clone_box(),
+        crate::graph::item_arena::alloc_current(name.clone_box()),
+        crate::graph::item_arena::alloc_current(value.clone_box()),
     );
     // Compound-assignment detection.
     let mut inside = value.get_not_coerced_no_dup();
@@ -263,12 +266,15 @@ pub fn translate_set_variable(
             crate::graph::model::compoundable_binary_op::binary_op_sides(inside.as_ref())
     {
         let matches = if let Some(get_var) = left.as_any().downcast_ref::<GetVariableActionItem>() {
-            objects_value_equals(name.as_ref(), get_var.name.as_ref())
+            objects_value_equals(
+                name.as_ref(),
+                &**crate::graph::unit_arena::must_rc(get_var.name),
+            )
         } else {
             false
         };
         if matches {
-            set_var.set_compound_value(Some(right));
+            set_var.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
             set_var.set_compound_operator(Some(operator));
         }
     }
@@ -278,14 +284,19 @@ pub fn translate_set_variable(
     {
         let register_number = register.register.number;
         let inner_value = register.value().clone_box();
-        set_var.set_value(inner_value.clone_box());
+        set_var.set_value(crate::graph::item_arena::alloc_current(
+            inner_value.clone_box(),
+        ));
         let mut replacement: Option<Box<dyn GraphTargetItem>> = None;
         if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()
             && let Some(get_var) = increment
                 .object
                 .as_any()
                 .downcast_ref::<GetVariableActionItem>()
-            && get_var.name.value_equals(name.as_ref())
+            && crate::graph::item_arena::with_item(get_var.name, |item| {
+                item.value_equals(name.as_ref())
+            })
+            .unwrap_or_default()
         {
             let mut marked = increment.object.clone_box();
             mark_obfuscated(marked.as_mut());
@@ -295,7 +306,10 @@ pub fn translate_set_variable(
                 .object
                 .as_any()
                 .downcast_ref::<GetVariableActionItem>()
-            && get_var.name.value_equals(name.as_ref())
+            && crate::graph::item_arena::with_item(get_var.name, |item| {
+                item.value_equals(name.as_ref())
+            })
+            .unwrap_or_default()
         {
             let mut marked = decrement.object.clone_box();
             mark_obfuscated(marked.as_mut());
@@ -308,10 +322,13 @@ pub fn translate_set_variable(
             {
                 item.temporary = true;
             }
-            set_var.set_value(owned_register);
+            set_var.set_value(crate::graph::item_arena::alloc_current(owned_register));
         }
         let ret_item = replacement.unwrap_or_else(|| Box::new(set_var));
-        let temporary = TemporaryRegister::new(register_number, ret_item);
+        let temporary = TemporaryRegister::new(
+            register_number,
+            crate::graph::item_arena::alloc_current(ret_item),
+        );
         variables_put(
             local_data,
             format!("__register{register_number}"),

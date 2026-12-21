@@ -66,7 +66,7 @@ fn convert_store_register(
             Some(Rc::from(op.as_str())),
             v.compound_value
                 .as_ref()
-                .map(|x| convert_expr(ctx, x.as_ref())),
+                .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x))),
         )
     } else {
         (Some(convert_expr(ctx, &**v.value())), None, None)
@@ -101,17 +101,20 @@ const DEFINE_NAME_EXCEPTIONS: &[&str] = &[
 ];
 
 fn convert_define_local(ctx: &mut ConvertCtx<'_>, v: &DefineLocalActionItem, line: i32) -> ExprRef {
-    let name = if let Some(d) = v.name.as_any().downcast_ref::<DirectValueActionItem>() {
+    let name = if let Some(d) = crate::graph::unit_arena::must_rc(v.name)
+        .as_any()
+        .downcast_ref::<DirectValueActionItem>()
+    {
         let raw = d.to_string_no_quotes(ctx.ld());
         if d.is_string() && !is_valid_name(&raw, DEFINE_NAME_EXCEPTIONS) {
             name_expr(&print_identifier(&raw), line)
         } else if d.is_string() {
             name_expr(&raw, line)
         } else {
-            convert_expr(ctx, v.name.as_ref())
+            convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.name))
         }
     } else {
-        convert_expr(ctx, v.name.as_ref())
+        convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.name))
     };
     let value = match v.value() {
         None => None,
@@ -209,7 +212,8 @@ fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32)
 fn make_print_obfuscated(item: &mut dyn GraphTargetItem) {
     if let Some(member) = item.as_any_mut().downcast_mut::<GetMemberActionItem>() {
         member.print_obfuscated_member_name = true;
-        make_print_obfuscated(member.object.as_mut());
+        let object_id = member.object;
+        crate::graph::item_arena::with_item_mut(object_id, make_print_obfuscated);
     } else if let Some(variable) = item.as_any_mut().downcast_mut::<GetVariableActionItem>() {
         variable.print_obfuscated_name = true;
     }
@@ -303,14 +307,15 @@ fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line: i32) -> Ex
 }
 
 fn convert_interface(ctx: &mut ConvertCtx<'_>, v: &InterfaceActionItem, line: i32) -> ExprRef {
-    let name = no_quotes_expr(ctx, v.name.as_ref(), line);
+    let name = no_quotes_expr(ctx, &**crate::graph::unit_arena::must_rc(v.name), line);
     let supers = match crate::graph::item_arena::current_arena() {
         Some(arena) => {
             let arena = arena.borrow();
             v.super_interfaces
                 .iter()
                 .map(|id| {
-                    let stripped = without_global(arena.get(*id));
+                    let owned = arena.get(*id).clone_box();
+                    let stripped = without_global(owned.as_ref());
                     no_quotes_expr(ctx, stripped.as_ref(), line)
                 })
                 .collect()
@@ -335,8 +340,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         // Step-7 flip: structured conversion (was an
         // opaque text capture) so typed-catch parsing
         // can read cast operands after the print flip.
-        let value = convert_expr(ctx, v.object.as_ref());
-        let mut ty = super::convert_ty(v.constructor.as_ref())
+        let value = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
+        let mut ty = super::convert_ty(&**crate::graph::unit_arena::must_rc(v.constructor))
             .unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
         let stripped = ty.name.trim_matches('"').to_string();
         if stripped != ty.name.as_ref() {

@@ -27,7 +27,7 @@ use super::super::action_item::{ActionItem, ActionItemBase};
 pub struct WithActionItem {
     action_item: ActionItemBase,
     /// Scope operand (Java `scope`).
-    pub scope: Box<dyn GraphTargetItem>,
+    pub scope: crate::graph::item_arena::ItemId,
     /// Body items (Java `items`).
     pub items: Vec<ItemId>,
 }
@@ -36,7 +36,7 @@ impl Clone for WithActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            scope: self.scope.clone_box(),
+            scope: self.scope,
             items: self.items.clone(),
         }
     }
@@ -48,7 +48,7 @@ impl WithActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        scope: Box<dyn GraphTargetItem>,
+        scope: crate::graph::item_arena::ItemId,
         items: Vec<ItemId>,
     ) -> Self {
         Self {
@@ -64,7 +64,7 @@ impl WithActionItem {
     pub fn new_empty(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        scope: Box<dyn GraphTargetItem>,
+        scope: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self::new(instruction, line_start_ins, scope, Vec::new())
     }
@@ -92,7 +92,7 @@ impl GraphTargetItem for WithActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.scope.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.scope));
         if let Some(arena) = current_arena() {
             let arena = arena.borrow();
             for id in &self.items {
@@ -109,7 +109,10 @@ impl GraphTargetItem for WithActionItem {
                 .render_as2();
         ItemTokens::literal_as2(&format!(
             "with({}) {body_toks}",
-            self.scope.tokens(local_data).render_as2()
+            crate::graph::item_arena::with_item(self.scope, |item| item
+                .tokens(local_data)
+                .render_as2())
+            .unwrap_or_default()
         ))
     }
 

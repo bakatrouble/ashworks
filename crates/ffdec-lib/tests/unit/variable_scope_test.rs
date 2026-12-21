@@ -93,8 +93,12 @@ fn variable_action_item_boxing() {
     item.set_resolved_member(GetMemberActionItem::new(
         None,
         None,
-        Box::new(GetVariableActionItem::new(None, None, dv_str("obj"))),
-        dv_str("field"),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(dv_str("obj")),
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("field")),
     ));
     assert!(item.box_resolved_member());
     let boxed = item.get_boxed_value().expect("boxed present");
@@ -112,8 +116,12 @@ fn variable_action_item_boxing() {
     item.set_resolved_member(GetMemberActionItem::new(
         None,
         None,
-        Box::new(GetVariableActionItem::new(None, None, dv_str("obj"))),
-        dv_str("field"),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(dv_str("obj")),
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("field")),
     ));
     assert!(item.box_resolved_member());
     let boxed = item.get_boxed_value().expect("boxed present");
@@ -135,7 +143,12 @@ fn variable_action_item_boxing() {
 #[test]
 fn scope_path_variable_root() {
     let var_item: Box<dyn GraphTargetItem> = Box::new(VariableActionItem::new("com", None, false));
-    let chained = GetMemberActionItem::new(None, None, var_item, dv_str("My"));
+    let chained = GetMemberActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(var_item),
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("My")),
+    );
     assert_eq!(
         path(&chained),
         Some(vec!["com".to_string(), "My".to_string()])
@@ -150,8 +163,12 @@ fn scope_for_function_shadows_params_and_locals() {
     let class_name = GetMemberActionItem::new(
         None,
         None,
-        Box::new(GetVariableActionItem::new(None, None, dv_str("My"))),
-        dv_str("Cls"),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(dv_str("My")),
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("Cls")),
     );
     let mut members: HashSet<String> = HashSet::new();
     members.insert("foo".to_string());
@@ -169,8 +186,8 @@ fn scope_for_function_shadows_params_and_locals() {
             Box::new(DefineLocalActionItem::new(
                 None,
                 None,
-                dv_str("bar"),
-                Some(dv_str("1")),
+                ffdec_lib::graph::item_arena::alloc_current(dv_str("bar")),
+                Some(ffdec_lib::graph::item_arena::alloc_current(dv_str("1"))),
             )),
             Box::new(func_with("innerFn", Vec::new())),
         ],
@@ -190,8 +207,12 @@ fn scope_for_function_shadows_params_and_locals() {
     let object = GetMemberActionItem::new(
         None,
         None,
-        Box::new(GetVariableActionItem::new(None, None, dv_str("My"))),
-        dv_str("Cls"),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(dv_str("My")),
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("Cls")),
     );
     assert!(!As2ClassMemberScope::can_shorten(
         &object,
@@ -213,21 +234,21 @@ fn class_uninitialized_vars_detects_this_members() {
         Box::new(GetMemberActionItem::new(
             None,
             None,
-            this_var(),
-            dv_str("fieldX"),
+            ffdec_lib::graph::item_arena::alloc_current(this_var()),
+            ffdec_lib::graph::item_arena::alloc_current(dv_str("fieldX")),
         )),
         Box::new(GetMemberActionItem::new(
             None,
             None,
-            this_var(),
-            dv_str("fieldY"),
+            ffdec_lib::graph::item_arena::alloc_current(this_var()),
+            ffdec_lib::graph::item_arena::alloc_current(dv_str("fieldY")),
         )),
     ];
     let class_item = ClassActionItem::new(
         id(Box::new(GetVariableActionItem::new(
             None,
             None,
-            dv_str("Cls"),
+            ffdec_lib::graph::item_arena::alloc_current(dv_str("Cls")),
         ))),
         None,
         Vec::new(),

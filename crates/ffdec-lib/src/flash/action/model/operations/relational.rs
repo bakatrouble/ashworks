@@ -125,89 +125,89 @@ comparison_item!(
 impl LtActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(GeActionItem::new(
+    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(GeActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             crate::graph::item_arena::clone_id(self.bin.left_side),
             crate::graph::item_arena::clone_id(self.bin.right_side),
             self.version2,
-        ))
+        )))
     }
 }
 
 impl LeActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(GtActionItem::new(
+    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(GtActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             crate::graph::item_arena::clone_id(self.bin.left_side),
             crate::graph::item_arena::clone_id(self.bin.right_side),
-        ))
+        )))
     }
 }
 
 impl GtActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(LeActionItem::new(
+    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(LeActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             crate::graph::item_arena::clone_id(self.bin.left_side),
             crate::graph::item_arena::clone_id(self.bin.right_side),
-        ))
+        )))
     }
 }
 
 impl GeActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(LtActionItem::new(
+    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(LtActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             crate::graph::item_arena::clone_id(self.bin.left_side),
             crate::graph::item_arena::clone_id(self.bin.right_side),
             self.version2,
-        ))
+        )))
     }
 }
 
 impl LogicalOpItem for LtActionItem {
     fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        self.invert_item()
+        crate::graph::item_arena::clone_id(self.invert_item())
     }
 }
 
 impl LogicalOpItem for GtActionItem {
     fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        self.invert_item()
+        crate::graph::item_arena::clone_id(self.invert_item())
     }
 }
 
 impl LogicalOpItem for LeActionItem {
     fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        self.invert_item()
+        crate::graph::item_arena::clone_id(self.invert_item())
     }
 }
 
 impl Inverted for LeActionItem {
     fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        self.invert_item()
+        crate::graph::item_arena::clone_id(self.invert_item())
     }
 }
 
 impl LogicalOpItem for GeActionItem {
     fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        self.invert_item()
+        crate::graph::item_arena::clone_id(self.invert_item())
     }
 }
 
 impl Inverted for GeActionItem {
     fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        self.invert_item()
+        crate::graph::item_arena::clone_id(self.invert_item())
     }
 }

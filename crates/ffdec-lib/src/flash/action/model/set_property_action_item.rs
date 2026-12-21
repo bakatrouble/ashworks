@@ -41,7 +41,7 @@ fn property_name(property_index: i32) -> &'static str {
 pub struct SetPropertyActionItem {
     action_item: ActionItemBase,
     /// Target item (Java `target`).
-    pub target: Box<dyn GraphTargetItem>,
+    pub target: crate::graph::item_arena::ItemId,
     /// Property index into `PROPERTY_NAMES` (Java
     /// `propertyIndex`).
     pub property_index: i32,
@@ -52,7 +52,7 @@ impl Clone for SetPropertyActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            target: self.target.clone_box(),
+            target: self.target,
             property_index: self.property_index,
             temp_register: self.temp_register,
         }
@@ -65,16 +65,18 @@ impl SetPropertyActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        target: Box<dyn GraphTargetItem>,
+        target: crate::graph::item_arena::ItemId,
         property_index: i32,
-        value: Box<dyn GraphTargetItem>,
+        value: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                Some(crate::graph::item_arena::alloc_current(value)),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(value),
+                )),
             ),
             target,
             property_index,
@@ -121,7 +123,7 @@ impl GraphTargetItem for SetPropertyActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.target.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.target));
         if let Some(value) = self
             .action_item
             .base
@@ -148,20 +150,26 @@ impl GraphTargetItem for SetPropertyActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
-        ret.extend(self.target.get_needed_sources());
+        ret.extend(
+            crate::graph::item_arena::with_item(self.target, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
         ret.extend(self.value().get_needed_sources());
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = property_name(self.property_index);
-        if is_empty_string(self.target.as_ref()) {
+        if is_empty_string(&**crate::graph::unit_arena::must_rc(self.target)) {
             let value_toks = self.value().tokens(local_data).render_as2();
             return ItemTokens::literal_as2(&format!("{name} = {value_toks}"));
         }
         ItemTokens::literal_as2(&format!(
             "setProperty({}, {name}, {})",
-            self.target.tokens(local_data).render_as2(),
+            crate::graph::item_arena::with_item(self.target, |item| item
+                .tokens(local_data)
+                .render_as2())
+            .unwrap_or_default(),
             self.value().tokens(local_data).render_as2()
         ))
     }
@@ -186,7 +194,10 @@ impl GraphTargetItem for SetPropertyActionItem {
         match other.as_any().downcast_ref::<SetPropertyActionItem>() {
             Some(other_item) => {
                 self.property_index == other_item.property_index
-                    && self.target.item_equals(other_item.target.as_ref())
+                    && crate::graph::item_arena::with_item(self.target, |item| {
+                        item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.target))
+                    })
+                    .unwrap_or_default()
                     && self.value().item_equals(&**other_item.value())
             }
             None => false,
@@ -197,7 +208,10 @@ impl GraphTargetItem for SetPropertyActionItem {
         match other.as_any().downcast_ref::<SetPropertyActionItem>() {
             Some(other_item) => {
                 self.property_index == other_item.property_index
-                    && objects_value_equals(self.target.as_ref(), other_item.target.as_ref())
+                    && objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(self.target),
+                        &**crate::graph::unit_arena::must_rc(other_item.target),
+                    )
                     && objects_value_equals(&**self.value(), &**other_item.value())
             }
             None => false,
@@ -216,17 +230,17 @@ impl ActionItem for SetPropertyActionItem {
 }
 
 impl SetTypeActionItem for SetPropertyActionItem {
-    fn get_object(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(GetPropertyActionItem::new(
+    fn get_object(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(GetPropertyActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
-            self.target.clone_box(),
+            self.target,
             self.property_index,
-        ))
+        )))
     }
 
-    fn get_value(&self) -> Box<dyn GraphTargetItem> {
-        self.value().clone_box()
+    fn get_value(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(self.value().clone_box())
     }
 
     fn set_temp_register(&mut self, reg_index: i32) {
@@ -237,16 +251,16 @@ impl SetTypeActionItem for SetPropertyActionItem {
         self.temp_register
     }
 
-    fn set_value(&mut self, value: Box<dyn GraphTargetItem>) {
-        self.action_item.base.value = Some(crate::graph::item_arena::alloc_current(value));
+    fn set_value(&mut self, value: crate::graph::item_arena::ItemId) {
+        self.action_item.base.value = Some(value);
     }
 
     // Java throws UnsupportedOperationException here.
-    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
         panic!("Not supported.");
     }
 
-    fn set_compound_value(&mut self, _value: Option<Box<dyn GraphTargetItem>>) {
+    fn set_compound_value(&mut self, _value: Option<crate::graph::item_arena::ItemId>) {
         panic!("Not supported.");
     }
 

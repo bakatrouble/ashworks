@@ -130,7 +130,10 @@ fn translate_register_push(
         PushValue::Register(register_value),
         action.constant_pool.clone().unwrap_or_default(),
     );
-    direct.computed_reg_value = computed.as_ref().map(|item| item.clone_box());
+    direct.computed_reg_value = computed
+        .as_ref()
+        .map(|item| item.clone_box())
+        .map(crate::graph::item_arena::alloc_current);
     let Some(temporary) = computed
         .as_ref()
         .and_then(|item| item.as_any().downcast_ref::<TemporaryRegister>())
@@ -160,5 +163,8 @@ fn translate_register_push(
         output.remove(mark_pos);
     }
     stack.move_to_stack(output);
-    Box::new(TemporaryRegister::new(register.number, inner))
+    Box::new(TemporaryRegister::new(
+        register.number,
+        crate::graph::item_arena::alloc_current(inner),
+    ))
 }

@@ -28,7 +28,7 @@ use super::action_item::{ActionItem, ActionItemBase};
 pub struct GotoFrame2ActionItem {
     action_item: ActionItemBase,
     /// Frame operand (Java `frame`).
-    pub frame: Box<dyn GraphTargetItem>,
+    pub frame: crate::graph::item_arena::ItemId,
     /// Scene-bias argument present (Java
     /// `sceneBiasFlag`).
     pub scene_bias_flag: bool,
@@ -42,7 +42,7 @@ impl Clone for GotoFrame2ActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            frame: self.frame.clone_box(),
+            frame: self.frame,
             scene_bias_flag: self.scene_bias_flag,
             play_flag: self.play_flag,
             scene_bias: self.scene_bias,
@@ -56,7 +56,7 @@ impl GotoFrame2ActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        frame: Box<dyn GraphTargetItem>,
+        frame: crate::graph::item_arena::ItemId,
         scene_bias_flag: bool,
         play_flag: bool,
         scene_bias: i32,
@@ -97,7 +97,7 @@ impl GraphTargetItem for GotoFrame2ActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.frame.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.frame));
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -111,7 +111,10 @@ impl GraphTargetItem for GotoFrame2ActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
-        ret.extend(self.frame.get_needed_sources());
+        ret.extend(
+            crate::graph::item_arena::with_item(self.frame, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
         ret
     }
 
@@ -121,7 +124,10 @@ impl GraphTargetItem for GotoFrame2ActionItem {
         } else {
             "gotoAndStop"
         };
-        let frame_toks = self.frame.tokens(local_data).render_as2();
+        let frame_toks = crate::graph::item_arena::with_item(self.frame, |item| {
+            item.tokens(local_data).render_as2()
+        })
+        .unwrap_or_default();
         let body: String = if self.scene_bias_flag {
             format!("{}, {frame_toks}", self.scene_bias)
         } else {
@@ -149,7 +155,10 @@ impl GraphTargetItem for GotoFrame2ActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<GotoFrame2ActionItem>() {
             Some(other_item) => {
-                self.frame.item_equals(other_item.frame.as_ref())
+                crate::graph::item_arena::with_item(self.frame, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.frame))
+                })
+                .unwrap_or_default()
                     && self.scene_bias_flag == other_item.scene_bias_flag
                     && self.play_flag == other_item.play_flag
                     && self.scene_bias == other_item.scene_bias
@@ -161,8 +170,10 @@ impl GraphTargetItem for GotoFrame2ActionItem {
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<GotoFrame2ActionItem>() {
             Some(other_item) => {
-                objects_value_equals(self.frame.as_ref(), other_item.frame.as_ref())
-                    && self.scene_bias_flag == other_item.scene_bias_flag
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.frame),
+                    &**crate::graph::unit_arena::must_rc(other_item.frame),
+                ) && self.scene_bias_flag == other_item.scene_bias_flag
                     && self.play_flag == other_item.play_flag
                     && self.scene_bias == other_item.scene_bias
             }

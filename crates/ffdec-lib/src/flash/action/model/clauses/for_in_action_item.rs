@@ -40,7 +40,7 @@ use super::loop_action_item::LoopActionItemBase;
 /// Object form of a set-type item (Java
 /// `((SetTypeActionItem) variableName).getObject()` over
 /// the ported set-type items).
-fn set_type_object(item: &dyn GraphTargetItem) -> Option<Box<dyn GraphTargetItem>> {
+fn set_type_object(item: &dyn GraphTargetItem) -> Option<crate::graph::item_arena::ItemId> {
     let any = item.as_any();
     if let Some(value) = any.downcast_ref::<StoreRegisterActionItem>() {
         return Some(value.get_object());
@@ -71,9 +71,9 @@ fn set_type_object(item: &dyn GraphTargetItem) -> Option<Box<dyn GraphTargetItem
 pub struct ForInActionItem {
     loop_base: LoopActionItemBase,
     /// Loop variable item (Java `variableName`).
-    pub variable_name: Box<dyn GraphTargetItem>,
+    pub variable_name: crate::graph::item_arena::ItemId,
     /// Enumerated object (Java `enumVariable`).
-    pub enum_variable: Box<dyn GraphTargetItem>,
+    pub enum_variable: crate::graph::item_arena::ItemId,
     /// Body commands (Java `commands`).
     pub commands: Vec<ItemId>,
     label_used: Cell<bool>,
@@ -83,8 +83,8 @@ impl Clone for ForInActionItem {
     fn clone(&self) -> Self {
         Self {
             loop_base: self.loop_base.clone(),
-            variable_name: self.variable_name.clone_box(),
-            enum_variable: self.enum_variable.clone_box(),
+            variable_name: self.variable_name,
+            enum_variable: self.enum_variable,
             commands: self.commands.clone(),
             label_used: Cell::new(self.label_used.get()),
         }
@@ -98,8 +98,8 @@ impl ForInActionItem {
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
         loop_ref: LoopRef,
-        variable_name: Box<dyn GraphTargetItem>,
-        enum_variable: Box<dyn GraphTargetItem>,
+        variable_name: crate::graph::item_arena::ItemId,
+        enum_variable: crate::graph::item_arena::ItemId,
         commands: Vec<ItemId>,
     ) -> Self {
         Self {
@@ -147,8 +147,8 @@ impl GraphTargetItem for ForInActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.variable_name.as_ref());
-        visitor.visit(self.enum_variable.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.variable_name));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.enum_variable));
         if let Some(arena) = current_arena() {
             let arena = arena.borrow();
             for id in &self.commands {
@@ -164,31 +164,40 @@ impl GraphTargetItem for ForInActionItem {
         } else {
             String::new()
         };
-        let var_toks: String = set_type_object(self.variable_name.as_ref()).map_or_else(
-            String::new,
-            |mut object_item| {
-                let is_define_register = self
-                    .variable_name
-                    .as_any()
-                    .downcast_ref::<StoreRegisterActionItem>()
-                    .is_some_and(|item| item.define);
-                if let Some(variable) = object_item
-                    .as_any_mut()
-                    .downcast_mut::<GetVariableActionItem>()
-                {
+        let var_toks: String = set_type_object(&**crate::graph::unit_arena::must_rc(
+            self.variable_name,
+        ))
+        .map_or_else(String::new, |object_item| {
+            let is_define_register = crate::graph::unit_arena::must_rc(self.variable_name)
+                .as_any()
+                .downcast_ref::<StoreRegisterActionItem>()
+                .is_some_and(|item| item.define);
+            crate::graph::item_arena::with_item_mut(object_item, |item| {
+                if let Some(variable) = item.as_any_mut().downcast_mut::<GetVariableActionItem>() {
                     variable.print_obfuscated_name = true;
                 }
-                let object_toks =
-                    strip_quotes_tokens(object_item.as_ref(), local_data).render_as2();
-                if is_define_register {
-                    format!("var {object_toks}")
-                } else {
-                    object_toks
-                }
-            },
-        );
-        let enum_toks = self.enum_variable.tokens(local_data).render_as2();
-        let enum_toks: String = if self.enum_variable.get_precedence() > PRECEDENCE_PRIMARY {
+            });
+            let object_toks = strip_quotes_tokens(
+                &**crate::graph::unit_arena::must_rc(object_item),
+                local_data,
+            )
+            .render_as2();
+            if is_define_register {
+                format!("var {object_toks}")
+            } else {
+                object_toks
+            }
+        });
+        let enum_toks = crate::graph::item_arena::with_item(self.enum_variable, |item| {
+            item.tokens(local_data).render_as2()
+        })
+        .unwrap_or_default();
+        let enum_toks: String = if crate::graph::item_arena::with_item(self.enum_variable, |item| {
+            item.get_precedence()
+        })
+        .unwrap_or_default()
+            > PRECEDENCE_PRIMARY
+        {
             format!("({enum_toks})")
         } else {
             enum_toks

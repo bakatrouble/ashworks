@@ -22,14 +22,14 @@ use super::action_item::{ActionItem, ActionItemBase, items_list_equals, items_li
 pub struct InitArrayActionItem {
     action_item: ActionItemBase,
     /// Element items (Java `values`).
-    pub values: Vec<Box<dyn GraphTargetItem>>,
+    pub values: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for InitArrayActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            values: self.values.iter().map(|item| item.clone_box()).collect(),
+            values: self.values.clone(),
         }
     }
 }
@@ -40,7 +40,7 @@ impl InitArrayActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        values: Vec<Box<dyn GraphTargetItem>>,
+        values: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -90,7 +90,10 @@ impl GraphTargetItem for InitArrayActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
         for value in &self.values {
-            ret.extend(value.get_needed_sources());
+            ret.extend(
+                crate::graph::item_arena::with_item(*value, |item| item.get_needed_sources())
+                    .unwrap_or_default(),
+            );
         }
         ret
     }
@@ -99,13 +102,21 @@ impl GraphTargetItem for InitArrayActionItem {
         let values_toks: Vec<String> = self
             .values
             .iter()
-            .map(|value| value.tokens(local_data).render_as2())
+            .map(|value| {
+                crate::graph::item_arena::with_item(*value, |item| {
+                    item.tokens(local_data).render_as2()
+                })
+                .unwrap_or_default()
+            })
             .collect();
         ItemTokens::literal_as2(&format!("[{}]", values_toks.join(",")))
     }
 
     fn has_side_effect(&self) -> bool {
-        self.values.iter().any(|value| value.has_side_effect())
+        self.values.iter().any(|value| {
+            crate::graph::item_arena::with_item(*value, |item| item.has_side_effect())
+                .unwrap_or_default()
+        })
     }
 
     fn has_return_value(&self) -> bool {

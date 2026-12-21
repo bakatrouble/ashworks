@@ -185,8 +185,10 @@ impl Action for ActionPushDefineLocal {
         stack.add_to_output(Box::new(DefineLocalActionItem::new(
             src,
             line,
-            Box::new(name_item),
-            Some(Box::new(value_item)),
+            crate::graph::item_arena::alloc_current(Box::new(name_item)),
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                value_item,
+            ))),
         )));
     }
 }

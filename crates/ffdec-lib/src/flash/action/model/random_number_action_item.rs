@@ -93,14 +93,16 @@ impl RandomNumberActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        maximum: Box<dyn GraphTargetItem>,
+        maximum: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                Some(crate::graph::item_arena::alloc_current(maximum)),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(maximum),
+                )),
             ),
         }
     }

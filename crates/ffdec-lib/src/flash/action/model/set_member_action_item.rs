@@ -36,12 +36,12 @@ use super::set_type_action_item::SetTypeActionItem;
 pub struct SetMemberActionItem {
     action_item: ActionItemBase,
     /// Object expression (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
     /// Member name item (Java `objectName`).
-    pub object_name: Box<dyn GraphTargetItem>,
+    pub object_name: crate::graph::item_arena::ItemId,
     /// Compound-assignment right side (Java
     /// `compoundValue`).
-    pub compound_value: Option<Box<dyn GraphTargetItem>>,
+    pub compound_value: Option<crate::graph::item_arena::ItemId>,
     /// Compound operator text (Java
     /// `compoundOperator`).
     pub compound_operator: Option<String>,
@@ -55,9 +55,9 @@ impl Clone for SetMemberActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            object: self.object.clone_box(),
-            object_name: self.object_name.clone_box(),
-            compound_value: self.compound_value.as_ref().map(|value| value.clone_box()),
+            object: self.object,
+            object_name: self.object_name,
+            compound_value: self.compound_value,
             compound_operator: self.compound_operator.clone(),
             is_setter: self.is_setter,
             temp_register: self.temp_register,
@@ -71,16 +71,18 @@ impl SetMemberActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        object: Box<dyn GraphTargetItem>,
-        object_name: Box<dyn GraphTargetItem>,
-        value: Box<dyn GraphTargetItem>,
+        object: crate::graph::item_arena::ItemId,
+        object_name: crate::graph::item_arena::ItemId,
+        value: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                Some(crate::graph::item_arena::alloc_current(value)),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(value),
+                )),
             ),
             object,
             object_name,
@@ -130,8 +132,8 @@ impl GraphTargetItem for SetMemberActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
-        visitor.visit(self.object_name.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object_name));
         if let Some(value) = self
             .action_item
             .base
@@ -141,7 +143,7 @@ impl GraphTargetItem for SetMemberActionItem {
             visitor.visit(&**value);
         }
         if let Some(compound) = &self.compound_value {
-            visitor.visit(compound.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*compound));
         }
     }
 
@@ -161,33 +163,44 @@ impl GraphTargetItem for SetMemberActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
-        ret.extend(self.object.get_needed_sources());
-        ret.extend(self.object_name.get_needed_sources());
+        ret.extend(
+            crate::graph::item_arena::with_item(self.object, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
+        ret.extend(
+            crate::graph::item_arena::with_item(self.object_name, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
         ret.extend(self.value().get_needed_sources());
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let head: String = if As2ClassMemberScope::can_shorten(
-            self.object.as_ref(),
-            self.object_name.as_ref(),
+            &**crate::graph::unit_arena::must_rc(self.object),
+            &**crate::graph::unit_arena::must_rc(self.object_name),
             local_data,
         ) {
-            strip_quotes_tokens(self.object_name.as_ref(), local_data).render_as2()
+            strip_quotes_tokens(
+                &**crate::graph::unit_arena::must_rc(self.object_name),
+                local_data,
+            )
+            .render_as2()
         } else {
-            let long_object = self
-                .object
+            let long_object = crate::graph::unit_arena::must_rc(self.object)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
-            let object_toks = self.object.tokens(local_data).render_as2();
+            let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
+                item.tokens(local_data).render_as2()
+            })
+            .unwrap_or_default();
             let object_toks: String = if long_object {
                 format!("({object_toks})")
             } else {
                 object_toks
             };
-            let bracket = match self
-                .object_name
+            let bracket = match crate::graph::unit_arena::must_rc(self.object_name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
             {
@@ -197,19 +210,27 @@ impl GraphTargetItem for SetMemberActionItem {
                 }
             };
             if bracket {
-                let name_toks = self.object_name.tokens(local_data).render_as2();
+                let name_toks = crate::graph::item_arena::with_item(self.object_name, |item| {
+                    item.tokens(local_data).render_as2()
+                })
+                .unwrap_or_default();
                 format!("{object_toks}[{name_toks}]")
             } else {
-                let name_toks =
-                    strip_quotes_tokens(self.object_name.as_ref(), local_data).render_as2();
+                let name_toks = strip_quotes_tokens(
+                    &**crate::graph::unit_arena::must_rc(self.object_name),
+                    local_data,
+                )
+                .render_as2();
                 format!("{object_toks}.{name_toks}")
             }
         };
         let tail: String = if let Some(operator) = &self.compound_operator {
-            let value_toks: String = self
-                .compound_value
-                .as_ref()
-                .map_or_default(|compound| compound.tokens(local_data).render_as2());
+            let value_toks: String = self.compound_value.map_or_default(|__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |compound| {
+                    compound.tokens(local_data).render_as2()
+                })
+                .unwrap_or_default()
+            });
             format!(" {operator}= {value_toks}")
         } else {
             format!(" = {}", self.value().tokens(local_data).render_as2())
@@ -236,10 +257,16 @@ impl GraphTargetItem for SetMemberActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<SetMemberActionItem>() {
             Some(other_item) => {
-                self.object.item_equals(other_item.object.as_ref())
-                    && self
-                        .object_name
-                        .item_equals(other_item.object_name.as_ref())
+                crate::graph::item_arena::with_item(self.object, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.object))
+                })
+                .unwrap_or_default()
+                    && crate::graph::item_arena::with_item(self.object_name, |item| {
+                        item.item_equals(&**crate::graph::unit_arena::must_rc(
+                            other_item.object_name,
+                        ))
+                    })
+                    .unwrap_or_default()
                     && self.value().item_equals(&**other_item.value())
             }
             None => false,
@@ -249,12 +276,13 @@ impl GraphTargetItem for SetMemberActionItem {
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<SetMemberActionItem>() {
             Some(other_item) => {
-                objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
-                    && objects_value_equals(
-                        self.object_name.as_ref(),
-                        other_item.object_name.as_ref(),
-                    )
-                    && objects_value_equals(&**self.value(), &**other_item.value())
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
+                ) && objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.object_name),
+                    &**crate::graph::unit_arena::must_rc(other_item.object_name),
+                ) && objects_value_equals(&**self.value(), &**other_item.value())
             }
             None => false,
         }
@@ -272,17 +300,17 @@ impl ActionItem for SetMemberActionItem {
 }
 
 impl SetTypeActionItem for SetMemberActionItem {
-    fn get_object(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(GetMemberActionItem::new(
+    fn get_object(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(GetMemberActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
-            self.object.clone_box(),
-            self.object_name.clone_box(),
-        ))
+            self.object,
+            self.object_name,
+        )))
     }
 
-    fn get_value(&self) -> Box<dyn GraphTargetItem> {
-        self.value().clone_box()
+    fn get_value(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(self.value().clone_box())
     }
 
     fn set_temp_register(&mut self, reg_index: i32) {
@@ -293,15 +321,15 @@ impl SetTypeActionItem for SetMemberActionItem {
         self.temp_register
     }
 
-    fn set_value(&mut self, value: Box<dyn GraphTargetItem>) {
-        self.action_item.base.value = Some(crate::graph::item_arena::alloc_current(value));
+    fn set_value(&mut self, value: crate::graph::item_arena::ItemId) {
+        self.action_item.base.value = Some(value);
     }
 
-    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.compound_value.as_deref()
+    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
+        self.compound_value.map(crate::graph::unit_arena::must_rc)
     }
 
-    fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+    fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>) {
         self.compound_value = value;
     }
 

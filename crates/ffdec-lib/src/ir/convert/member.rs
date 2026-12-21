@@ -235,7 +235,6 @@ fn nan_undefined_ty(
     let fp = object.as_any().downcast_ref::<FindPropertyAvm2Item>()?;
     let fm = fp
         .property_name
-        .as_ref()
         .as_any()
         .downcast_ref::<FullMultinameAvm2Item>()?;
     if !crate::graph::graph_target_item::objects_value_equals(property, fm) {

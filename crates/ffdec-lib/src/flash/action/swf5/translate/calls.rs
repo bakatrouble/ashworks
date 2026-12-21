@@ -57,7 +57,12 @@ pub fn call_function(
     let function_name = pop_required(stack);
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);
-    let mut item = CallFunctionActionItem::new(src, line, function_name.clone_box(), args);
+    let mut item = CallFunctionActionItem::new(
+        src,
+        line,
+        crate::graph::item_arena::alloc_current(function_name.clone_box()),
+        crate::graph::item_arena::ids_from_boxes(args),
+    );
     let key = crate::flash::action::model::action_item::to_string_no_quotes_text(
         function_name.as_ref(),
         &LocalData::empty(),
@@ -67,7 +72,8 @@ pub fn call_function(
             .functions
             .borrow()
             .get(&key)
-            .map(|function| function.clone_box());
+            .map(|function| function.clone_box())
+            .map(crate::graph::item_arena::alloc_current);
     }
     stack.push(Box::new(item));
 }
@@ -96,9 +102,11 @@ pub fn call_method(
             let mut member = GetMemberActionItem::new(
                 src,
                 line,
-                script_object,
-                Box::new(DirectValueActionItem::new_value(
-                    crate::flash::action::swf4::push::PushValue::Str(var_name.to_string()),
+                crate::graph::item_arena::alloc_current(script_object.clone_box()),
+                crate::graph::item_arena::alloc_current(Box::new(
+                    DirectValueActionItem::new_value(
+                        crate::flash::action::swf4::push::PushValue::Str(var_name.to_string()),
+                    ),
                 )),
             );
             member.is_getter = true;
@@ -131,9 +139,9 @@ pub fn call_method(
     stack.push(Box::new(CallMethodActionItem::new(
         src,
         line,
-        script_object,
-        method_name,
-        args,
+        crate::graph::item_arena::alloc_current(script_object),
+        crate::graph::item_arena::alloc_current(method_name),
+        crate::graph::item_arena::ids_from_boxes(args),
     )));
 }
 
@@ -150,8 +158,8 @@ pub fn new_object(
     stack.push(Box::new(NewObjectActionItem::new(
         src_of(action),
         line_of(local_data),
-        object_name,
-        args,
+        crate::graph::item_arena::alloc_current(object_name),
+        crate::graph::item_arena::ids_from_boxes(args),
     )));
 }
 
@@ -169,9 +177,9 @@ pub fn new_method(
     stack.push(Box::new(NewMethodActionItem::new(
         src_of(action),
         line_of(local_data),
-        script_object,
-        method_name,
-        args,
+        crate::graph::item_arena::alloc_current(script_object),
+        crate::graph::item_arena::alloc_current(method_name),
+        crate::graph::item_arena::ids_from_boxes(args),
     )));
 }
 
@@ -187,7 +195,7 @@ pub fn init_array(
     stack.push(Box::new(InitArrayActionItem::new(
         src_of(action),
         line_of(local_data),
-        args,
+        crate::graph::item_arena::ids_from_boxes(args),
     )));
 }
 
@@ -218,8 +226,8 @@ pub fn init_object(
     stack.push(Box::new(InitObjectActionItem::new(
         src_of(action),
         line_of(local_data),
-        names,
-        values,
+        crate::graph::item_arena::ids_from_boxes(names),
+        crate::graph::item_arena::ids_from_boxes(values),
     )));
 }
 
@@ -236,8 +244,8 @@ pub fn implements_op(
     stack.add_to_output(Box::new(ImplementsOpActionItem::new(
         src_of(action),
         line_of(local_data),
-        subclass,
-        superclasses,
+        crate::graph::item_arena::alloc_current(subclass),
+        crate::graph::item_arena::ids_from_boxes(superclasses),
     )));
 }
 
@@ -254,6 +262,6 @@ pub fn fscommand2(
     stack.push(Box::new(FSCommand2ActionItem::new(
         src_of(action),
         line_of(local_data),
-        args,
+        crate::graph::item_arena::ids_from_boxes(args),
     )));
 }

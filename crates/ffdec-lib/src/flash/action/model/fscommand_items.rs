@@ -46,17 +46,17 @@ fn needed(
 pub struct FSCommandActionItem {
     action_item: ActionItemBase,
     /// Command operand (Java `command`).
-    pub command: Box<dyn GraphTargetItem>,
+    pub command: crate::graph::item_arena::ItemId,
     /// Optional parameter operand (Java `parameter`).
-    pub parameter: Option<Box<dyn GraphTargetItem>>,
+    pub parameter: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for FSCommandActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            command: self.command.clone_box(),
-            parameter: self.parameter.as_ref().map(|item| item.clone_box()),
+            command: self.command,
+            parameter: self.parameter,
         }
     }
 }
@@ -67,8 +67,8 @@ impl FSCommandActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        command: Box<dyn GraphTargetItem>,
-        parameter: Option<Box<dyn GraphTargetItem>>,
+        command: crate::graph::item_arena::ItemId,
+        parameter: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -104,28 +104,36 @@ impl GraphTargetItem for FSCommandActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.command.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.command));
         if let Some(parameter) = &self.parameter {
-            visitor.visit(parameter.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*parameter));
         }
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         match &self.parameter {
-            Some(parameter) => needed(self, &[self.command.as_ref(), parameter.as_ref()]),
-            None => needed(self, &[self.command.as_ref()]),
+            Some(parameter) => needed(
+                self,
+                &[
+                    &**crate::graph::unit_arena::must_rc(self.command),
+                    &**crate::graph::unit_arena::must_rc(*parameter),
+                ],
+            ),
+            None => needed(self, &[&**crate::graph::unit_arena::must_rc(self.command)]),
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let command_toks = self
-            .command
-            .tokens_try_with(local_data, "", false)
-            .render_as2();
+        let command_toks = crate::graph::item_arena::with_item(self.command, |item| {
+            item.tokens_try_with(local_data, "", false).render_as2()
+        })
+        .unwrap_or_default();
         let parameter_toks: String = self.parameter.as_ref().map_or_default(|parameter| {
-            let parameter_toks_inner = parameter
-                .tokens_try_with(local_data, "", false)
-                .render_as2();
+            let parameter_toks_inner = crate::graph::item_arena::with_item(*parameter, |item| {
+                item.tokens_try_with(local_data, "", false)
+            })
+            .unwrap_or_default()
+            .render_as2();
             format!(",{parameter_toks_inner}")
         });
         ItemTokens::literal_as2(&format!("fscommand({command_toks}{parameter_toks})"))
@@ -150,9 +158,17 @@ impl GraphTargetItem for FSCommandActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<FSCommandActionItem>() {
             Some(other_item) => {
-                self.command.item_equals(other_item.command.as_ref())
+                crate::graph::item_arena::with_item(self.command, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.command))
+                })
+                .unwrap_or_default()
                     && match (&self.parameter, &other_item.parameter) {
-                        (Some(left), Some(right)) => left.item_equals(right.as_ref()),
+                        (Some(left), Some(right)) => {
+                            crate::graph::item_arena::with_item(*left, |item| {
+                                item.item_equals(&**crate::graph::unit_arena::must_rc(*right))
+                            })
+                            .unwrap_or_default()
+                        }
                         (None, None) => true,
                         _ => false,
                     }
@@ -164,14 +180,17 @@ impl GraphTargetItem for FSCommandActionItem {
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<FSCommandActionItem>() {
             Some(other_item) => {
-                objects_value_equals(self.command.as_ref(), other_item.command.as_ref())
-                    && match (&self.parameter, &other_item.parameter) {
-                        (Some(left), Some(right)) => {
-                            objects_value_equals(left.as_ref(), right.as_ref())
-                        }
-                        (None, None) => true,
-                        _ => false,
-                    }
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.command),
+                    &**crate::graph::unit_arena::must_rc(other_item.command),
+                ) && match (&self.parameter, &other_item.parameter) {
+                    (Some(left), Some(right)) => objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(*left),
+                        &**crate::graph::unit_arena::must_rc(*right),
+                    ),
+                    (None, None) => true,
+                    _ => false,
+                }
             }
             None => false,
         }
@@ -199,14 +218,14 @@ impl SimpleValue for FSCommandActionItem {
 pub struct FSCommand2ActionItem {
     action_item: ActionItemBase,
     /// Arguments (Java `arguments`).
-    pub arguments: Vec<Box<dyn GraphTargetItem>>,
+    pub arguments: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for FSCommand2ActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            arguments: self.arguments.iter().map(|arg| arg.clone_box()).collect(),
+            arguments: self.arguments.clone(),
         }
     }
 }
@@ -217,7 +236,7 @@ impl FSCommand2ActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        arguments: Vec<Box<dyn GraphTargetItem>>,
+        arguments: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -258,7 +277,10 @@ impl GraphTargetItem for FSCommand2ActionItem {
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret = needed(self, &[]);
         for arg in &self.arguments {
-            ret.extend(arg.get_needed_sources());
+            ret.extend(
+                crate::graph::item_arena::with_item(*arg, |item| item.get_needed_sources())
+                    .unwrap_or_default(),
+            );
         }
         ret
     }
@@ -267,7 +289,12 @@ impl GraphTargetItem for FSCommand2ActionItem {
         let args_toks: Vec<String> = self
             .arguments
             .iter()
-            .map(|arg| arg.tokens(local_data).render_as2())
+            .map(|arg| {
+                crate::graph::item_arena::with_item(*arg, |item| {
+                    item.tokens(local_data).render_as2()
+                })
+                .unwrap_or_default()
+            })
             .collect();
         ItemTokens::literal_as2(&format!("fscommand2({})", args_toks.join(",")))
     }

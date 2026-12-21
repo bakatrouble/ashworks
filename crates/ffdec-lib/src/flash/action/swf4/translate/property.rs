@@ -56,7 +56,10 @@ pub fn translate_get_property(
     let target = pop_required(stack);
     let index_int = property_index(index.as_ref());
     stack.push(Box::new(GetPropertyActionItem::new(
-        src, line, target, index_int,
+        src,
+        line,
+        crate::graph::item_arena::alloc_current(target),
+        index_int,
     )));
 }
 
@@ -109,7 +112,8 @@ fn try_post_property(
         return true;
     }
     if let Some(property) = object.as_any().downcast_ref::<GetPropertyActionItem>()
-        && property.target.value_equals(target)
+        && crate::graph::item_arena::with_item(property.target, |item| item.value_equals(target))
+            .unwrap_or_default()
         && property.property_index == index_int
     {
         let mut marked = object;
@@ -169,16 +173,18 @@ pub fn translate_set_property(
     let mut set_property = SetPropertyActionItem::new(
         src.clone(),
         line.clone(),
-        target.clone_box(),
+        crate::graph::item_arena::alloc_current(target.clone_box()),
         index_int,
-        value.clone_box(),
+        crate::graph::item_arena::alloc_current(value.clone_box()),
     );
     if let Some(register) = value.as_any().downcast_ref::<StoreRegisterActionItem>()
         && register.define
     {
         let register_number = register.register.number;
         let inner_value = register.value().clone_box();
-        set_property.set_value(inner_value.clone_box());
+        set_property.set_value(crate::graph::item_arena::alloc_current(
+            inner_value.clone_box(),
+        ));
         let object_item = set_property.get_object();
         let mut replacement: Option<Box<dyn GraphTargetItem>> = None;
         if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()
@@ -186,7 +192,7 @@ pub fn translate_set_property(
                 .object
                 .as_any()
                 .downcast_ref::<GetPropertyActionItem>()
-            && property.value_equals(object_item.as_ref())
+            && property.value_equals(&**crate::graph::unit_arena::must_rc(object_item))
         {
             let mut marked = increment.object.clone_box();
             mark_obfuscated(marked.as_mut());
@@ -196,7 +202,7 @@ pub fn translate_set_property(
                 .object
                 .as_any()
                 .downcast_ref::<GetPropertyActionItem>()
-            && property.value_equals(object_item.as_ref())
+            && property.value_equals(&**crate::graph::unit_arena::must_rc(object_item))
         {
             let mut marked = decrement.object.clone_box();
             mark_obfuscated(marked.as_mut());
@@ -209,10 +215,13 @@ pub fn translate_set_property(
             {
                 item.temporary = true;
             }
-            set_property.set_value(owned_register);
+            set_property.set_value(crate::graph::item_arena::alloc_current(owned_register));
         }
         let ret_item = replacement.unwrap_or_else(|| Box::new(set_property));
-        let temporary = TemporaryRegister::new(register_number, ret_item);
+        let temporary = TemporaryRegister::new(
+            register_number,
+            crate::graph::item_arena::alloc_current(ret_item),
+        );
         variables_put(
             local_data,
             format!("__register{register_number}"),

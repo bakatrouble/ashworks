@@ -85,13 +85,23 @@ fn direct_string(item: &dyn GraphTargetItem) -> Option<String> {
 /// Members path including the `this` register root
 /// (Java `getMembersPath` of this class).
 #[must_use]
+#[expect(
+    unused_assignments,
+    reason = "reset ends the arena holder borrow before reassignment"
+)]
 pub fn get_members_path(item: &dyn GraphTargetItem) -> Option<Vec<String>> {
     let mut ret: Vec<String> = Vec::new();
     let mut current: &dyn GraphTargetItem = item;
+    let mut holder: Option<crate::graph::item_arena::ItemRc> = None;
     while let Some(mem) = current.as_any().downcast_ref::<GetMemberActionItem>() {
-        let member_name = direct_string(mem.member_name.as_ref())?;
+        let member_name = direct_string(&**crate::graph::unit_arena::must_rc(mem.member_name))?;
         ret.insert(0, member_name);
-        current = mem.object.as_ref();
+        let object_id = mem.object;
+        current = item;
+        holder = Some(crate::graph::unit_arena::must_rc(object_id));
+        if let Some(rc) = holder.as_ref() {
+            current = &***rc;
+        }
     }
     if let Some(dv) = current.as_any().downcast_ref::<DirectValueActionItem>()
         && let PushValue::Register(rn) = &dv.value
@@ -101,7 +111,7 @@ pub fn get_members_path(item: &dyn GraphTargetItem) -> Option<Vec<String>> {
         return Some(ret);
     }
     let var = current.as_any().downcast_ref::<GetVariableActionItem>()?;
-    let var_name = direct_string(var.name.as_ref())?;
+    let var_name = direct_string(&**crate::graph::unit_arena::must_rc(var.name))?;
     ret.insert(0, var_name);
     Some(ret)
 }
@@ -121,20 +131,31 @@ pub fn get_full_path(item: &dyn GraphTargetItem) -> Option<Vec<String>> {
         return get_members_path(item);
     }
     if let Some(sv) = item.as_any().downcast_ref::<SetVariableActionItem>() {
-        let name = direct_string(sv.name.as_ref())?;
+        let name = direct_string(&**crate::graph::unit_arena::must_rc(sv.name))?;
         return Some(vec![name]);
     }
     let (name_item, object_name): (&dyn GraphTargetItem, Option<Box<dyn GraphTargetItem>>) =
         if let Some(sm) = item.as_any().downcast_ref::<SetMemberActionItem>() {
-            (sm.object_name.as_ref(), Some(sm.object.clone_box()))
+            (
+                &**crate::graph::unit_arena::must_rc(sm.object_name),
+                Some(crate::graph::item_arena::clone_id(sm.object)),
+            )
         } else if let Some(cm) = item.as_any().downcast_ref::<CallMethodActionItem>() {
-            (cm.method_name.as_ref(), Some(cm.script_object.clone_box()))
+            (
+                &**crate::graph::unit_arena::must_rc(cm.method_name),
+                Some(crate::graph::item_arena::clone_id(cm.script_object)),
+            )
         } else if let Some(nm) = item.as_any().downcast_ref::<NewMethodActionItem>() {
-            (nm.method_name.as_ref(), Some(nm.script_object.clone_box()))
+            (
+                &**crate::graph::unit_arena::must_rc(nm.method_name),
+                Some(crate::graph::item_arena::clone_id(nm.script_object)),
+            )
         } else if let Some(d) = item.as_any().downcast_ref::<DeleteActionItem>() {
             (
-                d.property_name.as_ref(),
-                d.object.as_ref().map(|o| o.clone_box()),
+                &**crate::graph::unit_arena::must_rc(d.property_name),
+                d.object
+                    .as_ref()
+                    .map(|o| crate::graph::item_arena::clone_id(*o)),
             )
         } else {
             return None;

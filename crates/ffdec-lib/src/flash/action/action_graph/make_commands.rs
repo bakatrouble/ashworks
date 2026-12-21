@@ -16,6 +16,21 @@ use super::super::model::temporary_register::TemporaryRegister;
 use super::super::model::temporary_register_mark::TemporaryRegisterMark;
 use super::ActionGraph;
 
+fn store_matches_register(value: crate::graph::item_arena::ItemId, reg_id: i32) -> bool {
+    crate::graph::item_arena::with_item_mut(value, |item| {
+        item.as_any_mut()
+            .downcast_mut::<StoreRegisterActionItem>()
+            .is_some_and(|store| {
+                let matched = store.register.number == reg_id;
+                if matched {
+                    store.temporary = false;
+                }
+                matched
+            })
+    })
+    .unwrap_or_default()
+}
+
 pub(super) fn make_all_commands_impl(
     state: &ActionGraph,
     graph: &Graph,
@@ -88,15 +103,12 @@ pub(super) fn make_all_commands_impl(
                     entry.and_then(|value| value.as_any_mut().downcast_mut::<TemporaryRegister>())
                     && let Some(st_box) = temp.value_mut()
                 {
-                    if let Some(mut value) =
+                    if let Some(value) =
                         super::super::model::set_type_action_item::set_type_get_value(
                             &**crate::graph::unit_arena::must_rc(st_box),
                         )
-                        && let Some(store) =
-                            value.as_any_mut().downcast_mut::<StoreRegisterActionItem>()
-                        && store.register.number == reg_id
+                        && store_matches_register(value, reg_id)
                     {
-                        store.temporary = false;
                         crate::graph::item_arena::with_item_mut(st_box, |item| {
                             super::super::model::set_type_action_item::set_type_set_value(
                                 item, value,
@@ -187,15 +199,12 @@ pub(super) fn make_all_commands_stmt_impl(
                     entry.and_then(|value| value.as_any_mut().downcast_mut::<TemporaryRegister>())
                     && let Some(st_box) = temp.value_mut()
                 {
-                    if let Some(mut value) =
+                    if let Some(value) =
                         super::super::model::set_type_action_item::set_type_get_value(
                             &**crate::graph::unit_arena::must_rc(st_box),
                         )
-                        && let Some(store) =
-                            value.as_any_mut().downcast_mut::<StoreRegisterActionItem>()
-                        && store.register.number == reg_id
+                        && store_matches_register(value, reg_id)
                     {
-                        store.temporary = false;
                         crate::graph::item_arena::with_item_mut(st_box, |item| {
                             super::super::model::set_type_action_item::set_type_set_value(
                                 item, value,

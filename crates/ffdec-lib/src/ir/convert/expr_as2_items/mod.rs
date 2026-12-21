@@ -87,10 +87,10 @@ fn property_name(index: i32) -> &'static str {
         .unwrap_or_default()
 }
 
-fn args(ctx: &mut ConvertCtx<'_>, items: &[Box<dyn GraphTargetItem>]) -> Vec<ExprRef> {
+fn args(ctx: &mut ConvertCtx<'_>, items: &[crate::graph::item_arena::ItemId]) -> Vec<ExprRef> {
     items
         .iter()
-        .map(|i| convert_expr(ctx, i.as_ref()))
+        .map(|i| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*i)))
         .collect()
 }
 

@@ -220,7 +220,7 @@ impl Action for ActionGotoFrame2 {
             crate::flash::action::model::GotoFrame2ActionItem::new(
                 super::translate::src_of(self),
                 super::translate::line_of(local_data),
-                frame,
+                crate::graph::item_arena::alloc_current(frame),
                 self.scene_bias_flag,
                 self.play_flag,
                 self.scene_bias,

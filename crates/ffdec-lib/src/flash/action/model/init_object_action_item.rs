@@ -30,17 +30,17 @@ use super::direct_value_action_item::DirectValueActionItem;
 pub struct InitObjectActionItem {
     action_item: ActionItemBase,
     /// Name items (Java `names`).
-    pub names: Vec<Box<dyn GraphTargetItem>>,
+    pub names: Vec<crate::graph::item_arena::ItemId>,
     /// Value items (Java `values`).
-    pub values: Vec<Box<dyn GraphTargetItem>>,
+    pub values: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for InitObjectActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            names: self.names.iter().map(|item| item.clone_box()).collect(),
-            values: self.values.iter().map(|item| item.clone_box()).collect(),
+            names: self.names.clone(),
+            values: self.values.clone(),
         }
     }
 }
@@ -51,8 +51,8 @@ impl InitObjectActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        names: Vec<Box<dyn GraphTargetItem>>,
-        values: Vec<Box<dyn GraphTargetItem>>,
+        names: Vec<crate::graph::item_arena::ItemId>,
+        values: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -104,10 +104,16 @@ impl GraphTargetItem for InitObjectActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
         for name in &self.names {
-            ret.extend(name.get_needed_sources());
+            ret.extend(
+                crate::graph::item_arena::with_item(*name, |item| item.get_needed_sources())
+                    .unwrap_or_default(),
+            );
         }
         for value in &self.values {
-            ret.extend(value.get_needed_sources());
+            ret.extend(
+                crate::graph::item_arena::with_item(*value, |item| item.get_needed_sources())
+                    .unwrap_or_default(),
+            );
         }
         ret
     }
@@ -118,25 +124,38 @@ impl GraphTargetItem for InitObjectActionItem {
             .rev()
             .map(|index| {
                 let name = &self.names[index];
-                let simple_direct = name
+                let simple_direct = crate::graph::unit_arena::must_rc(*name)
                     .as_any()
                     .downcast_ref::<DirectValueActionItem>()
                     .is_some_and(crate::graph::simple_value::SimpleValue::is_simple_value);
                 let name_toks: String = if simple_direct {
-                    let printed =
-                        print_identifier(&to_string_no_quotes_text(name.as_ref(), local_data));
+                    let printed = print_identifier(&to_string_no_quotes_text(
+                        &**crate::graph::unit_arena::must_rc(*name),
+                        local_data,
+                    ));
                     ItemTokens::literal_as2(&printed).render_as2()
                 } else {
-                    let name_toks = name.tokens(local_data).render_as2();
+                    let name_toks =
+                        crate::graph::item_arena::with_item(*name, |item| item.tokens(local_data))
+                            .unwrap_or_default()
+                            .render_as2();
                     format!("({name_toks})")
                 };
                 let value = &self.values[index];
-                let value_toks: String = if value.as_any().downcast_ref::<TernarOpItem>().is_some()
+                let value_toks: String = if crate::graph::unit_arena::must_rc(*value)
+                    .as_any()
+                    .downcast_ref::<TernarOpItem>()
+                    .is_some()
                 {
-                    let value_toks = value.tokens(local_data).render_as2();
+                    let value_toks =
+                        crate::graph::item_arena::with_item(*value, |item| item.tokens(local_data))
+                            .unwrap_or_default()
+                            .render_as2();
                     format!("({value_toks})")
                 } else {
-                    value.tokens(local_data).render_as2()
+                    crate::graph::item_arena::with_item(*value, |item| item.tokens(local_data))
+                        .unwrap_or_default()
+                        .render_as2()
                 };
                 format!("{name_toks}:{value_toks}")
             })
@@ -145,8 +164,13 @@ impl GraphTargetItem for InitObjectActionItem {
     }
 
     fn has_side_effect(&self) -> bool {
-        self.names.iter().any(|name| name.has_side_effect())
-            || self.values.iter().any(|value| value.has_side_effect())
+        self.names.iter().any(|name| {
+            crate::graph::item_arena::with_item(*name, |item| item.has_side_effect())
+                .unwrap_or_default()
+        }) || self.values.iter().any(|value| {
+            crate::graph::item_arena::with_item(*value, |item| item.has_side_effect())
+                .unwrap_or_default()
+        })
     }
 
     fn has_return_value(&self) -> bool {

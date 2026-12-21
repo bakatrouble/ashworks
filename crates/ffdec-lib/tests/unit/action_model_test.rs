@@ -217,17 +217,22 @@ fn as2_arithmetic_ops_results_and_printing() {
     let modulo = ModuloActionItem::new(None, None, int_value(7), int_value(3));
     assert_eq!(modulo.get_result(), Some(EcmaValue::Number(1.0)));
 
-    let subtract = SubtractActionItem::new(None, None, int_value(0), int_value(5));
+    let subtract = SubtractActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_value(0)),
+        ffdec_lib::graph::item_arena::alloc_current(int_value(5)),
+    );
     assert_eq!(subtract.get_result(), Some(EcmaValue::Number(-5.0)));
     assert_eq!(render(&subtract), "- 5");
 
     let add_v2 = AddActionItem::new(
         None,
         None,
-        Box::new(DirectValueActionItem::new_value(PushValue::Str(
-            "a".to_string(),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+            PushValue::Str("a".to_string()),
         ))),
-        int_value(1),
+        ffdec_lib::graph::item_arena::alloc_current(int_value(1)),
         true,
     );
     assert_eq!(add_v2.get_result(), Some(EcmaValue::Str("a1".to_string())));
@@ -243,9 +248,9 @@ fn as2_bitwise_and_logical_ops() {
     let bit_xor = BitXorActionItem::new(
         None,
         None,
-        int_value(5),
-        Box::new(DirectValueActionItem::new_value(PushValue::Double(
-            4_294_967_295.0,
+        ffdec_lib::graph::item_arena::alloc_current(int_value(5)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+            PushValue::Double(4_294_967_295.0),
         ))),
     );
     assert_eq!(render(&bit_xor), "~5");
@@ -291,7 +296,10 @@ fn as2_equality_ops_results() {
     let eq_v2 = EqActionItem::new(None, None, int_value(1), int_value(1), true);
     assert_eq!(eq_v2.get_result(), Some(EcmaValue::Bool(true)));
     let inverted = eq_v2.invert_item();
-    assert_eq!(render(inverted.as_ref()), "1 != 1");
+    assert_eq!(
+        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),
+        "1 != 1"
+    );
 
     let eq_str = EqActionItem::new(
         None,
@@ -317,7 +325,10 @@ fn as2_equality_ops_results() {
     );
     assert_eq!(strict.get_result(), Some(EcmaValue::Bool(false)));
     let inverted = strict.invert_item();
-    assert_eq!(render(inverted.as_ref()), "1 !== \"1\"");
+    assert_eq!(
+        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),
+        "1 !== \"1\""
+    );
 }
 
 #[test]

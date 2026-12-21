@@ -15,7 +15,14 @@ pub trait GraphTargetVisitorInterface {
 
     /// Visits all items (Java `AbstractGraphTargetVisitor.visitAll`,
     /// final there).
-    fn visit_all(&mut self, items: &[Box<dyn GraphTargetItem>]) {
+    fn visit_all(&mut self, items: &[crate::graph::item_arena::ItemId]) {
+        for item in items {
+            self.visit(&**crate::graph::unit_arena::must_rc(*item));
+        }
+    }
+
+    /// Box-slice variant for items not yet arena-backed.
+    fn visit_all_boxes(&mut self, items: &[Box<dyn GraphTargetItem>]) {
         for item in items {
             self.visit(item.as_ref());
         }

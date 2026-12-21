@@ -24,17 +24,17 @@ use super::action_item::{ActionItem, ActionItemBase, strip_quotes_tokens};
 pub struct CastOpActionItem {
     action_item: ActionItemBase,
     /// Constructor operand (Java `constructor`).
-    pub constructor: Box<dyn GraphTargetItem>,
+    pub constructor: crate::graph::item_arena::ItemId,
     /// Object operand (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for CastOpActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            constructor: self.constructor.clone_box(),
-            object: self.object.clone_box(),
+            constructor: self.constructor,
+            object: self.object,
         }
     }
 }
@@ -45,8 +45,8 @@ impl CastOpActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        constructor: Box<dyn GraphTargetItem>,
-        object: Box<dyn GraphTargetItem>,
+        constructor: crate::graph::item_arena::ItemId,
+        object: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -82,8 +82,8 @@ impl GraphTargetItem for CastOpActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.constructor.as_ref());
-        visitor.visit(self.object.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.constructor));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -97,17 +97,29 @@ impl GraphTargetItem for CastOpActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
-        ret.extend(self.constructor.get_needed_sources());
-        ret.extend(self.object.get_needed_sources());
+        ret.extend(
+            crate::graph::item_arena::with_item(self.constructor, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
+        ret.extend(
+            crate::graph::item_arena::with_item(self.object, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let constructor_toks =
-            strip_quotes_tokens(self.constructor.as_ref(), local_data).render_as2();
+        let constructor_toks = strip_quotes_tokens(
+            &**crate::graph::unit_arena::must_rc(self.constructor),
+            local_data,
+        )
+        .render_as2();
         ItemTokens::literal_as2(&format!(
             "{constructor_toks}({})",
-            self.object.tokens(local_data).render_as2()
+            crate::graph::item_arena::with_item(self.object, |item| item
+                .tokens(local_data)
+                .render_as2())
+            .unwrap_or_default()
         ))
     }
 
@@ -126,9 +138,14 @@ impl GraphTargetItem for CastOpActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<CastOpActionItem>() {
             Some(other_item) => {
-                self.constructor
-                    .item_equals(other_item.constructor.as_ref())
-                    && self.object.item_equals(other_item.object.as_ref())
+                crate::graph::item_arena::with_item(self.constructor, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.constructor))
+                })
+                .unwrap_or_default()
+                    && crate::graph::item_arena::with_item(self.object, |item| {
+                        item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.object))
+                    })
+                    .unwrap_or_default()
             }
             None => false,
         }
@@ -137,8 +154,13 @@ impl GraphTargetItem for CastOpActionItem {
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<CastOpActionItem>() {
             Some(other_item) => {
-                objects_value_equals(self.constructor.as_ref(), other_item.constructor.as_ref())
-                    && objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.constructor),
+                    &**crate::graph::unit_arena::must_rc(other_item.constructor),
+                ) && objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
+                )
             }
             None => false,
         }

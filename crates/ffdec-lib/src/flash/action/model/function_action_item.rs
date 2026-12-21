@@ -186,17 +186,23 @@ impl FunctionActionItem {
         let mut arena = arena.borrow_mut();
         functions
             .values()
-            .filter_map(|value| value.as_any().downcast_ref::<FunctionActionItem>().cloned())
-            .map(|inner| arena.alloc(Box::new(inner)))
+            .filter_map(|value| {
+                value
+                    .as_any()
+                    .downcast_ref::<FunctionActionItem>()
+                    .map(|inner| arena.alloc(Box::new(inner.clone())))
+            })
             .collect()
     }
 
     /// Adds a variable (Java `addVariable`): allocates
     /// into the unit arena (no-op without one; production
     /// callers always run inside a unit).
-    pub fn add_variable(&mut self, variable: Box<dyn GraphTargetItem>) {
+    pub fn add_variable(&mut self, variable: crate::graph::item_arena::ItemId) {
         if let Some(arena) = current_arena() {
-            let id = arena.borrow_mut().alloc(variable);
+            let id = arena
+                .borrow_mut()
+                .alloc(crate::graph::item_arena::clone_id(variable));
             self.variables.push(id);
         }
     }

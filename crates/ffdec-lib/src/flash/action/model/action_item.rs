@@ -186,24 +186,33 @@ pub fn append_nl_tokens(
 /// Pairwise list equality (Java `List.equals` over
 /// item `equals`).
 #[must_use]
-pub fn items_list_equals(a: &[Box<dyn GraphTargetItem>], b: &[Box<dyn GraphTargetItem>]) -> bool {
+pub fn items_list_equals(
+    a: &[crate::graph::item_arena::ItemId],
+    b: &[crate::graph::item_arena::ItemId],
+) -> bool {
     a.len() == b.len()
-        && a.iter()
-            .zip(b.iter())
-            .all(|(left, right)| left.item_equals(right.as_ref()))
+        && a.iter().zip(b.iter()).all(|(left, right)| {
+            crate::graph::item_arena::with_item(*left, |l| {
+                l.item_equals(&**crate::graph::unit_arena::must_rc(*right))
+            })
+            .unwrap_or_default()
+        })
 }
 
 /// Pairwise list value equality (Java
 /// `objectsValueEquals` over lists).
 #[must_use]
 pub fn items_list_value_equals(
-    a: &[Box<dyn GraphTargetItem>],
-    b: &[Box<dyn GraphTargetItem>],
+    a: &[crate::graph::item_arena::ItemId],
+    b: &[crate::graph::item_arena::ItemId],
 ) -> bool {
     a.len() == b.len()
-        && a.iter()
-            .zip(b.iter())
-            .all(|(left, right)| objects_value_equals(left.as_ref(), right.as_ref()))
+        && a.iter().zip(b.iter()).all(|(left, right)| {
+            objects_value_equals(
+                &**crate::graph::unit_arena::must_rc(*left),
+                &**crate::graph::unit_arena::must_rc(*right),
+            )
+        })
 }
 
 pub fn strip_quotes_tokens(

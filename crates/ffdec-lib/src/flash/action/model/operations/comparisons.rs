@@ -137,54 +137,54 @@ comparison_item!(
 impl EqActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(NeqActionItem::new(
+    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(NeqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             crate::graph::item_arena::clone_id(self.bin.left_side),
             crate::graph::item_arena::clone_id(self.bin.right_side),
             self.version2,
-        ))
+        )))
     }
 }
 
 impl NeqActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(EqActionItem::new(
+    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(EqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             crate::graph::item_arena::clone_id(self.bin.left_side),
             crate::graph::item_arena::clone_id(self.bin.right_side),
             self.version2,
-        ))
+        )))
     }
 }
 
 impl StrictEqActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(StrictNeqActionItem::new(
+    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(StrictNeqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             crate::graph::item_arena::clone_id(self.bin.left_side),
             crate::graph::item_arena::clone_id(self.bin.right_side),
-        ))
+        )))
     }
 }
 
 impl StrictNeqActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(StrictEqActionItem::new(
+    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(StrictEqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             crate::graph::item_arena::clone_id(self.bin.left_side),
             crate::graph::item_arena::clone_id(self.bin.right_side),
-        ))
+        )))
     }
 }
 
@@ -192,12 +192,12 @@ macro_rules! impl_invert {
     ($name:ty) => {
         impl LogicalOpItem for $name {
             fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-                self.invert_item()
+                crate::graph::item_arena::clone_id(self.invert_item())
             }
         }
         impl Inverted for $name {
             fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-                self.invert_item()
+                crate::graph::item_arena::clone_id(self.invert_item())
             }
         }
     };
@@ -208,19 +208,19 @@ impl_invert!(StrictNeqActionItem);
 
 impl LogicalOpItem for EqActionItem {
     fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        self.invert_item()
+        crate::graph::item_arena::clone_id(self.invert_item())
     }
 }
 
 impl LogicalOpItem for NeqActionItem {
     fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        self.invert_item()
+        crate::graph::item_arena::clone_id(self.invert_item())
     }
 }
 
 impl Inverted for NeqActionItem {
     fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        self.invert_item()
+        crate::graph::item_arena::clone_id(self.invert_item())
     }
 }
 

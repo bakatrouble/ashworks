@@ -101,9 +101,9 @@ impl VariableActionItem {
                 self.set_boxed_value(Some(Box::new(SetMemberActionItem::new(
                     None,
                     None,
-                    resolved.object.clone_box(),
-                    resolved.member_name.clone_box(),
-                    store,
+                    resolved.object,
+                    resolved.member_name,
+                    crate::graph::item_arena::alloc_current(store),
                 ))));
             }
         }

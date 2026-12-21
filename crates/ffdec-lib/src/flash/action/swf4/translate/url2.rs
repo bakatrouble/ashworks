@@ -158,8 +158,8 @@ pub fn get_url2(
         stack.add_to_output(Box::new(FSCommandActionItem::new(
             src,
             line,
-            url_string,
-            Some(target_string),
+            crate::graph::item_arena::alloc_current(url_string),
+            Some(crate::graph::item_arena::alloc_current(target_string)),
         )));
     } else {
         stack.add_to_output(Box::new(GetURL2ActionItem::new(

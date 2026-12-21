@@ -47,7 +47,7 @@ use super::direct_value_action_item::DirectValueActionItem;
 pub struct GetVariableActionItem {
     action_item: ActionItemBase,
     /// Variable name item (Java `name`).
-    pub name: Box<dyn GraphTargetItem>,
+    pub name: crate::graph::item_arena::ItemId,
     /// Print the raw (obfuscated) name form (Java
     /// `printObfuscatedName`).
     pub print_obfuscated_name: bool,
@@ -62,7 +62,7 @@ impl Clone for GetVariableActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            name: self.name.clone_box(),
+            name: self.name,
             print_obfuscated_name: self.print_obfuscated_name,
             // Java shallow clone shares `computedValue`.
             computed_value: self.computed_value.clone(),
@@ -80,7 +80,7 @@ impl GetVariableActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        name: Box<dyn GraphTargetItem>,
+        name: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -100,18 +100,25 @@ impl GetVariableActionItem {
 
     /// Sets the computed value cache (Java
     /// `setComputedValue`).
-    pub fn set_computed_value(&mut self, computed_value: Option<Box<dyn GraphTargetItem>>) {
+    pub fn set_computed_value(&mut self, computed_value: Option<crate::graph::item_arena::ItemId>) {
         self.computed_compiletime = false;
         self.computed_result = None;
         self.computed_variable_computed = false;
         if let Some(value) = &computed_value {
-            self.computed_compiletime = value.is_compile_time();
+            self.computed_compiletime =
+                crate::graph::item_arena::with_item(*value, |item| item.is_compile_time())
+                    .unwrap_or_default();
             if self.computed_compiletime {
-                self.computed_result = value.get_result();
+                self.computed_result =
+                    crate::graph::item_arena::with_item(*value, |item| item.get_result())
+                        .unwrap_or_default();
             }
-            self.computed_variable_computed = value.is_variable_computed();
+            self.computed_variable_computed =
+                crate::graph::item_arena::with_item(*value, |item| item.is_variable_computed())
+                    .unwrap_or_default();
         }
-        self.computed_value = computed_value.map(Rc::from);
+        self.computed_value =
+            computed_value.map(|id| std::rc::Rc::from(crate::graph::item_arena::clone_id(id)));
     }
 
     /// Cached computed value (Java `computedValue`).
@@ -168,7 +175,7 @@ impl GraphTargetItem for GetVariableActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.name.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.name));
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -182,12 +189,16 @@ impl GraphTargetItem for GetVariableActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
-        ret.extend(self.name.get_needed_sources());
+        ret.extend(
+            crate::graph::item_arena::with_item(self.name, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let direct = self.name.as_any().downcast_ref::<DirectValueActionItem>();
+        let name_rc = crate::graph::unit_arena::must_rc(self.name);
+        let direct = name_rc.as_any().downcast_ref::<DirectValueActionItem>();
         if direct.is_some() && self.print_obfuscated_name {
             let text = direct.map_or_default(|item| item.to_string_no_quotes(local_data));
             let printed = print_identifier(&text);
@@ -199,13 +210,14 @@ impl GraphTargetItem for GetVariableActionItem {
                     || is_valid_name(&item.to_string_no_quotes(local_data), &["this", "super"]))
         });
         if valid_string_name {
-            strip_quotes_tokens(self.name.as_ref(), local_data)
+            strip_quotes_tokens(&**crate::graph::unit_arena::must_rc(self.name), local_data)
         } else {
             ItemTokens::literal_as2(&format!(
                 "eval({})",
-                self.name
+                crate::graph::item_arena::with_item(self.name, |item| item
                     .tokens_try_with(local_data, "", false)
-                    .render_as2()
+                    .render_as2())
+                .unwrap_or_default()
             ))
         }
     }
@@ -230,7 +242,12 @@ impl GraphTargetItem for GetVariableActionItem {
         other
             .as_any()
             .downcast_ref::<GetVariableActionItem>()
-            .is_some_and(|other_item| self.name.item_equals(other_item.name.as_ref()))
+            .is_some_and(|other_item| {
+                crate::graph::item_arena::with_item(self.name, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.name))
+                })
+                .unwrap_or_default()
+            })
     }
 
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
@@ -238,7 +255,10 @@ impl GraphTargetItem for GetVariableActionItem {
             .as_any()
             .downcast_ref::<GetVariableActionItem>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.name.as_ref(), other_item.name.as_ref())
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.name),
+                    &**crate::graph::unit_arena::must_rc(other_item.name),
+                )
             })
     }
 }

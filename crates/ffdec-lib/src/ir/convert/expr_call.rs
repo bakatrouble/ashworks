@@ -98,7 +98,6 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             .downcast_ref::<GetPropertyAvm2Item>()
             .and_then(|gp| {
                 gp.property_name
-                    .as_ref()
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
             }) {
@@ -118,7 +117,6 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     if let Some(v) = any.downcast_ref::<ConstructPropAvm2Item>() {
         let callee = match v
             .property_name
-            .as_ref()
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
         {

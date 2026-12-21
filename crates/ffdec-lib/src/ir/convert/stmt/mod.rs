@@ -110,7 +110,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         }];
     }
     if let Some(v) = any.downcast_ref::<WithActionItem>() {
-        let target = convert_expr(ctx, v.scope.as_ref());
+        let target = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.scope));
         let mut scoped = ctx.ld().clone();
         scoped.as2_class_member_scope = None;
         let previous = ctx.set_scoped_ld(scoped);
@@ -127,18 +127,19 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         return vec![Stmt::With { target, body }];
     }
     if let Some(v) = any.downcast_ref::<ForInActionItem>() {
-        let define = v
-            .variable_name
+        let define = crate::graph::unit_arena::must_rc(v.variable_name)
             .as_any()
             .downcast_ref::<StoreRegisterActionItem>()
             .is_some_and(|item| item.define);
-        let variable = set_type_object(v.variable_name.as_ref()).map(|mut object| {
-            if let Some(var) = object.as_any_mut().downcast_mut::<GetVariableActionItem>() {
-                var.print_obfuscated_name = true;
-            }
-            strip_quotes_expr(ctx, object.as_ref())
-        });
-        let obj = convert_expr(ctx, v.enum_variable.as_ref());
+        let variable = set_type_object(&**crate::graph::unit_arena::must_rc(v.variable_name)).map(
+            |mut object| {
+                if let Some(var) = object.as_any_mut().downcast_mut::<GetVariableActionItem>() {
+                    var.print_obfuscated_name = true;
+                }
+                strip_quotes_expr(ctx, object.as_ref())
+            },
+        );
+        let obj = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.enum_variable));
         let body = match crate::graph::item_arena::current_arena() {
             Some(arena) => {
                 let arena = arena.borrow();
@@ -158,7 +159,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     }
     if let Some(v) = any.downcast_ref::<IfFrameLoadedActionItem>() {
         return vec![Stmt::As2IfFrameLoaded {
-            frame: convert_expr(ctx, v.get_frame()),
+            frame: convert_expr(ctx, &**v.get_frame()),
             body: match crate::graph::item_arena::current_arena() {
                 Some(arena) => {
                     let arena = arena.borrow();

@@ -31,24 +31,21 @@ use super::direct_value_action_item::DirectValueActionItem;
 pub struct CallFunctionActionItem {
     action_item: ActionItemBase,
     /// Function name item (Java `functionName`).
-    pub function_name: Box<dyn GraphTargetItem>,
+    pub function_name: crate::graph::item_arena::ItemId,
     /// Arguments (Java `arguments`).
-    pub arguments: Vec<Box<dyn GraphTargetItem>>,
+    pub arguments: Vec<crate::graph::item_arena::ItemId>,
     /// Resolved function item (Java
     /// `calculatedFunction`).
-    pub calculated_function: Option<Box<dyn GraphTargetItem>>,
+    pub calculated_function: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for CallFunctionActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            function_name: self.function_name.clone_box(),
-            arguments: self.arguments.iter().map(|arg| arg.clone_box()).collect(),
-            calculated_function: self
-                .calculated_function
-                .as_ref()
-                .map(|item| item.clone_box()),
+            function_name: self.function_name,
+            arguments: self.arguments.clone(),
+            calculated_function: self.calculated_function,
         }
     }
 }
@@ -59,8 +56,8 @@ impl CallFunctionActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        function_name: Box<dyn GraphTargetItem>,
-        arguments: Vec<Box<dyn GraphTargetItem>>,
+        function_name: crate::graph::item_arena::ItemId,
+        arguments: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -98,7 +95,7 @@ impl GraphTargetItem for CallFunctionActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit_all(&self.arguments);
-        visitor.visit(self.function_name.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.function_name));
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -112,34 +109,54 @@ impl GraphTargetItem for CallFunctionActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
-        ret.extend(self.function_name.get_needed_sources());
+        ret.extend(
+            crate::graph::item_arena::with_item(self.function_name, |item| {
+                item.get_needed_sources()
+            })
+            .unwrap_or_default(),
+        );
         for arg in &self.arguments {
-            ret.extend(arg.get_needed_sources());
+            ret.extend(
+                crate::graph::item_arena::with_item(*arg, |item| item.get_needed_sources())
+                    .unwrap_or_default(),
+            );
         }
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let callee: String = if self
-            .function_name
+        let callee: String = if crate::graph::unit_arena::must_rc(self.function_name)
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
             .is_some()
         {
             if is_valid_name(
-                &to_string_no_quotes_text(self.function_name.as_ref(), local_data),
+                &to_string_no_quotes_text(
+                    &**crate::graph::unit_arena::must_rc(self.function_name),
+                    local_data,
+                ),
                 &[],
             ) {
-                append_no_quotes_tokens(self.function_name.as_ref(), local_data).render_as2()
+                append_no_quotes_tokens(
+                    &**crate::graph::unit_arena::must_rc(self.function_name),
+                    local_data,
+                )
+                .render_as2()
             } else {
-                self.function_name.tokens(local_data).render_as2()
+                crate::graph::item_arena::with_item(self.function_name, |item| {
+                    item.tokens(local_data).render_as2()
+                })
+                .unwrap_or_default()
             }
         } else {
-            let name_toks = self
-                .function_name
-                .tokens_try_with(local_data, "", false)
-                .render_as2();
-            if self.function_name.get_precedence() > self.get_precedence() {
+            let name_toks = crate::graph::item_arena::with_item(self.function_name, |item| {
+                item.tokens_try_with(local_data, "", false).render_as2()
+            })
+            .unwrap_or_default();
+            if crate::graph::item_arena::with_item(self.function_name, |item| item.get_precedence())
+                .unwrap_or_default()
+                > self.get_precedence()
+            {
                 format!("({name_toks})")
             } else {
                 name_toks
@@ -148,7 +165,10 @@ impl GraphTargetItem for CallFunctionActionItem {
         let args_toks: Vec<String> = self
             .arguments
             .iter()
-            .map(|arg| append_nl_tokens(arg.as_ref(), local_data).render_as2())
+            .map(|arg| {
+                append_nl_tokens(&**crate::graph::unit_arena::must_rc(*arg), local_data)
+                    .render_as2()
+            })
             .collect();
         ItemTokens::literal_as2(&format!("{callee}({})", args_toks.join(",")))
     }
@@ -157,15 +177,17 @@ impl GraphTargetItem for CallFunctionActionItem {
         // Java: the resolved function's compile-time
         // status (dependency-cycle guard dropped; port
         // box trees cannot cycle).
-        self.calculated_function
-            .as_ref()
-            .is_some_and(|item| item.is_compile_time())
+        self.calculated_function.is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| item.is_compile_time())
+                .unwrap_or(false)
+        })
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        self.calculated_function
-            .as_ref()
-            .and_then(|item| item.get_result())
+        self.calculated_function.and_then(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| item.get_result())
+                .unwrap_or_default()
+        })
     }
 
     fn has_side_effect(&self) -> bool {
@@ -187,8 +209,12 @@ impl GraphTargetItem for CallFunctionActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<CallFunctionActionItem>() {
             Some(other_item) => {
-                self.function_name
-                    .item_equals(other_item.function_name.as_ref())
+                crate::graph::item_arena::with_item(self.function_name, |item| {
+                    item.item_equals(&**crate::graph::unit_arena::must_rc(
+                        other_item.function_name,
+                    ))
+                })
+                .unwrap_or_default()
                     && items_list_equals(&self.arguments, &other_item.arguments)
             }
             None => false,
@@ -199,8 +225,8 @@ impl GraphTargetItem for CallFunctionActionItem {
         match other.as_any().downcast_ref::<CallFunctionActionItem>() {
             Some(other_item) => {
                 crate::graph::graph_target_item::objects_value_equals(
-                    self.function_name.as_ref(),
-                    other_item.function_name.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.function_name),
+                    &**crate::graph::unit_arena::must_rc(other_item.function_name),
                 ) && items_list_value_equals(&self.arguments, &other_item.arguments)
             }
             None => false,

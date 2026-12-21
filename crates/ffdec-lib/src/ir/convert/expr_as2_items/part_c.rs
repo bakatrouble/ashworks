@@ -51,9 +51,12 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
         ));
     }
     if let Some(v) = any.downcast_ref::<FSCommandActionItem>() {
-        let mut list = vec![convert_expr(ctx, v.command.as_ref())];
+        let mut list = vec![convert_expr(
+            ctx,
+            &**crate::graph::unit_arena::must_rc(v.command),
+        )];
         if let Some(p) = &v.parameter {
-            list.push(convert_expr(ctx, p.as_ref()));
+            list.push(convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*p)));
         }
         return Some(("FSCommandActionItem", call_name("fscommand", list, line)));
     }
@@ -66,7 +69,10 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
         if v.scene_bias_flag {
             list.push(int_expr(v.scene_bias, line));
         }
-        list.push(convert_expr(ctx, v.frame.as_ref()));
+        list.push(convert_expr(
+            ctx,
+            &**crate::graph::unit_arena::must_rc(v.frame),
+        ));
         return Some((
             "GotoFrame2ActionItem",
             call_name(

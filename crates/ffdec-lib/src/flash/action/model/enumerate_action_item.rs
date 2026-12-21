@@ -24,14 +24,14 @@ use super::action_item::{ActionItem, ActionItemBase};
 pub struct EnumerateActionItem {
     action_item: ActionItemBase,
     /// Object operand (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for EnumerateActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            object: self.object.clone_box(),
+            object: self.object,
         }
     }
 }
@@ -42,7 +42,7 @@ impl EnumerateActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        object: Box<dyn GraphTargetItem>,
+        object: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -77,7 +77,7 @@ impl GraphTargetItem for EnumerateActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -91,14 +91,20 @@ impl GraphTargetItem for EnumerateActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
-        ret.extend(self.object.get_needed_sources());
+        ret.extend(
+            crate::graph::item_arena::with_item(self.object, |item| item.get_needed_sources())
+                .unwrap_or_default(),
+        );
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         ItemTokens::literal_as2(&format!(
             "§§enumerate({})",
-            self.object.tokens(local_data).render_as2()
+            crate::graph::item_arena::with_item(self.object, |item| item
+                .tokens(local_data)
+                .render_as2())
+            .unwrap_or_default()
         ))
     }
 
@@ -120,16 +126,20 @@ impl GraphTargetItem for EnumerateActionItem {
 
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<EnumerateActionItem>() {
-            Some(other_item) => self.object.item_equals(other_item.object.as_ref()),
+            Some(other_item) => crate::graph::item_arena::with_item(self.object, |item| {
+                item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.object))
+            })
+            .unwrap_or_default(),
             None => false,
         }
     }
 
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<EnumerateActionItem>() {
-            Some(other_item) => {
-                objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
-            }
+            Some(other_item) => objects_value_equals(
+                &**crate::graph::unit_arena::must_rc(self.object),
+                &**crate::graph::unit_arena::must_rc(other_item.object),
+            ),
             None => false,
         }
     }
