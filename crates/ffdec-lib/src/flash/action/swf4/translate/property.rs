@@ -238,7 +238,7 @@ pub fn translate_set_property(
         variables_put(
             local_data,
             format!("__register{register_number}"),
-            Box::new(temporary.clone()),
+            crate::graph::item_arena::alloc_current(Box::new(temporary.clone())),
         );
         stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
             TemporaryRegisterMark::new(temporary),

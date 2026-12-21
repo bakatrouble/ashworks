@@ -20,7 +20,7 @@ use super::translate::{TranslateViaGraphParams, translate_via_graph};
 fn snapshot(cell: &SharedActionItems) -> HashMap<String, Box<dyn GraphTargetItem>> {
     cell.borrow()
         .iter()
-        .map(|(name, item)| (name.clone(), item.clone_box()))
+        .map(|(name, item)| (name.clone(), crate::graph::item_arena::clone_id(*item)))
         .collect()
 }
 
@@ -28,7 +28,10 @@ fn restore(cell: &SharedActionItems, snapshot: &HashMap<String, Box<dyn GraphTar
     let mut borrowed = cell.borrow_mut();
     borrowed.clear();
     for (name, item) in snapshot {
-        borrowed.insert(name.clone(), item.clone_box());
+        borrowed.insert(
+            name.clone(),
+            crate::graph::item_arena::alloc_current(item.clone_box()),
+        );
     }
 }
 

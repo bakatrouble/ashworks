@@ -30,7 +30,6 @@ use crate::flash::action::swf4::push::PushValue;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -157,9 +156,9 @@ pub(super) fn direct_value(
 pub(super) fn variables_get(
     local_data: &mut dyn BaseLocalData,
     name: &str,
-) -> Option<Box<dyn GraphTargetItem>> {
+) -> Option<crate::graph::item_arena::ItemId> {
     let ld = local_data.as_any_mut().downcast_mut::<ActionLocalData>()?;
-    ld.variables.borrow().get(name).map(|item| item.clone_box())
+    ld.variables.borrow().get(name).copied()
 }
 
 /// Shared PushGetVariable-family tail (Java
@@ -189,7 +188,7 @@ pub(super) fn translate_get_variable_named(
             line.copied(),
             crate::graph::item_arena::alloc_current(Box::new(name_item.clone())),
         );
-        item.set_computed_value(computed.map(crate::graph::item_arena::alloc_current));
+        item.set_computed_value(computed);
         stack.push(crate::graph::item_arena::alloc_current(Box::new(item)));
     }
 }

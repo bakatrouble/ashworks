@@ -6,7 +6,6 @@
 
 use crate::graph::graph::Graph;
 use crate::graph::graph::print_state::PrintCx;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::{Dialect, ExprKind, Lit, Stmt};
 
@@ -64,7 +63,8 @@ pub(super) fn make_all_commands_impl(
         let reg_id = {
             let vars = state.source.variables.borrow();
             vars.get(&var_name).and_then(|value| {
-                let temp = value.as_any().downcast_ref::<TemporaryRegister>()?;
+                let value_rc = crate::graph::unit_arena::must_rc(*value);
+                let temp = value_rc.as_any().downcast_ref::<TemporaryRegister>()?;
                 if temp.used {
                     return None;
                 }
@@ -97,25 +97,31 @@ pub(super) fn make_all_commands_impl(
             // entry, then move its set item into commands.
             let replacement = {
                 let mut vars = state.source.variables.borrow_mut();
-                let entry = vars.get_mut(&var_name);
-                let mut replacement: Option<Box<dyn GraphTargetItem>> = None;
-                if let Some(temp) =
-                    entry.and_then(|value| value.as_any_mut().downcast_mut::<TemporaryRegister>())
-                    && let Some(st_box) = temp.value_mut()
-                {
-                    if let Some(value) =
-                        super::super::model::set_type_action_item::set_type_get_value(
-                            &**crate::graph::unit_arena::must_rc(st_box),
+                let mut replacement: Option<crate::graph::item_arena::ItemId> = None;
+                if let Some(entry_id) = vars.get(&var_name).copied() {
+                    let st_box = crate::graph::item_arena::with_item_mut(entry_id, |item| {
+                        item.as_any_mut()
+                            .downcast_mut::<TemporaryRegister>()
+                            .and_then(
+                            super::super::model::temporary_register::TemporaryRegister::value_mut,
                         )
-                        && store_matches_register(value, reg_id)
-                    {
-                        crate::graph::item_arena::with_item_mut(st_box, |item| {
-                            super::super::model::set_type_action_item::set_type_set_value(
-                                item, value,
-                            );
-                        });
+                    })
+                    .flatten();
+                    if let Some(st_box) = st_box {
+                        if let Some(value) =
+                            super::super::model::set_type_action_item::set_type_get_value(
+                                &**crate::graph::unit_arena::must_rc(st_box),
+                            )
+                            && store_matches_register(value, reg_id)
+                        {
+                            crate::graph::item_arena::with_item_mut(st_box, |item| {
+                                super::super::model::set_type_action_item::set_type_set_value(
+                                    item, value,
+                                );
+                            });
+                        }
+                        replacement = Some(st_box);
                     }
-                    replacement = Some(crate::graph::item_arena::clone_id(st_box));
                 }
                 if replacement.is_some() {
                     vars.remove(&var_name);
@@ -123,7 +129,7 @@ pub(super) fn make_all_commands_impl(
                 replacement
             };
             if let Some(replacement) = replacement {
-                commands[index] = stack.alloc_item(replacement);
+                commands[index] = replacement;
             }
             break;
         }
@@ -170,7 +176,8 @@ pub(super) fn make_all_commands_stmt_impl(
         let reg_id = {
             let vars = state.source.variables.borrow();
             vars.get(&var_name).and_then(|value| {
-                let temp = value.as_any().downcast_ref::<TemporaryRegister>()?;
+                let value_rc = crate::graph::unit_arena::must_rc(*value);
+                let temp = value_rc.as_any().downcast_ref::<TemporaryRegister>()?;
                 if temp.used {
                     return None;
                 }
@@ -193,25 +200,31 @@ pub(super) fn make_all_commands_stmt_impl(
             // entry, then move its set item into commands.
             let replacement = {
                 let mut vars = state.source.variables.borrow_mut();
-                let entry = vars.get_mut(&var_name);
-                let mut replacement: Option<Box<dyn GraphTargetItem>> = None;
-                if let Some(temp) =
-                    entry.and_then(|value| value.as_any_mut().downcast_mut::<TemporaryRegister>())
-                    && let Some(st_box) = temp.value_mut()
-                {
-                    if let Some(value) =
-                        super::super::model::set_type_action_item::set_type_get_value(
-                            &**crate::graph::unit_arena::must_rc(st_box),
+                let mut replacement: Option<crate::graph::item_arena::ItemId> = None;
+                if let Some(entry_id) = vars.get(&var_name).copied() {
+                    let st_box = crate::graph::item_arena::with_item_mut(entry_id, |item| {
+                        item.as_any_mut()
+                            .downcast_mut::<TemporaryRegister>()
+                            .and_then(
+                            super::super::model::temporary_register::TemporaryRegister::value_mut,
                         )
-                        && store_matches_register(value, reg_id)
-                    {
-                        crate::graph::item_arena::with_item_mut(st_box, |item| {
-                            super::super::model::set_type_action_item::set_type_set_value(
-                                item, value,
-                            );
-                        });
+                    })
+                    .flatten();
+                    if let Some(st_box) = st_box {
+                        if let Some(value) =
+                            super::super::model::set_type_action_item::set_type_get_value(
+                                &**crate::graph::unit_arena::must_rc(st_box),
+                            )
+                            && store_matches_register(value, reg_id)
+                        {
+                            crate::graph::item_arena::with_item_mut(st_box, |item| {
+                                super::super::model::set_type_action_item::set_type_set_value(
+                                    item, value,
+                                );
+                            });
+                        }
+                        replacement = Some(st_box);
                     }
-                    replacement = Some(crate::graph::item_arena::clone_id(st_box));
                 }
                 if replacement.is_some() {
                     vars.remove(&var_name);
@@ -220,7 +233,7 @@ pub(super) fn make_all_commands_stmt_impl(
             };
             if let Some(replacement) = replacement {
                 let ld = cx.ir_ld();
-                let replacement_id = stack.alloc_item(replacement);
+                let replacement_id = replacement;
                 let stmts = stack.convert_queue_ir(&[replacement_id], &ld, Dialect::As2);
                 if let Some(first) = stmts.into_iter().next() {
                     commands[index] = first;

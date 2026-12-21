@@ -176,19 +176,16 @@ impl FunctionActionItem {
     /// (Java `translateContainer` funcList build).
     #[must_use]
     pub fn inner_functions_from(
-        functions: &std::collections::HashMap<String, Box<dyn GraphTargetItem>>,
+        functions: &std::collections::HashMap<String, crate::graph::item_arena::ItemId>,
     ) -> Vec<ItemId> {
-        let Some(arena) = current_arena() else {
-            return Vec::new();
-        };
-        let mut arena = arena.borrow_mut();
         functions
             .values()
+            .copied()
             .filter_map(|value| {
-                value
+                crate::graph::unit_arena::must_rc(value)
                     .as_any()
                     .downcast_ref::<FunctionActionItem>()
-                    .map(|inner| arena.alloc(Box::new(inner.clone())))
+                    .map(|inner| crate::graph::item_arena::alloc_current(Box::new(inner.clone())))
             })
             .collect()
     }

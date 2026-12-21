@@ -17,7 +17,6 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::second_pass_data::SecondPassData;
 
 use super::action_second_pass::ActionSecondPassData;
@@ -27,9 +26,9 @@ use crate::helpers::reference::Reference;
 /// Shared register-name map (Java `regNames`).
 pub type RegNames = Rc<RefCell<HashMap<i32, String>>>;
 /// Shared variable map (Java `variables`).
-pub type ActionVariables = Rc<RefCell<HashMap<String, Box<dyn GraphTargetItem>>>>;
+pub type ActionVariables = Rc<RefCell<HashMap<String, crate::graph::item_arena::ItemId>>>;
 /// Shared function map (Java `functions`).
-pub type ActionFunctions = Rc<RefCell<HashMap<String, Box<dyn GraphTargetItem>>>>;
+pub type ActionFunctions = Rc<RefCell<HashMap<String, crate::graph::item_arena::ItemId>>>;
 /// Uninitialized class traits by class/member name
 /// (Java `uninitializedClassTraits`).
 pub type UninitializedClassTraits = HashMap<String, HashMap<String, Rc<dyn Trait>>>;

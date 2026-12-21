@@ -178,9 +178,10 @@ impl Action for ActionPushDefineLocal {
             .unwrap_or(EcmaValue::Undefined)
             .to_string_value();
         if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
-            ld.variables
-                .borrow_mut()
-                .insert(name_str, Box::new(value_item.clone()));
+            ld.variables.borrow_mut().insert(
+                name_str,
+                crate::graph::item_arena::alloc_current(Box::new(value_item.clone())),
+            );
         }
         stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
             DefineLocalActionItem::new(

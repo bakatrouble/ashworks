@@ -45,18 +45,21 @@ pub fn store_register(
     let line = line_of(local_data);
     let mut value = pop_required(stack);
     let mut register = RegisterNumber::new(register_number);
-    let (reg_name, had_temporary) =
-        match local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
-            Some(ld) => {
-                let name = ld.reg_names.borrow().get(&register_number).cloned();
-                let key = format!("__register{register_number}");
-                let had = ld.variables.borrow().get(&key).is_some_and(|item| {
-                    item.as_any().downcast_ref::<TemporaryRegister>().is_some()
-                });
-                (name, had)
-            }
-            None => (None, false),
-        };
+    let (reg_name, had_temporary) = match local_data.as_any_mut().downcast_mut::<ActionLocalData>()
+    {
+        Some(ld) => {
+            let name = ld.reg_names.borrow().get(&register_number).cloned();
+            let key = format!("__register{register_number}");
+            let had = ld.variables.borrow().get(&key).is_some_and(|item| {
+                crate::graph::unit_arena::must_rc(*item)
+                    .as_any()
+                    .downcast_ref::<TemporaryRegister>()
+                    .is_some()
+            });
+            (name, had)
+        }
+        None => (None, false),
+    };
     if let Some(name) = reg_name.clone() {
         register.name = Some(name);
     }
@@ -85,11 +88,7 @@ pub fn store_register(
             .value
             .expect("value set by constructor");
     }
-    variables_put(
-        local_data,
-        key.clone(),
-        crate::graph::item_arena::clone_id(value),
-    );
+    variables_put(local_data, key.clone(), value);
     // Same-register shortcuts.
     let same_direct_register = crate::graph::unit_arena::must_rc(value).as_any()
         .downcast_ref::<DirectValueActionItem>()

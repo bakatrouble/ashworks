@@ -150,13 +150,13 @@ pub fn translate_via_graph(
                 .variables
                 .borrow()
                 .iter()
-                .map(|(k, v)| (k.clone(), v.clone_box()))
+                .map(|(k, v)| (k.clone(), crate::graph::item_arena::clone_id(*v)))
                 .collect();
             let functions_backup_items: Vec<(String, Box<dyn GraphTargetItem>)> = params
                 .functions
                 .borrow()
                 .iter()
-                .map(|(k, v)| (k.clone(), v.clone_box()))
+                .map(|(k, v)| (k.clone(), crate::graph::item_arena::clone_id(*v)))
                 .collect();
             ctx.start_collecting();
             let _ = translate_via_graph(&params.with_second_pass_data(None));
@@ -174,7 +174,7 @@ fn restore_items(cell: &SharedActionItems, backup: Vec<(String, Box<dyn GraphTar
     let mut guard = cell.borrow_mut();
     guard.clear();
     for (key, value) in backup {
-        guard.insert(key, value);
+        guard.insert(key, crate::graph::item_arena::alloc_current(value));
     }
 }
 

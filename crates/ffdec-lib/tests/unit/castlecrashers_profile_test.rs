@@ -128,9 +128,10 @@ fn cc_push_get_variable_translate() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut data = local_data();
-    data.variables
-        .borrow_mut()
-        .insert("xyz".to_string(), int_value(42));
+    data.variables.borrow_mut().insert(
+        "xyz".to_string(),
+        ffdec_lib::graph::item_arena::alloc_current(int_value(42)),
+    );
     run(
         &ActionPushGetVariable::new(PushValue::Str("xyz".to_string())),
         &mut data,

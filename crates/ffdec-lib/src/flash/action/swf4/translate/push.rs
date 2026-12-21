@@ -103,7 +103,7 @@ fn translate_register_push(
     let key = format!("__register{}", register.number);
     let (computed, reg_name) = match local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
         Some(ld) => {
-            let computed = ld.variables.borrow().get(&key).map(|item| item.clone_box());
+            let computed = ld.variables.borrow().get(&key).copied();
             let reg_name = ld.reg_names.borrow().get(&register.number).cloned();
             (computed, reg_name)
         }
@@ -120,24 +120,25 @@ fn translate_register_push(
         PushValue::Register(register_value),
         action.constant_pool.clone().unwrap_or_default(),
     );
-    direct.computed_reg_value = computed
-        .as_ref()
-        .map(|item| item.clone_box())
-        .map(crate::graph::item_arena::alloc_current);
-    let Some(temporary) = computed
-        .as_ref()
-        .and_then(|item| item.as_any().downcast_ref::<TemporaryRegister>())
-    else {
+    direct.computed_reg_value = computed;
+    let Some(computed_id) = computed else {
+        return Box::new(direct);
+    };
+    let computed_rc = crate::graph::unit_arena::must_rc(computed_id);
+    let Some(temporary) = computed_rc.as_any().downcast_ref::<TemporaryRegister>() else {
         return Box::new(direct);
     };
     let reg_id = temporary.get_reg_id();
     let inner = temporary.value().clone_box();
     // Java marks the stored TemporaryRegister used.
     if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>()
-        && let Some(stored) = ld.variables.borrow_mut().get_mut(&key)
-        && let Some(stored_temp) = stored.as_any_mut().downcast_mut::<TemporaryRegister>()
+        && let Some(stored_id) = ld.variables.borrow().get(&key).copied()
     {
-        stored_temp.used = true;
+        crate::graph::item_arena::with_item_mut(stored_id, |item| {
+            if let Some(stored_temp) = item.as_any_mut().downcast_mut::<TemporaryRegister>() {
+                stored_temp.used = true;
+            }
+        });
     }
     stack.finish_block(output);
     if let Some(mark_pos) = output.iter().position(|id| {

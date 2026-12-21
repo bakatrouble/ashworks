@@ -62,12 +62,7 @@ pub fn call_function(
         &LocalData::empty(),
     );
     if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
-        item.calculated_function = ld
-            .functions
-            .borrow()
-            .get(&key)
-            .map(|function| function.clone_box())
-            .map(crate::graph::item_arena::alloc_current);
+        item.calculated_function = ld.functions.borrow().get(&key).copied();
     }
     stack.push(crate::graph::item_arena::alloc_current(Box::new(item)));
 }

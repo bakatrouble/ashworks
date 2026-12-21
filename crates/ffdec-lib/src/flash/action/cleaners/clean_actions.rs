@@ -172,7 +172,7 @@ pub fn actions_to_tree(
 fn snapshot_items(cell: &SharedActionItems) -> Vec<(String, Box<dyn GraphTargetItem>)> {
     cell.borrow()
         .iter()
-        .map(|(key, value)| (key.clone(), value.clone_box()))
+        .map(|(key, value)| (key.clone(), crate::graph::item_arena::clone_id(*value)))
         .collect()
 }
 
@@ -180,6 +180,6 @@ fn restore_items(cell: &SharedActionItems, backup: Vec<(String, Box<dyn GraphTar
     let mut guard = cell.borrow_mut();
     guard.clear();
     for (key, value) in backup {
-        guard.insert(key, value);
+        guard.insert(key, crate::graph::item_arena::alloc_current(value));
     }
 }

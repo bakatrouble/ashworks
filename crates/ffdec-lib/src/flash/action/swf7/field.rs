@@ -326,9 +326,10 @@ impl Action for ActionDefineFunction2 {
             crate::graph::unit_arena::must_source_rc(*item).get_line()
         });
         let expr = fti.as2_function_expr(body, line);
-        functions
-            .borrow_mut()
-            .insert(self.function_name.clone(), Box::new(fti.clone()));
+        functions.borrow_mut().insert(
+            self.function_name.clone(),
+            crate::graph::item_arena::alloc_current(Box::new(fti.clone())),
+        );
         stack.push_ir(crate::graph::item_arena::alloc_current(Box::new(fti)), expr);
     }
 

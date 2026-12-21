@@ -39,7 +39,7 @@ fn name_string(item: &dyn GraphTargetItem) -> Option<String> {
 pub(crate) fn variables_put(
     local_data: &mut dyn BaseLocalData,
     name: String,
-    value: Box<dyn GraphTargetItem>,
+    value: crate::graph::item_arena::ItemId,
 ) {
     if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
         ld.variables.borrow_mut().insert(name, value);
@@ -58,7 +58,7 @@ pub fn define_local(
     let value = pop_required(stack);
     let name = pop_required(stack);
     if let Some(text) = name_string(&**crate::graph::unit_arena::must_rc(name)) {
-        variables_put(local_data, text, crate::graph::item_arena::clone_id(value));
+        variables_put(local_data, text, value);
     }
     stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
         DefineLocalActionItem::new(src, line, name, Some(value)),

@@ -42,15 +42,15 @@ fn name_string(item: &dyn GraphTargetItem) -> Option<String> {
 fn variables_get(
     local_data: &mut dyn BaseLocalData,
     name: &str,
-) -> Option<Box<dyn GraphTargetItem>> {
+) -> Option<crate::graph::item_arena::ItemId> {
     let ld = local_data.as_any_mut().downcast_mut::<ActionLocalData>()?;
-    ld.variables.borrow().get(name).map(|item| item.clone_box())
+    ld.variables.borrow().get(name).copied()
 }
 
 pub(crate) fn variables_put(
     local_data: &mut dyn BaseLocalData,
     name: String,
-    value: Box<dyn GraphTargetItem>,
+    value: crate::graph::item_arena::ItemId,
 ) {
     if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
         ld.variables.borrow_mut().insert(name, value);
@@ -107,7 +107,7 @@ pub fn translate_get_variable(
         return;
     }
     let mut item = GetVariableActionItem::new(src, line, name);
-    item.set_computed_value(computed.map(crate::graph::item_arena::alloc_current));
+    item.set_computed_value(computed);
     let simple = name_str.as_ref().is_some_and(|text| {
         matches!(
             text.as_str(),
@@ -216,11 +216,7 @@ pub fn translate_set_variable(
     let name = pop_required(stack);
     let name_str = name_string(&**crate::graph::unit_arena::must_rc(name));
     if let Some(text) = &name_str {
-        variables_put(
-            local_data,
-            text.clone(),
-            crate::graph::item_arena::clone_id(value),
-        );
+        variables_put(local_data, text.clone(), value);
     }
     if crate::graph::unit_arena::must_rc(value)
         .as_any()
@@ -340,7 +336,7 @@ pub fn translate_set_variable(
         variables_put(
             local_data,
             format!("__register{register_number}"),
-            Box::new(temporary.clone()),
+            crate::graph::item_arena::alloc_current(Box::new(temporary.clone())),
         );
         stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
             TemporaryRegisterMark::new(temporary),

@@ -9,7 +9,6 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::Action;
@@ -205,11 +204,11 @@ fn prepare_variables(is_define_function: bool, variables: &SharedActionItems) ->
 /// Java `GraphSource.cloneVariablesMap`: copy of the variables map,
 /// cloning each boxed item (`GraphTargetItem.clone()`).
 fn clone_items_map(
-    variables: &std::collections::HashMap<String, Box<dyn GraphTargetItem>>,
-) -> std::collections::HashMap<String, Box<dyn GraphTargetItem>> {
+    variables: &std::collections::HashMap<String, crate::graph::item_arena::ItemId>,
+) -> std::collections::HashMap<String, crate::graph::item_arena::ItemId> {
     variables
         .iter()
-        .map(|(key, value)| (key.clone(), value.clone_box()))
+        .map(|(key, value)| (key.clone(), *value))
         .collect()
 }
 
