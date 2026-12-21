@@ -10,12 +10,10 @@
 //! default (false) applies.
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::{PushValue, RegisterNumber};
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
@@ -69,8 +67,8 @@ impl StoreRegisterActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         register: RegisterNumber,
         value: crate::graph::item_arena::ItemId,
         define: bool,
@@ -153,13 +151,13 @@ impl GraphTargetItem for StoreRegisterActionItem {
         // already includes the wrapped value).
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
-            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
+            ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
         }
         ret.extend(
             self.base()
                 .more_src
                 .iter()
-                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+                .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         ret.extend(self.value().get_needed_sources());
         ret

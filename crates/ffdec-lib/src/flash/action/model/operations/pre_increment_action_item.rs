@@ -12,12 +12,10 @@
 //! the operand is absent (Java would throw).
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::to_number_as2;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
@@ -39,8 +37,8 @@ macro_rules! pre_op_item {
             /// Constructs the item (Java constructor).
             #[must_use]
             pub fn new(
-                instruction: Option<Rc<dyn GraphSourceItem>>,
-                line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+                instruction: Option<crate::graph::item_arena::SourceId>,
+                line_start_ins: Option<crate::graph::item_arena::SourceId>,
                 object: Box<dyn GraphTargetItem>,
             ) -> Self {
                 Self {

@@ -12,7 +12,6 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::graph::block::{Block, collect_breaks, collect_continues};
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
@@ -50,8 +49,8 @@ impl WhileItem {
     /// Constructs a while item (Java constructor).
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         loop_: LoopRef,
         expression: Option<Vec<ItemId>>,
         commands: Option<Vec<ItemId>>,

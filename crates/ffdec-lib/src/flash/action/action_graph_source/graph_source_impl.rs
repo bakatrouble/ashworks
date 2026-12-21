@@ -11,7 +11,6 @@ use crate::graph::graph::Graph;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source::{GraphSource, GraphSourceError};
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -30,7 +29,7 @@ impl GraphSource for ActionGraphSource {
         i32::try_from(self.actions.borrow().len()).unwrap_or(i32::MAX)
     }
 
-    fn get(&self, pos: i32) -> Rc<dyn GraphSourceItem> {
+    fn get(&self, pos: i32) -> crate::graph::item_arena::SourceId {
         let index = usize::try_from(pos).unwrap_or(usize::MAX);
         let borrowed = self.actions.borrow();
         match borrowed.get(index) {
@@ -39,7 +38,7 @@ impl GraphSource for ActionGraphSource {
         }
     }
 
-    fn try_get(&self, pos: i32) -> Result<Rc<dyn GraphSourceItem>, GraphSourceError> {
+    fn try_get(&self, pos: i32) -> Result<crate::graph::item_arena::SourceId, GraphSourceError> {
         let index =
             usize::try_from(pos).map_err(|_| GraphSourceError::PositionOutOfRange { pos })?;
         match self.actions.borrow().get(index) {

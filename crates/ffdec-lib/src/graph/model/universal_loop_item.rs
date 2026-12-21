@@ -8,7 +8,6 @@ use std::rc::Rc;
 
 use crate::graph::block::Block;
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
@@ -40,16 +39,16 @@ impl UniversalLoopItem {
     /// is a single `TrueItem`).
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         loop_: LoopRef,
         commands: Option<Vec<ItemId>>,
     ) -> Self {
         Self {
             while_item: WhileItem::new(
                 dialect.clone(),
-                src.clone(),
-                line_start_ins.clone(),
+                src,
+                line_start_ins,
                 loop_,
                 Some(crate::graph::item_arena::ids_from_boxes(vec![Box::new(
                     TrueItem::new(dialect, src, line_start_ins),

@@ -24,7 +24,6 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::second_pass_data::SecondPassData;
@@ -208,8 +207,10 @@ impl Avm2LocalData {
         &mut self,
         item: Option<Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>>,
     ) {
-        self.base
-            .set_line_start_instruction(item.clone().map(|ins| ins as Rc<dyn GraphSourceItem>));
+        self.base.set_line_start_instruction(
+            item.clone()
+                .map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+        );
         self.line_start_avm2 = item;
     }
 
@@ -259,11 +260,11 @@ impl Avm2LocalData {
 }
 
 impl BaseLocalData for Avm2LocalData {
-    fn line_start_instruction(&self) -> Option<Rc<dyn GraphSourceItem>> {
+    fn line_start_instruction(&self) -> Option<crate::graph::item_arena::SourceId> {
         self.base.line_start_instruction()
     }
 
-    fn set_line_start_instruction(&mut self, item: Option<Rc<dyn GraphSourceItem>>) {
+    fn set_line_start_instruction(&mut self, item: Option<crate::graph::item_arena::SourceId>) {
         self.base.set_line_start_instruction(item);
     }
 

@@ -10,8 +10,6 @@
 //! items); the used-flag write-back stores a marked
 //! clone in the variables map.
 
-use std::rc::Rc;
-
 use crate::flash::action::action::Action;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::action_local_data::ActionLocalData;
@@ -21,7 +19,6 @@ use crate::flash::action::model::{
 };
 use crate::flash::action::swf4::push::{ActionPush, PushValue, RegisterNumber};
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::false_item::FalseItem;
@@ -35,7 +32,7 @@ pub fn translate_push(
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
 ) {
-    let src: Option<Rc<dyn GraphSourceItem>> = Some(action.clone_rc());
+    let src: Option<crate::graph::item_arena::SourceId> = Some(action.clone_rc());
     let line = local_data.line_start_instruction();
     for (index, value) in action.values.iter().enumerate() {
         let pos = i32::try_from(index).unwrap_or(i32::MAX);
@@ -46,16 +43,16 @@ pub fn translate_push(
                     Some(pool) if pool_index.is_some_and(|i| i < pool.len()) => {
                         let text = pool[pool_index.unwrap_or(0)].clone();
                         Box::new(DirectValueActionItem::new(
-                            src.clone(),
-                            line.clone(),
+                            src,
+                            line,
                             pos,
                             PushValue::Str(text),
                             action.constant_pool.clone().unwrap_or_default(),
                         ))
                     }
                     _ => Box::new(UnresolvedConstantActionItem::new(
-                        src.clone(),
-                        line.clone(),
+                        src,
+                        line,
                         pos,
                         index.index,
                     )),
@@ -65,30 +62,23 @@ pub fn translate_push(
                 if *flag {
                     Box::new(TrueItem::new(
                         Some(ActionGraphTargetDialect::instance()),
-                        src.clone(),
-                        line.clone(),
+                        src,
+                        line,
                     ))
                 } else {
                     Box::new(FalseItem::new(
                         Some(ActionGraphTargetDialect::instance()),
-                        src.clone(),
-                        line.clone(),
+                        src,
+                        line,
                     ))
                 }
             }
-            PushValue::Register(register) => translate_register_push(
-                register,
-                src.clone(),
-                line.clone(),
-                pos,
-                action,
-                local_data,
-                stack,
-                output,
-            ),
+            PushValue::Register(register) => {
+                translate_register_push(register, src, line, pos, action, local_data, stack, output)
+            }
             other => Box::new(DirectValueActionItem::new(
-                src.clone(),
-                line.clone(),
+                src,
+                line,
                 pos,
                 other.clone(),
                 action.constant_pool.clone().unwrap_or_default(),
@@ -102,8 +92,8 @@ pub fn translate_push(
 #[expect(clippy::too_many_arguments, reason = "mirrors the Java branch inputs")]
 fn translate_register_push(
     register: &RegisterNumber,
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     pos: i32,
     action: &ActionPush,
     local_data: &mut dyn BaseLocalData,

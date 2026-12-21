@@ -11,10 +11,8 @@
 //! `ArrayIndexOutOfBoundsException`.
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::action::action::PROPERTY_NAMES;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -64,8 +62,8 @@ impl GetPropertyActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         target: crate::graph::item_arena::ItemId,
         property_index: i32,
     ) -> Self {
@@ -113,13 +111,13 @@ impl GraphTargetItem for GetPropertyActionItem {
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
-            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
+            ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
         }
         ret.extend(
             self.base()
                 .more_src
                 .iter()
-                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+                .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         ret.extend(
             crate::graph::item_arena::with_item(self.target, |item| item.get_needed_sources())

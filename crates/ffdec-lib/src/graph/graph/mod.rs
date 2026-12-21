@@ -65,7 +65,6 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_exception::GraphException;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::translate_stack::TranslateStack;
 use reachability_cache::{ReachabilityCache, ReachabilityContext};
@@ -302,8 +301,8 @@ impl Graph {
     /// Source items of a part, following single-ref chains
     /// (Java `getPartItems`).
     #[must_use]
-    pub fn get_part_items(&self, part: &GraphPartRef) -> Vec<Rc<dyn GraphSourceItem>> {
-        let mut ret: Vec<Rc<dyn GraphSourceItem>> = Vec::new();
+    pub fn get_part_items(&self, part: &GraphPartRef) -> Vec<crate::graph::item_arena::SourceId> {
+        let mut ret: Vec<crate::graph::item_arena::SourceId> = Vec::new();
         let Some(code) = &self.code else {
             return ret;
         };

@@ -106,13 +106,11 @@ impl GraphTargetItem for SharedItem {
         self.effective().is_converted_compile_time()
     }
 
-    fn get_src(&self) -> Option<Rc<dyn crate::graph::graph_source_item::GraphSourceItem>> {
+    fn get_src(&self) -> Option<crate::graph::item_arena::SourceId> {
         self.effective().get_src()
     }
 
-    fn get_line_start_item(
-        &self,
-    ) -> Option<Rc<dyn crate::graph::graph_source_item::GraphSourceItem>> {
+    fn get_line_start_item(&self) -> Option<crate::graph::item_arena::SourceId> {
         self.effective().get_line_start_item()
     }
 
@@ -268,7 +266,7 @@ impl GraphTargetItem for SharedItem {
         local_data: &mut crate::flash::source_generator_local_data::SourceGeneratorLocalData,
         generator: &mut dyn crate::graph::source_generator::SourceGenerator,
     ) -> Result<
-        Vec<Rc<dyn crate::graph::graph_source_item::GraphSourceItem>>,
+        Vec<crate::graph::item_arena::SourceId>,
         crate::graph::compilation_exception::CompilationException,
     > {
         self.effective().to_source(local_data, generator)
@@ -277,14 +275,14 @@ impl GraphTargetItem for SharedItem {
     fn to_source_binary(
         &self,
         op: &dyn crate::graph::model::binary_op::BinaryOp,
-        action: Rc<dyn crate::graph::graph_source_item::GraphSourceItem>,
-    ) -> Vec<Rc<dyn crate::graph::graph_source_item::GraphSourceItem>> {
+        action: crate::graph::item_arena::SourceId,
+    ) -> Vec<crate::graph::item_arena::SourceId> {
         self.effective().to_source_binary(op, action)
     }
 
     fn invert(
         &self,
-        src: Option<Rc<dyn crate::graph::graph_source_item::GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         self.effective().invert(
@@ -331,7 +329,7 @@ impl GraphTargetItem for SharedItem {
         local_data: &mut crate::flash::source_generator_local_data::SourceGeneratorLocalData,
         generator: &mut dyn crate::graph::source_generator::SourceGenerator,
     ) -> Result<
-        Vec<Rc<dyn crate::graph::graph_source_item::GraphSourceItem>>,
+        Vec<crate::graph::item_arena::SourceId>,
         crate::graph::compilation_exception::CompilationException,
     > {
         self.effective()

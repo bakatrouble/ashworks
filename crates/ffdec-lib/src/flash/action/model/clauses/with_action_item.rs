@@ -9,9 +9,7 @@
 //! empty-items form.
 
 use std::any::Any;
-use std::rc::Rc;
 
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -46,8 +44,8 @@ impl WithActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         scope: crate::graph::item_arena::ItemId,
         items: Vec<ItemId>,
     ) -> Self {
@@ -62,8 +60,8 @@ impl WithActionItem {
     /// concrete-scope constructor form).
     #[must_use]
     pub fn new_empty(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         scope: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self::new(instruction, line_start_ins, scope, Vec::new())

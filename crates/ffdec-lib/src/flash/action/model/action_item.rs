@@ -15,9 +15,6 @@
 //!   the documented `IdentifiersDeobfuscation` identity
 //!   stand-in via `RegisterNumber::translate`.
 
-use std::rc::Rc;
-
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
 };
@@ -49,8 +46,8 @@ impl ActionItemBase {
     /// constructor).
     #[must_use]
     pub fn with_precedence(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         precedence: i32,
     ) -> Self {
         Self::with_value(instruction, line_start_ins, precedence, None)
@@ -61,8 +58,8 @@ impl ActionItemBase {
     /// constructor).
     #[must_use]
     pub fn with_value(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         precedence: i32,
         value: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {

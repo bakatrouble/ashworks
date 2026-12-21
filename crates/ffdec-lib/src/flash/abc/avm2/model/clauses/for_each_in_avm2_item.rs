@@ -12,7 +12,6 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -62,8 +61,8 @@ impl ForEachInAvm2Item {
         commands: Option<Vec<ItemId>>,
     ) -> Self {
         Self::new_with_src(
-            instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
-            line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+            instruction.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+            line_start_ins.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
             loop_,
             expression,
             commands,
@@ -75,8 +74,8 @@ impl ForEachInAvm2Item {
     /// replacing a `WhileItem`, whose sources are untyped).
     #[must_use]
     pub fn new_with_src(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         loop_: LoopRef,
         expression: Box<InAvm2Item>,
         commands: Option<Vec<ItemId>>,

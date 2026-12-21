@@ -10,12 +10,10 @@
 //! (missing-result stance).
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;
 use crate::flash::ecma::to_number_as2;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_POSTFIX, TargetBase, objects_value_equals,
 };
@@ -50,8 +48,8 @@ macro_rules! post_op_item {
             /// Constructs the item (Java constructor).
             #[must_use]
             pub fn new(
-                instruction: Option<Rc<dyn GraphSourceItem>>,
-                line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+                instruction: Option<crate::graph::item_arena::SourceId>,
+                line_start_ins: Option<crate::graph::item_arena::SourceId>,
                 object: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {

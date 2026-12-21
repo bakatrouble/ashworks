@@ -19,7 +19,6 @@ use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::model::operations::inverted::Inverted;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
 use crate::graph::model::duplicate_item::DuplicateItem;
@@ -41,8 +40,8 @@ impl NotItem {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         value: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
@@ -95,7 +94,7 @@ impl SimpleValue for NotItem {
 impl LogicalOpItem for NotItem {
     fn invert(
         &self,
-        _src: Option<Rc<dyn GraphSourceItem>>,
+        _src: Option<crate::graph::item_arena::SourceId>,
         self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         // Java invert(src):
@@ -141,7 +140,7 @@ impl LogicalOpItem for NotItem {
 impl Inverted for NotItem {
     fn invert(
         &self,
-        src: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
         self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         <Self as LogicalOpItem>::invert(self, src, self_id)
@@ -266,7 +265,7 @@ impl GraphTargetItem for NotItem {
 
     fn invert(
         &self,
-        src: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
         self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         <Self as LogicalOpItem>::invert(self, src, self_id)

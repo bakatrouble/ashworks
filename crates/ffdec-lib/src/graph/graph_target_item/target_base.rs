@@ -8,7 +8,6 @@ use std::rc::Rc;
 
 use crate::flash::helpers::hilight::highlight_data::HighlightData;
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE};
@@ -19,9 +18,9 @@ pub struct TargetBase {
     /// Dialect (Java `dialect`).
     pub dialect: Option<Rc<dyn GraphTargetDialect>>,
     /// Source instruction (Java `src`, via constructor).
-    pub src: Option<Rc<dyn GraphSourceItem>>,
+    pub src: Option<crate::graph::item_arena::SourceId>,
     /// Line start instruction (Java `lineStartItem`).
-    pub line_start_item: Option<Rc<dyn GraphSourceItem>>,
+    pub line_start_item: Option<crate::graph::item_arena::SourceId>,
     /// Precedence (Java `precedence`).
     pub precedence: i32,
     /// Wrapped value (Java `value`; used e.g. by `PushItem`).
@@ -232,15 +231,15 @@ impl Clone for TargetBase {
         }
         Self {
             dialect: self.dialect.clone(),
-            src: self.src.clone(),
-            line_start_item: self.line_start_item.clone(),
+            src: self.src,
+            line_start_item: self.line_start_item,
             precedence: self.precedence,
             value: self.value,
             recorded_ir: self.recorded_ir.clone(),
             more_src: self
                 .more_src
                 .iter()
-                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos))
+                .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos))
                 .collect(),
             first_part: self.first_part.clone(),
             pos: self.pos,
@@ -264,15 +263,15 @@ impl TargetBase {
     pub fn clone_without_value(&self) -> Self {
         Self {
             dialect: self.dialect.clone(),
-            src: self.src.clone(),
-            line_start_item: self.line_start_item.clone(),
+            src: self.src,
+            line_start_item: self.line_start_item,
             precedence: self.precedence,
             value: None,
             recorded_ir: None,
             more_src: self
                 .more_src
                 .iter()
-                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos))
+                .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos))
                 .collect(),
             first_part: self.first_part.clone(),
             pos: self.pos,
@@ -295,8 +294,8 @@ impl TargetBase {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<Rc<dyn GraphSourceItem>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
+        line_start_item: Option<crate::graph::item_arena::SourceId>,
         precedence: i32,
         value: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
@@ -345,8 +344,8 @@ impl TargetBase {
     #[must_use]
     pub fn noprec(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<Rc<dyn GraphSourceItem>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
+        line_start_item: Option<crate::graph::item_arena::SourceId>,
     ) -> Self {
         Self::new(dialect, src, line_start_item, NOPRECEDENCE, None)
     }

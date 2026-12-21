@@ -10,11 +10,9 @@
 //! dropped.
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::model::random_number_action_item::RandomNumberActionItem;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -33,8 +31,8 @@ impl GetTimeActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -129,8 +127,8 @@ impl GetVersionActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(

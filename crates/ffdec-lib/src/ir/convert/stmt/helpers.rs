@@ -14,7 +14,8 @@ use super::{
 /// triple check segment data).
 pub(super) fn frame_loaded_store_size(item: &dyn GraphTargetItem) -> Option<i32> {
     let src = item.base().src.as_ref()?;
-    let src_any = src.source_as_any();
+    let src_rc = crate::graph::unit_arena::must_source_rc(*src);
+    let src_any = src_rc.source_as_any();
     src_any
         .downcast_ref::<crate::flash::action::swf3::ActionWaitForFrame>()
         .map(crate::flash::action::special::ActionStore::get_store_size)

@@ -7,7 +7,6 @@ use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
@@ -28,8 +27,8 @@ impl IntegerValueItem {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         value: i32,
     ) -> Self {
         Self {

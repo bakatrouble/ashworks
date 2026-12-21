@@ -14,7 +14,6 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase, objects_value_equals};
 use crate::graph::model::local_data::LocalData;
@@ -36,8 +35,8 @@ impl UnaryOpItemBase {
     /// `UnaryOpItem` constructor; `value` goes into the base).
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_item: Option<crate::graph::item_arena::SourceId>,
         precedence: i32,
         value: Option<crate::graph::item_arena::ItemId>,
         operator: impl Into<String>,

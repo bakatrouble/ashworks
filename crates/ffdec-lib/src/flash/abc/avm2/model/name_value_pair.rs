@@ -53,10 +53,10 @@ impl NameValuePair {
         name: crate::graph::item_arena::ItemId,
         value: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
-        let src = crate::graph::item_arena::with_item(name, |item| item.base().src.clone())
-            .unwrap_or_default();
+        let src =
+            crate::graph::item_arena::with_item(name, |item| item.base().src).unwrap_or_default();
         let line_start =
-            crate::graph::item_arena::with_item(name, |item| item.base().line_start_item.clone())
+            crate::graph::item_arena::with_item(name, |item| item.base().line_start_item)
                 .unwrap_or_default();
         Self {
             avm2: Avm2ItemBase {

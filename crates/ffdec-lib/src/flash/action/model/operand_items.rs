@@ -9,10 +9,8 @@
 //! accepts an optional value (Java null value slot).
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -31,13 +29,13 @@ fn base_needed_sources(
 ) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
     if let Some(src) = &item.base().src {
-        ret.push(GraphSourceItemPos::new(src.clone(), item.get_pos()));
+        ret.push(GraphSourceItemPos::new(*src, item.get_pos()));
     }
     ret.extend(
         item.base()
             .more_src
             .iter()
-            .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+            .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
     );
     for child in extra {
         ret.extend(child.get_needed_sources());
@@ -57,8 +55,8 @@ macro_rules! call_like {
             /// Constructs the item (Java constructor).
             #[must_use]
             pub fn new(
-                instruction: Option<Rc<dyn GraphSourceItem>>,
-                line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+                instruction: Option<crate::graph::item_arena::SourceId>,
+                line_start_ins: Option<crate::graph::item_arena::SourceId>,
                 value: Box<dyn GraphTargetItem>,
             ) -> Self {
                 Self {

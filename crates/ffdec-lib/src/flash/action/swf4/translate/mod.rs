@@ -20,11 +20,8 @@ pub mod simple;
 pub mod url2;
 pub mod vars;
 
-use std::rc::Rc;
-
 use crate::flash::action::action::Action;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::pop_item::PopItem;
@@ -69,13 +66,13 @@ pub enum SimpleKind {
 
 /// Source instruction for built items (Java `this`).
 #[must_use]
-pub fn src_of(action: &dyn Action) -> Option<Rc<dyn GraphSourceItem>> {
+pub fn src_of(action: &dyn Action) -> Option<crate::graph::item_arena::SourceId> {
     Some(action.clone_rc())
 }
 
 /// Line-start instruction (Java `lineStartAction`).
 #[must_use]
-pub fn line_of(local_data: &dyn BaseLocalData) -> Option<Rc<dyn GraphSourceItem>> {
+pub fn line_of(local_data: &dyn BaseLocalData) -> Option<crate::graph::item_arena::SourceId> {
     local_data.line_start_instruction()
 }
 

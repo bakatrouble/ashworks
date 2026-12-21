@@ -22,9 +22,7 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
 
 use std::collections::HashMap;
-use std::rc::Rc;
 
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_arena::ItemId;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -300,7 +298,7 @@ impl Action for ActionDefineFunction2 {
     fn action_translate_container(
         &self,
         content: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        line_start_item: Option<crate::graph::item_arena::SourceId>,
         stack: &mut crate::graph::translate_stack::TranslateStack,
         _output: &mut Vec<ItemId>,
         _reg_names: &SharedRegNames,
@@ -311,7 +309,7 @@ impl Action for ActionDefineFunction2 {
         let body = content.into_iter().next().unwrap_or_default();
         let fti = FunctionActionItem::new(
             Some(self.clone_rc()),
-            line_start_item.clone(),
+            line_start_item,
             self.function_name.clone(),
             self.param_names.clone(),
             self.get_reg_names(),
@@ -324,7 +322,9 @@ impl Action for ActionDefineFunction2 {
             Vec::new(),
             Some(self.param_registers.clone()),
         );
-        let line = line_start_item.as_ref().map_or(0, |item| item.get_line());
+        let line = line_start_item.as_ref().map_or(0, |item| {
+            crate::graph::unit_arena::must_source_rc(*item).get_line()
+        });
         let expr = fti.as2_function_expr(body, line);
         functions
             .borrow_mut()

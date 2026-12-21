@@ -7,10 +7,8 @@
 //! dropped (no plain-core writer equivalent).
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::graph::block::{Block, collect_breaks, collect_continues};
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -47,8 +45,8 @@ impl IfFrameLoadedActionItem {
     pub fn new(
         frame: crate::graph::item_arena::ItemId,
         actions: Vec<ItemId>,
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(instruction, line_start_ins, NOPRECEDENCE),

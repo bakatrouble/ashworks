@@ -18,7 +18,6 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part};
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::loop_::LoopRef;
@@ -239,7 +238,7 @@ impl Graph {
     pub fn get_last_part_source_item(
         &self,
         part: &GraphPartRef,
-    ) -> Option<Rc<dyn GraphSourceItem>> {
+    ) -> Option<crate::graph::item_arena::SourceId> {
         let code = self.code.as_ref()?;
         let mut part = part.clone();
         loop {

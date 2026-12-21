@@ -44,7 +44,7 @@ impl Graph {
         &self,
         cx: &mut PrintCx<'_>,
         part: &GraphPartRef,
-        _line_start: Option<&Rc<dyn crate::graph::graph_source_item::GraphSourceItem>>,
+        _line_start: Option<crate::graph::item_arena::SourceId>,
     ) -> Option<String> {
         let Some(code) = &self.code else {
             return None;
@@ -105,7 +105,7 @@ impl Graph {
         state: &mut PrintState,
         stop_part: &mut [GraphPartRef],
         stop_part_kind: &mut [StopPartKind],
-        _line_start: Option<&Rc<dyn crate::graph::graph_source_item::GraphSourceItem>>,
+        _line_start: Option<crate::graph::item_arena::SourceId>,
         recursion_level: i32,
     ) {
         let current = state.current_loop.clone().expect("checked by caller");

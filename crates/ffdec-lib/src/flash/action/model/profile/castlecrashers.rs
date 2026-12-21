@@ -9,13 +9,11 @@
 //! AS2 unary items).
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::action_item::{ActionItem, ActionItemBase};
 use crate::flash::ecma;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
@@ -36,8 +34,8 @@ impl ToBooleanActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         value: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
@@ -107,14 +105,11 @@ impl GraphTargetItem for ToBooleanActionItem {
         let mut ret: Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(
-                crate::graph::graph_source_item_pos::GraphSourceItemPos::new(
-                    src.clone(),
-                    self.get_pos(),
-                ),
+                crate::graph::graph_source_item_pos::GraphSourceItemPos::new(*src, self.get_pos()),
             );
         }
         ret.extend(self.base().more_src.iter().map(|pos| {
-            crate::graph::graph_source_item_pos::GraphSourceItemPos::new(pos.item.clone(), pos.pos)
+            crate::graph::graph_source_item_pos::GraphSourceItemPos::new(pos.item, pos.pos)
         }));
         ret.extend(self.value().get_needed_sources());
         ret
@@ -142,12 +137,12 @@ impl GraphTargetItem for ToBooleanActionItem {
 
     fn invert(
         &self,
-        src: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         let value = self.value().clone_box();
         if crate::graph::graph::handle_loop_tail::is_logical_op_item(value.as_ref()) {
-            let value_src = value.base().src.clone();
+            let value_src = value.base().src;
             value.invert(
                 value_src,
                 crate::graph::item_arena::alloc_current(value.clone_box()),
@@ -156,7 +151,7 @@ impl GraphTargetItem for ToBooleanActionItem {
             crate::graph::item_arena::alloc_current(Box::new(NotItem::new(
                 Some(ActionGraphTargetDialect::instance()),
                 src,
-                self.base().line_start_item.clone(),
+                self.base().line_start_item,
                 crate::graph::item_arena::alloc_current(value),
             )))
         }

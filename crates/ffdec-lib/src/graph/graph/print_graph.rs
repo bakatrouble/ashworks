@@ -207,7 +207,7 @@ impl Graph {
                         &mut state,
                         &mut stop_part,
                         &mut stop_part_kind,
-                        local_line_start.as_ref(),
+                        local_line_start,
                         recursion_level,
                     );
                 }

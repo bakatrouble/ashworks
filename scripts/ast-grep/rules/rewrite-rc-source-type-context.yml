@@ -1,0 +1,18 @@
+id: arena-rewrite-rc-source-type-context
+language: Rust
+severity: hint
+message: >-
+  Exact `Rc<dyn GraphSourceItem>` type node via
+  pattern-object context+selector (tier 2). Apply with
+  `ast-grep scan -r <this file> -U <path>`; the store
+  module (`graph/item_arena.rs`) is exempt - restore it
+  after a whole-tree scan. Locals ascribing
+  `Rc<dyn GraphSourceItem>` (e.g. `ins_rc`) typically
+  want `alloc_source_current(..)` at the binding site
+  instead; review every application.
+rule:
+  all:
+    - pattern:
+        context: 'fn f(x: Rc<dyn GraphSourceItem>) {}'
+        selector: generic_type
+fix: crate::graph::item_arena::SourceId

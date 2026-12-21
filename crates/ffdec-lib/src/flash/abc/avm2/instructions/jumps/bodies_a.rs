@@ -111,10 +111,6 @@ pub mod if_false_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
-    use std::rc::Rc;
-
-    use crate::graph::graph_source_item::GraphSourceItem;
-
     /// IfFalse instruction behavior (Java `IfFalseIns`).
     pub struct IfFalseIns;
 
@@ -133,7 +129,8 @@ pub mod if_false_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (v1, _v1_ir) = ctx.pop_entry_required();
-            let ins_rc: Rc<dyn GraphSourceItem> = ctx.ins_rc();
+            let ins_rc: crate::graph::item_arena::SourceId =
+                crate::graph::unit_arena::alloc_source_current(ctx.ins_rc());
             ctx.stack.push(crate::graph::item_arena::clone_id(v1.invert(
                 Some(ins_rc),
                 crate::graph::item_arena::alloc_current(v1.clone_box()),

@@ -213,8 +213,7 @@ pub(super) fn check_impl(
     let mut default_part = next_part.clone();
     let skip_jump_default = default_part.borrow().start >= 0
         && default_part.borrow().start < code.size()
-        && code
-            .get(default_part.borrow().start)
+        && crate::graph::unit_arena::must_source_rc(code.get(default_part.borrow().start))
             .source_as_any()
             .downcast_ref::<ActionJump>()
             .is_some()

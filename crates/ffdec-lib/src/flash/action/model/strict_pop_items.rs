@@ -6,9 +6,7 @@
 //! dropped (no plain-core writer equivalent).
 
 use std::any::Any;
-use std::rc::Rc;
 
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, PRECEDENCE_PRIMARY, TargetBase,
 };
@@ -31,8 +29,8 @@ impl StrictModeActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         mode: i32,
     ) -> Self {
         Self {
@@ -137,8 +135,8 @@ impl PopActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(instruction, line_start_ins, NOPRECEDENCE),

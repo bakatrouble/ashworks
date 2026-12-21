@@ -4,10 +4,8 @@
 //! gate): nodes, try regions and the block walk.
 
 use std::collections::HashMap;
-use std::rc::Rc;
 
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_source_item::GraphSourceItem;
 
 use super::super::action_graph_source::ActionGraphSource;
 use super::super::swf4::ActionPop;
@@ -34,7 +32,7 @@ pub(super) struct Section {
 #[derive(Debug)]
 pub(super) struct Node {
     pub(super) ip: i32,
-    pub(super) action: Option<Rc<dyn GraphSourceItem>>,
+    pub(super) action: Option<crate::graph::item_arena::SourceId>,
     pub(super) written_register: i32,
     pub(super) barrier: bool,
     pub(super) sections: Vec<Section>,
@@ -141,7 +139,7 @@ impl Flow {
         while ip < end {
             let index = self.node(ip);
             let action = code.get(ip);
-            self.nodes[index].action = Some(action.clone());
+            self.nodes[index].action = Some(action);
             self.nodes[index].sections = sections.to_vec();
             let mut next_ip = ip + 1;
             let ignored = action.is_ignored();
@@ -163,7 +161,8 @@ impl Flow {
                 } else {
                     self.node(next_ip)
                 };
-                let any = action.source_as_any();
+                let action_rc = crate::graph::unit_arena::must_source_rc(action);
+                let any = action_rc.source_as_any();
                 if any.downcast_ref::<ActionWith>().is_some() {
                     let normal = self.block(code, boundaries[0], next_ip, sections, after);
                     self.nodes[index].normal_next = Some(normal);
@@ -192,8 +191,9 @@ impl Flow {
                 };
                 self.nodes[index].normal_next = Some(normal);
                 if !ignored
-                    && let Some(store) =
-                        action.source_as_any().downcast_ref::<ActionStoreRegister>()
+                    && let Some(store) = crate::graph::unit_arena::must_source_rc(action)
+                        .source_as_any()
+                        .downcast_ref::<ActionStoreRegister>()
                 {
                     self.nodes[index].written_register = store.register_number;
                 }
@@ -265,7 +265,7 @@ impl Flow {
         if try_action.catch_block_flag {
             let catch_entry = self.new_node(boundaries[1]);
             if try_action.catch_in_register_flag {
-                let try_rc = self.nodes[container_index].action.clone();
+                let try_rc = self.nodes[container_index].action;
                 self.nodes[catch_entry].action = try_rc;
                 self.nodes[catch_entry].written_register = try_action.catch_register;
             }
@@ -347,11 +347,12 @@ impl Flow {
         let entry = self.block(code, start_ip, code_size, &[], self.exit);
         let snapshot: Vec<usize> = self.by_ip.values().copied().collect();
         for index in snapshot {
-            let Some(action) = self.nodes[index].action.clone() else {
+            let Some(action) = self.nodes[index].action else {
                 self.nodes[index].barrier = true;
                 continue;
             };
-            let any = action.source_as_any();
+            let action_rc = crate::graph::unit_arena::must_source_rc(action);
+            let any = action_rc.source_as_any();
             if action.is_ignored() {
                 if let Some(normal) = self.nodes[index].normal_next {
                     self.nodes[index].add_next(normal);

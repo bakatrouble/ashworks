@@ -82,7 +82,9 @@ impl Graph {
         recursion_level: i32,
     ) {
         let line_start = cx.local_data.borrow().line_start_instruction();
-        let line = line_start.as_ref().map_or(0, |item| item.get_line());
+        let line = line_start.as_ref().map_or(0, |item| {
+            crate::graph::unit_arena::must_source_rc(*item).get_line()
+        });
         let ld = cx.ir_ld();
         let dialect = cx.dialect();
         let Some(original_switched) = stack.pop_ir(&ld, dialect) else {

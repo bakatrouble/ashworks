@@ -14,12 +14,10 @@
 //! Java names them `name`/`object` and `value`/`type`.
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::ecma_compare;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_EQUALITY, PRECEDENCE_RELATIONAL, TargetBase,
 };
@@ -53,7 +51,9 @@ comparison_item!(
         left.to_string_value() == right.to_string_value()
     )),
     |_bin: &BinaryOpItemBase| false,
-    vec![Rc::new(crate::flash::action::swf4::ActionStringEquals::new()) as Rc<dyn GraphSourceItem>],
+    vec![crate::graph::unit_arena::alloc_source_box_current(
+        Box::new(crate::flash::action::swf4::ActionStringEquals::new())
+    )],
     plain,
     "String equals (Java `StringEqActionItem`)."
 );
@@ -66,8 +66,12 @@ comparison_item!(
     |_left: &EcmaValue, _right: &EcmaValue, _v2: bool| None,
     |_bin: &BinaryOpItemBase| false,
     vec![
-        Rc::new(crate::flash::action::swf4::ActionStringEquals::new()) as Rc<dyn GraphSourceItem>,
-        Rc::new(crate::flash::action::swf4::ActionNot::new()) as Rc<dyn GraphSourceItem>,
+        crate::graph::unit_arena::alloc_source_box_current(Box::new(
+            crate::flash::action::swf4::ActionStringEquals::new()
+        )),
+        crate::graph::unit_arena::alloc_source_box_current(Box::new(
+            crate::flash::action::swf4::ActionNot::new()
+        )),
     ],
     plain,
     "String not equals (Java `StringNeActionItem`)."
@@ -82,7 +86,9 @@ comparison_item!(
         string_compare(left, right) == std::cmp::Ordering::Less
     )),
     |_bin: &BinaryOpItemBase| false,
-    vec![Rc::new(crate::flash::action::swf4::ActionStringLess::new()) as Rc<dyn GraphSourceItem>],
+    vec![crate::graph::unit_arena::alloc_source_box_current(
+        Box::new(crate::flash::action::swf4::ActionStringLess::new())
+    )],
     plain,
     "String less (Java `StringLtActionItem`)."
 );
@@ -97,8 +103,12 @@ comparison_item!(
     )),
     |_bin: &BinaryOpItemBase| false,
     vec![
-        Rc::new(crate::flash::action::swf6::ActionStringGreater::new()) as Rc<dyn GraphSourceItem>,
-        Rc::new(crate::flash::action::swf4::ActionNot::new()) as Rc<dyn GraphSourceItem>,
+        crate::graph::unit_arena::alloc_source_box_current(Box::new(
+            crate::flash::action::swf6::ActionStringGreater::new()
+        )),
+        crate::graph::unit_arena::alloc_source_box_current(Box::new(
+            crate::flash::action::swf4::ActionNot::new()
+        )),
     ],
     plain,
     "String less or equals (Java `StringLeActionItem`)."
@@ -113,9 +123,9 @@ comparison_item!(
         string_compare(left, right) == std::cmp::Ordering::Greater
     )),
     |_bin: &BinaryOpItemBase| false,
-    vec![
-        Rc::new(crate::flash::action::swf6::ActionStringGreater::new()) as Rc<dyn GraphSourceItem>
-    ],
+    vec![crate::graph::unit_arena::alloc_source_box_current(
+        Box::new(crate::flash::action::swf6::ActionStringGreater::new())
+    )],
     plain,
     "String greater (Java `StringGtActionItem`)."
 );
@@ -130,8 +140,12 @@ comparison_item!(
     )),
     |_bin: &BinaryOpItemBase| false,
     vec![
-        Rc::new(crate::flash::action::swf4::ActionStringLess::new()) as Rc<dyn GraphSourceItem>,
-        Rc::new(crate::flash::action::swf4::ActionNot::new()) as Rc<dyn GraphSourceItem>,
+        crate::graph::unit_arena::alloc_source_box_current(Box::new(
+            crate::flash::action::swf4::ActionStringLess::new()
+        )),
+        crate::graph::unit_arena::alloc_source_box_current(Box::new(
+            crate::flash::action::swf4::ActionNot::new()
+        )),
     ],
     plain,
     "String greater or equals (Java `StringGeActionItem`)."
@@ -156,7 +170,9 @@ comparison_item!(
     None,
     |_left: &EcmaValue, _right: &EcmaValue, _v2: bool| None,
     |_bin: &BinaryOpItemBase| false,
-    vec![Rc::new(crate::flash::action::swf6::ActionInstanceOf::new()) as Rc<dyn GraphSourceItem>],
+    vec![crate::graph::unit_arena::alloc_source_box_current(
+        Box::new(crate::flash::action::swf6::ActionInstanceOf::new())
+    )],
     plain,
     "Instance of (Java `InstanceOfActionItem`)."
 );
@@ -178,7 +194,7 @@ macro_rules! string_invert {
         impl Inverted for $name {
             fn invert(
                 &self,
-                _src: Option<Rc<dyn GraphSourceItem>>,
+                _src: Option<crate::graph::item_arena::SourceId>,
                 _self_id: crate::graph::item_arena::ItemId,
             ) -> crate::graph::item_arena::ItemId {
                 crate::graph::item_arena::alloc_current(self.invert_item())

@@ -250,11 +250,11 @@ pub enum ToSourceInput<'a> {
     /// Single target item.
     Item(&'a dyn GraphTargetItem),
     /// Single source item.
-    Source(std::rc::Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
+    Source(crate::graph::item_arena::SourceId),
     /// List of target items.
     Items(&'a [Box<dyn GraphTargetItem>]),
     /// List of source items.
-    Sources(&'a [std::rc::Rc<dyn crate::graph::graph_source_item::GraphSourceItem>]),
+    Sources(&'a [crate::graph::item_arena::SourceId]),
 }
 
 /// Java static `GraphTargetItem.toSourceMerge`.
@@ -263,18 +263,17 @@ pub fn to_source_merge(
     generator: &mut dyn crate::graph::source_generator::SourceGenerator,
     inputs: &[ToSourceInput<'_>],
 ) -> Result<
-    Vec<std::rc::Rc<dyn crate::graph::graph_source_item::GraphSourceItem>>,
+    Vec<crate::graph::item_arena::SourceId>,
     crate::graph::compilation_exception::CompilationException,
 > {
-    let mut ret: Vec<std::rc::Rc<dyn crate::graph::graph_source_item::GraphSourceItem>> =
-        Vec::new();
+    let mut ret: Vec<crate::graph::item_arena::SourceId> = Vec::new();
     for input in inputs {
         match input {
             ToSourceInput::Item(item) => {
                 ret.extend(item.to_source(local_data, generator)?);
             }
             ToSourceInput::Source(source) => {
-                ret.push(source.clone());
+                ret.push(*source);
             }
             ToSourceInput::Items(items) => {
                 for item in *items {
@@ -282,7 +281,7 @@ pub fn to_source_merge(
                 }
             }
             ToSourceInput::Sources(sources) => {
-                ret.extend(sources.iter().cloned());
+                ret.extend(sources.iter().copied());
             }
         }
     }

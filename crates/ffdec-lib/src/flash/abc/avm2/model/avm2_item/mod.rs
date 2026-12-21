@@ -50,7 +50,6 @@ pub const AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS: bool = false;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_set_at;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::model::local_data::LocalData;
 
@@ -103,10 +102,10 @@ impl Avm2ItemBase {
                 Some(Avm2GraphTargetDialect::instance()),
                 instruction
                     .clone()
-                    .map(|ins| ins as Rc<dyn GraphSourceItem>),
+                    .map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
                 line_start_ins
                     .clone()
-                    .map(|ins| ins as Rc<dyn GraphSourceItem>),
+                    .map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
                 precedence,
                 value,
             ),

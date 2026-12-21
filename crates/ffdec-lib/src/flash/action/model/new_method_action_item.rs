@@ -8,10 +8,8 @@
 //! stand-in.
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -59,8 +57,8 @@ impl NewMethodActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         script_object: crate::graph::item_arena::ItemId,
         method_name: crate::graph::item_arena::ItemId,
         arguments: Vec<crate::graph::item_arena::ItemId>,
@@ -112,13 +110,13 @@ impl GraphTargetItem for NewMethodActionItem {
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
-            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
+            ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
         }
         ret.extend(
             self.base()
                 .more_src
                 .iter()
-                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+                .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         ret.extend(
             crate::graph::item_arena::with_item(self.method_name, |item| item.get_needed_sources())

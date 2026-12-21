@@ -18,9 +18,7 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
-use std::rc::Rc;
 
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -188,7 +186,7 @@ impl Action for ActionTry {
     fn action_translate_container(
         &self,
         mut content: Vec<Vec<crate::ir::Stmt>>,
-        _line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        _line_start_item: Option<crate::graph::item_arena::SourceId>,
         stack: &mut TranslateStack,
         _output: &mut Vec<ItemId>,
         _reg_names: &SharedRegNames,

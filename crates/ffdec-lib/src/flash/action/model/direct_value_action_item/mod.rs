@@ -27,12 +27,10 @@
 
 use std::any::Any;
 use std::hash::{Hash, Hasher};
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -113,8 +111,8 @@ impl DirectValueActionItem {
     /// `instructionPos` becomes the item position).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         instruction_pos: i32,
         value: PushValue,
         constants: std::rc::Rc<[String]>,

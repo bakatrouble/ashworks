@@ -171,7 +171,9 @@ pub(super) fn fold_unsigned_local_post_update(
     let Ok(read_pos) = read_pos else {
         return false;
     };
-    let saved_src_addr = saved_clone.get_src().map(|src| src.get_address());
+    let saved_src_addr = saved_clone
+        .get_src()
+        .map(|src| crate::graph::unit_arena::must_source_rc(src).get_address());
     let Some(saved_src_addr) = saved_src_addr else {
         return false;
     };
@@ -179,7 +181,9 @@ pub(super) fn fold_unsigned_local_post_update(
         return false;
     };
     let usages = usages_of(ctx, saved_ip);
-    let write_src_addr = write.get_src().map(|src| src.get_address());
+    let write_src_addr = write
+        .get_src()
+        .map(|src| crate::graph::unit_arena::must_source_rc(src).get_address());
     let Some(write_src_addr) = write_src_addr else {
         return false;
     };

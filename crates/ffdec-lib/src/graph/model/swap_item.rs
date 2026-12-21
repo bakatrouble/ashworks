@@ -6,7 +6,6 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::simple_value::SimpleValue;
@@ -23,8 +22,8 @@ impl SwapItem {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
     ) -> Self {
         Self {
             base: TargetBase::new(dialect, src, line_start_ins, PRECEDENCE_PRIMARY, None),

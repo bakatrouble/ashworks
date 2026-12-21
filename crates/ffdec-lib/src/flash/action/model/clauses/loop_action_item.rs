@@ -5,9 +5,6 @@
 //! an embeddable base struct, as with the other port
 //! bases).
 
-use std::rc::Rc;
-
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::loop_::LoopRef;
 
@@ -27,8 +24,8 @@ impl LoopActionItemBase {
     /// Constructs the base (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         loop_ref: LoopRef,
     ) -> Self {
         Self {

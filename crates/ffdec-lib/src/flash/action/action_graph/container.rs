@@ -9,7 +9,6 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -40,7 +39,7 @@ pub(super) enum ContainerOutcome {
 )]
 pub(super) fn handle_container(
     state: &ActionGraph,
-    action_rc: &Rc<dyn GraphSourceItem>,
+    action_rc: crate::graph::item_arena::SourceId,
     header: i64,
     sizes: &[i64],
     output: &mut ItemList,
@@ -53,7 +52,8 @@ pub(super) fn handle_container(
 ) -> ContainerOutcome {
     let source = &state.source;
     let mut end_addr = action_rc.get_address() + header;
-    let any = action_rc.source_as_any();
+    let action_handle = crate::graph::unit_arena::must_source_rc(action_rc);
+    let any = action_handle.source_as_any();
     let is_define_function = any.downcast_ref::<ActionDefineFunction>().is_some()
         || any.downcast_ref::<ActionDefineFunction2>().is_some();
     let is_with_or_try =
@@ -213,8 +213,9 @@ fn clone_items_map(
         .collect()
 }
 
-fn find_action_box(action_rc: &Rc<dyn GraphSourceItem>) -> Option<Box<dyn Action>> {
-    let any = action_rc.source_as_any();
+fn find_action_box(action_rc: crate::graph::item_arena::SourceId) -> Option<Box<dyn Action>> {
+    let action_handle = crate::graph::unit_arena::must_source_rc(action_rc);
+    let any = action_handle.source_as_any();
     if let Some(df) = any.downcast_ref::<ActionDefineFunction>() {
         return Some(Box::new(df.clone()));
     }

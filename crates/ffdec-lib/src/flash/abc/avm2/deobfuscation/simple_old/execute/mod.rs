@@ -157,7 +157,7 @@ pub fn execute_instructions(
                     .peek_rc()
                     .as_ref()
                     .and_then(|item| item.get_src())
-                    .map(|src| src.get_address());
+                    .map(|src| crate::graph::unit_arena::must_source_rc(src).get_address());
                 let mut fidx_removed: Option<usize> = None;
                 if let Some(address) = fins_address
                     && let Some(fidx) = replacements.code_ref().code.iter().position(|candidate| {

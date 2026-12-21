@@ -167,11 +167,11 @@ fn register_usage_finds_push_reads() {
     );
     let usage = ActionRegisterUsage::new(&source, 0);
     let store = source.get(0);
-    let reads = usage.get_reads(store.as_ref());
+    let reads = usage.get_reads(store);
     assert!(reads.is_some_and(|reads| reads.len() == 1 && reads[0].pos == 0));
     // A non-store action has no recorded reads.
     let pop = source.get(2);
-    assert!(usage.get_reads(pop.as_ref()).is_none());
+    assert!(usage.get_reads(pop).is_none());
 }
 
 #[test]

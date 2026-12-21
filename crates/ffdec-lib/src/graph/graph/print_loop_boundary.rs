@@ -10,7 +10,6 @@ use crate::graph::graph::print_stack_ref::opt_ptr_eq;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::loop_::LoopRef;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
@@ -33,7 +32,7 @@ impl Graph {
         ret_local: &StmtList,
         part: &GraphPartRef,
         code: &Rc<dyn GraphSource>,
-        local_line_start: Option<&Rc<dyn GraphSourceItem>>,
+        local_line_start: Option<&crate::graph::item_arena::SourceId>,
     ) -> bool {
         let _ = local_line_start;
         let v_can_handle_loop = {

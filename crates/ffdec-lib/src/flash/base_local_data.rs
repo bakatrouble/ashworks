@@ -9,19 +9,17 @@
 //! snake_case.
 
 use std::collections::HashSet;
-use std::rc::Rc;
 
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::helpers::reference::Reference;
 
 /// Base local data (Java `BaseLocalData`).
 pub trait BaseLocalData {
     /// Line start instruction (Java `lineStartInstruction`).
-    fn line_start_instruction(&self) -> Option<Rc<dyn GraphSourceItem>>;
+    fn line_start_instruction(&self) -> Option<crate::graph::item_arena::SourceId>;
     /// Sets the line start instruction.
-    fn set_line_start_instruction(&mut self, item: Option<Rc<dyn GraphSourceItem>>);
+    fn set_line_start_instruction(&mut self, item: Option<crate::graph::item_arena::SourceId>);
     /// Second pass data (Java `secondPassData`, null on first pass).
     fn second_pass_data(&self) -> Option<&SecondPassData>;
     /// Mutable second pass data.
@@ -70,7 +68,7 @@ pub trait BaseLocalData {
 /// Concrete base local data holding exactly the Java base fields.
 #[derive(Debug)]
 pub struct BaseLocalDataBase {
-    line_start_instruction: Option<Rc<dyn GraphSourceItem>>,
+    line_start_instruction: Option<crate::graph::item_arena::SourceId>,
     second_pass_data: Option<SecondPassData>,
     swf_version: i32,
     used_deobfuscations: HashSet<String>,
@@ -136,7 +134,7 @@ impl BaseLocalDataBase {
     #[must_use]
     pub fn share_from(other: &BaseLocalDataBase) -> Self {
         Self {
-            line_start_instruction: other.line_start_instruction.clone(),
+            line_start_instruction: other.line_start_instruction,
             second_pass_data: other.second_pass_data.clone(),
             swf_version: other.swf_version,
             used_deobfuscations: other.used_deobfuscations.clone(),
@@ -149,11 +147,11 @@ impl BaseLocalDataBase {
 }
 
 impl BaseLocalData for BaseLocalDataBase {
-    fn line_start_instruction(&self) -> Option<Rc<dyn GraphSourceItem>> {
-        self.line_start_instruction.clone()
+    fn line_start_instruction(&self) -> Option<crate::graph::item_arena::SourceId> {
+        self.line_start_instruction
     }
 
-    fn set_line_start_instruction(&mut self, item: Option<Rc<dyn GraphSourceItem>>) {
+    fn set_line_start_instruction(&mut self, item: Option<crate::graph::item_arena::SourceId>) {
         self.line_start_instruction = item;
     }
 

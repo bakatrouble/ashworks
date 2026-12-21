@@ -3,8 +3,6 @@
 //! `ActionSetProperty.translate` (long overloads).
 //! See the `translate` module doc for deviations.
 
-use std::rc::Rc;
-
 use crate::flash::action::model::operations::pre_increment_action_item::{
     PreDecrementActionItem, PreIncrementActionItem,
 };
@@ -15,7 +13,6 @@ use crate::flash::action::model::{
 };
 use crate::flash::action::swf4::push::PushValue;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
@@ -48,8 +45,8 @@ pub fn property_index(item: &dyn GraphTargetItem) -> i32 {
 
 /// Java `ActionGetProperty.translate`.
 pub fn translate_get_property(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
 ) {
     let index = pop_required(stack);
@@ -69,8 +66,8 @@ fn try_post_property(
     value: &dyn GraphTargetItem,
     target: &dyn GraphTargetItem,
     index_int: i32,
-    src: Option<&Rc<dyn GraphSourceItem>>,
-    line: Option<&Rc<dyn GraphSourceItem>>,
+    src: Option<&crate::graph::item_arena::SourceId>,
+    line: Option<&crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
     increment: bool,
 ) -> bool {
@@ -99,14 +96,14 @@ fn try_post_property(
         mark_obfuscated(marked.as_mut());
         if increment {
             stack.push(Box::new(PostIncrementActionItem::new(
-                src.cloned(),
-                line.cloned(),
+                src.copied(),
+                line.copied(),
                 crate::graph::item_arena::alloc_current(marked),
             )));
         } else {
             stack.push(Box::new(PostDecrementActionItem::new(
-                src.cloned(),
-                line.cloned(),
+                src.copied(),
+                line.copied(),
                 crate::graph::item_arena::alloc_current(marked),
             )));
         }
@@ -123,14 +120,14 @@ fn try_post_property(
         mark_obfuscated(marked.as_mut());
         if increment {
             stack.add_to_output(Box::new(PostIncrementActionItem::new(
-                src.cloned(),
-                line.cloned(),
+                src.copied(),
+                line.copied(),
                 crate::graph::item_arena::alloc_current(marked),
             )));
         } else {
             stack.add_to_output(Box::new(PostDecrementActionItem::new(
-                src.cloned(),
-                line.cloned(),
+                src.copied(),
+                line.copied(),
                 crate::graph::item_arena::alloc_current(marked),
             )));
         }
@@ -141,8 +138,8 @@ fn try_post_property(
 
 /// Java `ActionSetProperty.translate`.
 pub fn translate_set_property(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
@@ -187,8 +184,8 @@ pub fn translate_set_property(
         return;
     }
     let mut set_property = SetPropertyActionItem::new(
-        src.clone(),
-        line.clone(),
+        src,
+        line,
         crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(target)),
         index_int,
         crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),

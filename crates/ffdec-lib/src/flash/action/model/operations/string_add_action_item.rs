@@ -7,11 +7,9 @@
 //! `comparisons`).
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_ADDITIVE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
@@ -31,8 +29,8 @@ impl StringAddActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         left_side: crate::graph::item_arena::ItemId,
         right_side: crate::graph::item_arena::ItemId,
     ) -> Self {
@@ -189,8 +187,10 @@ impl BinaryOp for StringAddActionItem {
         <BinaryOpItemBase as BinaryOp>::get_operator(&self.bin)
     }
 
-    fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
-        vec![Rc::new(crate::flash::action::swf4::ActionStringAdd::new()) as Rc<dyn GraphSourceItem>]
+    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
+        vec![crate::graph::unit_arena::alloc_source_box_current(
+            Box::new(crate::flash::action::swf4::ActionStringAdd::new()),
+        )]
     }
 }
 

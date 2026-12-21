@@ -31,7 +31,8 @@ pub(super) fn before_get_loops_impl(
         let mut ip = start_ip - 1;
         while ip >= 0 {
             let item = source.get(ip);
-            let any = item.source_as_any();
+            let item_rc = crate::graph::unit_arena::must_source_rc(item);
+            let any = item_rc.source_as_any();
             let is_define_function = any.downcast_ref::<ActionDefineFunction>().is_some()
                 || any.downcast_ref::<ActionDefineFunction2>().is_some();
             if is_define_function && let Some((header, sizes)) = item.container_window() {

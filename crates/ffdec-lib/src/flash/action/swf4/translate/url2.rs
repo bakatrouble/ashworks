@@ -3,14 +3,11 @@
 //! ported: loadVariables/loadTarget flags, `_levelN`
 //! targets, print/fscommand URL schemes.
 
-use std::rc::Rc;
-
 use crate::flash::EcmaValue;
 use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
 use crate::flash::action::model::operations::StringAddActionItem;
 use crate::flash::action::swf4::field::ActionGetURL2;
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
@@ -26,8 +23,8 @@ use super::pop_required;
 )]
 pub fn get_url2(
     action: &ActionGetURL2,
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {

@@ -9,7 +9,6 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_BITWISESHIFT, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
@@ -38,8 +37,8 @@ impl RShiftAvm2Item {
         Self {
             bin: BinaryOpItemBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
-                line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                instruction.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+                line_start_ins.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
                 PRECEDENCE_BITWISESHIFT,
                 crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
                     left_side,
@@ -201,11 +200,13 @@ impl BinaryOp for RShiftAvm2Item {
         self.binary_base().get_operator()
     }
 
-    fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
-        vec![Rc::new(crate::flash::abc::avm2::model::avm2_item::ins(
-            crate::flash::abc::avm2::instructions::avm2_instructions::RShift,
-            &[],
-        )) as Rc<dyn GraphSourceItem>]
+    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
+        vec![crate::graph::unit_arena::alloc_source_box_current(
+            Box::new(crate::flash::abc::avm2::model::avm2_item::ins(
+                crate::flash::abc::avm2::instructions::avm2_instructions::RShift,
+                &[],
+            )),
+        )]
     }
 }
 impl CompoundableBinaryOp for RShiftAvm2Item {}

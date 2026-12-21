@@ -232,3 +232,51 @@ below recorded here first.
    Tier 3 remains the fallback for transforms no rule
    above can express (multi-statement restructures —
    see "Transforms ast-grep cannot express").
+
+### S-F source flip evidence (2026-12-21)
+
+Tier 2 applied first: `rewrite-rc-source-type-context.yml`
+(pattern-object context+selector on `generic_type`)
+flipped 420 `Rc<dyn GraphSourceItem>` type nodes.
+Remaining sites are expression-level restructures the
+type rule cannot express; tiers 1-2 were tried and
+failed as follows (all verified on scratch files):
+
+- Tier 1 SSR:
+  `rust-analyzer ssr 'Rc::new($e) as crate::graph::item_arena::SourceId ==>> crate::graph::unit_arena::alloc_source_box_current(Box::new($e))'`
+  completed with only cyclic-dep warnings and changed
+  nothing (52 `as Rc<dyn GraphSourceItem>` cast sites
+  remained). The cast type in source is
+  `Rc<dyn GraphSourceItem>`, not the flipped spelling,
+  and the corrected-spelling rule matches no nodes.
+- Tier 2 YAML patterns on cast expressions: plain
+  pattern `Rc::new($e) as Rc<dyn GraphSourceItem>`,
+  pattern-object context+selector
+  (`type_cast_expression`), pattern+`regex:` filter,
+  and closure patterns
+  (`$f.map(|$v| $v as crate::graph::item_arena::SourceId)`)
+  all scan zero matches (scratch-verified); only
+  exact-text patterns match literal instances.
+  `kind: type_cast_expression` + `regex:` finds the
+  cast sites but a regex rule's `fix:` cannot capture
+  and re-wrap the inner expression, so it cannot apply
+  the restructure.
+- Tier 3 (ast-grep-py byte-range edits, used for the
+  value-level rounds only): cast-expression
+  restructures (`Rc::new($e) as Rc<dyn GraphSourceItem>`
+  -> `alloc_source_box_current(Box::new($e))`),
+  map-cast garbles (`|ins| ins as SourceId` ->
+  `alloc_source_current(ins)`), and rustc
+  expected/found wraps (`Option<Rc<..>>` ->
+  `Option<SourceId>` via `.map(alloc_source_current)`
+  closure, `Rc<..>` -> `alloc_source_current(..)`).
+  Macro token-tree signatures (comparison/arithmetic/
+  bitwise/logical macros) are single-site edits (tier 2
+  rules do not parse inside `macro_rules` bodies).
+  Method-chain patterns with metavariable arguments
+  (`must_source_rc($e).as_any()`) also scan zero matches
+  (scratch- and file-verified), while exact-text patterns
+  match only literal instances; the
+  `as_any` -> `source_as_any` rename on `SourceRc`
+  receivers (tracked from `must_source_rc(..)` bindings)
+  is therefore also tier 3.

@@ -13,13 +13,13 @@ use crate::graph::graph_target_item::GraphTargetItem;
 pub fn default_needed_sources<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
     if let Some(src) = &item.base().src {
-        ret.push(GraphSourceItemPos::new(src.clone(), item.get_pos()));
+        ret.push(GraphSourceItemPos::new(*src, item.get_pos()));
     }
     ret.extend(
         item.base()
             .more_src
             .iter()
-            .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+            .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
     );
     if let Some(value_id) = item.base().value
         && let Some(rc) = crate::graph::item_arena::item_rc(value_id)

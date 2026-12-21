@@ -19,8 +19,6 @@
 //! `IllegalArgumentException("Unknown name type: ")`
 //! from the reader path).
 
-use std::rc::Rc;
-
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::action::action::Action;
@@ -32,7 +30,6 @@ use crate::flash::action::swf4::push::PushValue;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::translate_stack::TranslateStack;
@@ -140,14 +137,14 @@ pub(super) fn value_to_string(value: Option<&PushValue>, pool: Option<&[String]>
 /// 0, value, constantPool)`; `None` becomes the
 /// undefined push value, documented above).
 pub(super) fn direct_value(
-    src: Option<&Rc<dyn GraphSourceItem>>,
-    line: Option<&Rc<dyn GraphSourceItem>>,
+    src: Option<&crate::graph::item_arena::SourceId>,
+    line: Option<&crate::graph::item_arena::SourceId>,
     value: Option<&PushValue>,
     pool: Option<&[String]>,
 ) -> DirectValueActionItem {
     DirectValueActionItem::new(
-        src.cloned(),
-        line.cloned(),
+        src.copied(),
+        line.copied(),
         0,
         value.cloned().unwrap_or(PushValue::Undefined),
         pool.map_or_else(std::rc::Rc::default, std::rc::Rc::from),
@@ -174,8 +171,8 @@ pub(super) fn variables_get(
 /// value cache (no simple-flag marking in the Java
 /// profile actions).
 pub(super) fn translate_get_variable_named(
-    src: Option<&Rc<dyn GraphSourceItem>>,
-    line: Option<&Rc<dyn GraphSourceItem>>,
+    src: Option<&crate::graph::item_arena::SourceId>,
+    line: Option<&crate::graph::item_arena::SourceId>,
     name_item: &DirectValueActionItem,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
@@ -184,13 +181,13 @@ pub(super) fn translate_get_variable_named(
     let computed = variables_get(local_data, &name_str);
     if matches!(&name_item.value, PushValue::Str(text) if text == "/:$version") {
         stack.push(Box::new(GetVersionActionItem::new(
-            src.cloned(),
-            line.cloned(),
+            src.copied(),
+            line.copied(),
         )));
     } else {
         let mut item = GetVariableActionItem::new(
-            src.cloned(),
-            line.cloned(),
+            src.copied(),
+            line.copied(),
             crate::graph::item_arena::alloc_current(Box::new(name_item.clone())),
         );
         item.set_computed_value(computed.map(crate::graph::item_arena::alloc_current));

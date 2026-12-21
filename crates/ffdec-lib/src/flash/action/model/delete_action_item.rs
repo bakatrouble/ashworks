@@ -9,9 +9,7 @@
 //! `visit`/`getNeededSources` on a null object).
 
 use std::any::Any;
-use std::rc::Rc;
 
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -55,8 +53,8 @@ impl DeleteActionItem {
     /// Constructs with an object (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         object: crate::graph::item_arena::ItemId,
         property_name: crate::graph::item_arena::ItemId,
     ) -> Self {
@@ -67,8 +65,8 @@ impl DeleteActionItem {
     /// object form).
     #[must_use]
     pub fn with_optional_object(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         object: Option<crate::graph::item_arena::ItemId>,
         property_name: crate::graph::item_arena::ItemId,
     ) -> Self {
@@ -119,13 +117,13 @@ impl GraphTargetItem for DeleteActionItem {
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
-            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
+            ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
         }
         ret.extend(
             self.base()
                 .more_src
                 .iter()
-                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+                .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         if let Some(object) = &self.object {
             ret.extend(

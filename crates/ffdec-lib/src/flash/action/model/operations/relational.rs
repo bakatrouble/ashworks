@@ -6,12 +6,10 @@
 //! `comparisons`).
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::{ecma_compare, to_float_point};
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_RELATIONAL, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::binary_op::BinaryOp;
@@ -66,7 +64,9 @@ comparison_item!(
     None,
     lt_result,
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
-    vec![Rc::new(crate::flash::action::swf5::ActionLess2::new()) as Rc<dyn GraphSourceItem>],
+    vec![crate::graph::unit_arena::alloc_source_box_current(
+        Box::new(crate::flash::action::swf5::ActionLess2::new())
+    )],
     v2,
     "Less than (Java `LtActionItem`)."
 );
@@ -85,8 +85,12 @@ comparison_item!(
     },
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
     vec![
-        Rc::new(crate::flash::action::swf6::ActionGreater::new()) as Rc<dyn GraphSourceItem>,
-        Rc::new(crate::flash::action::swf4::ActionNot::new()) as Rc<dyn GraphSourceItem>,
+        crate::graph::unit_arena::alloc_source_box_current(Box::new(
+            crate::flash::action::swf6::ActionGreater::new()
+        )),
+        crate::graph::unit_arena::alloc_source_box_current(Box::new(
+            crate::flash::action::swf4::ActionNot::new()
+        )),
     ],
     plain,
     "Less or equals (Java `LeActionItem`)."
@@ -105,7 +109,9 @@ comparison_item!(
         })
     },
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
-    vec![Rc::new(crate::flash::action::swf6::ActionGreater::new()) as Rc<dyn GraphSourceItem>],
+    vec![crate::graph::unit_arena::alloc_source_box_current(
+        Box::new(crate::flash::action::swf6::ActionGreater::new())
+    )],
     plain,
     "Greater than (Java `GtActionItem`)."
 );
@@ -117,7 +123,9 @@ comparison_item!(
     None,
     ge_result,
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
-    vec![Rc::new(crate::flash::action::swf5::ActionLess2::new()) as Rc<dyn GraphSourceItem>],
+    vec![crate::graph::unit_arena::alloc_source_box_current(
+        Box::new(crate::flash::action::swf5::ActionLess2::new())
+    )],
     v2,
     "Greater or equals (Java `GeActionItem`)."
 );
@@ -179,7 +187,7 @@ impl GeActionItem {
 impl LogicalOpItem for LtActionItem {
     fn invert(
         &self,
-        _src: Option<Rc<dyn GraphSourceItem>>,
+        _src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         self.invert_item()
@@ -189,7 +197,7 @@ impl LogicalOpItem for LtActionItem {
 impl LogicalOpItem for GtActionItem {
     fn invert(
         &self,
-        _src: Option<Rc<dyn GraphSourceItem>>,
+        _src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         self.invert_item()
@@ -199,7 +207,7 @@ impl LogicalOpItem for GtActionItem {
 impl LogicalOpItem for LeActionItem {
     fn invert(
         &self,
-        _src: Option<Rc<dyn GraphSourceItem>>,
+        _src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         self.invert_item()
@@ -209,7 +217,7 @@ impl LogicalOpItem for LeActionItem {
 impl Inverted for LeActionItem {
     fn invert(
         &self,
-        _src: Option<Rc<dyn GraphSourceItem>>,
+        _src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         self.invert_item()
@@ -219,7 +227,7 @@ impl Inverted for LeActionItem {
 impl LogicalOpItem for GeActionItem {
     fn invert(
         &self,
-        _src: Option<Rc<dyn GraphSourceItem>>,
+        _src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         self.invert_item()
@@ -229,7 +237,7 @@ impl LogicalOpItem for GeActionItem {
 impl Inverted for GeActionItem {
     fn invert(
         &self,
-        _src: Option<Rc<dyn GraphSourceItem>>,
+        _src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         self.invert_item()

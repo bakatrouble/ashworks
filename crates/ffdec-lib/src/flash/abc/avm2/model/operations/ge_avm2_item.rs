@@ -11,7 +11,6 @@ use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::ecma::ecma_compare;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_RELATIONAL, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
@@ -43,8 +42,8 @@ impl GeAvm2Item {
         Self {
             bin: BinaryOpItemBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
-                line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                instruction.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+                line_start_ins.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
                 PRECEDENCE_RELATIONAL,
                 crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
                     left_side,
@@ -171,7 +170,7 @@ impl GraphTargetItem for GeAvm2Item {
 
     fn invert(
         &self,
-        _src: Option<Rc<dyn GraphSourceItem>>,
+        _src: Option<crate::graph::item_arena::SourceId>,
         self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         <Self as LogicalOpItem>::invert(self, None, self_id)
@@ -207,11 +206,13 @@ impl BinaryOp for GeAvm2Item {
         self.bin.get_operator()
     }
 
-    fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
-        vec![Rc::new(crate::flash::abc::avm2::model::avm2_item::ins(
-            crate::flash::abc::avm2::instructions::avm2_instructions::GreaterEquals,
-            &[],
-        )) as Rc<dyn GraphSourceItem>]
+    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
+        vec![crate::graph::unit_arena::alloc_source_box_current(
+            Box::new(crate::flash::abc::avm2::model::avm2_item::ins(
+                crate::flash::abc::avm2::instructions::avm2_instructions::GreaterEquals,
+                &[],
+            )),
+        )]
     }
 }
 
@@ -228,13 +229,13 @@ impl IfCondition for GeAvm2Item {
 impl LogicalOpItem for GeAvm2Item {
     fn invert(
         &self,
-        _src: Option<Rc<dyn GraphSourceItem>>,
+        _src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         let other_bin = BinaryOpItemBase::new(
             Some(Avm2GraphTargetDialect::instance()),
-            self.bin.base().src.clone(),
-            self.bin.base().line_start_item.clone(),
+            self.bin.base().src,
+            self.bin.base().line_start_item,
             PRECEDENCE_RELATIONAL,
             self.bin.left_side,
             self.bin.right_side,

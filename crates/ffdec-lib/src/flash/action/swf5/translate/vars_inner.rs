@@ -2,8 +2,6 @@
 //! `handleSetMember` inner body split from `vars`
 //! for the layout limit.
 
-use std::rc::Rc;
-
 use crate::flash::action::model::operations::pre_increment_action_item::{
     PreDecrementActionItem, PreIncrementActionItem,
 };
@@ -13,7 +11,6 @@ use crate::flash::action::model::{
     TemporaryRegister, TemporaryRegisterMark,
 };
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
@@ -27,8 +24,8 @@ pub(super) fn handle_set_member_inner(
     value: &dyn GraphTargetItem,
     member_name: &dyn GraphTargetItem,
     object: &dyn GraphTargetItem,
-    src: Option<&Rc<dyn GraphSourceItem>>,
-    line: Option<&Rc<dyn GraphSourceItem>>,
+    src: Option<&crate::graph::item_arena::SourceId>,
+    line: Option<&crate::graph::item_arena::SourceId>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
@@ -86,8 +83,8 @@ pub(super) fn handle_set_member_inner(
             .unwrap_or_default()
         {
             let mut rebuilt = GetMemberActionItem::new(
-                src.cloned(),
-                line.cloned(),
+                src.copied(),
+                line.copied(),
                 crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
                     member_object.get_through_duplicate(crate::graph::item_arena::alloc_current(
                         member_object.clone_box(),
@@ -109,27 +106,27 @@ pub(super) fn handle_set_member_inner(
             if increment {
                 if setter {
                     stack.add_to_output(Box::new(PreIncrementActionItem::new(
-                        src.cloned(),
-                        line.cloned(),
+                        src.copied(),
+                        line.copied(),
                         crate::graph::item_arena::clone_id(through),
                     )));
                 } else {
                     stack.add_to_output(Box::new(PostIncrementActionItem::new(
-                        src.cloned(),
-                        line.cloned(),
+                        src.copied(),
+                        line.copied(),
                         through,
                     )));
                 }
             } else if setter {
                 stack.add_to_output(Box::new(PreDecrementActionItem::new(
-                    src.cloned(),
-                    line.cloned(),
+                    src.copied(),
+                    line.copied(),
                     crate::graph::item_arena::clone_id(through),
                 )));
             } else {
                 stack.add_to_output(Box::new(PostDecrementActionItem::new(
-                    src.cloned(),
-                    line.cloned(),
+                    src.copied(),
+                    line.copied(),
                     through,
                 )));
             }
@@ -137,8 +134,8 @@ pub(super) fn handle_set_member_inner(
         }
     }
     let mut set_mem = SetMemberActionItem::new(
-        src.cloned(),
-        line.cloned(),
+        src.copied(),
+        line.copied(),
         crate::graph::item_arena::alloc_current(object.clone_box()),
         crate::graph::item_arena::alloc_current(member_name.clone_box()),
         crate::graph::item_arena::alloc_current(value.clone_box()),
@@ -210,8 +207,8 @@ pub(super) fn handle_set_member_inner(
             && member.value_equals(&crate::graph::unit_arena::must_rc(object_item))
         {
             replacement = Some(Box::new(PreIncrementActionItem::new(
-                src.cloned(),
-                line.cloned(),
+                src.copied(),
+                line.copied(),
                 crate::graph::item_arena::clone_id(increment.object),
             )));
         } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
@@ -221,8 +218,8 @@ pub(super) fn handle_set_member_inner(
             && member.value_equals(&crate::graph::unit_arena::must_rc(object_item))
         {
             replacement = Some(Box::new(PreDecrementActionItem::new(
-                src.cloned(),
-                line.cloned(),
+                src.copied(),
+                line.copied(),
                 crate::graph::item_arena::clone_id(decrement.object),
             )));
         } else {

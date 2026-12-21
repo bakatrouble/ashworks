@@ -29,7 +29,6 @@
 //!   boxed action to its container impl.
 
 use std::collections::HashMap;
-use std::rc::Rc;
 
 use crate::flash::action::action::Action;
 use crate::flash::action::action_graph_source::{SharedActionItems, SharedRegNames};
@@ -38,7 +37,6 @@ use crate::flash::action::swf5::ActionWith;
 use crate::flash::action::swf5::field::ActionDefineFunction;
 use crate::flash::action::swf7::field::ActionDefineFunction2;
 use crate::flash::action::swf7::try_action::ActionTry;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -78,7 +76,7 @@ pub trait GraphSourceItemContainer: std::fmt::Debug {
     fn translate_container(
         &self,
         contents: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        line_start_item: Option<crate::graph::item_arena::SourceId>,
         stack: &mut TranslateStack,
         output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,
@@ -197,7 +195,7 @@ impl GraphSourceItemContainer for ActionDefineFunction {
     fn translate_container(
         &self,
         contents: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        line_start_item: Option<crate::graph::item_arena::SourceId>,
         stack: &mut TranslateStack,
         output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,
@@ -251,7 +249,7 @@ impl GraphSourceItemContainer for ActionWith {
     fn translate_container(
         &self,
         contents: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        line_start_item: Option<crate::graph::item_arena::SourceId>,
         stack: &mut TranslateStack,
         output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,
@@ -307,7 +305,7 @@ impl GraphSourceItemContainer for ActionDefineFunction2 {
     fn translate_container(
         &self,
         contents: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        line_start_item: Option<crate::graph::item_arena::SourceId>,
         stack: &mut TranslateStack,
         output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,

@@ -8,7 +8,6 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::print_state::{PrintCx, PrintState, is_exit_stmt};
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
@@ -27,7 +26,7 @@ impl Graph {
         ret_local: &StmtList,
         part: &GraphPartRef,
         code: &Rc<dyn GraphSource>,
-        local_line_start: Option<&Rc<dyn GraphSourceItem>>,
+        local_line_start: Option<&crate::graph::item_arena::SourceId>,
         stack: &mut TranslateStack,
     ) -> bool {
         if contains_part(stop_part, part) {
@@ -82,7 +81,7 @@ impl Graph {
         if v_can_handle_visited {
             if contains_part(cx.visited, part) {
                 // Goto to an already-visited part: ensure a label.
-                let label_name = self.ensure_part_label(cx, part, local_line_start);
+                let label_name = self.ensure_part_label(cx, part, local_line_start.copied());
                 sl_push(
                     ret_local,
                     Stmt::Goto {

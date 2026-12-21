@@ -9,7 +9,7 @@
 //! - `item-clone`: `impl Clone` or `#[derive(Clone)]` on a type
 //!   collected from `impl GraphTargetItem/GraphSourceItem for X`
 //!
-//! The arena store module (`graph/item_arena.rs`) is exempt:
+//! The arena store modules (`graph/item_arena/`) are exempt:
 //! it is the one place trait objects may live. Violations are
 //! compared against `tests/arena_allowlist.txt` (per-pattern
 //! per-file counts, `pattern|relpath|count` lines, sorted). The
@@ -29,10 +29,11 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 /// Total violations permitted by the current migration layer.
-const EXPECTED_MAX: usize = 1968;
+const EXPECTED_MAX: usize = 1521;
 
-/// Module holding the arena stores (exempt from dyn patterns).
-const STORE_MODULE: &str = "graph/item_arena.rs";
+/// Path prefix of the arena store modules (exempt from
+/// dyn patterns).
+const STORE_PREFIX: &str = "graph/item_arena/";
 
 struct Collector<'a> {
     item_types: &'a HashSet<String>,
@@ -63,7 +64,7 @@ impl<'ast, 'a> Visit<'ast> for Collector<'a> {
                     _ => None,
                 };
                 if let Some(pattern) = pattern
-                    && self.file != STORE_MODULE
+                    && !self.file.starts_with(STORE_PREFIX)
                 {
                     self.violations.push((
                         pattern.to_string(),

@@ -59,7 +59,7 @@ pub fn store_register(
     if let Some(name) = reg_name.clone() {
         register.name = Some(name);
     }
-    if let Some(src_rc) = src.clone() {
+    if let Some(src_rc) = src {
         value
             .get_more_src()
             .push(GraphSourceItemPos::new(src_rc, 0));
@@ -120,14 +120,14 @@ pub fn store_register(
             stack.pop();
             if increment {
                 stack.push(Box::new(PostIncrementActionItem::new(
-                    src.clone(),
-                    line.clone(),
+                    src,
+                    line,
                     crate::graph::item_arena::alloc_current(operand),
                 )));
             } else {
                 stack.push(Box::new(PostDecrementActionItem::new(
-                    src.clone(),
-                    line.clone(),
+                    src,
+                    line,
                     crate::graph::item_arena::alloc_current(operand),
                 )));
             }
@@ -144,8 +144,8 @@ pub fn store_register(
         ld.variables.borrow_mut().remove(&key);
     }
     let mut ret = StoreRegisterActionItem::new(
-        src.clone(),
-        line.clone(),
+        src,
+        line,
         register,
         crate::graph::item_arena::alloc_current(value.clone_box()),
         define,
@@ -199,8 +199,8 @@ pub fn push_duplicate(
         stack.finish_block(output);
         stack.add_to_output(Box::new(SetTemporaryItem::new(
             Some(ActionGraphTargetDialect::instance()),
-            src.clone(),
-            line.clone(),
+            src,
+            line,
             crate::graph::item_arena::alloc_current(value.clone_box()),
             temp,
             "dup",
@@ -209,8 +209,8 @@ pub fn push_duplicate(
         stack.finish_block(output);
         stack.push(Box::new(DuplicateSourceItem::new(
             Some(ActionGraphTargetDialect::instance()),
-            src.clone(),
-            line.clone(),
+            src,
+            line,
             crate::graph::item_arena::alloc_current(value.clone_box()),
             temp,
         )));
@@ -243,10 +243,9 @@ pub fn stack_swap(
         || o2.as_any().downcast_ref::<DuplicateItem>().is_some()
         || o2.as_any().downcast_ref::<DuplicateSourceItem>().is_some();
     if simple_branch || temp_branch {
-        if simple_branch && let Some(src_rc) = src.clone() {
+        if simple_branch && let Some(src_rc) = src {
             for item in [&mut o1, &mut o2] {
-                item.get_more_src()
-                    .push(GraphSourceItemPos::new(src_rc.clone(), 0));
+                item.get_more_src().push(GraphSourceItemPos::new(src_rc, 0));
             }
         }
         stack.push(o1);
@@ -262,8 +261,8 @@ pub fn stack_swap(
     stack.finish_block(output);
     stack.add_to_output(Box::new(SetTemporaryItem::new(
         Some(ActionGraphTargetDialect::instance()),
-        src.clone(),
-        line.clone(),
+        src,
+        line,
         crate::graph::item_arena::alloc_current(o2.clone_box()),
         temp,
         "swap",

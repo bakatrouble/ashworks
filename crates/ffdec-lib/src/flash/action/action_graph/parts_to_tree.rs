@@ -26,7 +26,6 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::model::label_item::LabelItem;
 use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::translate_stack::TranslateStack;
@@ -126,7 +125,7 @@ pub fn actions_part_to_tree(
         if crate::flash::configuration::simplify_expressions() {
             stack.simplify();
         }
-        let action_rc: Rc<dyn GraphSourceItem> = {
+        let action_rc: crate::graph::item_arena::SourceId = {
             let borrowed = source_actions.borrow();
             let index = usize::try_from(ip).unwrap_or(usize::MAX);
             match borrowed.get(index) {
@@ -135,13 +134,14 @@ pub fn actions_part_to_tree(
             }
         };
         if let Some(context) = ActionSecondPassContext::current()
-            && let Some(label) = context.get_external_label(action_rc.as_ref())
+            && let Some(label) =
+                context.get_external_label(&*crate::graph::unit_arena::must_source_rc(action_rc))
         {
             graph.make_all_commands(output, stack);
             let line_start = inner_cell.borrow().line_start_instruction();
             output.push(stack.alloc_item(Box::new(LabelItem::new(
                 Some(ActionGraphTargetDialect::instance()),
-                Some(action_rc.clone()),
+                Some(action_rc),
                 line_start,
                 label,
             ))));
@@ -150,7 +150,9 @@ pub fn actions_part_to_tree(
             ip += 1;
             continue;
         }
-        if crate::flash::action::skip_next_action::is_skip_next_action(action_rc.source_as_any()) {
+        if crate::flash::action::skip_next_action::is_skip_next_action(
+            crate::graph::unit_arena::must_source_rc(action_rc).source_as_any(),
+        ) {
             skip_next = true;
         }
         let stack_all_functions = (0..stack.size()).all(|index| {
@@ -161,12 +163,12 @@ pub fn actions_part_to_tree(
         if stack_all_functions {
             inner_cell
                 .borrow_mut()
-                .set_line_start_instruction(Some(action_rc.clone()));
+                .set_line_start_instruction(Some(action_rc));
         }
         if let Some((header, sizes)) = action_rc.container_window() {
             let container_result = handle_container(
                 state,
-                &action_rc,
+                action_rc,
                 header,
                 &sizes,
                 output,
@@ -193,7 +195,7 @@ pub fn actions_part_to_tree(
             if ip > end {
                 break;
             }
-            let replaced_rc: Rc<dyn GraphSourceItem> = {
+            let replaced_rc: crate::graph::item_arena::SourceId = {
                 let borrowed = source_actions.borrow();
                 let index = usize::try_from(ip).unwrap_or(usize::MAX);
                 match borrowed.get(index) {
@@ -215,11 +217,11 @@ pub fn actions_part_to_tree(
                 action_box.translate(&mut *guard, stack, output, static_operation, path);
             }
         }
-        let is_set_target = action_rc
+        let is_set_target = crate::graph::unit_arena::must_source_rc(action_rc)
             .source_as_any()
             .downcast_ref::<SetTargetActionItem>()
             .is_some()
-            || action_rc
+            || crate::graph::unit_arena::must_source_rc(action_rc)
                 .source_as_any()
                 .downcast_ref::<SetTarget2ActionItem>()
                 .is_some();

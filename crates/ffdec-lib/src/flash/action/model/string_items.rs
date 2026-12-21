@@ -9,10 +9,8 @@
 //! `Helper.escapeActionScriptString`).
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -35,8 +33,8 @@ macro_rules! string_command {
             /// Constructs the item (Java constructor).
             #[must_use]
             pub fn new(
-                instruction: Option<Rc<dyn GraphSourceItem>>,
-                line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+                instruction: Option<crate::graph::item_arena::SourceId>,
+                line_start_ins: Option<crate::graph::item_arena::SourceId>,
                 value: String,
             ) -> Self {
                 Self {
@@ -160,8 +158,8 @@ impl GotoFrameActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         frame: i32,
     ) -> Self {
         Self {
@@ -263,8 +261,8 @@ impl GetURLActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         url_string: String,
         target_string: String,
     ) -> Self {

@@ -2,22 +2,21 @@
 //! Port of `com.jpexs.decompiler.graph.GraphSourceItemPos`:
 //! a graph source item with a position.
 
-use std::rc::Rc;
-
-use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::item_arena::SourceId;
 
 /// Graph source item with a position (Java `GraphSourceItemPos`).
 #[derive(Debug)]
 pub struct GraphSourceItemPos {
     /// Source item (Java `item`).
-    pub item: Rc<dyn GraphSourceItem>,
+    pub item: SourceId,
     /// Position (Java `pos`).
     pub pos: i32,
 }
 
 impl GraphSourceItemPos {
     /// Constructs a `GraphSourceItemPos` (Java constructor).
-    pub fn new(item: Rc<dyn GraphSourceItem>, pos: i32) -> Self {
+    #[must_use]
+    pub fn new(item: SourceId, pos: i32) -> Self {
         Self { item, pos }
     }
 }

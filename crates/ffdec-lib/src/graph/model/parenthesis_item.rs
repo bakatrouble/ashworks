@@ -6,7 +6,6 @@ use std::rc::Rc;
 
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::simple_value::SimpleValue;
@@ -24,8 +23,8 @@ impl ParenthesisItem {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         value: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
@@ -82,7 +81,7 @@ impl GraphTargetItem for ParenthesisItem {
         &self,
         local_data: &mut SourceGeneratorLocalData,
         generator: &mut dyn SourceGenerator,
-    ) -> Result<Vec<Rc<dyn GraphSourceItem>>, CompilationException> {
+    ) -> Result<Vec<crate::graph::item_arena::SourceId>, CompilationException> {
         // Java: return value.toSource(localData, generator).
         match self.base.value.and_then(crate::graph::item_arena::item_rc) {
             Some(value) => value.to_source(local_data, generator),

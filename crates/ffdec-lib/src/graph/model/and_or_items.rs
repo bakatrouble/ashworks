@@ -9,7 +9,6 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_LOGICALAND, PRECEDENCE_LOGICALOR, TargetBase,
@@ -35,8 +34,8 @@ macro_rules! logical_item {
             /// line-start, left, right; operator/coerces fixed).
             pub fn new(
                 dialect: Option<Rc<dyn GraphTargetDialect>>,
-                src: Option<Rc<dyn GraphSourceItem>>,
-                line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+                src: Option<crate::graph::item_arena::SourceId>,
+                line_start_ins: Option<crate::graph::item_arena::SourceId>,
                 left_side: crate::graph::item_arena::ItemId,
                 right_side: crate::graph::item_arena::ItemId,
             ) -> Self {
@@ -177,7 +176,7 @@ macro_rules! logical_item {
             fn get_operator(&self) -> &str {
                 self.bin.get_operator()
             }
-            fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
+            fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
                 // Java AndItem/OrItem: empty list (//??? in source).
                 Vec::new()
             }

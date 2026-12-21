@@ -11,10 +11,8 @@
 //! three operand results (missing-result stance).
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -69,8 +67,8 @@ macro_rules! string_extract_item {
             /// value as in Java's `super(..., value)`).
             #[must_use]
             pub fn new(
-                instruction: Option<Rc<dyn GraphSourceItem>>,
-                line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+                instruction: Option<crate::graph::item_arena::SourceId>,
+                line_start_ins: Option<crate::graph::item_arena::SourceId>,
                 value: Box<dyn GraphTargetItem>,
                 index: crate::graph::item_arena::ItemId,
                 count: crate::graph::item_arena::ItemId,

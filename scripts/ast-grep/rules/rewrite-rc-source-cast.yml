@@ -1,0 +1,13 @@
+id: arena-rewrite-rc-source-cast
+language: Rust
+severity: hint
+message: >-
+  `Rc::new($e) as Rc<dyn GraphSourceItem>` casts in
+  operator-instruction returns (the tier-2 type rule
+  cannot flip cast expressions: the value must be
+  allocated into the source arena instead). Rewrite to
+  a boxed source-arena allocation. Apply with
+  `ast-grep scan -r <this file> -U <path>`.
+rule:
+  pattern: Rc::new($e) as Rc<dyn GraphSourceItem>
+fix: crate::graph::unit_arena::alloc_source_box_current(Box::new($e))

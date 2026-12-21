@@ -9,7 +9,6 @@ use std::rc::Rc;
 use super::bitwise_binary_op_avm2_item::BitwiseBinaryOpAvm2ItemBase;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_BITWISEOR, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
@@ -195,11 +194,13 @@ impl BinaryOp for BitOrAvm2Item {
         self.binary_base().get_operator()
     }
 
-    fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
-        vec![Rc::new(crate::flash::abc::avm2::model::avm2_item::ins(
-            crate::flash::abc::avm2::instructions::avm2_instructions::BitOr,
-            &[],
-        )) as Rc<dyn GraphSourceItem>]
+    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
+        vec![crate::graph::unit_arena::alloc_source_box_current(
+            Box::new(crate::flash::abc::avm2::model::avm2_item::ins(
+                crate::flash::abc::avm2::instructions::avm2_instructions::BitOr,
+                &[],
+            )),
+        )]
     }
 }
 impl CompoundableBinaryOp for BitOrAvm2Item {}

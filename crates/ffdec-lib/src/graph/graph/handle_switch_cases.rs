@@ -10,7 +10,6 @@ use crate::graph::graph::handle_switch::unique_parts;
 use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::loop_::LoopRef;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
@@ -97,7 +96,7 @@ impl Graph {
         stop_part_kind: &[StopPartKind],
         stack: &mut TranslateStack,
         current_loop: &LoopRef,
-        local_line_start: Option<&Rc<dyn GraphSourceItem>>,
+        local_line_start: Option<&crate::graph::item_arena::SourceId>,
     ) -> Vec<Vec<Stmt>> {
         let _ = local_line_start;
         let mut case_commands: Vec<Vec<Stmt>> = Vec::new();

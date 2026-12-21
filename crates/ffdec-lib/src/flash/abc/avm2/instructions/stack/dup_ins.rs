@@ -62,7 +62,7 @@ impl InsBehavior for DupIns {
         let line_start = ctx
             .line_start_instruction
             .clone()
-            .map(|ins| ins as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>);
+            .map(|ins| crate::graph::unit_arena::alloc_source_current(ins));
         // Java `temp` variable: 0 for the activation/exception
         // branch, the newly allocated temp index otherwise; the
         // trailing DuplicateItem carries it (DupIns.java
@@ -110,8 +110,8 @@ impl InsBehavior for DupIns {
                 ctx.stack.push_ir(
                     Box::new(crate::graph::model::duplicate_item::DuplicateItem::new(
                         Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                        Some(ins_rc.clone()),
-                        line_start.clone(),
+                        Some(crate::graph::unit_arena::alloc_source_current(ins_rc.clone())),
+                        line_start,
                         crate::graph::item_arena::alloc_current(value),
                         temp,
                     )),
@@ -125,8 +125,8 @@ impl InsBehavior for DupIns {
                 ctx.stack.finish_block(ctx.output);
                 ctx.stack.add_to_output(Box::new(crate::graph::model::set_temporary_item::SetTemporaryItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                    Some(ins_rc.clone()),
-                    line_start.clone(),
+                    Some(crate::graph::unit_arena::alloc_source_current(ins_rc.clone())),
+                    line_start,
                     crate::graph::item_arena::alloc_current(value.clone_box()),
                     temp,
                     "dup",
@@ -136,8 +136,8 @@ impl InsBehavior for DupIns {
                 ctx.stack.push_ir(
                     Box::new(crate::graph::model::duplicate_source_item::DuplicateSourceItem::new(
                         Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                        Some(ins_rc.clone()),
-                        line_start.clone(),
+                        Some(crate::graph::unit_arena::alloc_source_current(ins_rc.clone())),
+                        line_start,
                         crate::graph::item_arena::alloc_current(value.clone_box()),
                         temp,
                     )),
@@ -157,7 +157,7 @@ impl InsBehavior for DupIns {
         ctx.stack.push_ir(
             Box::new(crate::graph::model::duplicate_item::DuplicateItem::new(
                 Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                Some(ins_rc),
+                Some(crate::graph::unit_arena::alloc_source_current(ins_rc)),
                 line_start,
                 crate::graph::item_arena::alloc_current(value),
                 temp_index,

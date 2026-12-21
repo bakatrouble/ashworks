@@ -4,11 +4,9 @@
 //! <400-line layout limit; mapping in the port map).
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_arena::ItemId;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -102,7 +100,7 @@ impl Action for ActionWith {
     fn action_translate_container(
         &self,
         content: Vec<Vec<crate::ir::Stmt>>,
-        _line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        _line_start_item: Option<crate::graph::item_arena::SourceId>,
         stack: &mut crate::graph::translate_stack::TranslateStack,
         _output: &mut Vec<ItemId>,
         _reg_names: &SharedRegNames,

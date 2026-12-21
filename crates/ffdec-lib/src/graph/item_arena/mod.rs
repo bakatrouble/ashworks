@@ -9,13 +9,16 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::target_base::cloned_items;
 
 pub use crate::graph::unit_arena::{
     UnitArenaGuard, current_arena, ensure_unit, ids_from_nodes, open_unit,
 };
+
+mod sources;
+
+pub use sources::{SourceArena, SourceId, SourceRc};
 
 /// Handle into an [`ItemArena`] (per-arena insertion counter).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -29,19 +32,6 @@ impl ItemId {
     }
 }
 
-/// Handle into a [`SourceArena`].
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct SourceId(pub u32);
-
-impl SourceId {
-    /// Raw counter value.
-    #[must_use]
-    pub fn raw(self) -> u32 {
-        self.0
-    }
-}
-
-/// Shared slot handle for an arena item.
 pub type ItemRc = Rc<Box<dyn GraphTargetItem>>;
 
 /// Arena-copy budget (successor of `PRINT_CLONE_BUDGET`).
@@ -267,60 +257,6 @@ impl Drop for ItemArena {
                 sub_live(1);
             }
         }
-    }
-}
-
-/// Store of source items for one decompile unit (shared by id).
-pub struct SourceArena {
-    items: Vec<Box<dyn GraphSourceItem>>,
-}
-
-impl SourceArena {
-    /// Empty arena.
-    #[must_use]
-    pub fn new() -> Self {
-        Self { items: Vec::new() }
-    }
-
-    /// Allocates a source item, returning its handle.
-    pub fn alloc(&mut self, item: Box<dyn GraphSourceItem>) -> SourceId {
-        assert!(
-            u32::try_from(self.items.len()).is_ok(),
-            "arena item count exceeds u32::MAX"
-        );
-        #[allow(clippy::cast_possible_truncation, reason = "asserted above")]
-        let id = SourceId(self.items.len() as u32);
-        self.items.push(item);
-        id
-    }
-
-    /// Shared view.
-    #[must_use]
-    pub fn get(&self, id: SourceId) -> &dyn GraphSourceItem {
-        &*self.items[id.raw() as usize]
-    }
-
-    /// Exclusive view of a source item.
-    pub fn get_mut(&mut self, id: SourceId) -> &mut dyn GraphSourceItem {
-        &mut *self.items[id.raw() as usize]
-    }
-
-    /// Number of items in the store.
-    #[must_use]
-    pub fn len(&self) -> usize {
-        self.items.len()
-    }
-
-    /// Whether the store is empty.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.items.is_empty()
-    }
-}
-
-impl Default for SourceArena {
-    fn default() -> Self {
-        Self::new()
     }
 }
 

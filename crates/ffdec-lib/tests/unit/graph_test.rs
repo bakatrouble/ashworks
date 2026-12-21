@@ -170,8 +170,10 @@ impl GraphSource for StubCode {
     fn size(&self) -> i32 {
         i32::try_from(self.insns.len()).unwrap_or(i32::MAX)
     }
-    fn get(&self, pos: i32) -> Rc<dyn GraphSourceItem> {
-        Rc::new(self.insns[usize::try_from(pos).unwrap_or(0)].clone())
+    fn get(&self, pos: i32) -> ffdec_lib::graph::item_arena::SourceId {
+        ffdec_lib::graph::unit_arena::alloc_source_current(Rc::new(
+            self.insns[usize::try_from(pos).unwrap_or(0)].clone(),
+        ))
     }
     fn is_empty(&self) -> bool {
         self.insns.is_empty()

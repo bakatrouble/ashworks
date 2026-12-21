@@ -16,7 +16,6 @@
 use std::collections::{HashSet, VecDeque};
 
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 
 use super::action_graph_source::ActionGraphSource;
@@ -41,7 +40,8 @@ impl ActionRegisterUsage {
         let mut ret = Self { reads: Vec::new() };
         if start_ip > 0 {
             let prev = code.get(start_ip - 1);
-            let any = prev.source_as_any();
+            let prev_rc = crate::graph::unit_arena::must_source_rc(prev);
+            let any = prev_rc.source_as_any();
             if any.downcast_ref::<ActionDefineFunction>().is_none()
                 && any.downcast_ref::<ActionDefineFunction2>().is_none()
             {
@@ -64,7 +64,7 @@ impl ActionRegisterUsage {
             if written < 0 {
                 continue;
             }
-            let Some(store_action) = flow.nodes[store].action.clone() else {
+            let Some(store_action) = flow.nodes[store].action else {
                 continue;
             };
             let mut usages: Vec<GraphSourceItemPos> = Vec::new();
@@ -81,14 +81,16 @@ impl ActionRegisterUsage {
                 }
                 if let Some(action) = &flow.nodes[node].action
                     && !action.is_ignored()
-                    && let Some(push) = action.source_as_any().downcast_ref::<ActionPush>()
+                    && let Some(push) = crate::graph::unit_arena::must_source_rc(*action)
+                        .source_as_any()
+                        .downcast_ref::<ActionPush>()
                 {
                     for (pos, value) in push.values.iter().enumerate() {
                         if let PushValue::Register(reg) = value
                             && reg.number == written
                         {
                             let pos32 = i32::try_from(pos).unwrap_or(i32::MAX);
-                            usages.push(GraphSourceItemPos::new(action.clone(), pos32));
+                            usages.push(GraphSourceItemPos::new(*action, pos32));
                         }
                     }
                 }
@@ -126,7 +128,10 @@ impl ActionRegisterUsage {
     /// Matching is by action address (documented
     /// deviation: Java identity).
     #[must_use]
-    pub fn get_reads(&self, store: &dyn GraphSourceItem) -> Option<&[GraphSourceItemPos]> {
+    pub fn get_reads(
+        &self,
+        store: crate::graph::item_arena::SourceId,
+    ) -> Option<&[GraphSourceItemPos]> {
         let address = store.get_address();
         self.reads
             .iter()

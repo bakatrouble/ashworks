@@ -274,7 +274,7 @@ pub mod not_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, value_ir) = ctx.pop_entry_required();
             let inverted = value.invert(
-                Some(ctx.ins_rc()),
+                Some(crate::graph::unit_arena::alloc_source_current(ctx.ins_rc())),
                 crate::graph::item_arena::alloc_current(value.clone_box()),
             );
             let ir = crate::ir::query::invert(&value_ir);

@@ -5,11 +5,8 @@
 //! (`generate_push`, ...); Java's mutable `localData` parameter
 //! is `&mut` and the generator itself is `&mut self`.
 
-use std::rc::Rc;
-
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::comma_expression_item::CommaExpressionItem;
@@ -30,7 +27,7 @@ use crate::graph::model::while_item::WhileItem;
 use crate::graph::type_item::TypeItem;
 
 /// Generated source items (Java `List<GraphSourceItem>`).
-pub type GeneratedSource = Vec<Rc<dyn GraphSourceItem>>;
+pub type GeneratedSource = Vec<crate::graph::item_arena::SourceId>;
 
 /// Low-level source generator (Java `SourceGenerator`).
 pub trait SourceGenerator {

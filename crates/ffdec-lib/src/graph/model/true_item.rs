@@ -7,7 +7,6 @@ use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
@@ -27,8 +26,8 @@ impl TrueItem {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
     ) -> Self {
         Self {
             base: TargetBase::new(dialect, src, line_start_ins, PRECEDENCE_PRIMARY, None),
@@ -45,7 +44,7 @@ impl SimpleValue for TrueItem {
 impl LogicalOpItem for TrueItem {
     fn invert(
         &self,
-        _src: Option<Rc<dyn GraphSourceItem>>,
+        _src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         // Java: new FalseItem(dialect, getSrc(), getLineStartItem())
@@ -53,8 +52,8 @@ impl LogicalOpItem for TrueItem {
         crate::graph::item_arena::alloc_current(Box::new(
             crate::graph::model::false_item::FalseItem::new(
                 self.base.dialect.clone(),
-                self.base.src.clone(),
-                self.base.line_start_item.clone(),
+                self.base.src,
+                self.base.line_start_item,
             ),
         ))
     }
@@ -115,7 +114,7 @@ impl GraphTargetItem for TrueItem {
     }
     fn invert(
         &self,
-        src: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
         self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         // Java: the LogicalOpItem invert override also serves as

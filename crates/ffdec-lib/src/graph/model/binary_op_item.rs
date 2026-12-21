@@ -19,7 +19,6 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
 };
@@ -65,8 +64,8 @@ impl BinaryOpItemBase {
     )]
     pub fn new(
         dialect: Option<Rc<dyn crate::graph::graph_target_dialect::GraphTargetDialect>>,
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_item: Option<crate::graph::item_arena::SourceId>,
         precedence: i32,
         left_side: crate::graph::item_arena::ItemId,
         right_side: crate::graph::item_arena::ItemId,
@@ -388,7 +387,7 @@ impl BinaryOp for BinaryOpItemBase {
         &self.operator
     }
 
-    fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
+    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
         // Java: BinaryOpItem does not override this; the GraphTargetItem
         // default returns the needed sources' items. Deferred with
         // getNeededSources (simplification slice).

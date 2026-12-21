@@ -9,12 +9,10 @@
 //! label-flag identity, 6e-114/).
 
 use std::collections::HashSet;
-use std::rc::Rc;
 
 use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::not_item::NotItem;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
@@ -149,12 +147,12 @@ pub(crate) fn try_with_tokens<T: GraphTargetItem + ?Sized>(
 /// `NotItem`).
 pub(super) fn invert<T: GraphTargetItem + ?Sized>(
     item: &T,
-    src: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
 ) -> crate::graph::item_arena::ItemId {
     crate::graph::item_arena::alloc_current(Box::new(NotItem::new(
         item.base().dialect.clone(),
         src,
-        item.base().line_start_item.clone(),
+        item.base().line_start_item,
         crate::graph::item_arena::alloc_current(item.clone_box()),
     )))
 }
@@ -166,7 +164,7 @@ pub(super) fn to_source_ignore_return_value(
     item: &dyn GraphTargetItem,
     local_data: &mut SourceGeneratorLocalData,
     generator: &mut dyn SourceGenerator,
-) -> Result<Vec<Rc<dyn GraphSourceItem>>, CompilationException> {
+) -> Result<Vec<crate::graph::item_arena::SourceId>, CompilationException> {
     if !item.has_return_value() {
         return item.to_source(local_data, generator);
     }

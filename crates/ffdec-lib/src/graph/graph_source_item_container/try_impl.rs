@@ -4,14 +4,12 @@
 //! <400-line layout limit).
 
 use std::collections::HashMap;
-use std::rc::Rc;
 
 use crate::flash::action::action::Action;
 use crate::flash::action::action_graph_source::{SharedActionItems, SharedRegNames};
 use crate::flash::action::parser::pcode::asm_parsed_symbol::ASMParsedSymbol;
 use crate::flash::action::parser::pcode::flasm_lexer::FlasmLexer;
 use crate::flash::action::swf7::try_action::ActionTry;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_container::GraphSourceItemContainer;
 use crate::graph::graph_source_item_container::header_size_of;
 use crate::graph::item_arena::ItemId;
@@ -113,7 +111,7 @@ impl GraphSourceItemContainer for ActionTry {
     fn translate_container(
         &self,
         contents: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        line_start_item: Option<crate::graph::item_arena::SourceId>,
         stack: &mut TranslateStack,
         output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,

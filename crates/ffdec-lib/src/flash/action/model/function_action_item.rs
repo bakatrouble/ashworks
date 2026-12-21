@@ -8,12 +8,10 @@
 
 use std::any::Any;
 use std::collections::HashMap;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::RegisterNumber;
 use crate::graph::graph::Graph;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
@@ -137,8 +135,8 @@ impl FunctionActionItem {
     )]
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         function_name: String,
         param_names: Vec<String>,
         reg_names: HashMap<i32, String>,
@@ -259,13 +257,13 @@ impl GraphTargetItem for FunctionActionItem {
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
-            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
+            ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
         }
         ret.extend(
             self.base()
                 .more_src
                 .iter()
-                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+                .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         if let Some(arena) = current_arena() {
             let arena = arena.borrow();

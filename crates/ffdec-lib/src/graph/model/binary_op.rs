@@ -2,10 +2,6 @@
 //! Port of `com.jpexs.decompiler.graph.model.BinaryOp` (interface):
 //! an operation on two operands.
 
-use std::rc::Rc;
-
-use crate::graph::graph_source_item::GraphSourceItem;
-
 /// Binary operation interface (Java `BinaryOp`).
 pub trait BinaryOp {
     /// Left side (Java `getLeftSide()`).
@@ -24,5 +20,5 @@ pub trait BinaryOp {
     /// Operator text (Java `getOperator()`).
     fn get_operator(&self) -> &str;
     /// Operator instruction (Java `getOperatorInstruction()`).
-    fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>>;
+    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId>;
 }

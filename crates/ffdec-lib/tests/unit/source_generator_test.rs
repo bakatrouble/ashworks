@@ -188,7 +188,9 @@ impl SourceGenerator for RecordingGenerator {
     ) -> Result<GeneratedSource, CompilationException> {
         self.discard_calls += 1;
         match &self.stub {
-            Some(stub) => Ok(vec![stub.clone()]),
+            Some(stub) => Ok(vec![ffdec_lib::graph::unit_arena::alloc_source_current(
+                stub.clone(),
+            )]),
             None => Ok(Vec::new()),
         }
     }
@@ -283,7 +285,13 @@ fn parenthesis_item_prints_and_delegates() {
 #[test]
 fn get_needed_sources_walks_value_and_more_src() {
     let stub = StubItem::rc(7);
-    let inner = TrueItem::new(None, Some(stub.clone()), None);
+    let inner = TrueItem::new(
+        None,
+        Some(ffdec_lib::graph::unit_arena::alloc_source_current(
+            stub.clone(),
+        )),
+        None,
+    );
     let mut push = PushItem::new(ffdec_lib::graph::item_arena::alloc_current(Box::new(inner)));
     push.set_pos(3);
     let needed = push.get_needed_sources();
@@ -292,8 +300,10 @@ fn get_needed_sources_walks_value_and_more_src() {
     assert_eq!(needed[0].pos, 3);
     assert_eq!(needed[0].item.get_line(), 7);
 
-    push.get_more_src()
-        .push(GraphSourceItemPos::new(StubItem::rc(9), 5));
+    push.get_more_src().push(GraphSourceItemPos::new(
+        ffdec_lib::graph::unit_arena::alloc_source_current(StubItem::rc(9)),
+        5,
+    ));
     let needed = push.get_needed_sources();
     assert_eq!(needed.len(), 3);
     assert_eq!(needed[1].pos, 5);

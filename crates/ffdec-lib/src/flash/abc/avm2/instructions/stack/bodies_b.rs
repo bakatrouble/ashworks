@@ -113,8 +113,10 @@ pub mod push_false_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(Box::new(crate::graph::model::false_item::FalseItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                    Some(ctx.ins_rc() as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
-                    ctx.line_start_instruction.clone().map(|ins| ins as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
+                    Some(crate::graph::unit_arena::alloc_source_current(ctx.ins_rc() as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>)),
+                    ctx.line_start_instruction
+                        .clone()
+                        .map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
                 )), ctx.local_data, crate::ir::Dialect::As3);
         }
 

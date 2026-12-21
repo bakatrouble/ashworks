@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Simple SWF4 translations (binary/unary ops, outputs).
 
-use std::rc::Rc;
-
 use crate::flash::action::action::Action;
 use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
 use crate::flash::action::model::operations::{
@@ -16,7 +14,6 @@ use crate::flash::action::model::{
     StringExtractActionItem, StringLengthActionItem, ToIntegerActionItem, TraceActionItem,
 };
 use crate::flash::action::swf4::{ActionAdd, ActionEndDrag, ActionEquals};
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::any_item::AnyItem;
@@ -37,8 +34,8 @@ fn pops2(stack: &mut TranslateStack) -> (Box<dyn GraphTargetItem>, Box<dyn Graph
 /// Binary ops whose constructor takes `version2`
 /// (Add/Eq/Lt with `false` from SWF4 actions).
 pub fn binary_version2(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
@@ -64,8 +61,8 @@ pub fn binary_version2(
 
 /// Plain binary ops (no version2 argument).
 pub fn binary_plain(
-    src: &Option<Rc<dyn GraphSourceItem>>,
-    line: &Option<Rc<dyn GraphSourceItem>>,
+    src: &Option<crate::graph::item_arena::SourceId>,
+    line: &Option<crate::graph::item_arena::SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
@@ -88,8 +85,8 @@ pub fn binary_plain(
         .is_some()
     {
         stack.push(Box::new(SubtractActionItem::new(
-            src.clone(),
-            line.clone(),
+            *src,
+            *line,
             crate::graph::item_arena::alloc_current(left.clone_box()),
             crate::graph::item_arena::alloc_current(right.clone_box()),
         )));
@@ -106,8 +103,8 @@ pub fn binary_plain(
         .is_some()
     {
         stack.push(Box::new(StringAddActionItem::new(
-            src.clone(),
-            line.clone(),
+            *src,
+            *line,
             crate::graph::item_arena::alloc_current(left.clone_box()),
             crate::graph::item_arena::alloc_current(right.clone_box()),
         )));
@@ -124,8 +121,8 @@ pub fn binary_plain(
 
 /// Unary ops over one operand.
 pub fn unary(
-    src: &Option<Rc<dyn GraphSourceItem>>,
-    line: &Option<Rc<dyn GraphSourceItem>>,
+    src: &Option<crate::graph::item_arena::SourceId>,
+    line: &Option<crate::graph::item_arena::SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
@@ -151,8 +148,8 @@ pub fn unary(
         .is_some()
     {
         stack.push(Box::new(MBStringLengthActionItem::new(
-            src.clone(),
-            line.clone(),
+            *src,
+            *line,
             crate::graph::item_arena::alloc_current(operand.clone_box()),
         )));
     }
@@ -181,8 +178,8 @@ pub fn unary(
         .is_some()
     {
         stack.push(Box::new(RandomNumberActionItem::new(
-            src.clone(),
-            line.clone(),
+            *src,
+            *line,
             crate::graph::item_arena::alloc_current(operand.clone_box()),
         )));
     }
@@ -190,8 +187,8 @@ pub fn unary(
 
 /// String extract (value, index, count pops).
 pub fn extract3(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
@@ -243,8 +240,8 @@ pub fn pop(stack: &mut TranslateStack, _output: &mut Vec<ItemId>) {
 
 /// Output one popped operand (Trace/RemoveSprite).
 pub fn output1(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
@@ -267,8 +264,8 @@ pub fn output1(
 
 /// Output a constructed item with no pops (EndDrag).
 pub fn output0(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
@@ -279,8 +276,8 @@ pub fn output0(
 
 /// CloneSprite pops (depth, source, target).
 pub fn clone_sprite(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {
@@ -298,8 +295,8 @@ pub fn clone_sprite(
 
 /// StartDrag pops with the zero-constrain check.
 pub fn start_drag(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {

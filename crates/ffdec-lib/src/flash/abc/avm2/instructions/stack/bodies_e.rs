@@ -43,7 +43,7 @@ pub mod swap_ins {
             let line_start = ctx
                 .line_start_instruction
                 .clone()
-                .map(|ins| ins as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>);
+                .map(|ins| crate::graph::unit_arena::alloc_source_current(ins));
             let simple_or_escape = |item: &dyn crate::graph::graph_target_item::GraphTargetItem| {
                 (item.is_simple_value()
                         && item.as_any().downcast_ref::<crate::graph::model::duplicate_item::DuplicateItem>().is_none())
@@ -56,13 +56,15 @@ pub mod swap_ins {
                 let mut o2 = o2;
                 o1.base_mut().more_src.push(
                     crate::graph::graph_source_item_pos::GraphSourceItemPos::new(
-                        ins_rc.clone() as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>,
+                        crate::graph::unit_arena::alloc_source_current(ins_rc.clone()
+                            as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
                         0,
                     ),
                 );
                 o2.base_mut().more_src.push(
                     crate::graph::graph_source_item_pos::GraphSourceItemPos::new(
-                        ins_rc.clone() as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>,
+                        crate::graph::unit_arena::alloc_source_current(ins_rc.clone()
+                            as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
                         0,
                     ),
                 );
@@ -92,8 +94,8 @@ pub mod swap_ins {
             ctx.stack.finish_block(ctx.output);
             ctx.stack.add_to_output(Box::new(crate::graph::model::set_temporary_item::SetTemporaryItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                    Some(ins_rc.clone()),
-                    line_start.clone(),
+                    Some(crate::graph::unit_arena::alloc_source_current(ins_rc.clone())),
+                    line_start,
                     crate::graph::item_arena::alloc_current(o2.clone_box()),
                     temp,
                     "swap",
@@ -104,7 +106,7 @@ pub mod swap_ins {
             ctx.stack.push_ir(
                 Box::new(crate::graph::model::temporary_item::TemporaryItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                    Some(ins_rc),
+                    Some(crate::graph::unit_arena::alloc_source_current(ins_rc)),
                     line_start,
                     crate::graph::item_arena::alloc_current(o2),
                     temp,

@@ -19,8 +19,8 @@ macro_rules! comparison_item {
             /// Constructs the item (Java constructor).
             #[must_use]
             pub fn new(
-                instruction: Option<Rc<dyn GraphSourceItem>>,
-                line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+                instruction: Option<crate::graph::item_arena::SourceId>,
+                line_start_ins: Option<crate::graph::item_arena::SourceId>,
                 left_side: Box<dyn GraphTargetItem>,
                 right_side: Box<dyn GraphTargetItem>,
                 version2: bool,
@@ -183,7 +183,7 @@ macro_rules! comparison_item {
                 <BinaryOpItemBase as BinaryOp>::get_operator(&self.bin)
             }
 
-            fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
+            fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
                 $op_actions
             }
         }
@@ -205,8 +205,8 @@ macro_rules! comparison_item {
             /// Constructs the item (Java constructor).
             #[must_use]
             pub fn new(
-                instruction: Option<Rc<dyn GraphSourceItem>>,
-                line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+                instruction: Option<crate::graph::item_arena::SourceId>,
+                line_start_ins: Option<crate::graph::item_arena::SourceId>,
                 left_side: Box<dyn GraphTargetItem>,
                 right_side: Box<dyn GraphTargetItem>,
             ) -> Self {
@@ -367,7 +367,7 @@ macro_rules! comparison_item {
                 <BinaryOpItemBase as BinaryOp>::get_operator(&self.bin)
             }
 
-            fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
+            fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
                 $op_actions
             }
         }

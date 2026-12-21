@@ -17,7 +17,6 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::second_pass_data::SecondPassData;
 
@@ -49,7 +48,7 @@ pub struct ActionLocalData {
     /// Functions (Java `functions`).
     pub functions: ActionFunctions,
     /// Line-start action (Java `lineStartAction`).
-    pub line_start_action: Option<Rc<dyn GraphSourceItem>>,
+    pub line_start_action: Option<crate::graph::item_arena::SourceId>,
     /// Inside a DoInitAction script (Java
     /// `insideDoInitAction`).
     pub inside_do_init_action: bool,
@@ -181,11 +180,11 @@ impl ActionLocalData {
 }
 
 impl BaseLocalData for ActionLocalData {
-    fn line_start_instruction(&self) -> Option<Rc<dyn GraphSourceItem>> {
+    fn line_start_instruction(&self) -> Option<crate::graph::item_arena::SourceId> {
         self.base.line_start_instruction()
     }
 
-    fn set_line_start_instruction(&mut self, item: Option<Rc<dyn GraphSourceItem>>) {
+    fn set_line_start_instruction(&mut self, item: Option<crate::graph::item_arena::SourceId>) {
         self.base.set_line_start_instruction(item);
     }
 

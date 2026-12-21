@@ -28,7 +28,6 @@ use crate::graph::graph::Graph;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
@@ -129,11 +128,11 @@ impl GraphSource for Avm2GraphSource {
         i32::try_from(self.code.borrow().code.len()).unwrap_or(i32::MAX)
     }
 
-    fn get(&self, pos: i32) -> Rc<dyn GraphSourceItem> {
+    fn get(&self, pos: i32) -> crate::graph::item_arena::SourceId {
         let borrowed = self.code.borrow();
         let index = usize::try_from(pos).unwrap_or(0);
         match borrowed.code.get(index) {
-            Some(ins) => Rc::new(ins.clone()),
+            Some(ins) => crate::graph::unit_arena::alloc_source_current(Rc::new(ins.clone())),
             // Java throws IndexOutOfBoundsException here.
             None => panic!("graph source position {pos} out of range"),
         }
@@ -142,13 +141,16 @@ impl GraphSource for Avm2GraphSource {
     fn try_get(
         &self,
         pos: i32,
-    ) -> Result<Rc<dyn GraphSourceItem>, crate::graph::graph_source::GraphSourceError> {
+    ) -> Result<crate::graph::item_arena::SourceId, crate::graph::graph_source::GraphSourceError>
+    {
         let borrowed = self.code.borrow();
         let index = usize::try_from(pos).map_err(|_| {
             crate::graph::graph_source::GraphSourceError::PositionOutOfRange { pos }
         })?;
         match borrowed.code.get(index) {
-            Some(ins) => Ok(Rc::new(ins.clone())),
+            Some(ins) => Ok(crate::graph::unit_arena::alloc_source_current(Rc::new(
+                ins.clone(),
+            ))),
             None => Err(crate::graph::graph_source::GraphSourceError::PositionOutOfRange { pos }),
         }
     }

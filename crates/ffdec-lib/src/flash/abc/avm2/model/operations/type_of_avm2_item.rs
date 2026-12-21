@@ -7,7 +7,6 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
@@ -34,8 +33,8 @@ impl TypeOfAvm2Item {
         Self {
             unary: UnaryOpItemBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
-                line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                instruction.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+                line_start_ins.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
                 PRECEDENCE_UNARY,
                 Some(crate::graph::item_arena::alloc_current(
                     crate::graph::item_arena::clone_id(value),

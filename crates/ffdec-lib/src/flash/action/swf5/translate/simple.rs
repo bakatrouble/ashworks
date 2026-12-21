@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Simple SWF5/SWF6/SWF7 translations.
 
-use std::rc::Rc;
-
 use crate::flash::action::action::Action;
 use crate::flash::action::model::operations::{
     AddActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem, EqActionItem, GtActionItem,
@@ -15,15 +13,14 @@ use crate::flash::action::model::{
     IncrementActionItem, TargetPathActionItem, ThrowActionItem, ToNumberActionItem,
     ToStringActionItem, TypeOfActionItem,
 };
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::pop_required;
 
 pub fn binary_version2(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
@@ -55,8 +52,8 @@ pub fn binary_version2(
 }
 
 pub fn binary_plain(
-    src: &Option<Rc<dyn GraphSourceItem>>,
-    line: &Option<Rc<dyn GraphSourceItem>>,
+    src: &Option<crate::graph::item_arena::SourceId>,
+    line: &Option<crate::graph::item_arena::SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
@@ -82,8 +79,8 @@ pub fn binary_plain(
         .is_some()
     {
         stack.push(Box::new(BitXorActionItem::new(
-            src.clone(),
-            line.clone(),
+            *src,
+            *line,
             crate::graph::item_arena::alloc_current(b.clone_box()),
             crate::graph::item_arena::alloc_current(a.clone_box()),
         )));
@@ -117,8 +114,8 @@ pub fn binary_plain(
 }
 
 pub fn unary(
-    src: &Option<Rc<dyn GraphSourceItem>>,
-    line: &Option<Rc<dyn GraphSourceItem>>,
+    src: &Option<crate::graph::item_arena::SourceId>,
+    line: &Option<crate::graph::item_arena::SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
@@ -156,8 +153,8 @@ pub fn unary(
         .is_some()
     {
         stack.push(Box::new(TypeOfActionItem::new(
-            src.clone(),
-            line.clone(),
+            *src,
+            *line,
             crate::graph::item_arena::alloc_current(operand.clone_box()),
         )));
     }
@@ -169,8 +166,8 @@ pub fn unary(
 
 /// GetMember.
 pub fn get_member(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
 ) {
     let member_name = pop_required(stack);
@@ -185,8 +182,8 @@ pub fn get_member(
 
 /// Delete with object.
 pub fn delete(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
 ) {
     let property_name = pop_required(stack);
@@ -201,8 +198,8 @@ pub fn delete(
 
 /// Delete without object.
 pub fn delete2(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
 ) {
     let property_name = pop_required(stack);
@@ -216,16 +213,16 @@ pub fn delete2(
 
 /// Enumerate (SWF5: wraps the object in a GetVariable).
 pub fn enumerate(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {
     let object = pop_required(stack);
     stack.push(Box::new(EnumeratedValueActionItem::new()));
     stack.add_to_output(Box::new(EnumerateActionItem::new(
-        src.clone(),
-        line.clone(),
+        src,
+        line,
         crate::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
             src,
             line,
@@ -236,8 +233,8 @@ pub fn enumerate(
 
 /// Enumerate2 (SWF6).
 pub fn enumerate2(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {
@@ -252,8 +249,8 @@ pub fn enumerate2(
 
 /// CastOp (SWF7).
 pub fn cast_op(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
 ) {
     let object = pop_required(stack);
@@ -268,8 +265,8 @@ pub fn cast_op(
 
 /// Extends output (SWF7).
 pub fn extends(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {
@@ -285,8 +282,8 @@ pub fn extends(
 
 /// Throw output (SWF7).
 pub fn throw(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {

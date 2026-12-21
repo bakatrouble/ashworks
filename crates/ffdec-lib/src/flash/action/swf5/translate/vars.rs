@@ -7,8 +7,6 @@
 //! Documented deviations: see the `translate` module
 //! doc (identity branches skipped).
 
-use std::rc::Rc;
-
 use crate::flash::action::action_local_data::ActionLocalData;
 use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
 use crate::flash::action::model::{
@@ -20,7 +18,6 @@ use crate::flash::action::swf4::translate::pop_required;
 use super::vars_inner::handle_set_member_inner;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::any_item::AnyItem;
@@ -51,8 +48,8 @@ pub(crate) fn variables_put(
 
 /// Java `ActionDefineLocal.translate`.
 pub fn define_local(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
@@ -73,8 +70,8 @@ pub fn define_local(
 
 /// Java `ActionDefineLocal2.translate`.
 pub fn define_local2(
-    src: Option<Rc<dyn GraphSourceItem>>,
-    line: Option<Rc<dyn GraphSourceItem>>,
+    src: Option<crate::graph::item_arena::SourceId>,
+    line: Option<crate::graph::item_arena::SourceId>,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {
@@ -124,8 +121,8 @@ pub fn handle_set_member(
     value: &dyn GraphTargetItem,
     member_name: &dyn GraphTargetItem,
     object: &dyn GraphTargetItem,
-    src: &Option<Rc<dyn GraphSourceItem>>,
-    line: &Option<Rc<dyn GraphSourceItem>>,
+    src: &Option<crate::graph::item_arena::SourceId>,
+    line: &Option<crate::graph::item_arena::SourceId>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
@@ -151,14 +148,14 @@ pub fn handle_set_member(
             stack.pop();
             if increment {
                 stack.push(Box::new(PostIncrementActionItem::new(
-                    src.clone(),
-                    line.clone(),
+                    *src,
+                    *line,
                     crate::graph::item_arena::alloc_current(operand),
                 )));
             } else {
                 stack.push(Box::new(PostDecrementActionItem::new(
-                    src.clone(),
-                    line.clone(),
+                    *src,
+                    *line,
                     crate::graph::item_arena::alloc_current(operand),
                 )));
             }
@@ -192,8 +189,8 @@ pub fn handle_set_member(
 
 /// Java `ActionSetMember.translate`.
 pub fn set_member(
-    src: &Option<Rc<dyn GraphSourceItem>>,
-    line: &Option<Rc<dyn GraphSourceItem>>,
+    src: &Option<crate::graph::item_arena::SourceId>,
+    line: &Option<crate::graph::item_arena::SourceId>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,

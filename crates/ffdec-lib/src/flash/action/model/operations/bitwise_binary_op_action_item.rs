@@ -14,11 +14,8 @@
 //! numeric literals). The coerce argument of Java's
 //! operand `toString` is dropped, as in the base port.
 
-use std::rc::Rc;
-
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE};
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::local_data::LocalData;
@@ -41,8 +38,8 @@ impl BitwiseBinaryOpActionItemBase {
     )]
     #[must_use]
     pub fn new(
-        instruction: Option<Rc<dyn GraphSourceItem>>,
-        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        instruction: Option<crate::graph::item_arena::SourceId>,
+        line_start_ins: Option<crate::graph::item_arena::SourceId>,
         precedence: i32,
         left_side: crate::graph::item_arena::ItemId,
         right_side: crate::graph::item_arena::ItemId,

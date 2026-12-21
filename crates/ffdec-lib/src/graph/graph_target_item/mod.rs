@@ -8,7 +8,6 @@ use std::rc::Rc;
 
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
-use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::local_data::LocalData;
@@ -138,13 +137,13 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Source instruction (Java `getSrc()`).
-    fn get_src(&self) -> Option<Rc<dyn GraphSourceItem>> {
-        self.base().src.clone()
+    fn get_src(&self) -> Option<crate::graph::item_arena::SourceId> {
+        self.base().src
     }
 
     /// Line start item (Java `getLineStartItem()`).
-    fn get_line_start_item(&self) -> Option<Rc<dyn GraphSourceItem>> {
-        self.base().line_start_item.clone()
+    fn get_line_start_item(&self) -> Option<crate::graph::item_arena::SourceId> {
+        self.base().line_start_item
     }
 
     /// Position (Java `getPos()`).
@@ -220,12 +219,17 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
 
     /// Source line (Java `getLine()`).
     fn get_line(&self) -> i32 {
-        self.base().src.as_ref().map_or(0, |src| src.get_line())
+        self.base().src.as_ref().map_or(0, |src| {
+            crate::graph::unit_arena::must_source_rc(*src).get_line()
+        })
     }
 
     /// Source file (Java `getFile()`).
     fn get_file(&self) -> Option<String> {
-        self.base().src.as_ref().map(|src| src.get_file())
+        self.base()
+            .src
+            .as_ref()
+            .map(|src| crate::graph::unit_arena::must_source_rc(*src).get_file())
     }
 
     /// Visit children (Java `visit` base: wrapped `value`).
@@ -279,7 +283,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// Invert (Java `invert`, default wraps in `NotItem`).
     fn invert(
         &self,
-        src: Option<Rc<dyn GraphSourceItem>>,
+        src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         defaults::invert(self, src)
@@ -325,7 +329,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         &self,
         _local_data: &mut SourceGeneratorLocalData,
         _generator: &mut dyn SourceGenerator,
-    ) -> Result<Vec<Rc<dyn GraphSourceItem>>, CompilationException> {
+    ) -> Result<Vec<crate::graph::item_arena::SourceId>, CompilationException> {
         Ok(Vec::new())
     }
 
@@ -334,7 +338,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         &self,
         local_data: &mut SourceGeneratorLocalData,
         generator: &mut dyn SourceGenerator,
-    ) -> Result<Vec<Rc<dyn GraphSourceItem>>, CompilationException> {
+    ) -> Result<Vec<crate::graph::item_arena::SourceId>, CompilationException> {
         defaults::to_source_ignore_return_value(self.clone_box().as_ref(), local_data, generator)
     }
 
@@ -342,8 +346,8 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     fn to_source_binary(
         &self,
         _op: &dyn BinaryOp,
-        _action: Rc<dyn GraphSourceItem>,
-    ) -> Vec<Rc<dyn GraphSourceItem>> {
+        _action: crate::graph::item_arena::SourceId,
+    ) -> Vec<crate::graph::item_arena::SourceId> {
         Vec::new()
     }
 }

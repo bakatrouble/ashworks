@@ -105,9 +105,9 @@ pub trait Action: GraphSourceItem {
     /// Deep clone as a shared source item (Java returns
     /// the shared action object from `GraphSource.get`;
     /// the port clones, as with `clone_box`).
-    fn clone_rc(&self) -> Rc<dyn GraphSourceItem> {
-        let boxed: Box<dyn GraphSourceItem> = self.clone_box();
-        Rc::from(boxed)
+    fn clone_rc(&self) -> crate::graph::item_arena::SourceId {
+        let boxed: Rc<dyn Action> = Rc::from(self.clone_box());
+        crate::graph::unit_arena::alloc_source_current(boxed)
     }
 
     /// Any view for downcasts (Java `instanceof`).
@@ -184,7 +184,7 @@ pub trait Action: GraphSourceItem {
     fn action_translate_container(
         &self,
         _content: Vec<Vec<crate::ir::Stmt>>,
-        _line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        _line_start_item: Option<crate::graph::item_arena::SourceId>,
         _stack: &mut TranslateStack,
         _output: &mut Vec<ItemId>,
         _reg_names: &super::action_graph_source::SharedRegNames,
