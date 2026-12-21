@@ -335,14 +335,13 @@ impl ActionGraph {
                         &charset,
                         start_ips[index],
                     );
-                    subgraph_state
-                        .source
-                        .set_complete_actions(std::rc::Rc::new(RefCell::new(
-                            borrowed_complete
-                                .iter()
-                                .map(|item| item.clone_box())
-                                .collect(),
-                        )));
+                    // Share the one complete-actions list across
+                    // subgraphs (as `translate` already does):
+                    // deep-cloning it per subgraph retained
+                    // F x A action clones on nested-function
+                    // bodies (gdb-sampled clone storm in
+                    // `build_sub_graphs`).
+                    subgraph_state.source.set_complete_actions(complete.clone());
                     let label = format!(
                         "loc{}: function {}",
                         format_address(self.source.pos2adr(ip)),
