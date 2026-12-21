@@ -16,6 +16,9 @@
 //! languages, date; set-backed categories sort (`TreeSet`), and a value
 //! containing `<` or `>` is CDATA-wrapped.
 
+use ash_ast::xml::XmlNode;
+use ash_print::xml::{element, print_node_with_options};
+
 /// Language → text map (`localizedTitles`/`localizedDescriptions`).
 pub type Localized = Vec<(String, String)>;
 
@@ -127,15 +130,21 @@ impl MetadataConfig {
     /// `MetadataConfiguration.toString`.
     #[must_use]
     pub fn render(&self, today: &str) -> String {
-        let mut out = String::from(
-            "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>\
-             <rdf:Description rdf:about='' xmlns:dc='http://purl.org/dc/elements/1.1'>\
-             <dc:format>application/x-shockwave-flash</dc:format>",
-        );
+        let options = options();
+        let mut children: Vec<XmlNode<String>> = vec![element(
+            "dc:format",
+            &[],
+            vec![ash_print::xml::text("application/x-shockwave-flash")],
+            &options,
+        )];
         let title = map_with_default(self.title.as_ref(), &self.localized_titles);
-        push_localized(&mut out, "dc:title", &title);
+        if let Some(node) = localized_node("dc:title", &title, &options) {
+            children.push(node);
+        }
         let description = map_with_default(self.description.as_ref(), &self.localized_descriptions);
-        push_localized(&mut out, "dc:description", &description);
+        if let Some(node) = localized_node("dc:description", &description, &options) {
+            children.push(node);
+        }
         for (tag, values) in [
             ("dc:publisher", &self.publishers),
             ("dc:creator", &self.creators),
@@ -145,13 +154,31 @@ impl MetadataConfig {
             let mut sorted = values.clone();
             sorted.sort();
             for value in sorted {
-                push_value(&mut out, tag, &value);
+                children.push(value_node(tag, &value, &options));
             }
         }
         let date = self.date.as_deref().unwrap_or(today);
-        push_value(&mut out, "dc:date", date);
-        out.push_str("</rdf:Description></rdf:RDF>");
-        out
+        children.push(value_node("dc:date", date, &options));
+        let node = element(
+            "rdf:RDF",
+            &[("xmlns:rdf", "http://www.w3.org/1999/02/22-rdf-syntax-ns#")],
+            vec![element(
+                "rdf:Description",
+                &[
+                    ("rdf:about", ""),
+                    ("xmlns:dc", "http://purl.org/dc/elements/1.1"),
+                ],
+                children,
+                &options,
+            )],
+            &options,
+        );
+        print_node_with_options(&node, &|_: &String| ash_doc_ir::Doc::empty(), &options).render(
+            &ash_doc_ir::RenderOptions {
+                max_width: usize::MAX,
+                ..ash_doc_ir::RenderOptions::default()
+            },
+        )
     }
 }
 
@@ -181,45 +208,56 @@ fn set_localized(map: &mut Localized, lang: &str, text: &str) {
 /// container selected by `xml:lang`. We emit in insertion order
 /// (`x-default` first by construction) and the comparator masks
 /// `rdf:Alt` li ordering (`RDF-ALT-ORDER`).
-fn push_localized(out: &mut String, tag: &str, values: &Localized) {
+fn localized_node(
+    tag: &str,
+    values: &Localized,
+    options: &ash_print::xml::XmlPrintOptions,
+) -> Option<XmlNode<String>> {
     if values.is_empty() {
-        return;
+        return None;
     }
     if values.len() == 1 && values[0].0 == "x-default" {
-        push_value(out, tag, &values[0].1);
-        return;
+        return Some(value_node(tag, &values[0].1, options));
     }
-    out.push('<');
-    out.push_str(tag);
-    out.push_str("><rdf:Alt>");
-    for (lang, text) in values {
-        out.push_str("<rdf:li xml:lang='");
-        out.push_str(lang);
-        out.push_str("'>");
-        out.push_str(&escape(text));
-        out.push_str("</rdf:li>");
-    }
-    out.push_str("</rdf:Alt></");
-    out.push_str(tag);
-    out.push('>');
+    let items: Vec<XmlNode<String>> = values
+        .iter()
+        .map(|(lang, text)| {
+            element(
+                "rdf:li",
+                &[("xml:lang", lang.as_str())],
+                vec![content_node(text)],
+                options,
+            )
+        })
+        .collect();
+    Some(element(
+        tag,
+        &[],
+        vec![element("rdf:Alt", &[], items, options)],
+        options,
+    ))
 }
 
-fn push_value(out: &mut String, tag: &str, value: &str) {
-    out.push('<');
-    out.push_str(tag);
-    out.push('>');
-    out.push_str(&escape(value));
-    out.push_str("</");
-    out.push_str(tag);
-    out.push('>');
+fn value_node(
+    tag: &str,
+    value: &str,
+    options: &ash_print::xml::XmlPrintOptions,
+) -> XmlNode<String> {
+    element(tag, &[], vec![content_node(value)], options)
 }
 
 /// `MetadataConfiguration.f`: trim, CDATA-wrap when the text carries markup.
-fn escape(value: &str) -> String {
+fn content_node(value: &str) -> XmlNode<String> {
     let trimmed = value.trim();
     if trimmed.contains('<') || trimmed.contains('>') {
-        format!("<![CDATA[{trimmed}]]>")
+        ash_print::xml::cdata(trimmed)
     } else {
-        trimmed.to_string()
+        ash_print::xml::text(trimmed)
     }
+}
+
+fn options() -> ash_print::xml::XmlPrintOptions {
+    let mut options = ash_print::xml::XmlPrintOptions::standalone();
+    options.attribute_quote = Some('\'');
+    options
 }

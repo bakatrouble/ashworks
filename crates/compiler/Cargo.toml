@@ -30,6 +30,9 @@ ash-as2 = { workspace = true }
 ash-as3 = { workspace = true }
 ash-cli-kit = { workspace = true }
 ash-driver = { workspace = true }
+ash-ast = { workspace = true }
+ash-doc-ir = { workspace = true }
+ash-print = { workspace = true }
 ash-prelink = { workspace = true }
 ash-resolve = { workspace = true }
 ash-source = { workspace = true }
