@@ -48,8 +48,12 @@ pub mod xml_item {
         }
     }
 
-    /// One part of an XML or XMLList literal. Markup is trusted source.
-    pub type XmlPart<'a> = genco_lang_xml::Part<'a, crate::As3>;
+    /// One part of an XML or XMLList literal. Markup is trusted
+    /// source; an expression part prints inside `{…}`.
+    pub enum XmlPart<'a> {
+        Markup(&'a str),
+        Expression(&'a Tokens),
+    }
 
     impl XmlItem {
         /// Construct an E4X literal from trusted markup and embedded expressions.

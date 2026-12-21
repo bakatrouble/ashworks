@@ -1626,7 +1626,6 @@ version = "0.1.0"
 dependencies = [
  "ash-asc-parser",
  "genco",
- "genco-lang-xml",
 ]
 
 [[package]]

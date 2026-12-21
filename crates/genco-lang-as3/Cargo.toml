@@ -7,7 +7,6 @@ license.workspace = true
 
 [dependencies]
 genco = { workspace = true }
-genco-lang-xml = { workspace = true }
 
 [dev-dependencies]
 ash-asc-parser = { workspace = true }
