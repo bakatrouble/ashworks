@@ -182,10 +182,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         return;
     }
 
-    obj = crate::graph::item_arena::alloc_current(unwrap_temporary_find_property(
-        ctx,
-        crate::graph::item_arena::clone_id(obj),
-    ));
+    obj = unwrap_temporary_find_property(ctx, obj);
 
     let resolution =
         resolve_property_type(ctx, &**crate::graph::unit_arena::must_rc(obj), &multiname);

@@ -203,25 +203,30 @@ impl GraphTargetItem for CoerceAvm2Item {
         ItemTokens::literal_as3(&(body))
     }
 
+    #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
     fn get_not_coerced(
         &self,
         self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        match self.get_value().and_then(crate::graph::item_arena::item_rc) {
+        match self.get_value() {
             Some(value) => {
-                value.get_not_coerced(crate::graph::item_arena::alloc_current(value.clone_box()))
+                crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
+                    .expect("unit arena installed")
             }
             None => self_id,
         }
     }
 
+    #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
     fn get_not_coerced_no_dup(
         &self,
         self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        match self.get_value().and_then(crate::graph::item_arena::item_rc) {
-            Some(value) => value
-                .get_not_coerced_no_dup(crate::graph::item_arena::alloc_current(value.clone_box())),
+        match self.get_value() {
+            Some(value) => crate::graph::item_arena::with_item(value, |item| {
+                item.get_not_coerced_no_dup(value)
+            })
+            .expect("unit arena installed"),
             None => self_id,
         }
     }

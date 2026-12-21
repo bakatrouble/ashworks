@@ -243,20 +243,12 @@ impl Graph {
                             .get(sub[last_pos])
                             .as_any()
                             .downcast_ref::<PushItem>()
-                            .and_then(|push| {
-                                push.value().and_then(|__value_id| {
-                                    crate::graph::item_arena::with_item(__value_id, |item| {
-                                        crate::graph::graph_target_item::GraphTargetItem::clone_box(
-                                            item,
-                                        )
-                                    })
-                                })
-                            })
+                            .and_then(crate::graph::model::push_item::PushItem::value)
                     };
-                    let mut replacement_clone = arena.borrow().get(rid).clone_box();
-                    replacement_clone.base_mut().value =
-                        push_value.map(crate::graph::item_arena::alloc_current);
-                    let new_id = arena.borrow_mut().alloc(replacement_clone);
+                    let new_id = arena.borrow_mut().copy_subtree(rid);
+                    crate::graph::item_arena::with_item_mut(new_id, |item| {
+                        item.base_mut().value = push_value;
+                    });
                     sub[last_pos] = new_id;
                     if has_break {
                         sub.pop();

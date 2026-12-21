@@ -24,13 +24,15 @@ pub(super) fn seg4_with_result(
         return false;
     };
     // st.value must be Convert(GetProperty(...)).
-    let Some(convert) = temp_value.as_any().downcast_ref::<ConvertAvm2Item>() else {
+    let temp_rc = crate::graph::unit_arena::must_rc(temp_value);
+    let Some(convert) = temp_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(inner) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
+    let Some(inner) = convert.base().value else {
         return false;
     };
-    let Some(get_prop) = inner
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(get_prop) = inner_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
@@ -42,13 +44,17 @@ pub(super) fn seg4_with_result(
         regs,
         name_reg,
         &get_prop,
-        inc_item.as_ref(),
+        &**crate::graph::unit_arena::must_rc(inc_item),
         is_increment,
         true,
         None,
     )
 }
 
+#[expect(
+    clippy::similar_names,
+    reason = "inner/inner2 ids and their slot handles kept parallel"
+)]
 pub(super) fn seg4_no_result_air(
     ctx: &mut InsTranslateCtx,
     regs: &LocalIncDec,
@@ -61,13 +67,15 @@ pub(super) fn seg4_no_result_air(
         return false;
     };
     // IncDec(Convert(GetProperty(...))).
-    let Some(convert) = inner.as_any().downcast_ref::<ConvertAvm2Item>() else {
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(convert) = inner_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(inner2) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
+    let Some(inner2) = convert.base().value else {
         return false;
     };
-    let Some(get_prop) = inner2
+    let inner2_rc = crate::graph::unit_arena::must_rc(inner2);
+    let Some(get_prop) = inner2_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
@@ -112,7 +120,14 @@ pub(super) fn seg4_no_result_air(
     };
     ctx.output.pop();
     ctx.stack.move_to_stack(ctx.output);
-    push_pre_post(ctx, inc_item.as_ref(), is_increment, true, rewritten, true);
+    push_pre_post(
+        ctx,
+        &**crate::graph::unit_arena::must_rc(inc_item),
+        is_increment,
+        true,
+        rewritten,
+        true,
+    );
     true
 }
 
@@ -189,13 +204,15 @@ pub(super) fn seg6_with_result(
     let Some((is_increment, inc_item, temp_value)) = dup_chain_probe(ctx) else {
         return false;
     };
-    let Some(convert) = temp_value.as_any().downcast_ref::<ConvertAvm2Item>() else {
+    let temp_rc = crate::graph::unit_arena::must_rc(temp_value);
+    let Some(convert) = temp_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(inner) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
+    let Some(inner) = convert.base().value else {
         return false;
     };
-    let Some(get_prop) = inner
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(get_prop) = inner_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
@@ -207,7 +224,7 @@ pub(super) fn seg6_with_result(
         regs,
         None,
         &get_prop,
-        inc_item.as_ref(),
+        &**crate::graph::unit_arena::must_rc(inc_item),
         is_increment,
         false,
         Some(multiname),
@@ -222,7 +239,8 @@ pub(super) fn seg10_with_result(
     let Some((is_increment, inc_item, temp_value)) = dup_chain_probe(ctx) else {
         return false;
     };
-    let Some(get_prop) = temp_value
+    let temp_rc = crate::graph::unit_arena::must_rc(temp_value);
+    let Some(get_prop) = temp_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
@@ -234,7 +252,7 @@ pub(super) fn seg10_with_result(
         regs,
         None,
         &get_prop,
-        inc_item.as_ref(),
+        &**crate::graph::unit_arena::must_rc(inc_item),
         is_increment,
         false,
         Some(multiname),
@@ -257,7 +275,8 @@ pub(super) fn seg5_with_result(
     let Some((is_increment, inner)) = unpack_set_local_incdec(&saved) else {
         return false;
     };
-    let Some(get_prop) = inner
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(get_prop) = inner_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
@@ -288,7 +307,7 @@ pub(super) fn seg5_with_result(
     ctx.stack.pop();
     push_pre_post(
         ctx,
-        inc_item.as_ref(),
+        &**crate::graph::unit_arena::must_rc(inc_item),
         is_increment,
         false,
         rewritten,
@@ -308,7 +327,8 @@ pub(super) fn seg5_no_result(
     let Some((is_increment, inner)) = unpack_set_local_incdec(&saved) else {
         return false;
     };
-    let Some(get_prop) = inner
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(get_prop) = inner_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
@@ -338,6 +358,13 @@ pub(super) fn seg5_no_result(
     };
     ctx.output.pop();
     ctx.stack.move_to_stack(ctx.output);
-    push_pre_post(ctx, inc_item.as_ref(), is_increment, false, rewritten, true);
+    push_pre_post(
+        ctx,
+        &**crate::graph::unit_arena::must_rc(inc_item),
+        is_increment,
+        false,
+        rewritten,
+        true,
+    );
     true
 }

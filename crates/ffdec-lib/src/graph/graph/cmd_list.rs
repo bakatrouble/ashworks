@@ -35,7 +35,7 @@ pub fn cmd_list_new() -> CmdList {
 pub fn cmd_list_from(items: Vec<crate::graph::item_arena::ItemId>) -> CmdList {
     let mut list = GraphPartMarkedArrayList::new();
     for item in items {
-        list.add(Node::from_legacy(crate::graph::item_arena::clone_id(item)));
+        list.add(Node::from_id(item));
     }
     Rc::new(RefCell::new(list))
 }
@@ -54,8 +54,7 @@ pub fn cmd_is_empty(list: &CmdList) -> bool {
 
 /// Appends an item (Java `add`).
 pub fn cmd_push(list: &CmdList, item: crate::graph::item_arena::ItemId) {
-    list.borrow_mut()
-        .add(Node::from_legacy(crate::graph::item_arena::clone_id(item)));
+    list.borrow_mut().add(Node::from_id(item));
 }
 
 /// Appends clones of another list's items (Java `addAll`: items
@@ -72,20 +71,18 @@ pub fn cmd_extend(list: &CmdList, other: &CmdList) {
 pub fn cmd_extend_plain(list: &CmdList, items: Vec<crate::graph::item_arena::ItemId>) {
     let mut borrowed = list.borrow_mut();
     for item in items {
-        borrowed.add(Node::from_legacy(crate::graph::item_arena::clone_id(item)));
+        borrowed.add(Node::from_id(item));
     }
 }
 
 /// Cloned items snapshot (Java read-only iteration).
 #[must_use]
 pub fn cmd_snapshot(list: &CmdList) -> Vec<crate::graph::item_arena::ItemId> {
-    crate::graph::item_arena::ids_from_boxes(
-        list.borrow()
-            .items()
-            .iter()
-            .map(|item| item.clone_box())
-            .collect(),
-    )
+    list.borrow()
+        .items()
+        .iter()
+        .map(crate::ir::node::Node::id)
+        .collect()
 }
 
 /// Takes all storage nodes out (storage flip boundary).

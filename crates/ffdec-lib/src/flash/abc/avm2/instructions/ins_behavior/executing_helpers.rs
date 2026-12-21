@@ -223,12 +223,13 @@ fn resolved_slot_trait(
 pub fn slot_type_of(
     ctx: &InsTranslateCtx,
     slot_index: i32,
-    obj: &dyn GraphTargetItem,
-) -> Box<dyn GraphTargetItem> {
+    obj: crate::graph::item_arena::ItemId,
+) -> crate::graph::item_arena::ItemId {
     use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
     use crate::graph::type_item::TypeItem;
 
-    if obj
+    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    if obj_rc
         .as_any()
         .downcast_ref::<NewActivationAvm2Item>()
         .is_some()
@@ -242,9 +243,9 @@ pub fn slot_type_of(
             i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
         )
     {
-        return ty;
+        return crate::graph::item_arena::alloc_current(ty);
     }
-    TypeItem::unbounded_boxed()
+    crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
 }
 
 /// Java `getMultinameRequiredStackSize(abc.constants,
@@ -305,29 +306,25 @@ pub fn multiname_stack_extra(
 /// wrapped value as the object.
 pub fn unwrap_temporary_find_property(
     ctx: &mut InsTranslateCtx,
-    obj: Box<dyn GraphTargetItem>,
-) -> Box<dyn GraphTargetItem> {
+    obj: crate::graph::item_arena::ItemId,
+) -> crate::graph::item_arena::ItemId {
     use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
     use crate::graph::model::set_temporary_item::SetTemporaryItem;
     use crate::graph::model::temporary_item::TemporaryItem;
 
-    let Some(temp) = obj.as_any().downcast_ref::<TemporaryItem>() else {
+    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    let Some(temp) = obj_rc.as_any().downcast_ref::<TemporaryItem>() else {
         return obj;
     };
     let temp_index = temp.temp_index;
-    let Some(value) = temp
-        .base()
-        .value
-        .and_then(crate::graph::item_arena::item_rc)
-        .as_ref()
-        .filter(|value| {
-            value
-                .as_any()
+    let Some(value) = temp.base().value.filter(|vid| {
+        crate::graph::item_arena::with_item(*vid, |item| {
+            item.as_any()
                 .downcast_ref::<FindPropertyAvm2Item>()
                 .is_some()
         })
-        .map(|value| value.clone_box())
-    else {
+        .unwrap_or_default()
+    }) else {
         return obj;
     };
     for index in (0..ctx.output.len()).rev() {

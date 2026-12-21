@@ -36,18 +36,12 @@ pub(super) struct LocalIncDec {
     pub(super) obj_reg: i32,
 }
 
-fn inc_dec(item: &dyn GraphTargetItem) -> Option<(bool, Box<dyn GraphTargetItem>)> {
+fn inc_dec(item: &dyn GraphTargetItem) -> Option<(bool, crate::graph::item_arena::ItemId)> {
     if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
-        return inc
-            .base()
-            .value
-            .map(|value| (true, crate::graph::item_arena::clone_id(value)));
+        return inc.base().value.map(|value| (true, value));
     }
     if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
-        return dec
-            .base()
-            .value
-            .map(|value| (false, crate::graph::item_arena::clone_id(value)));
+        return dec.base().value.map(|value| (false, value));
     }
     None
 }
@@ -67,29 +61,29 @@ fn typed_src_line(
     (None, None)
 }
 
-pub(super) fn set_local_value(item: &SetLocalAvm2Item) -> Option<Box<dyn GraphTargetItem>> {
-    item.base().value.map(crate::graph::item_arena::clone_id)
+pub(super) fn set_local_value(item: &SetLocalAvm2Item) -> Option<crate::graph::item_arena::ItemId> {
+    item.base().value
 }
 
 /// Clone-mutate primitive: returns the rewritten
 /// getprop box (object/name replaced when present).
 pub(super) fn rewritten_getprop(
     get_prop: &GetPropertyAvm2Item,
-    obj_value: Option<Box<dyn GraphTargetItem>>,
-    name_value: Option<Box<dyn GraphTargetItem>>,
-) -> Box<dyn GraphTargetItem> {
+    obj_value: Option<crate::graph::item_arena::ItemId>,
+    name_value: Option<crate::graph::item_arena::ItemId>,
+) -> crate::graph::item_arena::ItemId {
     let mut rewritten = get_prop.clone();
     if let Some(obj_value) = obj_value {
-        rewritten.object = crate::graph::item_arena::alloc_current(obj_value);
+        rewritten.object = obj_value;
     }
     if let Some(name_value) = name_value {
         crate::graph::item_arena::with_item_mut(rewritten.property_name, |item| {
             if let Some(fm) = item.as_any_mut().downcast_mut::<FullMultinameAvm2Item>() {
-                fm.name = Some(crate::graph::item_arena::alloc_current(name_value));
+                fm.name = Some(name_value);
             }
         });
     }
-    Box::new(rewritten)
+    crate::graph::item_arena::alloc_current(Box::new(rewritten))
 }
 
 pub(super) fn push_pre_post(
@@ -97,35 +91,25 @@ pub(super) fn push_pre_post(
     inc_item: &dyn GraphTargetItem,
     is_increment: bool,
     post: bool,
-    property: Box<dyn GraphTargetItem>,
+    property: crate::graph::item_arena::ItemId,
     to_output: bool,
 ) {
     let (src, line) = typed_src_line(inc_item);
-    let number = Box::new(TypeItem::number()) as Box<dyn GraphTargetItem>;
+    let number = crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()));
     let new_item: Box<dyn GraphTargetItem> = match (is_increment, post) {
-        (true, false) => Box::new(PreIncrementAvm2Item::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(property),
-            Some(crate::graph::item_arena::alloc_current(number)),
-        )),
-        (false, false) => Box::new(PreDecrementAvm2Item::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(property),
-            Some(crate::graph::item_arena::alloc_current(number)),
-        )),
+        (true, false) => Box::new(PreIncrementAvm2Item::new(src, line, property, Some(number))),
+        (false, false) => Box::new(PreDecrementAvm2Item::new(src, line, property, Some(number))),
         (true, true) => Box::new(PostIncrementAvm2Item::new(
             src,
             line,
-            crate::graph::item_arena::alloc_current(property),
-            Some(crate::graph::item_arena::alloc_current(number)),
+            property,
+            Some(number),
         )),
         (false, true) => Box::new(PostDecrementAvm2Item::new(
             src,
             line,
-            crate::graph::item_arena::alloc_current(property),
-            Some(crate::graph::item_arena::alloc_current(number)),
+            property,
+            Some(number),
         )),
     };
     if to_output {
@@ -156,9 +140,9 @@ pub(super) fn output_set_local(ctx: &InsTranslateCtx, back: usize) -> Option<Set
 /// (is_increment, inner, setlocal clone).
 pub(super) fn unpack_set_local_incdec(
     set_local: &SetLocalAvm2Item,
-) -> Option<(bool, Box<dyn GraphTargetItem>)> {
+) -> Option<(bool, crate::graph::item_arena::ItemId)> {
     let value = set_local_value(set_local)?;
-    inc_dec(value.as_ref())
+    inc_dec(&**crate::graph::unit_arena::must_rc(value))
 }
 
 /// Java segments guarded by `value`/`obj` LocalReg
@@ -220,7 +204,8 @@ fn seg3_with_result(
         .as_ref()
         .and_then(|peek| peek.as_any().downcast_ref::<SetLocalAvm2Item>().cloned())?;
     let (is_increment, inner) = unpack_set_local_incdec(&saved)?;
-    let get_prop = inner
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let get_prop = inner_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()?
         .clone();
@@ -252,7 +237,7 @@ fn seg3_with_result(
     ctx.stack.pop();
     push_pre_post(
         ctx,
-        inc_item.as_ref(),
+        &**crate::graph::unit_arena::must_rc(inc_item),
         is_increment,
         false,
         rewritten,
@@ -268,7 +253,8 @@ fn seg3_no_result(ctx: &mut InsTranslateCtx, regs: &LocalIncDec, name_reg: Optio
     let Some((is_increment, inner)) = unpack_set_local_incdec(&saved) else {
         return false;
     };
-    let Some(get_prop) = inner
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(get_prop) = inner_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
@@ -312,6 +298,13 @@ fn seg3_no_result(ctx: &mut InsTranslateCtx, regs: &LocalIncDec, name_reg: Optio
         return false;
     };
     ctx.output.pop();
-    push_pre_post(ctx, inc_item.as_ref(), is_increment, false, rewritten, true);
+    push_pre_post(
+        ctx,
+        &**crate::graph::unit_arena::must_rc(inc_item),
+        is_increment,
+        false,
+        rewritten,
+        true,
+    );
     true
 }

@@ -21,7 +21,7 @@ use crate::flash::abc::avm2::model::get_slot_avm2_item::GetSlotAvm2Item;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
 use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::model::compoundable_binary_op::{binary_op_sides, is_compoundable_binary_op};
 
 /// SetSlot instruction behavior (Java `SetSlotIns`,
@@ -59,12 +59,7 @@ impl InsBehavior for SetSlotIns {
         {
             let _ = activation;
         }
-        handle_set_slot(
-            ctx,
-            slot_index,
-            &**crate::graph::unit_arena::must_rc(obj_in_reg),
-            value,
-        );
+        handle_set_slot(ctx, slot_index, obj_in_reg, value);
     }
 
     fn stack_pop_count(
@@ -80,14 +75,15 @@ impl InsBehavior for SetSlotIns {
 pub fn handle_set_slot(
     ctx: &mut InsTranslateCtx,
     slot_index: i32,
-    obj_in_reg: &dyn GraphTargetItem,
+    obj_in_reg: crate::graph::item_arena::ItemId,
     value: crate::graph::item_arena::ItemId,
 ) {
     let value_rc = crate::graph::unit_arena::must_rc(value);
-    let obj_no_reg = obj_in_reg.clone_box();
-    let mut obj = obj_in_reg.get_through_register(crate::graph::item_arena::alloc_current(
-        obj_in_reg.clone_box(),
-    ));
+    let obj_no_reg = obj_in_reg;
+    let mut obj = crate::graph::item_arena::with_item(obj_in_reg, |item| {
+        item.get_through_register(obj_in_reg)
+    })
+    .expect("unit arena installed");
     let (slot_name, real_obj) =
         search_slot_name(ctx, slot_index, &**crate::graph::unit_arena::must_rc(obj));
     if let Some(real_obj) = real_obj {
@@ -125,19 +121,17 @@ pub fn handle_set_slot(
         return;
     }
 
-    let slot_type = slot_type_of(ctx, slot_index, &**crate::graph::unit_arena::must_rc(obj));
+    let slot_type = slot_type_of(ctx, slot_index, obj);
 
     let mut result = SetSlotAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
         obj,
-        crate::graph::item_arena::alloc_current(obj_no_reg),
+        obj_no_reg,
         slot_index,
         slot_name,
         Some(value),
-        Some(crate::graph::item_arena::alloc_current(
-            slot_type.clone_box(),
-        )),
+        Some(slot_type),
     );
 
     let not_coerced =
@@ -176,7 +170,7 @@ pub fn handle_set_slot(
         ctx.line_start_instruction.clone(),
         crate::graph::item_arena::alloc_current(Box::new(result)),
         -1,
-        crate::graph::item_arena::alloc_current(slot_type),
+        slot_type,
     );
 }
 

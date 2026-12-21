@@ -119,8 +119,7 @@ pub mod get_slot_ins {
             if let Some(real_obj) = real_obj {
                 obj = crate::graph::item_arena::alloc_current(real_obj);
             }
-            let slot_type =
-                slot_type_of(ctx, slot_index, &**crate::graph::unit_arena::must_rc(obj));
+            let slot_type = slot_type_of(ctx, slot_index, obj);
             ctx.stack.push_auto(
                 crate::graph::item_arena::alloc_current(Box::new(GetSlotAvm2Item::new(
                     Some(ctx.ins_rc()),
@@ -129,7 +128,7 @@ pub mod get_slot_ins {
                     obj_in_reg,
                     slot_index,
                     slot_name,
-                    Some(crate::graph::item_arena::alloc_current(slot_type)),
+                    Some(slot_type),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

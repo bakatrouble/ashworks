@@ -113,34 +113,26 @@ pub fn store_register(
             crate::graph::unit_arena::must_rc(value)
                 .as_any()
                 .downcast_ref::<IncrementActionItem>()
-                .map(|item| crate::graph::item_arena::clone_id(item.object))
+                .map(|item| item.object)
         } else {
             crate::graph::unit_arena::must_rc(value)
                 .as_any()
                 .downcast_ref::<DecrementActionItem>()
-                .map(|item| crate::graph::item_arena::clone_id(item.object))
+                .map(|item| item.object)
         };
         if let Some(operand) = operand
             && stack
                 .peek_ref_rc()
-                .is_some_and(|top| top.value_equals(&std::rc::Rc::new(operand.clone_box())))
+                .is_some_and(|top| top.value_equals(&crate::graph::unit_arena::must_rc(operand)))
         {
             stack.pop();
             if increment {
                 stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    PostIncrementActionItem::new(
-                        src,
-                        line,
-                        crate::graph::item_arena::alloc_current(operand),
-                    ),
+                    PostIncrementActionItem::new(src, line, operand),
                 )));
             } else {
                 stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    PostDecrementActionItem::new(
-                        src,
-                        line,
-                        crate::graph::item_arena::alloc_current(operand),
-                    ),
+                    PostDecrementActionItem::new(src, line, operand),
                 )));
             }
             stack.push(crate::graph::item_arena::alloc_current(Box::new(
@@ -193,9 +185,8 @@ pub fn push_duplicate(
     let simple = crate::graph::item_arena::with_item(value, |item| item.is_simple_value())
         .unwrap_or_default();
     if simple {
-        let cloned = crate::graph::item_arena::clone_id(value);
         stack.push(value);
-        stack.push(crate::graph::item_arena::alloc_current(cloned));
+        stack.push(value);
         return;
     }
     let temp = if let Some(existing) = temp_index_of(&**crate::graph::unit_arena::must_rc(value)) {

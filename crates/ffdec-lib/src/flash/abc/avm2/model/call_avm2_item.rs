@@ -222,24 +222,14 @@ impl GraphTargetItem for CallAvm2Item {
         let function_rc = crate::graph::unit_arena::must_rc(self.function);
         let function_any = function_rc.as_any();
         if let Some(get_property) = function_any.downcast_ref::<GetPropertyAvm2Item>() {
-            return crate::graph::item_arena::alloc_current(
-                get_property
-                    .call_type
-                    .as_ref()
-                    .map_or_else(TypeItem::unbounded_boxed, |item| {
-                        crate::graph::item_arena::clone_id(*item)
-                    }),
-            );
+            return get_property.call_type.unwrap_or_else(|| {
+                crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+            });
         }
         if let Some(get_lex) = function_any.downcast_ref::<GetLexAvm2Item>() {
-            return crate::graph::item_arena::alloc_current(
-                get_lex
-                    .call_type
-                    .as_ref()
-                    .map_or_else(TypeItem::unbounded_boxed, |item| {
-                        crate::graph::item_arena::clone_id(*item)
-                    }),
-            );
+            return get_lex.call_type.unwrap_or_else(|| {
+                crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+            });
         }
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }

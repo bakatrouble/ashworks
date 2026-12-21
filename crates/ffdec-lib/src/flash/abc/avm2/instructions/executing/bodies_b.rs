@@ -54,11 +54,11 @@ pub mod call_prop_void_ins {
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
-            let obj = unwrap_temporary_find_property(ctx, crate::graph::item_arena::clone_id(obj));
+            let obj = unwrap_temporary_find_property(ctx, obj);
 
             let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
                     ctx,
-                    obj.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(obj),
                     &multiname,
                 );
             let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));
@@ -69,7 +69,7 @@ pub mod call_prop_void_ins {
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         true,
-                        crate::graph::item_arena::alloc_current(obj),
+                        obj,
                         crate::graph::item_arena::alloc_current(Box::new(multiname)),
                         args,
                         call_type,
@@ -160,11 +160,11 @@ pub mod call_property_ins {
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
-            let obj = unwrap_temporary_find_property(ctx, crate::graph::item_arena::clone_id(obj));
+            let obj = unwrap_temporary_find_property(ctx, obj);
 
             let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
                     ctx,
-                    obj.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(obj),
                     &multiname,
                 );
             let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));
@@ -174,7 +174,7 @@ pub mod call_property_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     false,
-                    crate::graph::item_arena::alloc_current(obj),
+                    obj,
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     args,
                     call_type,

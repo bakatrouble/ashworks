@@ -142,7 +142,12 @@ pub mod set_global_slot_ins {
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
             )) as Box<dyn crate::graph::graph_target_item::GraphTargetItem>;
-            handle_set_slot(ctx, slot_index, obj.as_ref(), value);
+            handle_set_slot(
+                ctx,
+                slot_index,
+                crate::graph::item_arena::alloc_current(obj),
+                value,
+            );
         }
 
         fn stack_pop_count(
