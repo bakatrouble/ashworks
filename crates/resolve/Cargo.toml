@@ -13,6 +13,8 @@ ash-abc-core = { workspace = true }
 ash-abc-emit = { workspace = true }
 ash-asc-parser = { workspace = true }
 ash-asc-semantics = { workspace = true }
+ash-ast = { workspace = true }
+ash-print = { workspace = true }
 ash-ids = { workspace = true, features = ["serde"] }
 ash-mxml = { workspace = true }
 ash-swc = { workspace = true }

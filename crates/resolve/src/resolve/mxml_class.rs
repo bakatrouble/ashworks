@@ -19,10 +19,15 @@
 //! scripts/ids never become superclass members.
 
 use std::collections::HashMap;
-use std::fmt::Write as _;
 
+use ash_ast::as3::ast::{
+    Attrs, ClassDef, Import, ImportPath, Package, PackageItem, Program, Stmt, StmtKind, TypeRef,
+    VarBinding, VarDef,
+};
+use ash_ids::Symbol;
 use ash_mxml::dom::{Attribute, Node, Tag};
 use ash_mxml::r#gen::{is_valid_identifier, resolve_tag_class, service_tag};
+use ash_print::as3::{PrintOptions, print_program};
 
 /// Synthesized superclass form of one sibling `.mxml` document:
 /// the AS text of its generated class plus the resolved root
@@ -259,31 +264,56 @@ pub(super) fn mxml_superclass(location: &str, canonical: &str) -> Option<MxmlSup
             .map(|name| resolve_interface(name, &package, &import_map))
             .collect()
     });
-    let mut out = String::new();
-    if package.is_empty() {
-        out.push_str("package {\n");
-    } else {
-        let _ = writeln!(out, "package {package} {{");
-    }
-    for import in &imports {
-        let _ = writeln!(out, "import {import};");
-    }
-    match &base {
-        Some(base) => {
-            let _ = writeln!(out, "public class {stem} extends {base} {{");
-        }
-        None => {
-            let _ = writeln!(out, "public class {stem} {{");
-        }
-    }
+    // Script member chunks are source text by origin: parse each
+    // chunk into member statements so the synthesized class prints
+    // from one AST; a chunk that does not parse at script level
+    // rides verbatim as a raw-text member (the previous emission).
+    let mut class_members: Vec<Stmt> = Vec::new();
     for member in &members {
-        out.push_str(member);
-        out.push('\n');
+        if member.trim().is_empty() {
+            continue;
+        }
+        match ash_asc_parser::parser::parse(member) {
+            Ok(parsed) if parsed.packages.is_empty() => class_members.extend(parsed.statements),
+            _ => class_members.push(Stmt::new(StmtKind::RawText(member.trim_end().to_string()))),
+        }
     }
     for (id, ty) in &ids {
-        let _ = writeln!(out, "public var {id}:{ty};");
+        class_members.push(Stmt::new(StmtKind::Var(
+            VarDef::new(
+                false,
+                vec![
+                    VarBinding::new(Symbol::intern(id))
+                        .with_type(Some(TypeRef::from_printed_spanless(ty))),
+                ],
+            )
+            .with_attrs(Attrs::from_strs(&["public"])),
+        )));
     }
-    out.push_str("}\n}\n");
+    let class = ClassDef::new(Symbol::intern(&stem), class_members)
+        .with_attrs(Attrs::from_strs(&["public"]))
+        .with_base(base.as_deref().map(TypeRef::from_printed_spanless));
+    let mut items: Vec<PackageItem> = imports
+        .iter()
+        .map(|path| PackageItem::Import(Import::new(ImportPath::parse(path))))
+        .collect();
+    items.push(PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Class(
+        class,
+    )))));
+    let package_name = if package.is_empty() {
+        None
+    } else {
+        Some(Symbol::intern(&package))
+    };
+    let program = Program::new(vec![Package::new(package_name, items)], Vec::new());
+    let out = print_program(
+        &program,
+        &PrintOptions {
+            indent_package_contents: false,
+            insert_space_after_type_colon: false,
+            ..PrintOptions::default()
+        },
+    );
     Some(MxmlSuperclass {
         text: out,
         base,
