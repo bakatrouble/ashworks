@@ -57,7 +57,9 @@ pub struct FunctionActionItem {
     /// Body actions (Java `actions`).
     pub actions: Vec<Box<dyn GraphTargetItem>>,
     /// Constant pool strings (Java `constants`).
-    pub constants: Vec<String>,
+    /// `Rc`-shared like the direct-value pool: immutable
+    /// after construction, shared on clone.
+    pub constants: std::rc::Rc<[String]>,
     /// Function name (Java `functionName`).
     pub function_name: String,
     /// Parameter names; empty = register fallback
@@ -122,7 +124,7 @@ impl FunctionActionItem {
             is_getter: false,
             is_setter: false,
             actions: Vec::new(),
-            constants: Vec::new(),
+            constants: std::rc::Rc::from(Vec::new()),
             function_name: String::new(),
             param_names: Vec::new(),
             reg_names: HashMap::new(),
@@ -166,7 +168,7 @@ impl FunctionActionItem {
             is_getter: false,
             is_setter: false,
             actions,
-            constants,
+            constants: std::rc::Rc::from(constants),
             function_name,
             param_names,
             reg_names,

@@ -53,8 +53,10 @@ pub struct DirectValueActionItem {
     /// Literal value (Java `value`).
     pub value: PushValue,
     /// Constant pool strings (Java `constants`, shared
-    /// in Java; cloned here per the port's clone rules).
-    pub constants: Vec<String>,
+    /// in Java). `Rc`-shared: immutable after construction,
+    /// so item clones share the pool instead of copying
+    /// every string per clone.
+    pub constants: std::rc::Rc<[String]>,
     /// Value computed through a register once resolved
     /// (Java `computedRegValue`).
     pub computed_reg_value: Option<Box<dyn GraphTargetItem>>,
@@ -126,7 +128,7 @@ impl DirectValueActionItem {
         Self {
             action_item,
             value,
-            constants,
+            constants: std::rc::Rc::from(constants),
             computed_reg_value: None,
         }
     }
@@ -164,7 +166,7 @@ impl DirectValueActionItem {
     /// reader's pool object form).
     #[must_use]
     pub fn constant_pool(&self) -> ConstantPool {
-        ConstantPool::new(self.constants.clone())
+        ConstantPool::new(self.constants.to_vec())
     }
 
     /// Unquoted rendering (Java `toStringNoQuotes` /
