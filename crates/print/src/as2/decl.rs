@@ -181,6 +181,7 @@ impl Printer<'_> {
         match signature.function_type {
             FunctionType::Getter => core = Doc::concat([core, Doc::text(" get")]),
             FunctionType::Setter => core = Doc::concat([core, Doc::text(" set")]),
+            FunctionType::GetterSetter => core = Doc::concat([core, Doc::text(" get set")]),
             FunctionType::Regular => {}
         }
         if let Some(name) = &signature.name {

@@ -54,7 +54,18 @@ pub enum ExprKind {
         yes: Box<Expr>,
         no: Box<Expr>,
     },
-    InitObject(Vec<(String, Expr)>),
+    /// `{key: value, …}` fields. `Name` keys print verbatim
+    /// (the parser form); `Computed` keys print parenthesized
+    /// (decompiler-emitted only, resolution rejects them).
+    InitObject(Vec<(ObjectKey, Expr)>),
+    /// `(a, b, …)` comma expression (decompiler-emitted
+    /// only; the parser represents for-header commas as
+    /// [`ForCondition::Classic`] expression lists, and
+    /// resolution rejects this node). Empty prints nothing.
+    Comma(Vec<Expr>),
+    /// `var name[:ty] [= init]` in expression position
+    /// (decompiler-emitted only; resolution rejects it).
+    Declare(Box<Spanned<Declaration>>),
     InitArray(Vec<Expr>),
     Field(Box<Expr>, Box<Expr>),
     /// Optional chaining (`base?.name`): the `name` child follows
@@ -136,6 +147,26 @@ impl ConstantKind {
 
 pub use operators::{Affix, BinaryOperator, UnaryOperator};
 
+/// Object-literal field key.
+#[derive(Clone, Serialize, PartialEq)]
+pub enum ObjectKey {
+    /// Bare/printed key text (parser form).
+    Name(String),
+    /// `(expr)` parenthesized key (decompiler-emitted only).
+    Computed(Box<Expr>),
+}
+
+// Manual `Debug` so parser-produced `Name` keys keep the
+// Rascal-oracle dump shape (bare string).
+impl std::fmt::Debug for ObjectKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Name(name) => write!(f, "{name:?}"),
+            Self::Computed(expr) => f.debug_tuple("Computed").field(expr).finish(),
+        }
+    }
+}
+
 #[derive(Clone, Serialize, PartialEq)]
 pub enum StatementKind {
     Declare(Vec<Spanned<Declaration>>),
@@ -212,6 +243,9 @@ pub enum StatementKind {
     },
     /// Parser recovery placeholder; resolution treats as no-op.
     Error,
+    /// `#strict;` directive (decompiler-emitted only;
+    /// resolution rejects it like `RawText`).
+    StrictMode,
     /// `label: stmt` — decompiler loop labels (`loop1:` …) and
     /// source labels. Resolution unwraps to the body (the HIR has
     /// no labeled-break concept yet).
@@ -288,6 +322,10 @@ pub enum FunctionType {
     Regular,
     Getter,
     Setter,
+    /// `function get set name(…)` (decompiler-emitted only;
+    /// the parser never produces it and resolution rejects
+    /// it loudly).
+    GetterSetter,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]

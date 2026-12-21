@@ -129,6 +129,7 @@ impl Printer<'_> {
                 Doc::text(format!("{label}: ")),
                 self.branch_doc(body, tail_semi),
             ]),
+            StatementKind::StrictMode => Self::with_semi(Doc::text("#strict"), tail_semi),
             StatementKind::RawText(raw) => {
                 if !tail_semi || raw.trim_end().ends_with(';') {
                     Doc::text(raw.clone())

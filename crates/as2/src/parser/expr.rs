@@ -22,7 +22,9 @@ use super::decl::function_parser;
 use super::operator::{expr_for_unary_operator, rewrite_leftmost_expr};
 use super::steps::with_steps;
 use super::{BP, comma_sep, ident_tok, kw, skip_nl, tok};
-use crate::ast::{Affix, ConstantKind, Expr, ExprKind, FloatLit, IntLit, Statement, UnaryOperator};
+use crate::ast::{
+    Affix, ConstantKind, Expr, ExprKind, FloatLit, IntLit, ObjectKey, Statement, UnaryOperator,
+};
 use crate::span::{Span, Spanned};
 use crate::tokens::{Keyword, Operator, Token, TokenKind};
 use chumsky::prelude::*;
@@ -271,7 +273,7 @@ fn expr_body<'a>(expr: BP<'a, Expr>, stmt_b: BP<'a, Statement>) -> BP<'a, Expr> 
         ident_tok()
             .then_ignore(tok(TokenKind::Colon))
             .then(expr.clone())
-            .map(|(name, value)| (name.raw.to_owned(), value))
+            .map(|(name, value)| (ObjectKey::Name(name.raw.to_owned()), value))
             .boxed(),
         comma_sep(),
     );

@@ -107,6 +107,13 @@ fn resolve_function_member<'m>(
     let internal_name = match function.signature.function_type {
         ast::FunctionType::Getter => format!("__get__{}", function_name.value),
         ast::FunctionType::Setter => format!("__set__{}", function_name.value),
+        ast::FunctionType::GetterSetter => {
+            context.error(
+                "Combined get/set member declarations cannot be compiled (printer-only form).",
+                function_name.span,
+            );
+            function_name.value.clone()
+        }
         ast::FunctionType::Regular => function_name.value.clone(),
     };
     if !seen_names.insert(internal_name.clone()) {
@@ -133,6 +140,10 @@ fn resolve_function_member<'m>(
             }
             ast::FunctionType::Setter => {
                 property.setter = Some(internal_name.clone());
+            }
+            ast::FunctionType::GetterSetter => {
+                // Rejected above (printer-only form); no
+                // accessor registration.
             }
         }
     }

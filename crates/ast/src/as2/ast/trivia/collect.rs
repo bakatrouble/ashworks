@@ -160,6 +160,7 @@ fn collect_statement(statement: &Statement, out: &mut Vec<Pair>) {
         | StatementKind::Import(_)
         | StatementKind::Include(_)
         | StatementKind::Error
+        | StatementKind::StrictMode
         | StatementKind::RawText(_) => {}
     }
 }
@@ -188,11 +189,15 @@ fn collect_expr(expr: &Expr, out: &mut Vec<Pair>) {
             collect_expr(no, out);
         }
         ExprKind::InitObject(values) => {
-            for (_, value) in values {
+            for (key, value) in values {
+                if let crate::as2::ast::ObjectKey::Computed(key_expr) = key {
+                    collect_expr(key_expr, out);
+                }
                 collect_expr(value, out);
             }
         }
-        ExprKind::InitArray(values) => collect_exprs(values, out),
+        ExprKind::Comma(values) | ExprKind::InitArray(values) => collect_exprs(values, out),
+        ExprKind::Declare(decl) => collect_declaration(decl, out),
         ExprKind::Field(object, field) => {
             collect_expr(object, out);
             collect_expr(field, out);

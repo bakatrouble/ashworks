@@ -191,6 +191,7 @@ impl Numberer {
             | StatementKind::Import(_)
             | StatementKind::Include(_)
             | StatementKind::Error
+            | StatementKind::StrictMode
             | StatementKind::RawText(_) => {}
         }
     }
@@ -219,11 +220,15 @@ impl Numberer {
                 self.expr(no);
             }
             ExprKind::InitObject(values) => {
-                for (_, value) in values {
+                for (key, value) in values {
+                    if let super::ObjectKey::Computed(key_expr) = key {
+                        self.expr(key_expr);
+                    }
                     self.expr(value);
                 }
             }
-            ExprKind::InitArray(values) => self.exprs(values),
+            ExprKind::Comma(values) | ExprKind::InitArray(values) => self.exprs(values),
+            ExprKind::Declare(decl) => self.declaration(decl),
             ExprKind::Field(object, field) => {
                 self.expr(object);
                 self.expr(field);

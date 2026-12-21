@@ -97,9 +97,42 @@ pub(super) fn resolve_expr(context: &mut ModuleContext, input: &ast::Expr) -> hi
         ast::ExprKind::InitObject(values) => hir::ExprKind::InitObject(
             values
                 .iter()
-                .map(|(name, value)| ((*name).clone(), resolve_expr(context, value)))
+                .map(|(name, value)| {
+                    let key = match name {
+                        ast::ObjectKey::Name(name) => name.clone(),
+                        ast::ObjectKey::Computed(key_expr) => {
+                            context.error(
+                                "Parenthesized object keys cannot be compiled (printer-only form).",
+                                key_expr.span,
+                            );
+                            let _ = resolve_expr(context, key_expr);
+                            String::new()
+                        }
+                    };
+                    (key, resolve_expr(context, value))
+                })
                 .collect(),
         ),
+        ast::ExprKind::Comma(values) => {
+            context.error(
+                "Comma expressions cannot be compiled (printer-only form).",
+                span,
+            );
+            for value in values {
+                let _ = resolve_expr(context, value);
+            }
+            hir::ExprKind::Constant(hir::ConstantKind::Integer(0))
+        }
+        ast::ExprKind::Declare(decl) => {
+            context.error(
+                "Variable declarations in expression position cannot be compiled (printer-only form).",
+                span,
+            );
+            if let Some(value) = &decl.value.value {
+                let _ = resolve_expr(context, value);
+            }
+            hir::ExprKind::Constant(hir::ConstantKind::Integer(0))
+        }
         ast::ExprKind::InitArray(values) => hir::ExprKind::InitArray(
             values
                 .iter()

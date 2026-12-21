@@ -123,6 +123,7 @@ impl fmt::Debug for StatementKind {
                 .field("label", label)
                 .field("body", body)
                 .finish(),
+            Self::StrictMode => write!(f, "StrictMode"),
             Self::RawText(v) => f.debug_tuple("RawText").field(v).finish(),
         }
     }

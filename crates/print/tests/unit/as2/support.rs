@@ -50,25 +50,22 @@ fn zero_opt<T>(spanned: &mut Option<Spanned<T>>) {
 
 fn zero_signature(signature: &mut ash_as2::ast::FunctionSignature) {
     zero_opt(&mut signature.name);
-    for arg in &mut signature.args {
-        zero_opt(&mut arg.type_name);
-    }
+    signature
+        .args
+        .iter_mut()
+        .for_each(|arg| zero_opt(&mut arg.type_name));
     zero_opt(&mut signature.return_type);
 }
 
 fn zero_function(function: &mut Function) {
     zero_signature(&mut function.signature);
-    for stmt in &mut function.body {
-        zero_stmt(stmt);
-    }
+    function.body.iter_mut().for_each(zero_stmt);
 }
 
 fn zero_decl_fields(decl: &mut Declaration) {
     zero_span(&mut decl.name.span);
     zero_opt(&mut decl.type_name);
-    if let Some(value) = &mut decl.value {
-        zero_expr(value);
-    }
+    decl.value.iter_mut().for_each(zero_expr);
 }
 
 fn zero_expr(expr: &mut Expr) {
@@ -97,14 +94,20 @@ fn zero_expr(expr: &mut Expr) {
             zero_expr(no);
         }
         ash_as2::ast::ExprKind::InitObject(values) => {
-            for (_, value) in values {
+            for (key, value) in values {
+                match key {
+                    ash_as2::ast::ObjectKey::Name(_) => {}
+                    ash_as2::ast::ObjectKey::Computed(key_expr) => zero_expr(key_expr),
+                }
                 zero_expr(value);
             }
         }
-        ash_as2::ast::ExprKind::InitArray(values) => {
-            for value in values {
-                zero_expr(value);
-            }
+        ash_as2::ast::ExprKind::Comma(values) | ash_as2::ast::ExprKind::InitArray(values) => {
+            values.iter_mut().for_each(zero_expr);
+        }
+        ash_as2::ast::ExprKind::Declare(decl) => {
+            zero_span(&mut decl.span);
+            zero_decl_fields(&mut decl.value);
         }
         ash_as2::ast::ExprKind::Field(object, field) => {
             zero_expr(object);
@@ -116,9 +119,7 @@ fn zero_expr(expr: &mut Expr) {
         }
         ash_as2::ast::ExprKind::ApplyType { object, params } => {
             zero_expr(object);
-            for param in params {
-                zero_expr(param);
-            }
+            params.iter_mut().for_each(zero_expr);
         }
         ash_as2::ast::ExprKind::Descendants { object, name } => {
             zero_expr(object);
@@ -134,9 +135,7 @@ fn zero_expr(expr: &mut Expr) {
             zero_expr(value);
         }
         ash_as2::ast::ExprKind::PseudoCall { args, .. } => {
-            for arg in args {
-                zero_expr(arg);
-            }
+            args.iter_mut().for_each(zero_expr);
         }
         ash_as2::ast::ExprKind::Constant(_) | ash_as2::ast::ExprKind::RawText(_) => {}
     }
@@ -243,6 +242,7 @@ fn zero_stmt(stmt: &mut Statement) {
         | StatementKind::Include(_)
         | StatementKind::InlinePCode(_)
         | StatementKind::Error
+        | StatementKind::StrictMode
         | StatementKind::RawText(_) => {}
     }
 }

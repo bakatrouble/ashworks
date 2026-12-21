@@ -7,7 +7,7 @@
 //! precedence level and break before their operators; call,
 //! array, and object lists break per item through the fill.
 
-use ash_as2::ast::{Affix, BinaryOperator, ConstantKind, Expr, ExprKind, UnaryOperator};
+use ash_as2::ast::{Affix, BinaryOperator, ConstantKind, Expr, ExprKind, ObjectKey, UnaryOperator};
 use ash_doc_ir::Doc;
 
 use super::Printer;
@@ -51,11 +51,15 @@ impl Printer<'_> {
                 fields
                     .iter()
                     .map(|(key, value)| {
-                        Doc::concat([
-                            Doc::text(key.clone()),
-                            Doc::text(": "),
-                            self.expr_doc(value),
-                        ])
+                        let key_doc = match key {
+                            ObjectKey::Name(name) => Doc::text(name.clone()),
+                            ObjectKey::Computed(key_expr) => Doc::concat([
+                                Doc::text("("),
+                                self.expr_doc(key_expr),
+                                Doc::text(")"),
+                            ]),
+                        };
+                        Doc::concat([key_doc, Doc::text(": "), self.expr_doc(value)])
                     })
                     .collect(),
             ),
@@ -105,6 +109,14 @@ impl Printer<'_> {
                 Doc::text(name.clone()),
                 self.paren_list("(", ")", args.iter().map(|e| self.expr_doc(e)).collect()),
             ]),
+            ExprKind::Comma(items) => {
+                if items.is_empty() {
+                    Doc::empty()
+                } else {
+                    self.paren_list("(", ")", items.iter().map(|e| self.expr_doc(e)).collect())
+                }
+            }
+            ExprKind::Declare(decl) => self.var_doc(std::slice::from_ref(decl.as_ref())),
             ExprKind::RawText(raw) => Doc::text(raw.clone()),
         }
     }

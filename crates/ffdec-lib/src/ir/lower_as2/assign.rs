@@ -222,7 +222,7 @@ impl Lower<'_> {
         if pairs.iter().any(|pair| pair.name_paren) {
             return self.raw_expr(whole);
         }
-        let mut fields: Vec<(String, ast::Expr)> = Vec::with_capacity(pairs.len());
+        let mut fields: Vec<(ast::ObjectKey, ast::Expr)> = Vec::with_capacity(pairs.len());
         for pair in pairs {
             // The AS2 `InitObject` key is plain printed text
             // (the token printer renders the name expression).
@@ -233,7 +233,7 @@ impl Lower<'_> {
             } else {
                 value
             };
-            fields.push((key, value));
+            fields.push((ast::ObjectKey::Name(key), value));
         }
         Spanned::new(Span::default(), ast::ExprKind::InitObject(fields))
     }

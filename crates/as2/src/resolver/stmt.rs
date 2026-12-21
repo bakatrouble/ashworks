@@ -17,6 +17,12 @@ use crate::parser;
 use crate::resolver::error::ParsingError;
 use crate::span::{Span, Spanned};
 
+/// Loud rejection for printer-only statement forms.
+fn printer_only_stmt(context: &mut ModuleContext, span: Span, message: &str) -> hir::StatementKind {
+    context.error(message, span);
+    hir::StatementKind::Block(vec![])
+}
+
 fn resolve_statement_box(
     context: &mut ModuleContext,
     input: &ast::Statement,
@@ -61,13 +67,16 @@ pub(super) fn resolve_statement(
         ast::StatementKind::Break(_) => hir::StatementKind::Break,
         ast::StatementKind::Continue(_) => hir::StatementKind::Continue,
         ast::StatementKind::Labeled { body, .. } => resolve_statement(context, body),
-        ast::StatementKind::RawText(_) => {
-            context.error(
-                "Raw text statements cannot be compiled (printer-only form).",
-                input.span,
-            );
-            hir::StatementKind::Block(vec![])
-        }
+        ast::StatementKind::StrictMode => printer_only_stmt(
+            context,
+            input.span,
+            "Strict mode directives cannot be compiled (printer-only form).",
+        ),
+        ast::StatementKind::RawText(_) => printer_only_stmt(
+            context,
+            input.span,
+            "Raw text statements cannot be compiled (printer-only form).",
+        ),
         ast::StatementKind::Try(try_catch) => resolve_try(context, try_catch),
         ast::StatementKind::WaitForFrame {
             frame,
