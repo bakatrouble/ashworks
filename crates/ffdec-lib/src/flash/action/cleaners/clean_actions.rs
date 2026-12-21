@@ -98,6 +98,18 @@ fn cripple_actions_class_header(actions: Vec<Box<dyn Action>>) -> Vec<Box<dyn Ac
     actions
 }
 
+/// Closes the thread-local second-pass context on
+/// scope exit, including panic unwinds, so a caught
+/// panic cannot leak the context into later scripts
+/// translated on the same thread.
+struct SecondPassGuard;
+
+impl Drop for SecondPassGuard {
+    fn drop(&mut self) {
+        ActionSecondPassContext::close();
+    }
+}
+
 /// Translates an action list to a tree (Java
 /// `actionsToTree`): cleans the actions first,
 /// then runs graph translation (collect + render
@@ -145,6 +157,7 @@ pub fn actions_to_tree(
         return translate_via_graph(&cleaned_params);
     }
     let context = ActionSecondPassContext::open();
+    let _second_pass_guard = SecondPassGuard;
     let variables_backup = snapshot_items(&cleaned_params.variables);
     let functions_backup = snapshot_items(&cleaned_params.functions);
     let _collect = translate_via_graph(&cleaned_params);
