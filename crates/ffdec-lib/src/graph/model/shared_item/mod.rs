@@ -25,16 +25,16 @@ pub struct SharedItem {
 }
 
 impl SharedItem {
-    /// Wraps an already-`Rc`-shared item, flattening
-    /// carrier-of-carrier chains (each wrap would
-    /// otherwise add a delegation level).
-    #[must_use]
     /// Wraps an arena slot by id (shares the slot, no clone).
     #[must_use]
     pub fn new_id(id: crate::graph::item_arena::ItemId) -> Self {
         Self::new(crate::graph::unit_arena::must_rc(id))
     }
 
+    /// Wraps an already-`Rc`-shared item, flattening
+    /// carrier-of-carrier chains (each wrap would
+    /// otherwise add a delegation level).
+    #[must_use]
     pub fn new(inner: crate::graph::item_arena::ItemRc) -> Self {
         if let Some(flat) = inner.shared_inner_rc() {
             return Self {
