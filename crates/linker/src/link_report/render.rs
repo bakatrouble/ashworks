@@ -1,61 +1,65 @@
 //! `link_report::render`: split from `link_report.rs`.
+
+use ash_doc_ir::{Doc, RenderOptions};
+use ash_print::xml::{XmlPrintOptions, element_doc, empty_element_doc};
+
 use super::{LinkReport, ReportScript, ordered_unique, sorted_unique};
 use crate::FrameworkScript;
 
-use genco_lang_xml::{Attribute, Element, EmptyElement, Tokens};
+/// One composed report document fragment.
+pub(crate) type Tokens = Doc;
 
-/// Format options for report XML: the `DependencyWalker.dump`
-/// byte shape — ` />` self-close spacing (2-space indent is applied by
-/// [`format_link_report_xml`], which the options struct cannot express).
-pub(crate) fn report_xml_options() -> genco_lang_xml::FormatOptions {
-    genco_lang_xml::FormatOptions {
-        empty_element_space: true,
-        ..genco_lang_xml::FormatOptions::default()
-    }
+fn options() -> XmlPrintOptions {
+    // The `DependencyWalker.dump` byte shape: ` />` self-close
+    // spacing, 2-space indentation (applied by
+    // [`format_link_report_xml`]).
+    let mut options = XmlPrintOptions::standalone();
+    options.empty_element_space = true;
+    options
 }
 
-/// Render report tokens with 2-space indentation and a trailing
-/// newline (the manual renderer's shape; genco-xml `format_file`
-/// would use the default 4-space indent).
+/// Paired report element over an already-built body fragment.
+pub(crate) fn elem(name: &str, attrs: &[(&str, &str)], body: Tokens) -> Tokens {
+    element_doc(name, attrs, body, &options())
+}
+
+/// Self-closing report element.
+pub(crate) fn empty_elem(name: &str, attrs: &[(&str, &str)]) -> Tokens {
+    empty_element_doc(name, attrs, &options())
+}
+
+/// Render report fragments with 2-space indentation and a
+/// trailing newline (the manual renderer's shape).
 pub(crate) fn format_link_report_xml(tokens: &Tokens) -> String {
-    let options = report_xml_options();
-    let fmt = options
-        .genco_fmt_config()
-        .with_indentation(genco::fmt::Indentation::Space(2));
-    let mut writer = genco::fmt::FmtWriter::new(String::new());
-    let rendered = {
-        let mut formatter = writer.as_formatter(&fmt);
-        tokens.format(&mut formatter, &options, &())
-    };
-    if rendered.is_err() {
-        return String::new();
-    }
-    let mut out = writer.into_inner();
+    let mut out = tokens.render(&RenderOptions {
+        indent_width: 2,
+        max_width: usize::MAX,
+        ..RenderOptions::default()
+    });
     if !out.is_empty() && !out.ends_with('\n') {
         out.push('\n');
     }
     out
 }
 
-/// Indented child lines for an element body: one rendered line per
-/// child, closing tag back at the parent level. An empty child list
-/// renders a single blank-ish line break (whitespace-only).
+/// Indented child lines for an element body: one rendered line
+/// per child, closing tag back at the parent level. An empty
+/// child list renders a single blank-ish line break
+/// (whitespace-only).
 pub(crate) fn indented_lines(children: Vec<Tokens>) -> Tokens {
-    let mut body = Tokens::new();
-    body.indent();
-    for child in children {
-        body.push();
-        body.append(child);
+    let children: Vec<Tokens> = children
+        .into_iter()
+        .filter(|child| !child.is_empty())
+        .collect();
+    if children.is_empty() {
+        return Doc::hardline();
     }
-    body.push();
-    body.unindent();
-    body
-}
-
-/// Append `item` on its own line to `tokens`.
-pub(crate) fn line(tokens: &mut Tokens, item: Tokens) {
-    tokens.push();
-    tokens.append(item);
+    let mut inner = Vec::with_capacity(children.len() * 2);
+    for child in children {
+        inner.push(Doc::hardline());
+        inner.push(child);
+    }
+    Doc::concat([Doc::indent(Doc::concat(inner)), Doc::hardline()])
 }
 
 /// Report form of an SWC location: the location path as recorded,
@@ -91,10 +95,10 @@ pub fn escape_xml(s: &str) -> String {
 
 /// Render [`LinkReport`] in `DependencyWalker.dump` byte shape (2-space
 /// indent, ` />` self-close, trailing newline; no XML prolog — the reference
-/// emits none). Built with genco-xml items; attribute values
-/// escape through genco-xml (`&`/`<`/`>`/`"` plus tab/newline/CR
-/// entities; `'` stays raw inside double quotes — the manual
-/// renderer's `&apos;` form parsed to the same values).
+/// emits none). Built with the shared XML printer; attribute
+/// values escape through the printer (`&`/`<`/`>`/`"` plus
+/// tab/newline/CR entities; `'` stays raw inside double quotes —
+/// the manual renderer's `&apos;` form parsed to the same values).
 #[must_use]
 pub fn render_link_report(report: &LinkReport) -> String {
     let mut scripts = report.scripts.clone();
@@ -103,94 +107,48 @@ pub fn render_link_report(report: &LinkReport) -> String {
     for script in &scripts {
         let mut children = Vec::new();
         for def in sorted_unique(script.defs.iter().cloned()) {
-            children.push(EmptyElement::tokens(
-                "def",
-                &[Attribute {
-                    name: "id",
-                    value: &def,
-                }],
-            ));
+            children.push(empty_elem("def", &[("id", def.as_str())]));
         }
         // Every element kind renders sorted: the reference order is
         // incidental hash iteration, not a report contract (batch 1 of
         // `plan-parity-phaseout.md`); the harness sorts runs both sides.
         for pre in sorted_unique(script.pres.iter().cloned()) {
-            children.push(EmptyElement::tokens(
-                "pre",
-                &[Attribute {
-                    name: "id",
-                    value: &pre,
-                }],
-            ));
+            children.push(empty_elem("pre", &[("id", pre.as_str())]));
         }
         for dep in sorted_unique(script.deps.iter().cloned()) {
-            children.push(EmptyElement::tokens(
-                "dep",
-                &[Attribute {
-                    name: "id",
-                    value: &dep,
-                }],
-            ));
+            children.push(empty_elem("dep", &[("id", dep.as_str())]));
         }
         let (modtime, size, optimized_size) = (
             script.modtime.to_string(),
             script.size.to_string(),
             script.optimized_size.to_string(),
         );
-        script_tokens.push(Element::tokens(
+        script_tokens.push(elem(
             "script",
             &[
-                Attribute {
-                    name: "name",
-                    value: &script.name,
-                },
-                Attribute {
-                    name: "mod",
-                    value: &modtime,
-                },
-                Attribute {
-                    name: "size",
-                    value: &size,
-                },
-                Attribute {
-                    name: "optimizedsize",
-                    value: &optimized_size,
-                },
+                ("name", script.name.as_str()),
+                ("mod", modtime.as_str()),
+                ("size", size.as_str()),
+                ("optimizedsize", optimized_size.as_str()),
             ],
-            &indented_lines(children),
+            indented_lines(children),
         ));
     }
     let mut external_children = Vec::new();
     for ext in sorted_unique(report.externals.iter().cloned()) {
-        external_children.push(EmptyElement::tokens(
-            "ext",
-            &[Attribute {
-                name: "id",
-                value: &ext,
-            }],
-        ));
+        external_children.push(empty_elem("ext", &[("id", ext.as_str())]));
     }
     for id in sorted_unique(report.missing.iter().cloned()) {
-        external_children.push(EmptyElement::tokens(
-            "missing",
-            &[Attribute {
-                name: "id",
-                value: &id,
-            }],
-        ));
+        external_children.push(empty_elem("missing", &[("id", id.as_str())]));
     }
-    let mut report_body = Tokens::new();
-    report_body.indent();
-    line(
-        &mut report_body,
-        Element::tokens("scripts", &[], &indented_lines(script_tokens)),
+    let tokens = elem(
+        "report",
+        &[],
+        indented_lines(vec![
+            elem("scripts", &[], indented_lines(script_tokens)),
+            elem("external-defs", &[], indented_lines(external_children)),
+        ]),
     );
-    line(
-        &mut report_body,
-        Element::tokens("external-defs", &[], &indented_lines(external_children)),
-    );
-    report_body.unindent();
-    let tokens = Element::tokens("report", &[], &report_body);
     format_link_report_xml(&tokens)
 }
 

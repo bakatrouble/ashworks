@@ -125,12 +125,13 @@ pub fn rsl_abc_bytes(links: &[RslLink]) -> Vec<u8> {
 }
 
 /// Render the `<rsls>` link-report block for `links` (`""` when empty, so
-/// statically-linked reports are byte-identical to before). Built with
-/// genco-xml items at report indent level 1.
+/// statically-linked reports are byte-identical to before). Built
+/// with the shared XML printer at report indent level 1 (the
+/// leading two spaces are the level-1 indent the report splice
+/// expects).
 #[must_use]
 pub fn render_rsls_xml(links: &[RslLink]) -> String {
-    use crate::link_report::{format_link_report_xml, indented_lines};
-    use genco_lang_xml::{Attribute, Element, EmptyElement, Tokens};
+    use crate::link_report::{elem, empty_elem, format_link_report_xml, indented_lines};
 
     if links.is_empty() {
         return String::new();
@@ -139,35 +140,21 @@ pub fn render_rsls_xml(links: &[RslLink]) -> String {
     for link in links {
         let signed = link.signed.to_string();
         let digest = link.digest.as_deref().unwrap_or("absent");
-        children.push(EmptyElement::tokens(
+        children.push(empty_elem(
             "rsl",
             &[
-                Attribute {
-                    name: "swc",
-                    value: &link.swc,
-                },
-                Attribute {
-                    name: "url",
-                    value: &link.rsl_url,
-                },
-                Attribute {
-                    name: "policy",
-                    value: &link.policy_file_url,
-                },
-                Attribute {
-                    name: "signed",
-                    value: &signed,
-                },
-                Attribute {
-                    name: "digest",
-                    value: digest,
-                },
+                ("swc", link.swc.as_str()),
+                ("url", link.rsl_url.as_str()),
+                ("policy", link.policy_file_url.as_str()),
+                ("signed", signed.as_str()),
+                ("digest", digest),
             ],
         ));
     }
-    let mut tokens = Tokens::new();
-    tokens.indent();
-    tokens.append(Element::tokens("rsls", &[], &indented_lines(children)));
+    let tokens = ash_doc_ir::Doc::concat([
+        ash_doc_ir::Doc::text("  "),
+        ash_doc_ir::Doc::indent(elem("rsls", &[], indented_lines(children))),
+    ]);
     format_link_report_xml(&tokens)
 }
 

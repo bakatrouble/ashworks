@@ -130,11 +130,11 @@ pub use names::{
 };
 pub use normalize::{canonicalize_link_report, normalize_link_report};
 pub use parse::{LinkReportParseError, parse_link_report};
+pub(crate) use render::{elem, empty_elem, format_link_report_xml, indented_lines};
 pub use render::{
     escape_xml, framework_script_report, render_link_report, report_location_name,
     unit_script_report,
 };
-pub(crate) use render::{format_link_report_xml, indented_lines};
 pub use why_linked::{
     WhyLinkedDelta, WhyLinkedDeltaKind, WhyLinkedEntry, WhyLinkedPackage, WhyLinkedPackageDelta,
     WhyLinkedReport, WhyLinkedRoot, WhyLinkedRootDelta, WhyLinkedScriptDelta, WhyStep,
