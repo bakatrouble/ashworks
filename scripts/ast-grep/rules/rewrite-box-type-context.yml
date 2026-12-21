@@ -1,0 +1,22 @@
+id: arena-rewrite-box-type-context
+language: Rust
+severity: hint
+message: >-
+  Exact `Box<dyn GraphTargetItem>` type node via
+  pattern-object context+selector, excluding the
+  `return_type`/`clone_box` trait returns (those stay
+  Box until the trait layer flips). Apply with
+  `ast-grep scan -r <this file> -U <path>`; review
+  every application (locals usually want ItemRc).
+rule:
+  all:
+    - pattern:
+        context: 'fn f(x: Box<dyn GraphTargetItem>) {}'
+        selector: generic_type
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - pattern: 'fn return_type(&self) -> Box<dyn GraphTargetItem> { $$$BODY }'
+            - pattern: 'fn clone_box(&self) -> Box<dyn GraphTargetItem> { $$$BODY }'
+fix: crate::graph::item_arena::ItemId
