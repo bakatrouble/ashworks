@@ -2,8 +2,6 @@
 //! attribute lists and `emitMetaDataComment` metadata blocks,
 //! `DocCommentNode.java:146-521`, `ParameterListNode.java:75-144`).
 
-use std::fmt::Write as _;
-
 use ash_asc_parser::ast::{
     Attrs, ClassDef, Expr, ExprKind, FunctionDef, InterfaceDef, MetaData, TypeRef,
 };
@@ -237,9 +235,7 @@ pub(crate) fn metadata_blocks(metadata: &[MetaData], owner: &str) -> String {
         ) {
             continue;
         }
-        out.push_str("\n<metadata>\n");
-        let _ = write!(out, "\n\t<{} ", md.id);
-        let _ = write!(out, "owner='{owner}' ");
+        let mut attrs: Vec<(String, String)> = vec![("owner".to_string(), owner.to_string())];
         if md.id == "SkinStates" {
             let states: Vec<&str> = md
                 .items
@@ -248,28 +244,32 @@ pub(crate) fn metadata_blocks(metadata: &[MetaData], owner: &str) -> String {
                 .map(|item| item.value.as_str())
                 .collect();
             if !states.is_empty() {
-                let _ = write!(out, "states='{}' ", states.join(", "));
+                attrs.push(("states".to_string(), states.join(", ")));
             }
         } else if md.items.is_empty() {
-            let _ = write!(out, "name='{}' ", md.id);
+            attrs.push(("name".to_string(), md.id.to_string()));
         } else {
             let mut has_name = false;
             for item in &md.items {
                 match &item.key {
                     None if !has_name => {
-                        let _ = write!(out, "name='{}' ", item.value);
+                        attrs.push(("name".to_string(), item.value.clone()));
                         has_name = true;
                     }
                     None => {}
                     Some(key) => {
-                        let _ = write!(out, "{key}='{}' ", item.value);
+                        attrs.push((key.to_string(), item.value.clone()));
                     }
                 }
             }
         }
-        out.push_str(">\n");
-        let _ = write!(out, "\n\t</{}>\n", md.id);
-        out.push_str("</metadata>\n");
+        let refs: Vec<(&str, &str)> = attrs
+            .iter()
+            .map(|(k, v)| (k.as_str(), v.as_str()))
+            .collect();
+        let inner = element(&md.id, &refs, "\n\n\t");
+        out.push('\n');
+        out.push_str(&element("metadata", &[], &format!("\n\n\t{inner}")));
     }
     out
 }

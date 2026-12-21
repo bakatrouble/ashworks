@@ -37,12 +37,11 @@ pub fn doc_xml(units: &[DocUnit], file_name: &str) -> String {
     for unit in units {
         collect_unit(unit, file_name, &mut immediates, &mut deferred);
     }
-    let mut out = String::from("<asdoc>\n\n");
+    let mut body = String::from("\n\n");
     for entry in immediates.iter().chain(&deferred) {
-        out.push_str(entry);
+        body.push_str(entry);
     }
-    out.push_str("</asdoc>\n");
-    out
+    element("asdoc", &[], &body)
 }
 
 fn collect_unit(
