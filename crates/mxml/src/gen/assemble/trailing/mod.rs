@@ -1,5 +1,7 @@
 //! Trailing class-body sections: `_StylesInit` and raw `Script` text.
 
+use std::fmt::Write as _;
+
 use super::super::render::{indented, quoted, var_tokens};
 use super::super::values::{StyleRule, parse_style_rules, style_namespaces};
 use super::super::{Codegen, Emitter};
@@ -20,9 +22,9 @@ impl Codegen<'_> {
                     meta.push_str(key);
                     meta.push_str("='");
                     meta.push_str(value);
-                    meta.push_str("'");
+                    meta.push('\'');
                 } else {
-                    meta.push_str(&format!("{key}={}", quoted(value)));
+                    let _ = write!(meta, "{key}={}", quoted(value));
                 }
             }
             meta.push_str(")]");
@@ -49,7 +51,7 @@ impl Codegen<'_> {
                 if index > 0 {
                     meta.push_str(", ");
                 }
-                meta.push_str(&format!("{key}={}", quoted(value)));
+                let _ = write!(meta, "{key}={}", quoted(value));
             }
             meta.push_str(")]");
             e.push_line(&indented("    ", &meta));
@@ -99,13 +101,13 @@ impl Codegen<'_> {
         let done_ref = &done_name;
         e.push_line(&indented(
             "    ",
-            &format!("mx_internal var {done_ref}:Boolean = false;"),
+            format!("mx_internal var {done_ref}:Boolean = false;"),
         ));
         e.push_blank();
         let init_name = format!("_{class_name}_StylesInit");
         e.push_line(&indented(
             "    ",
-            &format!("mx_internal function {init_name}():void"),
+            format!("mx_internal function {init_name}():void"),
         ));
         e.push_line(&super::super::render::open_brace("    "));
         e.push_line(&super::super::render::indented(
@@ -114,13 +116,13 @@ impl Codegen<'_> {
         ));
         e.push_line(&indented(
             "        ",
-            &format!("if (mx_internal::{done_ref})"),
+            format!("if (mx_internal::{done_ref})"),
         ));
         e.push_line(&super::super::render::indented("            ", "return;"));
         e.push_line(&super::super::render::indented("        ", "else"));
         e.push_line(&indented(
             "            ",
-            &format!("mx_internal::{done_ref} = true;"),
+            format!("mx_internal::{done_ref} = true;"),
         ));
         e.push_line("            ");
         for (local_name, local_ty) in [("style", "CSSStyleDeclaration"), ("effects", "Array")] {
@@ -150,7 +152,7 @@ impl Codegen<'_> {
             if let Some(source) = &style.source {
                 e.push_line(&indented(
                     "        ",
-                    &format!("styleManager.loadStyleDeclarations({});", quoted(source)),
+                    format!("styleManager.loadStyleDeclarations({});", quoted(source)),
                 ));
             }
         }

@@ -30,7 +30,7 @@ fn emit_selector_chain(e: &mut Emitter, chain: &[ash_css::r#gen::SelectorNodeIr]
             for (kind, value) in &node.conditions {
                 e.push_line(&indented(
                     "        ",
-                    &format!(
+                    format!(
                         "condition = new {}::CSSCondition({}, {});",
                         quoted("mx.styles"),
                         quoted(kind),
@@ -42,7 +42,7 @@ fn emit_selector_chain(e: &mut Emitter, chain: &[ash_css::r#gen::SelectorNodeIr]
         }
         e.push_line(&indented(
             "        ",
-            &format!(
+            format!(
                 "selector = new {}::CSSSelector({}, conditions, selector);",
                 quoted("mx.styles"),
                 quoted(&node.value)
@@ -65,7 +65,7 @@ fn emit_style_factory(e: &mut Emitter, rule: &StyleRule) {
             let indent = if block.media.is_some() {
                 e.push_line(&indented(
                     "                ",
-                    &format!(
+                    format!(
                         "if (styleManager.acceptMediaList({}",
                         quoted(block.media.as_deref().unwrap_or_default())
                     ),
@@ -78,7 +78,7 @@ fn emit_style_factory(e: &mut Emitter, rule: &StyleRule) {
             for prop in ash_css::r#gen::source_ordered_props(&block.props) {
                 let name = &prop.name;
                 let value = &prop.value;
-                e.push_line(&indented(indent, &format!("this.{name} = {value};")));
+                e.push_line(&indented(indent, format!("this.{name} = {value};")));
             }
             if block.media.is_some() {
                 e.push_line(&super::render::close_brace("                "));
@@ -97,7 +97,7 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
         e.push_line(&format!("        // {}", rule.selector_text));
         e.push_line(&indented(
             "        ",
-            &format!(
+            format!(
                 "style = styleManager.getStyleDeclaration({});",
                 quoted(&rule.selector_text)
             ),
@@ -106,7 +106,7 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
         e.push_line(&super::render::open_brace("        "));
         e.push_line(&indented(
             "            ",
-            &format!(
+            format!(
                 "style = new {}::CSSStyleDeclaration(selector, styleManager);",
                 quoted("mx.styles")
             ),
@@ -134,7 +134,7 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
                 let indent = if block.media.is_some() {
                     e.push_line(&indented(
                         "        ",
-                        &format!(
+                        format!(
                             "if (styleManager.acceptMediaList({}",
                             quoted(block.media.as_deref().unwrap_or_default())
                         ),
@@ -147,7 +147,7 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
                 for effect in &block.effects {
                     e.push_line(&indented(
                         indent,
-                        &format!("effects.push({});", quoted(effect)),
+                        format!("effects.push({});", quoted(effect)),
                     ));
                 }
                 if block.media.is_some() {
@@ -234,7 +234,7 @@ pub(crate) fn emit_module_factory(
         // `generateResolvedIdentifier` (see `emit_style_rules`).
         e.push_line(&indented(
             "            ",
-            &format!(
+            format!(
                 "this.styleDeclaration = new {}::CSSStyleDeclaration(null, styleManager);",
                 quoted("mx.styles")
             ),
@@ -259,7 +259,7 @@ pub(crate) fn emit_module_factory(
     if styles_init && !renderer {
         e.push_line(&indented("        ", "// ambient styles"));
         let init_fn = format!("_{class_name}_StylesInit");
-        e.push_line(&indented("        ", &format!("mx_internal::{init_fn}();")));
+        e.push_line(&indented("        ", format!("mx_internal::{init_fn}();")));
     }
     e.push_blank();
     e.push_line("                         ");

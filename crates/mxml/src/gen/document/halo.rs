@@ -154,6 +154,10 @@ impl Codegen<'_> {
     /// One root attribute onto `target` (shared by both paths):
     /// `parseRootAttributes` specials (DocumentBuilder.java:944-1180),
     /// state overrides, bindings, events, styles, properties.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one branch per root-attribute shape (specials, scoped, binding, event, embed, style, property), mirroring the reference dispatch order"
+    )]
     pub(crate) fn root_attr(&mut self, target: &str, attr: &Attribute, line: u32) {
         let info = self.component_info_for(&self.root_class);
         let info = info.as_ref();

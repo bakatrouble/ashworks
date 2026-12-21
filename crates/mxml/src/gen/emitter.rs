@@ -4,9 +4,7 @@
 //!
 //! Line protocol: each logical line appends its text followed by
 //! a raw `"\n"`, so blank lines, leading blanks and trailing-space
-//! lines render byte-identically. Token fragments from the legacy
-//! genco helpers render eagerly at push time (same options), which
-//! preserves the deferred whole-buffer bytes for these streams.
+//! lines render byte-identically.
 
 /// One line-map entry, mirroring `VelocityUtil.mapLines` /
 /// `mapCompileErrorLines` (`DualModeLineNumberMap` in Java).
@@ -59,42 +57,6 @@ impl Emitter {
         self.out.push('\n');
     }
 
-    /// [`Emitter::push_line`] for a legacy genco token fragment
-    /// (rendered eagerly with the shared options).
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "call sites build owned token lines; rendering borrows internally"
-    )]
-    pub(crate) fn push_tokens(&mut self, tokens: genco_lang_as3::Tokens) {
-        let rendered = super::genco_render::render_line(&tokens);
-        self.push_line(&rendered);
-    }
-
-    /// [`Emitter::push_tokens`] for bodyless signature tokens
-    /// (rendered without a terminating semicolon).
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "call sites build owned token lines; rendering borrows internally"
-    )]
-    pub(crate) fn push_signature_tokens(&mut self, tokens: genco_lang_as3::Tokens) {
-        let rendered = super::genco_render::render_signature_tokens(&tokens);
-        self.raw_line(&rendered);
-    }
-
-    /// [`Emitter::embed_tokens`] for bodyless signature tokens.
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "call sites build owned token lines; rendering borrows internally"
-    )]
-    pub(crate) fn embed_signature_tokens(
-        &mut self,
-        tokens: genco_lang_as3::Tokens,
-        mxml_line: usize,
-    ) {
-        let rendered = super::genco_render::render_signature_tokens(&tokens);
-        self.embed_text(&rendered, mxml_line);
-    }
-
     /// [`Emitter::push_line`] with a permanent/smaller line
     /// mapping (the `embedText` carrier for fragment lines).
     pub(crate) fn embed_line(&mut self, text: &str, mxml_line: usize) {
@@ -128,31 +90,6 @@ impl Emitter {
                 compile_only: true,
             });
         }
-    }
-
-    /// [`Emitter::embed_line`] for a legacy genco token fragment.
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "call sites build owned token lines; rendering borrows internally"
-    )]
-    pub(crate) fn embed_tokens(&mut self, tokens: genco_lang_as3::Tokens, mxml_line: usize) {
-        let rendered = super::genco_render::render_line(&tokens);
-        self.embed_line(&rendered, mxml_line);
-    }
-
-    /// [`Emitter::embed_line_compile_only`] for a legacy genco
-    /// token fragment.
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "call sites build owned token lines; rendering borrows internally"
-    )]
-    pub(crate) fn embed_tokens_compile_only(
-        &mut self,
-        tokens: genco_lang_as3::Tokens,
-        mxml_line: usize,
-    ) {
-        let rendered = super::genco_render::render_line(&tokens);
-        self.embed_line_compile_only(&rendered, mxml_line);
     }
 
     /// `embedText` port: write `text` (may span lines), registering a

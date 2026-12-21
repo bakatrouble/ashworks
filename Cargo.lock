@@ -581,8 +581,6 @@ dependencies = [
  "ash-doc-ir",
  "ash-ids",
  "ash-print",
- "genco",
- "genco-lang-as3",
  "quick-xml",
  "roxmltree",
  "serde",

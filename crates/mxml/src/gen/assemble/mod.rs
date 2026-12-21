@@ -200,13 +200,13 @@ impl Codegen<'_> {
         let (class_ref, super_ref) = (class_name, &super_class);
         e.embed_line(&format!("public class {class_ref}"), 0);
         e.embed_line(
-            &super::render::indented("    ", &format!("extends {super_ref}")),
+            &super::render::indented("    ", format!("extends {super_ref}")),
             0,
         );
         if !self.interfaces.is_empty() {
             let implements = self.interfaces.join(", ");
             e.embed_line(
-                &super::render::indented("    ", &format!("implements {implements}")),
+                &super::render::indented("    ", format!("implements {implements}")),
                 0,
             );
         }
@@ -261,7 +261,7 @@ impl Codegen<'_> {
         e.push_line(&super::render::open_brace("    "));
         e.push_line(&super::render::indented(
             "        ",
-            &format!("({class_name})._watcherSetupUtil = watcherSetupUtil;"),
+            format!("({class_name})._watcherSetupUtil = watcherSetupUtil;"),
         ));
         e.push_line(&super::render::close_brace("    "));
         e.push_blank();
