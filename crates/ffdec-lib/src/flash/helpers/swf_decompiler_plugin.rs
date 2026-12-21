@@ -71,7 +71,7 @@ pub trait SWFDecompilerListener {
     /// `None` where Java passes null.
     fn action_tree_created(
         &self,
-        _tree: &mut Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>>,
+        _tree: &mut Vec<crate::graph::item_arena::ItemId>,
         _swf: Option<&Swf>,
     ) {
     }
@@ -203,7 +203,7 @@ pub fn fire_avm2_code_remove_traps(
 /// (Java `fireActionTreeCreated`); returns whether
 /// any listener exists.
 pub fn fire_action_tree_created(
-    tree: &mut Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>>,
+    tree: &mut Vec<crate::graph::item_arena::ItemId>,
     swf: Option<&Swf>,
 ) -> bool {
     let listeners: Vec<Rc<dyn SWFDecompilerListener>> =

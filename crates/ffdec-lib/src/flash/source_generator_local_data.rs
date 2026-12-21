@@ -61,7 +61,7 @@ pub struct SourceGeneratorLocalData {
     /// Current package (Java `pkg`, default `TOPLEVEL`).
     pub pkg: DottedChain,
     /// Scope stack (Java `scopeStack`).
-    pub scope_stack: Vec<Box<dyn GraphTargetItem>>,
+    pub scope_stack: Vec<crate::graph::item_arena::ItemId>,
     /// Current script (Java `currentScript`; adapter in module
     /// doc).
     pub current_script: Option<Script>,

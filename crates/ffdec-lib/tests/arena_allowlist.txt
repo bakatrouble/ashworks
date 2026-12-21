@@ -475,7 +475,6 @@ dyn-target|flash/action/action_graph_target_dialect.rs|2
 dyn-target|flash/action/action_local_data.rs|2
 dyn-target|flash/action/as2/uninitialized_class_fields_detector/mod.rs|6
 dyn-target|flash/action/cleaners/clean_actions.rs|2
-dyn-target|flash/action/deobfuscation/action_deobfuscator/mod.rs|2
 dyn-target|flash/action/model/action_item.rs|5
 dyn-target|flash/action/model/as2_class_member_scope.rs|5
 dyn-target|flash/action/model/call_function_action_item.rs|1
@@ -544,10 +543,8 @@ dyn-target|flash/action/swf4/translate/url2.rs|2
 dyn-target|flash/action/swf4/translate/vars.rs|7
 dyn-target|flash/action/swf5/translate/vars.rs|7
 dyn-target|flash/action/swf5/translate/vars_inner.rs|4
-dyn-target|flash/action/unknown_jump_exception.rs|2
 dyn-target|flash/exporters/script/dependency_parser/scan_types.rs|1
-dyn-target|flash/helpers/swf_decompiler_plugin.rs|2
-dyn-target|flash/source_generator_local_data.rs|2
+dyn-target|flash/source_generator_local_data.rs|1
 dyn-target|graph/block.rs|6
 dyn-target|graph/graph/graph_to_string.rs|1
 dyn-target|graph/graph/handle_loop_tail.rs|1
