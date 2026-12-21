@@ -83,8 +83,6 @@ pub mod push_false_ins {
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.PushFalseIns`.
 
-    use std::rc::Rc;
-
     use crate::flash::EcmaValue;
     use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
     use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
@@ -113,7 +111,7 @@ pub mod push_false_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(Box::new(crate::graph::model::false_item::FalseItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                    Some(crate::graph::unit_arena::alloc_source_current(ctx.ins_rc() as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>)),
+                    Some(crate::graph::unit_arena::alloc_source_current(ctx.ins_rc())),
                     ctx.line_start_instruction
                         .clone()
                         .map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),

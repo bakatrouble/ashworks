@@ -18,7 +18,7 @@ pub use crate::graph::unit_arena::{
 
 mod sources;
 
-pub use sources::{SourceArena, SourceId, SourceRc};
+pub use sources::{SourceArena, SourceBox, SourceId, SourceRc};
 
 /// Handle into an [`ItemArena`] (per-arena insertion counter).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]

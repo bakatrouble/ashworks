@@ -78,8 +78,7 @@ impl GraphHooksCheck for ActionGraph {
         if part.borrow().start < graph.start_ip && self.is_recursive_function_entry(part) {
             let target = self.source.get(part.borrow().start);
             let label = match ActionSecondPassContext::current() {
-                Some(context) => context
-                    .register_external_label(&*crate::graph::unit_arena::must_source_rc(target)),
+                Some(context) => context.register_external_label(target),
                 None => format!("addr{}", format_address(target.get_address())),
             };
             let mut items = crate::ir::print_arena::sl_take_items(output);

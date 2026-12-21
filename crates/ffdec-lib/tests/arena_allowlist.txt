@@ -300,11 +300,6 @@ clone_box|ir/convert/expr_as2_clauses.rs|2
 clone_box|ir/convert/member.rs|6
 clone_box|ir/convert/stmt/helpers.rs|1
 clone_box|ir/node.rs|2
-dyn-source|flash/abc/avm2/instructions/stack/bodies_b.rs|1
-dyn-source|flash/abc/avm2/instructions/stack/bodies_d.rs|1
-dyn-source|flash/abc/avm2/instructions/stack/bodies_e.rs|2
-dyn-source|flash/action/action_second_pass.rs|2
-dyn-source|graph/unit_arena.rs|1
 dyn-target|flash/abc/avm2/avm2_code/execute.rs|4
 dyn-target|flash/abc/avm2/avm2_code/to_graph_target_items.rs|5
 dyn-target|flash/abc/avm2/avm2_code/to_source_output.rs|2

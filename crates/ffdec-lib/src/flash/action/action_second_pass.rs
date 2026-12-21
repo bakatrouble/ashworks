@@ -184,10 +184,7 @@ impl ActionSecondPassContext {
     /// Registers (or returns) the external label for
     /// an action (Java `registerExternalLabel`).
     #[must_use]
-    pub fn register_external_label(
-        &self,
-        action: &dyn crate::graph::graph_source_item::GraphSourceItem,
-    ) -> String {
+    pub fn register_external_label(&self, action: crate::graph::item_arena::SourceId) -> String {
         let address = action.get_address();
         let mut labels = self.external_labels.borrow_mut();
         if let Some((_, label)) = labels.iter().find(|(addr, _)| *addr == address) {
@@ -201,10 +198,7 @@ impl ActionSecondPassContext {
     /// External label for an action (Java
     /// `getExternalLabel`).
     #[must_use]
-    pub fn get_external_label(
-        &self,
-        action: &dyn crate::graph::graph_source_item::GraphSourceItem,
-    ) -> Option<String> {
+    pub fn get_external_label(&self, action: crate::graph::item_arena::SourceId) -> Option<String> {
         let address = action.get_address();
         self.external_labels
             .borrow()

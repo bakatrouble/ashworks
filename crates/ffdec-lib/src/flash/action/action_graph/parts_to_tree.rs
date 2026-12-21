@@ -134,8 +134,7 @@ pub fn actions_part_to_tree(
             }
         };
         if let Some(context) = ActionSecondPassContext::current()
-            && let Some(label) =
-                context.get_external_label(&*crate::graph::unit_arena::must_source_rc(action_rc))
+            && let Some(label) = context.get_external_label(action_rc)
         {
             graph.make_all_commands(output, stack);
             let line_start = inner_cell.borrow().line_start_instruction();

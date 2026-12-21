@@ -56,15 +56,13 @@ pub mod swap_ins {
                 let mut o2 = o2;
                 o1.base_mut().more_src.push(
                     crate::graph::graph_source_item_pos::GraphSourceItemPos::new(
-                        crate::graph::unit_arena::alloc_source_current(ins_rc.clone()
-                            as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
+                        crate::graph::unit_arena::alloc_source_current(ins_rc.clone()),
                         0,
                     ),
                 );
                 o2.base_mut().more_src.push(
                     crate::graph::graph_source_item_pos::GraphSourceItemPos::new(
-                        crate::graph::unit_arena::alloc_source_current(ins_rc.clone()
-                            as Rc<dyn crate::graph::graph_source_item::GraphSourceItem>),
+                        crate::graph::unit_arena::alloc_source_current(ins_rc.clone()),
                         0,
                     ),
                 );

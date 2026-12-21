@@ -121,7 +121,7 @@ pub fn alloc_source_current(
 /// returning its id.
 #[must_use]
 pub fn alloc_source_box_current(
-    item: Box<dyn crate::graph::graph_source_item::GraphSourceItem>,
+    item: crate::graph::item_arena::SourceBox,
 ) -> crate::graph::item_arena::SourceId {
     alloc_source_current(std::rc::Rc::from(item))
 }

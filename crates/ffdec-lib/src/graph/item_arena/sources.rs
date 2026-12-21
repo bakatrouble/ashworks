@@ -103,6 +103,9 @@ impl SourceId {
 /// Shared slot handle for a source item.
 pub type SourceRc = Rc<dyn GraphSourceItem>;
 
+/// Boxed source item awaiting arena allocation.
+pub type SourceBox = Box<dyn GraphSourceItem>;
+
 /// Store of source items for one decompile unit (shared by
 /// id; slots keep the legacy `Rc` handles so existing
 /// `Rc`-shared sources wrap without copying, and mutations
