@@ -74,11 +74,19 @@ pub(super) fn handle_container(
                 end_addr + size
             ))
         } else {
+            // Segment-range slice instead of the prefix clone
+            // (Java subList view): cloning [0..range_end] per
+            // container retained O(segments x actions) action
+            // clones on large bodies (gdb-sampled drop/clone
+            // storm in `handle_container`). The nested
+            // translate starts at the segment base (0);
+            // addresses stay absolute on the clones and the
+            // full complete list stays Rc-shared alongside.
+            let range_start_usize = usize::try_from(range_start).unwrap_or(complete.borrow().len());
+            let range_end_usize = usize::try_from(range_end).unwrap_or(complete.borrow().len());
             let container_actions: SharedActions = Rc::new(RefCell::new(
-                complete
-                    .borrow()
+                complete.borrow()[range_start_usize..range_end_usize]
                     .iter()
-                    .take(usize::try_from(range_end).unwrap_or(complete.borrow().len()))
                     .map(|item| item.clone_box())
                     .collect(),
             ));
@@ -111,7 +119,7 @@ pub(super) fn handle_container(
                     static_operation,
                     path: full_path.clone(),
                     charset: source.get_charset().to_string(),
-                    start_ip: range_start,
+                    start_ip: 0,
                     register_usage: register_usage.clone(),
                     complete_code: Some(complete.clone()),
                 };
