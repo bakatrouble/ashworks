@@ -105,7 +105,7 @@ if [ "$MODE" != "confirm" ] && [ "$MODE" != "skip-fab" ]; then
             *crates/swc/*|*crates/linker/*|*crates/config/*|\
             *crates/config-derive/*|*crates/css/*|*crates/media/*|\
             *crates/xfl/*|*crates/localization/*|\
-            *crates/genco-lang-as2/*|*crates/genco-lang-as3/*|*crates/genco-lang-xml/*|\
+            *crates/genco-lang-as2/*|*crates/genco-lang-as3/*|\
             *bin/ashworks-compat/*|\
             *test/golden-harness/*|*tests/fabricated/*|*Cargo.toml*|*Cargo.lock*|\
             *scripts/gate.sh*|*scripts/filter-areas.sh*|*scripts/check-parity.py*)
