@@ -25,7 +25,7 @@
 use std::borrow::Cow;
 
 use ash_doc_ir::{Doc, RenderOptions};
-use ash_print::xml::{XmlPrintOptions, element_doc, empty_element_doc, raw_doc, text_doc};
+use ash_print::xml::{XmlPrintOptions, element_doc, empty_element_doc, text_doc};
 
 /// One composed XML document fragment (the writer
 /// layer's token type).
@@ -157,7 +157,7 @@ pub(crate) fn text(value: &str) -> Tokens {
 /// Raw markup fragment (XML declaration, CDATA
 /// sections): trusted, already-escaped source.
 pub(crate) fn raw(markup: String) -> Tokens {
-    raw_doc(&markup)
+    Doc::text(markup)
 }
 
 /// `<name><![CDATA[…]]></name>`; embedded
