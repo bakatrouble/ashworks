@@ -212,7 +212,24 @@ impl Clone for TargetBase {
     /// `Rc`-shared the same way, other fields are
     /// shared/cloned shallowly like Java references.
     fn clone(&self) -> Self {
-        CLONED_ITEMS.with(|c| c.set(c.get() + 1));
+        let over = CLONED_ITEMS.with(|c| {
+            let v = c.get() + 1;
+            c.set(v);
+            v > PRINT_CLONE_BUDGET
+        });
+        if over {
+            // A single deep-clone burst (one `clone_box`
+            // recursion expanding shared subtrees) can
+            // allocate gigabytes between loop-top budget
+            // checks (measured: 524k -> 4.33M clones and
+            // 1.9 GB -> 59.3 GB RSS between two checks).
+            // Trip the typed budget failure at the crossing
+            // itself so the partial clone unwinds and frees
+            // instead of grinding on; bodies that complete
+            // under the budget today are unaffected (the
+            // counter only rises within a session).
+            check_print_budget();
+        }
         Self {
             dialect: self.dialect.clone(),
             src: self.src.clone(),
