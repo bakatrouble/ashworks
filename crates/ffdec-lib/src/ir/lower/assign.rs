@@ -9,6 +9,7 @@ use genco_lang_as3::As3;
 
 use super::Lower;
 use super::names;
+use crate::ir::temp_walk::temp_decl_header;
 use crate::ir::tokens::{Printer, set_value_inner};
 use crate::ir::{BinOp, ExprKind, ExprRef, Lit, ObjectPair, Stmt, TypeExpr};
 
@@ -260,5 +261,125 @@ impl Lower<'_> {
             fields.push((key, value));
         }
         ast::Expr::spanless(ast::ExprKind::Object(fields))
+    }
+
+    /// Expression statement, lifting declared forms (which the
+    /// token printer renders as `var …`) to `Var` statements.
+    pub(super) fn expr_stmt(&self, stmt: &Stmt, expr: &ExprRef) -> ast::Stmt {
+        match &expr.kind {
+            ExprKind::Local {
+                reg,
+                declared_ty: Some(dt),
+                ..
+            } => {
+                let name = Symbol::intern(&self.ctx().reg_name(*reg));
+                self.var_stmt(name, Some(dt), None)
+            }
+            ExprKind::Slot {
+                display,
+                declared_ty: Some(dt),
+                ..
+            } => self.var_stmt(Symbol::intern(display), Some(dt), None),
+            ExprKind::AssignLocal {
+                reg,
+                value,
+                compound_op,
+                compound_value,
+                ty,
+                declared_ty: Some(dt),
+                ..
+            } => self.declared_local_stmt(
+                stmt,
+                *reg,
+                value.as_ref(),
+                compound_op
+                    .as_deref()
+                    .map(|op| (op, compound_value.as_ref())),
+                Some(dt).or(ty.as_ref()),
+            ),
+            ExprKind::Assign {
+                target,
+                value,
+                compound,
+                declared_ty: Some(dt),
+                ..
+            } => self.declared_assign_stmt(
+                stmt,
+                target,
+                value.as_ref(),
+                compound.as_deref().map(|op| (op, value.as_ref())),
+                Some(dt),
+            ),
+            ExprKind::Temp {
+                index,
+                value,
+                set: true,
+                declaration: true,
+                ..
+            } => {
+                let header = temp_decl_header(self.ctx().dialect, *index);
+                let mut unwrapped: Option<&ExprRef> = value.as_ref();
+                while let Some(v) = unwrapped {
+                    match &v.kind {
+                        ExprKind::Temp {
+                            index: idx,
+                            value: Some(inner),
+                            ..
+                        } if *idx == *index => unwrapped = Some(inner),
+                        _ => break,
+                    }
+                }
+                self.temp_decl_stmt(stmt, &header, unwrapped)
+            }
+            _ => ast::Stmt::new(ast::StmtKind::Expr(self.expr(expr))),
+        }
+    }
+
+    /// Whether `target = value` re-assigns a slot to its own
+    /// displayed name (rendered empty by the token printer).
+    pub(super) fn is_self_slot_assign(
+        &self,
+        target: &ExprRef,
+        value: Option<&ExprRef>,
+        compound: Option<&str>,
+    ) -> bool {
+        if compound.is_some() {
+            return false;
+        }
+        let Some(value) = value else {
+            return false;
+        };
+        let ExprKind::Slot { display, .. } = &target.kind else {
+            return false;
+        };
+        self.expr_text(value) == display.as_ref()
+    }
+
+    /// `var _temp_N[:ty] = value` from a temp-declaration header.
+    pub(super) fn temp_decl_stmt(
+        &self,
+        stmt: &Stmt,
+        header: &str,
+        value: Option<&ExprRef>,
+    ) -> ast::Stmt {
+        let Some(rest) = header.strip_prefix("var ") else {
+            return self.raw_stmt(stmt);
+        };
+        let rest = rest.strip_suffix(" = ").unwrap_or(rest);
+        let (name_text, ty_text) = match rest.split_once(':') {
+            Some((name, ty)) => (name, Some(ty)),
+            None => (rest, None),
+        };
+        if name_text.is_empty() {
+            return self.raw_stmt(stmt);
+        }
+        let init = match value {
+            Some(v) if !matches!(v.kind, ExprKind::Empty) => Some(self.try_expr(v, "", false)),
+            _ => None,
+        };
+        let binding = ast::VarBinding::new(Symbol::intern(name_text))
+            .with_type(ty_text.map(names::type_ref))
+            .with_init(init);
+        ast::Stmt::new(ast::StmtKind::Var(ast::VarDef::new(false, vec![binding])))
     }
 }

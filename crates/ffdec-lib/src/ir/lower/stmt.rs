@@ -5,9 +5,7 @@ use ash_asc_parser::ast::{self as ast};
 use ash_ids::Symbol;
 
 use super::Lower;
-use super::names;
-use crate::ir::temp_walk::temp_decl_header;
-use crate::ir::{ExprKind, ExprRef, Stmt};
+use crate::ir::{ExprKind, Stmt};
 
 /// Pre-assigned loop label name (`loop<id>`).
 pub(super) fn loop_symbol(id: i64) -> Symbol {
@@ -45,10 +43,13 @@ impl Lower<'_> {
                     out.extend(self.stmts(body));
                 }
                 Stmt::As3InlineBody(body) => {
-                    // Spliced with the enclosing context for now;
-                    // the declaration slice resolves the body's
-                    // own naming context.
-                    out.extend(self.stmts(&body.body.stmts));
+                    out.extend(self.method_stmts(body));
+                }
+                Stmt::As3Class { prefix_lines, .. } | Stmt::As3Interface { prefix_lines, .. }
+                    if !prefix_lines.is_empty() =>
+                {
+                    out.extend(Self::prefix_stmts(prefix_lines));
+                    out.push(self.stmt(stmt));
                 }
                 _ => out.push(self.stmt(stmt)),
             }
@@ -249,122 +250,57 @@ impl Lower<'_> {
                     },
                 ))),
             },
+            Stmt::As3Import(name) => Self::import_stmt(name),
+            Stmt::As3UseNamespace(name) => Self::use_namespace_stmt(name),
+            Stmt::As3UsePragma(text) => self.use_pragma_stmt(stmt, text),
+            Stmt::As3Include(path) => ast::Stmt::new(ast::StmtKind::Include(path.to_string())),
+            Stmt::As3Class {
+                modifiers,
+                name,
+                extends,
+                interfaces,
+                members,
+                metadata,
+                ..
+            } => self.class_stmt(
+                modifiers,
+                name,
+                extends.as_deref(),
+                interfaces,
+                members,
+                metadata,
+            ),
+            Stmt::As3Interface {
+                modifiers,
+                name,
+                supers,
+                members,
+                metadata,
+                ..
+            } => self.interface_stmt(stmt, modifiers, name, supers, members, metadata),
+            Stmt::As3Method {
+                modifiers,
+                name,
+                kind,
+                parameters,
+                return_type,
+                body,
+                metadata,
+            } => self.method_stmt(
+                modifiers,
+                name,
+                *kind,
+                parameters,
+                return_type.as_deref(),
+                body.as_deref(),
+                metadata,
+            ),
+            Stmt::TraitSlotConst { .. } => self.trait_slot_const_stmt(stmt),
+            // Package groupings (As3Package/Package) assemble
+            // at program level (the program-lowering entry
+            // point of the print-path switch); statement
+            // position keeps token text via the wildcard.
             _ => self.raw_stmt(stmt),
         }
-    }
-
-    /// Expression statement, lifting declared forms (which the
-    /// token printer renders as `var …`) to `Var` statements.
-    fn expr_stmt(&self, stmt: &Stmt, expr: &ExprRef) -> ast::Stmt {
-        match &expr.kind {
-            ExprKind::Local {
-                reg,
-                declared_ty: Some(dt),
-                ..
-            } => {
-                let name = Symbol::intern(&self.ctx().reg_name(*reg));
-                self.var_stmt(name, Some(dt), None)
-            }
-            ExprKind::Slot {
-                display,
-                declared_ty: Some(dt),
-                ..
-            } => self.var_stmt(Symbol::intern(display), Some(dt), None),
-            ExprKind::AssignLocal {
-                reg,
-                value,
-                compound_op,
-                compound_value,
-                ty,
-                declared_ty: Some(dt),
-                ..
-            } => self.declared_local_stmt(
-                stmt,
-                *reg,
-                value.as_ref(),
-                compound_op
-                    .as_deref()
-                    .map(|op| (op, compound_value.as_ref())),
-                Some(dt).or(ty.as_ref()),
-            ),
-            ExprKind::Assign {
-                target,
-                value,
-                compound,
-                declared_ty: Some(dt),
-                ..
-            } => self.declared_assign_stmt(
-                stmt,
-                target,
-                value.as_ref(),
-                compound.as_deref().map(|op| (op, value.as_ref())),
-                Some(dt),
-            ),
-            ExprKind::Temp {
-                index,
-                value,
-                set: true,
-                declaration: true,
-                ..
-            } => {
-                let header = temp_decl_header(self.ctx().dialect, *index);
-                let mut unwrapped: Option<&ExprRef> = value.as_ref();
-                while let Some(v) = unwrapped {
-                    match &v.kind {
-                        ExprKind::Temp {
-                            index: idx,
-                            value: Some(inner),
-                            ..
-                        } if *idx == *index => unwrapped = Some(inner),
-                        _ => break,
-                    }
-                }
-                self.temp_decl_stmt(stmt, &header, unwrapped)
-            }
-            _ => ast::Stmt::new(ast::StmtKind::Expr(self.expr(expr))),
-        }
-    }
-
-    /// Whether `target = value` re-assigns a slot to its own
-    /// displayed name (rendered empty by the token printer).
-    fn is_self_slot_assign(
-        &self,
-        target: &ExprRef,
-        value: Option<&ExprRef>,
-        compound: Option<&str>,
-    ) -> bool {
-        if compound.is_some() {
-            return false;
-        }
-        let Some(value) = value else {
-            return false;
-        };
-        let ExprKind::Slot { display, .. } = &target.kind else {
-            return false;
-        };
-        self.expr_text(value) == display.as_ref()
-    }
-
-    /// `var _temp_N[:ty] = value` from a temp-declaration header.
-    fn temp_decl_stmt(&self, stmt: &Stmt, header: &str, value: Option<&ExprRef>) -> ast::Stmt {
-        let Some(rest) = header.strip_prefix("var ") else {
-            return self.raw_stmt(stmt);
-        };
-        let rest = rest.strip_suffix(" = ").unwrap_or(rest);
-        let (name_text, ty_text) = match rest.split_once(':') {
-            Some((name, ty)) => (name, Some(ty)),
-            None => (rest, None),
-        };
-        if name_text.is_empty() {
-            return self.raw_stmt(stmt);
-        }
-        let init = match value {
-            Some(v) if !matches!(v.kind, ExprKind::Empty) => Some(self.try_expr(v, "", false)),
-            _ => None,
-        };
-        let binding = ast::VarBinding::new(Symbol::intern(name_text))
-            .with_type(ty_text.map(names::type_ref))
-            .with_init(init);
-        ast::Stmt::new(ast::StmtKind::Var(ast::VarDef::new(false, vec![binding])))
     }
 }

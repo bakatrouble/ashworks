@@ -14,11 +14,13 @@
 
 mod assign;
 mod call;
+mod decl;
 mod expr;
 mod flow;
 mod names;
 mod ops;
 mod stmt;
+mod trait_decl;
 mod values;
 
 use ash_asc_parser::ast::{self as ast, TypeRef};
