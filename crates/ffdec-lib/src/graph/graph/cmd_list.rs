@@ -103,12 +103,6 @@ pub fn cmd_take_items(list: &CmdList) -> Vec<Box<dyn GraphTargetItem>> {
         .collect()
 }
 
-/// Last item clone, if any (Java `get(size()-1)`).
-#[must_use]
-pub fn cmd_last(list: &CmdList) -> Option<Box<dyn GraphTargetItem>> {
-    list.borrow().items().last().map(|item| item.clone_box())
-}
-
 /// Pops the last item (Java `remove(size()-1)`).
 #[must_use]
 pub fn cmd_pop(list: &CmdList) -> Option<Box<dyn GraphTargetItem>> {
