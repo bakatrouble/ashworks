@@ -1,8 +1,7 @@
-//! Genco-only pins (retired the legacy writer):
-//! every corpus input formats successfully and idempotently
-//! across the option matrix, and parse-gate refusals carry the
-//! exact pre-retirement error strings (see
-//!).
+//! Plain-writer pins: every corpus input formats
+//! successfully and idempotently across the option matrix,
+//! and parse-gate refusals carry the exact pinned error
+//! strings.
 
 use ash_format::{FormatOptions, format_source};
 
@@ -69,19 +68,18 @@ fn option_sets() -> Vec<FormatOptions> {
 }
 
 #[test]
-fn genco_formats_and_is_idempotent_on_corpus() {
+fn render_formats_and_is_idempotent_on_corpus() {
     for opts in option_sets() {
         for src in CORPUS {
             let rendered = format_source(src, &opts)
                 .unwrap_or_else(|e| panic!("{src:?} opts {opts:?} refused: {e}"));
             let again = format_source(&rendered, &opts).unwrap();
-            assert_eq!(again, rendered, "genco not idempotent for {src:?}");
+            assert_eq!(again, rendered, "render not idempotent for {src:?}");
         }
     }
 }
 
-/// Refusal error strings pinned from the pre-retirement run
-/// (parse-gate diagnostics were identical on both paths).
+/// Refusal error strings pinned from the recorded corpus run.
 #[test]
 fn refusals_pin_parse_gate_errors() {
     let cases: &[(&str, &str)] = &[

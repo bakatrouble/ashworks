@@ -203,7 +203,7 @@ fn malformed_and_empty_inputs_are_refused() {
 
 #[test]
 fn attr_entities_normalize_to_escaped_form() {
-    // Adopted style: decoded value re-escaped by genco-xml.
+    // Adopted style: decoded value re-escaped by the printer.
     let src = "<fx:Label xmlns:fx=\"urn:fx\" text=\"a &amp; &quot;b&quot;\"/>";
     let out = assert_stable(src);
     assert!(out.contains("text=\"a &amp; &quot;b&quot;\""), "{out}");

@@ -462,7 +462,6 @@ dependencies = [
  "ash-doc-ir",
  "ash-lint",
  "ash-print",
- "genco-lang-as3",
  "golden-harness",
  "quick-xml",
  "roxmltree",

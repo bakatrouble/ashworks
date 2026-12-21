@@ -2,17 +2,17 @@
 //! (extracted from `ashworks-compat`'s `asformat` module).
 //!
 //! The formatter handles `.as` (token-stream rewriting over
-//! the lossless trivia layer, rendered through the
-//! `genco-as3` lowering) and `.mxml` (`genco-xml` lowering,
-//! script blocks formatted as AS3 — see
-//!). It depends on
-//! `asc-parser` (lexer/parser gate) and `genco-as3`/
-//! `genco-xml` (rendering) only, plus `flex-lint` for the
-//! shared token layer ([`ash_lint::trivia`],
-//! [`ash_lint::spacing`]) and the linter AST walker's
-//! grammar-site reconstruction behind the semicolon modes
-//! ([`ash_lint::semicolon_sites`]) — the same reuse the
-//! pre-extraction code documented.
+//! the lossless trivia layer, rendered through the plain
+//! writer in [`format_render`]) and `.mxml` (tree lowering
+//! onto the shared XML printer, script blocks formatted as
+//! AS3 — see [`format_mxml`]). It depends on `asc-parser`
+//! (lexer/parser gate) and the shared XML printer
+//! (`ash-print`/`ash-doc-ir`) for MXML rendering, plus
+//! `flex-lint` for the shared token layer
+//! ([`ash_lint::trivia`], [`ash_lint::spacing`]) and the
+//! linter AST walker's grammar-site reconstruction behind
+//! the semicolon modes ([`ash_lint::semicolon_sites`]) —
+//! the same reuse the pre-extraction code documented.
 //!
 //! [`format_run`] is the argv-free runner behind the
 //! `ashworks fmt` subcommand (the former standalone
@@ -24,8 +24,8 @@
 pub mod format;
 pub(crate) mod format_config;
 pub(crate) mod format_config_apply;
-pub(crate) mod format_genco;
 pub mod format_mxml;
+pub(crate) mod format_render;
 pub mod format_run;
 
 pub use crate::format::{FormatOptions, Semicolons, format_source, is_formatted};

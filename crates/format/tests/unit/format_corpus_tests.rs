@@ -1,10 +1,9 @@
-//! Corpus-scale genco-only expectations over every committed
-//! `.as` input in the repo (corpus proof,
-//! converted to a recorded-expectation oracle in //! when the legacy writer retired). Every file must either
+//! Corpus-scale recorded expectations over every committed
+//! `.as` input in the repo. Every file must either
 //! format successfully and idempotently, or refuse with the
-//! exact pinned error string in `REFUSED` (recorded from the
-//! pre-retirement run: 1,243 files, 2,330 ok runs, 150 refused
-//! runs over 75 files, 3 unreadable, 0 non-idempotent).
+//! exact pinned error string in `REFUSED` (measured run:
+//! 1,442 files, 2,732 ok runs, 146 refused runs over 73
+//! files, 3 unreadable, 0 non-idempotent).
 //! Paths derive from the runtime manifest-dir lookup
 //! (`golden_harness::corpus::manifest_dir`, repo root two levels
 //! up); the SDK source symlink and build targets are excluded.
@@ -17,8 +16,8 @@ use std::path::{Path, PathBuf};
 
 use ash_format::{FormatOptions, format_source};
 
-/// Repo-relative path -> exact refusal error string, recorded
-/// pre-retirement (identical under both option sets). Four entries
+/// Repo-relative path -> exact refusal error string
+/// (identical under both option sets). Four entries
 /// re-pinned (chumsky sole parser): As3ie4xbad00 and
 /// MuAsE4xUnbal now refuse with their XML snippet diagnostics
 /// instead of the var-init backtrack artifact, MuAsInjectRparen
@@ -177,7 +176,7 @@ fn corpus_option_sets() -> [(&'static str, FormatOptions); 2] {
 }
 
 #[test]
-fn genco_corpus_matches_recorded_expectations() {
+fn corpus_matches_recorded_expectations() {
     let manifest = golden_harness::corpus::manifest_dir();
     let root = manifest.join("../..").canonicalize().expect("repo root");
     let files = corpus_files(&root);

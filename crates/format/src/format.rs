@@ -1,8 +1,7 @@
 //! The AS3 formatter: a token-stream rewriter over the
 //! lossless trivia layer (`trivia` module), gated on a successful
-//! parse by `asc-parser`. Rendering is the genco lowering
-//! (`format_genco`); the pre-genco string writer was retired
-//! in.
+//! parse by `asc-parser`. Rendering is the plain writer in
+//! `format_render`.
 //!
 //! What it normalizes (and only this — see
 //!  for the gap list):
@@ -23,7 +22,9 @@
 //! keep their line relationship: trailing comments stay trailing,
 //! own-line comments stay on their own line, and multi-line block
 //! comments and XML literals are emitted verbatim (their interior
-//! lines are not reindented).
+//! lines are not reindented). The one exception is the clause join
+//! in `format_render`: an `else`/`catch`/`finally` that starts a
+//! line right after `}` is pulled onto the brace line.
 
 use ash_asc_parser::lexer::tokenize;
 use ash_asc_parser::parser::parse;
@@ -135,11 +136,9 @@ impl Default for FormatOptions {
 /// diagnostic when the input does not parse; never returns a partial
 /// or guessed formatting.
 ///
-/// Rendering goes through the genco lowering (`format_genco`),
-/// the sole renderer now that the legacy string writer is
-/// retired. A genco render failure surfaces as
-/// [`FormatError::Unsupported`] instead of falling back (the
-/// corpus proof shows it unreachable on parseable inputs).
+/// Rendering goes through the plain writer (`format_render`),
+/// the sole renderer. It cannot fail on a token stream the
+/// lexer already accepted, so no fallback path exists.
 pub fn format_source(src: &str, opts: &FormatOptions) -> Result<String, FormatError> {
     // Gate on the driver's single-error pipeline first: `parse`
     // maps lex diagnostics to `ParseError` (see
@@ -164,7 +163,7 @@ pub fn format_source(src: &str, opts: &FormatOptions) -> Result<String, FormatEr
             (Vec::new(), explicit)
         }
     };
-    crate::format_genco::render_genco(src, &toks, opts, &insert_offsets, &remove_offsets)
+    crate::format_render::render_source(src, &toks, opts, &insert_offsets, &remove_offsets)
 }
 
 /// `true` when `src` is already formatted under `opts`.

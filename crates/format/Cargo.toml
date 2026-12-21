@@ -18,7 +18,6 @@ ash-ast = { workspace = true }
 ash-doc-ir = { workspace = true }
 ash-lint = { workspace = true }
 ash-print = { workspace = true }
-genco-lang-as3 = { workspace = true }
 quick-xml = { workspace = true }
 roxmltree = { workspace = true }
 

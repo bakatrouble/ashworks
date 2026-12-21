@@ -9,9 +9,9 @@
 
 mod format_closeout_tests;
 mod format_corpus_tests;
-mod format_genco_tests;
 mod format_mxml_corpus_tests;
 mod format_mxml_tests;
+mod format_render_tests;
 mod format_semicolons_tests;
 mod format_spacing_options_tests;
 mod format_tests;

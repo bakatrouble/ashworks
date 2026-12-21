@@ -7,8 +7,7 @@
 //! the mode booleans `write-files`/`list-files`. Other
 //! Royale formatter options are validated but inert by
 //! design (brace/spacing placement is the author's, per
-//! the §8 genco model; `semicolons` modes are not
-//! implemented — see the census in the doc). Unknown
+//! the never-join/split token-stream model). Unknown
 //! elements, malformed values, and duplicates are fatal,
 //! mirroring Royale's `FileConfigurator` with
 //! `ignoreUnknownItems=false` (formatter `Configurator`
@@ -50,8 +49,8 @@ pub(crate) use crate::format_config_apply::apply_format_config;
 /// the never-join/split design; binary/meta spacing needs AST
 /// roles; line-comment spacing would rewrite comment
 /// interiors; package/switch indent needs a keyword-frame
-/// depth model; MXML attribute layout has no genco-xml
-/// emitter surface).
+/// depth model; MXML attribute layout has no emitter
+/// surface in the shared XML printer).
 const INERT_BOOLEANS: &[&str] = &[
     "open-brace-new-line",
     "insert-new-line-else",
