@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Statement lowering dispatch.
 
-use ash_asc_parser::ast::{self as ast};
+use ash_ast::as3::ast::{self as ast};
 use ash_ids::Symbol;
 
 use super::Lower;
@@ -210,7 +210,7 @@ impl Lower<'_> {
             }),
             Stmt::Return(value) => ast::Stmt::new(ast::StmtKind::Return {
                 expr: value.as_ref().map(|v| self.expr(v)),
-                span: ash_asc_parser::lexer::Span::ZERO,
+                span: ash_ast::as3::Span::ZERO,
             }),
             Stmt::Throw(value) => ast::Stmt::new(ast::StmtKind::Throw(self.expr(value))),
             Stmt::Break {
@@ -221,18 +221,18 @@ impl Lower<'_> {
                 if *script_end_return {
                     ast::Stmt::new(ast::StmtKind::Return {
                         expr: None,
-                        span: ash_asc_parser::lexer::Span::ZERO,
+                        span: ash_ast::as3::Span::ZERO,
                     })
                 } else {
                     ast::Stmt::new(ast::StmtKind::Break {
                         label: label.map(loop_symbol),
-                        span: ash_asc_parser::lexer::Span::ZERO,
+                        span: ash_ast::as3::Span::ZERO,
                     })
                 }
             }
             Stmt::Continue { label, .. } => ast::Stmt::new(ast::StmtKind::Continue {
                 label: label.map(loop_symbol),
-                span: ash_asc_parser::lexer::Span::ZERO,
+                span: ash_ast::as3::Span::ZERO,
             }),
             Stmt::Goto { label, body } => match (body, label) {
                 (Some(body), Some(label)) => ast::Stmt::new(ast::StmtKind::Labeled {

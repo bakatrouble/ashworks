@@ -3,7 +3,7 @@
 //! the `§§` pseudo-calls, mirroring the token printer's
 //! callee/base wrapping rules.
 
-use ash_asc_parser::ast::{self as ast, SelectorKind};
+use ash_ast::as3::ast::{self as ast, SelectorKind};
 use ash_ids::Symbol;
 
 use super::Lower;

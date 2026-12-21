@@ -3,7 +3,7 @@
 //! replicating the token printer's wrapping and coercion
 //! decisions over the IR.
 
-use ash_asc_parser::ast::{self as ast};
+use ash_ast::as3::ast::{self as ast};
 use ash_ids::Symbol;
 
 use super::Lower;

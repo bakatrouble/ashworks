@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Expression lowering dispatch.
 
-use ash_asc_parser::ast::{self as ast, Qualified};
+use ash_ast::as3::ast::{self as ast, Qualified};
 use ash_ids::Symbol;
 
 use super::Lower;

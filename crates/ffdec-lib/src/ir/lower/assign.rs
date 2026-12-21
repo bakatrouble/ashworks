@@ -3,7 +3,7 @@
 //! (`var`) set forms, replicating the token printer's
 //! full-form compound declarations and set-coerce elision.
 
-use ash_asc_parser::ast::{self as ast, AssignOp, ObjectKey};
+use ash_ast::as3::ast::{self as ast, AssignOp, ObjectKey};
 use ash_ids::Symbol;
 use genco_lang_as3::As3;
 

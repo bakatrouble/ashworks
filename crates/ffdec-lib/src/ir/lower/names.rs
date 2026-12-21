@@ -4,7 +4,7 @@
 //! the plain shapes into structured asc nodes and leaves the
 //! rest to raw-text fallbacks at the call site.
 
-use ash_asc_parser::ast::{Expr, ExprKind, Qualified, SelectorKind, TypeRef};
+use ash_ast::as3::ast::{Expr, ExprKind, Qualified, SelectorKind, TypeRef};
 use ash_ids::Symbol;
 
 /// Whether `text` is one plain identifier segment (`ident`, `*`).
@@ -97,7 +97,7 @@ pub fn name_expr(text: &str) -> Option<Expr> {
             for seg in iter {
                 expr = Expr::spanless(ExprKind::Member {
                     base: Box::new(expr),
-                    selector: ash_asc_parser::ast::Selector::spanless(SelectorKind::Name(
+                    selector: ash_ast::as3::ast::Selector::spanless(SelectorKind::Name(
                         Symbol::intern(seg),
                     )),
                 });
@@ -134,7 +134,7 @@ pub fn member_selector(display: &str, dot: bool) -> Option<SelectorKind> {
 /// Printed type text as a structured [`TypeRef`] when the
 /// structured form reprints byte-identically (`a.b.C`, `ns::T`,
 /// `Vector.<int>`, `*`, `void`, `T?`); otherwise the verbatim
-/// [`ash_asc_parser::ast::TypeKind::Raw`] form.
+/// [`ash_ast::as3::ast::TypeKind::Raw`] form.
 #[must_use]
 pub fn type_ref(text: &str) -> TypeRef {
     let ty = TypeRef::from_printed_spanless(text);

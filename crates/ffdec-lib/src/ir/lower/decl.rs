@@ -6,7 +6,7 @@
 //! they map onto structured asc forms where they reparse
 //! identically and stay raw where they do not.
 
-use ash_asc_parser::ast::{self as ast, UNNUMBERED_NODE};
+use ash_ast::as3::ast::{self as ast, UNNUMBERED_NODE};
 use ash_ids::Symbol;
 
 use super::Lower;
@@ -56,7 +56,7 @@ pub(super) fn metadata_of(entries: &[As3Metadata]) -> Vec<ast::MetaData> {
         .map(|entry| ast::MetaData {
             id: Symbol::intern(&entry.name),
             items: entry.args.iter().map(|arg| meta_item(arg)).collect(),
-            span: ash_asc_parser::lexer::Span::ZERO,
+            span: ash_ast::as3::Span::ZERO,
         })
         .collect()
 }
@@ -132,7 +132,7 @@ impl Lower<'_> {
     pub(super) fn use_namespace_stmt(name: &str) -> ast::Stmt {
         ast::Stmt::new(ast::StmtKind::UseNamespace {
             name: Symbol::intern(name),
-            span: ash_asc_parser::lexer::Span::ZERO,
+            span: ash_ast::as3::Span::ZERO,
         })
     }
 

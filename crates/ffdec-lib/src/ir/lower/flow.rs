@@ -3,7 +3,7 @@
 //! the token printer's condition lists, Boolean coercion of
 //! trailing conditions, and clause assembly.
 
-use ash_asc_parser::ast::{self as ast};
+use ash_ast::as3::ast::{self as ast};
 use ash_ids::Symbol;
 
 use super::Lower;

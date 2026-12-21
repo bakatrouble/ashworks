@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! IR -> asc AST lowering: leaf/value/name forms print through
-//! `ash-as3-print` identically to the token printer.
+//! `ash-print`'s as3 module identically to the token printer.
 
 use std::collections::HashMap;
 use std::rc::Rc;

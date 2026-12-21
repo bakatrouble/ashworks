@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Literal lowering: IR `Lit` values to spanless asc expressions.
 
-use ash_asc_parser::ast::{Expr, ExprKind};
+use ash_ast::as3::ast::{Expr, ExprKind};
 use ash_ids::Symbol;
 
 use crate::flash::ecma::number_to_string;

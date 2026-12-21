@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Lowering of the closed IR to the `asc-parser` AST: the
 //! decompiler's `Rc` IR (evaluation/structuring state) becomes
-//! spanless, unnumbered asc trees that `ash-as3-print` prints.
+//! spanless, unnumbered asc trees that `ash-print` (as3 module) prints.
 //!
 //! The converter mirrors the token printer's decisions
 //! (precedence wrapping via `Paren` nodes, Boolean coercion,
@@ -23,7 +23,7 @@ mod stmt;
 mod trait_decl;
 mod values;
 
-use ash_asc_parser::ast::{self as ast, TypeRef};
+use ash_ast::as3::ast::{self as ast, TypeRef};
 use genco_lang_as3::As3;
 
 use super::names::PrintCtx;
@@ -246,7 +246,7 @@ fn is_as2_stmt(stmt: &Stmt) -> bool {
 /// Print a lowered program (one trailing newline stripped,
 /// matching the token renderer's endpoint shape).
 fn print_program_text(program: &ast::Program) -> String {
-    let text = ash_as3_print::print_program(program, &ash_as3_print::PrintOptions::default());
+    let text = ash_print::as3::print_program(program, &ash_print::as3::PrintOptions::default());
     text.strip_suffix('\n').unwrap_or(&text).to_string()
 }
 

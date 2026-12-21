@@ -7,7 +7,7 @@
 //! fallback.
 
 use ash_abc_core::structured::{Abc, Trait};
-use ash_asc_parser::ast::{self as ast};
+use ash_ast::as3::ast::{self as ast};
 use ash_ids::Symbol;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -144,7 +144,7 @@ impl Lower<'_> {
                 name_span: None,
                 value: init,
                 is_config: false,
-                span: ash_asc_parser::lexer::Span::ZERO,
+                span: ash_ast::as3::Span::ZERO,
             });
         }
         let ty = slot_type(&pool, trait_, fqn);

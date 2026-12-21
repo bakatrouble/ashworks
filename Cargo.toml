@@ -125,7 +125,7 @@ ash-asc-parser = { path = "crates/asc-parser" }
 ash-as2 = { path = "crates/as2" }
 ash-asc-semantics = { path = "crates/asc-semantics" }
 ash-as3 = { path = "crates/as3" }
-ash-as3-print = { path = "crates/as3-print" }
+ash-print = { path = "crates/print" }
 ash-format = { path = "crates/format" }
 ash-lint = { path = "crates/lint" }
 ash-ids = { path = "crates/ids" }
