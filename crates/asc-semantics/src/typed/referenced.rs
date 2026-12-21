@@ -321,7 +321,9 @@ fn sel_exprs(sel: &A::Selector, out: &mut HashSet<QName>) {
     match &sel.kind {
         A::SelectorKind::Computed(e) => expr(e, out),
         A::SelectorKind::Qualified(q) => qualified(q, out),
-        A::SelectorKind::Descendants(inner) => sel_inner(inner, out),
+        A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+            sel_inner(inner, out);
+        }
         A::SelectorKind::Filter(es) => {
             for e in es {
                 expr(e, out);
@@ -340,7 +342,9 @@ fn sel_inner(sel: &A::SelectorKind, out: &mut HashSet<QName>) {
     match sel {
         A::SelectorKind::Computed(e) => expr(e, out),
         A::SelectorKind::Qualified(q) => qualified(q, out),
-        A::SelectorKind::Descendants(next) => sel_inner(next, out),
+        A::SelectorKind::Descendants(next) | A::SelectorKind::NullCond(next) => {
+            sel_inner(next, out);
+        }
         A::SelectorKind::Filter(es) => {
             for e in es {
                 expr(e, out);

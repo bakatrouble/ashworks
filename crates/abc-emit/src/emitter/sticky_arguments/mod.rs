@@ -145,7 +145,9 @@ impl StickyScan {
                     self.visit_expr(k);
                 }
             }
-            A::SelectorKind::Descendants(inner) => self.walk_selector(inner),
+            A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+                self.walk_selector(inner);
+            }
             A::SelectorKind::Filter(es) => {
                 // Predicates run as their own frame in the reference
                 // (the `[[CheckFilterOperand]]` closure): register any

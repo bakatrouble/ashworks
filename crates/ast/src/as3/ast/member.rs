@@ -51,6 +51,10 @@ pub enum SelectorKind {
     /// `.<T, …>`. Mirrors `ApplyTypeExprNode`
     /// (`parseTemplatizedTypeRef`, `new Vector.<T>(…)` call form).
     ApplyType(Vec<TypeRef>),
+    /// `?.sel` optional chaining (decompiler-emitted ffdec form;
+    /// the parser never produces it — synthesized trees only, like
+    /// `PseudoCall`). Wraps the guarded selector step.
+    NullCond(Box<SelectorKind>),
 }
 
 /// Lowered `for-in` loop test. Mirrors `HasNextNode` (whose

@@ -43,7 +43,7 @@ impl<'ast> Visit<'ast> for IdentCollector<'_> {
                             self.visit_expr(x);
                         }
                     }
-                    A::SelectorKind::Descendants(inner) => {
+                    A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
                         if let A::SelectorKind::Filter(es) = &**inner {
                             for x in es {
                                 self.visit_expr(x);
@@ -128,7 +128,9 @@ impl PredicateProbe<'_> {
                     self.found = true;
                 }
             }
-            A::SelectorKind::Descendants(inner) => self.in_filter_preds(inner),
+            A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+                self.in_filter_preds(inner);
+            }
             A::SelectorKind::Name(_)
             | A::SelectorKind::Computed(_)
             | A::SelectorKind::Qualified(_)

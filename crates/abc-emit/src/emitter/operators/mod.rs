@@ -5,6 +5,7 @@
 
 mod binary;
 mod incr;
+mod null_coalesce;
 mod unary;
 
 use super::frame::{Frame, FrameKind};

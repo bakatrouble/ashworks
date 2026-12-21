@@ -45,7 +45,9 @@ impl DxnsScan {
     fn selector_kind(&mut self, kind: &A::SelectorKind) {
         match kind {
             A::SelectorKind::Computed(e) => self.visit_expr(e),
-            A::SelectorKind::Descendants(inner) => self.selector_kind(inner),
+            A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+                self.selector_kind(inner);
+            }
             A::SelectorKind::Qualified(q) => {
                 if let Some(x) = &q.qualifier {
                     self.visit_expr(x);

@@ -250,7 +250,7 @@ pub(in super::super) fn use_before_decl_names(
                         }
                         // The hand walk's Descendants arm was an empty
                         // stub (name-only check, no recursion).
-                        A::SelectorKind::Descendants(_) => {}
+                        A::SelectorKind::Descendants(_) | A::SelectorKind::NullCond(_) => {}
                         A::SelectorKind::Qualified(q) => {
                             if let Some(x) = &q.qualifier {
                                 self.visit_expr(x);

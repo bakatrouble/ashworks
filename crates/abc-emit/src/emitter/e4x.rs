@@ -71,6 +71,15 @@ impl super::Emitter<'_> {
             A::SelectorKind::Filter(conds) => {
                 self.gen_filter(fr, base, conds, true)?;
             }
+            // Synthesized-only `?.` form: the null guard has no
+            // direct AVM2 spelling here, so emit the plain inner load.
+            A::SelectorKind::NullCond(inner) => {
+                let unwrapped = A::Selector {
+                    kind: (**inner).clone(),
+                    span: sel.span,
+                };
+                return self.gen_member_load(fr, base, &unwrapped);
+            }
             A::SelectorKind::ApplyType(types) => {
                 if matches!(&base.kind, A::ExprKind::Ident(n) if n == "Vector")
                     && !fr.locals.contains_key("Vector")
@@ -104,6 +113,13 @@ impl super::Emitter<'_> {
             }
             A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(fr, q)),
             A::SelectorKind::Descendants(inner) => self.descendant_mn(fr, inner),
+            A::SelectorKind::NullCond(inner) => {
+                let unwrapped = A::Selector {
+                    kind: (**inner).clone(),
+                    span: sel.span,
+                };
+                self.selector_mn(fr, &unwrapped)
+            }
             A::SelectorKind::Filter(_) => Ok(self.prop_mn("*", false)),
             A::SelectorKind::ApplyType(_) => {
                 Err(EmitError::ApplyTypeNotProperty { span: sel.span })

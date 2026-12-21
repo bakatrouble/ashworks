@@ -271,7 +271,9 @@ impl super::Emitter<'_> {
                     fr.op1(OP_SETPROPERTY, mn, -2);
                 }
             }
-            A::SelectorKind::Descendants(_) | A::SelectorKind::Filter(_) => {
+            A::SelectorKind::Descendants(_)
+            | A::SelectorKind::Filter(_)
+            | A::SelectorKind::NullCond(_) => {
                 return Err(EmitError::DescendantOrFilterNotAssignable { span: sel.span });
             }
             A::SelectorKind::ApplyType(_) => {

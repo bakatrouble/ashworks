@@ -169,6 +169,7 @@ impl CollectVisitor<'_> {
             SelectorKind::Descendants(inner) if !nested => {
                 self.collect_selector_kind(inner, true);
             }
+            SelectorKind::NullCond(inner) => self.collect_selector_kind(inner, nested),
             SelectorKind::Name(_) | SelectorKind::Descendants(_) => {}
             SelectorKind::Computed(e) => self.collect_expr(e),
             SelectorKind::Qualified(q) => self.collect_qualified(q),

@@ -227,6 +227,7 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<Symbol>) ->
                         A::SelectorKind::Name(_)
                         | A::SelectorKind::Qualified(_)
                         | A::SelectorKind::Descendants(_)
+                        | A::SelectorKind::NullCond(_)
                         | A::SelectorKind::ApplyType(_) => {}
                     }
                 }

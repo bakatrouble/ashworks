@@ -9,7 +9,9 @@ impl Walker {
         match &sel.kind {
             A::SelectorKind::Computed(e) => self.walk_expr(e),
             A::SelectorKind::Qualified(q) => self.walk_qualified(q),
-            A::SelectorKind::Descendants(inner) => self.walk_selector_kind(inner),
+            A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+                self.walk_selector_kind(inner);
+            }
             A::SelectorKind::Filter(es) => {
                 for e in es {
                     self.walk_expr(e);
@@ -23,7 +25,9 @@ impl Walker {
         match sel {
             A::SelectorKind::Computed(e) => self.walk_expr(e),
             A::SelectorKind::Qualified(q) => self.walk_qualified(q),
-            A::SelectorKind::Descendants(next) => self.walk_selector_kind(next),
+            A::SelectorKind::Descendants(next) | A::SelectorKind::NullCond(next) => {
+                self.walk_selector_kind(next);
+            }
             A::SelectorKind::Filter(es) => {
                 for e in es {
                     self.walk_expr(e);

@@ -168,7 +168,7 @@ impl Resolver {
                     Some("Boolean".to_string())
                 }
             }
-            BinOp::And | BinOp::Or => {
+            BinOp::And | BinOp::Or | BinOp::NullCoalesce => {
                 let lt = self.infer_type(left, state);
                 let rt = self.infer_type(right, state);
                 (lt == rt).then_some(lt).flatten()

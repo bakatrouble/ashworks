@@ -44,7 +44,9 @@ pub(super) fn collect_nested_tagged(
             match &sel.kind {
                 A::SelectorKind::Computed(e) => self.visit_expr(e),
                 A::SelectorKind::Qualified(q) => self.collect_qualified(q),
-                A::SelectorKind::Descendants(inner) => self.collect_selector_inner(inner),
+                A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+                    self.collect_selector_inner(inner);
+                }
                 A::SelectorKind::Filter(es) => {
                     for e in es {
                         self.visit_expr(e);
@@ -58,7 +60,9 @@ pub(super) fn collect_nested_tagged(
             match sel {
                 A::SelectorKind::Computed(e) => self.visit_expr(e),
                 A::SelectorKind::Qualified(q) => self.collect_qualified(q),
-                A::SelectorKind::Descendants(next) => self.collect_selector_inner(next),
+                A::SelectorKind::Descendants(next) | A::SelectorKind::NullCond(next) => {
+                    self.collect_selector_inner(next);
+                }
                 A::SelectorKind::Filter(es) => {
                     for e in es {
                         self.visit_expr(e);

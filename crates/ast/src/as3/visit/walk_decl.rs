@@ -173,7 +173,9 @@ pub fn walk_selector_kind<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast 
         SelectorKind::Name(_) => {}
         SelectorKind::Computed(expr) => v.visit_expr(expr),
         SelectorKind::Qualified(qualified) => v.visit_qualified(qualified),
-        SelectorKind::Descendants(inner) => v.visit_selector_kind(inner),
+        SelectorKind::Descendants(inner) | SelectorKind::NullCond(inner) => {
+            v.visit_selector_kind(inner);
+        }
         SelectorKind::Filter(exprs) => {
             for expr in exprs {
                 v.visit_expr(expr);

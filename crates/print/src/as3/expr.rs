@@ -173,6 +173,9 @@ impl Printer<'_> {
             SelectorKind::Descendants(inner) => {
                 Doc::concat([Doc::text(".."), self.selector_payload(inner, false)])
             }
+            SelectorKind::NullCond(inner) => {
+                Doc::concat([Doc::text("?."), self.selector_payload(inner, false)])
+            }
             SelectorKind::Filter(exprs) => Doc::concat([
                 Doc::text(dot),
                 self.paren_list("(", ")", exprs.iter().map(|e| self.expr_doc(e)).collect()),
@@ -315,6 +318,7 @@ fn collect_chain<'expr>(
 
 fn precedence(op: BinOp) -> u8 {
     match op {
+        BinOp::NullCoalesce => 0,
         BinOp::Or => 1,
         BinOp::And => 2,
         BinOp::BitOr => 3,
@@ -352,6 +356,7 @@ fn binop_text(op: BinOp) -> &'static str {
         BinOp::Div => "/",
         BinOp::Mod => "%",
         BinOp::In => "in",
+        BinOp::NullCoalesce => "??",
     }
 }
 

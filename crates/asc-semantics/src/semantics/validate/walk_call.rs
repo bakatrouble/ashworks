@@ -282,13 +282,18 @@ impl Walker<'_, '_> {
     /// Walk computed/qualified selector sub-expressions (filters are
     /// dynamically scoped, like `with` bodies, and stay unchecked).
     pub(crate) fn walk_selector(&mut self, selector: &ash_asc_parser::ast::Selector) {
-        match &selector.kind {
+        self.walk_selector_kind(&selector.kind);
+    }
+
+    fn walk_selector_kind(&mut self, kind: &ash_asc_parser::ast::SelectorKind) {
+        match kind {
             SelectorKind::Computed(e) => self.visit_expr(e),
             SelectorKind::Qualified(q) => {
                 if let Some(computed) = &q.computed {
                     self.visit_expr(computed);
                 }
             }
+            SelectorKind::NullCond(inner) => self.walk_selector_kind(inner),
             SelectorKind::Name(_)
             | SelectorKind::Descendants(_)
             | SelectorKind::Filter(_)

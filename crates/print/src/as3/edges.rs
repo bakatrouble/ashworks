@@ -111,7 +111,9 @@ fn selector_last_char(kind: &SelectorKind) -> Option<char> {
         SelectorKind::Name(name) => name.as_str().chars().last(),
         SelectorKind::Computed(_) => Some(']'),
         SelectorKind::Qualified(qualified) => qualified_last_char(qualified),
-        SelectorKind::Descendants(inner) => selector_last_char(inner),
+        SelectorKind::Descendants(inner) | SelectorKind::NullCond(inner) => {
+            selector_last_char(inner)
+        }
         SelectorKind::Filter(_) => Some(')'),
         SelectorKind::ApplyType(_) => Some('>'),
     }

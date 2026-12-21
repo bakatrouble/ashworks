@@ -73,7 +73,9 @@ impl FlagScan {
                     self.visit_expr(k);
                 }
             }
-            A::SelectorKind::Descendants(inner) => self.selector_inner(inner),
+            A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+                self.selector_inner(inner);
+            }
             A::SelectorKind::Filter(es) => {
                 // The filter loop evaluates predicates under `pushwith`:
                 // the reference marks the frame `isWithUsed`.
@@ -107,7 +109,9 @@ impl FlagScan {
                     self.visit_expr(k);
                 }
             }
-            A::SelectorKind::Descendants(next) => self.selector_inner(next),
+            A::SelectorKind::Descendants(next) | A::SelectorKind::NullCond(next) => {
+                self.selector_inner(next);
+            }
             A::SelectorKind::Filter(es) => {
                 self.with_or_try = true;
                 self.depth += 1;

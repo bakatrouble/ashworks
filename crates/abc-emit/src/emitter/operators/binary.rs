@@ -124,7 +124,7 @@ impl super::super::Emitter<'_> {
     /// logical operand carries its unified type (`nested_logical`)
     /// for the inner conversions; restored afterwards so the outer
     /// operand conversion sees the outer context again.
-    fn gen_nested_logical_operand(&mut self, fr: &mut Frame, e: &A::Expr) -> Result<()> {
+    pub(super) fn gen_nested_logical_operand(&mut self, fr: &mut Frame, e: &A::Expr) -> Result<()> {
         let saved = fr.nested_logical;
         if fr.nested_logical.is_some()
             && let Some(node) = Self::as_logical_node(e)
@@ -354,6 +354,10 @@ impl super::super::Emitter<'_> {
                 fr.asm.bind(l_end);
                 return Ok(());
             }
+            A::BinOp::NullCoalesce => {
+                self.gen_null_coalesce(fr, left, right)?;
+                return Ok(());
+            }
             _ => {}
         }
         self.gen_value_expected(fr, left, Some(Self::star_ty(left)))?;
@@ -387,7 +391,7 @@ impl super::super::Emitter<'_> {
             A::BinOp::Div => OP_DIVIDE,
             A::BinOp::Mod => OP_MODULO,
             A::BinOp::In => OP_IN,
-            A::BinOp::And | A::BinOp::Or => unreachable!(),
+            A::BinOp::And | A::BinOp::Or | A::BinOp::NullCoalesce => unreachable!(),
         };
         fr.op0(code, -1);
         Ok(())

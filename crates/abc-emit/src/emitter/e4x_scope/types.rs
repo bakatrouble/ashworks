@@ -302,10 +302,12 @@ impl super::super::Emitter<'_> {
                 "XML" | "XMLList" => simple("XML"),
                 _ => Some(A::TypeRef::simple("*".to_string(), span)),
             },
-            A::SelectorKind::Descendants(_) => match bty.head().as_str() {
-                "XML" | "XMLList" => simple("XMLList"),
-                _ => Some(A::TypeRef::simple("*".to_string(), span)),
-            },
+            A::SelectorKind::Descendants(_) | A::SelectorKind::NullCond(_) => {
+                match bty.head().as_str() {
+                    "XML" | "XMLList" => simple("XMLList"),
+                    _ => Some(A::TypeRef::simple("*".to_string(), span)),
+                }
+            }
             A::SelectorKind::Filter(_) => simple("XMLList"),
             A::SelectorKind::Qualified(q) => match &q.name {
                 Some(n) => match bty.head().as_str() {

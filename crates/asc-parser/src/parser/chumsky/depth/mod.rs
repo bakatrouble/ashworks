@@ -75,7 +75,9 @@ fn push_selector<'a>(stack: &mut Stack<'a>, s: &'a SelectorKind, d: u32) {
     match s {
         SelectorKind::Computed(e) => stack.push((DepthNode::E(e), d)),
         SelectorKind::Qualified(q) => push_qualified(stack, q, d),
-        SelectorKind::Descendants(inner) => push_selector(stack, inner, d + 1),
+        SelectorKind::Descendants(inner) | SelectorKind::NullCond(inner) => {
+            push_selector(stack, inner, d + 1);
+        }
         SelectorKind::Filter(conds) => {
             for c in conds {
                 stack.push((DepthNode::E(c), d));

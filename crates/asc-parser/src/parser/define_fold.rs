@@ -139,7 +139,7 @@ pub(crate) fn compute_binary(op: BinOp, l: &ConstVal, r: &ConstVal) -> Option<Co
         BinOp::BitAnd => ConstVal::Num(f64::from(l.to_int() & r.to_int())),
         BinOp::BitOr => ConstVal::Num(f64::from(l.to_int() | r.to_int())),
         BinOp::BitXor => ConstVal::Num(f64::from(l.to_int() ^ r.to_int())),
-        BinOp::EqEqEq | BinOp::BangEqEq | BinOp::In => return None,
+        BinOp::EqEqEq | BinOp::BangEqEq | BinOp::In | BinOp::NullCoalesce => return None,
     };
     Some(val)
 }
@@ -251,5 +251,12 @@ pub(crate) fn binary_result_type(op: BinOp, l: &ConstVal, r: &ConstVal) -> &'sta
         | BinOp::Gt
         | BinOp::GtEq => "Boolean",
         BinOp::Shl | BinOp::Shr | BinOp::BitAnd | BinOp::BitOr | BinOp::BitXor => "int",
+        // Never produced by the parser; the result takes the left
+        // operand's type unless it is null (unrepresentable here).
+        BinOp::NullCoalesce => match l {
+            ConstVal::Num(_) => "Number",
+            ConstVal::Str(_) => "String",
+            ConstVal::Bool(_) => "Boolean",
+        },
     }
 }

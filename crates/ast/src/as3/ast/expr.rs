@@ -293,6 +293,9 @@ pub enum BinOp {
     Div,
     Mod,
     In,
+    /// `a ?? b` null coalesce (decompiler-emitted ffdec form; the
+    /// parser never produces it — synthesized trees only).
+    NullCoalesce,
 }
 
 /// Unary operators (prefix, plus postfix `++`/`--`).

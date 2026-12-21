@@ -16,7 +16,9 @@ impl FlagsProbe {
     fn sel_filter(&mut self, k: &A::SelectorKind) {
         match k {
             A::SelectorKind::Filter(_) => self.has_filter = true,
-            A::SelectorKind::Descendants(inner) => self.sel_filter(inner),
+            A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+                self.sel_filter(inner);
+            }
             A::SelectorKind::Computed(x) => {
                 let mut inner = FlagsProbe::default();
                 inner.visit_expr(x);

@@ -50,18 +50,21 @@ impl CaptureScan<'_> {
                     self.visit_expr(k);
                 }
             }
-            A::SelectorKind::Descendants(inner) => match &**inner {
-                A::SelectorKind::Computed(e) => self.visit_expr(e),
-                A::SelectorKind::Filter(es) => {
-                    for e in es {
-                        self.visit_expr(e);
+            A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+                match &**inner {
+                    A::SelectorKind::Computed(e) => self.visit_expr(e),
+                    A::SelectorKind::Filter(es) => {
+                        for e in es {
+                            self.visit_expr(e);
+                        }
                     }
+                    A::SelectorKind::Name(_)
+                    | A::SelectorKind::Qualified(_)
+                    | A::SelectorKind::Descendants(_)
+                    | A::SelectorKind::NullCond(_)
+                    | A::SelectorKind::ApplyType(_) => {}
                 }
-                A::SelectorKind::Name(_)
-                | A::SelectorKind::Qualified(_)
-                | A::SelectorKind::Descendants(_)
-                | A::SelectorKind::ApplyType(_) => {}
-            },
+            }
             A::SelectorKind::Filter(es) => {
                 for e in es {
                     self.visit_expr(e);

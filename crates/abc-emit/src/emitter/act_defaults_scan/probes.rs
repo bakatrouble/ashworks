@@ -16,7 +16,9 @@ impl FilterProbe {
     fn selector_has_filter(&mut self, k: &A::SelectorKind) {
         match k {
             A::SelectorKind::Filter(_) => self.found = true,
-            A::SelectorKind::Descendants(inner) => self.selector_has_filter(inner),
+            A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+                self.selector_has_filter(inner);
+            }
             A::SelectorKind::Computed(e) => self.visit_expr(e),
             A::SelectorKind::Name(_)
             | A::SelectorKind::Qualified(_)
@@ -181,6 +183,7 @@ impl<'ast> Visit<'ast> for FunctionProbe {
                     A::SelectorKind::Name(_)
                     | A::SelectorKind::Qualified(_)
                     | A::SelectorKind::Descendants(_)
+                    | A::SelectorKind::NullCond(_)
                     | A::SelectorKind::ApplyType(_) => {}
                 }
             }

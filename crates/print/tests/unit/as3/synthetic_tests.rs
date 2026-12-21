@@ -5,8 +5,8 @@
 
 use ash_asc_parser::Symbol;
 use ash_asc_parser::ast::{
-    Expr, ExprKind, FunctionDef, FunctionSig, Package, PackageItem, Program, Stmt, StmtKind,
-    TypeRef, VarBinding, VarDef,
+    BinOp, Expr, ExprKind, FunctionDef, FunctionSig, Package, PackageItem, Program, Selector,
+    SelectorKind, Stmt, StmtKind, TypeRef, VarBinding, VarDef,
 };
 use ash_print::as3::{PrintOptions, print_program};
 
@@ -28,6 +28,23 @@ fn pseudo_calls_print_verbatim() {
         args: vec![Expr::spanless(ExprKind::Ident(Symbol::intern("x")))],
     });
     assert_eq!(print(&program), "§§findproperty(x);\n");
+}
+
+#[test]
+fn null_cond_and_null_coalesce_print() {
+    let program = expr_stmt(ExprKind::Member {
+        base: Box::new(Expr::spanless(ExprKind::Ident(Symbol::intern("obj")))),
+        selector: Selector::spanless(SelectorKind::NullCond(Box::new(SelectorKind::Name(
+            Symbol::intern("prop"),
+        )))),
+    });
+    assert_eq!(print(&program), "obj?.prop;\n");
+    let program = expr_stmt(ExprKind::Binary {
+        op: BinOp::NullCoalesce,
+        left: Box::new(Expr::spanless(ExprKind::Ident(Symbol::intern("a")))),
+        right: Box::new(Expr::spanless(ExprKind::Ident(Symbol::intern("b")))),
+    });
+    assert_eq!(print(&program), "a ?? b;\n");
 }
 
 #[test]
