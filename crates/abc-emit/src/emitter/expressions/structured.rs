@@ -352,6 +352,7 @@ impl<'a> XmlFlat<'a> {
             XmlNode::Comment { text, .. } => self.raw(format!("<!--{text}-->")),
             XmlNode::Pi { text, .. } => self.raw(format!("<?{text}?>")),
             XmlNode::Decl { text, .. } => self.raw(format!("<!{text}>")),
+            XmlNode::Raw { text, .. } => self.raw(text.clone()),
             XmlNode::Hole(expr) => self.hole(expr),
         }
     }

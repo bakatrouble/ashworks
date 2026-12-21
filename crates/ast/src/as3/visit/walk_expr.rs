@@ -150,6 +150,7 @@ pub fn walk_xml_node<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast XmlNo
         | XmlNode::CData { .. }
         | XmlNode::Comment { .. }
         | XmlNode::Pi { .. }
-        | XmlNode::Decl { .. } => {}
+        | XmlNode::Decl { .. }
+        | XmlNode::Raw { .. } => {}
     }
 }

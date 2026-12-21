@@ -87,7 +87,8 @@ fn collect_node_holes<'a, H>(node: &'a XmlNode<H>, out: &mut dyn FnMut(&'a H)) {
         | XmlNode::CData { .. }
         | XmlNode::Comment { .. }
         | XmlNode::Pi { .. }
-        | XmlNode::Decl { .. } => {}
+        | XmlNode::Decl { .. }
+        | XmlNode::Raw { .. } => {}
     }
 }
 
@@ -129,7 +130,8 @@ fn collect_node_holes_mut<'a, H>(node: &'a mut XmlNode<H>, out: &mut dyn FnMut(&
         | XmlNode::CData { .. }
         | XmlNode::Comment { .. }
         | XmlNode::Pi { .. }
-        | XmlNode::Decl { .. } => {}
+        | XmlNode::Decl { .. }
+        | XmlNode::Raw { .. } => {}
     }
 }
 
@@ -195,6 +197,7 @@ fn map_node<H, U>(node: XmlNode<H>, f: &mut dyn FnMut(H) -> U) -> XmlNode<U> {
         XmlNode::Comment { text, span } => XmlNode::Comment { text, span },
         XmlNode::Pi { text, span } => XmlNode::Pi { text, span },
         XmlNode::Decl { text, span } => XmlNode::Decl { text, span },
+        XmlNode::Raw { text, span } => XmlNode::Raw { text, span },
         XmlNode::Hole(hole) => XmlNode::Hole(f(hole)),
     }
 }

@@ -143,6 +143,7 @@ pub fn walk_xml_node_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut XmlNode<Box
         | XmlNode::CData { .. }
         | XmlNode::Comment { .. }
         | XmlNode::Pi { .. }
-        | XmlNode::Decl { .. } => {}
+        | XmlNode::Decl { .. }
+        | XmlNode::Raw { .. } => {}
     }
 }

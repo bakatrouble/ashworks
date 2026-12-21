@@ -155,7 +155,8 @@ fn zero_xml(node: &mut ash_ast::xml::XmlNode<Box<Expr>>) {
         | XmlNode::CData { span, .. }
         | XmlNode::Comment { span, .. }
         | XmlNode::Pi { span, .. }
-        | XmlNode::Decl { span, .. } => {
+        | XmlNode::Decl { span, .. }
+        | XmlNode::Raw { span, .. } => {
             *span = ash_ast::xml::XmlRange::ZERO;
         }
         XmlNode::Hole(_) => {}

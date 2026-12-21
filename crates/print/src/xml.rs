@@ -45,6 +45,7 @@ fn node_doc<H>(node: &XmlNode<H>, hole: &dyn Fn(&H) -> Doc) -> Doc {
         XmlNode::Comment { text, .. } => Doc::text(format!("<!--{text}-->")),
         XmlNode::Pi { text, .. } => Doc::text(format!("<?{text}?>")),
         XmlNode::Decl { text, .. } => Doc::text(format!("<!{text}>")),
+        XmlNode::Raw { text, .. } => Doc::text(text.clone()),
         XmlNode::Hole(payload) => brace_doc(hole(payload)),
     }
 }

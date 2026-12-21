@@ -172,11 +172,24 @@ pub enum XmlNode<H> {
     /// rejects these in literal content, they exist for standalone
     /// XML documents).
     Decl { text: String, span: XmlRange },
+    /// Verbatim markup: already-escaped source emitted as-is
+    /// (hand-built trees and generation-time raw chunks; the
+    /// scanners never produce it).
+    Raw { text: String, span: XmlRange },
     /// A `{…}` embedded hole.
     Hole(H),
 }
 
 impl<H> XmlNode<H> {
+    /// A verbatim markup node with the zero range (hand-built).
+    #[must_use]
+    pub fn raw(text: impl Into<String>) -> Self {
+        Self::Raw {
+            text: text.into(),
+            span: XmlRange::ZERO,
+        }
+    }
+
     /// Source range of this node (holes carry their payload's own
     /// position, so they report the zero range here).
     #[must_use]
@@ -188,7 +201,8 @@ impl<H> XmlNode<H> {
             | XmlNode::CData { span, .. }
             | XmlNode::Comment { span, .. }
             | XmlNode::Pi { span, .. }
-            | XmlNode::Decl { span, .. } => *span,
+            | XmlNode::Decl { span, .. }
+            | XmlNode::Raw { span, .. } => *span,
             XmlNode::Hole(_) => XmlRange::ZERO,
         }
     }
