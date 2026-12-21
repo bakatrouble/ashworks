@@ -7,9 +7,8 @@ use std::rc::Rc;
 
 use ffdec_lib::ir::lower_as2::{body_source, expr_source};
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::{as2_body_tokens, as2_tokens_to_string};
 use ffdec_lib::ir::{
-    BinOp, Body, Catch, Dialect, Expr, ExprKind, ExprRef, Lit, ObjectPair, Stmt, SwitchCase, UnOp,
+    BinOp, Body, Catch, Dialect, Expr, ExprKind, ExprRef, Lit, ObjectPair, Stmt, SwitchCase,
 };
 
 fn ctx() -> PrintCtx {
@@ -64,90 +63,14 @@ fn normalize_ws(text: &str) -> String {
     out
 }
 
-fn assert_body_matches(ctx: &PrintCtx, stmts: Vec<Stmt>) {
+fn assert_body_matches(ctx: &PrintCtx, stmts: Vec<Stmt>, expected: &str) {
     let body = body(stmts);
-    let old = as2_tokens_to_string(&as2_body_tokens(ctx, &body));
     let new = body_source(ctx, &body);
     assert_eq!(
-        normalize_ws(&old),
+        normalize_ws(expected),
         normalize_ws(&new),
-        "old={old:?} new={new:?}"
+        "expected={expected:?} new={new:?}"
     );
-}
-
-#[test]
-fn lower_as2_operator_forms_match() {
-    let ctx = ctx();
-    for op in [
-        BinOp::Add,
-        BinOp::StringAdd,
-        BinOp::Sub,
-        BinOp::Mul,
-        BinOp::Div,
-        BinOp::Mod,
-        BinOp::LShift,
-        BinOp::RShift,
-        BinOp::URShift,
-        BinOp::BitAnd,
-        BinOp::BitOr,
-        BinOp::BitXor,
-        BinOp::Eq,
-        BinOp::StrictEq,
-        BinOp::Neq,
-        BinOp::StrictNeq,
-        BinOp::Lt,
-        BinOp::Le,
-        BinOp::Gt,
-        BinOp::Ge,
-        BinOp::And,
-        BinOp::Or,
-        BinOp::As2And,
-        BinOp::As2Or,
-        BinOp::InstanceOf,
-    ] {
-        assert_body_matches(
-            &ctx,
-            vec![Stmt::Expr(Expr::new(ExprKind::Binary {
-                op,
-                left: Expr::new(ExprKind::Binary {
-                    op: BinOp::Mul,
-                    left: ident("a"),
-                    right: ident("b"),
-                    coerce_left: None,
-                    coerce_right: None,
-                }),
-                right: ident("c"),
-                coerce_left: None,
-                coerce_right: None,
-            }))],
-        );
-    }
-    for op in [
-        UnOp::Neg,
-        UnOp::Plus,
-        UnOp::Not,
-        UnOp::BitNot,
-        UnOp::TypeOf,
-        UnOp::PreInc,
-        UnOp::PreDec,
-        UnOp::PostInc,
-        UnOp::PostDec,
-    ] {
-        assert_body_matches(
-            &ctx,
-            vec![Stmt::Expr(Expr::new(ExprKind::Unary {
-                op,
-                operand: Expr::new(ExprKind::Binary {
-                    op: BinOp::Add,
-                    left: ident("a"),
-                    right: ident("b"),
-                    coerce_left: None,
-                    coerce_right: None,
-                }),
-                ty: None,
-            }))],
-        );
-    }
 }
 
 #[test]
@@ -173,6 +96,7 @@ fn lower_as2_flow_forms_match() {
             on_true_part: None,
             on_false_part: None,
         }],
+        "if (a) {\n    return x;\n} else if (b) {\n    return x;\n}\nelse {\n    return x;\n}",
     );
     // while with multi-item condition list
     assert_body_matches(
@@ -184,6 +108,7 @@ fn lower_as2_flow_forms_match() {
             line: 0,
             loop_id: 1,
         }],
+        "loop1: while (a, b) {\n    return x;\n}",
     );
     // do-while
     assert_body_matches(
@@ -195,6 +120,7 @@ fn lower_as2_flow_forms_match() {
             line: 0,
             loop_id: 2,
         }],
+        "do {\n    return x;\n} while (a);",
     );
     // classic for with init/step lists
     assert_body_matches(
@@ -208,6 +134,7 @@ fn lower_as2_flow_forms_match() {
             line: 0,
             loop_id: 3,
         }],
+        "for (i = 0,j = 0; i < 10; i++) {\n    return x;\n}",
     );
     // shared for-in
     assert_body_matches(
@@ -225,6 +152,7 @@ fn lower_as2_flow_forms_match() {
             label: None,
             loop_id: 4,
         }],
+        "for (k in obj) {\n    return x;\n}",
     );
     // switch: multi-value case + default
     assert_body_matches(
@@ -249,6 +177,7 @@ fn lower_as2_flow_forms_match() {
             additional_default_position: -1,
             additional_default_values: Vec::new(),
         }],
+        "switch (v) {\n    case 1:\n    case 2:\n        return x;\n    default:\n        return x;\n}",
     );
     // try with typed + untyped catches and finally
     assert_body_matches(
@@ -269,6 +198,7 @@ fn lower_as2_flow_forms_match() {
             ],
             finally: Some(vec![ret.clone()]),
         }],
+        "try {\n    return x;\n}\ncatch (e:Error) {\n    return x;\n}catch (f) {\n    return x;\n}\nfinally {\n    return x;\n}",
     );
     // with
     assert_body_matches(
@@ -277,6 +207,7 @@ fn lower_as2_flow_forms_match() {
             target: ident("mc"),
             body: vec![ret],
         }],
+        "with (mc) {\n    return x;\n}",
     );
 }
 
@@ -291,6 +222,7 @@ fn lower_as2_misc_forms_match() {
             then_: Expr::new(ExprKind::Comma(vec![ident("b"), ident("c")])),
             else_: ident("d"),
         }))],
+        "a ? (b, c) : d;",
     );
     // object/array literals
     assert_body_matches(
@@ -307,6 +239,7 @@ fn lower_as2_misc_forms_match() {
                 name_paren: false,
             },
         ])))],
+        "{k: 1, \"s p\": v};",
     );
     assert_body_matches(
         &ctx,
@@ -314,6 +247,7 @@ fn lower_as2_misc_forms_match() {
             ident("a"),
             lit(Lit::Bool(true)),
         ])))],
+        "[a, true];",
     );
     // computed member + call method + new
     assert_body_matches(
@@ -322,6 +256,7 @@ fn lower_as2_misc_forms_match() {
             base: ident("arr"),
             index: lit(Lit::Int(0, Rc::from("0"), false)),
         }))],
+        "arr[0];",
     );
     assert_body_matches(
         &ctx,
@@ -330,6 +265,7 @@ fn lower_as2_misc_forms_match() {
             method: Rc::from("meth"),
             args: vec![ident("a")],
         }))],
+        "obj.meth(a);",
     );
     assert_body_matches(
         &ctx,
@@ -337,6 +273,7 @@ fn lower_as2_misc_forms_match() {
             callee: ident("Thing"),
             args: vec![ident("a")],
         }))],
+        "new Thing(a);",
     );
     // delete / typeof delete target
     assert_body_matches(
@@ -344,6 +281,7 @@ fn lower_as2_misc_forms_match() {
         vec![Stmt::Expr(Expr::new(ExprKind::Delete {
             target: ident("obj.x"),
         }))],
+        "delete obj.x;",
     );
     // temp declaration (AS2 header has no type)
     assert_body_matches(
@@ -353,6 +291,7 @@ fn lower_as2_misc_forms_match() {
             header: Rc::from("var _temp_3 = "),
             value: ident("v"),
         }],
+        "var _temp_3 = v;",
     );
     // getvariable bare name
     assert_eq!(
@@ -372,6 +311,7 @@ fn lower_as2_misc_forms_match() {
             value: Some(ident("v")),
             as_comment: false,
         }],
+        "§§push(v);",
     );
-    assert_body_matches(&ctx, vec![Stmt::Pop(None, 0)]);
+    assert_body_matches(&ctx, vec![Stmt::Pop(None, 0)], "§§pop();");
 }

@@ -337,36 +337,6 @@ fn catch_header_as3<S: Syntax>(name: &str, ty: Option<&str>) -> Toks<S> {
     quote!(catch ($name:$ty))
 }
 
-/// AS2 `catch (e)`: the type is optional.
-fn catch_header_as2<S: Syntax>(name: &str, ty: Option<&str>) -> Toks<S> {
-    if let Some(ty) = ty {
-        quote!(catch ($name:$ty))
-    } else {
-        quote!(catch ($name))
-    }
-}
-
-/// Implements the dialect-split hooks for one dialect.
-macro_rules! impl_syntax {
-    ($lang:ty, $header:ident) => {
-        impl Syntax for $lang {
-            fn catch_header(name: &str, ty: Option<&str>) -> Toks<Self> {
-                $header(name, ty)
-            }
-
-            fn extension_expr(printer: &Printer<'_, Self>, expr: &ExprRef) -> Toks<Self> {
-                printer.dialect_expr(expr)
-            }
-
-            fn extension_stmt(printer: &Printer<'_, Self>, stmt: &Stmt) -> Toks<Self> {
-                printer.dialect_stmt(stmt)
-            }
-        }
-    };
-}
-
-impl_syntax!(genco_lang_as2::As2, catch_header_as2);
-
 /// AS3 has no dialect-only expression/statement kinds on the
 /// token path any more (declarations lower to the asc AST);
 /// the legacy AS3 body printer renders the shared forms.

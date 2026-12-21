@@ -21,6 +21,8 @@ mod assign;
 mod call;
 mod decl;
 mod expr;
+mod fallback;
+mod fallback_stmt;
 mod flow;
 mod names;
 mod ops;
@@ -33,7 +35,7 @@ use genco_lang_as3::As3;
 
 use super::names::PrintCtx;
 use super::shape::{self, Prec, WrapSide};
-use super::tokens::{self, Printer};
+use super::tokens::Printer;
 use super::{Body, ExprKind, ExprRef, Lit, Stmt, TypeExpr};
 
 /// IR-to-AS2-AST converter over a naming context (the same
@@ -108,31 +110,16 @@ impl<'a> Lower<'a> {
         Printer::<As3>::new(self.ctx).declared_type_text(ty)
     }
 
-    /// Rendered text of an IR expression through the existing
-    /// AS2 token printer (raw-text fallback rendering).
-    fn expr_text(&self, expr: &ExprRef) -> String {
-        tokens::as2_tokens_to_string(&tokens::as2_expr_tokens(self.ctx, expr))
-    }
-
-    /// Rendered text of an IR statement through the existing
-    /// AS2 token printer (raw-text fallback rendering).
-    fn stmt_text(&self, stmt: &Stmt) -> String {
-        let body = Body {
-            stmts: vec![stmt.clone()],
-            dialect: super::Dialect::As2,
-            temp_declarations: std::collections::HashSet::new(),
-        };
-        tokens::as2_tokens_to_string(&tokens::as2_body_tokens(self.ctx, &body))
-    }
-
-    /// Raw-text expression holding the token-printer rendering.
+    /// Raw-text expression holding the composed fallback
+    /// rendering for constructs with no AS2 AST node.
     fn raw_expr(&self, expr: &ExprRef) -> ast::Expr {
-        ast::Expr::raw_text(self.expr_text(expr))
+        ast::Expr::raw_text(self.gap_expr_text(expr))
     }
 
-    /// Raw-text statement holding the token-printer rendering.
+    /// Raw-text statement holding the composed fallback
+    /// rendering for constructs with no AS2 AST node.
     fn raw_stmt(&self, stmt: &Stmt) -> ast::Statement {
-        ast::Statement::raw_text(self.stmt_text(stmt))
+        ast::Statement::raw_text(self.gap_stmt_text(stmt))
     }
 }
 

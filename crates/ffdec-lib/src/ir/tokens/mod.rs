@@ -7,7 +7,6 @@
 //! comes from genco. The free functions below are the AS3 entry
 //! points used by the exporters; `as2_*` mirror them for AS2.
 
-mod as2;
 mod call;
 mod coerce;
 mod expr;
@@ -19,7 +18,6 @@ mod stmt_flow;
 mod supports;
 mod syntax;
 
-use genco_lang_as2::As2;
 use genco_lang_as3::{As3, Tokens};
 
 use super::names::PrintCtx;
@@ -27,7 +25,7 @@ use super::{Body, ExprRef, Stmt};
 
 pub(crate) use coerce::{display_convert, needs_coerce, set_value_inner};
 pub use printer::Printer;
-pub use render::{as2_tokens_to_string, tokens_to_string, tokens_to_string_indented};
+pub use render::{tokens_to_string, tokens_to_string_indented};
 pub use stmt::needs_semicolon;
 pub use supports::supports;
 pub use syntax::{CatchClause, Syntax, Toks};
@@ -88,16 +86,4 @@ pub fn stmt_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
 #[must_use]
 pub fn stmt_semicoloned_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
     stmt_tokens(ctx, stmt)
-}
-
-/// Tokens of one AS2 expression (lowering fallback rendering).
-pub(crate) fn as2_expr_tokens(ctx: &PrintCtx, expr: &ExprRef) -> genco_lang_as2::Tokens {
-    Printer::<As2>::new(ctx).expr(expr)
-}
-
-/// Tokens of a whole converted AS2 body.
-#[must_use]
-pub fn as2_body_tokens(ctx: &PrintCtx, body: &Body) -> genco_lang_as2::Tokens {
-    let merged = merged_ctx(ctx, body);
-    Printer::<As2>::new(&merged).body(body)
 }

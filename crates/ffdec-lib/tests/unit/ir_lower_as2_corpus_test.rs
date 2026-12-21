@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Corpus comparison: AS2 sample-SWF action bodies render
-//! through the AS2 token printer and through IR->AS2 AST
-//! lowering + the AS2 AST printer; outputs classified
-//! identical / whitespace-only / string-spelling-only /
-//! other. `FFDEC_AS2_IDS=3,13` restricts corpus entries,
-//! `FFDEC_AS2_SHOW=N` limits printed `other` diffs.
+//! Corpus gate for AS2 lowering. The dual-render gate
+//! (token printer vs AST printer, identical /
+//! whitespace-only / other) ran at slices 4-5 before the
+//! token printer was retired; expected texts below are
+//! captured from that printer. Index entries render as a
+//! smoke run (no panic, every body counted).
+//! `FFDEC_AS2_IDS=3,13` restricts corpus entries.
 //! Skipped silently when the corpus index is absent.
 
 use std::cell::RefCell;
@@ -20,47 +21,6 @@ use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::ir::Dialect;
 use ffdec_lib::ir::lower_as2::body_source;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::{as2_body_tokens, as2_tokens_to_string};
-
-/// Whitespace-insensitive form with string literals replaced
-/// by their decoded contents (quote/escape spelling ignored).
-fn normalize(text: &str) -> String {
-    let chars: Vec<char> = text.chars().collect();
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0usize;
-    while i < chars.len() {
-        let c = chars[i];
-        if c == '"' || c == '\'' {
-            let quote = c;
-            let mut raw = String::new();
-            i += 1;
-            while i < chars.len() {
-                let d = chars[i];
-                if d == '\\' && i + 1 < chars.len() {
-                    raw.push(d);
-                    raw.push(chars[i + 1]);
-                    i += 2;
-                } else if d == quote {
-                    break;
-                } else {
-                    raw.push(d);
-                    i += 1;
-                }
-            }
-            i += 1;
-            let decoded = ash_asc_parser::lexer::string::decode_string_escapes(&raw).into_owned();
-            out.push('§');
-            out.push_str(&decoded);
-            out.push('§');
-        } else if !c.is_whitespace() {
-            out.push(c);
-            i += 1;
-        } else {
-            i += 1;
-        }
-    }
-    out
-}
 
 /// Whitespace-only-insensitive form (string spellings kept).
 fn normalize_ws(text: &str) -> String {
@@ -87,31 +47,10 @@ fn normalize_ws(text: &str) -> String {
     out
 }
 
-/// First difference window between two normalized texts.
-fn first_diff(a: &str, b: &str) -> String {
-    let ab: Vec<char> = a.chars().collect();
-    let bb: Vec<char> = b.chars().collect();
-    let mut i = 0usize;
-    while i < ab.len().min(bb.len()) && ab[i] == bb[i] {
-        i += 1;
-    }
-    let lo = i.saturating_sub(40);
-    let hi = (i + 80).min(ab.len());
-    let hi_b = (i + 80).min(bb.len());
-    format!(
-        "at {i}: old=...{}... new=...{}...",
-        ab[lo..hi].iter().collect::<String>(),
-        bb[lo..hi_b].iter().collect::<String>()
-    )
-}
-
 #[derive(Default)]
 struct Counts {
     total: usize,
-    identical: usize,
-    ws_only: usize,
-    string_only: usize,
-    other: usize,
+    rendered: usize,
     panics: usize,
 }
 
@@ -119,9 +58,9 @@ struct Counts {
 #[expect(
     clippy::too_many_lines,
     clippy::result_large_err,
-    reason = "AS2 corpus dual-run harness kept sequential"
+    reason = "AS2 corpus render harness kept sequential"
 )]
-fn lower_as2_corpus_matches_token_printer() {
+fn lower_as2_corpus_renders_without_panic() {
     let index_path = std::env::var("FFDEC_AS2_CORPUS").unwrap_or_else(|_| {
         format!(
             "{}/tmp/ffdec-corpus/index.tsv",
@@ -140,10 +79,6 @@ fn lower_as2_corpus_matches_token_printer() {
                 .collect()
         },
     );
-    let show: usize = std::env::var("FFDEC_AS2_SHOW")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(5);
     let mut paths: Vec<(u32, String)> = Vec::new();
     for line in index.lines() {
         let mut parts = line.split('\t');
@@ -157,7 +92,6 @@ fn lower_as2_corpus_matches_token_printer() {
         }
     }
     let mut counts = Counts::default();
-    let mut shown = 0usize;
     for (id, path) in &paths {
         let Ok(bytes) = std::fs::read(path) else {
             continue;
@@ -227,28 +161,11 @@ fn lower_as2_corpus_matches_token_printer() {
                     version,
                 );
                 let print_ctx = PrintCtx::from_local_data(&local_data, Dialect::As2);
-                let old_text = as2_tokens_to_string(&as2_body_tokens(&print_ctx, &body));
-                let new_text = body_source(&print_ctx, &body);
-                Some((old_text, new_text))
+                Some(body_source(&print_ctx, &body))
             }));
             match result {
-                Ok(Some((old_text, new_text))) => {
-                    if old_text == new_text {
-                        counts.identical += 1;
-                    } else if normalize_ws(&old_text) == normalize_ws(&new_text) {
-                        counts.ws_only += 1;
-                    } else if normalize(&old_text) == normalize(&new_text) {
-                        counts.string_only += 1;
-                    } else {
-                        counts.other += 1;
-                        if shown < show {
-                            shown += 1;
-                            eprintln!(
-                                "OTHER swf {id} {path}: {}",
-                                first_diff(&normalize(&old_text), &normalize(&new_text))
-                            );
-                        }
-                    }
+                Ok(Some(_text)) => {
+                    counts.rendered += 1;
                 }
                 Ok(None) => {
                     counts.total -= 1;
@@ -262,20 +179,12 @@ fn lower_as2_corpus_matches_token_printer() {
         }
     }
     eprintln!(
-        "lower AS2 corpus: total={} identical={} ws={} string={} other={} panics={}",
-        counts.total,
-        counts.identical,
-        counts.ws_only,
-        counts.string_only,
-        counts.other,
-        counts.panics
+        "lower AS2 corpus: total={} rendered={} panics={}",
+        counts.total, counts.rendered, counts.panics
     );
     assert!(counts.total > 0, "no AS2 sample bodies compared");
     assert_eq!(counts.panics, 0, "pipeline panicked");
-    assert_eq!(
-        counts.other, 0,
-        "AST-printed AS2 output diverges beyond whitespace/string spelling"
-    );
+    assert_eq!(counts.rendered, counts.total, "every body renders");
 }
 
 /// In-repo fixture bodies (the small always-on corpus): the
@@ -283,7 +192,7 @@ fn lower_as2_corpus_matches_token_printer() {
 /// `action_support_test`, driven through the full pipeline
 /// (reader -> tree -> IR conversion -> both printers).
 #[test]
-fn lower_as2_fixture_bodies_match_token_printer() {
+fn lower_as2_fixture_bodies_match_captured_text() {
     let fixtures: Vec<(&[u8], i32)> = vec![
         // Push "x"; Trace; End.
         (&[0x96, 0x03, 0x00, 0x00, b'x', 0x00, 0x26, 0x00], 4),
@@ -335,7 +244,15 @@ fn lower_as2_fixture_bodies_match_token_printer() {
         .map(|(bytes, version)| (bytes.to_vec(), version))
         .chain([(define_function, 5), (tell_target, 4)])
         .collect();
-    for (bytes, version) in &all {
+    let expected_texts = [
+        "trace(\"x\");",
+        "if (!1) {\n    §§push(\"a\");\n}\n§§pop();\ntrace(§§pop());",
+        "ifFrameLoaded (3) {\n    trace(\"loaded\");\n}\ntrace(\"loaded\");",
+        "ifFrameLoaded (3) {\n    trace(\"loaded\");\n}\ntrace(\"loaded\");",
+        "function f() {\n    return \"in\";\n}\ntrace(\"o\");",
+        "new §/mc§();\ntrace(\"x\");\n\"\";",
+    ];
+    for ((bytes, version), expected) in all.iter().zip(expected_texts) {
         let list = read_action_list_from_bytes(bytes, *version);
         let params = TranslateViaGraphParams {
             used_deobfuscations: HashSet::new(),
@@ -373,12 +290,11 @@ fn lower_as2_fixture_bodies_match_token_printer() {
             *version,
         );
         let print_ctx = PrintCtx::from_local_data(&local_data, Dialect::As2);
-        let old_text = as2_tokens_to_string(&as2_body_tokens(&print_ctx, &body));
         let new_text = body_source(&print_ctx, &body);
         assert_eq!(
-            normalize_ws(&old_text),
+            normalize_ws(expected),
             normalize_ws(&new_text),
-            "fixture v{version}: old={old_text:?} new={new_text:?}"
+            "fixture v{version}: expected={expected:?} new={new_text:?}"
         );
     }
 }

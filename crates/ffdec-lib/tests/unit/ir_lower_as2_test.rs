@@ -8,7 +8,6 @@ use std::rc::Rc;
 
 use ffdec_lib::ir::lower_as2::body_source;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::{as2_body_tokens, as2_tokens_to_string};
 use ffdec_lib::ir::{
     As2ClassMember, As2ClassMemberKind, BinOp, Body, Dialect, Expr, ExprKind, ExprRef, Lit, Stmt,
 };
@@ -65,14 +64,13 @@ fn normalize_ws(text: &str) -> String {
     out
 }
 
-fn assert_body_matches(ctx: &PrintCtx, stmts: Vec<Stmt>) {
+fn assert_body_matches(ctx: &PrintCtx, stmts: Vec<Stmt>, expected: &str) {
     let body = body(stmts);
-    let old = as2_tokens_to_string(&as2_body_tokens(ctx, &body));
     let new = body_source(ctx, &body);
     assert_eq!(
-        normalize_ws(&old),
+        normalize_ws(expected),
         normalize_ws(&new),
-        "old={old:?} new={new:?}"
+        "expected={expected:?} new={new:?}"
     );
 }
 
@@ -94,9 +92,23 @@ fn lower_as2_literals_match_token_printer() {
         ExprKind::Lit(Lit::DecimalNaN),
         ExprKind::Lit(Lit::Float4([1.0, 2.0, 3.0, 4.0])),
     ];
-    for kind in cases {
+    for (kind, expected) in cases.into_iter().zip([
+        "null;",
+        "undefined;",
+        "true;",
+        "false;",
+        "42;",
+        "0x7;",
+        "1.5;",
+        "2.5f;",
+        "3.25;",
+        "\"hi \\\"x\\\" \\n\";",
+        "NaN;",
+        "NaN;",
+        "float4(1f, 2f, 3f, 4f);",
+    ]) {
         let expr = Expr::new(kind);
-        assert_body_matches(&ctx, vec![Stmt::Expr(expr)]);
+        assert_body_matches(&ctx, vec![Stmt::Expr(expr)], expected);
     }
 }
 
@@ -122,13 +134,23 @@ fn lower_as2_store_and_var_forms_match() {
             false,
             Some(lit(Lit::Int(1, Rc::from("1"), false))),
         )],
+        "var x = 1;",
     );
     assert_body_matches(
         &ctx,
         vec![store(true, false, true, Some(lit(Lit::Undefined)))],
+        "var x;",
     );
-    assert_body_matches(&ctx, vec![store(false, false, false, Some(ident("y")))]);
-    assert_body_matches(&ctx, vec![store(false, true, false, Some(ident("y")))]);
+    assert_body_matches(
+        &ctx,
+        vec![store(false, false, false, Some(ident("y")))],
+        "x = y;",
+    );
+    assert_body_matches(
+        &ctx,
+        vec![store(false, true, false, Some(ident("y")))],
+        "y;",
+    );
     assert_body_matches(
         &ctx,
         vec![Stmt::Expr(Expr::new(ExprKind::As2Store {
@@ -140,6 +162,7 @@ fn lower_as2_store_and_var_forms_match() {
             compound: Some(Rc::from("+")),
             compound_value: Some(lit(Lit::Int(2, Rc::from("2"), false))),
         }))],
+        "x += 2;",
     );
     assert_body_matches(
         &ctx,
@@ -147,6 +170,7 @@ fn lower_as2_store_and_var_forms_match() {
             name: ident("z"),
             value: Some(lit(Lit::Bool(true))),
         }))],
+        "var z = true;",
     );
     assert_body_matches(
         &ctx,
@@ -154,6 +178,7 @@ fn lower_as2_store_and_var_forms_match() {
             name: ident("z"),
             value: None,
         }))],
+        "var z;",
     );
 }
 
@@ -175,10 +200,26 @@ fn lower_as2_function_class_interface_match() {
             ],
         }))
     };
-    assert_body_matches(&ctx, vec![func(Some("f"), false, false)]);
-    assert_body_matches(&ctx, vec![func(None, false, false)]);
-    assert_body_matches(&ctx, vec![func(Some("g"), true, false)]);
-    assert_body_matches(&ctx, vec![func(Some("s"), false, true)]);
+    assert_body_matches(
+        &ctx,
+        vec![func(Some("f"), false, false)],
+        "function f(a, b) {\n    return a;\n    var q;\n}",
+    );
+    assert_body_matches(
+        &ctx,
+        vec![func(None, false, false)],
+        "function(a, b) {\n    return a;\n    var q;\n}",
+    );
+    assert_body_matches(
+        &ctx,
+        vec![func(Some("g"), true, false)],
+        "function get g(a, b) {\n    return a;\n    var q;\n}",
+    );
+    assert_body_matches(
+        &ctx,
+        vec![func(Some("s"), false, true)],
+        "function set s(a, b) {\n    return a;\n    var q;\n}",
+    );
 
     let member_func = Expr::new(ExprKind::As2Function {
         name: Some(Rc::from("run")),
@@ -205,6 +246,7 @@ fn lower_as2_function_class_interface_match() {
             ],
             uninitialized: vec![Rc::from("later")],
         }))],
+        "class MyClass extends Base implements I1, I2 {\n    static function run() {\n        return;\n    }\n    var field;\n    var later;\n}",
     );
     assert_body_matches(
         &ctx,
@@ -212,6 +254,7 @@ fn lower_as2_function_class_interface_match() {
             name: ident("IFace"),
             supers: vec![ident("A"), ident("B")],
         }))],
+        "interface IFace extends A, B {}",
     );
     // `#strict` has no ash-as2 node; the RawText statement
     // gains the canonical `;` (formatting-only divergence).
@@ -240,6 +283,7 @@ fn lower_as2_only_statements_match() {
             body: vec![ret.clone()],
             label: Some(3),
         }],
+        "loop3: for (var k in obj) {\n    return 1;\n}",
     );
     assert_body_matches(
         &ctx,
@@ -256,6 +300,7 @@ fn lower_as2_only_statements_match() {
             body: vec![ret.clone()],
             label: None,
         }],
+        "for (k in (a + b)) {\n    return 1;\n}",
     );
     assert_body_matches(
         &ctx,
@@ -264,6 +309,7 @@ fn lower_as2_only_statements_match() {
             body: vec![ret.clone()],
             store_size: Some(12),
         }],
+        "ifFrameLoaded (5) {\n    return 1;\n}",
     );
     assert_body_matches(
         &ctx,
@@ -271,6 +317,7 @@ fn lower_as2_only_statements_match() {
             target: ident("_root.mc"),
             body: vec![ret],
         }],
+        "tellTarget (_root.mc) {\n    return 1;\n}",
     );
 }
 

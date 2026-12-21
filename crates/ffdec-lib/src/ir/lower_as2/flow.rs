@@ -321,7 +321,7 @@ fn joined_exprs(items: Vec<ast::Expr>) -> ast::Expr {
 
 /// Printed source of one lowered AS2 expression (no trailing
 /// `;`), via a synthetic single-statement document.
-fn ast_expr_source(expr: &ast::Expr) -> String {
+pub(super) fn ast_expr_source(expr: &ast::Expr) -> String {
     let doc = ast::Document {
         statements: vec![Spanned::expr_stmt(expr.clone())],
     };

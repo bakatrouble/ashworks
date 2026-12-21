@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! AS2 action-tree corpus smoke over a small subset:
 //! actions translate through the IR boundary and render
-//! via genco-as3 tokens (`Dialect::As2`) without panic.
+//! via the AS2 AST lowering (`Dialect::As2`) without panic.
 //! Skipped silently when the corpus index is absent.
 
 use std::cell::RefCell;
@@ -15,8 +15,8 @@ use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::ir::Dialect;
+use ffdec_lib::ir::lower_as2::body_source;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::{as2_body_tokens, as2_tokens_to_string};
 
 #[test]
 #[expect(
@@ -159,11 +159,11 @@ fn as2_tokens_match_old_printer_over_corpus_subset() {
                 version,
             );
             let print_ctx = PrintCtx::from_local_data(&local_data, Dialect::As2);
-            let _text = as2_tokens_to_string(&as2_body_tokens(&print_ctx, &body));
+            let _text = body_source(&print_ctx, &body);
             matched += 1;
         }
     }
-    eprintln!("AS2 tokens: files={parsed_files} scripts={total_scripts} rendered={matched}");
+    eprintln!("AS2 bodies: files={parsed_files} scripts={total_scripts} rendered={matched}");
     assert!(total_scripts > 0, "no AS2 scripts compared");
-    assert_eq!(matched, total_scripts, "AS2 token render mismatches");
+    assert_eq!(matched, total_scripts, "AS2 body render mismatches");
 }

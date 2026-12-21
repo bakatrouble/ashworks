@@ -97,7 +97,7 @@ impl Lower<'_> {
         }
         let joined = items
             .iter()
-            .map(|item| self.expr_text(item))
+            .map(|item| super::expr_source(self.ctx(), item))
             .collect::<Vec<_>>()
             .join(", ");
         Self::paren(ast::Expr::raw_text(joined))

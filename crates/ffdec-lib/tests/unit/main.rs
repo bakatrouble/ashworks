@@ -121,6 +121,7 @@ mod ir_dual_render_test;
 mod ir_invert_test;
 mod ir_lower_as2_corpus_test;
 mod ir_lower_as2_flow_test;
+mod ir_lower_as2_ops_test;
 mod ir_lower_as2_test;
 mod ir_lower_call_test;
 mod ir_lower_corpus_test;

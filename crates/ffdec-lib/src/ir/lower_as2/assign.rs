@@ -336,7 +336,7 @@ impl Lower<'_> {
         let ExprKind::Slot { display, .. } = &target.kind else {
             return false;
         };
-        self.expr_text(value) == display.as_ref()
+        super::expr_source(self.ctx(), value) == display.as_ref()
     }
 
     /// `var _temp_N = value` from a temp-declaration header.
