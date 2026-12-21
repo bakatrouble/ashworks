@@ -1,7 +1,7 @@
 //! SWC write path: `catalog.xml` rendering, `library.swf` emission and ZIP
 //! assembly — the `SwcCache.export` tail (`CatalogWriter` + `Swc.save`).
 //!
-//! The catalog is built through genco-xml in the spaced style
+//! The catalog is built through the XML printer in the spaced style
 //! (respell): element/attribute order matches Java
 //! `CatalogWriter`, intra-tag spacing is normalized (the
 //! golden-harness `canon_catalog` mask equates the spellings).

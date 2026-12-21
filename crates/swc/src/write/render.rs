@@ -1,11 +1,11 @@
 //! `CatalogWriter` render for the re-export path
 //! (`Swc.save` version/feature adjustments plus
-//! `CatalogWriter.write`), built through genco-xml in the
-//! spaced style (see `write/shared.rs`).
+//! `CatalogWriter.write`), built through the XML printer in
+//! the spaced style (see `write/shared.rs`).
 
 use std::collections::HashSet;
 
-use genco_lang_xml::Tokens;
+use super::shared::Tokens;
 
 use super::ordered_catalog::{
     OrderedCatalog, OrderedLibrary, OrderedScript, digests_in_recorded_order,

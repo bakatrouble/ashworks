@@ -23,7 +23,9 @@ ash-ids = { workspace = true }
 ash-swf = { workspace = true }
 thiserror = { workspace = true }
 ash-abc-core = { workspace = true }
-genco-lang-xml = { workspace = true }
+ash-ast = { workspace = true }
+ash-doc-ir = { workspace = true }
+ash-print = { workspace = true }
 
 [dev-dependencies]
 golden-harness = { workspace = true }

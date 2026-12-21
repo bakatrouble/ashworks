@@ -6,7 +6,7 @@
 //! Byte fidelity notes: the catalog replicates
 //! `CatalogWriter` structure with elements in recorded
 //! (parsed) order — first occurrence wins on duplicate keys —
-//! respelled through genco-xml: intra-tag spellings are
+//! respelled through the XML printer: intra-tag spellings are
 //! normalized and attribute values XML-escaped, the parsed
 //! catalog identical (the golden-harness `canon_catalog`
 //! tag-spacing + element-run masks equate the spellings and

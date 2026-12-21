@@ -627,11 +627,13 @@ name = "ash-swc"
 version = "0.1.0"
 dependencies = [
  "ash-abc-core",
+ "ash-ast",
+ "ash-doc-ir",
  "ash-ids",
+ "ash-print",
  "ash-swf",
  "crc32fast",
  "flate2",
- "genco-lang-xml",
  "golden-harness",
  "indexmap",
  "quick-xml",

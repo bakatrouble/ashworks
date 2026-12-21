@@ -3,8 +3,8 @@
 //! `render::render_export_catalog` re-export), respelled
 //! through genco-xml (user decision 2026-12-16).
 //!
-//! Every element is a genco-xml `Element`/`EmptyElement` item
-//! formatted with the spaced style (`empty_element_space`,
+//! Every element is a printer element formatted with the
+//! spaced style (`empty_element_space`,
 //! double-quoted attributes): one space before `/>`, no space
 //! before `=`/`>` of a tag, no trailing spaces. Layout
 //! whitespace between container children is `Text` content, so
@@ -24,10 +24,25 @@
 //! (element ordering, feature/component conditions, component
 //! attribute sets) stays with the callers.
 
-use genco_lang_xml::{Attribute, Element, EmptyElement, FormatOptions, Node, Text, Tokens};
+use ash_ast::xml::{XmlNode, XmlRange};
+use ash_print::xml::{XmlPrintOptions, element, empty_element, print_nodes, text};
+
+/// One generated catalog fragment: a node sequence (a single
+/// element for every helper below).
+pub(super) type Tokens = Vec<XmlNode<String>>;
+
+fn options() -> XmlPrintOptions {
+    let mut options = XmlPrintOptions::standalone();
+    options.empty_element_space = true;
+    options
+}
+
+fn hole(_: &String) -> ash_doc_ir::Doc {
+    ash_doc_ir::Doc::empty()
+}
 
 /// One owned `(name, value)` attribute pair for [`container`]
-/// and [`empty`]; values are passed unescaped (genco-xml
+/// and [`empty`]; values are passed unescaped (the printer
 /// escapes them on emit).
 pub(super) type Attr = (String, String);
 
@@ -36,16 +51,16 @@ pub(super) fn pair(name: &str, value: &str) -> Attr {
     (name.to_owned(), value.to_owned())
 }
 
-fn attributes(attrs: &[Attr]) -> Vec<Attribute<'_>> {
+fn attributes(attrs: &[Attr]) -> Vec<(&str, &str)> {
     attrs
         .iter()
-        .map(|(name, value)| Attribute { name, value })
+        .map(|(name, value)| (name.as_str(), value.as_str()))
         .collect()
 }
 
 /// Empty element (`<name … />`) as tokens.
 pub(super) fn empty(name: &str, attrs: &[Attr]) -> Tokens {
-    EmptyElement::tokens(name, &attributes(attrs))
+    vec![empty_element(name, &attributes(attrs), &options())]
 }
 
 /// Paired element whose children each sit on their own line at
@@ -59,40 +74,40 @@ pub(super) fn container(
     children: &[Tokens],
     child_depth: usize,
 ) -> Tokens {
-    let mut body = Tokens::new();
+    let mut body: Vec<XmlNode<String>> = Vec::new();
     for child in children {
-        body.append(Text::tokens(&format!("\n{}", "  ".repeat(child_depth))));
-        body.append(child.clone());
+        body.push(text(&format!("\n{}", "  ".repeat(child_depth))));
+        body.extend(child.iter().cloned());
     }
-    body.append(Text::tokens(&format!("\n{}", "  ".repeat(child_depth - 1))));
-    Element::tokens(name, &attributes(attrs), &body)
+    body.push(text(&format!("\n{}", "  ".repeat(child_depth - 1))));
+    vec![element(name, &attributes(attrs), body, &options())]
 }
 
 /// Whole catalog document: declaration line, then the `<swc>`
 /// root holding `sections` in order. Formatted with the
 /// genco spaced style and a final newline.
 pub(super) fn document(sections: &[Tokens]) -> String {
-    let mut decl = Tokens::new();
-    decl.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>".to_string());
-    let mut tokens = Tokens::new();
-    tokens.append(Node(decl));
-    tokens.append(Text::tokens("\n"));
-    tokens.append(container(
+    let mut nodes: Vec<XmlNode<String>> = vec![
+        XmlNode::Pi {
+            text: "xml version=\"1.0\" encoding=\"utf-8\"".to_string(),
+            span: XmlRange::ZERO,
+        },
+        text("\n"),
+    ];
+    nodes.extend(container(
         "swc",
         &[pair("xmlns", "http://www.adobe.com/flash/swccatalog/9")],
         sections,
         1,
     ));
-    let options = FormatOptions {
-        attribute_quote: genco_lang_xml::AttributeQuote::Double,
-        empty_element_space: true,
-        insert_final_new_line: true,
-        ..FormatOptions::default()
-    };
-    // The writer is an in-memory `String`, so formatting
-    // cannot fail on IO; the byte-shape pins fail loudly if
-    // it ever did.
-    options.format_file(&tokens).unwrap_or_default()
+    let mut out = print_nodes(&nodes, &hole, &options()).render(&ash_doc_ir::RenderOptions {
+        max_width: usize::MAX,
+        ..ash_doc_ir::RenderOptions::default()
+    });
+    if !out.is_empty() && !out.ends_with('\n') {
+        out.push('\n');
+    }
+    out
 }
 
 /// `<versions>` block; the flex `minimumSupportedVersion` is
