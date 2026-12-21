@@ -135,9 +135,37 @@ fn current_metadata_date() -> String {
 /// The `Metadata` RDF template with `{date}` substituted (488 bytes with
 /// a MEDIUM-format date, matching the reference library export).
 fn library_metadata_xml() -> String {
-    format!(
-        "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'><rdf:Description rdf:about='' xmlns:dc='http://purl.org/dc/elements/1.1'><dc:format>application/x-shockwave-flash</dc:format><dc:title>Apache Flex Application</dc:title><dc:description>http://flex.apache.org/</dc:description><dc:publisher>Apache Software Foundation</dc:publisher><dc:creator>Apache Software Foundation</dc:creator><dc:language>en_US</dc:language><dc:date>{}</dc:date></rdf:Description></rdf:RDF>",
-        current_metadata_date()
+    use ash_print::xml::{element, print_node_with_options, text};
+    let mut options = ash_print::xml::XmlPrintOptions::standalone();
+    options.attribute_quote = Some('\'');
+    let value = |tag: &str, body: &str| element(tag, &[], vec![text(body)], &options);
+    let node = element(
+        "rdf:RDF",
+        &[("xmlns:rdf", "http://www.w3.org/1999/02/22-rdf-syntax-ns#")],
+        vec![element(
+            "rdf:Description",
+            &[
+                ("rdf:about", ""),
+                ("xmlns:dc", "http://purl.org/dc/elements/1.1"),
+            ],
+            vec![
+                value("dc:format", "application/x-shockwave-flash"),
+                value("dc:title", "Apache Flex Application"),
+                value("dc:description", "http://flex.apache.org/"),
+                value("dc:publisher", "Apache Software Foundation"),
+                value("dc:creator", "Apache Software Foundation"),
+                value("dc:language", "en_US"),
+                value("dc:date", &current_metadata_date()),
+            ],
+            &options,
+        )],
+        &options,
+    );
+    print_node_with_options(&node, &|_: &String| ash_doc_ir::Doc::empty(), &options).render(
+        &ash_doc_ir::RenderOptions {
+            max_width: usize::MAX,
+            ..ash_doc_ir::RenderOptions::default()
+        },
     )
 }
 
