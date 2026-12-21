@@ -8,18 +8,13 @@
 //! operands print via `append_to` here with the Java parenthesis
 //! rules preserved exactly.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, NOPRECEDENCE, PRECEDENCE_CONDITIONAL, TargetBase,
-};
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_CONDITIONAL, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -84,28 +79,6 @@ impl SimpleValue for TernarOpItem {
     }
 }
 
-impl TernarOpItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
-        let precedence = self.base.precedence;
-        // Java TernarOpItem: expression.toString(.., "Boolean", true).
-        let expr_toks = self
-            .expression
-            .tokens_try_coerce(local_data, "Boolean", true)
-            .into_lang::<L>();
-        let expr_wrapped = if self.expression.get_precedence() >= precedence {
-            quote!(($expr_toks))
-        } else {
-            expr_toks
-        };
-        let on_true = self.branch_tokens_in::<L>(local_data, self.on_true.as_ref());
-        let on_false = self.branch_tokens_in::<L>(local_data, self.on_false.as_ref());
-        quote!($expr_wrapped ? $on_true : $on_false)
-    }
-}
-
 impl GraphTargetItem for TernarOpItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -131,14 +104,6 @@ impl GraphTargetItem for TernarOpItem {
         visitor.visit(self.expression.as_ref());
         visitor.visit(self.on_true.as_ref());
         visitor.visit(self.on_false.as_ref());
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
-        )
     }
 
     fn has_return_value(&self) -> bool {
@@ -178,18 +143,4 @@ impl GraphTargetItem for TernarOpItem {
     }
 }
 
-impl TernarOpItem {
-    fn branch_tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-        branch: &dyn GraphTargetItem,
-    ) -> genco::Tokens<L> {
-        let precedence = self.base.precedence;
-        let branch_precedence = branch.get_precedence();
-        let wrap = branch_precedence >= precedence && branch_precedence != NOPRECEDENCE;
-        let inner = branch
-            .tokens_try_coerce(local_data, "", true)
-            .into_lang::<L>();
-        if wrap { quote!(($inner)) } else { inner }
-    }
-}
+impl TernarOpItem {}

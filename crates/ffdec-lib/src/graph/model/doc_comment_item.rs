@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.DocCommentItem`: asdoc comment item.
 
-use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
@@ -47,17 +46,15 @@ impl SimpleValue for DocCommentItem {
 }
 
 impl DocCommentItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        _local_data: &LocalData,
-    ) -> genco::Tokens<L> {
+    fn tokens_text(&self, _local_data: &LocalData) -> String {
+        use std::fmt::Write as _;
         let lines: Vec<&String> = self.comment_lines.iter().flatten().collect();
-        // Per-iteration break: loop iterations share one template row.
-        quote! {
-            $(genco::tokens::static_literal("/**"))
-            $(for line in lines => * $(line) $['\r'])
-            $(genco::tokens::static_literal("*/"))
+        let mut out = String::from("/**");
+        for line in lines {
+            let _ = write!(out, "\n* {line}");
         }
+        out.push_str("\n*/");
+        out
     }
 }
 
@@ -80,10 +77,9 @@ impl GraphTargetItem for DocCommentItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
+        crate::graph::item_tokens::ItemTokens::shared(
+            self.tokens_text(local_data),
             crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
         )
     }
 

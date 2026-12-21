@@ -2,7 +2,6 @@
 //! Port of `com.jpexs.decompiler.graph.model.ForItem`.
 //! Formatting-space check deferred with `CodeFormatting`.
 
-use genco::quote;
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -12,11 +11,9 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::model::loop_item::{LoopItem, LoopItemBase};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -174,47 +171,7 @@ impl Block for ForItem {
     }
 }
 
-impl ForItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
-        let label_toks: Option<genco::Tokens<L>> = if self.label_used.get() {
-            Some(quote!(loop$(self.loop_base.loop_id().to_string()):))
-        } else {
-            None
-        };
-        let firsts: Vec<genco::Tokens<L>> = match &self.first_commands {
-            Some(first) => first
-                .iter()
-                .filter(|item| !item.is_empty())
-                .map(|item| item.tokens(local_data).into_lang::<L>())
-                .collect(),
-            None => Vec::new(),
-        };
-        // Java ForItem: expression.toStringBoolean.
-        let cond = self.expression.tokens_bool(local_data).into_lang::<L>();
-        let finals: Vec<genco::Tokens<L>> = match &self.final_commands {
-            Some(final_commands) => final_commands
-                .iter()
-                .filter(|item| !item.is_empty())
-                .map(|item| item.tokens(local_data).into_lang::<L>())
-                .collect(),
-            None => Vec::new(),
-        };
-        let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
-        let body = crate::graph::graph_target_item::block_tokens(
-            local_data,
-            commands,
-            Some(self.expression.as_ref()),
-        )
-        .into_lang::<L>();
-        quote! {
-            $label_toks
-            for ($(for f in firsts join (,) => $f); $cond; $(for f in finals join (,) => $f)) $body
-        }
-    }
-}
+impl ForItem {}
 
 impl GraphTargetItem for ForItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -252,14 +209,6 @@ impl GraphTargetItem for ForItem {
 
     fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.expression.as_ref());
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
-        )
     }
 
     fn needs_semicolon(&self) -> bool {

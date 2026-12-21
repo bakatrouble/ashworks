@@ -16,7 +16,6 @@
 //! discards it; preserved here as a documented
 //! parameter-shaped absence.
 
-use genco::quote;
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 
@@ -158,10 +157,7 @@ impl SimpleValue for TypeItem {
 }
 
 impl TypeItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
+    fn tokens_text(&self, local_data: &LocalData) -> String {
         // Java TypeItem.appendTo (TypeItem.java:168): fully
         // qualified -> printable chain, else printable last
         // identifier. `as3` is `constantsAvm2 != null` upstream.
@@ -186,7 +182,7 @@ impl TypeItem {
         };
         // Single interpolation is the StaticLiteral ->
         // Tokens<L> conversion (no generic literal ctor).
-        quote!($(text))
+        text.clone()
     }
 }
 
@@ -212,10 +208,9 @@ impl GraphTargetItem for TypeItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
+        crate::graph::item_tokens::ItemTokens::shared(
+            self.tokens_text(local_data),
             crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
         )
     }
 

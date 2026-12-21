@@ -4,7 +4,6 @@
 //! (Java `super(..., value)`), with dialect/src/precedence copied
 //! from it (Java constructor).
 
-use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
@@ -50,20 +49,15 @@ impl SimpleValue for PushItem {
 }
 
 impl PushItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
+    fn tokens_text(&self, local_data: &LocalData) -> String {
         // Java: value.appendTry(localData) in both branches.
-        let value_toks: Option<genco::Tokens<L>> = self.value().map(|value| {
-            value
-                .tokens_try_with(local_data, "", false)
-                .into_lang::<L>()
-        });
+        let value_toks: String = self
+            .value()
+            .map_or_default(|value| value.tokens_try_with(local_data, "", false).into_as3());
         if self.as_comment {
-            value_toks.unwrap_or_default()
+            value_toks
         } else {
-            quote!($(genco::tokens::static_literal("§§push("))$value_toks$(genco::tokens::static_literal(")")))
+            format!("§§push({value_toks})")
         }
     }
 }
@@ -90,10 +84,9 @@ impl GraphTargetItem for PushItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
+        crate::graph::item_tokens::ItemTokens::shared(
+            self.tokens_text(local_data),
             crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
         )
     }
 

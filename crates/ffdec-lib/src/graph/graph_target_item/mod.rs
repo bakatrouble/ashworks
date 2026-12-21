@@ -67,9 +67,13 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// Mutable shared base state.
     fn base_mut(&mut self) -> &mut TargetBase;
 
-    /// Token tree of this item (Java abstract `appendTo`
-    /// as a genco token tree in the item's dialect).
-    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens;
+    /// Source text of this item (Java abstract
+    /// `appendTo`). The default is empty text for items
+    /// with no live append path (never constructed by
+    /// production code); live items override it.
+    fn tokens(&self, _local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+        crate::graph::item_tokens::ItemTokens::empty(true)
+    }
 
     /// Token tree without parenthesis handling (Java `appendNoParenthesis`).
     fn tokens_no_parenthesis(

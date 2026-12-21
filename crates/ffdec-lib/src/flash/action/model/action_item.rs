@@ -15,7 +15,6 @@
 //!   the documented `IdentifiersDeobfuscation` identity
 //!   stand-in via `RegisterNumber::translate`.
 
-use genco::quote;
 use std::rc::Rc;
 
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -175,11 +174,11 @@ pub fn append_nl_tokens(
     }
     // Trailing newline is dynamic (needs_new_line gate).
     match tokens {
-        crate::graph::item_tokens::ItemTokens::As3(tokens) => {
-            crate::graph::item_tokens::ItemTokens::As3(quote!($tokens $['\r']))
+        crate::graph::item_tokens::ItemTokens::As3(text) => {
+            crate::graph::item_tokens::ItemTokens::As3(format!("{text}\n"))
         }
-        crate::graph::item_tokens::ItemTokens::As2(tokens) => {
-            crate::graph::item_tokens::ItemTokens::As2(quote!($tokens $['\r']))
+        crate::graph::item_tokens::ItemTokens::As2(text) => {
+            crate::graph::item_tokens::ItemTokens::As2(format!("{text}\n"))
         }
     }
 }

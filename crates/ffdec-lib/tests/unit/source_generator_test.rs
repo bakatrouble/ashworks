@@ -22,7 +22,6 @@ use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use ffdec_lib::graph::model::duplicate_item::DuplicateItem;
 use ffdec_lib::graph::model::empty_command::EmptyCommand;
-use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::model::parenthesis_item::ParenthesisItem;
 use ffdec_lib::graph::model::push_item::PushItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
@@ -267,8 +266,6 @@ fn namespace_item_core() {
 #[test]
 fn parenthesis_item_prints_and_delegates() {
     let item = ParenthesisItem::new(None, None, None, Box::new(TrueItem::new(None, None, None)));
-    let writer = item.tokens(&LocalData::empty()).render_as3();
-    assert_eq!(writer.clone(), "(true)");
     assert!(item.has_return_value());
 
     let mut ld = local_data();

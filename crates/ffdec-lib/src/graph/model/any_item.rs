@@ -3,7 +3,6 @@
 
 use std::any::Any;
 
-use genco::quote;
 use std::rc::Rc;
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
@@ -46,14 +45,11 @@ impl AnyItem {
         clippy::unused_self,
         reason = "constant token tree; shared dispatch shape"
     )]
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
+    fn tokens_text(&self, local_data: &LocalData) -> String {
         let _ = local_data;
         // Single interpolation is the StaticLiteral ->
         // Tokens<L> conversion (no generic literal ctor).
-        quote!($(genco::tokens::static_literal("§§any()")))
+        "§§any()".to_string()
     }
 }
 
@@ -75,10 +71,9 @@ impl GraphTargetItem for AnyItem {
         &mut self.base
     }
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
+        crate::graph::item_tokens::ItemTokens::shared(
+            self.tokens_text(local_data),
             crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
         )
     }
 

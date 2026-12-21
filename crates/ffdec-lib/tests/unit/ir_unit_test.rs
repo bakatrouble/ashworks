@@ -11,10 +11,8 @@ use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
-use ffdec_lib::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item;
 use ffdec_lib::graph::graph::cmd_list::{cmd_list_from, cmd_snapshot};
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-use ffdec_lib::graph::model::if_item::IfItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::ir::convert::{ConvertCtx, convert_expr};
@@ -22,7 +20,7 @@ use ffdec_lib::ir::eval::{EvalCtx, eval_const};
 use ffdec_lib::ir::names::PrintCtx;
 use ffdec_lib::ir::shape::{Prec, WrapSide, precedence, wraps};
 use ffdec_lib::ir::simplify::simplify;
-use ffdec_lib::ir::tokens::{expr_text, stmt_text};
+use ffdec_lib::ir::tokens::expr_text;
 use ffdec_lib::ir::{BinOp, Dialect, Expr, ExprKind, Lit, UnOp};
 
 fn int_item(v: i32) -> Box<dyn GraphTargetItem> {
@@ -304,36 +302,6 @@ fn ir_names_pass_resolves_registers() {
     assert_eq!(ctx.reg_name(0), "this");
     assert_eq!(ctx.reg_name(7), "_loc7_");
     let _ = HashMap::<i32, String>::new();
-}
-
-#[test]
-fn ir_if_inversion_matches_old_print() {
-    // Empty-then IfItem prints inverted condition with the
-    // else branch as the then branch (if_item.rs).
-    let ld = LocalData::new();
-    let mut ctx = ConvertCtx::new(&ld, Dialect::As3);
-    ctx.check_eval = true;
-    let old_if = IfItem::new(
-        None,
-        None,
-        None,
-        local_item(1),
-        Vec::new(),
-        vec![Box::new(ReturnVoidAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>],
-    );
-    let old_writer = old_if.tokens(&ld).render_as3();
-    let old_text = normalize(old_writer.as_str());
-
-    let body = ffdec_lib::ir::convert::convert_body_ctx(
-        &mut ctx,
-        &[Box::new(old_if) as Box<dyn GraphTargetItem>],
-    );
-    let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
-    let mut text = String::new();
-    for stmt in &body {
-        text.push_str(&stmt_text(&print_ctx, stmt));
-    }
-    assert_eq!(normalize(&text), old_text);
 }
 
 #[test]

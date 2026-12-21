@@ -15,7 +15,6 @@
 //! implicit-coerce parameter has no effect without
 //! the simplification pass).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -113,39 +112,35 @@ impl BinaryOpItemBase {
     /// `BinaryOpItem.appendTo` parenthesis rules.
     #[must_use]
     pub fn tokens_binary(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
+        crate::graph::item_tokens::ItemTokens::shared(
+            self.tokens_binary_text(local_data),
             local_data.is_as3(),
-            || self.tokens_binary_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_binary_in::<genco_lang_as2::As2>(local_data),
         )
     }
 
-    /// Generic-dialect binary tokens (Java `BinaryOpItem.appendTo`
+    /// Binary-operation text (Java `BinaryOpItem.appendTo`
     /// parenthesis rules).
     #[must_use]
-    pub fn tokens_binary_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
+    pub fn tokens_binary_text(&self, local_data: &LocalData) -> String {
         let precedence = self.base.precedence;
-        let left = self.left_side.tokens(local_data).into_lang::<L>();
+        let left = self.left_side.tokens(local_data).into_as3();
         let left_wrapped = if self.left_side.get_precedence() > precedence
             && self.left_side.get_precedence() != NOPRECEDENCE
         {
-            quote!(($left))
+            format!("({left})")
         } else {
             left
         };
-        let right = self.right_side.tokens(local_data).into_lang::<L>();
+        let right = self.right_side.tokens(local_data).into_as3();
         let right_wrapped = if self.right_side.get_precedence() >= precedence
             && self.right_side.get_precedence() != NOPRECEDENCE
         {
-            quote!(($right))
+            format!("({right})")
         } else {
             right
         };
         let operator = &self.operator;
-        quote!($left_wrapped $operator $right_wrapped)
+        format!("{left_wrapped} {operator} {right_wrapped}")
     }
 
     /// Left-most item (Java `getLeftMostItem()`): descends through

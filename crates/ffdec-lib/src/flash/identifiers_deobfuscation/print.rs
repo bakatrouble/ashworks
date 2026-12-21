@@ -266,8 +266,7 @@ pub fn print_type_text(
 fn append_literal(out: &mut crate::graph::item_tokens::ItemTokens, text: &str) {
     use crate::graph::item_tokens::ItemTokens;
     match out {
-        ItemTokens::As3(tokens) => genco::quote_in!(*tokens => $text),
-        ItemTokens::As2(tokens) => genco::quote_in!(*tokens => $text),
+        ItemTokens::As3(tokens) | ItemTokens::As2(tokens) => tokens.push_str(text),
     }
 }
 
@@ -346,11 +345,9 @@ pub fn write_current_script_replacements(
     {
         // Line terminator in the sequential writer (no parent template rows).
         match out {
-            crate::graph::item_tokens::ItemTokens::As3(tokens) => {
-                genco::quote_in!(*tokens => $['\r']);
-            }
-            crate::graph::item_tokens::ItemTokens::As2(tokens) => {
-                genco::quote_in!(*tokens => $['\r']);
+            crate::graph::item_tokens::ItemTokens::As3(tokens)
+            | crate::graph::item_tokens::ItemTokens::As2(tokens) => {
+                tokens.push('\n');
             }
         }
         let mut comment_lines: Vec<String> = Vec::new();
@@ -382,12 +379,10 @@ pub fn write_current_script_replacements(
         let doc = DocCommentItem::from_lines(lines).tokens(&LocalData::empty());
         match out {
             crate::graph::item_tokens::ItemTokens::As3(tokens) => {
-                let doc_toks = doc.into_as3();
-                genco::quote_in!(*tokens => $doc_toks);
+                tokens.push_str(&doc.into_as3());
             }
             crate::graph::item_tokens::ItemTokens::As2(tokens) => {
-                let doc_toks = doc.into_as2();
-                genco::quote_in!(*tokens => $doc_toks);
+                tokens.push_str(&doc.into_as2());
             }
         }
     }

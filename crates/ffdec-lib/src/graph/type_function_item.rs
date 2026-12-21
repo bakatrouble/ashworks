@@ -6,11 +6,8 @@
 //! functions; `UNBOUNDED` aliases `TypeItem.UNBOUNDED`.
 
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
-use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
-use genco::quote;
 
 /// Function type item (Java `TypeFunctionItem`).
 #[derive(Debug, Clone)]
@@ -66,16 +63,7 @@ impl SimpleValue for TypeFunctionItem {
     }
 }
 
-impl TypeFunctionItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        _local_data: &LocalData,
-    ) -> genco::Tokens<L> {
-        // Single interpolation is the StaticLiteral ->
-        // Tokens<L> conversion (no generic literal ctor).
-        quote!($(&self.full_type_name))
-    }
-}
+impl TypeFunctionItem {}
 
 impl GraphTargetItem for TypeFunctionItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -96,14 +84,6 @@ impl GraphTargetItem for TypeFunctionItem {
 
     fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
-        )
     }
 
     fn has_return_value(&self) -> bool {

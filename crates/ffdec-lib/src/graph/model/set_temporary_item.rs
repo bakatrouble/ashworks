@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.SetTemporaryItem`: set temporary item.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -85,10 +84,7 @@ impl SimpleValue for SetTemporaryItem {
 }
 
 impl SetTemporaryItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
+    fn tokens_text(&self, local_data: &LocalData) -> String {
         if let Some(value) = self.value() {
             let val =
                 crate::graph::model::has_temp_index::unwrap_temp_chain(value, self.temp_index);
@@ -97,24 +93,23 @@ impl SetTemporaryItem {
                     let suffix = if SHOW_SUFFIX { self.suffix() } else { "" };
                     return dialect
                         .temporary_declaration_tokens(local_data, suffix, self.temp_index, val)
-                        .into_lang::<L>();
+                        .into_as3();
                 }
-                return genco::Tokens::<L>::new();
+                return String::new();
             }
         }
-        let suffix_toks: Option<genco::Tokens<L>> = if SHOW_SUFFIX {
+        let suffix_toks: String = (if SHOW_SUFFIX {
             // Single interpolation is the StaticLiteral ->
             // Tokens<L> conversion (no generic literal ctor).
-            Some(quote!($(self.suffix())))
+            Some(self.suffix().to_string())
         } else {
             None
-        };
-        let value_toks: Option<genco::Tokens<L>> = self.value().map(|value| {
-            value
-                .tokens_try_with(local_data, "", false)
-                .into_lang::<L>()
-        });
-        quote!(_temp$(suffix_toks)_$(self.temp_index.to_string()) = $value_toks)
+        })
+        .unwrap_or_default();
+        let value_toks: String = self
+            .value()
+            .map_or_default(|value| value.tokens_try_with(local_data, "", false).into_as3());
+        format!("_temp{suffix_toks}_{} = {value_toks}", self.temp_index)
     }
 }
 
@@ -140,10 +135,9 @@ impl GraphTargetItem for SetTemporaryItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
+        crate::graph::item_tokens::ItemTokens::shared(
+            self.tokens_text(local_data),
             crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
         )
     }
 

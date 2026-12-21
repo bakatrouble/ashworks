@@ -4,7 +4,6 @@
 //! there and not ported. Formatting-space check deferred with
 //! `CodeFormatting`.
 
-use genco::quote;
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -14,12 +13,9 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::default_item::DefaultItem;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::model::loop_item::{LoopItem, LoopItemBase};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -189,59 +185,7 @@ impl Block for SwitchItem {
     }
 }
 
-impl SwitchItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
-        let label_toks: Option<genco::Tokens<L>> = if self.label_used.get() {
-            Some(quote!(loop$(self.loop_base.loop_id().to_string()):))
-        } else {
-            None
-        };
-        let object_toks = self.switched_object.tokens(local_data).into_lang::<L>();
-        let mut cases: Vec<genco::Tokens<L>> = Vec::new();
-        for (index, commands) in self.case_commands.iter().enumerate() {
-            let mut labels: Vec<genco::Tokens<L>> = Vec::new();
-            for (k, mapped) in self.values_mapping.iter().enumerate() {
-                if *mapped == i32::try_from(index).unwrap_or(-1) {
-                    let value = self.case_values[k].tokens(local_data).into_lang::<L>();
-                    if self.case_values[k]
-                        .as_any()
-                        .downcast_ref::<DefaultItem>()
-                        .is_some()
-                    {
-                        labels.push(quote!($value:));
-                    } else {
-                        labels.push(quote!(case $value:));
-                    }
-                }
-            }
-            let body_cmds: Vec<genco::Tokens<L>> = commands
-                .iter()
-                .filter(|command| !command.is_empty())
-                .map(|command| {
-                    crate::graph::graph_target_item::semicoloned_tokens(
-                        command.as_ref(),
-                        local_data,
-                    )
-                    .into_lang::<L>()
-                })
-                .collect();
-            // Per-iteration break: loop iterations share one template row.
-            cases.push(quote! {
-                $(for label in labels => $label $['\r'])
-                    $(for cmd in body_cmds => $cmd $['\r'])
-            });
-        }
-        quote! {
-            $label_toks
-            switch ($object_toks) {
-                $(for case in cases => $case)
-            }
-        }
-    }
-}
+impl SwitchItem {}
 
 impl GraphTargetItem for SwitchItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -275,14 +219,6 @@ impl GraphTargetItem for SwitchItem {
     fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.switched_object.as_ref());
         visitor.visit_all(&self.case_values);
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
-        )
     }
 
     fn needs_semicolon(&self) -> bool {

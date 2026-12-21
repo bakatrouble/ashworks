@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.ParenthesisItem`.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -10,8 +9,6 @@ use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
-use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::source_generator::SourceGenerator;
 
@@ -55,27 +52,7 @@ impl SimpleValue for ParenthesisItem {
     }
 }
 
-impl ParenthesisItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
-        quote!(($(self.tokens_no_parenthesis_in::<L>(local_data))))
-    }
-
-    fn tokens_no_parenthesis_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
-        // Java: value.toString(localData).
-        match &self.base.value {
-            Some(value) => value
-                .tokens_try_with(local_data, "", false)
-                .into_lang::<L>(),
-            None => genco::Tokens::<L>::new(),
-        }
-    }
-}
+impl ParenthesisItem {}
 
 impl GraphTargetItem for ParenthesisItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -96,22 +73,6 @@ impl GraphTargetItem for ParenthesisItem {
 
     fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
-        )
-    }
-
-    fn tokens_no_parenthesis(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_no_parenthesis_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_no_parenthesis_in::<genco_lang_as2::As2>(local_data),
-        )
     }
 
     fn to_source(

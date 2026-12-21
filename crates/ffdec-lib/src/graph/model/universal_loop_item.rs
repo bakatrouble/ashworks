@@ -12,11 +12,9 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::model::loop_item::LoopItem;
 use crate::graph::model::true_item::TrueItem;
 use crate::graph::model::while_item::WhileItem;
@@ -142,10 +140,6 @@ impl GraphTargetItem for UniversalLoopItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         self.while_item.visit_children(visitor);
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.while_item.tokens(local_data)
     }
 
     fn needs_semicolon(&self) -> bool {

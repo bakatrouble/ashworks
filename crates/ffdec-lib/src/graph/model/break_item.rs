@@ -6,7 +6,6 @@
 //! pass and IR loop propagation resolves labels); `Cell<bool>`
 //! preserves the Java mutation shape through `&self`.
 
-use genco::quote;
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -71,16 +70,15 @@ impl SimpleValue for BreakItem {
 }
 
 impl BreakItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        _local_data: &LocalData,
-    ) -> genco::Tokens<L> {
+    fn tokens_text(&self, _local_data: &LocalData) -> String {
         if self.label_required.get() && !self.dialect_allows_multilevel() && self.is_script_end {
-            return quote!(return);
+            return "return".to_string();
         }
-        quote!(break$(if self.label_required.get() {
-            $[' ']loop $(self.loop_id.to_string())
-        }))
+        if self.label_required.get() {
+            format!("break loop{}", self.loop_id)
+        } else {
+            "break".to_string()
+        }
     }
 }
 
@@ -106,10 +104,9 @@ impl GraphTargetItem for BreakItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
+        crate::graph::item_tokens::ItemTokens::shared(
+            self.tokens_text(local_data),
             crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
         )
     }
 

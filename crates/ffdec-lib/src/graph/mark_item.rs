@@ -2,13 +2,9 @@
 //! Port of `com.jpexs.decompiler.graph.MarkItem`: a marker item
 //! printed as a `// decompiler mark:<mark>` comment.
 
-use crate::flash::app_resources;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
-use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
-use genco::quote;
 
 /// Special item for marking a position (Java `MarkItem`).
 #[derive(Debug, Clone)]
@@ -39,14 +35,7 @@ impl SimpleValue for MarkItem {
     }
 }
 
-impl MarkItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        _local_data: &LocalData,
-    ) -> genco::Tokens<L> {
-        quote!($(genco::tokens::static_literal("//")) $(app_resources::translate("decompilerMark")):$(&self.mark))
-    }
-}
+impl MarkItem {}
 
 impl GraphTargetItem for MarkItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -67,14 +56,6 @@ impl GraphTargetItem for MarkItem {
 
     fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
-        )
     }
 
     fn is_empty(&self) -> bool {

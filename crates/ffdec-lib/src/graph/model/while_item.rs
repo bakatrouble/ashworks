@@ -7,7 +7,6 @@
 //! there — verified against `CodeFormatting` defaults in its
 //! slice).
 
-use genco::quote;
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -17,11 +16,9 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::model::loop_item::{LoopItem, LoopItemBase};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -152,49 +149,7 @@ impl Block for WhileItem {
     }
 }
 
-impl WhileItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
-        let label_toks: Option<genco::Tokens<L>> = if self.label_used.get() {
-            Some(quote!(loop$(self.loop_base.loop_id().to_string()):))
-        } else {
-            None
-        };
-        let exprs: Vec<genco::Tokens<L>> = match &self.expression {
-            Some(expression) => {
-                let last = expression.len().saturating_sub(1);
-                expression
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, item)| !item.is_empty())
-                    .map(|(index, item)| {
-                        // Java WhileItem: last.toStringBoolean.
-                        if index == last {
-                            item.tokens_bool(local_data).into_lang::<L>()
-                        } else {
-                            item.tokens(local_data).into_lang::<L>()
-                        }
-                    })
-                    .collect()
-            }
-            None => Vec::new(),
-        };
-        let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
-        let last_expr = self
-            .expression
-            .as_ref()
-            .and_then(|items| items.last())
-            .map(std::convert::AsRef::as_ref);
-        let body = crate::graph::graph_target_item::block_tokens(local_data, commands, last_expr)
-            .into_lang::<L>();
-        quote! {
-            $label_toks
-            while ($(for e in exprs join (, ) => $e)) $body
-        }
-    }
-}
+impl WhileItem {}
 
 impl GraphTargetItem for WhileItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -230,14 +185,6 @@ impl GraphTargetItem for WhileItem {
         if let Some(expression) = &self.expression {
             visitor.visit_all(expression);
         }
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
-        )
     }
 
     fn needs_semicolon(&self) -> bool {

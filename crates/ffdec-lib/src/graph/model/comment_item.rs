@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.CommentItem`: comment item.
 
-use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
@@ -47,27 +46,24 @@ impl SimpleValue for CommentItem {
 }
 
 impl CommentItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        _local_data: &LocalData,
-    ) -> genco::Tokens<L> {
+    fn tokens_text(&self, _local_data: &LocalData) -> String {
         let lines: Vec<&String> = self
             .comment_lines
             .iter()
             .filter_map(|line| line.as_ref())
             .collect();
         if lines.len() == 1 {
-            let line = lines[0];
-            quote!($(genco::tokens::static_literal("//")) $line)
+            format!("// {}", lines[0])
         } else if lines.is_empty() {
-            quote!($(genco::tokens::static_literal("/*")))
+            "/*".to_string()
         } else {
-            // Per-iteration break: loop iterations share one template row.
-            quote! {
-                $(genco::tokens::static_literal("/*"))
-                $(for line in lines => $(line) $['\r'])
-                $(genco::tokens::static_literal("*/"))
+            use std::fmt::Write as _;
+            let mut out = String::from("/*");
+            for line in lines {
+                let _ = write!(out, "\n{line}");
             }
+            out.push_str("\n*/");
+            out
         }
     }
 }
@@ -91,10 +87,9 @@ impl GraphTargetItem for CommentItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
+        crate::graph::item_tokens::ItemTokens::shared(
+            self.tokens_text(local_data),
             crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
         )
     }
 

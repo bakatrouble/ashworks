@@ -6,7 +6,6 @@
 //! `prev_line_item = None`, `as_block = false` (the same call
 //! `graphToString` makes) is used between `startBlock`/`endBlock`.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -14,8 +13,6 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -58,21 +55,7 @@ impl SimpleValue for BlockItem {
     }
 }
 
-impl BlockItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
-        let cmds =
-            crate::graph::graph_target_item::commands_tokens(local_data, &self.commands, false)
-                .into_lang::<L>();
-        quote! {
-            {
-                $cmds
-            }
-        }
-    }
-}
+impl BlockItem {}
 
 impl GraphTargetItem for BlockItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -97,14 +80,6 @@ impl GraphTargetItem for BlockItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit_all(&self.commands);
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
-        )
     }
 
     fn has_return_value(&self) -> bool {

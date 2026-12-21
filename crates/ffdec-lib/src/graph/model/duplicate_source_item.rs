@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.DuplicateSourceItem`: duplicate source item.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -69,17 +68,12 @@ impl SimpleValue for DuplicateSourceItem {
 }
 
 impl DuplicateSourceItem {
-    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
-        &self,
-        local_data: &LocalData,
-    ) -> genco::Tokens<L> {
+    fn tokens_text(&self, local_data: &LocalData) -> String {
         if self.temp_index == 0 {
-            let value_toks: Option<genco::Tokens<L>> = self.value().map(|value| {
-                value
-                    .tokens_try_with(local_data, "", false)
-                    .into_lang::<L>()
-            });
-            return quote!($(genco::tokens::static_literal("§§dupsrc("))$value_toks$(genco::tokens::static_literal(")")));
+            let value_toks: String = self
+                .value()
+                .map_or_default(|value| value.tokens_try_with(local_data, "", false).into_as3());
+            return format!("§§dupsrc({value_toks})");
         }
         if let Some(value) = self.value() {
             let val =
@@ -88,12 +82,12 @@ impl DuplicateSourceItem {
                 if let Some(dialect) = &self.base.dialect {
                     return dialect
                         .temporary_declaration_tokens(local_data, "", self.temp_index, val)
-                        .into_lang::<L>();
+                        .into_as3();
                 }
-                return genco::Tokens::<L>::new();
+                return String::new();
             }
         }
-        quote!(_temp_$(self.temp_index.to_string()))
+        format!("_temp_{}", self.temp_index)
     }
 }
 
@@ -119,10 +113,9 @@ impl GraphTargetItem for DuplicateSourceItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::shared_dispatch(
+        crate::graph::item_tokens::ItemTokens::shared(
+            self.tokens_text(local_data),
             crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
-            || self.tokens_in::<genco_lang_as3::As3>(local_data),
-            || self.tokens_in::<genco_lang_as2::As2>(local_data),
         )
     }
 
