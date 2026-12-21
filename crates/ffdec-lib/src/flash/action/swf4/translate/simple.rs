@@ -225,7 +225,7 @@ pub fn pop(stack: &mut TranslateStack, _output: &mut Vec<ItemId>) {
             .is_some()
         || literal;
     if !elided {
-        stack.add_to_output(crate::graph::item_arena::clone_id(value));
+        stack.add_to_output(value);
     }
 }
 
@@ -243,13 +243,17 @@ pub fn output1(
         .downcast_ref::<crate::flash::action::swf4::ActionTrace>()
         .is_some()
     {
-        stack.add_to_output(Box::new(TraceActionItem::new(src, line, operand)));
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            TraceActionItem::new(src, line, operand),
+        )));
     } else if action
         .as_any()
         .downcast_ref::<crate::flash::action::swf4::ActionRemoveSprite>()
         .is_some()
     {
-        stack.add_to_output(Box::new(RemoveSpriteActionItem::new(src, line, operand)));
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            RemoveSpriteActionItem::new(src, line, operand),
+        )));
     }
 }
 
@@ -261,7 +265,9 @@ pub fn output0(
     stack: &mut TranslateStack,
 ) {
     if action.as_any().downcast_ref::<ActionEndDrag>().is_some() {
-        stack.add_to_output(Box::new(StopDragActionItem::new(src, line)));
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            StopDragActionItem::new(src, line),
+        )));
     }
 }
 
@@ -275,8 +281,8 @@ pub fn clone_sprite(
     let depth = pop_required(stack);
     let source = pop_required(stack);
     let target = pop_required(stack);
-    stack.add_to_output(Box::new(CloneSpriteActionItem::new(
-        src, line, source, target, depth,
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+        CloneSpriteActionItem::new(src, line, source, target, depth),
     )));
 }
 
@@ -316,15 +322,7 @@ pub fn start_drag(
     } else {
         (None, None, None, None)
     };
-    stack.add_to_output(Box::new(StartDragActionItem::new(
-        src,
-        line,
-        target,
-        lock_center,
-        constrain,
-        x1,
-        y1,
-        x2,
-        y2,
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+        StartDragActionItem::new(src, line, target, lock_center, constrain, x1, y1, x2, y2),
     )));
 }

@@ -235,7 +235,7 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
         return false;
     };
     let not_coerced =
-        crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(set_value.as_ref());
+        crate::graph::graph_target_item::helpers::not_coerced_no_dup_ref(set_value.as_ref());
     let Some(set_local) = not_coerced.as_any().downcast_ref::<SetLocalAvm2Item>() else {
         return false;
     };

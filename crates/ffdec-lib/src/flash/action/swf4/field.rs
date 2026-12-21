@@ -100,10 +100,12 @@ impl Action for ActionCall {
         _path: &str,
     ) {
         let operand = super::translate::pop_required(stack);
-        stack.add_to_output(Box::new(crate::flash::action::model::CallActionItem::new(
-            super::translate::src_of(self),
-            super::translate::line_of(local_data),
-            operand,
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            crate::flash::action::model::CallActionItem::new(
+                super::translate::src_of(self),
+                super::translate::line_of(local_data),
+                operand,
+            ),
         )));
     }
 }
@@ -216,7 +218,7 @@ impl Action for ActionGotoFrame2 {
         _path: &str,
     ) {
         let frame = super::translate::pop_required(stack);
-        stack.add_to_output(Box::new(
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
             crate::flash::action::model::GotoFrame2ActionItem::new(
                 super::translate::src_of(self),
                 super::translate::line_of(local_data),
@@ -225,7 +227,7 @@ impl Action for ActionGotoFrame2 {
                 self.play_flag,
                 self.scene_bias,
             ),
-        ));
+        )));
     }
 }
 
@@ -289,12 +291,12 @@ impl Action for ActionSetTarget2 {
         _path: &str,
     ) {
         let operand = super::translate::pop_required(stack);
-        stack.add_to_output(Box::new(
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
             crate::flash::action::model::SetTarget2ActionItem::new(
                 super::translate::src_of(self),
                 super::translate::line_of(local_data),
                 operand,
             ),
-        ));
+        )));
     }
 }

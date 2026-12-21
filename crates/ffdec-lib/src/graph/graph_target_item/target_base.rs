@@ -10,7 +10,7 @@ use crate::flash::helpers::hilight::highlight_data::HighlightData;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE};
+use crate::graph::graph_target_item::NOPRECEDENCE;
 use crate::ir::ExprRef;
 
 /// Shared state every target item carries (Java base-class fields).
@@ -366,23 +366,4 @@ impl std::fmt::Debug for TargetBase {
             .field("has_value", &self.value.is_some())
             .finish_non_exhaustive()
     }
-}
-
-/// Borrowed view of `getNotCoercedNoDup` for read-only
-/// inspections: Java returns `this`/the wrapped
-/// value by reference, while the owned form deep-clones
-/// container subtrees per call. Mirrors the owned
-/// overrides: only `PushItem` unwraps (to its value,
-/// recursively); the remaining overriders return `this`.
-/// Free function over `&dyn` because trait defaults
-/// cannot unsized-cast `self` (see `as_any_mut` note).
-#[must_use]
-pub fn not_coerced_no_dup_ref(item: &dyn GraphTargetItem) -> crate::graph::item_arena::ItemRc {
-    use crate::graph::model::push_item::PushItem;
-    if let Some(push) = item.as_any().downcast_ref::<PushItem>()
-        && let Some(value) = push.value().and_then(crate::graph::item_arena::item_rc)
-    {
-        return not_coerced_no_dup_ref(&**value);
-    }
-    std::rc::Rc::new(item.clone_box())
 }

@@ -330,12 +330,15 @@ pub mod dec_local_p_ins {
                 is_post = true;
             }
             if !is_post {
-                ctx.stack.add_to_output(Box::new(DecLocalAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    reg_id,
-                    Some(crate::graph::item_arena::alloc_current(decimal_type())),
-                )));
+                ctx.stack
+                    .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                        DecLocalAvm2Item::new(
+                            Some(ctx.ins_rc()),
+                            ctx.line_start_instruction.clone(),
+                            reg_id,
+                            Some(crate::graph::item_arena::alloc_current(decimal_type())),
+                        ),
+                    )));
             }
             if let Some(current) = ctx.local_regs.get(&reg_id).copied() {
                 let updated = Box::new(SubtractAvm2Item::new(

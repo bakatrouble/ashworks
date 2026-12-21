@@ -51,22 +51,25 @@ pub mod return_void_ins {
             if returns_value(ctx) {
                 // Haxe returns without a value from typed
                 // functions (upstream rationale).
-                ctx.stack.add_to_output(Box::new(ReturnValueAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        UndefinedAvm2Item::new(
+                ctx.stack
+                    .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                        ReturnValueAvm2Item::new(
                             Some(ctx.ins_rc()),
                             ctx.line_start_instruction.clone(),
+                            Some(crate::graph::item_arena::alloc_current(Box::new(
+                                UndefinedAvm2Item::new(
+                                    Some(ctx.ins_rc()),
+                                    ctx.line_start_instruction.clone(),
+                                ),
+                            ))),
                         ),
-                    ))),
-                )));
+                    )));
                 return;
             }
-            ctx.stack.add_to_output(Box::new(ReturnVoidAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-            )));
+            ctx.stack
+                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                    ReturnVoidAvm2Item::new(Some(ctx.ins_rc()), ctx.line_start_instruction.clone()),
+                )));
         }
 
         fn is_exit_instruction(&self) -> bool {

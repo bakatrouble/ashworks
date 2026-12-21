@@ -74,19 +74,25 @@ pub(super) fn seg_dup_direct(
     let (src, line) = typed_src_line(&**value_rc);
     let type_item = inner_rc.return_type();
     if is_increment {
-        ctx.stack.add_to_output(Box::new(PreIncrementAvm2Item::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-            Some(type_item),
-        )));
+        ctx.stack
+            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                PreIncrementAvm2Item::new(
+                    src,
+                    line,
+                    crate::graph::item_arena::alloc_current(Box::new(get_prop)),
+                    Some(type_item),
+                ),
+            )));
     } else {
-        ctx.stack.add_to_output(Box::new(PreDecrementAvm2Item::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-            Some(type_item),
-        )));
+        ctx.stack
+            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                PreDecrementAvm2Item::new(
+                    src,
+                    line,
+                    crate::graph::item_arena::alloc_current(Box::new(get_prop)),
+                    Some(type_item),
+                ),
+            )));
     }
     true
 }
@@ -156,23 +162,29 @@ pub(super) fn seg_dup_convert(
     }
     let (src, line) = typed_src_line(&**value_rc);
     if is_increment {
-        ctx.stack.add_to_output(Box::new(PostIncrementAvm2Item::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::number(),
-            ))),
-        )));
+        ctx.stack
+            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                PostIncrementAvm2Item::new(
+                    src,
+                    line,
+                    crate::graph::item_arena::alloc_current(Box::new(get_prop)),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(
+                        TypeItem::number(),
+                    ))),
+                ),
+            )));
     } else {
-        ctx.stack.add_to_output(Box::new(PostDecrementAvm2Item::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::number(),
-            ))),
-        )));
+        ctx.stack
+            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                PostDecrementAvm2Item::new(
+                    src,
+                    line,
+                    crate::graph::item_arena::alloc_current(Box::new(get_prop)),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(
+                        TypeItem::number(),
+                    ))),
+                ),
+            )));
     }
     true
 }

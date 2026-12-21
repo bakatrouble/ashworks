@@ -152,9 +152,10 @@ fn set_type_coerce_helpers() {
             ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::int())),
         ),
     );
-    let number_type = get_number_type(value.as_ref());
+    let number_type = get_number_type(ffdec_lib::graph::item_arena::alloc_current(value));
+    let number_type_rc = ffdec_lib::graph::unit_arena::must_rc(number_type);
     assert_eq!(
-        number_type
+        number_type_rc
             .as_any()
             .downcast_ref::<TypeItem>()
             .map(|t| t.type_eq(&TypeItem::int())),
@@ -162,12 +163,26 @@ fn set_type_coerce_helpers() {
     );
 
     // Non-convert value passes through.
-    let kept = handle_set_coerce(int_item(5), Some(Box::new(TypeItem::int())));
-    assert_eq!(kept.get_result(), Some(EcmaValue::Number(5.0)));
+    let kept = handle_set_coerce(
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            TypeItem::int(),
+        ))),
+    );
+    assert_eq!(
+        ffdec_lib::graph::item_arena::with_item(kept, |item| item.get_result()).flatten(),
+        Some(EcmaValue::Number(5.0))
+    );
 
     // Null type returns value unchanged.
-    let kept = handle_set_coerce(int_item(5), None);
-    assert_eq!(kept.get_result(), Some(EcmaValue::Number(5.0)));
+    let kept = handle_set_coerce(
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+        None,
+    );
+    assert_eq!(
+        ffdec_lib::graph::item_arena::with_item(kept, |item| item.get_result()).flatten(),
+        Some(EcmaValue::Number(5.0))
+    );
 }
 
 #[test]

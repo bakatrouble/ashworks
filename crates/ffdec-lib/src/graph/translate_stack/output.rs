@@ -141,7 +141,7 @@ impl TranslateStack {
     }
 
     /// Java `addToOutput(GraphTargetItem)`.
-    pub fn add_to_output(&mut self, item: Box<dyn GraphTargetItem>) {
+    pub fn add_to_output(&mut self, item: crate::graph::item_arena::ItemId) {
         // Java: stack empty, or peek is ExceptionAVM2Item /
         // NewActivationAVM2Item (TranslateStack.java:367-368;
         // peek() only evaluated when the stack is non-empty
@@ -157,15 +157,16 @@ impl TranslateStack {
             });
         if self.items.is_empty() || peek_is_avm2_special {
             match &mut self.connected_output {
-                Some(connected) => connected.push(Node::from_legacy(item)),
+                Some(connected) => connected.push(Node::from_id(item)),
                 // Java NPEs without a connected output; Rust queues
                 // the item instead (documented guard).
-                None => self.output_queue.push(Node::from_legacy(item)),
+                None => self.output_queue.push(Node::from_id(item)),
             }
             return;
         }
-        let is_exit = is_exit_item(item.as_ref());
-        self.output_queue.push(Node::from_legacy(item));
+        let is_exit = crate::graph::item_arena::with_item(item, |node| is_exit_item(node))
+            .unwrap_or_default();
+        self.output_queue.push(Node::from_id(item));
         if is_exit {
             self.finish_block_connected(false);
         }

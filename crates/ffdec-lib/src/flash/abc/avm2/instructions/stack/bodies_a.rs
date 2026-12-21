@@ -47,8 +47,7 @@ pub mod pop_ins {
                 {
                     return;
                 }
-            ctx.stack
-                .add_to_output(crate::graph::item_arena::clone_id(top));
+            ctx.stack.add_to_output(top);
         }
 
         fn execute(
@@ -121,11 +120,14 @@ pub mod pop_scope_ins {
                 .downcast_ref::<WithObjectAvm2Item>()
             {
                 let inner_scope = crate::graph::item_arena::clone_id(with_object.scope);
-                ctx.stack.add_to_output(Box::new(WithEndAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(inner_scope),
-                )));
+                ctx.stack
+                    .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                        WithEndAvm2Item::new(
+                            Some(ctx.ins_rc()),
+                            ctx.line_start_instruction.clone(),
+                            crate::graph::item_arena::alloc_current(inner_scope),
+                        ),
+                    )));
             }
         }
 

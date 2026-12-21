@@ -234,12 +234,11 @@ impl GraphTargetItem for DeclarationAvm2Item {
             let value_toks: String = (if self.show_value {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
-                    let value_toks_inner = handle_set_coerce(
-                        crate::graph::item_arena::clone_id(value),
-                        self.type_item.map(crate::graph::item_arena::clone_id),
+                    let value_toks_inner = crate::graph::item_arena::with_item(
+                        handle_set_coerce(value, self.type_item),
+                        |item| item.tokens_try_with(local_data, "", false),
                     )
-                    .tokens_try_with(local_data, "", false)
-                    .render_as3();
+                    .map_or_default(|tokens| tokens.render_as3());
                     format!(" = {value_toks_inner}")
                 })
             } else {
@@ -272,12 +271,11 @@ impl GraphTargetItem for DeclarationAvm2Item {
             let value_toks: String = (if self.show_value {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
-                    let value_toks_inner = handle_set_coerce(
-                        crate::graph::item_arena::clone_id(value),
-                        self.type_item.map(crate::graph::item_arena::clone_id),
+                    let value_toks_inner = crate::graph::item_arena::with_item(
+                        handle_set_coerce(value, self.type_item),
+                        |item| item.tokens_try_with(local_data, "", false),
                     )
-                    .tokens_try_with(local_data, "", false)
-                    .render_as3();
+                    .map_or_default(|tokens| tokens.render_as3());
                     format!(" = {value_toks_inner}")
                 })
             } else {
@@ -327,12 +325,11 @@ impl GraphTargetItem for DeclarationAvm2Item {
             let value_toks: String = (if self.show_value {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
-                    let value_toks_inner = handle_set_coerce(
-                        crate::graph::item_arena::clone_id(value),
-                        self.type_item.map(crate::graph::item_arena::clone_id),
+                    let value_toks_inner = crate::graph::item_arena::with_item(
+                        handle_set_coerce(value, self.type_item),
+                        |item| item.tokens_try_with(local_data, "", false),
                     )
-                    .tokens_try_with(local_data, "", false)
-                    .render_as3();
+                    .map_or_default(|tokens| tokens.render_as3());
                     format!(" = {value_toks_inner}")
                 })
             } else {

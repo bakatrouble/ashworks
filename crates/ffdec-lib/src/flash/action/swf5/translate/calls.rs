@@ -227,11 +227,8 @@ pub fn implements_op(
     let subclass = pop_required(stack);
     let count = pop_long(stack);
     let superclasses = pop_args(stack, count);
-    stack.add_to_output(Box::new(ImplementsOpActionItem::new(
-        src_of(action),
-        line_of(local_data),
-        subclass,
-        superclasses,
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+        ImplementsOpActionItem::new(src_of(action), line_of(local_data), subclass, superclasses),
     )));
 }
 

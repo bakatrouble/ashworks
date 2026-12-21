@@ -73,20 +73,18 @@ pub fn get_url2(
     let method = action.send_vars_method;
     if action.load_variables_flag {
         if let Some(level) = num {
-            stack.add_to_output(Box::new(LoadVariablesNumActionItem::new(
-                src,
-                line,
-                url_string,
-                crate::graph::item_arena::alloc_current(level),
-                method,
+            stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                LoadVariablesNumActionItem::new(
+                    src,
+                    line,
+                    url_string,
+                    crate::graph::item_arena::alloc_current(level),
+                    method,
+                ),
             )));
         } else {
-            stack.add_to_output(Box::new(LoadVariablesActionItem::new(
-                src,
-                line,
-                url_string,
-                target_string,
-                method,
+            stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                LoadVariablesActionItem::new(src, line, url_string, target_string, method),
             )));
         }
         return;
@@ -99,18 +97,12 @@ pub fn get_url2(
                 |item| matches!(item.get_result(), Some(EcmaValue::Str(text)) if text.is_empty()),
             );
         if empty_url {
-            stack.add_to_output(Box::new(UnLoadMovieActionItem::new(
-                src,
-                line,
-                target_string,
+            stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                UnLoadMovieActionItem::new(src, line, target_string),
             )));
         } else {
-            stack.add_to_output(Box::new(LoadMovieActionItem::new(
-                src,
-                line,
-                url_string,
-                target_string,
-                method,
+            stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                LoadMovieActionItem::new(src, line, url_string, target_string, method),
             )));
         }
         return;
@@ -118,78 +110,83 @@ pub fn get_url2(
     let scheme = url_scheme(url_string);
     if let Some(level) = num {
         if scheme.do_unload {
-            stack.add_to_output(Box::new(UnLoadMovieNumActionItem::new(
-                src,
-                line,
-                crate::graph::item_arena::alloc_current(level),
+            stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                UnLoadMovieNumActionItem::new(
+                    src,
+                    line,
+                    crate::graph::item_arena::alloc_current(level),
+                ),
             )));
         } else if scheme.do_print {
-            stack.add_to_output(Box::new(PrintNumActionItem::new(
-                src,
-                line,
-                crate::graph::item_arena::alloc_current(level),
-                scheme.print_type.unwrap_or_else(|| {
-                    crate::graph::item_arena::alloc_current(Box::new(
-                        DirectValueActionItem::new_value(PushValue::Null),
-                    ))
-                }),
+            stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                PrintNumActionItem::new(
+                    src,
+                    line,
+                    crate::graph::item_arena::alloc_current(level),
+                    scheme.print_type.unwrap_or_else(|| {
+                        crate::graph::item_arena::alloc_current(Box::new(
+                            DirectValueActionItem::new_value(PushValue::Null),
+                        ))
+                    }),
+                ),
             )));
         } else if scheme.do_print_bitmap {
-            stack.add_to_output(Box::new(PrintAsBitmapNumActionItem::new(
-                src,
-                line,
-                crate::graph::item_arena::alloc_current(level),
-                scheme.print_type.unwrap_or_else(|| {
-                    crate::graph::item_arena::alloc_current(Box::new(
-                        DirectValueActionItem::new_value(PushValue::Null),
-                    ))
-                }),
+            stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                PrintAsBitmapNumActionItem::new(
+                    src,
+                    line,
+                    crate::graph::item_arena::alloc_current(level),
+                    scheme.print_type.unwrap_or_else(|| {
+                        crate::graph::item_arena::alloc_current(Box::new(
+                            DirectValueActionItem::new_value(PushValue::Null),
+                        ))
+                    }),
+                ),
             )));
         } else {
-            stack.add_to_output(Box::new(LoadMovieNumActionItem::new(
-                src,
-                line,
-                url_string,
-                crate::graph::item_arena::alloc_current(level),
-                method,
+            stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                LoadMovieNumActionItem::new(
+                    src,
+                    line,
+                    url_string,
+                    crate::graph::item_arena::alloc_current(level),
+                    method,
+                ),
             )));
         }
     } else if scheme.do_print {
-        stack.add_to_output(Box::new(PrintActionItem::new(
-            src,
-            line,
-            target_string,
-            scheme.print_type.unwrap_or_else(|| {
-                crate::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-                    PushValue::Null,
-                )))
-            }),
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            PrintActionItem::new(
+                src,
+                line,
+                target_string,
+                scheme.print_type.unwrap_or_else(|| {
+                    crate::graph::item_arena::alloc_current(Box::new(
+                        DirectValueActionItem::new_value(PushValue::Null),
+                    ))
+                }),
+            ),
         )));
     } else if scheme.do_print_bitmap {
-        stack.add_to_output(Box::new(PrintAsBitmapActionItem::new(
-            src,
-            line,
-            target_string,
-            scheme.print_type.unwrap_or_else(|| {
-                crate::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-                    PushValue::Null,
-                )))
-            }),
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            PrintAsBitmapActionItem::new(
+                src,
+                line,
+                target_string,
+                scheme.print_type.unwrap_or_else(|| {
+                    crate::graph::item_arena::alloc_current(Box::new(
+                        DirectValueActionItem::new_value(PushValue::Null),
+                    ))
+                }),
+            ),
         )));
     } else if scheme.do_fscommand {
-        stack.add_to_output(Box::new(FSCommandActionItem::new(
-            src,
-            line,
-            url_string,
-            Some(target_string),
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            FSCommandActionItem::new(src, line, url_string, Some(target_string)),
         )));
     } else {
-        stack.add_to_output(Box::new(GetURL2ActionItem::new(
-            src,
-            line,
-            url_string,
-            target_string,
-            method,
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            GetURL2ActionItem::new(src, line, url_string, target_string, method),
         )));
     }
 }

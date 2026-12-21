@@ -60,11 +60,8 @@ pub fn define_local(
     if let Some(text) = name_string(&**crate::graph::unit_arena::must_rc(name)) {
         variables_put(local_data, text, crate::graph::item_arena::clone_id(value));
     }
-    stack.add_to_output(Box::new(DefineLocalActionItem::new(
-        src,
-        line,
-        name,
-        Some(value),
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+        DefineLocalActionItem::new(src, line, name, Some(value)),
     )));
 }
 
@@ -76,7 +73,9 @@ pub fn define_local2(
     _output: &mut Vec<ItemId>,
 ) {
     let name = pop_required(stack);
-    stack.add_to_output(Box::new(DefineLocalActionItem::new(src, line, name, None)));
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+        DefineLocalActionItem::new(src, line, name, None),
+    )));
 }
 
 /// Java `ActionSetMember.cleanupTemp`.

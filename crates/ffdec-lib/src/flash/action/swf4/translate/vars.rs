@@ -184,16 +184,12 @@ fn try_post_var(
     }
     crate::graph::item_arena::with_item_mut(object, |item| mark_obfuscated(item));
     if increment {
-        stack.add_to_output(Box::new(PostIncrementActionItem::new(
-            src.copied(),
-            line.copied(),
-            object,
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            PostIncrementActionItem::new(src.copied(), line.copied(), object),
         )));
     } else {
-        stack.add_to_output(Box::new(PostDecrementActionItem::new(
-            src.copied(),
-            line.copied(),
-            object,
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            PostDecrementActionItem::new(src.copied(), line.copied(), object),
         )));
     }
     true
@@ -346,8 +342,10 @@ pub fn translate_set_variable(
             format!("__register{register_number}"),
             Box::new(temporary.clone()),
         );
-        stack.add_to_output(Box::new(TemporaryRegisterMark::new(temporary)));
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            TemporaryRegisterMark::new(temporary),
+        )));
         return;
     }
-    stack.add_to_output(Box::new(set_var));
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(set_var)));
 }

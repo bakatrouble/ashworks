@@ -203,12 +203,14 @@ pub fn enumerate(
     stack.push(crate::graph::item_arena::alloc_current(Box::new(
         EnumeratedValueActionItem::new(),
     )));
-    stack.add_to_output(Box::new(EnumerateActionItem::new(
-        src,
-        line,
-        crate::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
-            src, line, object,
-        ))),
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+        EnumerateActionItem::new(
+            src,
+            line,
+            crate::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+                src, line, object,
+            ))),
+        ),
     )));
 }
 
@@ -223,7 +225,9 @@ pub fn enumerate2(
     stack.push(crate::graph::item_arena::alloc_current(Box::new(
         EnumeratedValueActionItem::new(),
     )));
-    stack.add_to_output(Box::new(EnumerateActionItem::new(src, line, object)));
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+        EnumerateActionItem::new(src, line, object),
+    )));
 }
 
 /// CastOp (SWF7).
@@ -248,8 +252,8 @@ pub fn extends(
 ) {
     let superclass = pop_required(stack);
     let subclass = pop_required(stack);
-    stack.add_to_output(Box::new(ExtendsActionItem::new(
-        src, line, subclass, superclass,
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+        ExtendsActionItem::new(src, line, subclass, superclass),
     )));
 }
 
@@ -261,5 +265,7 @@ pub fn throw(
     _output: &mut Vec<ItemId>,
 ) {
     let object = pop_required(stack);
-    stack.add_to_output(Box::new(ThrowActionItem::new(src, line, object)));
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+        ThrowActionItem::new(src, line, object),
+    )));
 }

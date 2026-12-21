@@ -142,7 +142,7 @@ impl Action for ActionWaitForFrame2 {
             static_operation,
             path,
         );
-        stack.add_to_output(Box::new(
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
             crate::graph::model::ir_only_item::IrOnlyItem::new_stmts(vec![
                 crate::ir::Stmt::As2IfFrameLoaded {
                     frame,
@@ -150,7 +150,7 @@ impl Action for ActionWaitForFrame2 {
                     store_size: Some(self.skip_count),
                 },
             ]),
-        ));
+        )));
     }
 
     fn java_to_string(&self) -> String {

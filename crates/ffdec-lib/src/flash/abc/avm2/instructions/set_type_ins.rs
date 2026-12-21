@@ -46,34 +46,38 @@ fn type_equals(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem) -> bool {
 
 /// Java `SetTypeIns.handleSetCoerce`.
 #[must_use]
+#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 pub fn handle_set_coerce(
-    value: Box<dyn GraphTargetItem>,
-    type_item: Option<Box<dyn GraphTargetItem>>,
-) -> Box<dyn GraphTargetItem> {
+    value: crate::graph::item_arena::ItemId,
+    type_item: Option<crate::graph::item_arena::ItemId>,
+) -> crate::graph::item_arena::ItemId {
     let Some(type_item) = type_item else {
         return value;
     };
-    let any = value.as_any();
+    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let type_rc = crate::graph::unit_arena::must_rc(type_item);
+    let any = value_rc.as_any();
     let is_convert_or_coerce = any.downcast_ref::<ConvertAvm2Item>().is_some()
         || any.downcast_ref::<CoerceAvm2Item>().is_some();
     if !is_convert_or_coerce {
         return value;
     }
-    let convert_type = value.return_type();
-    let Some(inner) = value.base().value.map(crate::graph::item_arena::clone_id) else {
+    let convert_type = value_rc.return_type();
+    let Some(inner) = value_rc.base().value else {
         return value;
     };
-    let inside_convert_type = inner.return_type();
+    let inside_convert_type = crate::graph::item_arena::with_item(inner, |item| item.return_type())
+        .expect("unit arena installed");
     if type_equals(
-        type_item.as_ref(),
+        &**type_rc,
         &**crate::graph::unit_arena::must_rc(convert_type),
     ) && is_unbounded(&**crate::graph::unit_arena::must_rc(inside_convert_type))
-        && !is_unbounded(type_item.as_ref())
+        && !is_unbounded(&**type_rc)
     {
         return inner;
     }
-    let is_int_or_uint = type_equals(type_item.as_ref(), &TypeItem::int())
-        || type_equals(type_item.as_ref(), &TypeItem::uint());
+    let is_int_or_uint =
+        type_equals(&**type_rc, &TypeItem::int()) || type_equals(&**type_rc, &TypeItem::uint());
     if is_int_or_uint
         && type_equals(
             &**crate::graph::unit_arena::must_rc(inside_convert_type),
@@ -87,15 +91,16 @@ pub fn handle_set_coerce(
 
 /// Java `InstructionDefinition.getNumberType`.
 #[must_use]
-pub fn get_number_type(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
-    let any = item.as_any();
+pub fn get_number_type(item: crate::graph::item_arena::ItemId) -> crate::graph::item_arena::ItemId {
+    let rc = crate::graph::unit_arena::must_rc(item);
+    let any = rc.as_any();
     if let Some(convert) = any.downcast_ref::<ConvertAvm2Item>() {
-        return crate::graph::item_arena::clone_id(convert.type_item);
+        return convert.type_item;
     }
     if let Some(coerce) = any.downcast_ref::<CoerceAvm2Item>() {
-        return crate::graph::item_arena::clone_id(coerce.type_obj);
+        return coerce.type_obj;
     }
-    Box::new(TypeItem::number())
+    crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()))
 }
 
 /// Sets `result`'s wrapped value (Java
@@ -152,17 +157,14 @@ pub fn handle_result(
 
     stack.move_to_stack(output);
     if !stack.is_empty() {
-        let peek_matches = stack
-            .peek_rc()
-            .map(|item| item.clone_box())
-            .is_some_and(|peek| {
-                crate::graph::graph_target_item::helpers::check_dup2(
-                    &**not_coerced_rc,
-                    peek.as_ref(),
-                    output,
-                    stack,
-                ) >= -1
-            });
+        let peek_matches = stack.peek_rc().is_some_and(|peek| {
+            crate::graph::graph_target_item::helpers::check_dup2(
+                &**not_coerced_rc,
+                &**peek,
+                output,
+                stack,
+            ) >= -1
+        });
         if peek_matches {
             let new_value = crate::graph::item_arena::with_item(not_coerced_value, |item| {
                 item.get_through_duplicate(not_coerced_value)
@@ -173,13 +175,13 @@ pub fn handle_result(
             });
 
             let result_rc = crate::graph::unit_arena::must_rc(result);
-            if must_stay_intact2(&**crate::graph::unit_arena::must_rc(new_value))
+            if must_stay_intact2(new_value)
                 && let Some(set_local) = result_rc.as_any().downcast_ref::<SetLocalAvm2Item>()
             {
                 let set_local = set_local.clone();
                 stack.pop();
                 stack.move_to_stack(output);
-                stack.add_to_output(crate::graph::item_arena::clone_id(result));
+                stack.add_to_output(result);
                 stack.push(crate::graph::item_arena::alloc_current(Box::new(
                     LocalRegAvm2Item::new_rc(
                         None,
@@ -202,14 +204,14 @@ pub fn handle_result(
             let inside_dup: ItemId = dup.base().value.unwrap_or(not_coerced_value);
             let inside_dup_rc = crate::graph::unit_arena::must_rc(inside_dup);
             let intact = must_stay_intact1(
-                &**crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
-                    &**inside_dup_rc,
-                ),
+                crate::graph::graph_target_item::helpers::not_coerced_no_dup_id(inside_dup),
             );
             let peek_same = stack.peek_rc().is_some_and(|peek| {
-                let peek_through = peek.get_through_duplicate(
-                    crate::graph::item_arena::alloc_current(peek.clone_box()),
-                );
+                let peek_id = stack.peek_id();
+                let peek_through =
+                    peek.get_through_duplicate(peek_id.unwrap_or_else(|| {
+                        crate::graph::item_arena::alloc_current(peek.clone_box())
+                    }));
                 let inside_through = crate::graph::item_arena::with_item(inside_dup, |item| {
                     item.get_through_duplicate(inside_dup)
                 })
@@ -236,9 +238,11 @@ pub fn handle_result(
                 .unwrap_or_default()
                     && !stack.is_empty()
                     && stack.peek_rc().is_some_and(|peek| {
-                        let peek_through = peek.get_through_duplicate(
-                            crate::graph::item_arena::alloc_current(peek.clone_box()),
-                        );
+                        let peek_id = stack.peek_id();
+                        let peek_through =
+                            peek.get_through_duplicate(peek_id.unwrap_or_else(|| {
+                                crate::graph::item_arena::alloc_current(peek.clone_box())
+                            }));
                         let current_through =
                             crate::graph::item_arena::with_item(current, |item| {
                                 item.get_through_duplicate(current)
@@ -278,7 +282,7 @@ pub fn handle_result(
                 }) {
                     output.pop();
                 }
-                stack.add_to_output(crate::graph::item_arena::clone_id(result));
+                stack.add_to_output(result);
                 for _ in 0..num_dups {
                     let reg_type = local_reg_types.get(&reg_id).copied().unwrap_or_else(|| {
                         crate::graph::item_arena::with_item(current, |item| item.return_type())
@@ -300,5 +304,5 @@ pub fn handle_result(
     }
 
     stack.finish_block(output);
-    stack.add_to_output(crate::graph::item_arena::clone_id(result));
+    stack.add_to_output(result);
 }

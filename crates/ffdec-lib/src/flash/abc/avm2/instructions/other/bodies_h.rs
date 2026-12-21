@@ -63,7 +63,7 @@ pub mod set_super_ins {
                 resolution.is_static,
             );
 
-            let not_coerced = crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+            let not_coerced = crate::graph::graph_target_item::helpers::not_coerced_no_dup_ref(
                 &**crate::graph::unit_arena::must_rc(value),
             );
             if !crate::graph::item_arena::with_item(obj, |item| item.has_side_effect())
@@ -169,11 +169,14 @@ pub mod throw_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let value = ctx.pop_required();
-            ctx.stack.add_to_output(Box::new(ThrowAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Some(value),
-            )));
+            ctx.stack
+                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                    ThrowAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        Some(value),
+                    ),
+                )));
         }
 
         fn stack_pop_count(

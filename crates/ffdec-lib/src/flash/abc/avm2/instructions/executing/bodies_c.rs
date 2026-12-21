@@ -156,14 +156,17 @@ pub mod call_super_void_ins {
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (receiver, _receiver_ir) = ctx.pop_entry_required();
-            ctx.stack.add_to_output(Box::new(CallSuperAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                true,
-                receiver,
-                crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                args,
-            )));
+            ctx.stack
+                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                    CallSuperAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        true,
+                        receiver,
+                        crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                        args,
+                    ),
+                )));
         }
 
         fn execute(

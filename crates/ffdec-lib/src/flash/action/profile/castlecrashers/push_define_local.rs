@@ -182,13 +182,15 @@ impl Action for ActionPushDefineLocal {
                 .borrow_mut()
                 .insert(name_str, Box::new(value_item.clone()));
         }
-        stack.add_to_output(Box::new(DefineLocalActionItem::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(Box::new(name_item)),
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                value_item,
-            ))),
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            DefineLocalActionItem::new(
+                src,
+                line,
+                crate::graph::item_arena::alloc_current(Box::new(name_item)),
+                Some(crate::graph::item_arena::alloc_current(Box::new(
+                    value_item,
+                ))),
+            ),
         )));
     }
 }

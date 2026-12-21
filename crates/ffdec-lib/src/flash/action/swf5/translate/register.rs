@@ -210,14 +210,16 @@ pub fn push_duplicate(
             next
         };
         stack.finish_block(output);
-        stack.add_to_output(Box::new(SetTemporaryItem::new(
-            Some(ActionGraphTargetDialect::instance()),
-            src,
-            line,
-            value,
-            temp,
-            "dup",
-            2,
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            SetTemporaryItem::new(
+                Some(ActionGraphTargetDialect::instance()),
+                src,
+                line,
+                value,
+                temp,
+                "dup",
+                2,
+            ),
         )));
         stack.finish_block(output);
         stack.push(crate::graph::item_arena::alloc_current(Box::new(
@@ -296,14 +298,16 @@ pub fn stack_swap(
         next
     };
     stack.finish_block(output);
-    stack.add_to_output(Box::new(SetTemporaryItem::new(
-        Some(ActionGraphTargetDialect::instance()),
-        src,
-        line,
-        o2,
-        temp,
-        "swap",
-        1,
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+        SetTemporaryItem::new(
+            Some(ActionGraphTargetDialect::instance()),
+            src,
+            line,
+            o2,
+            temp,
+            "swap",
+            1,
+        ),
     )));
     stack.push(o1);
     stack.push(crate::graph::item_arena::alloc_current(Box::new(

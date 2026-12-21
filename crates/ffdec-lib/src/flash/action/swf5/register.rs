@@ -97,13 +97,13 @@ impl Action for ActionReturn {
         _path: &str,
     ) {
         let value = super::super::swf4::translate::pop_required(stack);
-        stack.add_to_output(Box::new(
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
             crate::flash::action::model::ReturnActionItem::new(
                 super::translate::src_of(self),
                 super::translate::line_of(local_data),
                 value,
             ),
-        ));
+        )));
     }
 }
 

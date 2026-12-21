@@ -111,14 +111,17 @@ pub mod inc_local_i_ins {
                 is_post = true;
             }
             if !is_post {
-                ctx.stack.add_to_output(Box::new(IncLocalAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    reg_id,
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        TypeItem::int(),
-                    ))),
-                )));
+                ctx.stack
+                    .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                        IncLocalAvm2Item::new(
+                            Some(ctx.ins_rc()),
+                            ctx.line_start_instruction.clone(),
+                            reg_id,
+                            Some(crate::graph::item_arena::alloc_current(Box::new(
+                                TypeItem::int(),
+                            ))),
+                        ),
+                    )));
             }
             if let Some(current) = ctx.local_regs.get(&reg_id).copied() {
                 let updated = Box::new(AddAvm2Item::new(
@@ -229,14 +232,17 @@ pub mod inc_local_ins {
                 is_post = true;
             }
             if !is_post {
-                ctx.stack.add_to_output(Box::new(IncLocalAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    reg_id,
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        TypeItem::number(),
-                    ))),
-                )));
+                ctx.stack
+                    .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                        IncLocalAvm2Item::new(
+                            Some(ctx.ins_rc()),
+                            ctx.line_start_instruction.clone(),
+                            reg_id,
+                            Some(crate::graph::item_arena::alloc_current(Box::new(
+                                TypeItem::number(),
+                            ))),
+                        ),
+                    )));
             }
             if let Some(current) = ctx.local_regs.get(&reg_id).copied() {
                 let updated = Box::new(AddAvm2Item::new(

@@ -88,7 +88,7 @@ pub(super) fn fold_inc_dec_slot(
     }
     let ins_rc = ctx.ins_rc();
     let line = ctx.line_start_instruction.clone();
-    let number_type = crate::graph::item_arena::alloc_current(get_number_type(&**value_rc));
+    let number_type = get_number_type(value);
     ctx.stack.move_to_stack(ctx.output);
     if !ctx.stack.is_empty() {
         let peek_id = ctx.stack.peek_id();
@@ -106,9 +106,8 @@ pub(super) fn fold_inc_dec_slot(
                 &**crate::graph::unit_arena::must_rc(inside),
             ) {
                 let popped = ctx.stack.pop().unwrap_or(inside);
-                let no_dup = crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
-                    &**value_rc,
-                );
+                let no_dup =
+                    crate::graph::graph_target_item::helpers::not_coerced_no_dup_ref(&**value_rc);
                 let dup_arg_rc = no_dup
                     .base()
                     .value
@@ -150,7 +149,7 @@ pub(super) fn fold_inc_dec_slot(
                     ctx.stack,
                     ctx.output,
                     &**crate::graph::unit_arena::must_rc(popped),
-                    &**crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                    &**crate::graph::graph_target_item::helpers::not_coerced_no_dup_ref(
                         &**value_rc,
                     ),
                 );
@@ -216,18 +215,14 @@ pub(super) fn add_post(
     increment: bool,
 ) {
     if increment {
-        ctx.stack.add_to_output(Box::new(PostIncrementAvm2Item::new(
-            Some(ins),
-            line,
-            inside,
-            Some(number_type),
-        )));
+        ctx.stack
+            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                PostIncrementAvm2Item::new(Some(ins), line, inside, Some(number_type)),
+            )));
     } else {
-        ctx.stack.add_to_output(Box::new(PostDecrementAvm2Item::new(
-            Some(ins),
-            line,
-            inside,
-            Some(number_type),
-        )));
+        ctx.stack
+            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                PostDecrementAvm2Item::new(Some(ins), line, inside, Some(number_type)),
+            )));
     }
 }

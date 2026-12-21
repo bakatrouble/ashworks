@@ -40,7 +40,8 @@ pub(super) enum KillAction {
 /// Java Kill handling inside `toSourceOutput`.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the two Java Kill rewrite blocks"
+    clippy::expect_used,
+    reason = "faithful port of the two Java Kill rewrite blocks; unit arena installed by translate entry points"
 )]
 pub(super) fn kill_action(
     code: &Avm2Code,
@@ -116,10 +117,11 @@ pub(super) fn kill_action(
             && (!result_on_stack
                 || (params.stack.is_empty()
                     && usages.as_ref().is_some_and(|usages| usages.len() == 1)))
-            && let Some(value) = set_loc.base().value.map(crate::graph::item_arena::clone_id)
+            && let Some(value) = set_loc.base().value
         {
             let not_coerced =
-                value.get_not_coerced(crate::graph::item_arena::alloc_current(value.clone_box()));
+                crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
+                    .expect("unit arena installed");
             let increment = crate::graph::unit_arena::must_rc(not_coerced)
                 .as_any()
                 .downcast_ref::<IncrementAvm2Item>()
@@ -163,7 +165,7 @@ pub(super) fn kill_action(
                     ),
                 )
             {
-                let type_item = get_number_type(value.as_ref());
+                let type_item = get_number_type(value);
                 params.output.pop();
                 params.output.pop();
                 let (src, line) = (set_slot.typed_instruction(), set_slot.typed_line_start());
@@ -175,45 +177,25 @@ pub(super) fn kill_action(
                         params
                             .stack
                             .push(crate::graph::item_arena::alloc_current(Box::new(
-                                PreIncrementAvm2Item::new(
-                                    src,
-                                    line,
-                                    inside,
-                                    Some(crate::graph::item_arena::alloc_current(type_item)),
-                                ),
+                                PreIncrementAvm2Item::new(src, line, inside, Some(type_item)),
                             )));
                     } else {
                         params
                             .stack
                             .push(crate::graph::item_arena::alloc_current(Box::new(
-                                PreDecrementAvm2Item::new(
-                                    src,
-                                    line,
-                                    inside,
-                                    Some(crate::graph::item_arena::alloc_current(type_item)),
-                                ),
+                                PreDecrementAvm2Item::new(src, line, inside, Some(type_item)),
                             )));
                     }
                 } else if increment {
                     {
                         params.output.push(params.stack.alloc_item(Box::new(
-                            PostIncrementAvm2Item::new(
-                                src,
-                                line,
-                                inside,
-                                Some(crate::graph::item_arena::alloc_current(type_item)),
-                            ),
+                            PostIncrementAvm2Item::new(src, line, inside, Some(type_item)),
                         )));
                     };
                 } else {
                     {
                         params.output.push(params.stack.alloc_item(Box::new(
-                            PostDecrementAvm2Item::new(
-                                src,
-                                line,
-                                inside,
-                                Some(crate::graph::item_arena::alloc_current(type_item)),
-                            ),
+                            PostDecrementAvm2Item::new(src, line, inside, Some(type_item)),
                         )));
                     };
                 }

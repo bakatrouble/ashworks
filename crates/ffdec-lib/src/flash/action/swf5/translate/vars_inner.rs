@@ -98,29 +98,21 @@ pub(super) fn handle_set_member_inner(
             .expect("unit arena installed");
             if increment {
                 if setter {
-                    stack.add_to_output(Box::new(PreIncrementActionItem::new(
-                        src.copied(),
-                        line.copied(),
-                        through,
+                    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                        PreIncrementActionItem::new(src.copied(), line.copied(), through),
                     )));
                 } else {
-                    stack.add_to_output(Box::new(PostIncrementActionItem::new(
-                        src.copied(),
-                        line.copied(),
-                        through,
+                    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                        PostIncrementActionItem::new(src.copied(), line.copied(), through),
                     )));
                 }
             } else if setter {
-                stack.add_to_output(Box::new(PreDecrementActionItem::new(
-                    src.copied(),
-                    line.copied(),
-                    through,
+                stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                    PreDecrementActionItem::new(src.copied(), line.copied(), through),
                 )));
             } else {
-                stack.add_to_output(Box::new(PostDecrementActionItem::new(
-                    src.copied(),
-                    line.copied(),
-                    through,
+                stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                    PostDecrementActionItem::new(src.copied(), line.copied(), through),
                 )));
             }
             return;
@@ -233,8 +225,10 @@ pub(super) fn handle_set_member_inner(
             format!("__register{register_number}"),
             Box::new(temporary.clone()),
         );
-        stack.add_to_output(Box::new(TemporaryRegisterMark::new(temporary)));
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            TemporaryRegisterMark::new(temporary),
+        )));
         return;
     }
-    stack.add_to_output(Box::new(set_mem));
+    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(set_mem)));
 }

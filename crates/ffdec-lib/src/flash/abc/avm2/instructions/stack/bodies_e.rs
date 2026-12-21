@@ -92,7 +92,7 @@ pub mod swap_ins {
             *ctx.max_temp_index += 1;
             let temp = *ctx.max_temp_index;
             ctx.stack.finish_block(ctx.output);
-            ctx.stack.add_to_output(Box::new(crate::graph::model::set_temporary_item::SetTemporaryItem::new(
+            ctx.stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(crate::graph::model::set_temporary_item::SetTemporaryItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(crate::graph::unit_arena::alloc_source_current(ins_rc.clone())),
                     line_start,
@@ -100,7 +100,7 @@ pub mod swap_ins {
                     temp,
                     "swap",
                     1,
-                )));
+                ))));
             let swap_line =
                 crate::graph::item_arena::with_item(o2, |item| item.get_line()).unwrap_or_default();
             ctx.stack.push_ir(o1, o1_ir);

@@ -246,6 +246,10 @@ fn is_identical_and_must_stay_intact() {
     assert!(items_are_identical(&reg, computed_ref));
     let other_null = NullAvm2Item::new(None, None);
     assert!(!reg.is_identical(&other_null));
-    assert!(!must_stay_intact1(&other_null));
-    assert!(!must_stay_intact2(&other_null));
+    assert!(!must_stay_intact1(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(None, None)))
+    ));
+    assert!(!must_stay_intact2(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(None, None)))
+    ));
 }

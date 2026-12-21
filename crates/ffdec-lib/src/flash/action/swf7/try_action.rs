@@ -252,13 +252,13 @@ impl Action for ActionTry {
                 }
             })
             .collect();
-        stack.add_to_output(Box::new(
+        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
             crate::graph::model::ir_only_item::IrOnlyItem::new_stmts(vec![crate::ir::Stmt::Try {
                 body: try_commands,
                 catches,
                 finally: Some(finally_commands),
             }]),
-        ));
+        )));
     }
 
     fn content_bytes_length(&self) -> i32 {

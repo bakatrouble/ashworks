@@ -70,10 +70,12 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         })
     {
         ctx.stack
-            .add_to_output(Box::new(StoreNewActivationAvm2Item::new(
-                Some(ins_rc),
-                ctx.line_start_instruction.clone(),
-                reg_id,
+            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                StoreNewActivationAvm2Item::new(
+                    Some(ins_rc),
+                    ctx.line_start_instruction.clone(),
+                    reg_id,
+                ),
             )));
         return;
     }
@@ -191,9 +193,7 @@ fn fold_inc_dec(
     if local_reg.reg_index != reg_id {
         return Fold::None;
     }
-    let number_type = crate::graph::item_arena::alloc_current(get_number_type(
-        &**crate::graph::unit_arena::must_rc(value),
-    ));
+    let number_type = get_number_type(value);
     if !ctx.stack.is_empty() {
         let peek_id = ctx.stack.peek_id();
         let peek_box = ctx.stack.peek_rc().map(|peek| {
@@ -333,18 +333,24 @@ fn add_post_to_output(
     increment: bool,
 ) {
     if increment {
-        ctx.stack.add_to_output(Box::new(PostIncrementAvm2Item::new(
-            Some(ctx.ins_rc()),
-            ctx.line_start_instruction.clone(),
-            object,
-            Some(type_item),
-        )));
+        ctx.stack
+            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                PostIncrementAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    object,
+                    Some(type_item),
+                ),
+            )));
     } else {
-        ctx.stack.add_to_output(Box::new(PostDecrementAvm2Item::new(
-            Some(ctx.ins_rc()),
-            ctx.line_start_instruction.clone(),
-            object,
-            Some(type_item),
-        )));
+        ctx.stack
+            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                PostDecrementAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    object,
+                    Some(type_item),
+                ),
+            )));
     }
 }

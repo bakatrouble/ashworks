@@ -129,9 +129,13 @@ fn exception_names_and_intact() {
 
     let item = ExceptionAvm2Item::new(exception.clone());
     assert_eq!(render(&item, &local_data), "bar");
-    assert!(must_stay_intact1(&item));
+    assert!(must_stay_intact1(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(item))
+    ));
     let plain = IntegerValueAvm2Item::new(None, None, 1);
-    assert!(!must_stay_intact1(&plain));
+    assert!(!must_stay_intact1(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(plain))
+    ));
 }
 
 fn ensure_unit() {

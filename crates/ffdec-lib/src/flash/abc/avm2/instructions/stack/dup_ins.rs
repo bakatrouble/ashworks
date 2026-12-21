@@ -130,7 +130,7 @@ impl InsBehavior for DupIns {
                 temp_index = *ctx.max_temp_index;
                 let temp = temp_index;
                 ctx.stack.finish_block(ctx.output);
-                ctx.stack.add_to_output(Box::new(crate::graph::model::set_temporary_item::SetTemporaryItem::new(
+                ctx.stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(crate::graph::model::set_temporary_item::SetTemporaryItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(crate::graph::unit_arena::alloc_source_current(ins_rc.clone())),
                     line_start,
@@ -138,7 +138,7 @@ impl InsBehavior for DupIns {
                     temp,
                     "dup",
                     2,
-                )));
+                ))));
                 ctx.stack.finish_block(ctx.output);
                 ctx.stack.push_ir(
                     crate::graph::item_arena::alloc_current(Box::new(crate::graph::model::duplicate_source_item::DuplicateSourceItem::new(

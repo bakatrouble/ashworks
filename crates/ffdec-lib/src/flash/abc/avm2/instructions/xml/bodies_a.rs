@@ -136,15 +136,18 @@ pub mod dxns_ins {
                 .map_or_else(String::new, |constants| {
                     constants.get_string(ctx.operand(0))
                 });
-            ctx.stack.add_to_output(Box::new(DefaultXmlNamespace::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    value,
-                ))),
-            )));
+            ctx.stack
+                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                    DefaultXmlNamespace::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        crate::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
+                            Some(ctx.ins_rc()),
+                            ctx.line_start_instruction.clone(),
+                            value,
+                        ))),
+                    ),
+                )));
         }
     }
 }
@@ -197,11 +200,14 @@ pub mod dxns_late_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (xmlns, _xmlns_ir) = ctx.pop_entry_required();
-            ctx.stack.add_to_output(Box::new(DefaultXmlNamespace::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                xmlns,
-            )));
+            ctx.stack
+                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                    DefaultXmlNamespace::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        xmlns,
+                    ),
+                )));
         }
 
         fn stack_pop_count(

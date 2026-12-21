@@ -326,11 +326,14 @@ pub mod return_value_ins {
             {
                 value = crate::graph::item_arena::alloc_current(inner);
             }
-            ctx.stack.add_to_output(Box::new(ReturnValueAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                Some(value),
-            )));
+            ctx.stack
+                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                    ReturnValueAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        Some(value),
+                    ),
+                )));
         }
 
         fn stack_pop_count(

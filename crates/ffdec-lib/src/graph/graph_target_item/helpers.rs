@@ -50,11 +50,11 @@ pub fn check_dup(
     if !last_is_set_temp {
         return;
     }
-    let dup_source = super::target_base::not_coerced_no_dup_ref(dup_source);
+    let dup_source = not_coerced_no_dup_ref(dup_source);
     let Some(ds) = dup_source.as_any().downcast_ref::<DuplicateSourceItem>() else {
         return;
     };
-    let dup = super::target_base::not_coerced_no_dup_ref(dup);
+    let dup = not_coerced_no_dup_ref(dup);
     let Some(d) = dup.as_any().downcast_ref::<DuplicateItem>() else {
         return;
     };
@@ -286,4 +286,40 @@ pub fn to_source_merge(
         }
     }
     Ok(ret)
+}
+
+/// Borrowed view of `getNotCoercedNoDup` for read-only
+/// inspections: Java returns `this`/the wrapped
+/// value by reference, while the owned form deep-clones
+/// container subtrees per call. Mirrors the owned
+/// overrides: only `PushItem` unwraps (to its value,
+/// recursively); the remaining overriders return `this`.
+/// Free function over `&dyn` because trait defaults
+/// cannot unsized-cast `self` (see `as_any_mut` note).
+#[must_use]
+pub fn not_coerced_no_dup_ref(item: &dyn GraphTargetItem) -> crate::graph::item_arena::ItemRc {
+    use crate::graph::model::push_item::PushItem;
+    if let Some(push) = item.as_any().downcast_ref::<PushItem>()
+        && let Some(value) = push.value().and_then(crate::graph::item_arena::item_rc)
+    {
+        return not_coerced_no_dup_ref(&**value);
+    }
+    std::rc::Rc::new(item.clone_box())
+}
+
+/// Id form of [`not_coerced_no_dup_ref`] (PushItem unwraps
+/// to its value id, recursively; no clone).
+#[must_use]
+pub fn not_coerced_no_dup_id(
+    item: crate::graph::item_arena::ItemId,
+) -> crate::graph::item_arena::ItemId {
+    use crate::graph::model::push_item::PushItem;
+
+    let rc = crate::graph::unit_arena::must_rc(item);
+    if let Some(push) = rc.as_any().downcast_ref::<PushItem>()
+        && let Some(value) = push.value()
+    {
+        return not_coerced_no_dup_id(value);
+    }
+    item
 }

@@ -136,9 +136,7 @@ pub(crate) fn unwrap_local_reg_chain_ref<'a>(item: Unwrapped<'a>) -> Unwrapped<'
                 // endpoint cannot outlive the slot borrow, so
                 // materialize it (the documented
                 // clone-identity limitation).
-                Some(Unwrapped::Borrowed(b)) => {
-                    Some(Unwrapped::Owned(std::rc::Rc::new(b.clone_box())))
-                }
+                Some(Unwrapped::Borrowed(_)) => Some(Unwrapped::Owned(rc.clone())),
                 Some(Unwrapped::Owned(rc2)) => Some(Unwrapped::Owned(rc2)),
                 None => None,
             },
@@ -177,11 +175,13 @@ pub fn items_are_identical(this_item: &dyn GraphTargetItem, other: &dyn GraphTar
 /// `mustStayIntact1`): unwraps coercion, then checks
 /// `ExceptionAVM2Item`.
 #[must_use]
-pub fn must_stay_intact1(target: &dyn GraphTargetItem) -> bool {
+#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
+pub fn must_stay_intact1(target: crate::graph::item_arena::ItemId) -> bool {
     use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 
     let uncoerced =
-        target.get_not_coerced(crate::graph::item_arena::alloc_current(target.clone_box()));
+        crate::graph::item_arena::with_item(target, |item| item.get_not_coerced(target))
+            .expect("unit arena installed");
     crate::graph::unit_arena::must_rc(uncoerced)
         .as_any()
         .downcast_ref::<ExceptionAvm2Item>()
@@ -192,12 +192,14 @@ pub fn must_stay_intact1(target: &dyn GraphTargetItem) -> bool {
 /// `mustStayIntact2`): unwraps coercion, then checks
 /// `NextValueAVM2Item`/`NextNameAVM2Item`.
 #[must_use]
-pub fn must_stay_intact2(target: &dyn GraphTargetItem) -> bool {
+#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
+pub fn must_stay_intact2(target: crate::graph::item_arena::ItemId) -> bool {
     use crate::flash::abc::avm2::model::next_name_avm2_item::NextNameAvm2Item;
     use crate::flash::abc::avm2::model::next_value_avm2_item::NextValueAvm2Item;
 
     let uncoerced =
-        target.get_not_coerced(crate::graph::item_arena::alloc_current(target.clone_box()));
+        crate::graph::item_arena::with_item(target, |item| item.get_not_coerced(target))
+            .expect("unit arena installed");
     let uncoerced_rc = crate::graph::unit_arena::must_rc(uncoerced);
     let any = uncoerced_rc.as_any();
     any.downcast_ref::<NextValueAvm2Item>().is_some()

@@ -229,12 +229,11 @@ impl GraphTargetItem for SetPropertyAvm2Item {
             format!(" {compound_operator}= {value_toks}")
         } else {
             let value_toks: String = self.get_value().map_or_default(|value| {
-                handle_set_coerce(
-                    crate::graph::item_arena::clone_id(value),
-                    self.type_item.map(crate::graph::item_arena::clone_id),
+                crate::graph::item_arena::with_item(
+                    handle_set_coerce(value, self.type_item),
+                    |item| item.tokens_try_with(local_data, "", false),
                 )
-                .tokens_try_with(local_data, "", false)
-                .render_as3()
+                .map_or_default(|tokens| tokens.render_as3())
             });
             format!(" = {value_toks}")
         };

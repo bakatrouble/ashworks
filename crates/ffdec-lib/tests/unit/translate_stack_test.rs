@@ -150,7 +150,7 @@ fn finish_block_wraps_remaining_stack_as_pushes() {
     let (mut stack, _local) = connected_stack(Some("t"));
     stack.push(ffdec_lib::graph::item_arena::alloc_current(int(1)));
     stack.push(ffdec_lib::graph::item_arena::alloc_current(int(2)));
-    stack.add_to_output(int(3));
+    stack.add_to_output(ffdec_lib::graph::item_arena::alloc_current(int(3)));
     // add_to_output queued 3 (stack non-empty); finish via pop of
     // a push flushes queue first. Direct finish_block call:
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();

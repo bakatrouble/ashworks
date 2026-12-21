@@ -17,14 +17,17 @@ use crate::flash::abc::avm2::model::alchemy_store_avm2_item::AlchemyStoreAvm2Ite
 pub(super) fn stores_si8_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     let (value, _value_ir) = ctx.pop_entry_required();
-    ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        value,
-        ofs,
-        "i".to_string(),
-        8,
-    )));
+    ctx.stack
+        .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            AlchemyStoreAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                value,
+                ofs,
+                "i".to_string(),
+                8,
+            ),
+        )));
 }
 
 pub(super) fn stores_si8_execute(
@@ -68,14 +71,17 @@ pub(super) fn stores_si8_definition() -> InstructionDefinition {
 pub(super) fn stores_si16_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     let (value, _value_ir) = ctx.pop_entry_required();
-    ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        value,
-        ofs,
-        "i".to_string(),
-        16,
-    )));
+    ctx.stack
+        .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            AlchemyStoreAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                value,
+                ofs,
+                "i".to_string(),
+                16,
+            ),
+        )));
 }
 
 pub(super) fn stores_si16_execute(
@@ -119,14 +125,17 @@ pub(super) fn stores_si16_definition() -> InstructionDefinition {
 pub(super) fn stores_si32_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     let (value, _value_ir) = ctx.pop_entry_required();
-    ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        value,
-        ofs,
-        "i".to_string(),
-        32,
-    )));
+    ctx.stack
+        .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            AlchemyStoreAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                value,
+                ofs,
+                "i".to_string(),
+                32,
+            ),
+        )));
 }
 
 pub(super) fn stores_si32_execute(
@@ -170,14 +179,17 @@ pub(super) fn stores_si32_definition() -> InstructionDefinition {
 pub(super) fn stores_sf32_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     let (value, _value_ir) = ctx.pop_entry_required();
-    ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        value,
-        ofs,
-        "f".to_string(),
-        32,
-    )));
+    ctx.stack
+        .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            AlchemyStoreAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                value,
+                ofs,
+                "f".to_string(),
+                32,
+            ),
+        )));
 }
 
 pub(super) fn stores_sf32_execute(
@@ -221,14 +233,17 @@ pub(super) fn stores_sf32_definition() -> InstructionDefinition {
 pub(super) fn stores_sf64_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     let (value, _value_ir) = ctx.pop_entry_required();
-    ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        value,
-        ofs,
-        "f".to_string(),
-        64,
-    )));
+    ctx.stack
+        .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+            AlchemyStoreAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                value,
+                ofs,
+                "f".to_string(),
+                64,
+            ),
+        )));
 }
 
 pub(super) fn stores_sf64_execute(

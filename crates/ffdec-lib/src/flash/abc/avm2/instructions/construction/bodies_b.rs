@@ -238,11 +238,13 @@ pub mod construct_super_ins {
             }
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack
-                .add_to_output(Box::new(ConstructSuperAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    obj,
-                    args,
+                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                    ConstructSuperAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        obj,
+                        args,
+                    ),
                 )));
         }
 

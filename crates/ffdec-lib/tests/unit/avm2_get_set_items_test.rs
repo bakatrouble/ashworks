@@ -42,8 +42,26 @@ fn next_name_value_printing_and_intact() {
         ))),
     );
     assert_eq!(render(&next_name, &local_data), "§§nextname(0,_loc1_)");
-    assert!(must_stay_intact2(&next_name));
-    assert!(!must_stay_intact1(&next_name));
+    assert!(must_stay_intact2(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(NextNameAvm2Item::new(
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(make_index()),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+                None, None, 1, None, None,
+            ))),
+        )))
+    ));
+    assert!(!must_stay_intact1(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(NextNameAvm2Item::new(
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(make_index()),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+                None, None, 1, None, None,
+            ))),
+        )))
+    ));
 
     let mut local_reg_item = NextValueAvm2Item::new(
         None,
@@ -57,9 +75,13 @@ fn next_name_value_printing_and_intact() {
         LocalRegAvm2Item::new(None, None, 3, None, None),
     )));
     assert_eq!(render(&local_reg_item, &local_data), "_loc3_");
-    assert!(must_stay_intact2(&local_reg_item));
+    assert!(must_stay_intact2(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(local_reg_item))
+    ));
     let null_item = NullAvm2Item::new(None, None);
-    assert!(!must_stay_intact2(&null_item));
+    assert!(!must_stay_intact2(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(null_item))
+    ));
 
     let same = NextNameAvm2Item::new(
         None,

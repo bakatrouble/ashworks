@@ -63,16 +63,19 @@ pub mod call_prop_void_ins {
                 );
             let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));
 
-            ctx.stack.add_to_output(Box::new(CallPropertyAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                true,
-                crate::graph::item_arena::alloc_current(obj),
-                crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                args,
-                call_type,
-                is_static,
-            )));
+            ctx.stack
+                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
+                    CallPropertyAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        true,
+                        crate::graph::item_arena::alloc_current(obj),
+                        crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                        args,
+                        call_type,
+                        is_static,
+                    ),
+                )));
         }
 
         fn execute(
