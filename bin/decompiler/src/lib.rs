@@ -8,8 +8,9 @@
 //! - `decompile`: SWF -> loose XFL project directory
 //!   (`flash::xfl::export::export_package_with`).
 //! - `check`: decompile-only validation of every ABC
-//!   method body (the corpus gap-hunt verb; `--json`
-//!   emits exactly one JSON object line).
+//!   method body and every AVM1 action body (the
+//!   corpus gap-hunt verb; `--json` emits exactly
+//!   one JSON object line).
 //! - `export-as3`: whole-SWF AS3 `.as` export
 //!   (`flash::exporters::script::as3_script_exporter`).
 //!
@@ -36,6 +37,7 @@
 //! table to stderr.
 
 pub mod check;
+pub mod check_avm1;
 pub mod decompile;
 pub mod obfuscation;
 pub mod progress;

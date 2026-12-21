@@ -6,20 +6,21 @@
 //! seam (`decompile_abc_reachable_bodies_parallel`):
 //! Java's AS3 exporter converts only bodies reachable
 //! from a script root, so orphan bodies are never
-//! attempted here either. This is the
-//! corpus gap-hunt verb: one process per file, fast to
-//! start, and `--json` emits exactly one JSON object
-//! line per invocation (unreadable input files are the
-//! one exception: they report on stderr with exit 2 and
-//! emit no JSON).
+//! attempted here either. Every AVM1 body is
+//! collected too (`check_avm1`) and decompiled
+//! through the AS2 seam. This is the corpus
+//! gap-hunt verb: `--json` emits exactly one
+//! JSON object line per invocation (unreadable
+//! files are the exception: stderr, exit 2).
 //!
-//! Statuses: `ok` (every reachable body decompiled), `no-abc`
-//! (no DoABC blocks), `body-errors` (at least one body
-//! or ABC decode failed), `parse-error` (the SWF
-//! container rejected the bytes), `panic` (the whole
-//! check panicked outside a per-body catch). Exit `0`
-//! for `ok` and `no-abc`, `1` for the rest, `2` for
-//! usage/I/O failures before the check starts.
+//! Statuses: `ok` (every reachable ABC body
+//! decompiled, no AVM1 failure), `no-abc` (no
+//! DoABC blocks; AVM1 outcomes ride additive
+//! fields), `body-errors` (an ABC body/decode
+//! failed), `avm1-body-errors` (no ABC failure,
+//! an AVM1 body failed), `parse-error`, `panic`.
+//! Exit `0` for `ok`/`no-abc`, `1` otherwise, `2`
+//! for usage/I/O failures before the check.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
@@ -31,6 +32,9 @@ use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
+use crate::check_avm1::{
+    Avm1Failure, code_kind, collect_avm1_blocks, decompile_avm1_blocks, has_avm2_tag,
+};
 use crate::{one_line, panic_message};
 
 /// One failed body (or the single synthetic entry for
@@ -55,7 +59,7 @@ pub struct CheckFailure {
 }
 
 /// The `--json` object (field order is the emitted order).
-#[derive(Debug, Serialize)]
+#[derive(Debug, Default, Serialize)]
 pub struct CheckReport {
     /// Input file, as given on the command line.
     pub file: String,
@@ -83,6 +87,16 @@ pub struct CheckReport {
     /// Bodies matching the simplify-fold proxy
     /// (const, const, arith-binop).
     pub simplify_diff: usize,
+    /// Code kind by block presence (`no-code` /
+    /// `avm1-only` / `avm2-only` / `both`; `unknown`
+    /// for synthetic parse/panic reports).
+    pub code_kind: String,
+    /// AVM1 blocks carrying at least one body.
+    pub avm1_blocks: usize,
+    /// AVM1 bodies attempted across all blocks.
+    pub avm1_bodies: usize,
+    /// Per-body AVM1 failures (additive).
+    pub avm1_failures: Vec<Avm1Failure>,
 }
 
 impl CheckReport {
@@ -91,9 +105,6 @@ impl CheckReport {
             file: file.to_string(),
             bytes,
             status: status.to_string(),
-            bodies: 0,
-            warnings: 0,
-            warning_kinds: BTreeMap::new(),
             failures: vec![CheckFailure {
                 body: 0,
                 method: 0,
@@ -101,10 +112,8 @@ impl CheckReport {
                 abc_index: None,
                 abc_tag: None,
             }],
-            obf_dupbinop: 0,
-            obf_junkjump: 0,
-            obf_constcond: 0,
-            simplify_diff: 0,
+            code_kind: "unknown".to_string(),
+            ..Self::default()
         }
     }
 
@@ -160,7 +169,8 @@ pub fn run_check(
     } else {
         let mut summary = format!(
             "check: {} file={} bytes={} bodies={} failures={} warnings={} \
-             obf_dupbinop={} obf_junkjump={} obf_constcond={} simplify_diff={}",
+             obf_dupbinop={} obf_junkjump={} obf_constcond={} simplify_diff={} \
+             code_kind={} avm1_blocks={} avm1_bodies={} avm1_failures={}",
             report.status,
             report.file,
             report.bytes,
@@ -170,7 +180,11 @@ pub fn run_check(
             report.obf_dupbinop,
             report.obf_junkjump,
             report.obf_constcond,
-            report.simplify_diff
+            report.simplify_diff,
+            report.code_kind,
+            report.avm1_blocks,
+            report.avm1_bodies,
+            report.avm1_failures.len()
         );
         if let Some(first) = report.failures.first() {
             use std::fmt::Write as _;
@@ -193,6 +207,16 @@ pub fn run_check(
                     one_line(&first.error)
                 );
             }
+        } else if let Some(first) = report.avm1_failures.first() {
+            use std::fmt::Write as _;
+            let _ = write!(
+                summary,
+                " first-error=avm1 {} ({}) body {}: {}",
+                first.block,
+                first.tag,
+                first.body,
+                one_line(&first.error)
+            );
         }
         let _ = writeln!(stdout, "{summary}");
     }
@@ -209,21 +233,9 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
         }
     };
     let blocks = collect_abc_blocks(&swf);
-    if blocks.is_empty() {
-        return CheckReport {
-            file: file.to_string(),
-            bytes: data.len(),
-            status: "no-abc".to_string(),
-            bodies: 0,
-            warnings: 0,
-            warning_kinds: BTreeMap::new(),
-            failures: Vec::new(),
-            obf_dupbinop: 0,
-            obf_junkjump: 0,
-            obf_constcond: 0,
-            simplify_diff: 0,
-        };
-    }
+    let avm1_blocks = collect_avm1_blocks(&swf);
+    let (avm1_bodies, avm1_failures) = decompile_avm1_blocks(&avm1_blocks, swf.version);
+    let kind = code_kind(has_avm2_tag(&swf), !avm1_blocks.is_empty());
     let mut bodies = 0_usize;
     let mut failures: Vec<CheckFailure> = Vec::new();
     for block in &blocks {
@@ -251,23 +263,26 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
             }),
         }
     }
+    let status = if !failures.is_empty() {
+        "body-errors"
+    } else if !avm1_failures.is_empty() {
+        "avm1-body-errors"
+    } else if blocks.is_empty() {
+        "no-abc"
+    } else {
+        "ok"
+    };
     CheckReport {
         file: file.to_string(),
         bytes: data.len(),
-        warnings: 0,
-        warning_kinds: BTreeMap::new(),
-        status: if failures.is_empty() {
-            "ok"
-        } else {
-            "body-errors"
-        }
-        .to_string(),
+        status: status.to_string(),
         bodies,
         failures,
-        obf_dupbinop: 0,
-        obf_junkjump: 0,
-        obf_constcond: 0,
-        simplify_diff: 0,
+        code_kind: kind.to_string(),
+        avm1_blocks: avm1_blocks.len(),
+        avm1_bodies,
+        avm1_failures,
+        ..CheckReport::default()
     }
 }
 

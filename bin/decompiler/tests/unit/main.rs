@@ -5,6 +5,7 @@
 //! a help-text stability check.
 
 mod check_abc_index_test;
+mod check_avm1_test;
 mod deobfuscate_flag_test;
 mod fixtures;
 mod obfuscation_test;
