@@ -6,8 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-genco = { workspace = true }
-genco-lang-as3 = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-ast = { workspace = true }
+ash-print = { workspace = true }
+ash-ids = { workspace = true }
 thiserror = "2.0.21"
 nanomp3 = "0.2"
 swf = { workspace = true }

@@ -1,18 +1,45 @@
-//! `createText()` body generation (genco-as3; delta in `super::text`).
+//! `createText()` body generation (delta in `super::text`).
 
-use super::text::{TextChild, TextTree, assign_stmt, call_stmt, ident, member, quoted, raw};
+use super::handler::add_handler_decl;
+use super::text::{TextChild, TextTree, assign_stmt, call_stmt, ident, member, quoted};
 use super::textattrs::{AttrAction, VarKind, classify_attr};
-use genco_lang_as3::{
-    ArrayItem, CallItem, CommentItem, FunctionItem, IfItem, MetadataItem, NewItem, Parameter,
-    SequenceItem, Tokens, VariableItem,
+use ash_ast::as3::ast::{
+    Expr, ExprKind, MetaData, MetaItem, Stmt, StmtKind, TypeRef, VarBinding, VarDef,
 };
+use ash_ids::Symbol;
 use std::collections::HashMap;
+
+fn new_expr(class: &str) -> Expr {
+    Expr::spanless(ExprKind::New {
+        callee: Box::new(ident(class)),
+        args: Vec::new(),
+    })
+}
+
+fn array_expr() -> Expr {
+    Expr::spanless(ExprKind::Array(Vec::new()))
+}
+
+/// Parse an unquoted carrier fragment (`12`, `-1`, `0.5`) to an
+/// expression AST; verbatim raw-text fallback if it does not parse.
+fn unquoted_expr(value: &str) -> Expr {
+    let src = format!("var __fxg_v = {value};");
+    if let Ok(program) = ash_asc_parser::parser::parse(&src)
+        && program.statements.len() == 1
+        && let Some(StmtKind::Var(def)) = program.statements.first().map(|s| &s.kind)
+        && let [binding] = def.bindings.as_slice()
+        && let Some(init) = &binding.init
+    {
+        return init.clone();
+    }
+    Expr::spanless(ExprKind::RawText(value.to_string()))
+}
 
 #[derive(Debug, Default)]
 struct Vars {
     counts: HashMap<VarKind, usize>,
     img_embeds: usize,
-    class_buf: Vec<Tokens>,
+    class_buf: Vec<Stmt>,
 }
 
 struct VarInfo {
@@ -78,7 +105,7 @@ fn generate_attributes(
     kind: VarKind,
     info: &VarInfo,
     vars: &mut Vars,
-    stmts: &mut Vec<Tokens>,
+    stmts: &mut Vec<Stmt>,
 ) {
     let mut keys: Vec<String> = Vec::new();
     let mut values: HashMap<String, String> = HashMap::new();
@@ -96,12 +123,21 @@ fn generate_attributes(
         let resolved = parse_source(raw_source).replace('\\', "/");
         let var = format!("img{}", vars.img_embeds);
         vars.img_embeds += 1;
-        let mut embed_arg = Tokens::new();
-        embed_arg.append("source=");
-        embed_arg.append(quoted(&resolved));
-        let decl = VariableItem::tokens("private static", false, &var, Some("Class"), None);
-        vars.class_buf
-            .push(MetadataItem::tokens("Embed", &[embed_arg], &decl));
+        let decl = Stmt::new(StmtKind::Var(
+            VarDef::new(
+                false,
+                vec![
+                    VarBinding::new(Symbol::intern(&var))
+                        .with_type(Some(TypeRef::simple_spanless("Class"))),
+                ],
+            )
+            .with_attrs(ash_ast::as3::ast::Attrs::from_strs(&["private", "static"]))
+            .with_metadata(vec![MetaData::new(
+                "Embed",
+                vec![MetaItem::key_value("source", resolved)],
+            )]),
+        ));
+        vars.class_buf.push(decl);
         stmts.push(assign_stmt(
             member(&ident(&info.element_var), "source"),
             ident(&var),
@@ -119,7 +155,7 @@ fn generate_attributes(
                 stmts.push(assign_stmt(target, quoted(value)));
             }
             AttrAction::DirectUnquoted => {
-                stmts.push(assign_stmt(target, raw(value)));
+                stmts.push(assign_stmt(target, unquoted_expr(value)));
             }
             AttrAction::Style => {
                 stmts.push(call_stmt(
@@ -170,7 +206,7 @@ fn generate_properties(
     parent_var: &str,
     rich_text: bool,
     vars: &mut Vars,
-    stmts: &mut Vec<Tokens>,
+    stmts: &mut Vec<Stmt>,
 ) -> Option<()> {
     for child in &node.children {
         let TextChild::Elem(prop) = child else {
@@ -196,7 +232,7 @@ fn generate_properties(
 }
 
 /// Text pushes (`:842-847`): whitespace preserved, split at `\n`.
-fn push_text_child(info: &VarInfo, text: &str, stmts: &mut Vec<Tokens>) -> Option<()> {
+fn push_text_child(info: &VarInfo, text: &str, stmts: &mut Vec<Stmt>) -> Option<()> {
     let content = info.content_var.as_ref()?;
     let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
     let mut start = 0;
@@ -253,33 +289,32 @@ fn generate_node(
     kind: VarKind,
     info: &VarInfo,
     vars: &mut Vars,
-    stmts: &mut Vec<Tokens>,
+    stmts: &mut Vec<Stmt>,
 ) -> Option<()> {
     if info.declared {
-        stmts.push(VariableItem::tokens(
-            "",
+        stmts.push(Stmt::new(StmtKind::Var(VarDef::new(
             false,
-            &info.element_var,
-            Some(info.class),
-            Some(&NewItem::tokens(info.class, &[])),
-        ));
+            vec![
+                VarBinding::new(Symbol::intern(&info.element_var))
+                    .with_type(Some(TypeRef::from_printed_spanless(info.class)))
+                    .with_init(Some(new_expr(info.class))),
+            ],
+        ))));
     } else {
-        stmts.push(assign_stmt(
-            ident(&info.element_var),
-            NewItem::tokens(info.class, &[]),
-        ));
+        stmts.push(assign_stmt(ident(&info.element_var), new_expr(info.class)));
     }
     if let Some(content) = &info.content_var {
         if info.declared {
-            stmts.push(VariableItem::tokens(
-                "",
+            stmts.push(Stmt::new(StmtKind::Var(VarDef::new(
                 false,
-                content,
-                Some("Array"),
-                Some(&ArrayItem::tokens(&[])),
-            ));
+                vec![
+                    VarBinding::new(Symbol::intern(content))
+                        .with_type(Some(TypeRef::simple_spanless("Array")))
+                        .with_init(Some(array_expr())),
+                ],
+            ))));
         } else {
-            stmts.push(assign_stmt(ident(content), ArrayItem::tokens(&[])));
+            stmts.push(assign_stmt(ident(content), array_expr()));
         }
     }
     generate_attributes(node, kind, info, vars, stmts);
@@ -305,7 +340,7 @@ fn generate_node(
                     let content = info.content_var.as_ref()?;
                     stmts.push(call_stmt(
                         &member(&ident(content), "push"),
-                        &[NewItem::tokens("BreakElement", &[])],
+                        &[new_expr("BreakElement")],
                     ));
                     continue;
                 }
@@ -332,9 +367,9 @@ fn generate_node(
     Some(())
 }
 
-pub(crate) fn generate_rich_text_body(root: &TextTree) -> Option<(Tokens, Tokens)> {
+pub(crate) fn generate_rich_text_body(root: &TextTree) -> Option<(Vec<Stmt>, Vec<Stmt>)> {
     let mut vars = Vars::default();
-    let mut stmts: Vec<Tokens> = Vec::new();
+    let mut stmts: Vec<Stmt> = Vec::new();
     let info = vars.set_var(VarKind::RichText);
     generate_node(root, VarKind::RichText, &info, &mut vars, &mut stmts)?;
     stmts.push(assign_stmt(
@@ -350,43 +385,5 @@ pub(crate) fn generate_rich_text_body(root: &TextTree) -> Option<(Tokens, Tokens
             ident("addHandler"),
         ],
     ));
-    let body = SequenceItem::tokens(&stmts);
-    let class_buf = SequenceItem::tokens(&vars.class_buf);
-    Some((body, class_buf))
-}
-
-fn add_handler_decl() -> Tokens {
-    let mut handler_stmts: Vec<Tokens> = Vec::new();
-    handler_stmts.push(call_stmt(
-        &ident("removeEventListener"),
-        &[
-            member(&ident("Event"), "ADDED_TO_STAGE"),
-            ident("addHandler"),
-        ],
-    ));
-    handler_stmts.push(CommentItem::tokens(
-        "If we don't have a module factory by now then use the root",
-    ));
-    let then_body = assign_stmt(
-        ident("moduleFactory"),
-        CallItem::tokens(&ident("IFlexModuleFactory"), &[ident("root")]),
-    );
-    handler_stmts.push(IfItem::tokens(
-        &raw("moduleFactory == null && root is IFlexModuleFactory"),
-        &then_body,
-        None,
-    ));
-    let handler_body = SequenceItem::tokens(&handler_stmts);
-    let function = FunctionItem::tokens(
-        "",
-        "",
-        &[Parameter {
-            name: "event",
-            ty: Some("Event"),
-            default: None,
-        }],
-        Some("void"),
-        &handler_body,
-    );
-    VariableItem::tokens("", false, "addHandler", Some("Function"), Some(&function))
+    Some((stmts, vars.class_buf))
 }

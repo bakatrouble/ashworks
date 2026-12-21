@@ -16,15 +16,16 @@
 //!   are Random draws).
 //! - Attribute emission is in document order, filtered by Type
 //!   property/style classification (see `super::textgen`).
-//! - Emission is genco-as3 items with crate-default formatting.
-//!   Delta vs the hand-built wrapper (formatting-
-//!   only, same AS3): spaced type colon; braces on the header
-//!   line, package contents indented; member blank lines
-//!   dropped; setter doc `/** */` becomes `//` lines; shader
-//!   import groups with the other imports. String literals:
-//!   genco escaping (controls `\uXXXX` not Java's invalid-AS3
-//!   `\x<dec>X`; backslash-u doubled, value-faithful); attr
-//!   values escaped instead of raw-interpolated into quotes.
+//! - Emission is `ash-ast` construction printed through
+//!   `ash-print` with crate-default formatting. Delta vs the
+//!   hand-built wrapper (formatting-only, same AS3): spaced type
+//!   colon; braces on the header line, package contents
+//!   indented; member blank lines dropped; setter doc `/** */`
+//!   becomes `//` lines; shader import groups with the other
+//!   imports. String literals: canonical AST-printer escaping
+//!   (controls `\uXXXX` not Java's invalid-AS3 `\x<dec>X`;
+//!   backslash-u doubled, value-faithful); attr values escaped
+//!   instead of raw-interpolated into quotes.
 //!
 //! Contained gates (generation returns no wrapper for the
 //! element): blend/filter/mask ("advanced graphics") on the
@@ -34,61 +35,62 @@
 //! that compiles wrapper sources and registers their sprites is
 //! outside this module (see `FxgTextWrapper` consumers).
 
+use super::text_parse::parse_text_tree;
 use super::textgen::generate_rich_text_body;
-use genco_lang_as3::{
-    CallItem, ClassItem, CommentItem, ExpressionStatementItem, FormatOptions, FunctionItem,
-    NewItem, PackageItem, Parameter, SequenceItem, Tokens, UseNamespaceItem, VariableItem,
+use ash_ast::as3::Span;
+use ash_ast::as3::ast::{
+    AssignOp, Attrs, ClassDef, Expr, ExprKind, FunctionDef, FunctionSig, Import, ImportPath,
+    Package, PackageItem, Param, Program, Stmt, StmtKind, TypeRef, VarBinding, VarDef,
 };
+use ash_ids::Symbol;
+use ash_print::as3::{PrintOptions, print_program};
 
-pub(crate) fn raw(text: &str) -> Tokens {
-    let mut tokens = Tokens::new();
-    tokens.append(text.to_string());
-    tokens
-}
-
-pub(crate) fn ident(name: &str) -> Tokens {
-    raw(name)
-}
-
-pub(crate) fn quoted(value: &str) -> Tokens {
-    let mut tokens = Tokens::new();
-    tokens.append(genco::tokens::quoted(value));
-    tokens
-}
-
-pub(crate) fn member(object: &Tokens, name: &str) -> Tokens {
-    // NOTE: not genco-as3 `MemberItem`, which parenthesizes
-    // the object via `GroupItem` (`(spanElement).content`) on
-    // every access; plain member tokens keep the reference
-    // shape. Still token-stream emission, no string building.
-    let mut tokens = Tokens::new();
-    tokens.append(object.clone());
-    tokens.append(".");
-    tokens.append(name.to_string());
-    tokens
-}
-
-fn expr_stmt(expression: &Tokens) -> Tokens {
-    ExpressionStatementItem::tokens(expression)
-}
-
-pub(crate) fn assign_stmt(target: Tokens, value: Tokens) -> Tokens {
-    let mut tokens = Tokens::new();
-    tokens.append(target);
-    tokens.append(" = ");
-    tokens.append(value);
-    expr_stmt(&tokens)
-}
-
-pub(crate) fn call_stmt(callee: &Tokens, arguments: &[Tokens]) -> Tokens {
-    expr_stmt(&CallItem::tokens(callee, arguments))
-}
-
-fn push_line(tokens: &mut Tokens, item: &Tokens) {
-    if !tokens.is_empty() {
-        tokens.push();
+/// Print options: crate defaults (spaced type colon, braces on the
+/// header line, indented package contents) with an effectively
+/// unbounded width so logical lines never wrap (the old genco
+/// emitter never wrapped either).
+pub(crate) fn print_options() -> PrintOptions {
+    PrintOptions {
+        max_width: 1_000_000,
+        ..PrintOptions::default()
     }
-    tokens.append(item.clone());
+}
+
+pub(crate) fn ident(name: &str) -> Expr {
+    Expr::ident(Symbol::intern(name))
+}
+
+pub(crate) fn quoted(value: &str) -> Expr {
+    Expr::string(value.to_string())
+}
+
+/// Verbatim carrier expression (`true`/`null`/`NaN` in the old
+/// token templates): a bare identifier leaf prints the same text.
+pub(crate) fn raw(text: &str) -> Expr {
+    match text {
+        "true" => Expr::boolean(true),
+        "null" => Expr::null(),
+        _ => Expr::ident(Symbol::intern(text)),
+    }
+}
+
+pub(crate) fn member(object: &Expr, name: &str) -> Expr {
+    Expr::member_name(object.clone(), Symbol::intern(name))
+}
+
+pub(crate) fn assign_stmt(target: Expr, value: Expr) -> Stmt {
+    Stmt::new(StmtKind::Expr(Expr::spanless(ExprKind::Assign {
+        op: AssignOp::Eq,
+        target: Box::new(target),
+        value: Box::new(value),
+    })))
+}
+
+pub(crate) fn call_stmt(callee: &Expr, arguments: &[Expr]) -> Stmt {
+    Stmt::new(StmtKind::Expr(Expr::call(
+        callee.clone(),
+        arguments.to_vec(),
+    )))
 }
 
 /// One generated text wrapper class and its AS3 source.
@@ -192,82 +194,104 @@ fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<
     }
     let (body, class_buf) = generate_rich_text_body(node)?;
     // Constructor (`FlexFXG2SWFTranscoder.java:591-606` shader arm).
-    let mut ctor_stmts: Vec<Tokens> = vec![
-        call_stmt(&ident("super"), &[]),
+    let mut ctor_stmts: Vec<Stmt> = vec![
+        Stmt::new(StmtKind::SuperCall {
+            args: Vec::new(),
+            span: Span::ZERO,
+        }),
         assign_stmt(
-            member(&ident("this"), "nestedSpriteVisualElement"),
+            member(&Expr::spanless(ExprKind::This), "nestedSpriteVisualElement"),
             raw("true"),
         ),
     ];
     if let Some(shader) = shader {
         ctor_stmts.push(assign_stmt(
-            member(&ident("this"), "cacheAsBitmap"),
+            member(&Expr::spanless(ExprKind::This), "cacheAsBitmap"),
             raw("true"),
         ));
         ctor_stmts.push(assign_stmt(
-            member(&ident("this"), "blendShader"),
-            NewItem::tokens(shader, &[]),
+            member(&Expr::spanless(ExprKind::This), "blendShader"),
+            Expr::spanless(ExprKind::New {
+                callee: Box::new(ident(shader)),
+                args: Vec::new(),
+            }),
         ));
     }
     ctor_stmts.push(call_stmt(&ident("createText"), &[]));
-    let ctor = FunctionItem::tokens(
-        "public",
-        class_name,
-        &[],
-        None,
-        &SequenceItem::tokens(&ctor_stmts),
-    );
-    let rich_var = VariableItem::tokens(
-        "private",
+    let ctor = FunctionDef::new(
+        Some(Symbol::intern(class_name)),
+        FunctionSig::new(Vec::new(), None),
+    )
+    .with_attrs(Attrs::from_strs(&["public"]))
+    .with_body(ctor_stmts);
+    let rich_var = VarDef::new(
         false,
-        "_richTextComponent",
-        Some("RichText"),
-        None,
-    );
-    let create_text = FunctionItem::tokens("private", "createText", &[], Some("void"), &body);
-    let mut members = Tokens::new();
-    push_line(&mut members, &ctor);
-    push_line(&mut members, &rich_var);
-    push_line(&mut members, &create_text);
+        vec![
+            VarBinding::new(Symbol::intern("_richTextComponent"))
+                .with_type(Some(TypeRef::simple_spanless("RichText"))),
+        ],
+    )
+    .with_attrs(Attrs::from_strs(&["private"]));
+    let create_text = FunctionDef::new(
+        Some(Symbol::intern("createText")),
+        FunctionSig::new(Vec::new(), Some(TypeRef::void_spanless())),
+    )
+    .with_attrs(Attrs::from_strs(&["private"]))
+    .with_body(body);
+    let mut members: Vec<Stmt> = vec![
+        Stmt::new(StmtKind::Function(ctor)),
+        Stmt::new(StmtKind::Var(rich_var)),
+        Stmt::new(StmtKind::Function(create_text)),
+    ];
     // Class-scope `[Embed]` vars splice here, before the
     // module-factory override (`FlexFXG2SWFTranscoder.java:636-639`).
-    if !class_buf.is_empty() {
-        push_line(&mut members, &class_buf);
-    }
-    push_line(&mut members, &module_factory_override());
-    let class = ClassItem::tokens(
-        "public",
-        class_name,
-        Some("SpriteVisualElement"),
-        &[],
-        &members,
-    );
-    let mut imports: Vec<&str> = vec![
-        "flash.events.Event",
-        "flashx.textLayout.elements.*",
-        "flashx.textLayout.formats.TextLayoutFormat",
-        "mx.core.IFlexModuleFactory",
-        "mx.core.mx_internal",
-        "spark.components.RichText",
-        "spark.core.SpriteVisualElement",
+    members.extend(class_buf);
+    members.extend(module_factory_override());
+    let class = ClassDef::new(Symbol::intern(class_name), members)
+        .with_attrs(Attrs::from_strs(&["public"]))
+        .with_base(Some(TypeRef::simple_spanless("SpriteVisualElement")));
+    let mut imports: Vec<String> = vec![
+        "flash.events.Event".to_string(),
+        "flashx.textLayout.elements.*".to_string(),
+        "flashx.textLayout.formats.TextLayoutFormat".to_string(),
+        "mx.core.IFlexModuleFactory".to_string(),
+        "mx.core.mx_internal".to_string(),
+        "spark.components.RichText".to_string(),
+        "spark.core.SpriteVisualElement".to_string(),
     ];
-    let shader_import;
     if let Some(shader) = shader {
-        shader_import = format!("mx.graphics.shaderClasses.{shader}");
-        imports.push(&shader_import);
+        imports.push(format!("mx.graphics.shaderClasses.{shader}"));
     }
-    let mut pkg_body = UseNamespaceItem::tokens("mx_internal");
-    pkg_body.push();
-    pkg_body.append(class);
-    let tokens = PackageItem::tokens(package, &imports, &pkg_body);
-    FormatOptions::default().format_file(&tokens).ok()
+    let mut items: Vec<PackageItem> = imports
+        .iter()
+        .map(|path| PackageItem::Import(Import::new(ImportPath::parse(path))))
+        .collect();
+    items.push(PackageItem::Stmt(Box::new(Stmt::new(
+        StmtKind::UseNamespace {
+            name: Symbol::intern("mx_internal"),
+            span: Span::ZERO,
+        },
+    ))));
+    items.push(PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Class(
+        class,
+    )))));
+    let package_name = if package.is_empty() {
+        None
+    } else {
+        Some(Symbol::intern(package))
+    };
+    let program = Program::new(vec![Package::new(package_name, items)], Vec::new());
+    Some(print_program(&program, &print_options()))
 }
 
-fn module_factory_override() -> Tokens {
+fn module_factory_override() -> Vec<Stmt> {
     let component = ident("_richTextComponent");
-    let call = |name: &str, args: &[Tokens]| call_stmt(&member(&component, name), args);
-    let stmts: Vec<Tokens> = vec![
-        assign_stmt(member(&ident("super"), "moduleFactory"), ident("factory")),
+    let call = |name: &str, args: &[Expr]| call_stmt(&member(&component, name), args);
+    let stmts: Vec<Stmt> = vec![
+        assign_stmt(
+            member(&Expr::spanless(ExprKind::Super), "moduleFactory"),
+            ident("factory"),
+        ),
         call("regenerateStyleCache", &[raw("true")]),
         call("styleChanged", &[raw("null")]),
         call("stylesInitialized", &[]),
@@ -277,123 +301,27 @@ fn module_factory_override() -> Tokens {
         call("validateDisplayList", &[]),
         call_stmt(&ident("invalidateSize"), &[]),
     ];
-    let setter = FunctionItem::tokens(
-        "override public",
-        "set moduleFactory",
-        &[Parameter {
-            name: "factory",
-            ty: Some("IFlexModuleFactory"),
-            default: None,
-        }],
-        Some("void"),
-        &SequenceItem::tokens(&stmts),
-    );
-    let mut tokens = Tokens::new();
-    for line in [
+    let setter = FunctionDef::new_setter(
+        Symbol::intern("moduleFactory"),
+        FunctionSig::new(
+            vec![
+                Param::new(Symbol::intern("factory"))
+                    .with_type(Some(TypeRef::simple_spanless("IFlexModuleFactory"))),
+            ],
+            Some(TypeRef::void_spanless()),
+        ),
+    )
+    .with_attrs(Attrs::from_strs(&["override", "public"]))
+    .with_body(stmts);
+    let mut out: Vec<Stmt> = [
         "@private",
         "Create a module factory override so we do not try to use a RichText's",
         "styles until we have a module factory. The module factory will tell us",
         "which style manager to use.",
-    ] {
-        push_line(&mut tokens, &CommentItem::tokens(line));
-    }
-    push_line(&mut tokens, &setter);
-    tokens
-}
-
-fn local_name(raw: &str) -> &str {
-    raw.rsplit(':').next().unwrap_or(raw)
-}
-
-fn parse_text_tree(bytes: &[u8]) -> Result<TextTree, String> {
-    use quick_xml::Reader;
-    use quick_xml::events::Event;
-    let text = std::str::from_utf8(bytes).map_err(|e| format!("fxg must be UTF-8: {e}"))?;
-    let mut reader = Reader::from_str(text);
-    reader.config_mut().trim_text(false);
-    let mut buf = Vec::new();
-    let mut stack: Vec<TextTree> = Vec::new();
-    let mut root: Option<TextTree> = None;
-    loop {
-        match reader.read_event_into(&mut buf) {
-            Ok(Event::Start(e)) => {
-                stack.push(TextTree {
-                    name: local_name(e.name().as_ref()).to_string(),
-                    attrs: element_attrs(&e)?,
-                    children: Vec::new(),
-                });
-            }
-            Ok(Event::Empty(e)) => {
-                let node = TextTree {
-                    name: local_name(e.name().as_ref()).to_string(),
-                    attrs: element_attrs(&e)?,
-                    children: Vec::new(),
-                };
-                push_node(&mut stack, &mut root, node)?;
-            }
-            Ok(Event::End(_)) => {
-                let node = stack.pop().ok_or_else(|| "unbalanced FXG".to_string())?;
-                push_node(&mut stack, &mut root, node)?;
-            }
-            Ok(Event::Text(e)) => {
-                let decoded = quick_xml::escape::unescape(e.as_ref())
-                    .map_err(|err| format!("fxg text escape: {err}"))?
-                    .into_owned();
-                push_text(&mut stack, decoded);
-            }
-            Ok(Event::CData(e)) => {
-                push_text(&mut stack, e.as_ref().to_string());
-            }
-            Ok(Event::Eof) => break,
-            Ok(_) => {}
-            Err(e) => return Err(format!("fxg xml: {e}")),
-        }
-        buf.clear();
-    }
-    if !stack.is_empty() {
-        return Err("unclosed FXG elements".to_string());
-    }
-    root.ok_or_else(|| "empty FXG document".to_string())
-}
-
-fn push_node(
-    stack: &mut [TextTree],
-    root: &mut Option<TextTree>,
-    node: TextTree,
-) -> Result<(), String> {
-    if let Some(top) = stack.last_mut() {
-        top.children.push(TextChild::Elem(node));
-        Ok(())
-    } else if root.is_none() {
-        *root = Some(node);
-        Ok(())
-    } else {
-        Err("multiple FXG roots".to_string())
-    }
-}
-
-fn push_text(stack: &mut [TextTree], text: String) {
-    // No merging: each parser text event becomes its own child,
-    // mirroring Java's per-`characters()` CDATA nodes
-    // (`FXGSAXScanner.java:333-340`).
-    if let Some(top) = stack.last_mut() {
-        top.children.push(TextChild::Text(text));
-    }
-}
-
-fn element_attrs(e: &quick_xml::events::BytesStart<'_>) -> Result<Vec<(String, String)>, String> {
-    let mut out = Vec::new();
-    for a in e.attributes() {
-        let a = a.map_err(|e| format!("fxg attr: {e}"))?;
-        let key = local_name(a.key.as_ref()).to_string();
-        if key == "xmlns" || key.starts_with("xmlns:") {
-            continue;
-        }
-        let raw = a.value.into_owned();
-        let value = quick_xml::escape::unescape(&raw)
-            .map_err(|e| format!("fxg attr escape: {e}"))?
-            .into_owned();
-        out.push((key, value));
-    }
-    Ok(out)
+    ]
+    .iter()
+    .map(|line| Stmt::new(StmtKind::Comment(format!("//{line}"))))
+    .collect();
+    out.push(Stmt::new(StmtKind::Function(setter)));
+    out
 }

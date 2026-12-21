@@ -543,10 +543,12 @@ name = "ash-media"
 version = "0.1.0"
 dependencies = [
  "ab_glyph",
+ "ash-asc-parser",
+ "ash-ast",
+ "ash-ids",
+ "ash-print",
  "ash-swf",
  "flate2",
- "genco",
- "genco-lang-as3",
  "golden-harness",
  "image",
  "nanomp3",

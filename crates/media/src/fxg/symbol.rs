@@ -196,12 +196,15 @@ fn collect_embed_images(
 }
 
 /// Root wrapper source (`FlexFXG2SWFTranscoder.java:140-180`),
-/// built with genco-as3 items (sibling `text.rs` pattern).
+/// built as an AST program (sibling `text.rs` pattern).
 fn graphic_class_source(root: &FxgNode, package: &str, class_name: &str) -> String {
-    use genco::quote;
-    use genco_lang_as3::{
-        ClassItem, FormatOptions, FunctionItem, PackageItem, SequenceItem, Tokens,
+    use ash_ast::as3::Span;
+    use ash_ast::as3::ast::{
+        Attrs, ClassDef, FunctionDef, FunctionSig, Import, ImportPath, Package, PackageItem,
+        Program, Stmt, StmtKind, TypeRef,
     };
+    use ash_ids::Symbol;
+    use ash_print::as3::{PrintOptions, print_program};
 
     // Default arm extends the short imported name; an explicit
     // `baseClassName` is imported and extended verbatim (reference
@@ -210,33 +213,65 @@ fn graphic_class_source(root: &FxgNode, package: &str, class_name: &str) -> Stri
         Some(base) => (base, base),
         None => ("spark.core.SpriteVisualElement", "SpriteVisualElement"),
     };
-    let mut ctor_stmts: Vec<Tokens> = vec![quote!(super();)];
+    let mut ctor_stmts: Vec<Stmt> = vec![Stmt::new(StmtKind::SuperCall {
+        args: Vec::new(),
+        span: Span::ZERO,
+    })];
     for attr in ["viewWidth", "viewHeight"] {
         if let Some(stmt) = view_size_stmt(root, attr) {
             ctor_stmts.push(stmt);
         }
     }
-    let ctor = FunctionItem::tokens(
-        "public",
-        class_name,
-        &[],
-        None,
-        &SequenceItem::tokens(&ctor_stmts),
+    let ctor = FunctionDef::new(
+        Some(Symbol::intern(class_name)),
+        FunctionSig::new(Vec::new(), None),
+    )
+    .with_attrs(Attrs::from_strs(&["public"]))
+    .with_body(ctor_stmts);
+    let class = ClassDef::new(
+        Symbol::intern(class_name),
+        vec![Stmt::new(StmtKind::Function(ctor))],
+    )
+    .with_attrs(Attrs::from_strs(&["public"]))
+    .with_base(Some(TypeRef::from_printed_spanless(base)));
+    let package_name = if package.is_empty() {
+        None
+    } else {
+        Some(Symbol::intern(package))
+    };
+    let program = Program::new(
+        vec![Package::new(
+            package_name,
+            vec![
+                PackageItem::Import(Import::new(ImportPath::parse(import))),
+                PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Class(class)))),
+            ],
+        )],
+        Vec::new(),
     );
-    let class = ClassItem::tokens("public", class_name, Some(base), &[], &ctor);
-    let tokens = PackageItem::tokens(package, &[import], &class);
-    FormatOptions::default()
-        .format_file(&tokens)
-        .unwrap_or_default()
+    print_program(
+        &program,
+        &PrintOptions {
+            max_width: 1_000_000,
+            ..PrintOptions::default()
+        },
+    )
 }
 
-fn view_size_stmt(root: &FxgNode, attr: &str) -> Option<genco_lang_as3::Tokens> {
-    use genco::quote;
+fn view_size_stmt(root: &FxgNode, attr: &str) -> Option<ash_ast::as3::ast::Stmt> {
+    use ash_ast::as3::ast::{AssignOp, Expr, ExprKind, Stmt, StmtKind};
+    use ash_ids::Symbol;
     let value = root.attr(attr)?;
     let parsed: f64 = value.trim().parse().ok()?;
     if !parsed.is_finite() {
         return None;
     }
     let rendered = parsed.to_string();
-    Some(quote!($attr = $rendered;))
+    Some(Stmt::new(StmtKind::Expr(Expr::spanless(
+        ExprKind::Assign {
+            op: AssignOp::Eq,
+            target: Box::new(Expr::ident(Symbol::intern(attr))),
+            value: Box::new(Expr::number(rendered)),
+        },
+    ))))
 }
