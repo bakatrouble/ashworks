@@ -84,10 +84,9 @@ pub fn handle_set_slot(
         item.get_through_register(obj_in_reg)
     })
     .expect("unit arena installed");
-    let (slot_name, real_obj) =
-        search_slot_name(ctx, slot_index, &**crate::graph::unit_arena::must_rc(obj));
+    let (slot_name, real_obj) = search_slot_name(ctx, slot_index, obj);
     if let Some(real_obj) = real_obj {
-        obj = crate::graph::item_arena::alloc_current(real_obj);
+        obj = real_obj;
     }
 
     if let Some(slot_name_index) = slot_name

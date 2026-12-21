@@ -305,6 +305,13 @@ impl TranslateStack {
         self.items.iter().map(|id| arena.get_rc(*id)).collect()
     }
 
+    /// All item ids, bottom to top (arena-native form of
+    /// [`Self::items`]).
+    #[must_use]
+    pub fn items_ids(&self) -> Vec<ItemId> {
+        self.items.clone()
+    }
+
     /// Java `TranslateStack.simplify`: simplify each
     /// stack item in place with no implicit coerce.
     pub fn simplify(&mut self) {

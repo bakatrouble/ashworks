@@ -249,6 +249,9 @@ fn walk_xml_collects_escape_items_through_add() {
         ffdec_lib::graph::item_arena::alloc_current(str_item("x")),
     );
     let mut list: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    assert!(walk_xml(&add, &mut list));
+    assert!(walk_xml(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(add)),
+        &mut list
+    ));
     assert_eq!(list.len(), 2);
 }

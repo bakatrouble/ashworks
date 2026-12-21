@@ -70,8 +70,7 @@ pub mod construct_prop_ins {
                 && args.len() == 1
             {
                 let mut xml_lines = Vec::new();
-                let arg0_rc = crate::graph::unit_arena::must_rc(args[0]);
-                if walk_xml(&**arg0_rc, &mut xml_lines) {
+                if walk_xml(args[0], &mut xml_lines) {
                     ctx.stack.push_auto(
                         crate::graph::item_arena::alloc_current(Box::new(XmlAvm2Item::new(
                             Some(ctx.ins_rc()),

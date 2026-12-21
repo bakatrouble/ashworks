@@ -171,8 +171,8 @@ pub mod get_global_slot_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let slot_index = ctx.operand(0);
             let obj = GlobalAvm2Item::new(Some(ctx.ins_rc()), ctx.line_start_instruction.clone());
-            let (slot_name, _real_obj) = search_slot_name(ctx, slot_index, &obj);
-            let obj_id = crate::graph::item_arena::alloc_current(Box::new(obj.clone()));
+            let obj_id = crate::graph::item_arena::alloc_current(Box::new(obj));
+            let (slot_name, _real_obj) = search_slot_name(ctx, slot_index, obj_id);
             let slot_type = slot_type_of(ctx, slot_index, obj_id);
             ctx.stack.push_auto(
                 crate::graph::item_arena::alloc_current(Box::new(GetSlotAvm2Item::new(

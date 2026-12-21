@@ -9,30 +9,18 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use super::translate::{TranslateViaGraphParams, translate_via_graph};
 use crate::flash::action::action::Action;
 use crate::flash::action::action_graph_source::SharedActionItems;
 use crate::flash::action::action_local_data::ActionLocalData;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
 
-use super::translate::{TranslateViaGraphParams, translate_via_graph};
-
-fn snapshot(cell: &SharedActionItems) -> HashMap<String, Box<dyn GraphTargetItem>> {
-    cell.borrow()
-        .iter()
-        .map(|(name, item)| (name.clone(), crate::graph::item_arena::clone_id(*item)))
-        .collect()
+fn snapshot(cell: &SharedActionItems) -> HashMap<String, crate::graph::item_arena::ItemId> {
+    cell.borrow().clone()
 }
 
-fn restore(cell: &SharedActionItems, snapshot: &HashMap<String, Box<dyn GraphTargetItem>>) {
-    let mut borrowed = cell.borrow_mut();
-    borrowed.clear();
-    for (name, item) in snapshot {
-        borrowed.insert(
-            name.clone(),
-            crate::graph::item_arena::alloc_current(item.clone_box()),
-        );
-    }
+fn restore(cell: &SharedActionItems, snapshot: &HashMap<String, crate::graph::item_arena::ItemId>) {
+    cell.borrow_mut().clone_from(snapshot);
 }
 
 /// Translates the stored skipped actions of a wait-for-

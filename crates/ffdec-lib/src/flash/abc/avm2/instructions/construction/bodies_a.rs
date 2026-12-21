@@ -27,8 +27,6 @@ pub mod construct_ins {
     use crate::flash::abc::avm2::model::reg_exp_avm2_item::RegExpAvm2Item;
     use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
     use crate::flash::abc::avm2::model::xml_avm2_item::XmlAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
-
     /// Construct instruction behavior (Java `ConstructIns`).
     pub struct ConstructIns;
 
@@ -110,8 +108,7 @@ pub mod construct_ins {
 
             if is_xml && args.len() == 1 {
                 let mut xml_lines = Vec::new();
-                let arg0_rc = crate::graph::unit_arena::must_rc(args[0]);
-                if walk_xml(&**arg0_rc, &mut xml_lines) {
+                if walk_xml(args[0], &mut xml_lines) {
                     ctx.stack.push_auto(
                         crate::graph::item_arena::alloc_current(Box::new(XmlAvm2Item::new(
                             Some(ctx.ins_rc()),
@@ -262,7 +259,7 @@ pub mod construct_ins {
 
     /// Java `ConstructIns.walkXML`.
     pub fn walk_xml(
-        item: &dyn GraphTargetItem,
+        item: crate::graph::item_arena::ItemId,
         list: &mut Vec<crate::graph::item_arena::ItemId>,
     ) -> bool {
         let ret = walk_xml_sub(item, list);
@@ -275,32 +272,24 @@ pub mod construct_ins {
 
     /// Java `ConstructIns.walkXMLSub`.
     pub fn walk_xml_sub(
-        item: &dyn GraphTargetItem,
+        item: crate::graph::item_arena::ItemId,
         list: &mut Vec<crate::graph::item_arena::ItemId>,
     ) -> bool {
-        if let Some(add) = item.as_any().downcast_ref::<AddAvm2Item>() {
+        let item_rc = crate::graph::unit_arena::must_rc(item);
+        if let Some(add) = item_rc.as_any().downcast_ref::<AddAvm2Item>() {
             let base = add.binary_base();
-            let left_ret = crate::graph::item_arena::item_rc(base.left_side)
-                .as_deref()
-                .is_some_and(|rc| walk_xml_sub(&**rc, list));
-            let right_ret = crate::graph::item_arena::item_rc(base.right_side)
-                .as_deref()
-                .is_some_and(|rc| walk_xml_sub(&**rc, list));
+            let left_ret = walk_xml_sub(base.left_side, list);
+            let right_ret = walk_xml_sub(base.right_side, list);
             return left_ret || right_ret;
         }
-        if item
+        list.push(item);
+        item_rc
             .as_any()
             .downcast_ref::<EscapeXElemAvm2Item>()
             .is_some()
-            || item
+            || item_rc
                 .as_any()
                 .downcast_ref::<EscapeXAttrAvm2Item>()
                 .is_some()
-        {
-            list.push(crate::graph::item_arena::alloc_current(item.clone_box()));
-            return true;
-        }
-        list.push(crate::graph::item_arena::alloc_current(item.clone_box()));
-        false
     }
 }

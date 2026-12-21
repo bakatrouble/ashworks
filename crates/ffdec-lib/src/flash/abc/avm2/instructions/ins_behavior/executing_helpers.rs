@@ -107,20 +107,21 @@ fn multiname_str_for(ctx: &InsTranslateCtx, multiname_index: i32) -> String {
 /// the slot multiname index for `slot_index` on `obj`
 /// (and the real object when found). Returns
 /// `(slot_name_index, real_obj)`.
+#[must_use]
 pub fn search_slot_name(
     ctx: &InsTranslateCtx,
     slot_index: i32,
-    obj: &dyn GraphTargetItem,
-) -> (Option<i32>, Option<Box<dyn GraphTargetItem>>) {
+    obj: crate::graph::item_arena::ItemId,
+) -> (Option<i32>, Option<crate::graph::item_arena::ItemId>) {
     search_slot_name_inner(ctx, slot_index, obj, -1)
 }
 
 fn search_slot_name_inner(
     ctx: &InsTranslateCtx,
     slot_index: i32,
-    obj: &dyn GraphTargetItem,
+    obj: crate::graph::item_arena::ItemId,
     multi_name_index: i32,
-) -> (Option<i32>, Option<Box<dyn GraphTargetItem>>) {
+) -> (Option<i32>, Option<crate::graph::item_arena::ItemId>) {
     use crate::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
     use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
     use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
@@ -130,16 +131,12 @@ fn search_slot_name_inner(
     use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
     use crate::graph::model::comma_expression_item::CommaExpressionItem;
 
-    let any = obj.as_any();
+    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    let any = obj_rc.as_any();
     if let Some(comma) = any.downcast_ref::<CommaExpressionItem>()
         && let Some(last) = comma.commands.last()
     {
-        return search_slot_name_inner(
-            ctx,
-            slot_index,
-            &**crate::graph::unit_arena::must_rc(*last),
-            multi_name_index,
-        );
+        return search_slot_name_inner(ctx, slot_index, *last, multi_name_index);
     }
     if let Some(exception) = any.downcast_ref::<ExceptionAvm2Item>() {
         let name_index = i32::try_from(exception.exception.type_name).unwrap_or(i32::MAX);
@@ -152,8 +149,8 @@ fn search_slot_name_inner(
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .map_or(-1, |multiname| multiname.multiname_index);
-        for item in ctx.local_scope_stack.items() {
-            let (found, real_obj) = search_slot_name_inner(ctx, slot_index, &**item, name_index);
+        for item in ctx.local_scope_stack.items_ids() {
+            let (found, real_obj) = search_slot_name_inner(ctx, slot_index, item, name_index);
             if found.is_some() {
                 return (found, real_obj);
             }
@@ -196,7 +193,7 @@ fn search_slot_name_inner(
     {
         return (
             Some(i32::try_from(trait_.name).unwrap_or(i32::MAX)),
-            Some(obj.clone_box()),
+            Some(obj),
         );
     }
     (None, None)

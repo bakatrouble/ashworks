@@ -331,14 +331,14 @@ pub mod new_function_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let method_index = ctx.operand(0);
             // Java: new ScopeStack with scopeStack then
-            // localScopeStack items added (shared there;
-            // cloned here -- documented clone deviation).
+            // localScopeStack items added (shared there
+            // and here: arena ids).
             let mut new_scope_stack = ScopeStack::allowing_empty();
-            for item in ctx.scope_stack.items() {
-                new_scope_stack.push(crate::graph::item_arena::alloc_current(item.clone_box()));
+            for item in ctx.scope_stack.items_ids() {
+                new_scope_stack.push(item);
             }
-            for item in ctx.local_scope_stack.items() {
-                new_scope_stack.push(crate::graph::item_arena::alloc_current(item.clone_box()));
+            for item in ctx.local_scope_stack.items_ids() {
+                new_scope_stack.push(item);
             }
             let abc = ctx
                 .local_data
