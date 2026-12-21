@@ -106,28 +106,28 @@ pub fn populate_gradient(
     interpolation_method: i32,
     focal_ratio: f32,
 ) -> String {
-    let mut g = String::new();
+    use ash_print::xml::{XmlPrintOptions, element, empty_element, print_node_with_options};
+    let options = XmlPrintOptions::standalone();
     let elem = if type_ == FillStyle::LINEAR_GRADIENT {
         "linearGradient"
     } else {
         "radialGradient"
     };
-    pushf(
-        &mut g,
-        format_args!("<{elem} gradientUnits=\"userSpaceOnUse\""),
-    );
+    let mut attrs: Vec<(String, String)> =
+        vec![("gradientUnits".to_string(), "userSpaceOnUse".to_string())];
     if type_ == FillStyle::LINEAR_GRADIENT {
-        g.push_str(" x1=\"-819.2\" x2=\"819.2\"");
+        attrs.push(("x1".to_string(), "-819.2".to_string()));
+        attrs.push(("x2".to_string(), "819.2".to_string()));
     } else {
-        g.push_str(" r=\"819.2\" cx=\"0\" cy=\"0\"");
+        attrs.push(("r".to_string(), "819.2".to_string()));
+        attrs.push(("cx".to_string(), "0".to_string()));
+        attrs.push(("cy".to_string(), "0".to_string()));
         if focal_ratio != 0.0 {
-            pushf(
-                &mut g,
-                format_args!(
-                    " fx=\"{}\" fy=\"0\"",
-                    java_double(819.2 * f64::from(focal_ratio))
-                ),
-            );
+            attrs.push((
+                "fx".to_string(),
+                java_double(819.2 * f64::from(focal_ratio)),
+            ));
+            attrs.push(("fy".to_string(), "0".to_string()));
         }
     }
     let spread = match spread_method {
@@ -137,45 +137,52 @@ pub fn populate_gradient(
         _ => None,
     };
     if let Some(s) = spread {
-        pushf(&mut g, format_args!(" spreadMethod=\"{s}\""));
+        attrs.push(("spreadMethod".to_string(), s.to_string()));
     }
     if interpolation_method
         == crate::flash::types::gradient::Gradient::INTERPOLATION_LINEAR_RGB_MODE
     {
-        g.push_str(" color-interpolation=\"linearRGB\"");
+        attrs.push(("color-interpolation".to_string(), "linearRGB".to_string()));
     }
     if let Some(m) = matrix {
         let t = svg_transformation_string(m, UNIT_DIVISOR / zoom, 1.0);
-        pushf(&mut g, format_args!(" gradientTransform=\"{t}\""));
+        attrs.push(("gradientTransform".to_string(), t));
     }
-    g.push('>');
+    let attr_refs: Vec<(&str, &str)> = attrs
+        .iter()
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect();
+    let mut stops = Vec::new();
     for rec in records {
         let rgb = crate::flash::types::rgb::Rgb {
             red: rec.color.red,
             green: rec.color.green,
             blue: rec.color.blue,
         };
-        pushf(
-            &mut g,
-            format_args!(
-                "<stop offset=\"{}\" stop-color=\"{}\"",
-                java_double(f64::from(rec.ratio) / 255.0),
-                rgb.to_hex_rgb()
-            ),
-        );
+        let offset = java_double(f64::from(rec.ratio) / 255.0);
+        let mut stop_attrs: Vec<(String, String)> = vec![
+            ("offset".to_string(), offset),
+            ("stop-color".to_string(), rgb.to_hex_rgb()),
+        ];
         if rec.color.alpha != 255 {
-            pushf(
-                &mut g,
-                format_args!(
-                    " stop-opacity=\"{}\"",
-                    java_f32(rec.color.get_alpha_float())
-                ),
-            );
+            stop_attrs.push((
+                "stop-opacity".to_string(),
+                java_f32(rec.color.get_alpha_float()),
+            ));
         }
-        g.push_str("/>");
+        let stop_refs: Vec<(&str, &str)> = stop_attrs
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
+            .collect();
+        stops.push(empty_element("stop", &stop_refs, &options));
     }
-    pushf(&mut g, format_args!("</{elem}>"));
-    g
+    let node = element(elem, &attr_refs, stops, &options);
+    print_node_with_options(&node, &|_: &String| ash_doc_ir::Doc::empty(), &options).render(
+        &ash_doc_ir::RenderOptions {
+            max_width: usize::MAX,
+            ..ash_doc_ir::RenderOptions::default()
+        },
+    )
 }
 
 /// Gradient payload parts (Java `fillStyle.gradient` +
