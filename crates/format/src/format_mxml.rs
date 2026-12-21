@@ -9,8 +9,8 @@
 //!   namespace declarations first, then attributes in source
 //!   order; values entity-decoded by the parser and re-escaped
 //!   by the printer, double-quoted);
-//! - self-closing form is preserved (`EmptyElement` when the
-//!   source slice ends `/>`, paired form otherwise);
+//! - self-closing form is preserved (printer empty element
+//!   when the source slice ends `/>`, paired form otherwise);
 //! - comments, processing instructions, CDATA sections, and
 //!   the prolog/epilog are verbatim `Raw` nodes over source
 //!   slices;

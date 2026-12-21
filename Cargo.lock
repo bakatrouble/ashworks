@@ -790,7 +790,6 @@ dependencies = [
  "ashworks",
  "clap",
  "flate2",
- "genco-lang-xml",
  "golden-harness",
  "quick-xml",
  "swf",
@@ -1644,14 +1643,6 @@ name = "genco-lang-avmasm"
 version = "0.1.0"
 dependencies = [
  "genco",
-]
-
-[[package]]
-name = "genco-lang-xml"
-version = "0.1.0"
-dependencies = [
- "genco",
- "quick-xml",
 ]
 
 [[package]]

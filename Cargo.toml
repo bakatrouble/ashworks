@@ -22,7 +22,6 @@ members = [
     "crates/genco-lang-as2",
     "crates/genco-lang-as3",
     "crates/genco-lang-avmasm",
-    "crates/genco-lang-xml",
     "crates/driver",
     "crates/prelink",
     "crates/resolve",
@@ -120,7 +119,6 @@ ash-abc-emit = { path = "crates/abc-emit" }
 genco-lang-as2 = { path = "crates/genco-lang-as2" }
 genco-lang-as3 = { path = "crates/genco-lang-as3" }
 genco-lang-avmasm = { path = "crates/genco-lang-avmasm" }
-genco-lang-xml = { path = "crates/genco-lang-xml" }
 ash-ast = { path = "crates/ast" }
 ash-xml = { path = "crates/xml" }
 ash-asc-parser = { path = "crates/asc-parser" }
