@@ -22,6 +22,7 @@ ash-ids = { workspace = true }
 [dev-dependencies]
 ash-asc-parser = { workspace = true }
 ash-as2 = { workspace = true }
+ash-xml = { workspace = true }
 golden-harness = { workspace = true }
 proptest = { workspace = true }
 

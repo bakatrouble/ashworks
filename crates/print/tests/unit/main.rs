@@ -8,3 +8,4 @@
 
 mod as2;
 mod as3;
+mod xml_tests;

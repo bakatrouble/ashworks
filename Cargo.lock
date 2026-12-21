@@ -594,6 +594,7 @@ dependencies = [
  "ash-ast",
  "ash-doc-ir",
  "ash-ids",
+ "ash-xml",
  "golden-harness",
  "proptest",
 ]
