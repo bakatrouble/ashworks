@@ -14,9 +14,11 @@ path = "tests/unit/main.rs"
 
 [dependencies]
 ash-asc-parser = { workspace = true }
+ash-ast = { workspace = true }
+ash-doc-ir = { workspace = true }
 ash-lint = { workspace = true }
+ash-print = { workspace = true }
 genco-lang-as3 = { workspace = true }
-genco-lang-xml = { workspace = true }
 quick-xml = { workspace = true }
 roxmltree = { workspace = true }
 

@@ -445,9 +445,11 @@ name = "ash-format"
 version = "0.1.0"
 dependencies = [
  "ash-asc-parser",
+ "ash-ast",
+ "ash-doc-ir",
  "ash-lint",
+ "ash-print",
  "genco-lang-as3",
- "genco-lang-xml",
  "golden-harness",
  "quick-xml",
  "roxmltree",

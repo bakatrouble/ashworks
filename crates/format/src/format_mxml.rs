@@ -1,19 +1,19 @@
-//! MXML formatting via genco-xml lowering.
+//! MXML formatting via tree lowering onto the shared XML printer.
 //!
 //! Parse gate: `roxmltree::Document::parse` — malformed XML is
 //! refused with that diagnostic, never partially formatted.
 //! Lowering is structural over the roxmltree DOM:
 //!
-//! - elements/attributes become genco-xml `Element` items
+//! - elements/attributes become printer elements
 //!   (qualified names from source `range_qname` slices,
 //!   namespace declarations first, then attributes in source
 //!   order; values entity-decoded by the parser and re-escaped
-//!   by genco-xml, double-quoted);
+//!   by the printer, double-quoted);
 //! - self-closing form is preserved (`EmptyElement` when the
 //!   source slice ends `/>`, paired form otherwise);
 //! - comments, processing instructions, CDATA sections, and
-//!   the prolog/epilog are raw fragments (`Node` items over
-//!   verbatim source slices);
+//!   the prolog/epilog are verbatim `Raw` nodes over source
+//!   slices;
 //! - `<mx|fx:Script>`/`<mx|fx:Metadata>` content is formatted
 //!   as AS under the gates (`format_script_element`):
 //!   single text/CDATA segment, no gaps/entities/attributes,
@@ -39,21 +39,16 @@
 //! `<x/>`. Re-parsing the output is stable (idempotent).
 
 use crate::format::FormatOptions;
+use ash_ast::xml::XmlNode as TreeNode;
 use ash_lint::error::FormatError;
-use genco_lang_xml::{Attribute, Element, EmptyElement, Node, Text, Tokens};
+use ash_print::xml::{XmlPrintOptions, element, empty_element, print_nodes, raw, text};
 use roxmltree::{Document, Node as XmlNode};
 
-/// Map prototype options onto genco-xml's options. Quote style
-/// and empty-element spacing are pinned: double quotes (the
-/// genco default), no space before `/>`.
-#[must_use]
-pub fn genco_xml_options(opts: &FormatOptions) -> genco_lang_xml::FormatOptions {
-    genco_lang_xml::FormatOptions {
-        attribute_quote: genco_lang_xml::AttributeQuote::Double,
-        empty_element_space: false,
-        insert_final_new_line: opts.insert_final_newline,
-        ..genco_lang_xml::FormatOptions::default()
-    }
+/// Printer options pinned by the MXML formatter: standalone
+/// escaping, double-quoted attributes (the builder default),
+/// no space before `/>`.
+fn tree_options() -> XmlPrintOptions {
+    XmlPrintOptions::standalone()
 }
 
 /// Format one MXML document. Fails with the XML parse
@@ -62,28 +57,43 @@ pub fn format_mxml(src: &str, opts: &FormatOptions) -> Result<String, FormatErro
     let doc =
         Document::parse(src).map_err(|e| FormatError::Xml(format!("XML parse refused: {e}")))?;
     let root = doc.root_element();
-    let mut tokens = Tokens::new();
+    let mut nodes: Vec<TreeNode<String>> = Vec::new();
     let prolog = src[..root.range().start].trim_end();
     if !prolog.is_empty() {
-        tokens.append(raw_node(prolog));
-        tokens.push();
+        nodes.push(raw_node(prolog));
+        nodes.push(text("\n"));
     }
-    lower_element(&root, src, opts, 0, &mut tokens);
+    nodes.push(lower_element(&root, src, opts, 0));
     let epilog = src[root.range().end..].trim();
     if !epilog.is_empty() {
-        tokens.push();
-        tokens.append(raw_node(epilog));
+        nodes.push(text("\n"));
+        nodes.push(raw_node(epilog));
     }
-    genco_xml_options(opts)
-        .format_file(&tokens)
-        .map_err(|e| FormatError::Unsupported(format!("genco-xml render failed: {e}")))
+    let options = tree_options();
+    let mut out = print_nodes(&nodes, &hole, &options).render(&ash_doc_ir::RenderOptions {
+        max_width: usize::MAX,
+        ..ash_doc_ir::RenderOptions::default()
+    });
+    if opts.insert_final_newline && !out.is_empty() && !out.ends_with('\n') {
+        out.push('\n');
+    }
+    Ok(out)
 }
 
-/// Wrap a verbatim source slice as a raw-markup `Node` item.
-fn raw_node(raw: &str) -> Node {
-    let mut tokens = Tokens::new();
-    tokens.append(raw.to_string());
-    Node(tokens)
+fn hole(_: &String) -> ash_doc_ir::Doc {
+    ash_doc_ir::Doc::empty()
+}
+
+/// Wrap a verbatim source slice as a raw-markup tree node.
+fn raw_node(raw_text: &str) -> TreeNode<String> {
+    raw(raw_text)
+}
+
+fn attr_refs(attrs: &[(String, String)]) -> Vec<(&str, &str)> {
+    attrs
+        .iter()
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect()
 }
 
 fn indent(opts: &FormatOptions, level: usize) -> String {
@@ -267,21 +277,19 @@ fn lower_element(
     src: &str,
     opts: &FormatOptions,
     depth: usize,
-    out: &mut Tokens,
-) {
+) -> TreeNode<String> {
+    let options = tree_options();
     if is_script(node) {
-        match format_script_element(node, src, opts, depth) {
-            Some(rebuilt) => out.append(raw_node(&rebuilt)),
-            None => out.append(raw_node(&src[node.range()])),
-        }
-        return;
+        return match format_script_element(node, src, opts, depth) {
+            Some(rebuilt) => raw_node(&rebuilt),
+            None => raw_node(&src[node.range()]),
+        };
     }
     // Metadata gated out falls through to normal lowering.
     if is_metadata(node)
         && let Some(rebuilt) = format_script_element(node, src, opts, depth)
     {
-        out.append(raw_node(&rebuilt));
-        return;
+        return raw_node(&rebuilt);
     }
     let qname = element_qname(&src[node.range()]);
     let mut owned_attrs: Vec<(String, String)> = Vec::new();
@@ -305,21 +313,22 @@ fn lower_element(
             attr.value().to_string(),
         ));
     }
-    let attrs: Vec<Attribute<'_>> = owned_attrs
-        .iter()
-        .map(|(name, value)| Attribute { name, value })
-        .collect();
+    let attrs = attr_refs(&owned_attrs);
     let slice = &src[node.range()];
     let self_closing = slice.trim_end().ends_with("/>");
     if self_closing && !node.has_children() {
-        out.append(EmptyElement::new(qname, &attrs));
-        return;
+        return empty_element(qname, &attrs, &options);
     }
     let body = lower_body(node, src, opts, depth);
-    out.append(Element::new(qname, &attrs, &body));
+    element(qname, &attrs, body, &options)
 }
 
-fn lower_body(node: &XmlNode<'_, '_>, src: &str, opts: &FormatOptions, depth: usize) -> Tokens {
+fn lower_body(
+    node: &XmlNode<'_, '_>,
+    src: &str,
+    opts: &FormatOptions,
+    depth: usize,
+) -> Vec<TreeNode<String>> {
     let children: Vec<XmlNode<'_, '_>> = node.children().collect();
     let has_markup = children
         .iter()
@@ -328,23 +337,21 @@ fn lower_body(node: &XmlNode<'_, '_>, src: &str, opts: &FormatOptions, depth: us
         c.is_text()
             && (!c.text().unwrap_or("").trim().is_empty() || src[c.range()].contains("<![CDATA["))
     });
-    let mut body = Tokens::new();
+    let mut body: Vec<TreeNode<String>> = Vec::new();
     if has_markup && !has_text {
         // Element-only body: one child per line, close on its own.
         for child in &children {
             if child.is_text() {
                 continue; // whitespace-only layout text
             }
-            body.push();
-            body.append(indent(opts, depth + 1));
-            lower_node(child, src, opts, depth + 1, &mut body);
+            body.push(text(&format!("\n{}", indent(opts, depth + 1))));
+            body.push(lower_node(child, src, opts, depth + 1));
         }
-        body.push();
-        body.append(indent(opts, depth));
+        body.push(text(&format!("\n{}", indent(opts, depth))));
     } else {
         // Text-only or mixed body: inline, values preserved.
         for child in &children {
-            lower_node(child, src, opts, depth + 1, &mut body);
+            body.push(lower_node(child, src, opts, depth + 1));
         }
     }
     body
@@ -355,19 +362,18 @@ fn lower_node(
     src: &str,
     opts: &FormatOptions,
     depth: usize,
-    out: &mut Tokens,
-) {
+) -> TreeNode<String> {
     if node.is_element() {
-        lower_element(node, src, opts, depth, out);
+        lower_element(node, src, opts, depth)
     } else if node.is_text() {
         let slice = &src[node.range()];
         if slice.contains("<![CDATA[") {
-            out.append(raw_node(slice));
+            raw_node(slice)
         } else {
-            out.append(Text::new(node.text().unwrap_or("")));
+            text(node.text().unwrap_or(""))
         }
     } else {
         // Comment or processing instruction: verbatim slice.
-        out.append(raw_node(&src[node.range()]));
+        raw_node(&src[node.range()])
     }
 }
