@@ -17,6 +17,7 @@ use ffdec_lib::flash::action::model::set_member_action_item::SetMemberActionItem
 use ffdec_lib::flash::action::parser::script::variable_action_item::VariableActionItem;
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::{current_arena, open_unit};
 use ffdec_lib::graph::model::local_data::LocalData;
 
 fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
@@ -26,6 +27,17 @@ fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
 }
 
 fn func_with(name: &str, actions: Vec<Box<dyn GraphTargetItem>>) -> FunctionActionItem {
+    // Install (once per test thread) the unit arena the
+    // action ids reference; scope walks resolve via it.
+    let arena = current_arena().unwrap_or_else(|| {
+        let (arena, guard) = open_unit();
+        std::mem::forget(guard);
+        arena
+    });
+    let actions: Vec<_> = actions
+        .into_iter()
+        .map(|a| arena.borrow_mut().alloc(a))
+        .collect();
     FunctionActionItem::new(
         None,
         None,

@@ -173,7 +173,7 @@ clone_box|flash/action/model/enumerated_value_action_item.rs|1
 clone_box|flash/action/model/exit_items.rs|2
 clone_box|flash/action/model/extends_implements_items.rs|6
 clone_box|flash/action/model/fscommand_items.rs|5
-clone_box|flash/action/model/function_action_item.rs|4
+clone_box|flash/action/model/function_action_item.rs|1
 clone_box|flash/action/model/get_member_action_item.rs|3
 clone_box|flash/action/model/get_property_action_item.rs|2
 clone_box|flash/action/model/get_variable_action_item.rs|2
@@ -675,7 +675,7 @@ dyn-target|flash/action/model/enumerated_value_action_item.rs|4
 dyn-target|flash/action/model/exit_items.rs|17
 dyn-target|flash/action/model/extends_implements_items.rs|20
 dyn-target|flash/action/model/fscommand_items.rs|18
-dyn-target|flash/action/model/function_action_item.rs|11
+dyn-target|flash/action/model/function_action_item.rs|6
 dyn-target|flash/action/model/get_member_action_item.rs|9
 dyn-target|flash/action/model/get_property_action_item.rs|7
 dyn-target|flash/action/model/get_variable_action_item.rs|10
@@ -839,7 +839,7 @@ dyn-target|ir/convert/expr.rs|3
 dyn-target|ir/convert/expr2.rs|2
 dyn-target|ir/convert/expr3.rs|2
 dyn-target|ir/convert/expr_as2/mod.rs|2
-dyn-target|ir/convert/expr_as2_clauses.rs|4
+dyn-target|ir/convert/expr_as2_clauses.rs|5
 dyn-target|ir/convert/expr_as2_items/mod.rs|3
 dyn-target|ir/convert/expr_as2_items/part_a.rs|3
 dyn-target|ir/convert/expr_as2_items/part_b.rs|1

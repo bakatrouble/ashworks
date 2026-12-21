@@ -14,10 +14,7 @@ impl Graph {
     /// `graphToString`): items joined with the
     /// line-state machine's newline pushes.
     #[must_use]
-    pub fn graph_to_tokens(
-        tree: &[Box<dyn GraphTargetItem>],
-        local_data: &LocalData,
-    ) -> ItemTokens {
+    pub fn graph_to_tokens(tree: &[&dyn GraphTargetItem], local_data: &LocalData) -> ItemTokens {
         use std::fmt::Write as _;
         let mut tree_size = tree.len();
         if tree
@@ -36,8 +33,8 @@ impl Graph {
             if ti.has_single_new_line_around() && !last_new_line {
                 part.push('\n');
             }
-            let semi = crate::graph::graph_target_item::semicoloned_tokens(ti.as_ref(), local_data)
-                .into_as3();
+            let semi =
+                crate::graph::graph_target_item::semicoloned_tokens(*ti, local_data).into_as3();
             part.push_str(&semi);
             if !ti.handles_new_line() {
                 if ti.base().comment.is_empty() {

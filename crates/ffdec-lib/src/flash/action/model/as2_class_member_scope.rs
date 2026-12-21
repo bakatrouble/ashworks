@@ -48,9 +48,13 @@ impl As2ClassMemberScope {
         names.extend(function.param_names.iter().cloned());
         names.extend(function.reg_names.values().cloned());
         let mut visitor = ShadowVisitor { names: &mut names };
-        for action in &function.actions {
-            if visitor.visit(action.as_ref()) {
-                visit_recursively(action.as_ref(), &mut visitor);
+        if let Some(arena) = crate::graph::item_arena::current_arena() {
+            let arena = arena.borrow();
+            for id in &function.actions {
+                let action = arena.get(*id);
+                if visitor.visit(action) {
+                    visit_recursively(action, &mut visitor);
+                }
             }
         }
         Self {

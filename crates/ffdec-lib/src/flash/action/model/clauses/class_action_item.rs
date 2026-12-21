@@ -147,9 +147,11 @@ impl ClassActionItem {
             if let Some(function) = value
                 .as_ref()
                 .and_then(|item| item.as_any().downcast_ref::<FunctionActionItem>())
+                && let Some(arena) = crate::graph::item_arena::current_arena()
             {
-                for action in &function.actions {
-                    detect_uninitialized_vars(action.as_ref(), &mut all_usages);
+                let arena = arena.borrow();
+                for id in &function.actions {
+                    detect_uninitialized_vars(arena.get(*id), &mut all_usages);
                 }
             }
         }

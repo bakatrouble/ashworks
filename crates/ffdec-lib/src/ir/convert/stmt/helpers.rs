@@ -72,10 +72,14 @@ pub(super) fn no_quotes_text(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
 }
 
 pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<Stmt> {
-    let body = v
-        .try_commands
-        .as_ref()
-        .map_or_else(Vec::new, |c| convert_list(ctx, c));
+    let body = v.try_commands.as_ref().map_or_else(Vec::new, |c| {
+        convert_list(
+            ctx,
+            &c.iter()
+                .map(std::convert::AsRef::as_ref)
+                .collect::<Vec<_>>(),
+        )
+    });
     let mut catches = Vec::new();
     for index in 0..v.catch_exception_names.len() {
         let name_item = &v.catch_exception_names[index];
@@ -106,10 +110,14 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
             scoped.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
         }
         let previous = ctx.set_scoped_ld(scoped);
-        let catch_body = v
-            .catch_commands
-            .get(index)
-            .map_or_else(Vec::new, |c| convert_list(ctx, c));
+        let catch_body = v.catch_commands.get(index).map_or_else(Vec::new, |c| {
+            convert_list(
+                ctx,
+                &c.iter()
+                    .map(std::convert::AsRef::as_ref)
+                    .collect::<Vec<_>>(),
+            )
+        });
         ctx.restore_ld(previous);
         catches.push(Catch {
             var,
@@ -117,7 +125,14 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
             body: catch_body,
         });
     }
-    let finally = v.finally_commands.as_ref().map(|c| convert_list(ctx, c));
+    let finally = v.finally_commands.as_ref().map(|c| {
+        convert_list(
+            ctx,
+            &c.iter()
+                .map(std::convert::AsRef::as_ref)
+                .collect::<Vec<_>>(),
+        )
+    });
     vec![Stmt::Try {
         body,
         catches,
@@ -154,7 +169,14 @@ pub(super) fn list(
     ctx: &mut ConvertCtx<'_>,
     items: Option<&[Box<dyn GraphTargetItem>]>,
 ) -> Vec<Stmt> {
-    items.map_or_else(Vec::new, |v| convert_list(ctx, v))
+    items.map_or_else(Vec::new, |v| {
+        convert_list(
+            ctx,
+            &v.iter()
+                .map(std::convert::AsRef::as_ref)
+                .collect::<Vec<_>>(),
+        )
+    })
 }
 
 /// Counted captured-text statement fallback.
@@ -178,20 +200,17 @@ pub(super) fn text_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem, la
 /// Converts a command list, collecting `with` bodies from
 /// the item stream (`WithAvm2Item` opens, `WithEndAvm2Item`
 /// closes), and attaching trailing command comments.
-pub(crate) fn convert_list(
-    ctx: &mut ConvertCtx<'_>,
-    items: &[Box<dyn GraphTargetItem>],
-) -> Vec<Stmt> {
+pub(crate) fn convert_list(ctx: &mut ConvertCtx<'_>, items: &[&dyn GraphTargetItem]) -> Vec<Stmt> {
     let mut out: Vec<Stmt> = Vec::new();
     let mut i = 0;
     while i < items.len() {
-        let item = items[i].as_ref();
+        let item = items[i];
         if let Some(with_item) = item.as_any().downcast_ref::<WithAvm2Item>() {
             let mut body: Vec<Box<dyn GraphTargetItem>> = Vec::new();
             let mut depth = 1usize;
             let mut j = i + 1;
             while j < items.len() {
-                let next = items[j].as_ref();
+                let next = items[j];
                 if next.as_any().downcast_ref::<WithAvm2Item>().is_some() {
                     depth += 1;
                 } else if next.as_any().downcast_ref::<WithEndAvm2Item>().is_some() {
@@ -203,8 +222,21 @@ pub(crate) fn convert_list(
                 body.push(items[j].clone_box());
                 j += 1;
             }
-            let mut body_stmts = convert_list(ctx, &with_item.items);
-            body_stmts.extend(convert_list(ctx, &body));
+            let mut body_stmts = convert_list(
+                ctx,
+                &with_item
+                    .items
+                    .iter()
+                    .map(std::convert::AsRef::as_ref)
+                    .collect::<Vec<_>>(),
+            );
+            body_stmts.extend(convert_list(
+                ctx,
+                &body
+                    .iter()
+                    .map(std::convert::AsRef::as_ref)
+                    .collect::<Vec<_>>(),
+            ));
             out.push(Stmt::With {
                 target: convert_expr(ctx, with_item.scope.as_ref()),
                 body: body_stmts,
@@ -231,7 +263,7 @@ pub(crate) fn convert_list(
 /// `ScriptEndItem` excluded).
 pub(crate) fn convert_trimmed(
     ctx: &mut ConvertCtx<'_>,
-    items: &[Box<dyn GraphTargetItem>],
+    items: &[&dyn GraphTargetItem],
 ) -> Vec<Stmt> {
     let mut len = items.len();
     if items

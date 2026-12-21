@@ -7,6 +7,10 @@
 use std::rc::Rc;
 
 use crate::flash::action::swf4::push::RegisterNumber;
+use crate::graph::item_arena::current_arena;
+use crate::graph::model::local_data::LocalData;
+
+use super::action_item::{is_valid_name, print_identifier, to_string_no_quotes_text};
 
 use super::function_action_item::FunctionActionItem;
 
@@ -22,11 +26,15 @@ impl FunctionActionItem {
         use super::action_item::{is_valid_name, print_identifier};
 
         let mut fname = match &self.calculated_function_name {
-            Some(item) => {
-                let text =
-                    crate::flash::abc::avm2::model::avm2_item::render_item_empty(item.as_ref());
-                text.trim_matches('"').to_string()
-            }
+            Some(id) => crate::graph::item_arena::current_arena().map_or_else(
+                || self.function_name.clone(),
+                |arena| {
+                    let text = crate::flash::abc::avm2::model::avm2_item::render_item_empty(
+                        arena.borrow().get(*id),
+                    );
+                    text.trim_matches('"').to_string()
+                },
+            ),
             None => self.function_name.clone(),
         };
         if self.is_getter && fname.starts_with("__get__") {
@@ -82,5 +90,39 @@ impl FunctionActionItem {
             },
             line,
         )
+    }
+    pub(super) fn printed_name(&self, local_data: &LocalData) -> String {
+        match &self.calculated_function_name {
+            Some(id) => current_arena().map_or_else(
+                || self.function_name.clone(),
+                |arena| to_string_no_quotes_text(arena.borrow().get(*id), local_data),
+            ),
+            None => self.function_name.clone(),
+        }
+    }
+
+    pub(super) fn function_name_tokens(
+        &self,
+        local_data: &LocalData,
+    ) -> crate::graph::item_tokens::ItemTokens {
+        let mut fname = match &self.calculated_function_name {
+            Some(id) => current_arena().map_or_else(
+                || self.function_name.clone(),
+                |arena| to_string_no_quotes_text(arena.borrow().get(*id), local_data),
+            ),
+            None => self.function_name.clone(),
+        };
+        if self.is_getter && fname.starts_with("__get__") {
+            fname = fname[7..].to_string();
+        }
+        if self.is_setter && fname.starts_with("__set__") {
+            fname = fname[7..].to_string();
+        }
+        let text = if is_valid_name(&fname, &[]) {
+            fname
+        } else {
+            print_identifier(&fname)
+        };
+        crate::graph::item_tokens::ItemTokens::literal_as2(&format!(" {text}"))
     }
 }

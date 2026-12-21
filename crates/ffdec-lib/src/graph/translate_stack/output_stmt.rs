@@ -234,7 +234,13 @@ impl TranslateStack {
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let stmts = crate::ir::convert::stmt::convert_list(&mut cctx, items);
+        let stmts = crate::ir::convert::stmt::convert_list(
+            &mut cctx,
+            &items
+                .iter()
+                .map(std::convert::AsRef::as_ref)
+                .collect::<Vec<_>>(),
+        );
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
         let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);

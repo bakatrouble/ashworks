@@ -236,7 +236,7 @@ pub fn convert_actions_body(
 /// Converts a top-level item list into a body.
 #[must_use]
 pub fn convert_body(
-    items: &[Box<dyn GraphTargetItem>],
+    items: &[&dyn GraphTargetItem],
     ld: &LocalData,
     dialect: Dialect,
 ) -> (Body, ConvertReport) {
@@ -257,7 +257,7 @@ pub fn convert_body(
 #[must_use]
 pub fn convert_body_ctx(
     ctx: &mut ConvertCtx<'_>,
-    items: &[Box<dyn GraphTargetItem>],
+    items: &[&dyn GraphTargetItem],
 ) -> Vec<super::Stmt> {
     stmt::convert_list(ctx, items)
 }

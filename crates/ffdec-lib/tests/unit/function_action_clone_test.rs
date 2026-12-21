@@ -17,13 +17,14 @@ use ffdec_lib::graph::item_arena::ItemArena;
 /// as `inner_functions_from` does) in `inner_functions`.
 fn level(arena: &mut ItemArena, child: &FunctionActionItem) -> FunctionActionItem {
     let inner = arena.alloc(Box::new(child.clone()));
+    let body_child = arena.alloc(child.clone_box());
     FunctionActionItem::new(
         None,
         None,
         "f".to_string(),
         Vec::new(),
         HashMap::new(),
-        vec![child.clone_box()],
+        vec![body_child],
         Vec::new(),
         0,
         Vec::new(),

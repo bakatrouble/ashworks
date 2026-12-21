@@ -13,10 +13,6 @@ use crate::ir::Stmt;
 /// Java `IfItem.appendTo` branch selection applied once
 /// at conversion (if_item.rs): empty-then swaps and
 /// inverts the condition; empty-both unwraps `NotItem`.
-#[expect(
-    clippy::type_complexity,
-    reason = "branch-selection tuple mirrors Java expr/ifBranch/elseBranch locals"
-)]
 pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     // Java IfItem.appendTo branch selection (if_item.rs):
     // empty-then swaps + inverts; empty-both unwraps Not.
@@ -36,14 +32,26 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     };
     let (cond_item, then_items, else_items): (
         &dyn GraphTargetItem,
-        &[Box<dyn GraphTargetItem>],
-        &[Box<dyn GraphTargetItem>],
+        Vec<&dyn GraphTargetItem>,
+        Vec<&dyn GraphTargetItem>,
     ) = if let Some(inv) = &inverted {
-        (inv.as_ref(), &v.on_false, &v.on_true)
+        (
+            inv.as_ref(),
+            v.on_false.iter().map(std::convert::AsRef::as_ref).collect(),
+            v.on_true.iter().map(std::convert::AsRef::as_ref).collect(),
+        )
     } else if let Some(orig) = &original {
-        (orig.as_ref(), &v.on_true, &v.on_false)
+        (
+            orig.as_ref(),
+            v.on_true.iter().map(std::convert::AsRef::as_ref).collect(),
+            v.on_false.iter().map(std::convert::AsRef::as_ref).collect(),
+        )
     } else {
-        (v.expression.as_ref(), &v.on_true, &v.on_false)
+        (
+            v.expression.as_ref(),
+            v.on_true.iter().map(std::convert::AsRef::as_ref).collect(),
+            v.on_false.iter().map(std::convert::AsRef::as_ref).collect(),
+        )
     };
     let (on_true_part, on_false_part) = if inverted.is_some() {
         (v.on_false_part.clone(), v.on_true_part.clone())
@@ -52,8 +60,8 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     };
     Stmt::If {
         cond: convert_expr(ctx, cond_item),
-        then_: convert_list(ctx, then_items),
-        els: convert_list(ctx, else_items),
+        then_: convert_list(ctx, &then_items),
+        els: convert_list(ctx, &else_items),
         decision_part: v.decision_part.clone(),
         on_true_part,
         on_false_part,

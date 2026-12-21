@@ -23,9 +23,7 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::action_item::{
-    ActionItem, ActionItemBase, is_valid_name, print_identifier, to_string_no_quotes_text,
-};
+use super::action_item::{ActionItem, ActionItemBase, is_valid_name, print_identifier};
 use super::exit_items::ReturnActionItem;
 
 /// Whether getter/setter forms are decompiled (Java
@@ -56,7 +54,7 @@ pub struct FunctionActionItem {
     /// Setter form (Java `isSetter`).
     pub is_setter: bool,
     /// Body actions (Java `actions`).
-    pub actions: Vec<Box<dyn GraphTargetItem>>,
+    pub actions: Vec<ItemId>,
     /// Constant pool strings (Java `constants`).
     /// `Rc`-shared like the direct-value pool: immutable
     /// after construction, shared on clone.
@@ -70,12 +68,12 @@ pub struct FunctionActionItem {
     pub reg_names: HashMap<i32, String>,
     /// Resolved function-name item (Java
     /// `calculatedFunctionName`).
-    pub calculated_function_name: Option<Box<dyn GraphTargetItem>>,
+    pub calculated_function_name: Option<ItemId>,
     /// Body uses `eval` (Java `hasEval`).
     pub has_eval: bool,
     /// First parameter register (Java `regStart`).
     pub reg_start: i32,
-    variables: Vec<Box<dyn GraphTargetItem>>,
+    variables: Vec<ItemId>,
     /// Inner functions (Java `innerFunctions`): arena ids
     /// of nested functions in `actions` (O(1) id copy on
     /// clone; deep clone measured 59 GB on one corpus body).
@@ -92,18 +90,15 @@ impl Clone for FunctionActionItem {
             action_item: self.action_item.clone(),
             is_getter: self.is_getter,
             is_setter: self.is_setter,
-            actions: self.actions.iter().map(|item| item.clone_box()).collect(),
+            actions: self.actions.clone(),
             constants: self.constants.clone(),
             function_name: self.function_name.clone(),
             param_names: self.param_names.clone(),
             reg_names: self.reg_names.clone(),
-            calculated_function_name: self
-                .calculated_function_name
-                .as_ref()
-                .map(|item| item.clone_box()),
+            calculated_function_name: self.calculated_function_name,
             has_eval: self.has_eval,
             reg_start: self.reg_start,
-            variables: self.variables.iter().map(|item| item.clone_box()).collect(),
+            variables: self.variables.clone(),
             inner_functions: self.inner_functions.clone(),
             param_positions: self.param_positions.clone(),
             param_registers: self.param_registers.clone(),
@@ -147,10 +142,10 @@ impl FunctionActionItem {
         function_name: String,
         param_names: Vec<String>,
         reg_names: HashMap<i32, String>,
-        actions: Vec<Box<dyn GraphTargetItem>>,
+        actions: Vec<ItemId>,
         constants: Vec<String>,
         reg_start: i32,
-        variables: Vec<Box<dyn GraphTargetItem>>,
+        variables: Vec<ItemId>,
         inner_functions: Vec<ItemId>,
         has_eval: bool,
         param_positions: Vec<i32>,
@@ -196,14 +191,19 @@ impl FunctionActionItem {
             .collect()
     }
 
-    /// Adds a variable (Java `addVariable`).
+    /// Adds a variable (Java `addVariable`): allocates
+    /// into the unit arena (no-op without one; production
+    /// callers always run inside a unit).
     pub fn add_variable(&mut self, variable: Box<dyn GraphTargetItem>) {
-        self.variables.push(variable);
+        if let Some(arena) = current_arena() {
+            let id = arena.borrow_mut().alloc(variable);
+            self.variables.push(id);
+        }
     }
 
     /// Variables (Java `getVariables`).
     #[must_use]
-    pub fn get_variables(&self) -> &[Box<dyn GraphTargetItem>] {
+    pub fn get_variables(&self) -> &[ItemId] {
         &self.variables
     }
 
@@ -211,35 +211,6 @@ impl FunctionActionItem {
     #[must_use]
     pub fn get_inner_functions(&self) -> &[ItemId] {
         &self.inner_functions
-    }
-
-    fn printed_name(&self, local_data: &LocalData) -> String {
-        match &self.calculated_function_name {
-            Some(item) => to_string_no_quotes_text(item.as_ref(), local_data),
-            None => self.function_name.clone(),
-        }
-    }
-
-    fn function_name_tokens(
-        &self,
-        local_data: &LocalData,
-    ) -> crate::graph::item_tokens::ItemTokens {
-        let mut fname = match &self.calculated_function_name {
-            Some(item) => to_string_no_quotes_text(item.as_ref(), local_data),
-            None => self.function_name.clone(),
-        };
-        if self.is_getter && fname.starts_with("__get__") {
-            fname = fname[7..].to_string();
-        }
-        if self.is_setter && fname.starts_with("__set__") {
-            fname = fname[7..].to_string();
-        }
-        let text = if is_valid_name(&fname, &[]) {
-            fname
-        } else {
-            print_identifier(&fname)
-        };
-        crate::graph::item_tokens::ItemTokens::literal_as2(&format!(" {text}"))
     }
 }
 
@@ -266,10 +237,15 @@ impl GraphTargetItem for FunctionActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         // Java visit = visitNoBlock + visitAll(actions).
-        if let Some(calculated) = &self.calculated_function_name {
-            visitor.visit(calculated.as_ref());
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            if let Some(id) = &self.calculated_function_name {
+                visitor.visit(arena.get(*id));
+            }
+            for id in &self.actions {
+                visitor.visit(arena.get(*id));
+            }
         }
-        visitor.visit_all(&self.actions);
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -283,8 +259,11 @@ impl GraphTargetItem for FunctionActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
         );
-        for action in &self.actions {
-            ret.extend(action.get_needed_sources());
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in &self.actions {
+                ret.extend(arena.get(*id).get_needed_sources());
+            }
         }
         ret
     }
@@ -335,7 +314,15 @@ impl GraphTargetItem for FunctionActionItem {
             .as_ref()
             .map(|s| s.for_function(self));
         owned.as2_class_member_scope = scoped;
-        let body_toks = Graph::graph_to_tokens(&self.actions, &owned).render_as2();
+        let body_toks = match current_arena() {
+            Some(arena) => {
+                let arena = arena.borrow();
+                let refs: Vec<&dyn GraphTargetItem> =
+                    self.actions.iter().map(|id| arena.get(*id)).collect();
+                Graph::graph_to_tokens(&refs, &owned).render_as2()
+            }
+            None => String::new(),
+        };
         ItemTokens::literal_as2(&format!(
             "function{kind_toks}{name_toks}({}) {}",
             params.join(", "),
@@ -348,11 +335,16 @@ impl GraphTargetItem for FunctionActionItem {
         // result, else 0. A null return value yields
         // null upstream (NPE in Java's caller-free
         // form); the port returns the fallback 0.
-        if let Some(last) = self.actions.last()
-            && let Some(ret) = last.as_any().downcast_ref::<ReturnActionItem>()
-            && let Some(value) = ret.value()
-        {
-            return value.get_result();
+        if let (Some(last_id), Some(arena)) = (self.actions.last().copied(), current_arena()) {
+            let arena = arena.borrow();
+            if let Some(ret) = arena
+                .get(last_id)
+                .as_any()
+                .downcast_ref::<ReturnActionItem>()
+                && let Some(value) = ret.value()
+            {
+                return value.get_result();
+            }
         }
         Some(EcmaValue::Number(0.0))
     }

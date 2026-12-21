@@ -295,18 +295,19 @@ thread_local! {
 
 /// The unit arena current on this thread, if any.
 #[must_use]
-pub(crate) fn current_arena() -> Option<Rc<RefCell<ItemArena>>> {
+pub fn current_arena() -> Option<Rc<RefCell<ItemArena>>> {
     CURRENT_ARENA.with(|current| current.borrow().clone())
 }
 
 /// Guard owning the installed unit arena; dropping it
 /// closes the current arena (unit end).
-pub(crate) struct UnitArenaGuard;
+pub struct UnitArenaGuard;
 
 /// Opens a fresh unit arena and installs it as current.
 /// Callers must check `current_arena() == None` first
 /// (nested units share the outer arena).
-pub(crate) fn open_unit() -> (Rc<RefCell<ItemArena>>, UnitArenaGuard) {
+#[must_use]
+pub fn open_unit() -> (Rc<RefCell<ItemArena>>, UnitArenaGuard) {
     let arena = Rc::new(RefCell::new(ItemArena::new()));
     CURRENT_ARENA.with(|current| {
         *current.borrow_mut() = Some(arena.clone());

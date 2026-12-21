@@ -79,7 +79,13 @@ pub fn convert_snapshot(ctx: &mut ConvertCtx<'_>, snap: StackSnapshot) -> Conver
         .into_iter()
         .map(crate::ir::node::Node::into_legacy)
         .collect();
-    let queue = super::convert::convert_body_ctx(ctx, &queue_boxes);
+    let queue = super::convert::convert_body_ctx(
+        ctx,
+        &queue_boxes
+            .iter()
+            .map(std::convert::AsRef::as_ref)
+            .collect::<Vec<_>>(),
+    );
     ConvertedStack {
         items,
         queue,

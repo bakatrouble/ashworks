@@ -132,7 +132,10 @@ fn convert_define_local(ctx: &mut ConvertCtx<'_>, v: &DefineLocalActionItem, lin
 
 fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32) -> ExprRef {
     let mut fname = match &v.calculated_function_name {
-        Some(item) => no_quotes_text(ctx, item.as_ref()),
+        Some(id) => crate::graph::item_arena::current_arena().map_or_else(
+            || v.function_name.clone(),
+            |arena| no_quotes_text(ctx, arena.borrow().get(*id)),
+        ),
         None => v.function_name.clone(),
     };
     if v.is_getter && fname.starts_with("__get__") {
@@ -181,7 +184,15 @@ fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32)
         .as_ref()
         .map(|s| s.for_function(v));
     let previous = ctx.set_scoped_ld(scoped);
-    let body = convert_trimmed(ctx, &v.actions);
+    let body = match crate::graph::item_arena::current_arena() {
+        Some(arena) => {
+            let arena = arena.borrow();
+            let refs: Vec<&dyn crate::graph::graph_target_item::GraphTargetItem> =
+                v.actions.iter().map(|id| arena.get(*id)).collect();
+            convert_trimmed(ctx, &refs)
+        }
+        None => Vec::new(),
+    };
     ctx.restore_ld(previous);
     Expr::at(
         ExprKind::As2Function {

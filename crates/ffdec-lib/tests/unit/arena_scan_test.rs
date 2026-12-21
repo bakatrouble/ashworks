@@ -29,7 +29,7 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 /// Total violations permitted by the current migration layer.
-const EXPECTED_MAX: usize = 4153;
+const EXPECTED_MAX: usize = 4146;
 
 /// Module holding the arena stores (exempt from dyn patterns).
 const STORE_MODULE: &str = "graph/item_arena.rs";
