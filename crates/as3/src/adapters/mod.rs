@@ -27,6 +27,7 @@ mod css_generate;
 mod css_parse1;
 pub mod embed;
 pub(crate) mod embed_source;
+mod embed_source_fonts;
 mod external_xml;
 mod gen_errors;
 pub(crate) mod gen_imports;

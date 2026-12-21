@@ -120,12 +120,19 @@ fn bindable_accessor_visibility_shapes() {
     );
     assert!(prv.contains("private function get secret()"), "{prv}");
     parses_as_member(&prv);
-    // Public shapes stay byte-identical to the pre-visibility codegen.
+    // Public shape: same member (metadata, signature, body) as the
+    // pre-visibility codegen; spelling is the AST printer's
+    // canonical multiline form.
     let pub_get = bindable_getter("title", "String", "_title", false, Visibility::Public, "T");
-    assert_eq!(
-        pub_get,
-        "[Bindable(event=\"propertyChange\")]\npublic function get title():String { return this._title; }"
+    assert!(
+        pub_get.starts_with("[Bindable(event=\"propertyChange\")]"),
+        "{pub_get}"
     );
+    assert!(
+        pub_get.contains("public function get title():String"),
+        "{pub_get}"
+    );
+    assert!(pub_get.contains("return this._title;"), "{pub_get}");
 }
 
 #[test]

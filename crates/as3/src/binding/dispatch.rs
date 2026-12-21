@@ -101,7 +101,7 @@ pub(crate) fn ensure_instance_dispatcher(class: &mut ClassDef) {
             let full = crate::codegen::dispatcher_methods(false)
                 .into_iter()
                 .find(|d| d.contains(&format!("function {name}(")))
-                .unwrap_or_else(|| format!("public function {name}():void {{ {body} }}"));
+                .unwrap_or_else(|| crate::codegen::simple_void_function(name, &body));
             class.members.push(Member::Method(MethodDef {
                 name: name.into(),
                 body_summary: body,

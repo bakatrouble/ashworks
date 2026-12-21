@@ -1,11 +1,56 @@
 //! Embed asset-class emitter + source/symbol helpers.
 
-use std::fmt::Write;
+use ash_ast::as3::ast::{
+    Attrs, ClassDef, Expr, ExprKind, FunctionDef, FunctionSig, Import, ImportPath, MetaData,
+    MetaItem, Package, PackageItem, Program, Stmt, StmtKind, TypeRef, VarBinding, VarDef,
+};
+use ash_ids::Symbol;
+use ash_print::as3::{PrintOptions, print_program};
 
-/// Hand-rolled `EmbedClass.vm` emitter (no template engine):
-/// `;`-separated `key="value"` params in map
-/// order, `[ExcludeClass]` + `[Embed(…)]` + `public class … extends …`
-/// with one `public var` per extra prop.
+fn print_options() -> PrintOptions {
+    PrintOptions {
+        indent_package_contents: false,
+        open_brace_new_line: true,
+        insert_space_after_type_colon: false,
+        max_width: 1_000_000,
+        ..PrintOptions::default()
+    }
+}
+
+fn package_program(package: &str, imports: &[String], class: Stmt) -> String {
+    let mut items: Vec<PackageItem> = imports
+        .iter()
+        .map(|path| PackageItem::Import(Import::new(ImportPath::parse(path))))
+        .collect();
+    items.push(PackageItem::Stmt(Box::new(class)));
+    let name = if package.is_empty() {
+        None
+    } else {
+        Some(Symbol::intern(package))
+    };
+    let program = Program::new(vec![Package::new(name, items)], Vec::new());
+    print_program(&program, &print_options())
+}
+
+fn ctor(class: &str) -> Stmt {
+    Stmt::new(StmtKind::Function(
+        FunctionDef::new(
+            Some(Symbol::intern(class)),
+            FunctionSig::new(Vec::new(), None),
+        )
+        .with_attrs(Attrs::from_strs(&["public"]))
+        .with_body(vec![Stmt::new(StmtKind::SuperCall {
+            args: Vec::new(),
+            span: ash_ast::as3::Span::ZERO,
+        })]),
+    ))
+}
+
+/// `EmbedClass.vm` emitter (AST construction): `[Embed]` params
+/// in map order under `[ExcludeClass]`, then the public class
+/// with one public var per extra prop. (The template's leading
+/// blank lines are not reproduced; the generated text is
+/// internal, never fingerprinted, so the spelling is free.)
 #[must_use]
 pub(crate) fn emit_embed_class(
     package: &str,
@@ -14,37 +59,35 @@ pub(crate) fn emit_embed_class(
     embed_map: &[(String, String)],
     embed_props: &[(String, String)],
 ) -> String {
-    let mut out = String::new();
-    // EmbedClass.vm starts with a CRLF + license comment block, which
-    // renders as two leading blank lines before `package`.
-    out.push_str("\n\n");
-    if package.is_empty() {
-        // `EmbedClass.vm` omits the `package` keyword for the default
-        // package, relying on ASC's generated-source grammar; our parser
-        // only accepts the explicit form (the generated text is internal,
-        // never fingerprinted, so the spelling is free to differ).
-        out.push_str("package\n{\n\n");
-    } else {
-        let _ = writeln!(out, "package {package}\n{{\n");
-    }
-    let _ = writeln!(out, "import {base_class};\n");
-    let params = embed_map
-        .iter()
-        .map(|(k, v)| format!("{k}=\"{v}\""))
-        .collect::<Vec<_>>()
-        .join(", ");
-    out.push_str("[ExcludeClass]\n");
-    let _ = writeln!(out, "[Embed({params})]\n");
-    let _ = write!(out, "public class {embed_class} extends {base_class}\n{{\n");
-    let _ = write!(
-        out,
-        "    public function {embed_class}()\n    {{\n        super();\n    }}\n\n"
-    );
+    let mut members: Vec<Stmt> = vec![ctor(embed_class)];
     for (k, v) in embed_props {
-        let _ = writeln!(out, "    public var {k}:{v};");
+        members.push(Stmt::new(StmtKind::Var(
+            VarDef::new(
+                false,
+                vec![
+                    VarBinding::new(Symbol::intern(k))
+                        .with_type(Some(TypeRef::from_printed_spanless(v))),
+                ],
+            )
+            .with_attrs(Attrs::from_strs(&["public"])),
+        )));
     }
-    out.push_str("}\n\n}\n");
-    out
+    let meta_items: Vec<MetaItem> = embed_map
+        .iter()
+        .map(|(k, v)| MetaItem::key_value(k.as_str(), v.clone()))
+        .collect();
+    let class = ClassDef::new(Symbol::intern(embed_class), members)
+        .with_attrs(Attrs::from_strs(&["public"]))
+        .with_base(Some(TypeRef::from_printed_spanless(base_class)))
+        .with_metadata(vec![
+            MetaData::new("ExcludeClass", Vec::new()),
+            MetaData::new("Embed", meta_items),
+        ]);
+    package_program(
+        package,
+        &[base_class.to_string()],
+        Stmt::new(StmtKind::Class(class)),
+    )
 }
 
 /// `PBJTranscoder.generateSource`: the `Shader` subclass source (the
@@ -55,24 +98,40 @@ pub(crate) fn emit_pbj_shader_class(
     embed_class: &str,
     byte_array_class: &str,
 ) -> String {
-    let mut out = String::new();
-    let _ = writeln!(out, "package {package}\n{{");
-    out.push_str("import flash.display.Shader;\n");
-    out.push_str("import flash.utils.ByteArray;\n");
-    out.push_str("import mx.core.IFlexAsset;\n");
+    let mut imports: Vec<String> = vec![
+        "flash.display.Shader".to_string(),
+        "flash.utils.ByteArray".to_string(),
+        "mx.core.IFlexAsset".to_string(),
+    ];
     if !package.is_empty() {
-        let _ = writeln!(out, "import {byte_array_class};");
+        imports.push(byte_array_class.to_string());
     }
-    out.push('\n');
-    let _ = writeln!(
-        out,
-        "public class {embed_class} extends Shader implements IFlexAsset\n{{"
-    );
-    let _ = writeln!(out, "\tpublic function {embed_class}()\n    {{");
-    out.push_str("        super();\n");
-    let _ = writeln!(out, "        byteCode = new {byte_array_class}();");
-    out.push_str("    }\n}\n}\n");
-    out
+    let ctor_stmt = Stmt::new(StmtKind::Function(
+        FunctionDef::new(
+            Some(Symbol::intern(embed_class)),
+            FunctionSig::new(Vec::new(), None),
+        )
+        .with_attrs(Attrs::from_strs(&["public"]))
+        .with_body(vec![
+            Stmt::new(StmtKind::SuperCall {
+                args: Vec::new(),
+                span: ash_ast::as3::Span::ZERO,
+            }),
+            Stmt::new(StmtKind::Expr(Expr::spanless(ExprKind::Assign {
+                op: ash_ast::as3::ast::AssignOp::Eq,
+                target: Box::new(Expr::ident(Symbol::intern("byteCode"))),
+                value: Box::new(Expr::spanless(ExprKind::New {
+                    callee: Box::new(Expr::dotted(byte_array_class)),
+                    args: Vec::new(),
+                })),
+            }))),
+        ]),
+    ));
+    let class = ClassDef::new(Symbol::intern(embed_class), vec![ctor_stmt])
+        .with_attrs(Attrs::from_strs(&["public"]))
+        .with_base(Some(TypeRef::simple_spanless("Shader")))
+        .with_interfaces(vec![TypeRef::simple_spanless("IFlexAsset")]);
+    package_program(package, &imports, Stmt::new(StmtKind::Class(class)))
 }
 
 /// Splits `source#symbol` like `EmbedEvaluator.getMetaDataValues`.

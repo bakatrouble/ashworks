@@ -114,6 +114,17 @@ pub(super) fn inner_scopes(
         .collect()
 }
 
+/// `var {name}:*;` declaration statement (binding-scope seed).
+fn any_var_stmt(name: &str) -> Stmt {
+    Stmt::new(StmtKind::Var(ash_asc_parser::ast::VarDef::new(
+        false,
+        vec![
+            ash_asc_parser::ast::VarBinding::new(ash_asc_parser::Symbol::intern(name))
+                .with_type(Some(ash_asc_parser::ast::TypeRef::any_spanless())),
+        ],
+    )))
+}
+
 /// Scope statements for one inline-component region: its own Script
 /// bodies plus its own `id`s. `None` when the inner scope is
 /// unknowable (external inner script, or an inner Script body that
@@ -137,28 +148,22 @@ pub(super) fn inline_scope(
         );
     }
     let declared = script_declared_names(&programs);
-    let mut id_decls = String::new();
-    for id in scrape_ids(slice) {
-        if !declared.iter().any(|d| d == &id) {
-            use std::fmt::Write as _;
-            let _ = writeln!(id_decls, "var {id}:*;");
-        }
-    }
     let mut statements = Vec::new();
     for program in &programs {
         statements.extend(declaration_only(&program.statements));
     }
-    if !id_decls.is_empty() {
-        statements.extend(ash_asc_parser::parser::parse(&id_decls).ok()?.statements);
+    for id in scrape_ids(slice) {
+        if !declared.iter().any(|d| d == &id) {
+            statements.push(any_var_stmt(&id));
+        }
     }
     // An inner `[HostComponent(…)]` injects `hostComponent` into the
     // inner unit's scope exactly as in the host document (see
     // `host_scope_statements`).
     if !declared.iter().any(|d| d == "hostComponent")
         && super::regions::metadata_declares_host_component(slice)
-        && let Ok(decl) = ash_asc_parser::parser::parse("var hostComponent:*;")
     {
-        statements.extend(decl.statements);
+        statements.push(any_var_stmt("hostComponent"));
     }
     Some(statements)
 }
@@ -179,11 +184,8 @@ pub(super) fn collect_wrappers(
             wrapper_for.push(None);
             continue;
         }
-        let wrapper = format!(
-            "package __B {{\npublic class __W {{\nfunction __b():void {{\nvar __v:* = ({expr});\n}}\n}}\n}}"
-        );
-        match ash_asc_parser::parser::parse(&wrapper) {
-            Ok(mut program) => {
+        match binding_wrapper_program(&expr) {
+            Some(mut program) => {
                 let scope: &[Stmt] = binding
                     .inline_region
                     .and_then(|region| inner_scopes.get(region))
@@ -198,27 +200,65 @@ pub(super) fn collect_wrappers(
                 let declares_data = scope.iter().any(|stmt| {
                     matches!(&stmt.kind, StmtKind::Var(var) if var.bindings.iter().any(|b| b.name == "data"))
                 });
-                if binding.in_item_renderer
-                    && !declares_data
-                    && let Ok(decl) = ash_asc_parser::parser::parse("var data:*;")
-                {
-                    program.statements.extend(decl.statements);
+                if binding.in_item_renderer && !declares_data {
+                    program.statements.push(any_var_stmt("data"));
                 }
                 // Every inline document declares an `outerDocument`
                 // var typed by the host class (`DocumentInfo.java:
                 // 80-84`), so explicit `outerDocument.x` binding
                 // sources resolve inside inline bodies.
-                if binding.inline_region.is_some()
-                    && let Ok(decl) = ash_asc_parser::parser::parse("var outerDocument:*;")
-                {
-                    program.statements.extend(decl.statements);
+                if binding.inline_region.is_some() {
+                    program.statements.push(any_var_stmt("outerDocument"));
                 }
                 program.statements.extend(scope.iter().cloned());
                 resolver.add_source(&wrapper_path(index), &program);
                 wrapper_for.push(Some(index));
             }
-            Err(_) => wrapper_for.push(None),
+            None => wrapper_for.push(None),
         }
     }
     wrapper_for
+}
+
+/// Resolver wrapper program for one binding expression:
+/// `package __B { public class __W { function __b():void {
+/// var __v:* = ({expr}); } } }`, built as AST (the binding
+/// expression text itself is source text and parses once).
+fn binding_wrapper_program(expr: &str) -> Option<ash_asc_parser::ast::Program> {
+    use ash_asc_parser::ast as A;
+    let src = format!("var __v = ({expr});");
+    let parsed = ash_asc_parser::parser::parse(&src).ok()?;
+    let init = match parsed.statements.first() {
+        Some(Stmt {
+            kind: StmtKind::Var(def),
+            ..
+        }) => def.bindings.first()?.init.clone()?,
+        _ => return None,
+    };
+    let func = A::FunctionDef::new(
+        Some(ash_asc_parser::Symbol::intern("__b")),
+        A::FunctionSig::new(Vec::new(), Some(A::TypeRef::void_spanless())),
+    )
+    .with_body(vec![Stmt::new(StmtKind::Var(A::VarDef::new(
+        false,
+        vec![
+            A::VarBinding::new(ash_asc_parser::Symbol::intern("__v"))
+                .with_type(Some(A::TypeRef::any_spanless()))
+                .with_init(Some(init)),
+        ],
+    )))]);
+    let class = A::ClassDef::new(
+        ash_asc_parser::Symbol::intern("__W"),
+        vec![Stmt::new(StmtKind::Function(func))],
+    )
+    .with_attrs(A::Attrs::from_strs(&["public"]));
+    Some(A::Program::new(
+        vec![A::Package::new(
+            Some(ash_asc_parser::Symbol::intern("__B")),
+            vec![A::PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Class(
+                class,
+            ))))],
+        )],
+        Vec::new(),
+    ))
 }

@@ -55,7 +55,7 @@ pub(crate) fn ensure_managed_dispatcher(class: &mut ClassDef) {
             let full = crate::codegen::managed_dispatcher_methods()
                 .into_iter()
                 .find(|d| d.contains(&format!("function {name}(")))
-                .unwrap_or_else(|| format!("public function {name}():void {{ {body} }}"));
+                .unwrap_or_else(|| crate::codegen::simple_void_function(name, body));
             class.members.push(Member::Method(MethodDef {
                 name: name.into(),
                 body_summary: body.into(),
@@ -148,7 +148,7 @@ pub(crate) fn add_imanaged_section(class: &mut ClassDef, uid_acc: Option<&Manage
             is_const: false,
             metadata: vec![],
             initializer: None,
-            decl: format!("private var {backing}:String;"),
+            decl: crate::codegen::managed_backing_var(&backing),
         }));
     }
     let get_decl = crate::codegen::managed_uid_getter(&backing, "public", need_var);
@@ -169,18 +169,13 @@ pub(crate) fn add_imanaged_section(class: &mut ClassDef, uid_acc: Option<&Manage
         generated: true,
         decl: set_decl,
     }));
-    for (name, ty, decl) in [
-        (
-            "referencedIds",
-            "Object",
-            "mx_internal var referencedIds:Object = {};",
-        ),
-        (
-            "destination",
-            "String",
-            "mx_internal var destination:String;",
-        ),
-    ] {
+    let internal_vars = crate::codegen::managed_internal_vars();
+    for (name, ty) in [("referencedIds", "Object"), ("destination", "String")] {
+        let decl = internal_vars
+            .iter()
+            .find(|d| d.contains(&format!("var {name}:")))
+            .cloned()
+            .unwrap_or_default();
         class.members.push(Member::Var(VarDef {
             name: name.into(),
             ty: ty.into(),
@@ -189,7 +184,7 @@ pub(crate) fn add_imanaged_section(class: &mut ClassDef, uid_acc: Option<&Manage
             is_const: false,
             metadata: vec![],
             initializer: None,
-            decl: decl.into(),
+            decl,
         }));
     }
 }

@@ -30,9 +30,10 @@ fn fixture_embed_class_var_rewrite() {
     assert_eq!(var.initializer.as_deref(), Some("com.example.App_icon"));
     // Generated source follows EmbedClass.vm shape.
     let code = ext.generated[0].1.clone();
-    // EmbedClass.vm renders two leading blank lines (template CRLF +
-    // license comment); definition-help `pos` offsets count them.
-    assert!(code.starts_with("\n\npackage"), "{code:?}");
+    // The AST printer synthesizes no leading blank lines (the old
+    // template CRLF lines were formatting-only; this generated
+    // text is internal and never fingerprinted).
+    assert!(code.starts_with("package"), "{code:?}");
     assert!(
         code.contains("[Embed(source=\"assets/icon.png\")]"),
         "{code}"
