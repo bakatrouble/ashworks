@@ -11,7 +11,9 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER;
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::trait_decl_stmt;
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::pack::script_pack_tokens;
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::pack::{
+    pack_print_ctx, script_pack_stmts, script_pack_tokens,
+};
 use crate::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
 use crate::graph::dotted_chain::DottedChain;
@@ -170,6 +172,31 @@ impl ScriptPack {
             used_deobfuscations,
             generated,
         )
+    }
+
+    /// Script text source (AST print path): the same IR
+    /// statements lowered to the asc AST and printed.
+    #[must_use]
+    pub fn to_source_pack_source(
+        &self,
+        abc_index: &AbcIndexing,
+        convert_data: &mut ConvertData,
+        swf_version: i32,
+        script_initializer_is_empty: bool,
+        used_deobfuscations: &HashSet<String>,
+        generated: &mut GeneratedNamespaces,
+    ) -> String {
+        let stmts = script_pack_stmts(
+            self,
+            abc_index,
+            convert_data,
+            swf_version,
+            script_initializer_is_empty,
+            used_deobfuscations,
+            generated,
+        );
+        let ctx = pack_print_ctx(self, abc_index, swf_version);
+        crate::ir::lower::program_source(&ctx, &stmts)
     }
 
     /// Compatibility token-stream wrapper for tests/old callers;

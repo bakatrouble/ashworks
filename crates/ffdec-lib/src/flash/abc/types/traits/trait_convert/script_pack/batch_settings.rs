@@ -179,7 +179,7 @@ pub(super) fn render_one_with(
         let empty = pack.convert_pack(indexing, &mut convert_data, swf_version, &used);
         let mut generated =
             crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces::new();
-        let tokens = pack.to_source_pack_tokens(
+        let mut text = pack.to_source_pack_source(
             indexing,
             &mut convert_data,
             swf_version,
@@ -187,7 +187,6 @@ pub(super) fn render_one_with(
             &used,
             &mut generated,
         );
-        let mut text = crate::ir::tokens::tokens_to_string(&tokens);
         // Include-all-classes tail (ScriptPack.java:486-493).
         if settings.include_all_classes
             && settings.document_class.as_deref() == Some(pack.class_path_raw().as_str())

@@ -21,12 +21,12 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
+
+use super::source::method_print_ctx;
 
 /// Converts a method body to graph items (Java
 /// `MethodBody.convert` AS branch core).
@@ -341,39 +341,23 @@ pub fn method_body_tokens_with_names(
     deobfuscation_mode: i32,
     local_reg_names: HashMap<i32, String>,
 ) -> genco_lang_as3::Tokens {
-    // fullyQualifiedNames minus this body's
-    // trait names (Java `toString` adjustment).
-    let pool = Avm2ConstantPool::new(abc.clone());
-    let mut fqn2: Vec<DottedChain> = fully_qualified_names.to_vec();
-    for trait_ in &body.traits {
-        let name = pool.multiname_get_name(
-            i32::try_from(trait_.name).unwrap_or(0),
-            used_deobfuscations,
-            &[],
-            false,
-            true,
-        );
-        let chain = DottedChain::parse_with_suffix(Some(&name));
-        fqn2.retain(|existing| *existing != chain);
-    }
-    let mut local_data = LocalData::create(
-        call_stack,
-        abc,
-        local_reg_names,
-        fqn2,
-        seen_methods.clone(),
-        swf_version,
-        used_deobfuscations.clone(),
-        class_index,
-        script_index,
-    );
-    local_data.heuristic_local_names = heuristic_local_names;
-    local_data.deobfuscation_mode = deobfuscation_mode;
+    let _ = heuristic_local_names;
+    let _ = deobfuscation_mode;
     // The structured body (conversion, final passes, and
     // the toGraphTargetItems post-processing) is produced
     // by `to_graph_target_items` (the cutover); printing is
     // the naming pass over this LocalData.
-    let print_ctx =
-        crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
+    let print_ctx = method_print_ctx(
+        abc,
+        body,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack,
+        fully_qualified_names,
+        seen_methods,
+        used_deobfuscations,
+        local_reg_names,
+    );
     crate::ir::tokens::body_tokens(&print_ctx, converted)
 }

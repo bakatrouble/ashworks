@@ -194,6 +194,31 @@ impl<'a> Lower<'a> {
     fn raw_stmt(&self, stmt: &Stmt) -> ast::Stmt {
         ast::Stmt::new(ast::StmtKind::RawText(self.stmt_text(stmt)))
     }
+
+    /// Top-level statement list to a program (see
+    /// [`lower_program`]).
+    pub(crate) fn program(&self, stmts: &[Stmt]) -> ast::Program {
+        let mut packages: Vec<ast::Package> = Vec::new();
+        let mut statements: Vec<ast::Stmt> = Vec::new();
+        let mut run: Vec<Stmt> = Vec::new();
+        for stmt in stmts {
+            match stmt {
+                Stmt::As3Package { .. } => {
+                    statements.extend(self.stmts(&run));
+                    run.clear();
+                    packages.push(self.as3_package_stmt(stmt));
+                }
+                Stmt::Package { .. } => {
+                    statements.extend(self.stmts(&run));
+                    run.clear();
+                    packages.push(self.package_stmt(stmt));
+                }
+                _ => run.push(stmt.clone()),
+            }
+        }
+        statements.extend(self.stmts(&run));
+        ast::Program::new(packages, statements)
+    }
 }
 
 /// Whether an IR expression is an AS2-dialect-only kind (its
@@ -218,12 +243,33 @@ fn is_as2_stmt(stmt: &Stmt) -> bool {
     )
 }
 
+/// Print a lowered program (one trailing newline stripped,
+/// matching the token renderer's endpoint shape).
+fn print_program_text(program: &ast::Program) -> String {
+    let text = ash_as3_print::print_program(program, &ash_as3_print::PrintOptions::default());
+    text.strip_suffix('\n').unwrap_or(&text).to_string()
+}
+
 /// Print lowered statements as a synthetic script program
 /// (transition print path: the statement list is the program).
 fn print_stmts(stmts: Vec<ast::Stmt>) -> String {
-    let program = ast::Program::new(Vec::new(), stmts);
-    let text = ash_as3_print::print_program(&program, &ash_as3_print::PrintOptions::default());
-    text.strip_suffix('\n').unwrap_or(&text).to_string()
+    print_program_text(&ast::Program::new(Vec::new(), stmts))
+}
+
+/// Prefix every line after the first with `levels` of indent
+/// (the old pre-indented writer shape of
+/// `tokens_to_string_indented`).
+#[must_use]
+pub fn indent_lines(text: &str, levels: usize) -> String {
+    let base = "    ".repeat(levels);
+    let mut out = String::with_capacity(text.len());
+    for (index, part) in text.split_inclusive('\n').enumerate() {
+        if index > 0 && !part.starts_with('\n') {
+            out.push_str(&base);
+        }
+        out.push_str(part);
+    }
+    out
 }
 
 /// Lower an IR expression to a spanless asc expression.
@@ -275,4 +321,26 @@ pub fn stmt_source(ctx: &PrintCtx, stmt: &Stmt) -> String {
 #[must_use]
 pub fn body_source(ctx: &PrintCtx, body: &Body) -> String {
     print_stmts(lower_body(ctx, body))
+}
+
+/// AST-printed source of a converted method body with every
+/// line after the first prefixed by `levels` of indent.
+#[must_use]
+pub fn body_source_indented(ctx: &PrintCtx, body: &Body, levels: usize) -> String {
+    indent_lines(&body_source(ctx, body), levels)
+}
+
+/// Lower a top-level statement list to a program: package
+/// groupings become `Package` nodes (in encounter order),
+/// everything else script statements. The printer emits
+/// packages before script statements.
+#[must_use]
+pub fn lower_program(ctx: &PrintCtx, stmts: &[Stmt]) -> ast::Program {
+    Lower::new(ctx).program(stmts)
+}
+
+/// AST-printed source of a top-level statement list.
+#[must_use]
+pub fn program_source(ctx: &PrintCtx, stmts: &[Stmt]) -> String {
+    print_program_text(&lower_program(ctx, stmts))
 }

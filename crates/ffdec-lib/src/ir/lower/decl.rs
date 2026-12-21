@@ -137,12 +137,69 @@ impl Lower<'_> {
     }
 
     /// `use <pragma>;` parsed into structured pragma items
-    /// (raw-statement fallback for unparseable texts).
+    /// (`None` for unparseable texts).
+    pub(super) fn use_pragma_opt(text: &str) -> Option<ast::Stmt> {
+        pragma_items(text).map(|items| ast::Stmt::new(ast::StmtKind::UsePragma(items)))
+    }
+
+    /// `use <pragma>;` statement (raw fallback for
+    /// unparseable texts).
     pub(super) fn use_pragma_stmt(&self, whole: &Stmt, text: &str) -> ast::Stmt {
-        let Some(items) = pragma_items(text) else {
-            return self.raw_stmt(whole);
+        match Self::use_pragma_opt(text) {
+            Some(stmt) => stmt,
+            None => self.raw_stmt(whole),
+        }
+    }
+
+    /// Script-pack package (`As3Package`): imports first,
+    /// then use/pragma directives, then the lowered body.
+    pub(super) fn as3_package_stmt(&self, whole: &Stmt) -> ast::Package {
+        let Stmt::As3Package {
+            name,
+            imports,
+            use_names,
+            pragma,
+            body,
+        } = whole
+        else {
+            return ast::Package::new(None, Vec::new());
         };
-        ast::Stmt::new(ast::StmtKind::UsePragma(items))
+        let mut items: Vec<ast::PackageItem> = Vec::new();
+        for import in imports {
+            items.push(ast::PackageItem::Import(ast::Import::new(
+                ast::ImportPath::parse(import),
+            )));
+        }
+        for use_name in use_names {
+            items.push(ast::PackageItem::Stmt(Box::new(Self::use_namespace_stmt(
+                use_name,
+            ))));
+        }
+        if let Some(pragma) = pragma {
+            let stmt = Self::use_pragma_opt(pragma)
+                .unwrap_or_else(|| ast::Stmt::new(ast::StmtKind::RawText(format!("use {pragma}"))));
+            items.push(ast::PackageItem::Stmt(Box::new(stmt)));
+        }
+        items.extend(
+            self.stmts(body)
+                .into_iter()
+                .map(|stmt| ast::PackageItem::Stmt(Box::new(stmt))),
+        );
+        ast::Package::new((!name.is_empty()).then(|| Symbol::intern(name)), items)
+    }
+
+    /// Finish-pass package grouping (`Package`).
+    pub(super) fn package_stmt(&self, whole: &Stmt) -> ast::Package {
+        let Stmt::Package { name, body } = whole else {
+            return ast::Package::new(None, Vec::new());
+        };
+        ast::Package::new(
+            (!name.is_empty()).then(|| Symbol::intern(name)),
+            self.stmts(body)
+                .into_iter()
+                .map(|stmt| ast::PackageItem::Stmt(Box::new(stmt)))
+                .collect(),
+        )
     }
 
     /// Class declaration (prefix lines are spliced by the

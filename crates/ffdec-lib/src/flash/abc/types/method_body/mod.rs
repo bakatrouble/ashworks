@@ -35,6 +35,7 @@
 pub mod batch;
 pub mod heuristic_names;
 pub mod reachable;
+pub mod source;
 pub mod to_source;
 pub mod write;
 
@@ -58,6 +59,7 @@ pub use batch::{
 };
 pub use heuristic_names::heuristic_local_names;
 pub use reachable::{decompile_abc_reachable_bodies_parallel, reachable_body_indices};
+pub use source::{method_body_source_full, method_body_source_full_with_names};
 pub use to_source::{
     convert_method_body_items, convert_method_body_items_with_names, method_body_tokens_full,
     method_body_tokens_full_with_names, write_method_body_items_full,

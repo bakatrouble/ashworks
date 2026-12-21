@@ -289,8 +289,7 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
     let local_data = LocalData::new();
     let print_ctx =
         crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
-    let text =
-        crate::ir::tokens::tokens_to_string(&crate::ir::tokens::body_tokens(&print_ctx, &body_ir));
+    let text = crate::ir::lower::body_source(&print_ctx, &body_ir);
     (count, text)
 }
 

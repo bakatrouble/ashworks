@@ -375,7 +375,18 @@ pub fn script_pack_tokens(
         used_deobfuscations,
         generated,
     );
-    let ctx = crate::ir::names::PrintCtx {
+    let ctx = pack_print_ctx(pack, abc_index, swf_version);
+    crate::ir::tokens::Printer::<genco_lang_as3::As3>::new(&ctx).commands(&stmts)
+}
+
+/// Print context for a script pack (shared by the token and
+/// AST print paths).
+pub(crate) fn pack_print_ctx(
+    pack: &ScriptPack,
+    abc_index: &AbcIndexing,
+    swf_version: i32,
+) -> crate::ir::names::PrintCtx {
+    crate::ir::names::PrintCtx {
         reg_names: std::collections::HashMap::new(),
         has_abc: true,
         dialect: crate::ir::Dialect::As3,
@@ -384,6 +395,5 @@ pub fn script_pack_tokens(
         abc_index: Some(Rc::new(abc_index.clone())),
         fully_qualified_names: Vec::new(),
         swf_version,
-    };
-    crate::ir::tokens::Printer::<genco_lang_as3::As3>::new(&ctx).commands(&stmts)
+    }
 }

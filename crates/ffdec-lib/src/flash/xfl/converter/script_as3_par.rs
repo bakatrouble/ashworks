@@ -82,7 +82,7 @@ pub(super) fn render_frame_body(
         &used_deobfuscations,
     );
     items.stmts.retain(|item| !is_set_tab_call(item));
-    let tokens = crate::flash::abc::types::method_body::method_body_tokens_full(
+    let source = crate::flash::abc::types::method_body::method_body_source_full(
         abc,
         body,
         &items,
@@ -96,7 +96,7 @@ pub(super) fn render_frame_body(
         heuristic_local_names,
         convert_data.deobfuscation_mode,
     );
-    crate::ir::tokens::tokens_to_string_indented(&tokens, 3)
+    crate::ir::lower::indent_lines(&source, 3)
 }
 
 /// Per-thread worker state: snapshot pack ABC

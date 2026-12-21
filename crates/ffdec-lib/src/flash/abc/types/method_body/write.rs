@@ -157,9 +157,7 @@ pub fn to_source_method_body_with_heuristic(
         &mut seen_methods,
         &used_deobfuscations,
     );
-    let mut tokens = genco_lang_as3::Tokens::new();
-    write_method_body_items_with_heuristic(
-        &mut tokens,
+    let source = super::source::method_body_source_full(
         abc,
         body,
         &items,
@@ -171,6 +169,7 @@ pub fn to_source_method_body_with_heuristic(
         &seen_methods,
         &used_deobfuscations,
         heuristic_local_names,
+        0,
     );
-    crate::ir::tokens::tokens_to_string_indented(&tokens, 3)
+    crate::ir::lower::indent_lines(&source, 3)
 }

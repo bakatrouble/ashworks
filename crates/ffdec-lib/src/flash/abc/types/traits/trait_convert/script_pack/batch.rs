@@ -204,15 +204,14 @@ fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> Batch
         let empty = pack.convert_pack(&indexing, &mut convert_data, swf_version, &used);
         let mut generated =
             crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces::new();
-        let tokens = pack.to_source_pack_tokens(
+        pack.to_source_pack_source(
             &indexing,
             &mut convert_data,
             swf_version,
             empty,
             &used,
             &mut generated,
-        );
-        crate::ir::tokens::tokens_to_string(&tokens)
+        )
     }));
     match result {
         Ok(text) => BatchPackOutcome {

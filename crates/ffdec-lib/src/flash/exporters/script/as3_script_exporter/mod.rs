@@ -335,7 +335,7 @@ fn render_pack(
     let used: HashSet<String> = HashSet::new();
     let sinit_empty = pack.convert_pack(indexing, &mut convert_data, swf.version, &used);
     let mut generated = crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces::new();
-    let tokens = pack.to_source_pack_tokens(
+    let mut text = pack.to_source_pack_source(
         indexing,
         &mut convert_data,
         swf.version,
@@ -343,7 +343,6 @@ fn render_pack(
         &used,
         &mut generated,
     );
-    let mut text = crate::ir::tokens::tokens_to_string(&tokens);
 
     // exportAllClasses tail (ScriptPack.java:486-493).
     if settings.include_all_classes
