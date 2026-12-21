@@ -131,10 +131,10 @@ pub mod if_false_ins {
             let (v1, _v1_ir) = ctx.pop_entry_required();
             let ins_rc: crate::graph::item_arena::SourceId =
                 crate::graph::unit_arena::alloc_source_current(ctx.ins_rc());
-            ctx.stack.push(crate::graph::item_arena::clone_id(v1.invert(
+            ctx.stack.push(v1.invert(
                 Some(ins_rc),
                 crate::graph::item_arena::alloc_current(v1.clone_box()),
-            )));
+            ));
         }
 
         fn execute(

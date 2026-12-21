@@ -83,14 +83,18 @@ fn render_at(output: &[ffdec_lib::graph::item_arena::ItemId], index: usize) -> S
 fn swf5_translate_add2_getmember_greater() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(int_value(1));
-    stack.push(int_value(2));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(1)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(2)));
     run(&ActionAdd2::new(), &mut stack, &mut output);
     assert_eq!(render(&**stack.peek_ref_rc().expect("sum")), "1 + 2");
 
     let mut stack = TranslateStack::new(None);
-    stack.push(str_value("obj"));
-    stack.push(str_value("field"));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "obj",
+    )));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "field",
+    )));
     run(&ActionGetMember::new(), &mut stack, &mut output);
     assert_eq!(
         render(&**stack.peek_ref_rc().expect("member")),
@@ -98,8 +102,8 @@ fn swf5_translate_add2_getmember_greater() {
     );
 
     let mut stack = TranslateStack::new(None);
-    stack.push(int_value(1));
-    stack.push(int_value(2));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(1)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(2)));
     run(&ActionGreater::new(), &mut stack, &mut output);
     assert_eq!(render(&**stack.peek_ref_rc().expect("gt")), "1 > 2");
 }
@@ -109,17 +113,21 @@ fn swf5_translate_calls_and_init() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     // args pushed 1, 2 then count, then name on top.
-    stack.push(int_value(1));
-    stack.push(int_value(2));
-    stack.push(int_value(2));
-    stack.push(str_value("f"));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(1)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(2)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(2)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value("f")));
     run(&ActionCallFunction::new(), &mut stack, &mut output);
     assert_eq!(render(&**stack.peek_ref_rc().expect("call")), "f(2,1)");
 
     let mut stack = TranslateStack::new(None);
-    stack.push(int_value(0));
-    stack.push(str_value("obj"));
-    stack.push(str_value("__get__field"));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(0)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "obj",
+    )));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "__get__field",
+    )));
     run(&ActionCallMethod::new(), &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("getter member");
     assert!(
@@ -130,9 +138,9 @@ fn swf5_translate_calls_and_init() {
     assert_eq!(render(&**top), "\"obj\".field");
 
     let mut stack = TranslateStack::new(None);
-    stack.push(int_value(1));
-    stack.push(int_value(2));
-    stack.push(int_value(2));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(1)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(2)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(2)));
     run(&ActionInitArray::new(), &mut stack, &mut output);
     assert_eq!(render(&**stack.peek_ref_rc().expect("array")), "[2,1]");
 }
@@ -141,22 +149,26 @@ fn swf5_translate_calls_and_init() {
 fn swf5_translate_define_local_set_member_return() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(str_value("x"));
-    stack.push(int_value(5));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value("x")));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(5)));
     run(&ActionDefineLocal::new(), &mut stack, &mut output);
     assert_eq!(render_at(&output, 0), "var x = 5");
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(str_value("obj"));
-    stack.push(str_value("field"));
-    stack.push(int_value(5));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "obj",
+    )));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "field",
+    )));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(5)));
     run(&ActionSetMember::new(), &mut stack, &mut output);
     assert_eq!(render_at(&output, 0), "\"obj\".field = 5");
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(int_value(5));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(5)));
     run(&ActionReturn::new(), &mut stack, &mut output);
     assert_eq!(render_at(&output, 0), "return 5");
 }
@@ -165,7 +177,7 @@ fn swf5_translate_define_local_set_member_return() {
 fn swf5_translate_store_register_duplicate_swap() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(int_value(5));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(5)));
     let mut data = local_data();
     stack.set_connected_output(0, Vec::new(), None);
     ActionStoreRegister::new(1, "UTF-8").action_translate(
@@ -183,14 +195,14 @@ fn swf5_translate_store_register_duplicate_swap() {
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(str_value("x"));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value("x")));
     run(&ActionPushDuplicate::new(), &mut stack, &mut output);
     assert_eq!(stack.size(), 2);
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(str_value("a"));
-    stack.push(str_value("b"));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value("a")));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value("b")));
     run(&ActionStackSwap::new(), &mut stack, &mut output);
     assert_eq!(
         render(&**stack.peek_ref_rc().expect("swapped top")),
@@ -202,7 +214,9 @@ fn swf5_translate_store_register_duplicate_swap() {
 fn swf5_translate_enumerate_and_misc() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(str_value("obj"));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "obj",
+    )));
     run(&ActionEnumerate::new(), &mut stack, &mut output);
     assert_eq!(render_at(&output, 0), "§§enumerate(obj)");
     assert_eq!(
@@ -212,15 +226,21 @@ fn swf5_translate_enumerate_and_misc() {
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(str_value("Number"));
-    stack.push(int_value(5));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "Number",
+    )));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(5)));
     run(&ActionCastOp::new(), &mut stack, &mut output);
     assert_eq!(render(&**stack.peek_ref_rc().expect("cast")), "Number(5)");
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(str_value("Sub"));
-    stack.push(str_value("Base"));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "Sub",
+    )));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "Base",
+    )));
     run(&ActionExtends::new("UTF-8"), &mut stack, &mut output);
     assert_eq!(render_at(&output, 0), "\"Sub\" extends Base");
 }
@@ -229,8 +249,8 @@ fn swf5_translate_enumerate_and_misc() {
 fn flashlite_translate_fscommand2_strict() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(str_value("a"));
-    stack.push(int_value(1));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value("a")));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(1)));
     run(&ActionFSCommand2::new("UTF-8"), &mut stack, &mut output);
     assert_eq!(
         render(&**stack.peek_ref_rc().expect("fscommand2")),

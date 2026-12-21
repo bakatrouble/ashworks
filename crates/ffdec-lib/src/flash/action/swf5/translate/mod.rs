@@ -24,7 +24,6 @@ pub mod vars_inner;
 use crate::flash::action::action::Action;
 use crate::flash::action::swf4::translate::pop_required;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -39,7 +38,8 @@ pub const MAX_UNKNOWN_ARGUMENTS: i64 = 65536;
 #[must_use]
 pub fn pop_long(stack: &mut TranslateStack) -> i64 {
     let item_box = pop_required(stack);
-    let item_id = crate::graph::item_arena::alloc_current(item_box);
+    let item_id =
+        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(item_box));
     let item =
         crate::graph::item_arena::with_item(item_id, |item| item.get_through_duplicate(item_id))
             .unwrap_or(item_id);
@@ -55,7 +55,7 @@ pub fn pop_initializer_argument(
     stack: &mut TranslateStack,
     argument_count: i64,
     action_name: &str,
-) -> Box<dyn GraphTargetItem> {
+) -> crate::graph::item_arena::ItemId {
     let empty_pops = stack.empty_pop_count;
     let result = pop_required(stack);
     assert!(

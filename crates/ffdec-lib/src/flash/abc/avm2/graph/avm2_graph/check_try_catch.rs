@@ -71,7 +71,7 @@ impl Avm2Graph {
             let mut ex_item = ExceptionAvm2Item::new(ex.clone());
             // a finally here is a catch of any value
             ex_item.catch_all = ex.variable_name == 0 && ex.type_name == 0;
-            st2.push(Box::new(ex_item));
+            st2.push(crate::graph::item_arena::alloc_current(Box::new(ex_item)));
 
             let catch_part = {
                 let target_pos = {

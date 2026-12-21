@@ -262,7 +262,8 @@ pub mod push_with_ins {
                 ctx.line_start_instruction.clone(),
                 crate::graph::item_arena::alloc_current(value.clone_box()),
             ));
-            ctx.local_scope_stack.push(with_object);
+            ctx.local_scope_stack
+                .push(crate::graph::item_arena::alloc_current(with_object));
             ctx.stack.add_to_output(Box::new(WithAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),

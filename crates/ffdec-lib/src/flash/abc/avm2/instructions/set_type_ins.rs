@@ -176,27 +176,29 @@ pub fn handle_result(
                 stack.pop();
                 stack.move_to_stack(output);
                 stack.add_to_output(result);
-                stack.push(Box::new(LocalRegAvm2Item::new_rc(
-                    None,
-                    None,
-                    set_local.reg_index,
-                    set_local
-                        .base()
-                        .value
-                        .and_then(crate::graph::item_arena::item_rc)
-                        .map(|rc| std::rc::Rc::from(rc.clone_box())),
-                    set_local
-                        .type_item
-                        .as_ref()
-                        .map(|item| crate::graph::item_arena::clone_id(*item))
-                        .map(crate::graph::item_arena::alloc_current),
+                stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                    LocalRegAvm2Item::new_rc(
+                        None,
+                        None,
+                        set_local.reg_index,
+                        set_local
+                            .base()
+                            .value
+                            .and_then(crate::graph::item_arena::item_rc)
+                            .map(|rc| std::rc::Rc::from(rc.clone_box())),
+                        set_local
+                            .type_item
+                            .as_ref()
+                            .map(|item| crate::graph::item_arena::clone_id(*item))
+                            .map(crate::graph::item_arena::alloc_current),
+                    ),
                 )));
                 return;
             }
 
             stack.pop();
             stack.move_to_stack(output);
-            stack.push(result);
+            stack.push(crate::graph::item_arena::alloc_current(result));
             return;
         }
 
@@ -279,14 +281,16 @@ pub fn handle_result(
                         || current.return_type(),
                         |t| crate::graph::item_arena::alloc_current(t.clone_box()),
                     );
-                    stack.push(Box::new(LocalRegAvm2Item::new_rc(
-                        None,
-                        line_start.clone(),
-                        reg_id,
-                        Some(current.clone()),
-                        Some(crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(reg_type),
-                        )),
+                    stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                        LocalRegAvm2Item::new_rc(
+                            None,
+                            line_start.clone(),
+                            reg_id,
+                            Some(current.clone()),
+                            Some(crate::graph::item_arena::alloc_current(
+                                crate::graph::item_arena::clone_id(reg_type),
+                            )),
+                        ),
                     )));
                 }
                 return;

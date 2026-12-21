@@ -63,8 +63,8 @@ fn finish_move_cycles_preserve_values() {
     use ffdec_lib::flash::EcmaValue;
 
     let (mut stack, _local) = connected_stack(Some("t"));
-    stack.push(int(10));
-    stack.push(int(20));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int(10)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int(20)));
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     stack.set_connected_output(0, Vec::new(), stack.local_data.clone());
     stack.finish_block(&mut output);
@@ -114,9 +114,15 @@ fn finish_move_cycles_preserve_values() {
     );
     stack.move_to_stack(&mut output);
     let top = stack.pop().expect("20 present");
-    assert_eq!(top.get_result(), Some(EcmaValue::Number(20.0)));
+    assert_eq!(
+        ffdec_lib::graph::item_arena::with_item(top, |item| item.get_result()).flatten(),
+        Some(EcmaValue::Number(20.0))
+    );
     let next = stack.pop().expect("10 present");
-    assert_eq!(next.get_result(), Some(EcmaValue::Number(10.0)));
+    assert_eq!(
+        ffdec_lib::graph::item_arena::with_item(next, |item| item.get_result()).flatten(),
+        Some(EcmaValue::Number(10.0))
+    );
 }
 
 #[test]
@@ -124,7 +130,13 @@ fn empty_pop_with_path_returns_pop_item_and_counts() {
     // Java pop(): empty + path != null -> shared PopItem, bump.
     let mut stack = TranslateStack::new(Some("test".to_string()));
     let popped = stack.pop().expect("pop item fallback");
-    assert!(popped.as_any().downcast_ref::<PopItem>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+            .as_any()
+            .downcast_ref::<PopItem>()
+            .is_some())
+        .unwrap_or_default()
+    );
     assert_eq!(stack.empty_pop_count, 1);
     // Without a path, Java throws; Rust returns None.
     let mut plain = TranslateStack::new(None);
@@ -136,8 +148,8 @@ fn finish_block_wraps_remaining_stack_as_pushes() {
     // Java finishBlock: remaining stack items re-enter output as
     // PushItems at the insertion point (before trailing exits).
     let (mut stack, _local) = connected_stack(Some("t"));
-    stack.push(int(1));
-    stack.push(int(2));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int(1)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int(2)));
     stack.add_to_output(int(3));
     // add_to_output queued 3 (stack non-empty); finish via pop of
     // a push flushes queue first. Direct finish_block call:
@@ -171,8 +183,15 @@ fn pop_from_output_creates_temporary_for_non_simple_push() {
     let popped = stack.pop().expect("temporary from output");
     // IntegerValueItem is not simple in this port (and not a
     // temp/dup), so Java allocates temp index 1.
-    assert!(popped.as_any().downcast_ref::<TemporaryItem>().is_some());
-    let temp = popped.as_any().downcast_ref::<TemporaryItem>().unwrap();
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+            .as_any()
+            .downcast_ref::<TemporaryItem>()
+            .is_some())
+        .unwrap_or_default()
+    );
+    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let temp = popped_rc.as_any().downcast_ref::<TemporaryItem>().unwrap();
     assert_eq!(temp.temp_index, 1);
     assert_eq!(local.borrow().max_temp_index().get_val(), 1);
     let connected = stack.connected_output.as_ref().expect("connected");

@@ -26,34 +26,42 @@ fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
 #[test]
 fn arithmetic_translate_dispatch() {
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(1));
-    fx.stack.push(int_item(2));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
     fx.translate(avm2_instructions::Add, Vec::new());
     assert_eq!(fx.pop_rendered(), "1 + 2");
 
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(10));
-    fx.stack.push(int_item(3));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(10)));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(3)));
     fx.translate(avm2_instructions::Divide, Vec::new());
     assert_eq!(fx.pop_rendered(), "10 / 3");
 
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(5));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
     fx.translate(avm2_instructions::Negate, Vec::new());
     assert_eq!(fx.pop_rendered(), "-5");
 
     let mut fx = Fixture::new();
-    fx.stack.push(Box::new(
-        ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item::new(
-            None, None, 3, None, None,
-        ),
-    ));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item::new(
+                None, None, 3, None, None,
+            ),
+        )));
     fx.translate(avm2_instructions::Increment, Vec::new());
     assert_eq!(fx.pop_rendered(), "_loc3_ + 1");
 
     let mut fx = Fixture::new();
     fx.stack
-        .push(Box::new(IntegerValueAvm2Item::new(None, None, 1)));
+        .push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            IntegerValueAvm2Item::new(None, None, 1),
+        )));
     fx.translate(avm2_instructions::Not, Vec::new());
     assert_eq!(fx.pop_rendered(), "!1");
 
@@ -287,14 +295,18 @@ fn default_verify_pool_ranges() {
 #[test]
 fn bitwise_comparison_stack_translate() {
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(5));
-    fx.stack.push(int_item(3));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(3)));
     fx.translate(avm2_instructions::BitAnd, Vec::new());
     assert_eq!(fx.pop_rendered(), "5 & 3");
 
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(2));
-    fx.stack.push(int_item(1));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
     fx.translate(avm2_instructions::GreaterThan, Vec::new());
     assert_eq!(fx.pop_rendered(), "2 > 1");
 
@@ -320,14 +332,16 @@ fn bitwise_comparison_stack_translate() {
 
     // Dup of a simple value duplicates.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(5));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
     fx.translate(avm2_instructions::Dup, Vec::new());
     assert_eq!(fx.pop_rendered(), "5");
     assert_eq!(fx.pop_rendered(), "5");
 
     // Pop moves the item to output.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(7));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(7)));
     fx.stack.set_connected_output(0, Vec::new(), None);
     fx.translate(avm2_instructions::Pop, Vec::new());
     let connected = fx.stack.take_connected_output().unwrap_or_default();
@@ -336,8 +350,10 @@ fn bitwise_comparison_stack_translate() {
 
     // Swap of simple values exchanges them.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(1));
-    fx.stack.push(int_item(2));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
     fx.translate(avm2_instructions::Swap, Vec::new());
     assert_eq!(fx.pop_rendered(), "1");
     assert_eq!(fx.pop_rendered(), "2");

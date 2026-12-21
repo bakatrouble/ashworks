@@ -66,8 +66,10 @@ fn jump_and_lookupswitch_behaviors() {
 fn conditional_jump_translate_and_execute() {
     // IfEq translate pushes Eq; execute jumps on equal.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(1));
-    fx.stack.push(int_item(2));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
     fx.translate(avm2_instructions::IfEq, vec![5]);
     assert_eq!(fx.pop_rendered(), "1 == 2");
     assert!(
@@ -87,8 +89,10 @@ fn conditional_jump_translate_and_execute() {
 
     // IfGe translate pushes Ge; execute jumps when >=.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(3));
-    fx.stack.push(int_item(2));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(3)));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
     fx.translate(avm2_instructions::IfGe, vec![5]);
     assert_eq!(fx.pop_rendered(), "3 >= 2");
     assert!(
@@ -109,7 +113,8 @@ fn conditional_jump_translate_and_execute() {
     // IfTrue translate is a no-op upstream; execute jumps
     // on truthy.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(1));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
     fx.translate(avm2_instructions::IfTrue, vec![5]);
     assert_eq!(fx.pop_rendered(), "1");
     assert!(execute(avm2_instructions::IfTrue, vec![EcmaValue::Bool(true)]).is_some());
@@ -117,7 +122,8 @@ fn conditional_jump_translate_and_execute() {
 
     // IfFalse translate inverts the popped condition.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(1));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
     fx.translate(avm2_instructions::IfFalse, vec![5]);
     assert_eq!(fx.pop_rendered(), "!1");
     assert!(execute(avm2_instructions::IfFalse, vec![EcmaValue::Bool(false)]).is_some());
@@ -135,8 +141,10 @@ fn if_type_inverted_translate() {
 
     // Inverted IfEq pushes Neq.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(1));
-    fx.stack.push(int_item(2));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
     let ins = Rc::new(Avm2Instruction::new_with_code(
         0,
         avm2_instructions::IfEq,

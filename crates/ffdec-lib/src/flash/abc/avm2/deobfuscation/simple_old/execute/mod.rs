@@ -125,8 +125,8 @@ pub fn execute_instructions(
         if def_code == op::Dup
             && let Some((top, top_ir)) = stack.pop_entry_impl()
         {
-            let simplified =
-                top.simplify("", crate::graph::item_arena::alloc_current(top.clone_box()));
+            let top_rc = crate::graph::unit_arena::must_rc(top);
+            let simplified = top_rc.simplify("", top);
             // IR twin: simplify the recorded IR (shared,
             // no tree clone), converting on demand only
             // when the entry carried none.
@@ -134,10 +134,7 @@ pub fn execute_instructions(
                 Some(ir) => crate::ir::simplify::simplify(&ir, "", &mut stack.ir_eval),
                 None => convert_stack_item(&mut stack, local_data, simplified),
             };
-            stack.push_ir(
-                crate::graph::item_arena::clone_id(simplified),
-                simplified_ir,
-            );
+            stack.push_ir(simplified, simplified_ir);
         }
 
         if def_code == op::Pop && !stack.is_empty() {
@@ -290,7 +287,10 @@ pub fn execute_instructions(
                     static_reg_ir,
                 );
                 crate::ir::counters::add_cloned(1);
-                stack.push_ir(static_value.clone_box(), ir);
+                stack.push_ir(
+                    crate::graph::item_arena::alloc_current(static_value.clone_box()),
+                    ir,
+                );
                 ins = pushins;
                 if !replacements.batch_branches() {
                     important_offsets.take();
@@ -312,7 +312,9 @@ pub fn execute_instructions(
                 && array.values.is_empty()
             {
                 stack.pop();
-                stack.push(Box::new(UndefinedAvm2Item::new(None, None)));
+                stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                    UndefinedAvm2Item::new(None, None),
+                )));
                 ok = true;
             }
         }
@@ -336,7 +338,10 @@ pub fn execute_instructions(
                     static_reg_ir,
                 );
                 crate::ir::counters::add_cloned(1);
-                stack.push_ir(static_value.clone_box(), ir);
+                stack.push_ir(
+                    crate::graph::item_arena::alloc_current(static_value.clone_box()),
+                    ir,
+                );
             } else if reg_id > 0 {
                 break;
             }

@@ -256,11 +256,14 @@ pub mod push_namespace_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(NameSpaceAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                ctx.operand(0),
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    NameSpaceAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        ctx.operand(0),
+                    ),
+                )));
         }
 
         fn stack_pop_count(

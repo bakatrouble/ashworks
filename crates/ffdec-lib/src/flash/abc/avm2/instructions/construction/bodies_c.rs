@@ -86,7 +86,7 @@ pub mod new_array_ins {
             );
             let line = old_item.get_line();
             ctx.stack.push_ir(
-                Box::new(old_item),
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
                 crate::ir::Expr::at(crate::ir::ExprKind::ArrayLit(args_ir), line),
             );
         }
@@ -152,7 +152,10 @@ pub mod new_catch_ins {
                 .as_ref()
                 .and_then(|body| body.exceptions.get(ex_info).cloned())
                 .expect("newcatch exception index in method body");
-            ctx.stack.push(Box::new(ExceptionAvm2Item::new(exception)));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    ExceptionAvm2Item::new(exception),
+                )));
         }
 
         fn stack_push_count(
@@ -254,11 +257,14 @@ pub mod new_class_ins {
                 })
                 .unwrap_or_default();
 
-            ctx.stack.push(Box::new(UnparsedAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                format!("\u{00a7}\u{00a7}newclass({class_name},{base_type})"),
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    UnparsedAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        format!("\u{00a7}\u{00a7}newclass({class_name},{base_type})"),
+                    ),
+                )));
         }
 
         fn stack_pop_count(
@@ -323,10 +329,10 @@ pub mod new_function_ins {
             // cloned here -- documented clone deviation).
             let mut new_scope_stack = ScopeStack::allowing_empty();
             for item in ctx.scope_stack.items() {
-                new_scope_stack.push(item.clone_box());
+                new_scope_stack.push(crate::graph::item_arena::alloc_current(item.clone_box()));
             }
             for item in ctx.local_scope_stack.items() {
-                new_scope_stack.push(item.clone_box());
+                new_scope_stack.push(crate::graph::item_arena::alloc_current(item.clone_box()));
             }
             let abc = ctx
                 .local_data

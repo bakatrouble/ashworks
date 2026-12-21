@@ -25,12 +25,16 @@ fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
 #[test]
 fn call_translate_pushes_call_item() {
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(9)); // function
-    fx.stack.push(int_item(8)); // receiver
-    fx.stack.push(int_item(1)); // arg
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(9))); // function
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // receiver
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1))); // arg
     fx.translate(avm2_instructions::Call, vec![1]);
     let popped = fx.stack.pop().expect("call pushes item");
-    let item = popped
+    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let item = popped_rc
         .as_any()
         .downcast_ref::<CallAvm2Item>()
         .expect("call item");
@@ -40,25 +44,30 @@ fn call_translate_pushes_call_item() {
 #[test]
 fn call_method_and_call_super_translate() {
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(8)); // receiver
-    fx.stack.push(int_item(1)); // arg
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // receiver
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1))); // arg
     fx.translate(avm2_instructions::CallMethod, vec![0, 1]);
     let popped = fx.stack.pop().expect("callmethod pushes item");
-    let item = popped
+    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let item = popped_rc
         .as_any()
         .downcast_ref::<CallMethodAvm2Item>()
         .expect("call method item");
     assert_eq!(item.arguments.len(), 1);
 
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(8)); // receiver
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // receiver
     fx.translate(avm2_instructions::CallSuper, vec![1, 0]);
     let popped = fx.stack.pop().expect("callsuper pushes item");
     assert!(
-        popped
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
             .as_any()
             .downcast_ref::<CallSuperAvm2Item>()
-            .is_some()
+            .is_some())
+        .unwrap_or_default()
     );
 }
 
@@ -67,10 +76,12 @@ fn call_property_and_void_translate() {
     // CallProperty (multiname 1 = QName "myProp", static
     // QName needs no runtime pops) pushes the item.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(8)); // object
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // object
     fx.translate(avm2_instructions::CallProperty, vec![1, 0]);
     let popped = fx.stack.pop().expect("callproperty pushes item");
-    let item = popped
+    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let item = popped_rc
         .as_any()
         .downcast_ref::<CallPropertyAvm2Item>()
         .expect("call property item");
@@ -78,7 +89,8 @@ fn call_property_and_void_translate() {
 
     // CallPropVoid goes to the output queue with is_void.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(8)); // object
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // object
     fx.translate(avm2_instructions::CallPropVoid, vec![1, 0]);
     assert!(
         fx.stack

@@ -87,14 +87,17 @@ pub mod convert_f4_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let value = ctx.pop_required();
-            ctx.stack.push(Box::new(ConvertAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(value),
-                crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
-                    "float4",
-                )))),
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    ConvertAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        crate::graph::item_arena::alloc_current(value),
+                        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(
+                            Some("float4"),
+                        ))),
+                    ),
+                )));
         }
 
         fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
@@ -187,14 +190,17 @@ pub mod convert_f_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let value = ctx.pop_required();
-            ctx.stack.push(Box::new(ConvertAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(value),
-                crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
-                    "float",
-                )))),
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    ConvertAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        crate::graph::item_arena::alloc_current(value),
+                        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(
+                            Some("float"),
+                        ))),
+                    ),
+                )));
         }
 
         fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
@@ -247,13 +253,16 @@ pub mod lf32x4_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let ofs = ctx.pop_required();
-            ctx.stack.push(Box::new(AlchemyLoadAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(ofs),
-                "f4".to_string(),
-                32,
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    AlchemyLoadAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        crate::graph::item_arena::alloc_current(ofs),
+                        "f4".to_string(),
+                        32,
+                    ),
+                )));
         }
 
         fn stack_pop_count(
@@ -357,11 +366,14 @@ pub mod push_float4_ins {
                 .map_or_else(default_pool_value, |constants| {
                     constants.get_float4(ctx.operand(0))
                 });
-            ctx.stack.push(Box::new(Float4ValueAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    Float4ValueAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        value,
+                    ),
+                )));
         }
     }
 

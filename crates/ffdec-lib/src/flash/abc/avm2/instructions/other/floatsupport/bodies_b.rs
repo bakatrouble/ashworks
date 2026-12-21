@@ -85,11 +85,14 @@ pub mod push_float_ins {
                 .map_or_else(default_pool_value, |constants| {
                     constants.get_float(ctx.operand(0))
                 });
-            ctx.stack.push(Box::new(FloatValueAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    FloatValueAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        value,
+                    ),
+                )));
         }
     }
 

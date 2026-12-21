@@ -20,32 +20,11 @@ use crate::ir::node::Node;
 use super::sink::OutputSink;
 
 impl TranslateStack {
-    /// Java `push(GraphTargetItem)` full semantics.
-    pub(crate) fn push_impl(&mut self, mut item: Box<dyn GraphTargetItem>) {
-        if !self.output_queue.is_empty() {
-            self.finish_block_connected(false);
-        }
-        if self.connected_output.is_some() && !item.is_shared_carrier() {
-            let size = self.connected_output.as_ref().map_or(0, Vec::len);
-            item.base_mut().output_pos =
-                i32::try_from(self.prev_output_size + size).unwrap_or(i32::MAX);
-        }
-        self.heal_ir_alignment();
-        self.ir_items.push(item.base().recorded_ir.clone());
-        let id = self.arena.borrow_mut().alloc(item);
-        self.items.push(id);
-    }
-
-    /// Java `pop()` full semantics.
-    pub(crate) fn pop_impl(&mut self) -> Option<Box<dyn GraphTargetItem>> {
-        self.pop_entry_impl().map(|(item, _ir)| item)
-    }
-
     /// `pop()` with the recorded IR counterpart (S3 dual-carry).
     #[expect(clippy::expect_used, reason = "connected output checked above")]
     pub(crate) fn pop_entry_impl(
         &mut self,
-    ) -> Option<(Box<dyn GraphTargetItem>, Option<crate::ir::ExprRef>)> {
+    ) -> Option<(crate::graph::item_arena::ItemId, Option<crate::ir::ExprRef>)> {
         if !self.output_queue.is_empty() {
             let old_queue: Vec<Node> = std::mem::take(&mut self.output_queue);
             self.finish_block_connected(false);
@@ -84,8 +63,7 @@ impl TranslateStack {
             if !self.items.is_empty() {
                 let ir = self.ir_items.pop().flatten();
                 let id = self.items.pop()?;
-                let item = self.arena.borrow().take_or_clone(id);
-                return Some((item, ir));
+                return Some((id, ir));
             }
         }
 
@@ -93,13 +71,15 @@ impl TranslateStack {
             // Java: oldpop = getPop(); pop = null; log; emptyPopCount++.
             self.pop = None;
             self.empty_pop_count += 1;
-            return Some((Box::new(PopItem::fresh_for_stack()), None));
+            return Some((
+                crate::graph::item_arena::alloc_current(Box::new(PopItem::fresh_for_stack())),
+                None,
+            ));
         }
         self.heal_ir_alignment();
         let ir = self.ir_items.pop().flatten();
         let id = self.items.pop()?;
-        let item = self.arena.borrow().take_or_clone(id);
-        Some((item, ir))
+        Some((id, ir))
     }
 
     /// Java `moveToStack(List)`: pushes the trailing push
@@ -151,8 +131,10 @@ impl TranslateStack {
                 // Java pushes the value reference itself
                 // (`TranslateStack.moveToStack`); share the
                 // `Rc` instead of deep-cloning the tree.
-                self.push(Box::new(crate::graph::model::shared_item::SharedItem::new(
-                    std::rc::Rc::from(value_rc.clone_box()),
+                self.push(crate::graph::item_arena::alloc_current(Box::new(
+                    crate::graph::model::shared_item::SharedItem::new(std::rc::Rc::from(
+                        value_rc.clone_box(),
+                    )),
                 )));
             }
         }
@@ -334,10 +316,10 @@ impl TranslateStack {
         };
         output.truncate(len - 3);
         if let Some(second) = second_value {
-            self.push(second);
+            self.push(crate::graph::item_arena::alloc_current(second));
         }
         if let Some(temp) = temp_value {
-            self.push(temp);
+            self.push(crate::graph::item_arena::alloc_current(temp));
         }
     }
 }

@@ -44,7 +44,7 @@ impl Graph {
                     .map(crate::graph::item_arena::clone_id)
             });
             if let Some(value) = value_box {
-                stack.push(value);
+                stack.push(crate::graph::item_arena::alloc_current(value));
             }
         }
     }

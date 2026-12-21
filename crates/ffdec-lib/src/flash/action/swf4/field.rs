@@ -103,7 +103,7 @@ impl Action for ActionCall {
         stack.add_to_output(Box::new(crate::flash::action::model::CallActionItem::new(
             super::translate::src_of(self),
             super::translate::line_of(local_data),
-            operand,
+            crate::graph::item_arena::clone_id(operand),
         )));
     }
 }
@@ -220,7 +220,7 @@ impl Action for ActionGotoFrame2 {
             crate::flash::action::model::GotoFrame2ActionItem::new(
                 super::translate::src_of(self),
                 super::translate::line_of(local_data),
-                crate::graph::item_arena::alloc_current(frame),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(frame)),
                 self.scene_bias_flag,
                 self.play_flag,
                 self.scene_bias,
@@ -293,7 +293,9 @@ impl Action for ActionSetTarget2 {
             crate::flash::action::model::SetTarget2ActionItem::new(
                 super::translate::src_of(self),
                 super::translate::line_of(local_data),
-                crate::graph::item_arena::alloc_current(operand),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                    operand,
+                )),
             ),
         ));
     }

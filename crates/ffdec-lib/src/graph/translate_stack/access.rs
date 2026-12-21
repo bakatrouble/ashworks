@@ -159,7 +159,7 @@ impl TranslateStack {
 impl TranslateStack {
     /// Pushes an arena item by id (output-list round-trip;
     /// mirrors `push_impl` without re-allocating).
-    pub fn push_id(&mut self, id: ItemId) {
+    pub fn push(&mut self, id: ItemId) {
         if !self.output_queue.is_empty() {
             self.finish_block_connected(false);
         }

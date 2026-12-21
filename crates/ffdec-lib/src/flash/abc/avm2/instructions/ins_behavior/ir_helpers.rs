@@ -180,9 +180,9 @@ impl InsTranslateCtx<'_> {
             && let Some(recovered) = self.stack.pop_from_output_boxes(self.output)
         {
             self.stack.empty_pop_count = pops_before;
-            return recovered;
+            return crate::graph::item_arena::clone_id(recovered);
         }
-        popped
+        crate::graph::item_arena::clone_id(popped)
     }
 
     /// Pops an operand as (old item, IR) for flipped
@@ -215,7 +215,7 @@ impl InsTranslateCtx<'_> {
             ir = None;
         }
         if let Some(ir) = ir {
-            return (old, ir);
+            return (crate::graph::item_arena::clone_id(old), ir);
         }
         let mut cctx = ConvertCtx::new(self.local_data, Dialect::As3);
         cctx.gen_ns.clone_from(&self.stack.ir_gen_ns);
@@ -224,10 +224,10 @@ impl InsTranslateCtx<'_> {
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
         let converted = convert_expr(
             &mut cctx,
-            crate::graph::item_arena::alloc_current(old.clone_box()),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(old)),
         );
         self.stack.ir_gen_ns.clone_from(&cctx.gen_ns);
-        (old, converted)
+        (crate::graph::item_arena::clone_id(old), converted)
     }
 
     /// Pushes a flipped binary operation: IR built from
@@ -253,7 +253,8 @@ impl InsTranslateCtx<'_> {
             },
             line,
         );
-        self.stack.push_ir(old, ir);
+        self.stack
+            .push_ir(crate::graph::item_arena::alloc_current(old), ir);
     }
 
     /// Pushes a flipped increment/decrement amount
@@ -277,7 +278,8 @@ impl InsTranslateCtx<'_> {
             },
             line,
         );
-        self.stack.push_ir(old, ir);
+        self.stack
+            .push_ir(crate::graph::item_arena::alloc_current(old), ir);
     }
 
     /// Pushes a flipped unary operation (see
@@ -291,7 +293,8 @@ impl InsTranslateCtx<'_> {
     ) {
         let line = old.get_line();
         let ir = Expr::at(ExprKind::Unary { op, operand, ty }, line);
-        self.stack.push_ir(old, ir);
+        self.stack
+            .push_ir(crate::graph::item_arena::alloc_current(old), ir);
     }
 
     /// `push_inc_amt_ir` with `integer`/`value_is_int`

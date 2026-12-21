@@ -180,9 +180,8 @@ pub(super) fn translate_get_variable_named(
     let name_str = name_item.to_string_no_quotes(&LocalData::empty());
     let computed = variables_get(local_data, &name_str);
     if matches!(&name_item.value, PushValue::Str(text) if text == "/:$version") {
-        stack.push(Box::new(GetVersionActionItem::new(
-            src.copied(),
-            line.copied(),
+        stack.push(crate::graph::item_arena::alloc_current(Box::new(
+            GetVersionActionItem::new(src.copied(), line.copied()),
         )));
     } else {
         let mut item = GetVariableActionItem::new(
@@ -191,7 +190,7 @@ pub(super) fn translate_get_variable_named(
             crate::graph::item_arena::alloc_current(Box::new(name_item.clone())),
         );
         item.set_computed_value(computed.map(crate::graph::item_arena::alloc_current));
-        stack.push(Box::new(item));
+        stack.push(crate::graph::item_arena::alloc_current(Box::new(item)));
     }
 }
 

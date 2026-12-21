@@ -48,10 +48,12 @@ impl TranslateStack {
 
     /// Pushes an item with its already-built IR expression
     /// (flipped producers;).
-    pub fn push_ir(&mut self, mut item: Box<dyn GraphTargetItem>, ir: ExprRef) {
-        self.record_addr_for(item.as_ref(), &ir);
-        item.base_mut().recorded_ir = Some(ir.clone());
-        self.push_impl(item);
+    pub fn push_ir(&mut self, item: crate::graph::item_arena::ItemId, ir: ExprRef) {
+        crate::graph::item_arena::with_item(item, |it| {
+            self.record_addr_for(it, &ir);
+        });
+        self.arena.borrow_mut().get_mut(item).base_mut().recorded_ir = Some(ir.clone());
+        self.push(item);
         if let Some(last) = self.ir_items.last_mut() {
             *last = Some(ir);
         }
@@ -79,7 +81,7 @@ impl TranslateStack {
         let expr_positions = std::mem::take(&mut cctx.report.expr_positions);
         drop(cctx);
         self.merge_harvest(dup_reads, expr_addrs, expr_positions);
-        self.push_ir(crate::graph::item_arena::clone_id(item), ir);
+        self.push_ir(item, ir);
     }
 
     /// Pushes an IR-only value (step-7 flip: flipped
@@ -89,7 +91,7 @@ impl TranslateStack {
     pub fn push_ir_only(&mut self, ir: ExprRef) {
         let mut item = crate::graph::model::ir_only_item::IrOnlyItem::new();
         item.base_mut().recorded_ir = Some(ir.clone());
-        self.push_impl(Box::new(item));
+        self.push(crate::graph::item_arena::alloc_current(Box::new(item)));
         if let Some(last) = self.ir_items.last_mut() {
             *last = Some(ir);
         }
@@ -123,7 +125,7 @@ impl TranslateStack {
     pub fn pop_ir(&mut self, ld: &LocalData, dialect: Dialect) -> Option<ExprRef> {
         let (old, ir) = self.pop_entry_impl()?;
         if let Some(ir) = ir {
-            self.record_addr_for(old.as_ref(), &ir);
+            self.record_addr_for(&**crate::graph::unit_arena::must_rc(old), &ir);
             return Some(ir);
         }
         let mut cctx = ConvertCtx::new(ld, dialect);
@@ -133,7 +135,7 @@ impl TranslateStack {
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
         let converted = convert_expr(
             &mut cctx,
-            crate::graph::item_arena::alloc_current(old.clone_box()),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(old)),
         );
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);

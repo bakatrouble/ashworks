@@ -93,7 +93,7 @@ fn cc_to_boolean_translate_prints_and_results() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut data = local_data();
-    stack.push(int_value(5));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(int_value(5)));
     run(&ActionToBoolean::new(), &mut data, &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("converted value");
     assert_eq!(render(&**top), "Boolean(5)");
@@ -182,9 +182,15 @@ fn cc_push_get_variable2_translate() {
         &mut output,
     );
     let top = stack.pop().expect("variable on top");
-    assert_eq!(render(top.as_ref()), "xyz");
+    assert_eq!(
+        ffdec_lib::graph::item_arena::with_item(top, |item| render(item)).unwrap_or_default(),
+        "xyz"
+    );
     let under = stack.pop().expect("pushed value under");
-    assert_eq!(render(under.as_ref()), "7");
+    assert_eq!(
+        ffdec_lib::graph::item_arena::with_item(under, |item| render(item)).unwrap_or_default(),
+        "7"
+    );
 }
 
 #[test]
@@ -192,7 +198,9 @@ fn cc_push_get_member_translate_and_execute() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut data = local_data();
-    stack.push(str_value("obj"));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "obj",
+    )));
     run(
         &ActionPushGetMember::new(Some(PushValue::Str("field".to_string()))),
         &mut data,
@@ -234,7 +242,9 @@ fn cc_push_set_member_execute_and_translate() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     let mut data = local_data();
-    stack.push(str_value("obj"));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(str_value(
+        "obj",
+    )));
     run(&action, &mut data, &mut stack, &mut output);
     let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
     let arena = arena.borrow();

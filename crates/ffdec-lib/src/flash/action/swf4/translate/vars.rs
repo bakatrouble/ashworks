@@ -75,35 +75,42 @@ pub fn translate_get_variable(
 ) {
     let (name, name_str) = {
         let name = pop_required(stack);
-        let text = name_string(name.as_ref());
+        let text = name_string(&**crate::graph::unit_arena::must_rc(name));
         (name, text)
     };
     let computed = match &name_str {
         Some(text) => variables_get(local_data, text),
         None => None,
     };
-    let is_version = name
+    let is_version = crate::graph::unit_arena::must_rc(name)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
         .is_some_and(|item| matches!(&item.value, PushValue::Str(text) if text == "/:$version"));
     if is_version {
-        stack.push(Box::new(GetVersionActionItem::new(src, line)));
+        stack.push(crate::graph::item_arena::alloc_current(Box::new(
+            GetVersionActionItem::new(src, line),
+        )));
         return;
     }
-    let direct_or_get_variable = name
+    let direct_or_get_variable = crate::graph::unit_arena::must_rc(name)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
         .is_some()
-        || name
+        || crate::graph::unit_arena::must_rc(name)
             .as_any()
             .downcast_ref::<GetVariableActionItem>()
             .is_some();
     if !direct_or_get_variable {
-        stack.push(Box::new(EvalActionItem::new(src, line, name)));
+        stack.push(crate::graph::item_arena::alloc_current(Box::new(
+            EvalActionItem::new(src, line, crate::graph::item_arena::clone_id(name)),
+        )));
         return;
     }
-    let mut item =
-        GetVariableActionItem::new(src, line, crate::graph::item_arena::alloc_current(name));
+    let mut item = GetVariableActionItem::new(
+        src,
+        line,
+        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(name)),
+    );
     item.set_computed_value(computed.map(crate::graph::item_arena::alloc_current));
     let simple = name_str.as_ref().is_some_and(|text| {
         matches!(
@@ -114,7 +121,7 @@ pub fn translate_get_variable(
     if simple {
         item.set_simple(true);
     }
-    stack.push(Box::new(item));
+    stack.push(crate::graph::item_arena::alloc_current(Box::new(item)));
 }
 
 fn is_level_name(text: &str) -> bool {
@@ -157,16 +164,20 @@ fn try_post_var(
         let mut marked = object;
         mark_obfuscated(marked.as_mut());
         if increment {
-            stack.push(Box::new(PostIncrementActionItem::new(
-                src.copied(),
-                line.copied(),
-                crate::graph::item_arena::alloc_current(marked),
+            stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                PostIncrementActionItem::new(
+                    src.copied(),
+                    line.copied(),
+                    crate::graph::item_arena::alloc_current(marked),
+                ),
             )));
         } else {
-            stack.push(Box::new(PostDecrementActionItem::new(
-                src.copied(),
-                line.copied(),
-                crate::graph::item_arena::alloc_current(marked),
+            stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                PostDecrementActionItem::new(
+                    src.copied(),
+                    line.copied(),
+                    crate::graph::item_arena::alloc_current(marked),
+                ),
             )));
         }
         return true;
@@ -213,12 +224,13 @@ pub fn translate_set_variable(
     _output: &mut Vec<ItemId>,
 ) {
     let value_box = pop_required(stack);
-    let value_id = crate::graph::item_arena::alloc_current(value_box);
+    let value_id =
+        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value_box));
     let value =
         crate::graph::item_arena::with_item(value_id, |item| item.get_through_duplicate(value_id))
             .unwrap_or(value_id);
     let name = pop_required(stack);
-    let name_str = name_string(name.as_ref());
+    let name_str = name_string(&**crate::graph::unit_arena::must_rc(name));
     if let Some(text) = &name_str {
         variables_put(
             local_data,
@@ -232,7 +244,7 @@ pub fn translate_set_variable(
         .is_some()
         && try_post_var(
             &**crate::graph::unit_arena::must_rc(value),
-            name.as_ref(),
+            &**crate::graph::unit_arena::must_rc(name),
             src.as_ref(),
             line.as_ref(),
             stack,
@@ -247,7 +259,7 @@ pub fn translate_set_variable(
         .is_some()
         && try_post_var(
             &**crate::graph::unit_arena::must_rc(value),
-            name.as_ref(),
+            &**crate::graph::unit_arena::must_rc(name),
             src.as_ref(),
             line.as_ref(),
             stack,
@@ -259,7 +271,7 @@ pub fn translate_set_variable(
     let mut set_var = SetVariableActionItem::new(
         src,
         line,
-        crate::graph::item_arena::alloc_current(name.clone_box()),
+        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(name)),
         crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
     );
     // Compound-assignment detection.
@@ -278,7 +290,8 @@ pub fn translate_set_variable(
     }
     if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(
         &**crate::graph::unit_arena::must_rc(inside),
-    ) && !name.has_side_effect()
+    ) && !crate::graph::item_arena::with_item(name, |item| item.has_side_effect())
+        .unwrap_or_default()
         && let Some((left, right, operator)) =
             crate::graph::model::compoundable_binary_op::binary_op_sides(
                 &**crate::graph::unit_arena::must_rc(inside),
@@ -286,7 +299,7 @@ pub fn translate_set_variable(
     {
         let matches = if let Some(get_var) = left.as_any().downcast_ref::<GetVariableActionItem>() {
             objects_value_equals(
-                name.as_ref(),
+                &**crate::graph::unit_arena::must_rc(name),
                 &**crate::graph::unit_arena::must_rc(get_var.name),
             )
         } else {
@@ -314,7 +327,7 @@ pub fn translate_set_variable(
                 .as_any()
                 .downcast_ref::<GetVariableActionItem>()
             && crate::graph::item_arena::with_item(get_var.name, |item| {
-                item.value_equals(&std::rc::Rc::new(name.clone_box()))
+                item.value_equals(&std::rc::Rc::new(crate::graph::item_arena::clone_id(name)))
             })
             .unwrap_or_default()
         {
@@ -326,7 +339,7 @@ pub fn translate_set_variable(
                 .as_any()
                 .downcast_ref::<GetVariableActionItem>()
             && crate::graph::item_arena::with_item(get_var.name, |item| {
-                item.value_equals(&std::rc::Rc::new(name.clone_box()))
+                item.value_equals(&std::rc::Rc::new(crate::graph::item_arena::clone_id(name)))
             })
             .unwrap_or_default()
         {

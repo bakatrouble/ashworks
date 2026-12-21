@@ -179,6 +179,9 @@ impl InsFixture {
         let Some(item) = self.stack.pop() else {
             panic!("stack item present");
         };
-        render(item.as_ref(), &self.local_data)
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(item),
+            &self.local_data,
+        )
     }
 }

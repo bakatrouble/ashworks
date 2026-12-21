@@ -135,7 +135,7 @@ impl Avm2Graph {
         let mut ret = Avm2LocalData::from_other(a_local_data);
         let mut fresh = ScopeStack::allowing_empty();
         for item in ret.local_scope_stack.borrow().items() {
-            fresh.push(item.clone_box());
+            fresh.push(crate::graph::item_arena::alloc_current(item.clone_box()));
         }
         ret.local_scope_stack = Rc::new(RefCell::new(fresh));
         Rc::new(RefCell::new(ret))

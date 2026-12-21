@@ -66,8 +66,10 @@ fn make_all_commands_strips_new_function() {
     let graph = graph_with_version(10);
     let mut stack = TranslateStack::new(None);
     stack.set_connected_output(0, Vec::new(), None);
-    stack.push(new_function_item());
-    stack.push(local(1));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        new_function_item(),
+    ));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(local(1)));
     let mut commands: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     graph.make_all_commands(&mut commands, &mut stack);
     let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
@@ -88,7 +90,9 @@ fn make_all_branch_commands_keeps_new_function_for_ternar() {
     let graph = graph_with_version(10);
     let mut stack = TranslateStack::new(None);
     stack.set_connected_output(0, Vec::new(), None);
-    stack.push(new_function_item());
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        new_function_item(),
+    ));
     let list = stmt_list_new();
     let has_empty = Reference::new(false);
     let mut found_gotos: Vec<Option<String>> = Vec::new();
@@ -122,7 +126,7 @@ fn make_all_branch_commands_keeps_new_function_for_ternar() {
 fn get_if_expression_dup_setlocal() {
     let graph = graph_with_version(10);
     let mut stack = TranslateStack::new(None);
-    stack.push(local(0));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(local(0)));
     let mut set_local = SetLocalAvm2Item::new(
         None,
         None,

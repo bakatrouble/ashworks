@@ -131,7 +131,8 @@ pub(super) fn push_pre_post(
     if to_output {
         ctx.stack.add_to_output(new_item);
     } else {
-        ctx.stack.push(new_item);
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(new_item));
     }
 }
 

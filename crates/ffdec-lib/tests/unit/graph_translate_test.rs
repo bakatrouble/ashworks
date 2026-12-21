@@ -68,7 +68,13 @@ fn translate_part_get_stack_pops_pushed_item() {
         .translate_part_get_stack(&local_data, &part, &stack, 0)
         .expect("translate_part_get_stack");
     let popped = popped.expect("a pushed item");
-    assert!(popped.as_any().downcast_ref::<TrueItem>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+            .as_any()
+            .downcast_ref::<TrueItem>()
+            .is_some())
+        .unwrap_or_default()
+    );
     // The caller's stack is untouched (Java clones it).
     assert!(stack.peek_rc().is_none());
 }

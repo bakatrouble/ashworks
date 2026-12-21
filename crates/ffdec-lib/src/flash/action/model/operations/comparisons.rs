@@ -151,8 +151,8 @@ impl EqActionItem {
         crate::graph::item_arena::alloc_current(Box::new(NeqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
-            crate::graph::item_arena::clone_id(self.bin.left_side),
-            crate::graph::item_arena::clone_id(self.bin.right_side),
+            self.bin.left_side,
+            self.bin.right_side,
             self.version2,
         )))
     }
@@ -165,8 +165,8 @@ impl NeqActionItem {
         crate::graph::item_arena::alloc_current(Box::new(EqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
-            crate::graph::item_arena::clone_id(self.bin.left_side),
-            crate::graph::item_arena::clone_id(self.bin.right_side),
+            self.bin.left_side,
+            self.bin.right_side,
             self.version2,
         )))
     }
@@ -179,8 +179,8 @@ impl StrictEqActionItem {
         crate::graph::item_arena::alloc_current(Box::new(StrictNeqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
-            crate::graph::item_arena::clone_id(self.bin.left_side),
-            crate::graph::item_arena::clone_id(self.bin.right_side),
+            self.bin.left_side,
+            self.bin.right_side,
         )))
     }
 }
@@ -192,8 +192,8 @@ impl StrictNeqActionItem {
         crate::graph::item_arena::alloc_current(Box::new(StrictEqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
-            crate::graph::item_arena::clone_id(self.bin.left_side),
-            crate::graph::item_arena::clone_id(self.bin.right_side),
+            self.bin.left_side,
+            self.bin.right_side,
         )))
     }
 }

@@ -237,7 +237,10 @@ fn backup_restore_walked_data() {
 fn prepare_branch_freshens_local_scope_stack() {
     let (_hooks, graph) = avm2_graph();
     let local_data = Avm2LocalData::new();
-    local_data.local_scope_stack.borrow_mut().push(local(4));
+    local_data
+        .local_scope_stack
+        .borrow_mut()
+        .push(ffdec_lib::graph::item_arena::alloc_current(local(4)));
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data));
     let prepared = graph.prepare_branch_local_data(&cell);
     let borrowed = prepared.borrow();

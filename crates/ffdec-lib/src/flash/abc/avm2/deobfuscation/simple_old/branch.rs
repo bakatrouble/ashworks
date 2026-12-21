@@ -104,7 +104,7 @@ pub(super) fn handle_branch(
         super::ir_walk::convert_stack_item(
             stack,
             local_data,
-            crate::graph::item_arena::alloc_current(top.clone_box()),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(top)),
         )
     });
     let (res, address) = if ins.definition.code == op::LookupSwitch {

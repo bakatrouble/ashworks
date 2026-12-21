@@ -29,10 +29,12 @@ fn alchemy_load_store_translate() {
     assert!(!is_alchemy_type(avm2_instructions::Add));
 
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(4));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(4)));
     fx.translate(avm2_instructions::Li8, Vec::new());
     let popped = fx.stack.pop().expect("li8 pushes load item");
-    let item = popped
+    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let item = popped_rc
         .as_any()
         .downcast_ref::<AlchemyLoadAvm2Item>()
         .expect("alchemy load item");
@@ -41,8 +43,10 @@ fn alchemy_load_store_translate() {
 
     // Sf32: value then offset on the stack; item queued.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(7)); // value
-    fx.stack.push(int_item(4)); // offset
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(7))); // value
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(4))); // offset
     fx.translate(avm2_instructions::Sf32, Vec::new());
     assert!(
         fx.stack

@@ -192,7 +192,9 @@ fn visit_code(
             if let Some(pairs) = exception_targets.get(&idx).cloned() {
                 for (exception, target_ip) in pairs {
                     let mut target_stack = stack.clone();
-                    target_stack.push(Box::new(ExceptionAvm2Item::new(exception)));
+                    target_stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                        ExceptionAvm2Item::new(exception),
+                    )));
                     queue.push_back((target_ip, target_stack));
                 }
             }

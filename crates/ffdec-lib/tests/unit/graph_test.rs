@@ -206,7 +206,9 @@ impl GraphSource for StubCode {
         _path: Option<&str>,
     ) -> Result<(), ffdec_lib::graph::graph_part_change_exception::GraphPartChangeException> {
         if self.push_true {
-            stack.push(Box::new(TrueItem::new(None, None, None)));
+            stack.push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+                TrueItem::new(None, None, None),
+            )));
         }
         if self.emit_true {
             output.push(stack.alloc_item(Box::new(TrueItem::new(None, None, None))));

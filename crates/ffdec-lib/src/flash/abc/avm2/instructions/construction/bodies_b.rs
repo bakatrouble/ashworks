@@ -294,10 +294,13 @@ pub mod new_activation_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(NewActivationAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    NewActivationAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                    ),
+                )));
         }
 
         fn stack_push_count(

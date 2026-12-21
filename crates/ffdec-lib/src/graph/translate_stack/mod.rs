@@ -43,7 +43,6 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph::cmd_list::CmdList;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::{
     ItemArena, ItemId, ItemRc, UnitArenaGuard, current_arena, open_unit,
 };
@@ -293,24 +292,9 @@ impl TranslateStack {
         self.preceding_output = None;
     }
 
-    /// Pushes an item (Java `push`, full semantics in
-    /// `translate_stack::output`).
-    pub fn push(&mut self, item: Box<dyn GraphTargetItem>) {
-        self.push_impl(item);
-    }
-
-    /// Pops the top item (Java `pop`, full semantics in
-    /// `translate_stack::output`).
-    pub fn pop(&mut self) -> Option<Box<dyn GraphTargetItem>> {
-        self.pop_impl()
-    }
-
-    /// Pops the top item as an arena id (see `pop`); the
-    /// materialized box is re-allocated into the unit
-    /// arena so IR bookkeeping matches `pop_entry_impl`.
-    pub fn pop_id(&mut self) -> Option<ItemId> {
-        self.pop_entry_impl()
-            .map(|(item, _ir)| crate::graph::item_arena::alloc_current(item))
+    /// Pops the top item (Java `pop`).
+    pub fn pop(&mut self) -> Option<ItemId> {
+        self.pop_entry_impl().map(|(id, _ir)| id)
     }
 
     /// All items, bottom to top, as a materialized view

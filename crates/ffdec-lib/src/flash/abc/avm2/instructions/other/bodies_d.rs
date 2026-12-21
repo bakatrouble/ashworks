@@ -56,7 +56,8 @@ pub mod get_scope_object_ins {
                     },
                     |item| item.clone_box(),
                 );
-            ctx.stack.push(item);
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(item));
         }
 
         fn stack_push_count(

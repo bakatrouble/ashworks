@@ -57,14 +57,16 @@ pub fn define_local(
     stack.allow_swap(output);
     let value = pop_required(stack);
     let name = pop_required(stack);
-    if let Some(text) = name_string(name.as_ref()) {
-        variables_put(local_data, text, value.clone_box());
+    if let Some(text) = name_string(&**crate::graph::unit_arena::must_rc(name)) {
+        variables_put(local_data, text, crate::graph::item_arena::clone_id(value));
     }
     stack.add_to_output(Box::new(DefineLocalActionItem::new(
         src,
         line,
-        crate::graph::item_arena::alloc_current(name),
-        Some(crate::graph::item_arena::alloc_current(value)),
+        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(name)),
+        Some(crate::graph::item_arena::alloc_current(
+            crate::graph::item_arena::clone_id(value),
+        )),
     )));
 }
 
@@ -79,7 +81,7 @@ pub fn define_local2(
     stack.add_to_output(Box::new(DefineLocalActionItem::new(
         src,
         line,
-        crate::graph::item_arena::alloc_current(name),
+        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(name)),
         None,
     )));
 }
@@ -147,20 +149,26 @@ pub fn handle_set_member(
         {
             stack.pop();
             if increment {
-                stack.push(Box::new(PostIncrementActionItem::new(
-                    *src,
-                    *line,
-                    crate::graph::item_arena::alloc_current(operand),
+                stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                    PostIncrementActionItem::new(
+                        *src,
+                        *line,
+                        crate::graph::item_arena::alloc_current(operand),
+                    ),
                 )));
             } else {
-                stack.push(Box::new(PostDecrementActionItem::new(
-                    *src,
-                    *line,
-                    crate::graph::item_arena::alloc_current(operand),
+                stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                    PostDecrementActionItem::new(
+                        *src,
+                        *line,
+                        crate::graph::item_arena::alloc_current(operand),
+                    ),
                 )));
             }
             if setter {
-                stack.push(Box::new(AnyItem::new()));
+                stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                    AnyItem::new(),
+                )));
             }
             return;
         }
@@ -181,7 +189,7 @@ pub fn handle_set_member(
     if setter {
         stack.finish_block(output);
         if let Some(last) = output.pop() {
-            stack.push_id(last);
+            stack.push(last);
             stack.move_to_stack(output);
         }
     }
@@ -199,7 +207,8 @@ pub fn set_member(
     stack.allow_swap(output);
     stack.move_to_stack(output);
     let value_box = pop_required(stack);
-    let value_id = crate::graph::item_arena::alloc_current(value_box);
+    let value_id =
+        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value_box));
     let value =
         crate::graph::item_arena::with_item(value_id, |item| item.get_through_duplicate(value_id))
             .unwrap_or(value_id);
@@ -208,8 +217,8 @@ pub fn set_member(
     handle_set_member(
         false,
         &**crate::graph::unit_arena::must_rc(value),
-        member_name.as_ref(),
-        object.as_ref(),
+        &**crate::graph::unit_arena::must_rc(member_name),
+        &**crate::graph::unit_arena::must_rc(object),
         src,
         line,
         local_data,

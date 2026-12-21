@@ -114,7 +114,10 @@ pub mod pop_scope_ins {
             let Some(scope) = ctx.local_scope_stack.pop() else {
                 return;
             };
-            if let Some(with_object) = scope.as_any().downcast_ref::<WithObjectAvm2Item>() {
+            if let Some(with_object) = crate::graph::unit_arena::must_rc(scope)
+                .as_any()
+                .downcast_ref::<WithObjectAvm2Item>()
+            {
                 let inner_scope = crate::graph::item_arena::clone_id(with_object.scope);
                 ctx.stack.add_to_output(Box::new(WithEndAvm2Item::new(
                     Some(ctx.ins_rc()),

@@ -188,11 +188,13 @@ impl Action for ActionPushGetMember {
             self.constant_pool.as_deref(),
         );
         let object = pop_required(stack);
-        stack.push(Box::new(GetMemberActionItem::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(object),
-            crate::graph::item_arena::alloc_current(Box::new(member_item)),
+        stack.push(crate::graph::item_arena::alloc_current(Box::new(
+            GetMemberActionItem::new(
+                src,
+                line,
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
+                crate::graph::item_arena::alloc_current(Box::new(member_item)),
+            ),
         )));
     }
 }

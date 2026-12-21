@@ -46,12 +46,15 @@ pub mod multiply_p_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let v2 = ctx.pop_required();
             let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(MultiplyAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(v1),
-                crate::graph::item_arena::alloc_current(v2),
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    MultiplyAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        crate::graph::item_arena::alloc_current(v1),
+                        crate::graph::item_arena::alloc_current(v2),
+                    ),
+                )));
         }
     }
 }
@@ -99,11 +102,14 @@ pub mod negate_p_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let value = ctx.pop_required();
-            ctx.stack.push(Box::new(NegAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(value),
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    NegAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        crate::graph::item_arena::alloc_current(value),
+                    ),
+                )));
         }
 
         fn stack_pop_count(
@@ -197,11 +203,14 @@ pub mod push_decimal_ins {
                 crate::flash::abc::types::decimal128::Decimal128::zero,
                 |constants| constants.get_decimal128(ctx.operand(0)),
             );
-            ctx.stack.push(Box::new(DecimalValueAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    DecimalValueAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        value,
+                    ),
+                )));
         }
     }
 }
@@ -277,10 +286,10 @@ pub mod push_dnan_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push(Box::new(DNanAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    DNanAvm2Item::new(Some(ctx.ins_rc()), ctx.line_start_instruction.clone()),
+                )));
         }
     }
 }
@@ -329,12 +338,15 @@ pub mod subtract_p_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let v2 = ctx.pop_required();
             let v1 = ctx.pop_required();
-            ctx.stack.push(Box::new(SubtractAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(v1),
-                crate::graph::item_arena::alloc_current(v2),
-            )));
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    SubtractAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        crate::graph::item_arena::alloc_current(v1),
+                        crate::graph::item_arena::alloc_current(v2),
+                    ),
+                )));
         }
     }
 }

@@ -99,10 +99,7 @@ pub(super) fn fold_inc_dec_slot(
                 &**crate::graph::unit_arena::must_rc(top),
                 &**crate::graph::unit_arena::must_rc(inside),
             ) {
-                let popped = ctx
-                    .stack
-                    .pop()
-                    .unwrap_or_else(|| crate::graph::item_arena::clone_id(inside));
+                let popped = ctx.stack.pop().unwrap_or(inside);
                 let no_dup =
                     crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(value);
                 let dup_arg_rc = no_dup
@@ -113,7 +110,7 @@ pub(super) fn fold_inc_dec_slot(
                 crate::graph::graph_target_item::helpers::check_dup(
                     ctx.stack,
                     ctx.output,
-                    popped.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(popped),
                     dup_arg,
                 );
                 push_post(
@@ -148,14 +145,11 @@ pub(super) fn fold_inc_dec_slot(
                     )
                 })
             {
-                let popped = ctx
-                    .stack
-                    .pop()
-                    .unwrap_or_else(|| crate::graph::item_arena::clone_id(inside));
+                let popped = ctx.stack.pop().unwrap_or(inside);
                 crate::graph::graph_target_item::helpers::check_dup(
                     ctx.stack,
                     ctx.output,
-                    popped.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(popped),
                     &**crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(value),
                 );
                 push_pre(
@@ -199,19 +193,25 @@ pub(super) fn push_post(
     increment: bool,
 ) {
     if increment {
-        ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
-            Some(ins),
-            line,
-            crate::graph::item_arena::alloc_current(inside),
-            Some(crate::graph::item_arena::alloc_current(number_type)),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PostIncrementAvm2Item::new(
+                    Some(ins),
+                    line,
+                    crate::graph::item_arena::alloc_current(inside),
+                    Some(crate::graph::item_arena::alloc_current(number_type)),
+                ),
+            )));
     } else {
-        ctx.stack.push(Box::new(PostDecrementAvm2Item::new(
-            Some(ins),
-            line,
-            crate::graph::item_arena::alloc_current(inside),
-            Some(crate::graph::item_arena::alloc_current(number_type)),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PostDecrementAvm2Item::new(
+                    Some(ins),
+                    line,
+                    crate::graph::item_arena::alloc_current(inside),
+                    Some(crate::graph::item_arena::alloc_current(number_type)),
+                ),
+            )));
     }
 }
 
@@ -224,19 +224,25 @@ pub(super) fn push_pre(
     increment: bool,
 ) {
     if increment {
-        ctx.stack.push(Box::new(PreIncrementAvm2Item::new(
-            Some(ins),
-            line,
-            crate::graph::item_arena::alloc_current(inside),
-            Some(crate::graph::item_arena::alloc_current(number_type)),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PreIncrementAvm2Item::new(
+                    Some(ins),
+                    line,
+                    crate::graph::item_arena::alloc_current(inside),
+                    Some(crate::graph::item_arena::alloc_current(number_type)),
+                ),
+            )));
     } else {
-        ctx.stack.push(Box::new(PreDecrementAvm2Item::new(
-            Some(ins),
-            line,
-            crate::graph::item_arena::alloc_current(inside),
-            Some(crate::graph::item_arena::alloc_current(number_type)),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PreDecrementAvm2Item::new(
+                    Some(ins),
+                    line,
+                    crate::graph::item_arena::alloc_current(inside),
+                    Some(crate::graph::item_arena::alloc_current(number_type)),
+                ),
+            )));
     }
 }
 

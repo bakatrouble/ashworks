@@ -143,7 +143,7 @@ pub mod new_object_ins {
             );
             let line = old_item.get_line();
             ctx.stack.push_ir(
-                Box::new(old_item),
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
                 crate::ir::Expr::at(crate::ir::ExprKind::ObjectLit(pairs_ir), line),
             );
         }

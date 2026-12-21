@@ -292,6 +292,6 @@ impl Action for ActionDefineFunction {
         functions
             .borrow_mut()
             .insert(self.function_name.clone(), Box::new(fti.clone()));
-        stack.push_ir(Box::new(fti), expr);
+        stack.push_ir(crate::graph::item_arena::alloc_current(Box::new(fti)), expr);
     }
 }

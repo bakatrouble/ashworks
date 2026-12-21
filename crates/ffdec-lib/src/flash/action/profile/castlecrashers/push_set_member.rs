@@ -212,7 +212,7 @@ impl Action for ActionPushSetMember {
             false,
             &value_item,
             &member_item,
-            object.as_ref(),
+            &**crate::graph::unit_arena::must_rc(object),
             &src,
             &line,
             local_data,

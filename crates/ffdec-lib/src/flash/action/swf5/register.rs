@@ -101,7 +101,7 @@ impl Action for ActionReturn {
             crate::flash::action::model::ReturnActionItem::new(
                 super::translate::src_of(self),
                 super::translate::line_of(local_data),
-                crate::graph::item_arena::alloc_current(value),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value)),
             ),
         ));
     }

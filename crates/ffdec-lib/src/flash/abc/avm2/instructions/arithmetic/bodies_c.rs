@@ -278,8 +278,7 @@ pub mod not_ins {
                 crate::graph::item_arena::alloc_current(value.clone_box()),
             );
             let ir = crate::ir::query::invert(&value_ir);
-            ctx.stack
-                .push_ir(crate::graph::item_arena::clone_id(inverted), ir);
+            ctx.stack.push_ir(inverted, ir);
         }
 
         fn execute(

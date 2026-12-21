@@ -22,7 +22,6 @@ pub mod vars;
 
 use crate::flash::action::action::Action;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::translate_stack::TranslateStack;
@@ -80,13 +79,17 @@ pub fn line_of(local_data: &dyn BaseLocalData) -> Option<crate::graph::item_aren
 /// yield the fallback pop item, as Java's
 /// `TranslateStack` does when a path is set).
 #[must_use]
-pub fn pop_required(stack: &mut TranslateStack) -> Box<dyn GraphTargetItem> {
-    stack
-        .pop()
-        .unwrap_or_else(|| Box::new(PopItem::fresh_for_stack()))
+pub fn pop_required(stack: &mut TranslateStack) -> crate::graph::item_arena::ItemId {
+    stack.pop().unwrap_or_else(|| {
+        crate::graph::item_arena::alloc_current(Box::new(PopItem::fresh_for_stack()))
+    })
 }
 
 /// Dispatches a no-field SWF4 action translation.
+#[expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
 pub fn translate_simple(
     kind: SimpleKind,
     action: &dyn Action,
@@ -102,16 +105,16 @@ pub fn translate_simple(
         SimpleKind::Unary => simple::unary(&src, &line, action, stack),
         SimpleKind::Not => {
             let operand = pop_required(stack);
-            stack.push(crate::graph::item_arena::clone_id(operand.invert(
-                src,
-                crate::graph::item_arena::alloc_current(operand.clone_box()),
-            )));
+            stack.push(
+                crate::graph::item_arena::with_item(operand, |item| item.invert(src, operand))
+                    .expect("unit arena installed"),
+            );
         }
         SimpleKind::Extract3 => simple::extract3(src, line, action, stack),
         SimpleKind::GetTime => {
-            stack.push(Box::new(
+            stack.push(crate::graph::item_arena::alloc_current(Box::new(
                 crate::flash::action::model::GetTimeActionItem::new(src, line),
-            ));
+            )));
         }
         SimpleKind::Pop => simple::pop(stack, output),
         SimpleKind::Output1 => simple::output1(src, line, action, stack, output),

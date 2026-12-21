@@ -66,8 +66,10 @@ pub mod swap_ins {
                         0,
                     ),
                 );
-                ctx.stack.push_ir(o1, o1_ir.clone());
-                ctx.stack.push_ir(o2, o2_ir.clone());
+                ctx.stack
+                    .push_ir(crate::graph::item_arena::alloc_current(o1), o1_ir.clone());
+                ctx.stack
+                    .push_ir(crate::graph::item_arena::alloc_current(o2), o2_ir.clone());
                 return;
             }
             if o2
@@ -83,8 +85,8 @@ pub mod swap_ins {
                         .downcast_ref::<crate::graph::model::duplicate_source_item::DuplicateSourceItem>()
                         .is_some()
                 {
-                    ctx.stack.push_ir(o1, o1_ir);
-                    ctx.stack.push_ir(o2, o2_ir);
+                    ctx.stack.push_ir(crate::graph::item_arena::alloc_current(o1), o1_ir);
+                    ctx.stack.push_ir(crate::graph::item_arena::alloc_current(o2), o2_ir);
                     return;
                 }
             *ctx.max_temp_index += 1;
@@ -100,15 +102,16 @@ pub mod swap_ins {
                     1,
                 )));
             let swap_line = o2.get_line();
-            ctx.stack.push_ir(o1, o1_ir);
+            ctx.stack
+                .push_ir(crate::graph::item_arena::alloc_current(o1), o1_ir);
             ctx.stack.push_ir(
-                Box::new(crate::graph::model::temporary_item::TemporaryItem::new(
+                crate::graph::item_arena::alloc_current(Box::new(crate::graph::model::temporary_item::TemporaryItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(crate::graph::unit_arena::alloc_source_current(ins_rc)),
                     line_start,
                     crate::graph::item_arena::alloc_current(o2),
                     temp,
-                )),
+                ))),
                 crate::ir::Expr::at(
                     crate::ir::ExprKind::Temp {
                         index: temp,

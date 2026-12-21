@@ -358,7 +358,8 @@ pub mod get_outer_scope_ins {
                 );
                 return;
             }
-            ctx.stack.push(item);
+            ctx.stack
+                .push(crate::graph::item_arena::alloc_current(item));
         }
 
         fn stack_pop_count(

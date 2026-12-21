@@ -391,6 +391,7 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
     }
     ctx.output.pop();
     ctx.stack.move_to_stack(ctx.output);
-    ctx.stack.push(set_item_box);
+    ctx.stack
+        .push(crate::graph::item_arena::alloc_current(set_item_box));
     true
 }

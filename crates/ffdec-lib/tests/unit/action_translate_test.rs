@@ -81,15 +81,21 @@ fn render_at(output: &[ffdec_lib::graph::item_arena::ItemId], index: usize) -> S
 fn swf4_translate_binary_and_unary() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::clone_id(int_value(1)));
-    stack.push(ffdec_lib::graph::item_arena::clone_id(int_value(2)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(int_value(1)),
+    ));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(int_value(2)),
+    ));
     run(&ActionAdd::new(), &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("add result on stack");
     assert_eq!(render(&**top), "1 + 2");
     assert_eq!(top.get_result(), Some(EcmaValue::Number(3.0)));
 
     let mut stack = TranslateStack::new(None);
-    stack.push(ffdec_lib::graph::item_arena::clone_id(int_value(5)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(int_value(5)),
+    ));
     run(&ActionGetTime::new(), &mut stack, &mut output);
     assert_eq!(
         render(&**stack.peek_ref_rc().expect("getTimer")),
@@ -121,7 +127,9 @@ fn swf4_translate_push() {
 fn swf4_translate_get_variable() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::clone_id(str_value("myVar")));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(str_value("myVar")),
+    ));
     run(&ActionGetVariable::new(), &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("variable item");
     assert!(
@@ -132,9 +140,9 @@ fn swf4_translate_get_variable() {
     assert_eq!(render(&**top), "myVar");
 
     let mut stack = TranslateStack::new(None);
-    stack.push(ffdec_lib::graph::item_arena::clone_id(str_value(
-        "/:$version",
-    )));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(str_value("/:$version")),
+    ));
     run(&ActionGetVariable::new(), &mut stack, &mut output);
     assert_eq!(
         render(&**stack.peek_ref_rc().expect("version item")),
@@ -146,8 +154,12 @@ fn swf4_translate_get_variable() {
 fn swf4_translate_set_variable_and_postincrement() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::clone_id(str_value("x")));
-    stack.push(ffdec_lib::graph::item_arena::clone_id(int_value(5)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(str_value("x")),
+    ));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(int_value(5)),
+    ));
     run(&ActionSetVariable::new(), &mut stack, &mut output);
     assert_eq!(output.len(), 1);
     assert_eq!(render_at(&output, 0), "x = 5");
@@ -162,11 +174,15 @@ fn swf4_translate_set_variable_and_postincrement() {
             str_value("x"),
         )),
     ));
-    stack.push(ffdec_lib::graph::item_arena::clone_id(str_value("x")));
-    stack.push(Box::new(IncrementActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(get_var),
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(str_value("x")),
+    ));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+        IncrementActionItem::new(
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(get_var),
+        ),
     )));
     run(&ActionSetVariable::new(), &mut stack, &mut output);
     assert_eq!(output.len(), 1);
@@ -185,14 +201,18 @@ fn swf4_translate_set_variable_and_postincrement() {
 fn swf4_translate_pop_trace_and_start_drag() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::clone_id(int_value(5)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(int_value(5)),
+    ));
     run(&ActionPop::new(), &mut stack, &mut output);
     assert!(output.is_empty(), "literal pop elides output");
     assert!(stack.is_empty());
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::clone_id(int_value(5)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(int_value(5)),
+    ));
     run(&ActionTrace::new(), &mut stack, &mut output);
     assert_eq!(render_at(&output, 0), "trace(5)");
 
@@ -200,7 +220,9 @@ fn swf4_translate_pop_trace_and_start_drag() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
     for item in [int_value(0), int_value(1), str_value("mc")] {
-        stack.push(ffdec_lib::graph::item_arena::clone_id(item));
+        stack.push(ffdec_lib::graph::item_arena::alloc_current(
+            ffdec_lib::graph::item_arena::clone_id(item),
+        ));
     }
     run(&ActionStartDrag::new(), &mut stack, &mut output);
     assert_eq!(render_at(&output, 0), "startDrag(\"mc\",1)");
@@ -210,18 +232,24 @@ fn swf4_translate_pop_trace_and_start_drag() {
 fn swf4_translate_get_property_and_get_url2() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::clone_id(str_value("obj")));
-    stack.push(ffdec_lib::graph::item_arena::clone_id(int_value(0)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(str_value("obj")),
+    ));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(int_value(0)),
+    ));
     run(&ActionGetProperty::new(), &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("property item");
     assert_eq!(render(&**top), "getProperty(\"obj\", _X)");
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::clone_id(str_value(
-        "http://x",
-    )));
-    stack.push(ffdec_lib::graph::item_arena::clone_id(str_value("t")));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(str_value("http://x")),
+    ));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        ffdec_lib::graph::item_arena::clone_id(str_value("t")),
+    ));
     let action = ActionGetURL2::new(0, false, true, "UTF-8");
     run(&action, &mut stack, &mut output);
     assert_eq!(render_at(&output, 0), "loadMovie(\"http://x\",\"t\")");

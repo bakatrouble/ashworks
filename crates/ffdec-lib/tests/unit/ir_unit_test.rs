@@ -67,7 +67,10 @@ fn normalize(text: &str) -> String {
 fn recorded_ir_survives_graph_item_clone() {
     let mut stack = TranslateStack::new(None);
     let ir = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
-    stack.push_ir(int_item(7), ir.clone());
+    stack.push_ir(
+        ffdec_lib::graph::item_arena::alloc_current(int_item(7)),
+        ir.clone(),
+    );
 
     let cloned = stack.peek_ref_rc().expect("pushed item").clone_box();
     let recorded = cloned.base().recorded_ir.as_ref().expect("recorded IR");
@@ -382,7 +385,9 @@ fn ir_stack_dual_carry_push_auto_pop_ir() {
     assert!(Rc::ptr_eq(&peeked, &popped), "recorded IR shared by Rc");
     assert!(stack.pop().is_none());
 
-    stack.push(Box::new(IntegerValueAvm2Item::new(None, None, 7)));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+        IntegerValueAvm2Item::new(None, None, 7),
+    )));
     let converted = stack
         .pop_ir(&ld, Dialect::As3)
         .expect("converted on demand");

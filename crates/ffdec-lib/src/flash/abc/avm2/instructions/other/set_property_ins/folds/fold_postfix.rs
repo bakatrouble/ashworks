@@ -252,23 +252,29 @@ pub fn fold_postfix_property_update(
             crate::flash::abc::avm2::model::avm2_item::Avm2Item::typed_line_start,
         );
     if is_increment {
-        ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
-            update_src,
-            update_line,
-            crate::graph::item_arena::alloc_current(Box::new(property)),
-            Some(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(number_type),
-            )),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PostIncrementAvm2Item::new(
+                    update_src,
+                    update_line,
+                    crate::graph::item_arena::alloc_current(Box::new(property)),
+                    Some(crate::graph::item_arena::alloc_current(
+                        crate::graph::item_arena::clone_id(number_type),
+                    )),
+                ),
+            )));
     } else {
-        ctx.stack.push(Box::new(PostDecrementAvm2Item::new(
-            update_src,
-            update_line,
-            crate::graph::item_arena::alloc_current(Box::new(property)),
-            Some(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(number_type),
-            )),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PostDecrementAvm2Item::new(
+                    update_src,
+                    update_line,
+                    crate::graph::item_arena::alloc_current(Box::new(property)),
+                    Some(crate::graph::item_arena::alloc_current(
+                        crate::graph::item_arena::clone_id(number_type),
+                    )),
+                ),
+            )));
     }
     true
 }

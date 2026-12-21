@@ -21,8 +21,8 @@ macro_rules! comparison_item {
             pub fn new(
                 instruction: Option<crate::graph::item_arena::SourceId>,
                 line_start_ins: Option<crate::graph::item_arena::SourceId>,
-                left_side: Box<dyn GraphTargetItem>,
-                right_side: Box<dyn GraphTargetItem>,
+                left_side: crate::graph::item_arena::ItemId,
+                right_side: crate::graph::item_arena::ItemId,
                 version2: bool,
             ) -> Self {
                 Self {
@@ -31,8 +31,8 @@ macro_rules! comparison_item {
                         instruction,
                         line_start_ins,
                         $prec,
-                        crate::graph::item_arena::alloc_current(left_side),
-                        crate::graph::item_arena::alloc_current(right_side),
+                        left_side,
+                        right_side,
                         $op,
                         $cl,
                         $cr,
@@ -207,8 +207,8 @@ macro_rules! comparison_item {
             pub fn new(
                 instruction: Option<crate::graph::item_arena::SourceId>,
                 line_start_ins: Option<crate::graph::item_arena::SourceId>,
-                left_side: Box<dyn GraphTargetItem>,
-                right_side: Box<dyn GraphTargetItem>,
+                left_side: crate::graph::item_arena::ItemId,
+                right_side: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
                     bin: BinaryOpItemBase::new(
@@ -216,8 +216,8 @@ macro_rules! comparison_item {
                         instruction,
                         line_start_ins,
                         $prec,
-                        crate::graph::item_arena::alloc_current(left_side),
-                        crate::graph::item_arena::alloc_current(right_side),
+                        left_side,
+                        right_side,
                         $op,
                         $cl,
                         $cr,

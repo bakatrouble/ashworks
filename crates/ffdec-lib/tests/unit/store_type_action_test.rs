@@ -41,12 +41,12 @@ fn set_variable_variable_name_from_stack() {
         action.get_variable_name(&HashSet::new(), &stack, &pool, None),
         None
     );
-    stack.push(dv_str("myVar"));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(dv_str("myVar")));
     assert_eq!(
         action.get_variable_name(&HashSet::new(), &stack, &pool, None),
         None
     );
-    stack.push(dv_str("value"));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(dv_str("value")));
     assert_eq!(
         action.get_variable_name(&HashSet::new(), &stack, &pool, None),
         Some("myVar".to_string())

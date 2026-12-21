@@ -56,28 +56,44 @@ fn deprecated_coerce_execute() {
 fn float_and_decimal_translate() {
     // ConvertF translate pushes a Convert item.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(1));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
     fx.translate(avm2_instructions::ConvertF, Vec::new());
     let popped = fx.stack.pop().expect("convert_f pushes item");
-    assert!(popped.as_any().downcast_ref::<ConvertAvm2Item>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+            .as_any()
+            .downcast_ref::<ConvertAvm2Item>()
+            .is_some())
+        .unwrap_or_default()
+    );
 
     // AddP translate pushes an Add item.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(1));
-    fx.stack.push(int_item(2));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
     fx.translate(avm2_instructions::AddP, vec![0]);
     let popped = fx.stack.pop().expect("add_p pushes item");
-    assert!(popped.as_any().downcast_ref::<AddAvm2Item>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+            .as_any()
+            .downcast_ref::<AddAvm2Item>()
+            .is_some())
+        .unwrap_or_default()
+    );
 
     // PushDecimal translate pushes a DecimalValue item.
     let mut fx = Fixture::new();
     fx.translate(avm2_instructions::PushDecimal, vec![1]);
     let popped = fx.stack.pop().expect("pushdecimal pushes item");
     assert!(
-        popped
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
             .as_any()
             .downcast_ref::<DecimalValueAvm2Item>()
-            .is_some()
+            .is_some())
+        .unwrap_or_default()
     );
 }
 

@@ -169,7 +169,9 @@ impl Action for ActionPushGetVariable2 {
             self.pushed_value.as_ref(),
             self.constant_pool.as_deref(),
         );
-        stack.push(Box::new(value_item));
+        stack.push(crate::graph::item_arena::alloc_current(Box::new(
+            value_item,
+        )));
         let name_item = direct_value(
             src.as_ref(),
             line.as_ref(),

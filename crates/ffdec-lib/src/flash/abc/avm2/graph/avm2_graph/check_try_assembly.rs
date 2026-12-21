@@ -270,7 +270,9 @@ impl Avm2Graph {
                     })
             };
             if double_push {
-                stack.push(Box::new(AnyItem::new()));
+                stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                    AnyItem::new(),
+                )));
             }
             let after_clone = after.clone();
             graph.print_graph_inner(

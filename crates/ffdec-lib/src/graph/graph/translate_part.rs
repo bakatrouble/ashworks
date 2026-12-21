@@ -18,7 +18,6 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part};
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
@@ -33,7 +32,7 @@ impl Graph {
         part: &GraphPartRef,
         stack: &TranslateStack,
         static_operation: i32,
-    ) -> Result<Option<Box<dyn GraphTargetItem>>, GraphPartChangeException> {
+    ) -> Result<Option<crate::graph::item_arena::ItemId>, GraphPartChangeException> {
         let mut stack = stack.clone();
         let mut output: Vec<ItemId> = Vec::new();
         self.translate_part(
@@ -58,7 +57,7 @@ impl Graph {
         stack: &TranslateStack,
         static_operation: i32,
         output: &mut Vec<ItemId>,
-    ) -> Result<Option<Box<dyn GraphTargetItem>>, GraphPartChangeException> {
+    ) -> Result<Option<crate::graph::item_arena::ItemId>, GraphPartChangeException> {
         let mut stack = stack.clone();
         output.clear();
         let mut part = part.clone();

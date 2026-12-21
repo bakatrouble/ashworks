@@ -71,8 +71,8 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         };
         if ctx.is_static {
             ctx.stack
-                .push(Box::new(ClassAvm2Item::new_with_multiname_index(
-                    instance_name.cast_signed(),
+                .push(crate::graph::item_arena::alloc_current(Box::new(
+                    ClassAvm2Item::new_with_multiname_index(instance_name.cast_signed()),
                 )));
             return;
         }
@@ -162,7 +162,7 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let ty = crate::ir::convert::convert_ty_opt(result.type_item);
     let computed_ir = result.computed_ir.clone();
     ctx.stack.push_ir(
-        Box::new(result),
+        crate::graph::item_arena::alloc_current(Box::new(result)),
         crate::ir::Expr::at(
             crate::ir::ExprKind::Local {
                 reg: reg_id,
@@ -248,8 +248,10 @@ fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
         // Java pushes the setlocal value reference;
         // share the `Rc` instead of deep-cloning it.
         ctx.stack
-            .push(Box::new(crate::graph::model::shared_item::SharedItem::new(
-                std::rc::Rc::from(value_rc.clone_box()),
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                crate::graph::model::shared_item::SharedItem::new(std::rc::Rc::from(
+                    value_rc.clone_box(),
+                )),
             )));
     }
     true

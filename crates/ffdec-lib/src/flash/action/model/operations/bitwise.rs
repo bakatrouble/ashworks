@@ -49,16 +49,16 @@ macro_rules! bitwise_op_item {
             pub fn new(
                 instruction: Option<crate::graph::item_arena::SourceId>,
                 line_start_ins: Option<crate::graph::item_arena::SourceId>,
-                left_side: Box<dyn GraphTargetItem>,
-                right_side: Box<dyn GraphTargetItem>,
+                left_side: crate::graph::item_arena::ItemId,
+                right_side: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
                     base: BitwiseBinaryOpActionItemBase::new(
                         instruction,
                         line_start_ins,
                         $prec,
-                        crate::graph::item_arena::alloc_current(left_side),
-                        crate::graph::item_arena::alloc_current(right_side),
+                        left_side,
+                        right_side,
                         $op,
                         Some("int".to_string()),
                         Some("int".to_string()),

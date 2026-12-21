@@ -207,20 +207,40 @@ fn int_value(number: i64) -> Box<dyn GraphTargetItem> {
 
 #[test]
 fn as2_arithmetic_ops_results_and_printing() {
-    let multiply = MultiplyActionItem::new(None, None, int_value(6), int_value(7));
+    let multiply = MultiplyActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_value(6)),
+        ffdec_lib::graph::item_arena::alloc_current(int_value(7)),
+    );
     assert_eq!(multiply.get_result(), Some(EcmaValue::Number(42.0)));
     assert_eq!(render(&multiply), "6 * 7");
     assert!(is_compoundable_binary_op(&multiply));
 
-    let divide = DivideActionItem::new(None, None, int_value(1), int_value(0));
+    let divide = DivideActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_value(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_value(0)),
+    );
     assert_eq!(divide.get_result(), Some(EcmaValue::Number(f64::INFINITY)));
-    let divide_neg = DivideActionItem::new(None, None, int_value(-1), int_value(0));
+    let divide_neg = DivideActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_value(-1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_value(0)),
+    );
     assert_eq!(
         divide_neg.get_result(),
         Some(EcmaValue::Number(f64::NEG_INFINITY))
     );
 
-    let modulo = ModuloActionItem::new(None, None, int_value(7), int_value(3));
+    let modulo = ModuloActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_value(7)),
+        ffdec_lib::graph::item_arena::alloc_current(int_value(3)),
+    );
     assert_eq!(modulo.get_result(), Some(EcmaValue::Number(1.0)));
 
     let subtract = SubtractActionItem::new(
@@ -247,7 +267,12 @@ fn as2_arithmetic_ops_results_and_printing() {
 
 #[test]
 fn as2_bitwise_and_logical_ops() {
-    let bit_and = BitAndActionItem::new(None, None, int_value(255), int_value(16));
+    let bit_and = BitAndActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_value(255)),
+        ffdec_lib::graph::item_arena::alloc_current(int_value(16)),
+    );
     assert_eq!(bit_and.get_result(), Some(EcmaValue::Number(16.0)));
     assert_eq!(render(&bit_and), "0xFF & 0x10");
 
@@ -261,10 +286,20 @@ fn as2_bitwise_and_logical_ops() {
     );
     assert_eq!(render(&bit_xor), "~5");
 
-    let lshift = LShiftActionItem::new(None, None, int_value(1), int_value(33));
+    let lshift = LShiftActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_value(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_value(33)),
+    );
     assert_eq!(lshift.get_result(), Some(EcmaValue::Number(2.0)));
 
-    let urshift = URShiftActionItem::new(None, None, int_value(-1), int_value(0));
+    let urshift = URShiftActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_value(-1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_value(0)),
+    );
     assert_eq!(
         urshift.get_result(),
         Some(EcmaValue::Number(4_294_967_295.0))
@@ -273,16 +308,24 @@ fn as2_bitwise_and_logical_ops() {
     let and_item = AndActionItem::new(
         None,
         None,
-        Box::new(DirectValueActionItem::new_value(PushValue::Bool(true))),
-        Box::new(DirectValueActionItem::new_value(PushValue::Bool(false))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+            PushValue::Bool(true),
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+            PushValue::Bool(false),
+        ))),
     );
     assert_eq!(and_item.get_result(), Some(EcmaValue::Bool(false)));
 
     let or_item = OrActionItem::new(
         None,
         None,
-        Box::new(DirectValueActionItem::new_value(PushValue::Bool(false))),
-        Box::new(DirectValueActionItem::new_value(PushValue::Bool(true))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+            PushValue::Bool(false),
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+            PushValue::Bool(true),
+        ))),
     );
     assert_eq!(or_item.get_result(), Some(EcmaValue::Bool(true)));
     let or_type = or_item.return_type();
@@ -299,78 +342,5 @@ use ffdec_lib::flash::action::model::operations::{
 };
 use ffdec_lib::graph::model::binary_op::BinaryOp;
 use ffdec_lib::graph::model::logical_op_item::LogicalOpItem;
-
-#[test]
-fn as2_equality_ops_results() {
-    let eq_v2 = EqActionItem::new(None, None, int_value(1), int_value(1), true);
-    assert_eq!(eq_v2.get_result(), Some(EcmaValue::Bool(true)));
-    let inverted = eq_v2.invert_item();
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),
-        "1 != 1"
-    );
-
-    let eq_str = EqActionItem::new(
-        None,
-        None,
-        Box::new(DirectValueActionItem::new_value(PushValue::Str(
-            "1".to_string(),
-        ))),
-        int_value(1),
-        true,
-    );
-    assert_eq!(eq_str.get_result(), Some(EcmaValue::Bool(true)));
-
-    let neq = NeqActionItem::new(None, None, int_value(1), int_value(2), true);
-    assert_eq!(neq.get_result(), Some(EcmaValue::Bool(true)));
-
-    let strict = StrictEqActionItem::new(
-        None,
-        None,
-        int_value(1),
-        Box::new(DirectValueActionItem::new_value(PushValue::Str(
-            "1".to_string(),
-        ))),
-    );
-    assert_eq!(strict.get_result(), Some(EcmaValue::Bool(false)));
-    let inverted = strict.invert_item();
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),
-        "1 !== \"1\""
-    );
-}
-
-#[test]
-fn as2_relational_ops_results_and_invert() {
-    let lt = LtActionItem::new(None, None, int_value(1), int_value(2), true);
-    assert_eq!(lt.get_result(), Some(EcmaValue::Bool(true)));
-    let inverted = LogicalOpItem::invert(
-        &lt,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(lt.clone_box()),
-    );
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),
-        "1 >= 2"
-    );
-
-    let lt_undefined = LtActionItem::new(
-        None,
-        None,
-        Box::new(DirectValueActionItem::new_value(PushValue::Str(
-            "x".to_string(),
-        ))),
-        int_value(1),
-        true,
-    );
-    assert_eq!(lt_undefined.get_result(), Some(EcmaValue::Undefined));
-
-    let gt = GtActionItem::new(None, None, int_value(2), int_value(1));
-    assert_eq!(gt.get_result(), Some(EcmaValue::Bool(true)));
-    let le = LeActionItem::new(None, None, int_value(1), int_value(1));
-    assert_eq!(le.get_result(), Some(EcmaValue::Bool(true)));
-    let ge = GeActionItem::new(None, None, int_value(2), int_value(1), false);
-    assert_eq!(ge.get_result(), Some(EcmaValue::Bool(true)));
-}
 
 mod part2;

@@ -83,23 +83,29 @@ pub(super) fn seg_9_with_result(
     ctx.stack.move_to_stack(ctx.output);
     let (src, line) = typed_src_line(set_value.as_ref());
     if is_increment {
-        ctx.stack.push(Box::new(PreIncrementAvm2Item::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(operand),
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::number(),
-            ))),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PreIncrementAvm2Item::new(
+                    src,
+                    line,
+                    crate::graph::item_arena::alloc_current(operand),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(
+                        TypeItem::number(),
+                    ))),
+                ),
+            )));
     } else {
-        ctx.stack.push(Box::new(PreDecrementAvm2Item::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(operand),
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::number(),
-            ))),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PreDecrementAvm2Item::new(
+                    src,
+                    line,
+                    crate::graph::item_arena::alloc_current(operand),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(
+                        TypeItem::number(),
+                    ))),
+                ),
+            )));
     }
     true
 }
@@ -251,23 +257,29 @@ pub(super) fn seg_10_with_result_air(
     ctx.stack.move_to_stack(ctx.output);
     let (src, line) = typed_src_line(value);
     if is_increment {
-        ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(operand),
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::number(),
-            ))),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PostIncrementAvm2Item::new(
+                    src,
+                    line,
+                    crate::graph::item_arena::alloc_current(operand),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(
+                        TypeItem::number(),
+                    ))),
+                ),
+            )));
     } else {
-        ctx.stack.push(Box::new(PostDecrementAvm2Item::new(
-            src,
-            line,
-            crate::graph::item_arena::alloc_current(operand),
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::number(),
-            ))),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PostDecrementAvm2Item::new(
+                    src,
+                    line,
+                    crate::graph::item_arena::alloc_current(operand),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(
+                        TypeItem::number(),
+                    ))),
+                ),
+            )));
     }
     true
 }

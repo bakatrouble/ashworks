@@ -85,7 +85,7 @@ pub fn translate_push(
             )),
         };
         to_push.set_pos(pos);
-        stack.push(to_push);
+        stack.push(crate::graph::item_arena::alloc_current(to_push));
     }
 }
 

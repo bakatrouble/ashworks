@@ -120,8 +120,8 @@ impl Avm2Graph {
         if let Some(finally_target) = &finally_try_target_part {
             let mut st2 = stack.clone();
             st2.clear();
-            st2.push(Box::new(ExceptionAvm2Item::new(
-                finally_exception.clone().expect("finally present"),
+            st2.push(crate::graph::item_arena::alloc_current(Box::new(
+                ExceptionAvm2Item::new(finally_exception.clone().expect("finally present")),
             )));
             let cell2: Rc<RefCell<dyn BaseLocalData>> = {
                 let borrowed = cx.local_data.borrow();

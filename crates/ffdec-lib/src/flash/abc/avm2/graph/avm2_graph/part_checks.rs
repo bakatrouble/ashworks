@@ -68,6 +68,7 @@ impl Avm2Graph {
     /// `None` from `checkPart`).
     #[expect(
         clippy::unused_self,
+        clippy::too_many_lines,
         reason = "faithful port of the Java checkPartWithOutput body; Java instance method over the graph parts"
     )]
     pub(super) fn check_part_with_output_impl(
@@ -144,11 +145,15 @@ impl Avm2Graph {
                         .flatten();
                     match default_part {
                         None => {
-                            stack.push(Box::new(AnyItem::new()));
+                            stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                                AnyItem::new(),
+                            )));
                         }
                         Some(part_ref) => {
                             if !part_eq(&part_ref, &jump_target) {
-                                stack.push(Box::new(AnyItem::new()));
+                                stack.push(crate::graph::item_arena::alloc_current(Box::new(
+                                    AnyItem::new(),
+                                )));
                             }
                         }
                     }

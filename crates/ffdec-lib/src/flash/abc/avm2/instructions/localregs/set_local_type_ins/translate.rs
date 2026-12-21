@@ -201,10 +201,7 @@ fn fold_inc_dec(
                 &**crate::graph::unit_arena::must_rc(*top),
                 inside_box.as_ref(),
             ) {
-                let popped = ctx
-                    .stack
-                    .pop()
-                    .unwrap_or_else(|| crate::graph::item_arena::clone_id(*top));
+                let popped = ctx.stack.pop().unwrap_or(*top);
                 let dup_arg =
                     crate::graph::item_arena::with_item(not_coerced, |item| item.base().value)
                         .unwrap_or_default()
@@ -220,7 +217,7 @@ fn fold_inc_dec(
                 crate::graph::graph_target_item::helpers::check_dup(
                     ctx.stack,
                     ctx.output,
-                    popped.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(popped),
                     dup_arg.as_ref(),
                 );
                 push_post(ctx, inside_box, number_type, increment);
@@ -245,14 +242,11 @@ fn fold_inc_dec(
                     .as_ref()
                     .is_some_and(|inner| objects_value_equals(inner.as_ref(), inside_box.as_ref()))
             {
-                let popped = ctx
-                    .stack
-                    .pop()
-                    .unwrap_or_else(|| crate::graph::item_arena::clone_id(*top));
+                let popped = ctx.stack.pop().unwrap_or(*top);
                 crate::graph::graph_target_item::helpers::check_dup(
                     ctx.stack,
                     ctx.output,
-                    popped.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(popped),
                     value,
                 );
                 push_pre(ctx, inside_box, number_type, increment);

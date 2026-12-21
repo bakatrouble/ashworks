@@ -58,10 +58,12 @@ fn property_family_translate() {
     // GetProperty on a plain object pushes the item with
     // UNKNOWN resolved type (no AbcIndexing in the port).
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(8));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8)));
     fx.translate(avm2_instructions::GetProperty, vec![1]);
     let popped = fx.stack.pop().expect("getproperty pushes item");
-    let item = popped
+    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let item = popped_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .expect("get property item");
@@ -80,34 +82,49 @@ fn property_family_translate() {
     let mut fx = Fixture::new();
     fx.translate(avm2_instructions::GetLex, vec![1]);
     let popped = fx.stack.pop().expect("getlex pushes item");
-    assert!(popped.as_any().downcast_ref::<GetLexAvm2Item>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+            .as_any()
+            .downcast_ref::<GetLexAvm2Item>()
+            .is_some())
+        .unwrap_or_default()
+    );
 
     // FindProperty pushes its item.
     let mut fx = Fixture::new();
     fx.translate(avm2_instructions::FindProperty, vec![1]);
     let popped = fx.stack.pop().expect("findproperty pushes item");
     assert!(
-        popped
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()
-            .is_some()
+            .is_some())
+        .unwrap_or_default()
     );
 
     // GetGlobalScope pushes Global.
     let mut fx = Fixture::new();
     fx.translate(avm2_instructions::GetGlobalScope, Vec::new());
     let popped = fx.stack.pop().expect("getglobalscope pushes item");
-    assert!(popped.as_any().downcast_ref::<GlobalAvm2Item>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+            .as_any()
+            .downcast_ref::<GlobalAvm2Item>()
+            .is_some())
+        .unwrap_or_default()
+    );
 }
 
 #[test]
 fn slot_and_hasnext2_translate() {
     // GetSlot on a non-activation object: UNBOUNDED type.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(8));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8)));
     fx.translate(avm2_instructions::GetSlot, vec![3]);
     let popped = fx.stack.pop().expect("getslot pushes item");
-    let item = popped
+    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let item = popped_rc
         .as_any()
         .downcast_ref::<GetSlotAvm2Item>()
         .expect("get slot item");
@@ -119,7 +136,13 @@ fn slot_and_hasnext2_translate() {
     fx.local_regs.insert(1, std::rc::Rc::from(int_item(9)));
     fx.translate(avm2_instructions::HasNext2, vec![1, 2]);
     let popped = fx.stack.pop().expect("hasnext2 pushes item");
-    assert!(popped.as_any().downcast_ref::<HasNextAvm2Item>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+            .as_any()
+            .downcast_ref::<HasNextAvm2Item>()
+            .is_some())
+        .unwrap_or_default()
+    );
 }
 
 #[test]
@@ -127,8 +150,10 @@ fn set_property_and_set_slot_translate() {
     // Plain setproperty: obj + value on stack, multiname
     // operand 1. Result lands in the output queue.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(8)); // obj
-    fx.stack.push(int_item(5)); // value
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // obj
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5))); // value
     fx.translate(avm2_instructions::SetProperty, vec![1]);
     assert!(
         fx.stack.output_queue.iter().any(|item| item
@@ -140,8 +165,10 @@ fn set_property_and_set_slot_translate() {
 
     // InitProperty uses the init=true path.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(8));
-    fx.stack.push(int_item(5));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8)));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
     fx.translate(avm2_instructions::InitProperty, vec![1]);
     assert!(
         fx.stack.output_queue.iter().any(|item| item
@@ -153,8 +180,10 @@ fn set_property_and_set_slot_translate() {
 
     // Setslot: obj + value, slot operand 3.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(8)); // obj
-    fx.stack.push(int_item(5)); // value
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // obj
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5))); // value
     fx.translate(avm2_instructions::SetSlot, vec![3]);
     assert!(
         fx.stack
@@ -167,7 +196,8 @@ fn set_property_and_set_slot_translate() {
 
     // SetGlobalSlot: only the value is on the stack.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(5));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
     fx.translate(avm2_instructions::SetGlobalSlot, vec![2]);
     assert!(
         fx.stack
@@ -208,7 +238,8 @@ fn throw_and_return_execute_and_translate() {
 
     // ReturnValue translate queues the item.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(5));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
     fx.translate(avm2_instructions::ReturnValue, Vec::new());
     assert!(
         fx.stack.output_queue.iter().any(|item| item

@@ -137,8 +137,8 @@ impl LtActionItem {
         crate::graph::item_arena::alloc_current(Box::new(GeActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
-            crate::graph::item_arena::clone_id(self.bin.left_side),
-            crate::graph::item_arena::clone_id(self.bin.right_side),
+            self.bin.left_side,
+            self.bin.right_side,
             self.version2,
         )))
     }
@@ -151,8 +151,8 @@ impl LeActionItem {
         crate::graph::item_arena::alloc_current(Box::new(GtActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
-            crate::graph::item_arena::clone_id(self.bin.left_side),
-            crate::graph::item_arena::clone_id(self.bin.right_side),
+            self.bin.left_side,
+            self.bin.right_side,
         )))
     }
 }
@@ -164,8 +164,8 @@ impl GtActionItem {
         crate::graph::item_arena::alloc_current(Box::new(LeActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
-            crate::graph::item_arena::clone_id(self.bin.left_side),
-            crate::graph::item_arena::clone_id(self.bin.right_side),
+            self.bin.left_side,
+            self.bin.right_side,
         )))
     }
 }
@@ -177,8 +177,8 @@ impl GeActionItem {
         crate::graph::item_arena::alloc_current(Box::new(LtActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
-            crate::graph::item_arena::clone_id(self.bin.left_side),
-            crate::graph::item_arena::clone_id(self.bin.right_side),
+            self.bin.left_side,
+            self.bin.right_side,
             self.version2,
         )))
     }

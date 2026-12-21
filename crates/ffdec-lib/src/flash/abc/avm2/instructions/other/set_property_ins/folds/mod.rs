@@ -150,23 +150,29 @@ pub fn fold_prefix_property_update(
         );
     ctx.stack.pop();
     if is_increment {
-        ctx.stack.push(Box::new(PreIncrementAvm2Item::new(
-            update_src,
-            update_line,
-            crate::graph::item_arena::alloc_current(Box::new(property)),
-            Some(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(number_type),
-            )),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PreIncrementAvm2Item::new(
+                    update_src,
+                    update_line,
+                    crate::graph::item_arena::alloc_current(Box::new(property)),
+                    Some(crate::graph::item_arena::alloc_current(
+                        crate::graph::item_arena::clone_id(number_type),
+                    )),
+                ),
+            )));
     } else {
-        ctx.stack.push(Box::new(PreDecrementAvm2Item::new(
-            update_src,
-            update_line,
-            crate::graph::item_arena::alloc_current(Box::new(property)),
-            Some(crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(number_type),
-            )),
-        )));
+        ctx.stack
+            .push(crate::graph::item_arena::alloc_current(Box::new(
+                PreDecrementAvm2Item::new(
+                    update_src,
+                    update_line,
+                    crate::graph::item_arena::alloc_current(Box::new(property)),
+                    Some(crate::graph::item_arena::alloc_current(
+                        crate::graph::item_arena::clone_id(number_type),
+                    )),
+                ),
+            )));
     }
     true
 }

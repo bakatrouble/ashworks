@@ -211,8 +211,12 @@ fn dynamic_pop_counts_and_store_register() {
     assert_eq!(call_function.get_stack_pop_count(&local_data, &stack), 2);
     // Non-empty stack (getAsLong defaults to 0 until
     // direct-value items land): still the base count.
-    stack.push(Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>);
-    stack.push(Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>);
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>,
+    ));
+    stack.push(ffdec_lib::graph::item_arena::alloc_current(
+        Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>,
+    ));
     assert_eq!(call_function.get_stack_pop_count(&local_data, &stack), 2);
     let init_object = ActionInitObject::new();
     assert_eq!(init_object.get_stack_pop_count(&local_data, &stack), 1);

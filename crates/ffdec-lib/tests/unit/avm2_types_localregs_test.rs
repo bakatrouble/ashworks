@@ -24,29 +24,36 @@ fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
 fn type_convert_translate_and_execute() {
     let mut fx = Fixture::new();
     fx.stack
-        .push(Box::new(StringAvm2Item::new(None, None, "x".to_string())));
+        .push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            StringAvm2Item::new(None, None, "x".to_string()),
+        )));
     fx.translate(avm2_instructions::ConvertI, Vec::new());
     assert_eq!(fx.pop_rendered(), "int(\"x\")");
 
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(5));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
     fx.translate(avm2_instructions::CoerceS, Vec::new());
     // Coerce String never displays (upstream bug).
     assert_eq!(fx.pop_rendered(), "5");
 
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(5));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
     fx.translate(avm2_instructions::ConvertO, Vec::new());
     assert_eq!(fx.pop_rendered(), "Object(5)");
 
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(1));
-    fx.stack.push(int_item(2));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
     fx.translate(avm2_instructions::InstanceOf, Vec::new());
     assert_eq!(fx.pop_rendered(), "1 instanceof 2");
 
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(5));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
     fx.translate(avm2_instructions::TypeOf, Vec::new());
     assert_eq!(fx.pop_rendered(), "typeof 5");
 
@@ -171,7 +178,8 @@ fn setlocal_getlocal_roundtrip_and_reg0_this() {
 
     // SetLocal1 stores the value and emits a SetLocal item.
     let mut fx = Fixture::new();
-    fx.stack.push(int_item(5));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
     fx.translate(avm2_instructions::SetLocal1, Vec::new());
     assert!(fx.local_regs.contains_key(&1));
     // With no connected output wired, the SetLocal item
@@ -190,7 +198,13 @@ fn setlocal_getlocal_roundtrip_and_reg0_this() {
     let mut fx = Fixture::new();
     fx.translate(avm2_instructions::GetLocal0, Vec::new());
     let popped = fx.stack.pop().expect("getlocal0 pushes this");
-    assert!(popped.as_any().downcast_ref::<ThisAvm2Item>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+            .as_any()
+            .downcast_ref::<ThisAvm2Item>()
+            .is_some())
+        .unwrap_or_default()
+    );
 
     // Plain GetLocal (register operand) pushes a LocalReg
     // item for that register when no splice applies.
@@ -198,7 +212,8 @@ fn setlocal_getlocal_roundtrip_and_reg0_this() {
     fx.local_regs.insert(3, std::rc::Rc::from(int_item(9)));
     fx.translate(avm2_instructions::GetLocal, vec![3]);
     let popped = fx.stack.pop().expect("getlocal pushes value");
-    let view = popped
+    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let view = popped_rc
         .as_any()
         .downcast_ref::<LocalRegAvm2Item>()
         .expect("plain getlocal pushes LocalReg item");
@@ -217,7 +232,8 @@ fn setlocal_compound_assignment_marking() {
             as Box<dyn ffdec_lib::graph::graph_target_item::GraphTargetItem>),
     );
     fx.translate(avm2_instructions::GetLocal1, Vec::new());
-    fx.stack.push(int_item(2));
+    fx.stack
+        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
     fx.translate(avm2_instructions::Add, Vec::new());
     fx.translate(avm2_instructions::SetLocal1, Vec::new());
     let found: Vec<(bool, Option<String>)> = fx
@@ -253,10 +269,11 @@ fn getlocal_inc_local_tail_splices_to_preincrement() {
     fx.translate(avm2_instructions::GetLocal1, Vec::new());
     let popped = fx.stack.pop().expect("getlocal pushes value");
     assert!(
-        popped
+        ffdec_lib::graph::item_arena::with_item(popped, |item| item
             .as_any()
             .downcast_ref::<PreIncrementAvm2Item>()
-            .is_some(),
+            .is_some())
+        .unwrap_or_default(),
         "IncLocal tail splices getlocal into pre-increment"
     );
 }

@@ -172,23 +172,31 @@ pub(super) fn kill_action(
                     // updated value: ++slot / --slot.
                     params.stack.move_to_stack(params.output);
                     if increment {
-                        params.stack.push(Box::new(PreIncrementAvm2Item::new(
-                            src,
-                            line,
-                            crate::graph::item_arena::alloc_current(
-                                crate::graph::item_arena::clone_id(inside),
-                            ),
-                            Some(crate::graph::item_arena::alloc_current(type_item)),
-                        )));
+                        params
+                            .stack
+                            .push(crate::graph::item_arena::alloc_current(Box::new(
+                                PreIncrementAvm2Item::new(
+                                    src,
+                                    line,
+                                    crate::graph::item_arena::alloc_current(
+                                        crate::graph::item_arena::clone_id(inside),
+                                    ),
+                                    Some(crate::graph::item_arena::alloc_current(type_item)),
+                                ),
+                            )));
                     } else {
-                        params.stack.push(Box::new(PreDecrementAvm2Item::new(
-                            src,
-                            line,
-                            crate::graph::item_arena::alloc_current(
-                                crate::graph::item_arena::clone_id(inside),
-                            ),
-                            Some(crate::graph::item_arena::alloc_current(type_item)),
-                        )));
+                        params
+                            .stack
+                            .push(crate::graph::item_arena::alloc_current(Box::new(
+                                PreDecrementAvm2Item::new(
+                                    src,
+                                    line,
+                                    crate::graph::item_arena::alloc_current(
+                                        crate::graph::item_arena::clone_id(inside),
+                                    ),
+                                    Some(crate::graph::item_arena::alloc_current(type_item)),
+                                ),
+                            )));
                     }
                 } else if increment {
                     {

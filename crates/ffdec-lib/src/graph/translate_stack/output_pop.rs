@@ -22,7 +22,7 @@ impl TranslateStack {
         output: &mut Vec<Node>,
         start: usize,
         is_connected: bool,
-    ) -> Option<Box<dyn crate::graph::graph_target_item::GraphTargetItem>> {
+    ) -> Option<crate::graph::item_arena::ItemId> {
         let mut i = output.len();
         while i > start {
             i -= 1;
@@ -36,29 +36,35 @@ impl TranslateStack {
             let Some(push) = item.as_any().downcast_ref::<PushItem>() else {
                 continue;
             };
-            let Some(value) = push.value().map(crate::graph::item_arena::clone_id) else {
+            let Some(value_id) = push.value() else {
                 continue;
             };
+            let value_rc = crate::graph::unit_arena::must_rc(value_id);
+            let value = &**value_rc;
             if let Some(set_temp) = value.as_any().downcast_ref::<SetTemporaryItem>() {
                 let temp_index = set_temp.get_temp_index();
-                output[i] = Node::from_legacy(value.clone_box());
-                return Some(Box::new(TemporaryItem::new(
-                    value.base().dialect.clone(),
-                    value.get_src(),
-                    value.get_line_start_item(),
-                    crate::graph::item_arena::alloc_current(value),
-                    temp_index,
+                output[i] = Node::from_legacy(crate::graph::item_arena::clone_id(value_id));
+                return Some(crate::graph::item_arena::alloc_current(Box::new(
+                    TemporaryItem::new(
+                        value.base().dialect.clone(),
+                        value.get_src(),
+                        value.get_line_start_item(),
+                        value_id,
+                        temp_index,
+                    ),
                 )));
             }
             if let Some(dup) = value.as_any().downcast_ref::<DuplicateItem>() {
                 let temp_index = dup.get_temp_index();
                 output.remove(i);
-                return Some(Box::new(TemporaryItem::new(
-                    value.base().dialect.clone(),
-                    value.get_src(),
-                    value.get_line_start_item(),
-                    crate::graph::item_arena::alloc_current(value),
-                    temp_index,
+                return Some(crate::graph::item_arena::alloc_current(Box::new(
+                    TemporaryItem::new(
+                        value.base().dialect.clone(),
+                        value.get_src(),
+                        value.get_line_start_item(),
+                        value_id,
+                        temp_index,
+                    ),
                 )));
             }
             let simple = value.is_simple_value();
@@ -70,11 +76,11 @@ impl TranslateStack {
                 || simple;
             if passthrough {
                 output.remove(i);
-                return Some(value);
+                return Some(value_id);
             }
             let Some(local_data) = &self.local_data else {
                 output.remove(i);
-                return Some(value);
+                return Some(value_id);
             };
             let temp = if let Ok(borrowed) = local_data.try_borrow() {
                 let temp = borrowed.max_temp_index().get_val() + 1;
@@ -89,17 +95,21 @@ impl TranslateStack {
                 value.base().dialect.clone(),
                 value.get_src(),
                 value.get_line_start_item(),
-                crate::graph::item_arena::alloc_current(value.clone_box()),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                    value_id,
+                )),
                 temp,
                 "push".to_string(),
                 1,
             )));
-            return Some(Box::new(TemporaryItem::new(
-                value.base().dialect.clone(),
-                value.get_src(),
-                value.get_line_start_item(),
-                crate::graph::item_arena::alloc_current(value),
-                temp,
+            return Some(crate::graph::item_arena::alloc_current(Box::new(
+                TemporaryItem::new(
+                    value.base().dialect.clone(),
+                    value.get_src(),
+                    value.get_line_start_item(),
+                    value_id,
+                    temp,
+                ),
             )));
         }
         if is_connected && let Some((mut preceding, preceding_start)) = self.preceding_output.take()
@@ -120,7 +130,7 @@ impl TranslateStack {
     pub(crate) fn pop_from_output_boxes(
         &mut self,
         output: &mut Vec<crate::graph::item_arena::ItemId>,
-    ) -> Option<Box<dyn crate::graph::graph_target_item::GraphTargetItem>> {
+    ) -> Option<crate::graph::item_arena::ItemId> {
         let mut nodes: Vec<Node> = crate::graph::item_arena::ids_to_boxes(&std::mem::take(output))
             .into_iter()
             .map(Node::from_legacy)
@@ -154,8 +164,10 @@ impl TranslateStack {
                     .and_then(crate::graph::item_arena::item_rc)
                     .clone()
             {
-                self.push(Box::new(crate::graph::model::shared_item::SharedItem::new(
-                    std::rc::Rc::from(value_rc.clone_box()),
+                self.push(crate::graph::item_arena::alloc_current(Box::new(
+                    crate::graph::model::shared_item::SharedItem::new(std::rc::Rc::from(
+                        value_rc.clone_box(),
+                    )),
                 )));
             }
         }

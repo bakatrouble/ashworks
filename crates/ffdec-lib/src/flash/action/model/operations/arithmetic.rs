@@ -89,8 +89,8 @@ macro_rules! binary_op_item {
             pub fn new(
                 instruction: Option<crate::graph::item_arena::SourceId>,
                 line_start_ins: Option<crate::graph::item_arena::SourceId>,
-                left_side: Box<dyn GraphTargetItem>,
-                right_side: Box<dyn GraphTargetItem>,
+                left_side: crate::graph::item_arena::ItemId,
+                right_side: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
                     bin: BinaryOpItemBase::new(
@@ -98,8 +98,8 @@ macro_rules! binary_op_item {
                         instruction,
                         line_start_ins,
                         $prec,
-                        crate::graph::item_arena::alloc_current(left_side),
-                        crate::graph::item_arena::alloc_current(right_side),
+                        left_side,
+                        right_side,
                         $op,
                         $cl,
                         $cr,
