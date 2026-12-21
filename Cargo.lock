@@ -602,6 +602,7 @@ dependencies = [
  "ash-print",
  "ash-resolve",
  "ash-swc",
+ "quick-xml",
  "rayon",
 ]
 

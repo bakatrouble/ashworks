@@ -19,6 +19,7 @@ ash-mxml = { workspace = true }
 ash-print = { workspace = true }
 ash-resolve = { workspace = true }
 ash-swc = { workspace = true }
+quick-xml = { workspace = true }
 rayon = { workspace = true }
 
 [lints]

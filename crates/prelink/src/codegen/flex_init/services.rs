@@ -118,7 +118,7 @@ pub fn services_block(content: &str) -> Option<ServicesConfig> {
                 continue;
             };
             let mut refs: Vec<XmlNode<String>> = Vec::new();
-            for (channel_attrs, _) in element_blocks(dest_body, "channel").unwrap_or_default() {
+            for (channel_attrs, _) in element_blocks(&dest_body, "channel").unwrap_or_default() {
                 if let Some(reference) = xml_attr(&channel_attrs, "ref") {
                     newline(&mut refs);
                     refs.push(empty_element("channel", &[("ref", &reference)], &options));
@@ -181,7 +181,7 @@ fn channel_definition_node(
     }
     let mut body: Vec<XmlNode<String>> = Vec::new();
     if let Some(endpoint_attrs) = element_open_tag(def_body, "endpoint")
-        && let Some(uri) = xml_attr(endpoint_attrs, "url")
+        && let Some(uri) = xml_attr(&endpoint_attrs, "url")
     {
         body.push(text("\n"));
         body.push(empty_element("endpoint", &[("uri", &uri)], &options));
@@ -191,7 +191,7 @@ fn channel_definition_node(
     let properties = element_inner(def_body, "properties").unwrap_or_default();
     let mut properties_body: Vec<XmlNode<String>> = vec![text("\n")];
     if !properties.is_empty() {
-        properties_body.push(raw(properties));
+        properties_body.push(raw(&properties));
         properties_body.push(text("\n"));
     }
     body.push(text("\n"));
@@ -204,45 +204,41 @@ fn channel_definition_node(
     ))
 }
 
-/// First occurrence of `<name` followed by a tag boundary (so
-/// `<service` does not match `<services>`).
-fn tag_start(text: &str, name: &str) -> Option<usize> {
-    let open = format!("<{name}");
-    let mut from = 0;
-    while let Some(rel) = text[from..].find(open.as_str()) {
-        let at = from + rel;
-        let next = text[at + open.len()..].chars().next();
-        if next.is_none_or(|c| c.is_whitespace() || c == '>' || c == '/') {
-            return Some(at);
-        }
-        from = at + open.len();
-    }
-    None
-}
-
-/// `(open-tag attrs, inner body)` per `<name …>…</name>` block.
-fn element_blocks<'a>(text: &'a str, name: &str) -> Option<Vec<(String, &'a str)>> {
-    let open_len = name.len() + 1;
-    let close = format!("</{name}>");
+/// `(open-tag attrs, inner body)` per `<name …>…</name>` block,
+/// via quick-xml events. The inner body is the raw slice up to
+/// the first `</name>` (nested same-name opens do not extend
+/// it, as the old scanner behaved); an unclosed trailing block
+/// is discarded and ends the scan. `None` only for an empty
+/// `service` result, mirroring the old shape.
+fn element_blocks(text: &str, name: &str) -> Option<Vec<(String, String)>> {
+    use quick_xml::events::Event;
+    use quick_xml::reader::Reader;
+    let mut reader = Reader::from_str(text);
+    reader.config_mut().check_end_names = false;
     let mut out = Vec::new();
-    let mut rest = text;
-    while let Some(at) = tag_start(rest, name) {
-        let start = at + open_len;
-        let Some(tag_end) = rest[start..].find('>') else {
-            break;
-        };
-        let attrs = rest[start..start + tag_end].to_string();
-        let inner_start = start + tag_end + 1;
-        if attrs.trim_end().ends_with('/') {
-            out.push((attrs, ""));
-            rest = &rest[inner_start..];
-            continue;
+    'outer: loop {
+        match reader.read_event() {
+            Ok(Event::Start(e)) if e.name().as_ref() == name => {
+                let attrs = e[name.len()..].to_string();
+                let body_start = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                loop {
+                    let end_start = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                    match reader.read_event() {
+                        Ok(Event::End(en)) if en.name().as_ref() == name => {
+                            out.push((attrs, text[body_start..end_start].to_string()));
+                            continue 'outer;
+                        }
+                        Ok(Event::Eof) | Err(_) => break 'outer,
+                        Ok(_) => {}
+                    }
+                }
+            }
+            Ok(Event::Empty(e)) if e.name().as_ref() == name => {
+                out.push((e[name.len()..].to_string(), String::new()));
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            Ok(_) => {}
         }
-        let Some(end_rel) = rest[inner_start..].find(close.as_str()) else {
-            break;
-        };
-        out.push((attrs, &rest[inner_start..inner_start + end_rel]));
-        rest = &rest[inner_start + end_rel + close.len()..];
     }
     if name == "service" && out.is_empty() {
         None
@@ -252,17 +248,17 @@ fn element_blocks<'a>(text: &'a str, name: &str) -> Option<Vec<(String, &'a str)
 }
 
 /// Open-tag attrs of the first `<name …>` in `text`.
-fn element_open_tag<'a>(text: &'a str, name: &str) -> Option<&'a str> {
-    let at = tag_start(text, name)?;
-    let start = at + name.len() + 1;
-    let end = text[start..].find('>')?;
-    Some(&text[start..start + end])
+fn element_open_tag(text: &str, name: &str) -> Option<String> {
+    element_blocks(text, name)?
+        .into_iter()
+        .next()
+        .map(|(attrs, _)| attrs)
 }
 
 /// Inner raw text of the first `<name>…</name>`, trimmed.
-fn element_inner<'a>(text: &'a str, name: &str) -> Option<&'a str> {
+fn element_inner(text: &str, name: &str) -> Option<String> {
     let (_, body) = element_blocks(text, name)?.into_iter().next()?;
-    Some(body.trim())
+    Some(body.trim().to_string())
 }
 
 /// `name="value"` (either quote) from an open-tag attr string.
