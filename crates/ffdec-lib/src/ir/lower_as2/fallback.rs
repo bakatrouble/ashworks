@@ -17,7 +17,6 @@ use crate::ir::shape::{Prec, WrapSide};
 use crate::ir::temp_walk::temp_decl_header;
 use crate::ir::tokens::{Printer, set_value_inner};
 use crate::ir::{BinOp, TypeExpr};
-use genco_lang_as3::As3;
 
 impl Lower<'_> {
     /// Lowered-source text of an IR expression (no trailing `;`).
@@ -63,7 +62,7 @@ impl Lower<'_> {
     ) -> Option<String> {
         match (value, compound) {
             (Some(v), Some((op, Some(compound_value))))
-                if Printer::<As3>::strip_coerce(v) == compound_value =>
+                if Printer::strip_coerce(v) == compound_value =>
             {
                 let rhs = self.src(compound_value);
                 let additive = matches!(

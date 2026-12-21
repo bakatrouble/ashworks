@@ -22,7 +22,7 @@ use super::to_source::{convert_method_body_items, write_method_body_items_full};
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
 pub fn write_method_body_items(
-    out: &mut genco_lang_as3::Tokens,
+    out: &mut String,
     abc: &Rc<Abc>,
     body: &MethodBody,
     converted: &crate::ir::Body,
@@ -60,7 +60,7 @@ pub fn write_method_body_items(
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
 pub fn write_method_body_items_with_heuristic(
-    out: &mut genco_lang_as3::Tokens,
+    out: &mut String,
     abc: &Rc<Abc>,
     body: &MethodBody,
     converted: &crate::ir::Body,

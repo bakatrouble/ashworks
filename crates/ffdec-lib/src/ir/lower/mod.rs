@@ -24,7 +24,6 @@ mod trait_decl;
 mod values;
 
 use ash_ast::as3::ast::{self as ast, TypeRef};
-use genco_lang_as3::As3;
 
 use super::names::PrintCtx;
 use super::shape::{self, Prec, WrapSide};
@@ -105,7 +104,7 @@ impl<'a> Lower<'a> {
     /// fully-qualified names, as a structured type reference
     /// (raw form when the text does not reparse identically).
     fn declared_type_ref(&self, ty: &TypeExpr) -> TypeRef {
-        let text = Printer::<As3>::new(self.ctx).declared_type_text(ty);
+        let text = Printer::new(self.ctx).declared_type_text(ty);
         names::type_ref(&text)
     }
 
@@ -167,7 +166,7 @@ impl<'a> Lower<'a> {
         if is_as2_expr(expr) {
             super::lower_as2::expr_source(self.ctx, expr)
         } else {
-            tokens::tokens_to_string(&tokens::expr_tokens(self.ctx, expr))
+            tokens::expr_text(self.ctx, expr)
         }
     }
 
@@ -178,7 +177,7 @@ impl<'a> Lower<'a> {
         if is_as2_stmt(stmt) {
             super::lower_as2::stmt_source(self.ctx, stmt)
         } else {
-            tokens::tokens_to_string(&tokens::stmt_tokens(self.ctx, stmt))
+            tokens::stmt_text(self.ctx, stmt)
         }
     }
 
@@ -255,7 +254,7 @@ fn print_stmts(stmts: Vec<ast::Stmt>) -> String {
 
 /// Prefix every line after the first with `levels` of indent
 /// (the old pre-indented writer shape of
-/// `tokens_to_string_indented`).
+/// indented body text).
 #[must_use]
 pub fn indent_lines(text: &str, levels: usize) -> String {
     let base = "    ".repeat(levels);

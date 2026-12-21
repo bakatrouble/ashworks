@@ -10,7 +10,6 @@ use super::Lower;
 use crate::ir::temp_walk::temp_decl_header;
 use crate::ir::tokens::{Printer, set_value_inner};
 use crate::ir::{BinOp, ExprKind, ExprRef, ObjectPair, Stmt, TypeExpr};
-use genco_lang_as3::As3;
 
 /// Compound assignment operator text to AS2 form.
 pub(super) fn assign_op(text: &str) -> Option<BinaryOperator> {
@@ -146,7 +145,7 @@ impl Lower<'_> {
     ) -> Option<ast::Expr> {
         match (value, compound) {
             (Some(v), Some((op, Some(compound_value))))
-                if Printer::<As3>::strip_coerce(v) == compound_value =>
+                if Printer::strip_coerce(v) == compound_value =>
             {
                 let rhs = self.expr(compound_value);
                 let additive = matches!(

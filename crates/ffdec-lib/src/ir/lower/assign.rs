@@ -5,7 +5,6 @@
 
 use ash_ast::as3::ast::{self as ast, AssignOp, ObjectKey};
 use ash_ids::Symbol;
-use genco_lang_as3::As3;
 
 use super::Lower;
 use super::names;
@@ -144,7 +143,7 @@ impl Lower<'_> {
     ) -> Option<ast::Expr> {
         match (value, compound) {
             (Some(v), Some((op, Some(compound_value))))
-                if Printer::<As3>::strip_coerce(v) == compound_value =>
+                if Printer::strip_coerce(v) == compound_value =>
             {
                 let rhs = self.expr(compound_value);
                 let additive = matches!(

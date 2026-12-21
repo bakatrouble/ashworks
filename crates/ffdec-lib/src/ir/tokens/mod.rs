@@ -1,56 +1,51 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Genco token printing for the closed IR.
+//! Plain-text printing for the closed IR (AS3 forms).
 //!
-//! Every printer is a method of [`Printer`] returning the tokens of
-//! one dialect (`genco-as3` or `genco-as2`, see [`Syntax`]),
-//! composed with `quote!` and the genco item constructors; layout
-//! comes from genco. The free functions below are the AS3 entry
-//! points used by the exporters; `as2_*` mirror them for AS2.
+//! Every printer returns rendered source text built
+//! with `format!` (replacing the former genco token
+//! printer with identical output). The free functions
+//! below are the AS3 entry points used by the
+//! exporters and by `ir::lower` raw-text fallbacks.
 
+mod assign;
 mod call;
 mod coerce;
 mod expr;
 mod ops;
 mod printer;
-mod render;
 mod stmt;
 mod stmt_flow;
 mod supports;
-mod syntax;
-
-use genco_lang_as3::{As3, Tokens};
 
 use super::names::PrintCtx;
 use super::{Body, ExprRef, Stmt};
 
 pub(crate) use coerce::{display_convert, needs_coerce, set_value_inner};
-pub use printer::Printer;
-pub use render::{tokens_to_string, tokens_to_string_indented};
+pub use printer::{CatchClause, Printer};
 pub use stmt::needs_semicolon;
 pub use supports::supports;
-pub use syntax::{CatchClause, Syntax, Toks};
 
-/// Tokens of an expression (AS3).
+/// Text of an expression (AS3).
 #[must_use]
-pub fn expr_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
-    Printer::<As3>::new(ctx).expr(expr)
+pub fn expr_text(ctx: &PrintCtx, expr: &ExprRef) -> String {
+    Printer::new(ctx).expr(expr)
 }
 
 /// Java `appendTry` funnel (AS3).
 #[must_use]
-pub fn try_tokens(
+pub fn try_text(
     ctx: &PrintCtx,
     expr: &ExprRef,
     implicit_coerce: &str,
     no_parenthesis: bool,
-) -> Tokens {
-    Printer::<As3>::new(ctx).try_expr(expr, implicit_coerce, no_parenthesis)
+) -> String {
+    Printer::new(ctx).try_expr(expr, implicit_coerce, no_parenthesis)
 }
 
 /// Java `toStringBoolean` (AS3).
 #[must_use]
-pub fn expr_bool_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
-    Printer::<As3>::new(ctx).bool_expr(expr)
+pub fn bool_text(ctx: &PrintCtx, expr: &ExprRef) -> String {
+    Printer::new(ctx).bool_expr(expr)
 }
 
 /// Print context merged with the body's temp-declaration
@@ -63,27 +58,21 @@ fn merged_ctx(ctx: &PrintCtx, body: &Body) -> PrintCtx {
     merged
 }
 
-/// Tokens of a whole converted method body (AS3).
+/// Text of a whole converted method body (AS3).
 #[must_use]
-pub fn body_tokens(ctx: &PrintCtx, body: &Body) -> Tokens {
+pub fn body_text(ctx: &PrintCtx, body: &Body) -> String {
     let merged = merged_ctx(ctx, body);
-    Printer::<As3>::new(&merged).body(body)
+    Printer::new(&merged).body(body)
 }
 
 /// A `{ ... }` block of statements (AS3).
 #[must_use]
-pub fn block_tokens(ctx: &PrintCtx, stmts: &[Stmt]) -> Tokens {
-    Printer::<As3>::new(ctx).block(stmts)
+pub fn block_text(ctx: &PrintCtx, stmts: &[Stmt]) -> String {
+    Printer::new(ctx).block(stmts)
 }
 
 /// One statement with its `;` where needed (AS3).
 #[must_use]
-pub fn stmt_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
-    Printer::<As3>::new(ctx).stmt(stmt)
-}
-
-/// One statement with its `;` where needed (AS3).
-#[must_use]
-pub fn stmt_semicoloned_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
-    stmt_tokens(ctx, stmt)
+pub fn stmt_text(ctx: &PrintCtx, stmt: &Stmt) -> String {
+    Printer::new(ctx).stmt(stmt)
 }

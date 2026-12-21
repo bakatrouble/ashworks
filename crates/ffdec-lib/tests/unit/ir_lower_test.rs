@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use ffdec_lib::ir::lower::{body_source, expr_source, stmt_source};
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::{expr_tokens, tokens_to_string};
+use ffdec_lib::ir::tokens::expr_text;
 use ffdec_lib::ir::{BinOp, Body, Expr, ExprKind, Lit, ObjectPair, Stmt, TypeExpr, UnOp};
 
 fn ctx_with_reg(reg: i32, name: &str) -> PrintCtx {
@@ -43,7 +43,7 @@ fn lower_literals_match_token_printer() {
     for kind in cases {
         let expr = Expr::new(kind);
         let lowered = expr_source(&ctx, &expr);
-        let token_text = tokens_to_string(&expr_tokens(&ctx, &expr));
+        let token_text = expr_text(&ctx, &expr);
         assert_eq!(lowered, token_text.trim_end_matches('\n'), "{expr:?}");
     }
     assert_eq!(
@@ -103,7 +103,7 @@ fn lower_names_match_token_printer() {
     });
     assert_eq!(
         expr_source(&ctx, &slot),
-        tokens_to_string(&expr_tokens(&ctx, &slot)).trim_end_matches('\n')
+        expr_text(&ctx, &slot).trim_end_matches('\n')
     );
 }
 
@@ -150,7 +150,7 @@ fn lower_member_forms_match_token_printer() {
     });
     assert_eq!(
         expr_source(&ctx, &null_cond),
-        tokens_to_string(&expr_tokens(&ctx, &null_cond)).trim_end_matches('\n')
+        expr_text(&ctx, &null_cond).trim_end_matches('\n')
     );
     // Qualified suffix form base::name.
     let qualified = Expr::new(ExprKind::Member {
@@ -269,7 +269,7 @@ fn lower_binary_and_unary_wrapping() {
     let expr = bin(BinOp::StringAdd, ident("a"), ident("b"));
     assert_eq!(
         expr_source(&ctx, &expr),
-        tokens_to_string(&expr_tokens(&ctx, &expr)).trim_end_matches('\n')
+        expr_text(&ctx, &expr).trim_end_matches('\n')
     );
 }
 
@@ -297,7 +297,7 @@ fn lower_assign_forms() {
     });
     assert_eq!(
         expr_source(&ctx, &expr),
-        tokens_to_string(&expr_tokens(&ctx, &expr)).trim_end_matches('\n')
+        expr_text(&ctx, &expr).trim_end_matches('\n')
     );
     // Conditional with double-negation condition elision.
     let cond = Expr::new(ExprKind::Unary {

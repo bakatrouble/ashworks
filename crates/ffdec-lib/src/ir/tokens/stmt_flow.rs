@@ -1,31 +1,28 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Tokens for flow-control statements and loop labels.
-
-use genco::quote;
+//! Text for flow-control statements and loop labels.
 
 use super::super::{ExprKind, ExprRef, Stmt, SwitchCase};
-use super::printer::Printer;
-use super::syntax::{CatchClause, Syntax, Toks};
+use super::printer::{CatchClause, Printer, braced};
 
 /// Pre-assigned loop label name (`loop<id>`).
 pub(super) fn loop_name(id: i64) -> String {
     format!("loop{id}")
 }
 
-impl<S: Syntax> Printer<'_, S> {
+impl Printer<'_> {
     /// `label: item` when the loop has a pre-assigned label.
-    pub(super) fn labeled(label: Option<i64>, item: Toks<S>) -> Toks<S> {
+    pub(super) fn labeled(label: Option<i64>, item: String) -> String {
         match label {
-            Some(id) => S::labeled(&loop_name(id), &item),
+            Some(id) => Self::label_prefix(&loop_name(id), &item),
             None => item,
         }
     }
 
     /// Comma-joined loop condition list; the last item is printed
     /// as a Boolean.
-    pub(super) fn cond_list(&self, cond: &[ExprRef]) -> Toks<S> {
+    pub(super) fn cond_list(&self, cond: &[ExprRef]) -> String {
         let last = cond.len().saturating_sub(1);
-        let items: Vec<Toks<S>> = cond
+        let items: Vec<String> = cond
             .iter()
             .enumerate()
             .filter(|(_, item)| !matches!(item.kind, ExprKind::Empty))
@@ -37,24 +34,24 @@ impl<S: Syntax> Printer<'_, S> {
                 }
             })
             .collect();
-        quote!($(for item in items join (, ) => $item))
+        items.join(", ")
     }
 
     /// `sep`-joined expression list (for-loop init/step).
-    pub(super) fn expr_list(&self, items: &[ExprRef], sep: &str) -> Toks<S> {
-        let children: Vec<Toks<S>> = items
+    pub(super) fn expr_list(&self, items: &[ExprRef], sep: &str) -> String {
+        let children: Vec<String> = items
             .iter()
             .filter(|item| !matches!(item.kind, ExprKind::Empty))
             .map(|item| self.expr(item))
             .collect();
-        quote!($(for child in children join ($sep) => $child))
+        children.join(sep)
     }
 
-    pub(super) fn if_stmt(&self, cond: &ExprRef, then_: &[Stmt], els: &[Stmt]) -> Toks<S> {
+    pub(super) fn if_stmt(&self, cond: &ExprRef, then_: &[Stmt], els: &[Stmt]) -> String {
         let cond_t = self.bool_expr(cond);
         let then_body = self.commands(then_);
         match els {
-            [] => S::if_(&cond_t, &then_body, None),
+            [] => Self::if_(&cond_t, &then_body, None),
             [
                 Stmt::If {
                     cond: inner_cond,
@@ -63,11 +60,14 @@ impl<S: Syntax> Printer<'_, S> {
                     ..
                 },
             ] => {
-                let block = S::block(&then_body);
+                let block = braced(&then_body);
                 let else_t = self.if_stmt(inner_cond, inner_then, inner_els);
-                quote!(if ($cond_t) $block else $else_t)
+                format!("if ({cond_t}) {block} else {else_t}")
             }
-            _ => S::if_(&cond_t, &then_body, Some(&self.commands(els))),
+            _ => {
+                let else_body = self.commands(els);
+                Self::if_(&cond_t, &then_body, Some(&else_body))
+            }
         }
     }
 
@@ -76,8 +76,8 @@ impl<S: Syntax> Printer<'_, S> {
         scrutinee: &ExprRef,
         cases: &[SwitchCase],
         label: Option<i64>,
-    ) -> Toks<S> {
-        let mut flat: Vec<(Option<Toks<S>>, Toks<S>)> = Vec::new();
+    ) -> String {
+        let mut flat: Vec<(Option<String>, String)> = Vec::new();
         for case in cases {
             let body = self.commands(&case.body);
             let last = case.values.len().saturating_sub(1);
@@ -87,29 +87,29 @@ impl<S: Syntax> Printer<'_, S> {
                     if index == last {
                         body.clone()
                     } else {
-                        Toks::new()
+                        String::new()
                     },
                 ));
             }
         }
-        Self::labeled(label, S::switch(self.expr(scrutinee), flat))
+        Self::labeled(label, Self::switch(&self.expr(scrutinee), &flat))
     }
 
-    pub(super) fn try_stmt(&self, stmt: &Stmt) -> Toks<S> {
+    pub(super) fn try_stmt(&self, stmt: &Stmt) -> String {
         let Stmt::Try {
             body,
             catches,
             finally,
         } = stmt
         else {
-            return Toks::new();
+            return String::new();
         };
         let body_t = self.commands(body);
-        let catch_bodies: Vec<Toks<S>> = catches
+        let catch_bodies: Vec<String> = catches
             .iter()
             .map(|catch| self.commands(&catch.body))
             .collect();
-        let clauses: Vec<CatchClause<'_, S>> = catches
+        let clauses: Vec<CatchClause<'_>> = catches
             .iter()
             .zip(&catch_bodies)
             .map(|(catch, body)| CatchClause {
@@ -121,6 +121,6 @@ impl<S: Syntax> Printer<'_, S> {
         let finally_stmts = finally.as_deref().unwrap_or(&[]);
         let finally_t =
             (catches.is_empty() || !finally_stmts.is_empty()).then(|| self.commands(finally_stmts));
-        S::try_(&body_t, &clauses, finally_t.as_ref())
+        Self::try_(&body_t, &clauses, finally_t.as_deref())
     }
 }

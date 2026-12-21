@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Tokens for statements.
-
-use genco::quote;
+//! Text for statements.
 
 use super::super::ops::BinOp;
 use super::super::shape::{self, WrapSide};
 use super::super::{Body, ExprKind, ExprRef, Stmt};
-use super::printer::Printer;
+use super::printer::{Printer, braced};
 use super::stmt_flow::loop_name;
-use super::syntax::{Syntax, Toks};
 
 fn stmt_is_empty(stmt: &Stmt) -> bool {
     match stmt {
@@ -75,35 +72,35 @@ pub fn needs_semicolon(stmt: &Stmt) -> bool {
     }
 }
 
-impl<S: Syntax> Printer<'_, S> {
+impl Printer<'_> {
     /// The printable statements of a list, in order.
     #[must_use]
-    pub fn commands(&self, stmts: &[Stmt]) -> Toks<S> {
-        let items: Vec<Toks<S>> = stmts
+    pub fn commands(&self, stmts: &[Stmt]) -> String {
+        let items: Vec<String> = stmts
             .iter()
             .filter(|stmt| !stmt_is_empty(stmt))
             .map(|stmt| self.stmt(stmt))
             .collect();
-        S::sequence(&items)
+        Self::sequence(&items)
     }
 
-    /// Tokens of a whole converted method body.
+    /// Text of a whole converted method body.
     #[must_use]
-    pub fn body(&self, body: &Body) -> Toks<S> {
+    pub fn body(&self, body: &Body) -> String {
         self.commands(&body.stmts)
     }
 
     /// A `{ ... }` block of statements.
     #[must_use]
-    pub fn block(&self, stmts: &[Stmt]) -> Toks<S> {
-        S::block(&self.commands(stmts))
+    pub fn block(&self, stmts: &[Stmt]) -> String {
+        Self::braced_block(&self.commands(stmts))
     }
 
-    fn value_or_empty(&self, value: Option<&ExprRef>) -> Toks<S> {
-        value.map_or_else(Toks::new, |v| self.expr(v))
+    fn value_or_empty(&self, value: Option<&ExprRef>) -> String {
+        value.map_or_else(String::new, |v| self.expr(v))
     }
 
-    fn for_in(&self, each: bool, expr: &ExprRef, body: &Toks<S>) -> Toks<S> {
+    fn for_in(&self, each: bool, expr: &ExprRef, body: &str) -> String {
         let ExprKind::Binary {
             op: BinOp::In,
             left,
@@ -111,13 +108,13 @@ impl<S: Syntax> Printer<'_, S> {
             ..
         } = &expr.kind
         else {
-            return quote!(for ($(self.expr(expr))) $(S::block(body)));
+            return format!("for ({}) {}", self.expr(expr), braced(body));
         };
         let prec = shape::binop_prec(BinOp::In);
         let binding = Self::group_if(shape::wraps(left, prec, WrapSide::Left), self.expr(left));
         let collection =
             Self::group_if(shape::wraps(right, prec, WrapSide::Right), self.expr(right));
-        S::for_in(&binding, &collection, each, body)
+        Self::for_in_text(&binding, &collection, each, body)
     }
 
     /// Whether `target = value` just re-assigns a slot to its own
@@ -135,14 +132,12 @@ impl<S: Syntax> Printer<'_, S> {
         let ExprKind::Slot { display, .. } = &target.kind else {
             return false;
         };
-        self.expr(value)
-            .to_string()
-            .is_ok_and(|rendered| rendered == display.as_ref())
+        self.expr(value) == display.as_ref()
     }
 
     /// Assignment and temp statements.
-    fn assign_stmt(&self, stmt: &Stmt) -> Toks<S> {
-        let tokens = match stmt {
+    fn assign_stmt(&self, stmt: &Stmt) -> String {
+        let text = match stmt {
             Stmt::AssignLocal {
                 reg,
                 value,
@@ -182,7 +177,7 @@ impl<S: Syntax> Printer<'_, S> {
                 ..
             } if !self.is_self_slot_assign(stmt) => {
                 let tail = self.assign_tail(value.as_ref(), compound.as_deref(), ty.as_ref());
-                quote!($(self.expr(target))$tail)
+                format!("{}{tail}", self.expr(target))
             }
             Stmt::TempDecl { header, value, .. } => {
                 let header: &str = header;
@@ -192,21 +187,21 @@ impl<S: Syntax> Printer<'_, S> {
                     // the declaration without an initializer
                     // instead of `var _temp_n:* = ;`.
                     let bare = header.strip_suffix(" = ").unwrap_or(header);
-                    quote!($bare)
+                    bare.to_string()
                 } else {
-                    quote!($header$(self.try_expr(value, "", false)))
+                    format!("{}{}", header, self.try_expr(value, "", false))
                 }
             }
             Stmt::TempAssign { index, value } => {
-                quote!(_temp_$(*index) = $(self.value_or_empty(value.as_ref())))
+                format!("_temp_{index} = {}", self.value_or_empty(value.as_ref()))
             }
-            _ => Toks::new(),
+            _ => String::new(),
         };
-        S::expr_stmt(&tokens)
+        Self::expr_stmt(&text)
     }
 
     /// Loop statements (with their optional pre-assigned label).
-    fn loop_stmt(&self, stmt: &Stmt) -> Toks<S> {
+    fn loop_stmt(&self, stmt: &Stmt) -> String {
         match stmt {
             Stmt::While {
                 cond, body, label, ..
@@ -215,13 +210,13 @@ impl<S: Syntax> Printer<'_, S> {
                 cond, body, label, ..
             } => Self::labeled(
                 *label,
-                S::while_(&self.cond_list(cond), &self.commands(body)),
+                Self::while_(&self.cond_list(cond), &self.commands(body)),
             ),
             Stmt::DoWhile {
                 body, cond, label, ..
             } => Self::labeled(
                 *label,
-                S::do_while(&self.commands(body), &self.cond_list(cond)),
+                Self::do_while(&self.commands(body), &self.cond_list(cond)),
             ),
             Stmt::For {
                 init,
@@ -232,7 +227,7 @@ impl<S: Syntax> Printer<'_, S> {
                 ..
             } => Self::labeled(
                 *label,
-                S::for_(
+                Self::for_(
                     &self.expr_list(init, ","),
                     &self.bool_expr(cond),
                     &self.expr_list(step, ","),
@@ -246,40 +241,42 @@ impl<S: Syntax> Printer<'_, S> {
                 label,
                 ..
             } => Self::labeled(*label, self.for_in(*each, expr, &self.commands(body))),
-            _ => Toks::new(),
+            _ => String::new(),
         }
     }
 
     /// `goto`/`push`/`pop` statements (pseudo-calls with no AS form).
-    fn stack_stmt(&self, stmt: &Stmt) -> Toks<S> {
+    fn stack_stmt(&self, stmt: &Stmt) -> String {
         match stmt {
             Stmt::Goto { label, body } => match (body, label) {
-                (Some(body), Some(label)) => quote!($(&**label):$(self.commands(body))),
+                (Some(body), Some(label)) => format!("{label}:{}", self.commands(body)),
                 (Some(body), None) => self.commands(body),
                 (None, label) => {
-                    let args: Vec<Toks<S>> = label.iter().map(|l| quote!($(&**l))).collect();
-                    S::expr_stmt(&Self::pseudo_call("§§goto", &args))
+                    let args: Vec<String> = label
+                        .as_ref()
+                        .map_or_else(Vec::new, |l| vec![l.to_string()]);
+                    Self::expr_stmt(&Self::pseudo_call("§§goto", &args))
                 }
             },
             Stmt::Push { value, as_comment } => {
                 let value_t = value.as_ref().map(|v| self.try_expr(v, "", false));
-                let tokens = if *as_comment {
+                let text = if *as_comment {
                     value_t.unwrap_or_default()
                 } else {
                     Self::pseudo_call("§§push", &value_t.into_iter().collect::<Vec<_>>())
                 };
-                S::expr_stmt(&tokens)
+                Self::expr_stmt(&text)
             }
-            Stmt::Pop(resolved, _) => S::expr_stmt(&self.pop(resolved.as_ref())),
-            _ => Toks::new(),
+            Stmt::Pop(resolved, _) => Self::expr_stmt(&self.pop(resolved.as_ref())),
+            _ => String::new(),
         }
     }
 
-    /// Tokens of one statement, including its `;` where needed.
+    /// Text of one statement, including its `;` where needed.
     #[must_use]
-    pub fn stmt(&self, stmt: &Stmt) -> Toks<S> {
+    pub fn stmt(&self, stmt: &Stmt) -> String {
         match stmt {
-            Stmt::Expr(expr) if needs_semicolon(stmt) => S::expr_stmt(&self.expr(expr)),
+            Stmt::Expr(expr) if needs_semicolon(stmt) => Self::expr_stmt(&self.expr(expr)),
             Stmt::Expr(expr) => self.expr(expr),
             Stmt::AssignLocal { .. }
             | Stmt::Assign { .. }
@@ -300,17 +297,17 @@ impl<S: Syntax> Printer<'_, S> {
                 ..
             } => self.switch_stmt(scrutinee, cases, *label),
             Stmt::Try { .. } => self.try_stmt(stmt),
-            Stmt::With { target, body } => S::with(&self.expr(target), &self.commands(body)),
-            Stmt::Return(value) => S::return_(value.as_ref().map(|v| self.expr(v)).as_ref()),
-            Stmt::Throw(value) => S::throw(&self.expr(value)),
+            Stmt::With { target, body } => Self::with(&self.expr(target), &self.commands(body)),
+            Stmt::Return(value) => Self::return_(value.as_ref().map(|v| self.expr(v)).as_deref()),
+            Stmt::Throw(value) => Self::throw(&self.expr(value)),
             Stmt::Break {
                 script_end_return: true,
                 ..
-            } => S::return_(None),
-            Stmt::Break { label, .. } => S::break_(label.map(loop_name).as_deref()),
-            Stmt::Continue { label, .. } => S::continue_(label.map(loop_name).as_deref()),
-            Stmt::Label(text) => quote!($(&**text):),
-            Stmt::Block(stmts) => quote!($(self.block(stmts));),
+            } => Self::return_(None),
+            Stmt::Break { label, .. } => Self::break_(label.map(loop_name).as_deref()),
+            Stmt::Continue { label, .. } => Self::continue_(label.map(loop_name).as_deref()),
+            Stmt::Label(text) => format!("{text}:"),
+            Stmt::Block(stmts) => format!("{};", self.block(stmts)),
             Stmt::TraitSlotConst { .. }
             | Stmt::Package { .. }
             | Stmt::As3Import(_)
@@ -321,21 +318,21 @@ impl<S: Syntax> Printer<'_, S> {
             | Stmt::As3Class { .. }
             | Stmt::As3Interface { .. }
             | Stmt::As3Method { .. }
-            | Stmt::As3InlineBody(_) => S::extension_stmt(self, stmt),
-            Stmt::Empty => Toks::new(),
-            Stmt::Comment(text) => S::comment(text),
+            | Stmt::As3InlineBody(_)
+            | Stmt::Empty
+            | Stmt::As2ForIn { .. }
+            | Stmt::As2IfFrameLoaded { .. }
+            | Stmt::As2TellTarget { .. } => String::new(),
+            Stmt::Comment(text) => Self::comment(text),
             Stmt::Text(text, semi) | Stmt::CapturedDecl { text, semi, .. } => {
                 if *semi {
-                    quote!($(&**text);)
+                    format!("{text};")
                 } else {
-                    quote!($(&**text))
+                    text.to_string()
                 }
             }
-            Stmt::ScriptEnd(text) => quote!($(&**text)),
+            Stmt::ScriptEnd(text) => text.to_string(),
             Stmt::Goto { .. } | Stmt::Push { .. } | Stmt::Pop(_, _) => self.stack_stmt(stmt),
-            Stmt::As2ForIn { .. } | Stmt::As2IfFrameLoaded { .. } | Stmt::As2TellTarget { .. } => {
-                S::extension_stmt(self, stmt)
-            }
         }
     }
 }

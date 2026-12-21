@@ -61,7 +61,7 @@ pub(super) fn method_print_ctx(
     crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3)
 }
 
-/// [`method_body_tokens_full`] AST counterpart: the same
+/// [`method_body_text_full`] AST counterpart: the same
 /// conversion outputs printed by lowering to the asc AST.
 #[expect(
     clippy::too_many_arguments,
@@ -105,7 +105,7 @@ pub fn method_body_source_full(
     )
 }
 
-/// [`method_body_tokens_full_with_names`] AST counterpart.
+/// [`method_body_text_full_with_names`] AST counterpart.
 #[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,

@@ -27,7 +27,7 @@ use ffdec_lib::flash::identifiers_deobfuscation::print::{
 use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::{expr_tokens, tokens_to_string};
+use ffdec_lib::ir::tokens::expr_text;
 use ffdec_lib::ir::{Expr, ExprKind, TypeExpr};
 
 fn render_imports(
@@ -353,7 +353,7 @@ fn local_declared_type_tokens_printable() {
             ty: None,
             declared_ty: Some(TypeExpr::new(ty_name)),
         });
-        let text = tokens_to_string(&expr_tokens(&ctx, &expr));
+        let text = expr_text(&ctx, &expr);
         let text = text.trim().trim_end_matches(';');
         assert_eq!(text, expected, "ty={ty_name}");
     }

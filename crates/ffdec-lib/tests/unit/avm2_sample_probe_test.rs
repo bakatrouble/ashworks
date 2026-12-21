@@ -148,7 +148,7 @@ fn sample_swf_decompiles_cleanly() {
                     &local_data,
                     ffdec_lib::ir::Dialect::As3,
                 );
-                let _tokens = ffdec_lib::ir::tokens::body_tokens(&print_ctx, &body_ir);
+                let _text = ffdec_lib::ir::tokens::body_text(&print_ctx, &body_ir);
                 count
             }));
             match result {

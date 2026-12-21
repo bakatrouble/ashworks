@@ -282,7 +282,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             )
             .into_as3()
         });
-        let mut body_toks = genco_lang_as3::Tokens::new();
+        let mut body_text = String::new();
         if let Some(body) = &body_rc {
             let empty_index;
             let indexing = if let Some(index) = &local_data.abc_index {
@@ -301,7 +301,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             // Java toString classIndex is localData.classIndex
             // (:138), not the item field used by convert above.
             crate::flash::abc::types::method_body::write_method_body_items_full(
-                &mut body_toks,
+                &mut body_text,
                 &self.abc,
                 body,
                 &items,
@@ -316,6 +316,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 local_data.deobfuscation_mode,
             );
         }
+        let body_toks = ItemTokens::literal_as3(&body_text).into_as3();
         ItemTokens::As3(quote! {
             function$name_toks($params_toks):$return_toks {
                 $(ref toks { toks.indent(); })

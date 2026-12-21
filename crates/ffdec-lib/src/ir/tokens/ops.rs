@@ -1,69 +1,86 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Tokens for literal/operator expression families.
-
-use genco::quote;
-use genco::tokens::static_literal;
+//! Text for literal/operator expression families.
 
 use crate::flash::ecma::number_to_string;
 
 use super::super::ops::{BinOp, UnOp};
 use super::super::shape::{self, Prec, WrapSide};
 use super::super::{Expr, ExprKind, ExprRef, Lit, ObjectPair, TypeExpr};
-pub(super) use super::coerce::{display_convert, needs_coerce, set_value_inner};
+pub(super) use super::coerce::{display_convert, needs_coerce};
 use super::printer::Printer;
-use super::syntax::{Syntax, Toks};
 
-impl<S: Syntax> Printer<'_, S> {
-    /// AS2/AS3 string literal via genco quoting (the
-    /// denoted value is identical to the hand escaper's;
-    /// escape spellings follow genco `write_quoted`).
-    pub(super) fn string_literal(text: &str) -> Toks<S> {
-        quote!($(genco::tokens::quoted(text)))
+impl Printer<'_> {
+    /// `"..."` AS3 string literal (genco `write_quoted`
+    /// escape spellings: control chars as `\u00xx`,
+    /// U+2028/U+2029 escaped, no `\'` escape).
+    pub(super) fn string_literal(text: &str) -> String {
+        let mut out = String::with_capacity(text.len() + 2);
+        out.push('"');
+        for ch in text.chars() {
+            match ch {
+                '"' => out.push_str("\\\""),
+                '\\' => out.push_str("\\\\"),
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                '\u{08}' => out.push_str("\\b"),
+                '\u{0c}' => out.push_str("\\f"),
+                c if c.is_control() => {
+                    use std::fmt::Write as _;
+                    let _ = write!(out, "\\u{:04x}", u32::from(c));
+                }
+                '\u{2028}' => out.push_str("\\u2028"),
+                '\u{2029}' => out.push_str("\\u2029"),
+                c => out.push(c),
+            }
+        }
+        out.push('"');
+        out
     }
 
-    fn float_literal(value: f64) -> Toks<S> {
+    fn float_literal(value: f64) -> String {
         if value.is_finite() {
-            quote!($(number_to_string(value))$(static_literal("f")))
+            format!("{}f", number_to_string(value))
         } else {
-            quote!($(number_to_string(value)))
+            number_to_string(value)
         }
     }
 
-    pub(super) fn lit(lit: &Lit) -> Toks<S> {
+    pub(super) fn lit(lit: &Lit) -> String {
         match lit {
-            Lit::Null => quote!(null),
-            Lit::Undefined => quote!(undefined),
-            Lit::Bool(true) => quote!(true),
-            Lit::Bool(false) => quote!(false),
-            Lit::Int(_, display, _) => quote!($(&**display)),
-            Lit::Number(value) => quote!($(number_to_string(*value))),
+            Lit::Null => "null".to_string(),
+            Lit::Undefined => "undefined".to_string(),
+            Lit::Bool(true) => "true".to_string(),
+            Lit::Bool(false) => "false".to_string(),
+            Lit::Int(_, display, _) => display.to_string(),
+            Lit::Number(value) => number_to_string(*value),
             Lit::Float(value) => Self::float_literal(f64::from(*value)),
-            Lit::Decimal(text) => quote!($(&**text)),
+            Lit::Decimal(text) => text.to_string(),
             Lit::Str(text) => Self::string_literal(text),
-            Lit::NaN | Lit::DecimalNaN => quote!(NaN),
+            Lit::NaN | Lit::DecimalNaN => "NaN".to_string(),
             Lit::Float4(values) => {
-                let parts: Vec<Toks<S>> = values
+                let parts: Vec<String> = values
                     .iter()
                     .map(|part| Self::float_literal(f64::from(*part)))
                     .collect();
-                S::call(&quote!(float4), &parts)
+                Self::call_text("float4", &parts)
             }
         }
     }
 
-    pub(super) fn binary(&self, op: BinOp, left: &ExprRef, right: &ExprRef) -> Toks<S> {
+    pub(super) fn binary(&self, op: BinOp, left: &ExprRef, right: &ExprRef) -> String {
         let prec = shape::binop_prec(op);
         let left_t = Self::group_if(shape::wraps(left, prec, WrapSide::Left), self.expr(left));
         let right_t = Self::group_if(shape::wraps(right, prec, WrapSide::Right), self.expr(right));
         let op_text = op.text();
-        quote!($left_t $op_text $right_t)
+        format!("{left_t} {op_text} {right_t}")
     }
 
-    pub(super) fn unary(&self, op: UnOp, operand: &ExprRef) -> Toks<S> {
+    pub(super) fn unary(&self, op: UnOp, operand: &ExprRef) -> String {
         let operand_t = self.expr(operand);
         let (prefix, wrapped_prefix) = match op {
-            UnOp::PostInc => return S::postfix(&operand_t, "++"),
-            UnOp::PostDec => return S::postfix(&operand_t, "--"),
+            UnOp::PostInc => return Self::postfix_text(&operand_t, "++"),
+            UnOp::PostDec => return Self::postfix_text(&operand_t, "--"),
             UnOp::Neg => ("-", true),
             UnOp::Plus => ("+", true),
             UnOp::Not => ("!", true),
@@ -74,13 +91,10 @@ impl<S: Syntax> Printer<'_, S> {
         };
         let wrap = shape::wraps(operand, Prec::Unary, WrapSide::Operand);
         match (wrap, wrapped_prefix, op) {
-            (true, true, _) => S::prefix(prefix, &operand_t),
-            (true, false, _) => {
-                let group = S::group(&operand_t);
-                quote!($prefix$group)
-            }
-            (false, _, UnOp::TypeOf) => quote!($prefix $operand_t),
-            (false, _, _) => quote!($prefix$operand_t),
+            (true, true, _) => Self::prefix_text(prefix, &operand_t),
+            (true, false, _) => format!("{prefix}({operand_t})"),
+            (false, _, UnOp::TypeOf) => format!("{prefix} {operand_t}"),
+            (false, _, _) => format!("{prefix}{operand_t}"),
         }
     }
 
@@ -90,7 +104,7 @@ impl<S: Syntax> Printer<'_, S> {
         prec >= Prec::Conditional && prec != Prec::None
     }
 
-    pub(super) fn ternar(&self, cond: &ExprRef, then_: &ExprRef, else_: &ExprRef) -> Toks<S> {
+    pub(super) fn ternar(&self, cond: &ExprRef, then_: &ExprRef, else_: &ExprRef) -> String {
         let cond_t = self.try_expr(cond, "Boolean", true);
         let then_t = self.expr(then_);
         let else_t = self.expr(else_);
@@ -100,27 +114,27 @@ impl<S: Syntax> Printer<'_, S> {
             Self::conditional_wrap(else_),
         );
         if wrap_cond && wrap_then && wrap_else {
-            return S::conditional(&cond_t, &then_t, &else_t);
+            return Self::conditional_text(&cond_t, &then_t, &else_t);
         }
         let cond_t = Self::group_if(wrap_cond, cond_t);
         let then_t = Self::group_if(wrap_then, then_t);
         let else_t = Self::group_if(wrap_else, else_t);
-        quote!($cond_t ? $then_t : $else_t)
+        format!("{cond_t} ? {then_t} : {else_t}")
     }
 
-    pub(super) fn comma(&self, items: &[ExprRef], parens: bool) -> Toks<S> {
-        let children: Vec<Toks<S>> = items.iter().map(|item| self.expr(item)).collect();
+    pub(super) fn comma(&self, items: &[ExprRef], parens: bool) -> String {
+        let children: Vec<String> = items.iter().map(|item| self.expr(item)).collect();
         if children.is_empty() {
-            Toks::new()
+            String::new()
         } else if parens {
-            S::comma(&children)
+            Self::comma_text(&children)
         } else {
-            quote!($(for child in children join (, ) => $child))
+            children.join(", ")
         }
     }
 
-    pub(super) fn object(&self, pairs: &[ObjectPair]) -> Toks<S> {
-        let fields: Vec<(Toks<S>, Toks<S>)> = pairs
+    pub(super) fn object(&self, pairs: &[ObjectPair]) -> String {
+        let fields: Vec<(String, String)> = pairs
             .iter()
             .map(|pair| {
                 let name = Self::group_if(pair.name_paren, self.expr(&pair.name));
@@ -131,10 +145,10 @@ impl<S: Syntax> Printer<'_, S> {
                 (name, value)
             })
             .collect();
-        S::object(&fields)
+        Self::object_text(&fields)
     }
 
-    pub(super) fn temp(&self, expr: &Expr) -> Toks<S> {
+    pub(super) fn temp(&self, expr: &Expr) -> String {
         let ExprKind::Temp {
             index,
             value,
@@ -144,7 +158,7 @@ impl<S: Syntax> Printer<'_, S> {
             declaration,
         } = &expr.kind
         else {
-            return Toks::new();
+            return String::new();
         };
         let (index, dup_src, dup, set, declaration) = (*index, *dup_src, *dup, *set, *declaration);
         let value = value.as_ref();
@@ -159,7 +173,7 @@ impl<S: Syntax> Printer<'_, S> {
                 let header: &str = &header_rc;
                 let mut unwrapped: &ExprRef = match value {
                     Some(v) => v,
-                    None => return quote!($header),
+                    None => return header.to_string(),
                 };
                 loop {
                     match &unwrapped.kind {
@@ -172,22 +186,21 @@ impl<S: Syntax> Printer<'_, S> {
                     }
                 }
                 let value_t = self.try_expr(unwrapped, "", false);
-                quote!($header$(value_t))
+                format!("{header}{value_t}")
             } else {
-                let value_t: Toks<S> =
-                    value.map_or_else(Toks::new, |v| self.try_expr(v, "", false));
-                quote!(_temp_$index = $(value_t))
+                let value_t: String =
+                    value.map_or_else(String::new, |v| self.try_expr(v, "", false));
+                format!("_temp_{index} = {value_t}")
             }
         } else if index == 0 && (dup || dup_src) {
             let callee_name = if dup { "§§dup" } else { "§§dupsrc" };
-            let callee = quote!($callee_name);
-            let args: Vec<Toks<S>> = value
+            let args: Vec<String> = value
                 .map(|v| self.try_expr(v, "", false))
                 .into_iter()
                 .collect();
-            S::call(&callee, &args)
+            Self::call_text(callee_name, &args)
         } else {
-            quote!(_temp_$index)
+            format!("_temp_{index}")
         }
     }
 
@@ -233,160 +246,5 @@ impl<S: Syntax> Printer<'_, S> {
             expr = value;
         }
         expr
-    }
-
-    pub(super) fn assign_local(
-        &self,
-        reg: i32,
-        value: Option<&ExprRef>,
-        compound: Option<(&str, Option<&ExprRef>)>,
-        ty: Option<&TypeExpr>,
-        hide_value: bool,
-        declared: bool,
-    ) -> Toks<S> {
-        let name = self.ctx.reg_name(reg);
-        if declared {
-            // `DeclarationAvm2Item` SetLocal form: `var
-            // name:ty = value` (value via set-coerce elision).
-            let ty_owned = ty.map(|t| self.declared_type_text(t));
-            let ty_text = ty_owned.as_deref();
-            // Compound declarations print the full form
-            // (`var s:ty = s + rhs`), matching legacy
-            // Declaration printing of compound set-locals.
-            let child = match (value, compound) {
-                // Current-path compound set-local whose
-                // Current-path compound: full form. Nested
-                // copies (value None) fall through var-only.
-                (Some(v), Some((op, Some(compound_value))))
-                    if Self::strip_coerce(v) == compound_value =>
-                {
-                    let rhs = self.expr(compound_value);
-                    let additive = matches!(
-                        compound_value.kind,
-                        ExprKind::Binary {
-                            op: crate::ir::BinOp::Add
-                                | crate::ir::BinOp::Sub
-                                | crate::ir::BinOp::StringAdd,
-                            ..
-                        }
-                    );
-                    let name_ref = name.as_str();
-                    Some(if additive {
-                        quote!($name_ref $op ($rhs))
-                    } else {
-                        quote!($name_ref $op $rhs)
-                    })
-                }
-                (Some(v), _) => Some(self.expr(set_value_inner(v, ty))),
-                (None, _) => None,
-            };
-            match (ty_text, child) {
-                (Some(t), Some(c)) => quote!(var $name:$t = $c),
-                (Some(t), None) => quote!(var $name:$t),
-                (None, Some(c)) => quote!(var $name = $c),
-                (None, None) => quote!(var $name),
-            }
-        } else if hide_value {
-            quote!($name)
-        } else if let Some((op, compound_value)) = compound {
-            let child = compound_value.map_or_else(Toks::new, |v| self.expr(v));
-            quote!($name $op= $child)
-        } else {
-            let child = value.map_or_else(Toks::new, |v| self.expr(set_value_inner(v, ty)));
-            quote!($name = $child)
-        }
-    }
-
-    /// Declared slot/property assignment (`DeclarationAvm2Item`
-    /// SetSlot/SetProperty forms: `var name:ty = value`; the
-    /// name is the slot display or the resolved member name).
-    pub(super) fn declared_assign(
-        &self,
-        target: &ExprRef,
-        value: Option<&ExprRef>,
-        compound: Option<(&str, Option<&ExprRef>)>,
-        ty: Option<&TypeExpr>,
-    ) -> Toks<S> {
-        let name_t = match &target.kind {
-            ExprKind::Slot { display, .. } => quote!($(&**display)),
-            ExprKind::Member {
-                eval_name: Some(name),
-                ..
-            }
-            | ExprKind::Member { display: name, .. } => quote!($(&**name)),
-            _ => self.expr(target),
-        };
-        let ty_owned = ty.map(|t| self.declared_type_text(t));
-        let ty_text = ty_owned.as_deref();
-        // Compound declarations print the full form.
-        let child = match (value, compound) {
-            (Some(v), Some((op, Some(compound_value))))
-                if Self::strip_coerce(v) == compound_value =>
-            {
-                let rhs = self.expr(compound_value);
-                let additive = matches!(
-                    compound_value.kind,
-                    ExprKind::Binary {
-                        op: crate::ir::BinOp::Add
-                            | crate::ir::BinOp::Sub
-                            | crate::ir::BinOp::StringAdd,
-                        ..
-                    }
-                );
-                let name_again = name_t.clone();
-                Some(if additive {
-                    quote!($name_again $op ($rhs))
-                } else {
-                    quote!($name_again $op $rhs)
-                })
-            }
-            (Some(v), _) => Some(self.expr(set_value_inner(v, ty))),
-            (None, _) => None,
-        };
-        match (ty_text, child) {
-            (Some(t), Some(c)) => quote!(var $(name_t):$t = $c),
-            (Some(t), None) => quote!(var $(name_t):$t),
-            (None, Some(c)) => quote!(var $(name_t) = $c),
-            (None, None) => quote!(var $(name_t)),
-        }
-    }
-
-    /// ` = value` / ` op= value` after an assignment target.
-    pub(super) fn assign_tail(
-        &self,
-        value: Option<&ExprRef>,
-        compound: Option<&str>,
-        ty: Option<&TypeExpr>,
-    ) -> Toks<S> {
-        if let Some(op) = compound {
-            let child = value.map_or_else(Toks::new, |v| self.expr(v));
-            quote!($[' ']$op= $child)
-        } else {
-            let child = value.map_or_else(Toks::new, |v| self.expr(set_value_inner(v, ty)));
-            quote!($[' ']= $child)
-        }
-    }
-
-    pub(super) fn inc_amt(
-        &self,
-        value: &ExprRef,
-        increment: bool,
-        integer: bool,
-        value_is_int: bool,
-    ) -> Toks<S> {
-        let value_t = self.expr(value);
-        let op = if increment { "+" } else { "-" };
-        let sum: Toks<S> = if integer && !value_is_int {
-            let int_value = S::call(&quote!(int), &[value_t]);
-            quote!($int_value $op 1)
-        } else {
-            let value_t = Self::group_if(shape::precedence(value) > Prec::Additive, value_t);
-            quote!($value_t $op 1)
-        };
-        if integer {
-            S::call(&quote!(int), &[sum])
-        } else {
-            sum
-        }
     }
 }

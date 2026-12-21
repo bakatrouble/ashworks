@@ -17,7 +17,7 @@ use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::{body_tokens, supports};
+use ffdec_lib::ir::tokens::{body_text, supports};
 use ffdec_lib::ir::{Dialect, Stmt};
 
 fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
@@ -281,9 +281,7 @@ fn ir_tokens_match_old_printer_for_all_sample_bodies() {
                 );
                 let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
                 let supported = stmts_supported(&body_ir.stmts);
-                let new_tokens = body_tokens(&print_ctx, &body_ir)
-                    .to_string()
-                    .unwrap_or_else(|_| "<genco format error>".to_owned());
+                let new_tokens = body_text(&print_ctx, &body_ir);
                 (supported, normalize(&new_tokens))
             }));
             match result {

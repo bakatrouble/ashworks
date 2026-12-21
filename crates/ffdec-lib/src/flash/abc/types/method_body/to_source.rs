@@ -13,7 +13,6 @@
 //! - A fresh `ScopeStack` per conversion (Java threads caller's).
 //! - Java returns `null` on interruption; port panics (sample probe).
 
-use genco::quote_in;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -167,7 +166,7 @@ pub fn convert_method_body_items_with_names(
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
 #[must_use]
-pub fn method_body_tokens_full(
+pub fn method_body_text_full(
     abc: &Rc<Abc>,
     body: &MethodBody,
     converted: &crate::ir::Body,
@@ -180,14 +179,14 @@ pub fn method_body_tokens_full(
     used_deobfuscations: &HashSet<String>,
     heuristic_local_names: bool,
     deobfuscation_mode: i32,
-) -> genco_lang_as3::Tokens {
+) -> String {
     let code = Avm2Code::from_code_bytes(&body.code, Some(body));
     let mut local_reg_names = super::get_local_reg_names(abc, body, &code);
     if heuristic_local_names {
         let extra = super::heuristic_local_names(abc, body, &code, &local_reg_names);
         local_reg_names.extend(extra);
     }
-    method_body_tokens_with_names(
+    method_body_text_with_names(
         abc,
         body,
         converted,
@@ -210,7 +209,7 @@ pub fn method_body_tokens_full(
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
 pub fn write_method_body_items_full(
-    out: &mut genco_lang_as3::Tokens,
+    out: &mut String,
     abc: &Rc<Abc>,
     body: &MethodBody,
     converted: &crate::ir::Body,
@@ -224,7 +223,7 @@ pub fn write_method_body_items_full(
     heuristic_local_names: bool,
     deobfuscation_mode: i32,
 ) {
-    let tokens = method_body_tokens_full(
+    let text = method_body_text_full(
         abc,
         body,
         converted,
@@ -238,7 +237,7 @@ pub fn write_method_body_items_full(
         heuristic_local_names,
         deobfuscation_mode,
     );
-    quote_in!(*out => $tokens);
+    out.push_str(&text);
 }
 
 /// [`write_method_body_items_full`] with local register names
@@ -249,7 +248,7 @@ pub fn write_method_body_items_full(
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
 #[must_use]
-pub fn method_body_tokens_full_with_names(
+pub fn method_body_text_full_with_names(
     abc: &Rc<Abc>,
     body: &MethodBody,
     converted: &crate::ir::Body,
@@ -263,8 +262,8 @@ pub fn method_body_tokens_full_with_names(
     heuristic_local_names: bool,
     deobfuscation_mode: i32,
     local_reg_names: HashMap<i32, String>,
-) -> genco_lang_as3::Tokens {
-    method_body_tokens_with_names(
+) -> String {
+    method_body_text_with_names(
         abc,
         body,
         converted,
@@ -287,7 +286,7 @@ pub fn method_body_tokens_full_with_names(
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
 pub fn write_method_body_items_full_with_names(
-    out: &mut genco_lang_as3::Tokens,
+    out: &mut String,
     abc: &Rc<Abc>,
     body: &MethodBody,
     converted: &crate::ir::Body,
@@ -302,7 +301,7 @@ pub fn write_method_body_items_full_with_names(
     deobfuscation_mode: i32,
     local_reg_names: HashMap<i32, String>,
 ) {
-    let tokens = method_body_tokens_full_with_names(
+    let text = method_body_text_full_with_names(
         abc,
         body,
         converted,
@@ -317,7 +316,7 @@ pub fn write_method_body_items_full_with_names(
         deobfuscation_mode,
         local_reg_names,
     );
-    quote_in!(*out => $tokens);
+    out.push_str(&text);
 }
 
 #[expect(
@@ -326,7 +325,7 @@ pub fn write_method_body_items_full_with_names(
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
 #[must_use]
-pub fn method_body_tokens_with_names(
+pub fn method_body_text_with_names(
     abc: &Rc<Abc>,
     body: &MethodBody,
     converted: &crate::ir::Body,
@@ -340,7 +339,7 @@ pub fn method_body_tokens_with_names(
     heuristic_local_names: bool,
     deobfuscation_mode: i32,
     local_reg_names: HashMap<i32, String>,
-) -> genco_lang_as3::Tokens {
+) -> String {
     let _ = heuristic_local_names;
     let _ = deobfuscation_mode;
     // The structured body (conversion, final passes, and
@@ -359,5 +358,5 @@ pub fn method_body_tokens_with_names(
         used_deobfuscations,
         local_reg_names,
     );
-    crate::ir::tokens::body_tokens(&print_ctx, converted)
+    crate::ir::tokens::body_text(&print_ctx, converted)
 }

@@ -31,7 +31,6 @@ mod values;
 
 use ash_ast::as2::ast::{self as ast};
 use ash_ast::as2::span::{Span, Spanned};
-use genco_lang_as3::As3;
 
 use super::names::PrintCtx;
 use super::shape::{self, Prec, WrapSide};
@@ -107,7 +106,7 @@ impl<'a> Lower<'a> {
     /// Declared-type text shortened against the context's
     /// fully-qualified names (shared token-printer decision).
     fn declared_type_text(&self, ty: &TypeExpr) -> String {
-        Printer::<As3>::new(self.ctx).declared_type_text(ty)
+        Printer::new(self.ctx).declared_type_text(ty)
     }
 
     /// Raw-text expression holding the composed fallback
