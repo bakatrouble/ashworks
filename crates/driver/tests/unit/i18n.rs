@@ -291,13 +291,48 @@ fn bundle_content_order_is_file_order() {
         "noComparatorSortField",
         "invalidType",
     ];
+    // Keys are read from the parsed `getContent()` object (the AST
+    // printer packs fields per line, so line-prefix scraping no
+    // longer denotes emission order; the order assertion itself is
+    // unchanged).
     let emitted_keys = |entries: Vec<(String, String)>| -> Vec<String> {
         let code = emit_bundle_source("", "collections", &[("en_US".to_string(), entries)]);
-        code.lines()
-            .filter_map(|line| line.trim().strip_prefix('"'))
-            .filter_map(|rest| rest.split('"').next())
-            .map(str::to_string)
-            .collect()
+        let program = ash_asc_parser::parser::parse(&code).expect("bundle source must parse");
+        let mut keys = Vec::new();
+        for pkg in &program.packages {
+            for item in &pkg.items {
+                let ash_asc_parser::ast::PackageItem::Stmt(stmt) = item else {
+                    continue;
+                };
+                let ash_asc_parser::ast::StmtKind::Class(class) = &stmt.kind else {
+                    continue;
+                };
+                for member in &class.members {
+                    let ash_asc_parser::ast::StmtKind::Function(func) = &member.kind else {
+                        continue;
+                    };
+                    if func.name.is_some_and(|n| n == "getContent")
+                        && let Some(body) = &func.body
+                    {
+                        for stmt in body {
+                            let ash_asc_parser::ast::StmtKind::Var(var) = &stmt.kind else {
+                                continue;
+                            };
+                            for binding in &var.bindings {
+                                if let Some(ash_asc_parser::ast::ExprKind::Object(fields)) =
+                                    binding.init.as_ref().map(|e| &e.kind)
+                                {
+                                    keys.extend(
+                                        fields.iter().map(|(key, _)| key.name().to_string()),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        keys
     };
     let entries: Vec<(String, String)> = file_order
         .iter()

@@ -18,8 +18,8 @@ serde = { workspace = true, features = ["derive"] }
 # row in
 postcard = { workspace = true, default-features = false, features = ["use-std"] }
 rayon = { workspace = true }
-genco = { workspace = true }
-genco-lang-as3 = { workspace = true }
+ash-ast = { workspace = true }
+ash-print = { workspace = true }
 # Watch-mode signal flags only (shared by mxmlc/compc `--watch`):
 # std has no signal API and the workspace forbids unsafe_code, so
 # hand-rolled FFI handlers are unavailable; minimal safe surface.
