@@ -580,6 +580,7 @@ dependencies = [
  "ash-ast",
  "ash-css",
  "ash-doc-ir",
+ "ash-ids",
  "ash-print",
  "genco",
  "genco-lang-as3",

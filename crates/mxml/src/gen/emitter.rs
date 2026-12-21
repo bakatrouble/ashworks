@@ -1,14 +1,12 @@
-//! Shared output buffer (genco `Tokens`, was `String`):
-//! owns every token via [`Emitter::raw_line`]/[`Emitter::push_tokens`],
-//! counts lines, and logs line mappings. Every emitter takes
-//! `&mut Emitter`.
+//! Shared output buffer (plain text): owns every line via
+//! [`Emitter::raw_line`]/[`Emitter::push_tokens`], counts lines,
+//! and logs line mappings. Every emitter takes `&mut Emitter`.
 //!
-//! Line protocol: each logical line appends its tokens followed by
-//! a raw `"\n"` token (never `push()`), so blank lines, leading
-//! blanks and trailing-space lines render byte-identically (the
-//! genco formatter collapses empty `push()`s; raw newline tokens
-//! are emitted verbatim at indent level zero — verified against
-//! the pre-migration goldens, which stay byte-identical).
+//! Line protocol: each logical line appends its text followed by
+//! a raw `"\n"`, so blank lines, leading blanks and trailing-space
+//! lines render byte-identically. Token fragments from the legacy
+//! genco helpers render eagerly at push time (same options), which
+//! preserves the deferred whole-buffer bytes for these streams.
 
 /// One line-map entry, mirroring `VelocityUtil.mapLines` /
 /// `mapCompileErrorLines` (`DualModeLineNumberMap` in Java).
@@ -24,11 +22,11 @@ pub struct LineMapping {
     pub compile_only: bool,
 }
 
-/// Shared output buffer: owns every token, counts lines, and logs
+/// Shared output buffer: owns every line, counts lines, and logs
 /// line mappings. Every emitter takes `&mut Emitter`.
 #[derive(Debug, Default)]
 pub struct Emitter {
-    out: genco_lang_as3::Tokens,
+    out: String,
     line: usize,
     map: Vec<LineMapping>,
 }
@@ -42,8 +40,8 @@ impl Emitter {
     /// "owns every byte" rule lives here). `s` is static template
     /// text or an already-rendered carrier fragment.
     pub(crate) fn raw_line(&mut self, s: &str) {
-        self.out.append(s.to_string());
-        self.out.append("\n");
+        self.out.push_str(s);
+        self.out.push('\n');
         self.line += 1;
     }
 
@@ -51,14 +49,21 @@ impl Emitter {
         self.raw_line("");
     }
 
-    /// Emit genco tokens as one or more lines: the
-    /// rendered line count advances the counter (multi-line items
-    /// such as doc blocks count every rendered line), so mappings
-    /// stay exact.
+    /// Emit one rendered fragment line (adds the newline): the
+    /// fragment's rendered line count advances the counter
+    /// (multi-line items such as doc blocks count every rendered
+    /// line), so mappings stay exact.
+    pub(crate) fn push_line(&mut self, text: &str) {
+        self.line += text.lines().count().max(1);
+        self.out.push_str(text);
+        self.out.push('\n');
+    }
+
+    /// [`Emitter::push_line`] for a legacy genco token fragment
+    /// (rendered eagerly with the shared options).
     pub(crate) fn push_tokens(&mut self, tokens: genco_lang_as3::Tokens) {
-        self.line += rendered_lines(&tokens);
-        self.out.append(tokens);
-        self.out.append("\n");
+        let rendered = super::genco_render::render_line(&tokens);
+        self.push_line(&rendered);
     }
 
     /// [`Emitter::push_tokens`] for bodyless signature tokens
@@ -86,13 +91,13 @@ impl Emitter {
         self.embed_text(&rendered, mxml_line);
     }
 
-    /// [`Emitter::push_tokens`] with a permanent/smaller line
-    /// mapping (the `embedText` carrier for token lines).
-    pub(crate) fn embed_tokens(&mut self, tokens: genco_lang_as3::Tokens, mxml_line: usize) {
+    /// [`Emitter::push_line`] with a permanent/smaller line
+    /// mapping (the `embedText` carrier for fragment lines).
+    pub(crate) fn embed_line(&mut self, text: &str, mxml_line: usize) {
         let gen_line = self.line + 1;
-        let gen_lines = rendered_lines(&tokens);
-        self.out.append(tokens);
-        self.out.append("\n");
+        let gen_lines = text.lines().count().max(1);
+        self.out.push_str(text);
+        self.out.push('\n');
         self.line += gen_lines;
         if mxml_line > 0 {
             self.map.push(LineMapping {
@@ -104,16 +109,12 @@ impl Emitter {
         }
     }
 
-    /// [`Emitter::embed_tokens`] with a compile-errors-only mapping.
-    pub(crate) fn embed_tokens_compile_only(
-        &mut self,
-        tokens: genco_lang_as3::Tokens,
-        mxml_line: usize,
-    ) {
+    /// [`Emitter::embed_line`] with a compile-errors-only mapping.
+    pub(crate) fn embed_line_compile_only(&mut self, text: &str, mxml_line: usize) {
         let gen_line = self.line + 1;
-        let gen_lines = rendered_lines(&tokens);
-        self.out.append(tokens);
-        self.out.append("\n");
+        let gen_lines = text.lines().count().max(1);
+        self.out.push_str(text);
+        self.out.push('\n');
         self.line += gen_lines;
         if mxml_line > 0 {
             self.map.push(LineMapping {
@@ -123,6 +124,23 @@ impl Emitter {
                 compile_only: true,
             });
         }
+    }
+
+    /// [`Emitter::embed_line`] for a legacy genco token fragment.
+    pub(crate) fn embed_tokens(&mut self, tokens: genco_lang_as3::Tokens, mxml_line: usize) {
+        let rendered = super::genco_render::render_line(&tokens);
+        self.embed_line(&rendered, mxml_line);
+    }
+
+    /// [`Emitter::embed_line_compile_only`] for a legacy genco
+    /// token fragment.
+    pub(crate) fn embed_tokens_compile_only(
+        &mut self,
+        tokens: genco_lang_as3::Tokens,
+        mxml_line: usize,
+    ) {
+        let rendered = super::genco_render::render_line(&tokens);
+        self.embed_line_compile_only(&rendered, mxml_line);
     }
 
     /// `embedText` port: write `text` (may span lines), registering a
@@ -152,19 +170,11 @@ impl Emitter {
     }
 
     pub(crate) fn finish(self) -> (String, Vec<LineMapping>) {
-        (super::genco_render::render_output(&self.out), self.map)
+        (self.out, self.map)
     }
 
     /// Skin-class entry point (`skin.rs`): code only, no line map.
     pub(crate) fn finish_code(self) -> String {
-        super::genco_render::render_output(&self.out)
+        self.out
     }
-}
-
-/// Rendered line count of a token stream (at least 1).
-fn rendered_lines(tokens: &genco_lang_as3::Tokens) -> usize {
-    super::genco_render::render_line(tokens)
-        .lines()
-        .count()
-        .max(1)
 }

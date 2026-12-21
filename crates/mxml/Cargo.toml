@@ -13,6 +13,7 @@ genco-lang-as3 = { workspace = true }
 roxmltree = { workspace = true }
 
 [dependencies]
+ash-ids = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 ash-ast = { workspace = true }
 ash-css = { workspace = true }
