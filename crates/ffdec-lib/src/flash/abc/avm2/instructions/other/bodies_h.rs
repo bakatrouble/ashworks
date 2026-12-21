@@ -58,12 +58,8 @@ pub mod set_super_ins {
                 Some(value),
                 obj,
                 crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
-                Some(crate::graph::item_arena::alloc_current(
-                    resolution.type_item.clone_box(),
-                )),
-                Some(crate::graph::item_arena::alloc_current(
-                    resolution.call_type.clone_box(),
-                )),
+                Some(resolution.type_item),
+                Some(resolution.call_type),
                 resolution.is_static,
             );
 
@@ -76,7 +72,8 @@ pub mod set_super_ins {
                 && let Some((left, right, operator)) = binary_op_sides(&**not_coerced)
             {
                 let left_not_coerced =
-                    left.get_not_coerced(crate::graph::item_arena::alloc_current(left.clone_box()));
+                    crate::graph::item_arena::with_item(left, |item| item.get_not_coerced(left))
+                        .expect("unit arena installed");
                 if let Some(get_super) = crate::graph::unit_arena::must_rc(left_not_coerced)
                     .as_any()
                     .downcast_ref::<GetSuperAvm2Item>()
@@ -99,7 +96,7 @@ pub mod set_super_ins {
                         &**crate::graph::unit_arena::must_rc(get_super.property_name),
                     )
                 {
-                    result.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
+                    result.set_compound_value(Some(right));
                     result.set_compound_operator(Some(operator));
                 }
             }
@@ -112,7 +109,7 @@ pub mod set_super_ins {
                 ctx.line_start_instruction.clone(),
                 crate::graph::item_arena::alloc_current(Box::new(result)),
                 -1,
-                crate::graph::item_arena::alloc_current(resolution.type_item),
+                resolution.type_item,
             );
         }
 

@@ -222,14 +222,14 @@ pub mod get_lex_ins {
     #[must_use]
     pub fn resolve_lex_type(ctx: &InsTranslateCtx, multiname_index: i32) -> PropertyTypeResolution {
         let mut resolution = PropertyTypeResolution {
-            type_item: Box::new(TypeItem::unknown()),
-            call_type: Box::new(TypeItem::unknown()),
+            type_item: crate::graph::item_arena::alloc_current(Box::new(TypeItem::unknown())),
+            call_type: crate::graph::item_arena::alloc_current(Box::new(TypeItem::unknown())),
             is_static: false,
         };
         let multiname_string = multiname_str(ctx, multiname_index);
         if let Some(ty) = scan_slot_const_type(ctx, &multiname_string) {
-            resolution.type_item = ty.clone_box();
-            resolution.call_type = ty;
+            resolution.type_item = crate::graph::item_arena::alloc_current(ty.clone_box());
+            resolution.call_type = crate::graph::item_arena::alloc_current(ty);
         }
         resolution
     }
@@ -268,12 +268,8 @@ pub mod get_lex_ins {
                     ctx.line_start_instruction.clone(),
                     multiname_index,
                     constants,
-                    Some(crate::graph::item_arena::alloc_current(
-                        resolution.type_item,
-                    )),
-                    Some(crate::graph::item_arena::alloc_current(
-                        resolution.call_type,
-                    )),
+                    Some(resolution.type_item),
+                    Some(resolution.call_type),
                     resolution.is_static,
                     &ctx.local_data.used_deobfuscations,
                 ))),

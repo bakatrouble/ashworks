@@ -120,9 +120,9 @@ pub fn call_method(
             ));
             handle_set_member(
                 true,
-                &**crate::graph::unit_arena::must_rc(value),
-                member_name_item.as_ref(),
-                &**crate::graph::unit_arena::must_rc(script_object),
+                value,
+                crate::graph::item_arena::alloc_current(member_name_item),
+                script_object,
                 &src,
                 &line,
                 local_data,

@@ -164,8 +164,8 @@ pub fn handle_set_slot(
         && let Some((left, right, operator)) =
             binary_op_sides(&**crate::graph::unit_arena::must_rc(not_coerced))
     {
-        let left_nc =
-            left.get_not_coerced(crate::graph::item_arena::alloc_current(left.clone_box()));
+        let left_nc = crate::graph::item_arena::with_item(left, |item| item.get_not_coerced(left))
+            .expect("unit arena installed");
         if let Some(get_slot) = crate::graph::unit_arena::must_rc(left_nc)
             .as_any()
             .downcast_ref::<GetSlotAvm2Item>()
@@ -180,7 +180,7 @@ pub fn handle_set_slot(
             )
             && slot_index == get_slot.slot_index
         {
-            result.compound_value = Some(crate::graph::item_arena::alloc_current(right));
+            result.compound_value = Some(right);
             result.compound_operator = Some(operator);
         }
     }

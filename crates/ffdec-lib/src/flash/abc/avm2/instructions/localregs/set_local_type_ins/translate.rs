@@ -110,13 +110,14 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
             )
     {
         let left_not_coerced =
-            left.get_not_coerced(crate::graph::item_arena::alloc_current(left.clone_box()));
+            crate::graph::item_arena::with_item(left, |item| item.get_not_coerced(left))
+                .expect("unit arena installed");
         if let Some(loc) = crate::graph::unit_arena::must_rc(left_not_coerced)
             .as_any()
             .downcast_ref::<LocalRegAvm2Item>()
             && loc.reg_index == reg_id
         {
-            result.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
+            result.set_compound_value(Some(right));
             result.set_compound_operator(Some(operator));
         }
     }

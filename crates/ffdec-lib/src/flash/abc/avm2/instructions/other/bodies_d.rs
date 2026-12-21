@@ -198,12 +198,8 @@ pub mod get_super_ins {
                     ctx.line_start_instruction.clone(),
                     obj,
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                    Some(crate::graph::item_arena::alloc_current(
-                        resolution.type_item,
-                    )),
-                    Some(crate::graph::item_arena::alloc_current(
-                        resolution.call_type,
-                    )),
+                    Some(resolution.type_item),
+                    Some(resolution.call_type),
                     resolution.is_static,
                 ))),
                 ctx.local_data,

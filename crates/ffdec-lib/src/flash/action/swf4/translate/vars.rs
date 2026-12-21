@@ -287,16 +287,18 @@ pub fn translate_set_variable(
                 &**crate::graph::unit_arena::must_rc(inside),
             )
     {
-        let matches = if let Some(get_var) = left.as_any().downcast_ref::<GetVariableActionItem>() {
-            objects_value_equals(
-                &**crate::graph::unit_arena::must_rc(name),
-                &**crate::graph::unit_arena::must_rc(get_var.name),
-            )
-        } else {
-            false
-        };
+        let left_rc = crate::graph::unit_arena::must_rc(left);
+        let matches =
+            if let Some(get_var) = left_rc.as_any().downcast_ref::<GetVariableActionItem>() {
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(name),
+                    &**crate::graph::unit_arena::must_rc(get_var.name),
+                )
+            } else {
+                false
+            };
         if matches {
-            set_var.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
+            set_var.set_compound_value(Some(right));
             set_var.set_compound_operator(Some(operator));
         }
     }
@@ -323,7 +325,11 @@ pub fn translate_set_variable(
         {
             let mut marked = crate::graph::item_arena::clone_id(increment.object);
             mark_obfuscated(marked.as_mut());
-            replacement = Some(Box::new(PreIncrementActionItem::new(src, line, marked)));
+            replacement = Some(Box::new(PreIncrementActionItem::new(
+                src,
+                line,
+                crate::graph::item_arena::alloc_current(marked),
+            )));
         } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
             && let Some(get_var) = crate::graph::unit_arena::must_rc(decrement.object)
                 .as_any()
@@ -335,7 +341,11 @@ pub fn translate_set_variable(
         {
             let mut marked = crate::graph::item_arena::clone_id(decrement.object);
             mark_obfuscated(marked.as_mut());
-            replacement = Some(Box::new(PreDecrementActionItem::new(src, line, marked)));
+            replacement = Some(Box::new(PreDecrementActionItem::new(
+                src,
+                line,
+                crate::graph::item_arena::alloc_current(marked),
+            )));
         } else {
             let mut owned_register = crate::graph::item_arena::clone_id(value);
             if let Some(item) = owned_register

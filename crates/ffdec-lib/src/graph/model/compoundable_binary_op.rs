@@ -10,7 +10,11 @@ use crate::graph::graph_target_item::GraphTargetItem;
 pub trait CompoundableBinaryOp: BinaryOp {}
 
 /// Left side, right side, and operator of a binary-op item.
-pub type BinaryOpSides = (Box<dyn GraphTargetItem>, Box<dyn GraphTargetItem>, String);
+pub type BinaryOpSides = (
+    crate::graph::item_arena::ItemId,
+    crate::graph::item_arena::ItemId,
+    String,
+);
 
 /// Left side, right side, and operator of a binary-op
 /// item (Java `BinaryOp` getters); concrete types
@@ -42,11 +46,7 @@ pub fn binary_op_sides(item: &dyn GraphTargetItem) -> Option<BinaryOpSides> {
     use crate::graph::model::binary_op_item::BinaryOpItemBase;
 
     fn sides(base: &BinaryOpItemBase) -> BinaryOpSides {
-        (
-            crate::graph::item_arena::clone_id(base.left_side),
-            crate::graph::item_arena::clone_id(base.right_side),
-            base.operator.clone(),
-        )
+        (base.left_side, base.right_side, base.operator.clone())
     }
 
     let any = item.as_any();

@@ -166,14 +166,16 @@ pub fn store_register(
     if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(&**crate::graph::unit_arena::must_rc(inside))
         && let Some((left, right, operator)) =
             crate::graph::model::compoundable_binary_op::binary_op_sides(&**crate::graph::unit_arena::must_rc(inside))
-        && left
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
-            .is_some_and(|item| {
-                matches!(&item.value, crate::flash::action::swf4::push::PushValue::Register(reg) if reg.number == register_number)
-            })
+        && crate::graph::item_arena::with_item(left, |item| {
+            item.as_any()
+                .downcast_ref::<DirectValueActionItem>()
+                .is_some_and(|item| {
+                    matches!(&item.value, crate::flash::action::swf4::push::PushValue::Register(reg) if reg.number == register_number)
+                })
+        })
+        .unwrap_or_default()
     {
-        ret.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
+        ret.set_compound_value(Some(right));
         ret.set_compound_operator(Some(operator));
     }
     stack.push(crate::graph::item_arena::alloc_current(Box::new(ret)));

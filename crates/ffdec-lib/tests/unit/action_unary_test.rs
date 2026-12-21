@@ -149,18 +149,10 @@ fn as2_typeof_and_mb_length() {
 
 #[test]
 fn as2_pre_post_increment_items() {
-    let pre_inc = PreIncrementActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::clone_id(int_value(5)),
-    );
+    let pre_inc = PreIncrementActionItem::new(None, None, int_value(5));
     assert_eq!(pre_inc.get_result(), Some(EcmaValue::Number(6.0)));
     assert_eq!(render(&pre_inc), "++5");
-    let pre_dec = PreDecrementActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::clone_id(int_value(5)),
-    );
+    let pre_dec = PreDecrementActionItem::new(None, None, int_value(5));
     assert_eq!(render(&pre_dec), "--5");
 
     let inc = IncrementActionItem::new(

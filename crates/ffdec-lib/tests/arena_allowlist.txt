@@ -7,19 +7,16 @@ clone_box|flash/abc/avm2/instructions/construction/bodies_a.rs|2
 clone_box|flash/abc/avm2/instructions/construction/bodies_c.rs|2
 clone_box|flash/abc/avm2/instructions/ins_behavior/executing_helpers.rs|2
 clone_box|flash/abc/avm2/instructions/localregs/get_local_type_ins/translate.rs|1
-clone_box|flash/abc/avm2/instructions/localregs/set_local_type_ins/translate.rs|6
+clone_box|flash/abc/avm2/instructions/localregs/set_local_type_ins/translate.rs|5
 clone_box|flash/abc/avm2/instructions/other/bodies_b.rs|2
 clone_box|flash/abc/avm2/instructions/other/bodies_c.rs|1
 clone_box|flash/abc/avm2/instructions/other/bodies_d.rs|1
 clone_box|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/fold_slot.rs|4
-clone_box|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/mod.rs|4
-clone_box|flash/abc/avm2/instructions/other/bodies_h.rs|3
+clone_box|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/mod.rs|3
 clone_box|flash/abc/avm2/instructions/other/set_property_ins/folds/fold_postfix.rs|3
 clone_box|flash/abc/avm2/instructions/other/set_property_ins/folds/mod.rs|1
-clone_box|flash/abc/avm2/instructions/other/set_property_ins/handle.rs|4
 clone_box|flash/abc/avm2/instructions/other/set_property_ins/handle_dup.rs|4
 clone_box|flash/abc/avm2/instructions/other/set_property_ins/init_vector.rs|4
-clone_box|flash/abc/avm2/instructions/other/set_property_ins/mod.rs|7
 clone_box|flash/abc/avm2/instructions/set_type_ins.rs|3
 clone_box|flash/abc/avm2/model/alchemy_load_avm2_item.rs|1
 clone_box|flash/abc/avm2/model/alchemy_sign_extend_avm2_item.rs|1
@@ -222,8 +219,6 @@ clone_box|flash/action/swf5/field_with.rs|1
 clone_box|flash/action/swf5/register.rs|2
 clone_box|flash/action/swf5/translate/calls.rs|1
 clone_box|flash/action/swf5/translate/register.rs|1
-clone_box|flash/action/swf5/translate/vars.rs|1
-clone_box|flash/action/swf5/translate/vars_inner.rs|15
 clone_box|flash/action/swf7/field.rs|1
 clone_box|flash/action/swf7/mod.rs|4
 clone_box|flash/action/swf7/try_action.rs|1
@@ -300,7 +295,7 @@ dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/mod.rs|1
 dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/splices.rs|2
 dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/translate.rs|1
 dyn-target|flash/abc/avm2/instructions/localregs/set_local_type_ins/translate.rs|7
-dyn-target|flash/abc/avm2/instructions/other/bodies_c.rs|3
+dyn-target|flash/abc/avm2/instructions/other/bodies_c.rs|1
 dyn-target|flash/abc/avm2/instructions/other/bodies_d.rs|2
 dyn-target|flash/abc/avm2/instructions/other/bodies_f.rs|1
 dyn-target|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/fold_slot.rs|9
@@ -323,7 +318,6 @@ dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_dup.rs|1
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_dup_probe.rs|2
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_local.rs|12
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/init_vector.rs|3
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/mod.rs|2
 dyn-target|flash/abc/avm2/instructions/set_type_ins.rs|9
 dyn-target|flash/abc/avm2/instructions/stack/bodies_e.rs|1
 dyn-target|flash/abc/avm2/instructions/types/behavior.rs|1
@@ -527,8 +521,8 @@ dyn-target|flash/action/swf4/translate/push.rs|2
 dyn-target|flash/action/swf4/translate/simple.rs|2
 dyn-target|flash/action/swf4/translate/url2.rs|2
 dyn-target|flash/action/swf4/translate/vars.rs|7
-dyn-target|flash/action/swf5/translate/vars.rs|7
-dyn-target|flash/action/swf5/translate/vars_inner.rs|4
+dyn-target|flash/action/swf5/translate/vars.rs|2
+dyn-target|flash/action/swf5/translate/vars_inner.rs|1
 dyn-target|flash/exporters/script/dependency_parser/scan_types.rs|1
 dyn-target|flash/source_generator_local_data.rs|1
 dyn-target|graph/block.rs|6
@@ -552,7 +546,7 @@ dyn-target|graph/model/block_item.rs|1
 dyn-target|graph/model/break_item.rs|1
 dyn-target|graph/model/comma_expression_item.rs|1
 dyn-target|graph/model/comment_item.rs|1
-dyn-target|graph/model/compoundable_binary_op.rs|4
+dyn-target|graph/model/compoundable_binary_op.rs|2
 dyn-target|graph/model/continue_item.rs|1
 dyn-target|graph/model/default_item.rs|1
 dyn-target|graph/model/doc_comment_item.rs|1

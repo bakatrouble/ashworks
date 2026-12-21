@@ -212,12 +212,8 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
             obj,
             crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
             Some(value),
-            Some(crate::graph::item_arena::alloc_current(
-                resolution.type_item.clone_box(),
-            )),
-            Some(crate::graph::item_arena::alloc_current(
-                resolution.call_type.clone_box(),
-            )),
+            Some(resolution.type_item),
+            Some(resolution.call_type),
             resolution.is_static,
         ))
     } else {
@@ -227,30 +223,26 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
             obj,
             crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
             Some(value),
-            Some(crate::graph::item_arena::alloc_current(
-                resolution.type_item.clone_box(),
-            )),
-            Some(crate::graph::item_arena::alloc_current(
-                resolution.call_type.clone_box(),
-            )),
+            Some(resolution.type_item),
+            Some(resolution.call_type),
             resolution.is_static,
         ))
     };
     if let Some(set_prop) = result.as_any_mut().downcast_mut::<SetPropertyAvm2Item>() {
         handle_compound(
             ctx,
-            &**crate::graph::unit_arena::must_rc(obj),
+            obj,
             &mut multiname,
-            &**crate::graph::unit_arena::must_rc(value),
+            value,
             set_prop
                 as &mut dyn crate::flash::abc::avm2::model::set_type_avm2_item::SetTypeAvm2Item,
         );
     } else if let Some(init_prop) = result.as_any_mut().downcast_mut::<InitPropertyAvm2Item>() {
         handle_compound(
             ctx,
-            &**crate::graph::unit_arena::must_rc(obj),
+            obj,
             &mut multiname,
-            &**crate::graph::unit_arena::must_rc(value),
+            value,
             init_prop
                 as &mut dyn crate::flash::abc::avm2::model::set_type_avm2_item::SetTypeAvm2Item,
         );
@@ -264,7 +256,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         ctx.line_start_instruction.clone(),
         crate::graph::item_arena::alloc_current(result),
         -1,
-        crate::graph::item_arena::alloc_current(resolution.type_item),
+        resolution.type_item,
     );
 }
 
@@ -308,10 +300,6 @@ fn comma_name_dedup(ctx: &mut InsTranslateCtx, multiname: &mut FullMultinameAvm2
     if super::super::super::localregs::get_local_type_ins::fold_unsigned::usages_of(ctx, ip).len()
         == 1
     {
-        multiname.name = set_local
-            .base()
-            .value
-            .map(crate::graph::item_arena::clone_id)
-            .map(crate::graph::item_arena::alloc_current);
+        multiname.name = set_local.base().value;
     }
 }

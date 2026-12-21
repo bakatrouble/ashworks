@@ -78,14 +78,20 @@ impl InsBehavior for SetPropertyIns {
     clippy::too_many_lines,
     reason = "faithful port of the Java handleCompound two-block structure"
 )]
+#[expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
 pub(super) fn handle_compound(
     ctx: &mut InsTranslateCtx,
-    obj: &dyn GraphTargetItem,
+    obj: crate::graph::item_arena::ItemId,
     multiname: &mut FullMultinameAvm2Item,
-    value: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
     result: &mut dyn SetTypeAvm2Item,
 ) {
-    if let Some(value_local) = value.as_any().downcast_ref::<LocalRegAvm2Item>()
+    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    let value_rc = crate::graph::unit_arena::must_rc(value);
+    if let Some(value_local) = value_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(name_local) = multiname.name.and_then(|__value_id| {
             crate::graph::item_arena::with_item(__value_id, |name| {
                 name.as_any().downcast_ref::<LocalRegAvm2Item>().cloned()
@@ -129,23 +135,24 @@ pub(super) fn handle_compound(
         if let (Some(set_loc_val), Some(set_loc_name)) = (tail_value, tail_name)
             && set_loc_val.reg_index == value_local.reg_index
             && set_loc_name.reg_index == name_local.reg_index
-            && let Some(binary_value) = set_loc_val
-                .base()
-                .value
-                .map(crate::graph::item_arena::clone_id)
+            && let Some(binary_value) = set_loc_val.base().value
             && is_compoundable_binary_op(&**crate::graph::unit_arena::must_rc(
-                binary_value.get_not_coerced(crate::graph::item_arena::alloc_current(
-                    binary_value.clone_box(),
-                )),
+                crate::graph::item_arena::with_item(binary_value, |item| {
+                    item.get_not_coerced(binary_value)
+                })
+                .expect("unit arena installed"),
             ))
-            && let Some((left, right, operator)) = binary_op_sides(
-                &**crate::graph::unit_arena::must_rc(binary_value.get_not_coerced(
-                    crate::graph::item_arena::alloc_current(binary_value.clone_box()),
-                )),
-            )
+            && let Some((left, right, operator)) =
+                binary_op_sides(&**crate::graph::unit_arena::must_rc(
+                    crate::graph::item_arena::with_item(binary_value, |item| {
+                        item.get_not_coerced(binary_value)
+                    })
+                    .expect("unit arena installed"),
+                ))
         {
             let left_nc =
-                left.get_not_coerced(crate::graph::item_arena::alloc_current(left.clone_box()));
+                crate::graph::item_arena::with_item(left, |item| item.get_not_coerced(left))
+                    .expect("unit arena installed");
             if let Some(get_prop) = crate::graph::unit_arena::must_rc(left_nc)
                 .as_any()
                 .downcast_ref::<GetPropertyAvm2Item>()
@@ -153,14 +160,13 @@ pub(super) fn handle_compound(
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
                     .is_some_and(|fm| fm.compare_same(multiname))
-                && objects_value_equals(&**crate::graph::unit_arena::must_rc(get_prop.object), obj)
+                && objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(get_prop.object),
+                    &**obj_rc,
+                )
             {
-                multiname.name = set_loc_name
-                    .base()
-                    .value
-                    .map(crate::graph::item_arena::clone_id)
-                    .map(crate::graph::item_arena::alloc_current);
-                result.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
+                multiname.name = set_loc_name.base().value;
+                result.set_compound_value(Some(right));
                 result.set_compound_operator(Some(operator));
                 ctx.output.pop();
                 ctx.output.pop();
@@ -169,9 +175,10 @@ pub(super) fn handle_compound(
     }
 
     let not_coerced =
-        value.get_not_coerced(crate::graph::item_arena::alloc_current(value.clone_box()));
+        crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
+            .expect("unit arena installed");
     if !is_compoundable_binary_op(&**crate::graph::unit_arena::must_rc(not_coerced))
-        || obj.has_side_effect()
+        || obj_rc.has_side_effect()
         || multiname.has_side_effect()
     {
         return;
@@ -181,7 +188,8 @@ pub(super) fn handle_compound(
     else {
         return;
     };
-    let left_nc = left.get_not_coerced(crate::graph::item_arena::alloc_current(left.clone_box()));
+    let left_nc = crate::graph::item_arena::with_item(left, |item| item.get_not_coerced(left))
+        .expect("unit arena installed");
     if let Some(get_lex) = crate::graph::unit_arena::must_rc(left_nc)
         .as_any()
         .downcast_ref::<GetLexAvm2Item>()
@@ -190,14 +198,15 @@ pub(super) fn handle_compound(
         // getLex.propertyName) -- ported as index
         // equality (documented proxy).
         if crate::graph::unit_arena::must_rc(
-            obj.get_through_duplicate(crate::graph::item_arena::alloc_current(obj.clone_box())),
+            crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
+                .expect("unit arena installed"),
         )
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
         .is_some()
             && get_lex.multiname_index == multiname.multiname_index
         {
-            result.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
+            result.set_compound_value(Some(right));
             result.set_compound_operator(Some(operator));
         }
         return;
@@ -207,7 +216,8 @@ pub(super) fn handle_compound(
         .downcast_ref::<GetPropertyAvm2Item>()
         && objects_value_equals(
             &**crate::graph::unit_arena::must_rc(
-                obj.get_through_duplicate(crate::graph::item_arena::alloc_current(obj.clone_box())),
+                crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
+                    .expect("unit arena installed"),
             ),
             &**crate::graph::unit_arena::must_rc(
                 crate::graph::item_arena::with_item(prop_item.object, |item| {
@@ -221,7 +231,7 @@ pub(super) fn handle_compound(
             &**crate::graph::unit_arena::must_rc(prop_item.property_name),
         )
     {
-        result.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
+        result.set_compound_value(Some(right));
         result.set_compound_operator(Some(operator));
 
         if let Some(dup) = crate::graph::unit_arena::must_rc(prop_item.object)

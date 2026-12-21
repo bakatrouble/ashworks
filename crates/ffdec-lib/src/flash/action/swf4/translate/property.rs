@@ -138,6 +138,10 @@ fn try_post_property(
 }
 
 /// Java `ActionSetProperty.translate`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "Java translate body ported as written"
+)]
 pub fn translate_set_property(
     src: Option<crate::graph::item_arena::SourceId>,
     line: Option<crate::graph::item_arena::SourceId>,
@@ -205,7 +209,11 @@ pub fn translate_set_property(
         {
             let mut marked = crate::graph::item_arena::clone_id(increment.object);
             mark_obfuscated(marked.as_mut());
-            replacement = Some(Box::new(PreIncrementActionItem::new(src, line, marked)));
+            replacement = Some(Box::new(PreIncrementActionItem::new(
+                src,
+                line,
+                crate::graph::item_arena::alloc_current(marked),
+            )));
         } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
             && let Some(property) = crate::graph::unit_arena::must_rc(decrement.object)
                 .as_any()
@@ -214,7 +222,11 @@ pub fn translate_set_property(
         {
             let mut marked = crate::graph::item_arena::clone_id(decrement.object);
             mark_obfuscated(marked.as_mut());
-            replacement = Some(Box::new(PreDecrementActionItem::new(src, line, marked)));
+            replacement = Some(Box::new(PreDecrementActionItem::new(
+                src,
+                line,
+                crate::graph::item_arena::alloc_current(marked),
+            )));
         } else {
             let mut owned_register = crate::graph::item_arena::clone_id(value);
             if let Some(item) = owned_register

@@ -156,7 +156,7 @@ pub mod construct_prop_ins {
                     obj,
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     args,
-                    type_item.map(crate::graph::item_arena::alloc_current),
+                    type_item,
                     is_static,
                 ))),
                 ctx.local_data,

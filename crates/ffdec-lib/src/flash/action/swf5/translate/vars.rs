@@ -81,13 +81,17 @@ pub fn define_local2(
 
 /// Java `ActionSetMember.cleanupTemp`.
 pub(super) fn cleanup_temp(
-    dup1: &dyn GraphTargetItem,
-    dup2: &dyn GraphTargetItem,
+    dup1: ItemId,
+    dup2: ItemId,
     output: &mut Vec<ItemId>,
     stack: &mut TranslateStack,
 ) {
-    let index1 = temp_index_of(dup1).unwrap_or(-1);
-    let index2 = temp_index_of(dup2).unwrap_or(-1);
+    let index1 = crate::graph::item_arena::with_item(dup1, |item| temp_index_of(item))
+        .flatten()
+        .unwrap_or(-1);
+    let index2 = crate::graph::item_arena::with_item(dup2, |item| temp_index_of(item))
+        .flatten()
+        .unwrap_or(-1);
     if index1 > -1 && index2 > -1 && index1 != index2 {
         return;
     }
@@ -113,49 +117,42 @@ pub(super) fn cleanup_temp(
 #[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
 pub fn handle_set_member(
     setter: bool,
-    value: &dyn GraphTargetItem,
-    member_name: &dyn GraphTargetItem,
-    object: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
+    member_name: crate::graph::item_arena::ItemId,
+    object: crate::graph::item_arena::ItemId,
     src: &Option<crate::graph::item_arena::SourceId>,
     line: &Option<crate::graph::item_arena::SourceId>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
 ) {
+    let value_rc = crate::graph::unit_arena::must_rc(value);
     // Pre-try increment/decrement stack-top branches.
     for increment in [true, false] {
         let operand = if increment {
-            value
+            value_rc
                 .as_any()
                 .downcast_ref::<IncrementActionItem>()
-                .map(|item| crate::graph::item_arena::clone_id(item.object))
+                .map(|item| item.object)
         } else {
-            value
+            value_rc
                 .as_any()
                 .downcast_ref::<DecrementActionItem>()
-                .map(|item| crate::graph::item_arena::clone_id(item.object))
+                .map(|item| item.object)
         };
         if let Some(operand) = operand
             && stack
                 .peek_ref_rc()
-                .is_some_and(|top| top.value_equals(&std::rc::Rc::new(operand.clone_box())))
+                .is_some_and(|top| top.value_equals(&crate::graph::unit_arena::must_rc(operand)))
         {
             stack.pop();
             if increment {
                 stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    PostIncrementActionItem::new(
-                        *src,
-                        *line,
-                        crate::graph::item_arena::alloc_current(operand),
-                    ),
+                    PostIncrementActionItem::new(*src, *line, operand),
                 )));
             } else {
                 stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    PostDecrementActionItem::new(
-                        *src,
-                        *line,
-                        crate::graph::item_arena::alloc_current(operand),
-                    ),
+                    PostDecrementActionItem::new(*src, *line, operand),
                 )));
             }
             if setter {
@@ -208,9 +205,9 @@ pub fn set_member(
     let object = pop_required(stack);
     handle_set_member(
         false,
-        &**crate::graph::unit_arena::must_rc(value),
-        &**crate::graph::unit_arena::must_rc(member_name),
-        &**crate::graph::unit_arena::must_rc(object),
+        value,
+        member_name,
+        object,
         src,
         line,
         local_data,

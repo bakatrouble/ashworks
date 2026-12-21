@@ -70,7 +70,7 @@ pub mod call_prop_void_ins {
                 crate::graph::item_arena::alloc_current(obj),
                 crate::graph::item_arena::alloc_current(Box::new(multiname)),
                 args,
-                call_type.map(crate::graph::item_arena::alloc_current),
+                call_type,
                 is_static,
             )));
         }
@@ -174,7 +174,7 @@ pub mod call_property_ins {
                     crate::graph::item_arena::alloc_current(obj),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     args,
-                    call_type.map(crate::graph::item_arena::alloc_current),
+                    call_type,
                     is_static,
                 ))),
                 ctx.local_data,

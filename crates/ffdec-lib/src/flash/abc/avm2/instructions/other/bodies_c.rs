@@ -42,9 +42,9 @@ pub mod get_property_ins {
     /// out-params of `resolvePropertyType`).
     pub struct PropertyTypeResolution {
         /// Declared type (Java `type`).
-        pub type_item: Box<dyn GraphTargetItem>,
+        pub type_item: crate::graph::item_arena::ItemId,
         /// Call type (Java `callType`).
-        pub call_type: Box<dyn GraphTargetItem>,
+        pub call_type: crate::graph::item_arena::ItemId,
         /// Static flag (Java `isStatic`).
         pub is_static: bool,
     }
@@ -61,8 +61,8 @@ pub mod get_property_ins {
         multiname: &FullMultinameAvm2Item,
     ) -> PropertyTypeResolution {
         let mut resolution = PropertyTypeResolution {
-            type_item: Box::new(TypeItem::unknown()),
-            call_type: Box::new(TypeItem::unknown()),
+            type_item: crate::graph::item_arena::alloc_current(Box::new(TypeItem::unknown())),
+            call_type: crate::graph::item_arena::alloc_current(Box::new(TypeItem::unknown())),
             is_static: false,
         };
         let Some(find_prop) = obj.as_any().downcast_ref::<FindPropertyAvm2Item>() else {
@@ -76,8 +76,8 @@ pub mod get_property_ins {
         }
         let multiname_string = multiname_str(ctx, multiname.multiname_index);
         if let Some(ty) = scan_slot_const_type(ctx, &multiname_string) {
-            resolution.type_item = ty.clone_box();
-            resolution.call_type = ty;
+            resolution.type_item = crate::graph::item_arena::alloc_current(ty.clone_box());
+            resolution.call_type = crate::graph::item_arena::alloc_current(ty);
         }
         resolution
     }
@@ -279,12 +279,10 @@ pub mod get_property_ins {
                                                                 })
                                                                 .map(|set_local| {
                                                                     (
-                                                    set_local
-                                                        .base()
-                                                        .value
-                                                        .map(crate::graph::item_arena::clone_id),
-                                                    set_local.typed_instruction(),
-                                                )
+                                                                        set_local.base().value,
+                                                                        set_local
+                                                                            .typed_instruction(),
+                                                                    )
                                                                 })
                                                         })
                                                 })
@@ -303,7 +301,7 @@ pub mod get_property_ins {
                             .len()
                             == 2
                     {
-                        fm.name = value.map(crate::graph::item_arena::alloc_current);
+                        fm.name = value;
                         ctx.output.pop();
                     }
 
@@ -328,13 +326,7 @@ pub mod get_property_ins {
                                 })
                                 .filter(|set_local| Some(set_local.reg_index) == multi_ns_local)
                                 .map(|set_local| {
-                                    (
-                                        set_local
-                                            .base()
-                                            .value
-                                            .map(crate::graph::item_arena::clone_id),
-                                        set_local.typed_instruction(),
-                                    )
+                                    (set_local.base().value, set_local.typed_instruction())
                                 })
                                 .and_then(|(value, src)| src.map(|src| (value, src)))
                         };
@@ -345,7 +337,7 @@ pub mod get_property_ins {
                             .len()
                             == 1
                     {
-                        fm.namespace = value.map(crate::graph::item_arena::alloc_current);
+                        fm.namespace = value;
                     }
 
                         remove_dup_rewrites(&mut fm.namespace, &mut multiname.namespace, true, ctx);
@@ -362,12 +354,8 @@ pub mod get_property_ins {
                     ctx.line_start_instruction.clone(),
                     obj,
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                    Some(crate::graph::item_arena::alloc_current(
-                        resolution.type_item,
-                    )),
-                    Some(crate::graph::item_arena::alloc_current(
-                        resolution.call_type,
-                    )),
+                    Some(resolution.type_item),
+                    Some(resolution.call_type),
                     resolution.is_static,
                 ))),
                 ctx.local_data,

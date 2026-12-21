@@ -19,94 +19,89 @@ use super::vars::{cleanup_temp, variables_put};
 
 #[expect(clippy::too_many_lines, reason = "Java try body ported as written")]
 #[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
+#[expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
 pub(super) fn handle_set_member_inner(
     setter: bool,
-    value: &dyn GraphTargetItem,
-    member_name: &dyn GraphTargetItem,
-    object: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
+    member_name: crate::graph::item_arena::ItemId,
+    object: crate::graph::item_arena::ItemId,
     src: Option<&crate::graph::item_arena::SourceId>,
     line: Option<&crate::graph::item_arena::SourceId>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
 ) {
+    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let object_rc = crate::graph::unit_arena::must_rc(object);
+    let member_name_rc = crate::graph::unit_arena::must_rc(member_name);
     // Member-object increment branches.
     for increment in [true, false] {
         let member = if increment {
-            value
+            value_rc
                 .as_any()
                 .downcast_ref::<IncrementActionItem>()
                 .and_then(|item| {
                     let rc = crate::graph::unit_arena::must_rc(item.object);
                     rc.as_any().downcast_ref::<GetMemberActionItem>().cloned()
                 })
-                .map(|gm| {
-                    (
-                        crate::graph::item_arena::clone_id(gm.object),
-                        crate::graph::item_arena::clone_id(gm.member_name),
-                        gm.clone(),
-                    )
-                })
+                .map(|gm| (gm.object, gm.member_name, gm.clone()))
         } else {
-            value
+            value_rc
                 .as_any()
                 .downcast_ref::<DecrementActionItem>()
                 .and_then(|item| {
                     let rc = crate::graph::unit_arena::must_rc(item.object);
                     rc.as_any().downcast_ref::<GetMemberActionItem>().cloned()
                 })
-                .map(|gm| {
-                    (
-                        crate::graph::item_arena::clone_id(gm.object),
-                        crate::graph::item_arena::clone_id(gm.member_name),
-                        gm.clone(),
-                    )
-                })
+                .map(|gm| (gm.object, gm.member_name, gm.clone()))
         };
         if let Some((member_object, member_name_clone, get_member)) = member
             && crate::graph::item_arena::with_item(
-                member_object.get_through_duplicate(crate::graph::item_arena::alloc_current(
-                    member_object.clone_box(),
-                )),
+                crate::graph::item_arena::with_item(member_object, |item| {
+                    item.get_through_duplicate(member_object)
+                })
+                .expect("unit arena installed"),
                 |item| {
                     item.value_equals(&crate::graph::unit_arena::must_rc(
-                        object.get_through_duplicate(crate::graph::item_arena::alloc_current(
-                            object.clone_box(),
-                        )),
+                        crate::graph::item_arena::with_item(object, |item| {
+                            item.get_through_duplicate(object)
+                        })
+                        .expect("unit arena installed"),
                     ))
                 },
             )
             .unwrap_or_default()
             && crate::graph::item_arena::with_item(get_member.member_name, |item| {
-                item.item_equals(&std::rc::Rc::new(member_name.clone_box()))
+                item.item_equals(&member_name_rc)
             })
             .unwrap_or_default()
         {
             let mut rebuilt = GetMemberActionItem::new(
                 src.copied(),
                 line.copied(),
-                member_object.get_through_duplicate(crate::graph::item_arena::alloc_current(
-                    member_object.clone_box(),
-                )),
-                crate::graph::item_arena::alloc_current(member_name_clone),
+                crate::graph::item_arena::with_item(member_object, |item| {
+                    item.get_through_duplicate(member_object)
+                })
+                .expect("unit arena installed"),
+                member_name_clone,
             );
             rebuilt.print_obfuscated_member_name = get_member.print_obfuscated_member_name;
             rebuilt.is_getter = get_member.is_getter;
-            cleanup_temp(
-                &**crate::graph::unit_arena::must_rc(rebuilt.object),
-                object,
-                output,
-                stack,
-            );
-            let through = rebuilt.get_through_duplicate(crate::graph::item_arena::alloc_current(
-                rebuilt.clone_box(),
-            ));
+            cleanup_temp(rebuilt.object, object, output, stack);
+            let rebuilt_id = crate::graph::item_arena::alloc_current(Box::new(rebuilt));
+            let through = crate::graph::item_arena::with_item(rebuilt_id, |item| {
+                item.get_through_duplicate(rebuilt_id)
+            })
+            .expect("unit arena installed");
             if increment {
                 if setter {
                     stack.add_to_output(Box::new(PreIncrementActionItem::new(
                         src.copied(),
                         line.copied(),
-                        crate::graph::item_arena::clone_id(through),
+                        through,
                     )));
                 } else {
                     stack.add_to_output(Box::new(PostIncrementActionItem::new(
@@ -119,7 +114,7 @@ pub(super) fn handle_set_member_inner(
                 stack.add_to_output(Box::new(PreDecrementActionItem::new(
                     src.copied(),
                     line.copied(),
-                    crate::graph::item_arena::clone_id(through),
+                    through,
                 )));
             } else {
                 stack.add_to_output(Box::new(PostDecrementActionItem::new(
@@ -131,36 +126,40 @@ pub(super) fn handle_set_member_inner(
             return;
         }
     }
-    let mut set_mem = SetMemberActionItem::new(
-        src.copied(),
-        line.copied(),
-        crate::graph::item_arena::alloc_current(object.clone_box()),
-        crate::graph::item_arena::alloc_current(member_name.clone_box()),
-        crate::graph::item_arena::alloc_current(value.clone_box()),
-    );
+    let mut set_mem =
+        SetMemberActionItem::new(src.copied(), line.copied(), object, member_name, value);
     set_mem.is_setter = setter;
     // Compound detection.
     let mut inside =
-        value.get_not_coerced_no_dup(crate::graph::item_arena::alloc_current(value.clone_box()));
+        crate::graph::item_arena::with_item(value, |item| item.get_not_coerced_no_dup(value))
+            .expect("unit arena installed");
     if let Some(register) = crate::graph::unit_arena::must_rc(inside)
         .as_any()
         .downcast_ref::<StoreRegisterActionItem>()
     {
-        inside = crate::graph::item_arena::alloc_current(register.value().clone_box());
+        inside = crate::graph::graph_target_item::GraphTargetItem::base(register)
+            .value
+            .expect("value set by constructor");
     }
     if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(
         &**crate::graph::unit_arena::must_rc(inside),
-    ) && !object.has_side_effect()
-        && !member_name.has_side_effect()
+    ) && !object_rc.has_side_effect()
+        && !member_name_rc.has_side_effect()
         && let Some((left, right, operator)) =
             crate::graph::model::compoundable_binary_op::binary_op_sides(
                 &**crate::graph::unit_arena::must_rc(inside),
             )
-        && let Some(get_member) = left.as_any().downcast_ref::<GetMemberActionItem>()
+        && let Some(get_member) = crate::graph::item_arena::with_item(left, |item| {
+            item.as_any().downcast_ref::<GetMemberActionItem>().cloned()
+        })
+        .flatten()
         && objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(object.get_through_duplicate(
-                crate::graph::item_arena::alloc_current(object.clone_box()),
-            )),
+            &**crate::graph::unit_arena::must_rc(
+                crate::graph::item_arena::with_item(object, |item| {
+                    item.get_through_duplicate(object)
+                })
+                .expect("unit arena installed"),
+            ),
             &**crate::graph::unit_arena::must_rc(
                 crate::graph::item_arena::with_item(get_member.object, |item| {
                     item.get_through_duplicate(get_member.object)
@@ -169,30 +168,27 @@ pub(super) fn handle_set_member_inner(
             ),
         )
         && objects_value_equals(
-            member_name,
+            &**member_name_rc,
             &**crate::graph::unit_arena::must_rc(get_member.member_name),
         )
     {
-        cleanup_temp(
-            object,
-            &**crate::graph::unit_arena::must_rc(get_member.object),
-            output,
-            stack,
-        );
-        set_mem.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
+        cleanup_temp(object, get_member.object, output, stack);
+        set_mem.set_compound_value(Some(right));
         set_mem.set_compound_operator(Some(operator));
-        set_mem.object = object
-            .get_through_duplicate(crate::graph::item_arena::alloc_current(object.clone_box()));
+        set_mem.object =
+            crate::graph::item_arena::with_item(object, |item| item.get_through_duplicate(object))
+                .expect("unit arena installed");
     }
     // StoreRegister define handling.
-    if let Some(register) = value.as_any().downcast_ref::<StoreRegisterActionItem>()
+    if let Some(register) = value_rc.as_any().downcast_ref::<StoreRegisterActionItem>()
         && register.define
     {
         let register_number = register.register.number;
-        let inner_value = register.value().clone_box();
-        set_mem.set_value(crate::graph::item_arena::alloc_current(
-            inner_value.clone_box(),
-        ));
+        let inner_value = register.value();
+        let inner_value_id = crate::graph::graph_target_item::GraphTargetItem::base(register)
+            .value
+            .expect("value set by constructor");
+        set_mem.set_value(inner_value_id);
         let object_item = set_mem.get_object();
         let mut replacement: Option<Box<dyn GraphTargetItem>> = None;
         if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()
@@ -204,7 +200,7 @@ pub(super) fn handle_set_member_inner(
             replacement = Some(Box::new(PreIncrementActionItem::new(
                 src.copied(),
                 line.copied(),
-                crate::graph::item_arena::clone_id(increment.object),
+                increment.object,
             )));
         } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
             && let Some(member) = crate::graph::unit_arena::must_rc(decrement.object)
@@ -215,17 +211,17 @@ pub(super) fn handle_set_member_inner(
             replacement = Some(Box::new(PreDecrementActionItem::new(
                 src.copied(),
                 line.copied(),
-                crate::graph::item_arena::clone_id(decrement.object),
+                decrement.object,
             )));
         } else {
-            let mut owned_register = value.clone_box();
-            if let Some(item) = owned_register
-                .as_any_mut()
-                .downcast_mut::<StoreRegisterActionItem>()
-            {
-                item.temporary = true;
-            }
-            set_mem.set_value(crate::graph::item_arena::alloc_current(owned_register));
+            let owned_register =
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(value));
+            crate::graph::item_arena::with_item_mut(owned_register, |item| {
+                if let Some(item) = item.as_any_mut().downcast_mut::<StoreRegisterActionItem>() {
+                    item.temporary = true;
+                }
+            });
+            set_mem.set_value(owned_register);
         }
         let ret_item = replacement.unwrap_or_else(|| Box::new(set_mem));
         let temporary = TemporaryRegister::new(

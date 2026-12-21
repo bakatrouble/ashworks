@@ -210,9 +210,9 @@ impl Action for ActionPushSetMember {
         stack.move_to_stack(output);
         handle_set_member(
             false,
-            &value_item,
-            &member_item,
-            &**crate::graph::unit_arena::must_rc(object),
+            crate::graph::item_arena::alloc_current(Box::new(value_item)),
+            crate::graph::item_arena::alloc_current(Box::new(member_item)),
+            object,
             &src,
             &line,
             local_data,

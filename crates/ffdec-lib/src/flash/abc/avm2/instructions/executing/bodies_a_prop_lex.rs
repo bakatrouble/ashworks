@@ -70,7 +70,7 @@ pub mod call_prop_lex_ins {
                     obj,
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     args,
-                    call_type.map(crate::graph::item_arena::alloc_current),
+                    call_type,
                     is_static,
                 ))),
                 ctx.local_data,
