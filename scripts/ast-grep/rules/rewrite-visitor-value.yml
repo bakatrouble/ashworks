@@ -1,0 +1,9 @@
+id: arena-rewrite-visitor-value
+language: Rust
+severity: hint
+message: >-
+  Only when value() returns ItemRc (flipped accessors):
+  visitor.visit expects &dyn GraphTargetItem.
+rule:
+  pattern: visitor.visit($X.value())
+fix: visitor.visit(&**$X.value())

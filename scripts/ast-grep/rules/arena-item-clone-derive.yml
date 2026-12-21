@@ -1,0 +1,11 @@
+id: arena-item-clone-derive
+language: Rust
+severity: warning
+message: >-
+  `#[derive(Clone)]` on a struct. Graph item structs
+  must not derive Clone after the arena migration
+  (false positives on non-item structs are expected;
+  the syn scan in arena_scan_test.rs is authoritative).
+rule:
+  kind: attribute_item
+  regex: '#\[derive\([^\]]*\bClone\b[^\]]*\)\]'

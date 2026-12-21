@@ -1,0 +1,9 @@
+id: arena-rewrite-item-equals-value
+language: Rust
+severity: hint
+message: >-
+  Only when value() returns ItemRc (flipped accessors):
+  item_equals expects &dyn GraphTargetItem.
+rule:
+  pattern: $A.value().item_equals($B.value())
+fix: $A.value().item_equals(&**$B.value())

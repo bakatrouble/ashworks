@@ -1,0 +1,9 @@
+id: arena-rewrite-base-value-clone-box
+language: Rust
+severity: hint
+message: >-
+  TargetBase.value is Option<ItemId>; clone via
+  clone_id instead of clone_box on the pointee.
+rule:
+  pattern: $X.base().value.as_ref().map(|$V| $V.clone_box())
+fix: $X.base().value.map(crate::graph::item_arena::clone_id)

@@ -1,0 +1,9 @@
+id: arena-item-clone-impl
+language: Rust
+severity: warning
+message: >-
+  Manual `impl Clone` on a graph item type. Items must
+  not implement Clone after the arena migration (they
+  are shared by ItemId instead).
+rule:
+  pattern: impl Clone for $T { $$$BODY }

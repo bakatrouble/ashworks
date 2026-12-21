@@ -1,0 +1,11 @@
+id: arena-dyn-source
+language: Rust
+severity: warning
+message: >-
+  `dyn GraphSourceItem` outside the arena store
+  (graph/item_arena.rs). Migrate the site to SourceId
+  handles; see docs/workflow/flex-396-arena-design.md
+  and crates/ffdec-lib/tests/unit/arena_scan_test.rs.
+rule:
+  kind: dynamic_type
+  regex: GraphSourceItem

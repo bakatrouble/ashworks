@@ -1,0 +1,11 @@
+id: arena-dyn-target
+language: Rust
+severity: warning
+message: >-
+  `dyn GraphTargetItem` outside the arena store
+  (graph/item_arena.rs). Migrate the site to ItemId /
+  ItemRc handles; see docs/workflow/flex-396-arena-design.md
+  and crates/ffdec-lib/tests/unit/arena_scan_test.rs.
+rule:
+  kind: dynamic_type
+  regex: GraphTargetItem

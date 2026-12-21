@@ -1,0 +1,12 @@
+id: arena-rewrite-box-type
+language: Rust
+severity: hint
+message: >-
+  Exact `Box<dyn GraphTargetItem>` type node. Rewrite
+  to ItemId only where the site is a field, parameter,
+  or return being arena-migrated; locals usually want
+  ItemRc instead. Review every application.
+rule:
+  kind: generic_type
+  regex: ^Box<dyn GraphTargetItem>$
+fix: crate::graph::item_arena::ItemId

@@ -1,0 +1,10 @@
+id: arena-clone-box-call
+language: Rust
+severity: warning
+message: >-
+  `.clone_box()` deep-clone call. Arena migration:
+  share the slot (ItemId), copy_subtree, or materialize
+  via ids_to_boxes/clone_id as the site requires; see
+  crates/ffdec-lib/tests/unit/arena_scan_test.rs.
+rule:
+  pattern: $RECV.clone_box($$$ARGS)

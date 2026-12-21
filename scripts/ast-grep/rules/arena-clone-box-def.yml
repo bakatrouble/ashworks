@@ -1,0 +1,10 @@
+id: arena-clone-box-def
+language: Rust
+severity: warning
+message: >-
+  `clone_box` definition. The trait method is deleted
+  at the end of the arena migration; convert the item
+  to id-based fields/accessors instead.
+rule:
+  kind: function_item
+  regex: fn\s+clone_box\s*\(

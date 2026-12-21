@@ -1,0 +1,9 @@
+id: arena-rewrite-with-value-some
+language: Rust
+severity: hint
+message: >-
+  ActionItemBase::with_value takes Option<ItemId>;
+  wrap the boxed value with alloc_current.
+rule:
+  pattern: ActionItemBase::with_value($A, $B, $C, Some($X))
+fix: ActionItemBase::with_value($A, $B, $C, Some(crate::graph::item_arena::alloc_current($X)))
