@@ -10,6 +10,7 @@
 //! diagnostics, not just declaration roots.
 
 pub mod attrs;
+pub mod build;
 pub mod construct;
 pub mod expr;
 pub mod member;
