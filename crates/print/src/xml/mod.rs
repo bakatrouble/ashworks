@@ -339,5 +339,5 @@ fn at_unicode_escape(chars: &[char], index: usize) -> bool {
 pub mod build;
 
 pub use build::{
-    element, element_doc, empty_element, empty_element_doc, raw, raw_doc, text, text_doc,
+    cdata, element, element_doc, empty_element, empty_element_doc, raw, raw_doc, text, text_doc,
 };

@@ -22,6 +22,17 @@ pub fn raw<H>(value: &str) -> XmlNode<H> {
     XmlNode::raw(value.to_string())
 }
 
+/// One CDATA node (generation trees); the inner text is
+/// emitted verbatim, so callers split embedded `]]>`
+/// themselves.
+#[must_use]
+pub fn cdata<H>(value: &str) -> XmlNode<H> {
+    XmlNode::CData {
+        text: value.to_string(),
+        span: XmlRange::ZERO,
+    }
+}
+
 fn builder_attrs<H>(attrs: &[(&str, &str)], options: &XmlPrintOptions) -> Vec<XmlAttr<H>> {
     attrs
         .iter()
