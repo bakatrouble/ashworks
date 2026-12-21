@@ -12,49 +12,11 @@ use ash_ast::as2::ast::{
 use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
-use super::assign::{assign_op, declare_stmt};
+use super::assign::declare_stmt;
 use super::stmt::loop_name;
 use crate::ir::shape::{self, Prec};
 use crate::ir::tokens::set_value_inner;
 use crate::ir::{As2ClassMemberKind, ExprKind, ExprRef, Stmt};
-
-#[expect(clippy::too_many_arguments, reason = "mirrors the As2Store IR fields")]
-fn store_kind(
-    lower: &Lower<'_>,
-    whole: &ExprRef,
-    name: &str,
-    define: bool,
-    temporary: bool,
-    hide_value: bool,
-    value: Option<&ExprRef>,
-    compound: Option<&str>,
-    compound_value: Option<&ExprRef>,
-) -> ast::Expr {
-    if temporary {
-        return value.map_or_else(|| ast::Expr::raw_text(String::new()), |v| lower.expr(v));
-    }
-    if define {
-        // `var name …` has no AS2 expression form.
-        return lower.raw_expr(whole);
-    }
-    match (compound, value) {
-        (Some(op), _) => match assign_op(op) {
-            Some(op) => ast::Expr::binary(
-                op,
-                ast::Expr::ident(name),
-                compound_value
-                    .map_or_else(|| ast::Expr::raw_text(String::new()), |v| lower.expr(v)),
-            ),
-            None => lower.raw_expr(whole),
-        },
-        (None, Some(value)) if !hide_value => ast::Expr::binary(
-            ast::BinaryOperator::Assign,
-            ast::Expr::ident(name),
-            lower.expr(set_value_inner(value, None)),
-        ),
-        (None, _) => ast::Expr::ident(name),
-    }
-}
 
 impl Lower<'_> {
     /// AS2-only expression in expression position.
@@ -68,7 +30,7 @@ impl Lower<'_> {
                 value,
                 compound,
                 compound_value,
-            } => store_kind(
+            } => super::declare::store_kind(
                 self,
                 expr,
                 name,
@@ -89,6 +51,7 @@ impl Lower<'_> {
             ExprKind::As2StrictMode { mode } if *mode != 1 => {
                 ast::Expr::pseudo_call("§§strict", vec![ast::Expr::integer(*mode)])
             }
+            ExprKind::As2StrictMode { .. } => ast::Expr::raw_text("#strict"),
             _ => self.raw_expr(expr),
         }
     }
@@ -107,7 +70,7 @@ impl Lower<'_> {
                 compound_value,
             } => {
                 if *temporary {
-                    let inner = store_kind(
+                    let inner = super::declare::store_kind(
                         self,
                         expr,
                         name,
@@ -132,7 +95,7 @@ impl Lower<'_> {
                     };
                     return declare_stmt(name.to_string(), None, init);
                 }
-                let inner = store_kind(
+                let inner = super::declare::store_kind(
                     self,
                     expr,
                     name,
@@ -149,7 +112,9 @@ impl Lower<'_> {
                 let name_text = super::expr_source(self.ctx(), name);
                 declare_stmt(name_text, None, value.as_ref().map(|v| self.expr(v)))
             }
-            ExprKind::As2StrictMode { mode: 1 } => ast::Statement::raw_text("#strict"),
+            ExprKind::As2StrictMode { mode: 1 } => {
+                Spanned::new(Span::default(), ast::StatementKind::StrictMode)
+            }
             ExprKind::As2Function { .. } | ExprKind::As2StrictMode { .. } => {
                 Spanned::expr_stmt(self.expr(expr))
             }
@@ -173,21 +138,19 @@ impl Lower<'_> {
     }
 
     /// `function [get|set] name(params) { body }` expression
-    /// (raw fallback when getter and setter are both set: the
-    /// AS2 `FunctionType` is single-valued).
+    /// (both flags set lowers to the `GetterSetter` form).
     pub(super) fn function_expr(
         &self,
-        whole: &ExprRef,
+        _whole: &ExprRef,
         name: Option<&str>,
         getter: bool,
         setter: bool,
         params: &[std::rc::Rc<str>],
         body: &[Stmt],
     ) -> ast::Expr {
-        if getter && setter {
-            return self.raw_expr(whole);
-        }
-        let function_type = if getter {
+        let function_type = if getter && setter {
+            FunctionType::GetterSetter
+        } else if getter {
             FunctionType::Getter
         } else if setter {
             FunctionType::Setter
@@ -241,10 +204,9 @@ impl Lower<'_> {
                     else {
                         return self.raw_stmt(whole);
                     };
-                    if *getter && *setter {
-                        return self.raw_stmt(whole);
-                    }
-                    let function_type = if *getter {
+                    let function_type = if *getter && *setter {
+                        FunctionType::GetterSetter
+                    } else if *getter {
                         FunctionType::Getter
                     } else if *setter {
                         FunctionType::Setter

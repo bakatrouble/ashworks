@@ -20,6 +20,7 @@
 mod assign;
 mod call;
 mod decl;
+mod declare;
 mod expr;
 mod fallback;
 mod fallback_stmt;

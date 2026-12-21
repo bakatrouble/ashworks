@@ -136,7 +136,7 @@ impl Lower<'_> {
     /// set-property declarations: the compound full form
     /// (`name op value`) when the stored value is the compound
     /// result, else the set-coerce-elided value.
-    fn declared_init(
+    pub(super) fn declared_init(
         &self,
         name: &str,
         value: Option<&ExprRef>,
@@ -217,23 +217,24 @@ impl Lower<'_> {
         declare_stmt(name_text, ty.map(|t| self.declared_type_text(t)), init)
     }
 
-    /// Object literal (raw fallback for parenthesized keys).
-    pub(super) fn object(&self, whole: &ExprRef, pairs: &[ObjectPair]) -> ast::Expr {
-        if pairs.iter().any(|pair| pair.name_paren) {
-            return self.raw_expr(whole);
-        }
+    /// Object literal: plain keys keep their printed text
+    /// (the token printer renders the name expression);
+    /// parenthesized keys lower structurally.
+    pub(super) fn object(&self, _whole: &ExprRef, pairs: &[ObjectPair]) -> ast::Expr {
         let mut fields: Vec<(ast::ObjectKey, ast::Expr)> = Vec::with_capacity(pairs.len());
         for pair in pairs {
-            // The AS2 `InitObject` key is plain printed text
-            // (the token printer renders the name expression).
-            let key = super::expr_source(self.ctx(), &pair.name);
+            let key = if pair.name_paren {
+                ast::ObjectKey::Computed(Box::new(self.expr(&pair.name)))
+            } else {
+                ast::ObjectKey::Name(super::expr_source(self.ctx(), &pair.name))
+            };
             let value = self.expr(&pair.value);
             let value = if matches!(pair.value.kind, ExprKind::Conditional { .. }) {
                 Self::paren(value)
             } else {
                 value
             };
-            fields.push((ast::ObjectKey::Name(key), value));
+            fields.push((key, value));
         }
         Spanned::new(Span::default(), ast::ExprKind::InitObject(fields))
     }

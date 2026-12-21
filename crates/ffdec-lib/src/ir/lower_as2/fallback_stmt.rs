@@ -9,66 +9,6 @@ use crate::ir::shape::{self, Prec, WrapSide};
 use crate::ir::{BinOp, ExprKind, ExprRef, Stmt};
 
 impl Lower<'_> {
-    /// Declared set-local text for an `AssignLocal` expression.
-    pub(super) fn declared_local_text(&self, expr: &ExprRef) -> String {
-        let ExprKind::AssignLocal {
-            reg,
-            value,
-            compound_op,
-            compound_value,
-            ty,
-            declared_ty,
-            ..
-        } = &expr.kind
-        else {
-            return String::new();
-        };
-        let name = self.ctx().reg_name(*reg);
-        let effective_ty = declared_ty.as_ref().or(ty.as_ref());
-        let init = self.declared_init_text(
-            &name,
-            value.as_ref(),
-            compound_op
-                .as_deref()
-                .map(|op| (op, compound_value.as_ref())),
-            effective_ty,
-        );
-        self.declared_text(&name, effective_ty, init)
-    }
-
-    /// Declared set-property text for an `Assign` expression.
-    pub(super) fn declared_assign_text(&self, expr: &ExprRef) -> String {
-        let ExprKind::Assign {
-            target,
-            value,
-            compound,
-            declared_ty,
-            ..
-        } = &expr.kind
-        else {
-            return String::new();
-        };
-        let name = match &target.kind {
-            ExprKind::Member {
-                eval_name: Some(name),
-                ..
-            } => name.to_string(),
-            ExprKind::Slot { display, .. }
-            | ExprKind::GetLex { display, .. }
-            | ExprKind::Member { display, .. }
-            | ExprKind::NameExpr { text: display, .. } => display.to_string(),
-            ExprKind::Local { reg, .. } => self.ctx().reg_name(*reg),
-            _ => self.src(target),
-        };
-        let init = self.declared_init_text(
-            &name,
-            value.as_ref(),
-            compound.as_deref().map(|op| (op, value.as_ref())),
-            declared_ty.as_ref(),
-        );
-        self.declared_text(&name, declared_ty.as_ref(), init)
-    }
-
     /// AS2 store text (token printer `store` shape).
     pub(super) fn store_text(&self, expr: &ExprRef) -> String {
         let ExprKind::As2Store {

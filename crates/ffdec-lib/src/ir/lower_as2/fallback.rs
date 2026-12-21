@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Composed raw-text fallbacks for the remaining IR constructs
-//! with no AS2 AST node (declared forms in expression position,
-//! parenthesized-key literals, and the other shapes the token
-//! printer rendered as flat text). Each builder reproduces the
-//! old token printer's text for its construct over lowered
-//! children. (Optional chaining, `??`, `as`/`is`/`in`, super,
-//! apply-type, descendants and filter lowered structurally in
-//! slices 6+ and no longer reach this module except for
-//! non-plain member displays.)
+//! with no AS2 AST node (non-plain member displays, unknown
+//! compound operators, empty array slots, compound `var`
+//! stores, and the other shapes the token printer rendered
+//! as flat text). Each builder reproduces the old token
+//! printer's text for its construct over lowered children.
+//! Declared-in-expression forms, parenthesized object keys,
+//! combined getter/setter functions, strict-mode directives,
+//! comma expressions and temp declarations lower
+//! structurally and no longer reach this module.
 
 use super::Lower;
 use super::flow::ast_expr_source;
 use super::{Body, ExprKind, ExprRef, Stmt};
 use crate::ir::Dialect;
 use crate::ir::shape::{Prec, WrapSide};
-use crate::ir::temp_walk::temp_decl_header;
 use crate::ir::tokens::{Printer, set_value_inner};
 use crate::ir::{BinOp, TypeExpr};
 
@@ -102,30 +102,8 @@ impl Lower<'_> {
     /// Composed raw text for an expression construct with no
     /// AS2 AST node (see module docs). Structural kinds never
     /// reach here; the default arm renders via lowering.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "exhaustive gap-construct text table kept in one match"
-    )]
     pub(super) fn gap_expr_text(&self, expr: &ExprRef) -> String {
         match &expr.kind {
-            ExprKind::Local {
-                reg,
-                declared_ty: Some(dt),
-                ..
-            } => {
-                format!(
-                    "var {}:{}",
-                    self.ctx().reg_name(*reg),
-                    self.declared_type_text(dt)
-                )
-            }
-            ExprKind::Slot {
-                display,
-                declared_ty: Some(dt),
-                ..
-            } => {
-                format!("var {display}:{}", self.declared_type_text(dt))
-            }
             ExprKind::Member {
                 base,
                 display,
@@ -139,10 +117,6 @@ impl Lower<'_> {
                 Some(base) => format!("{}{display}", self.base_src(base)),
             },
             ExprKind::Assign {
-                declared_ty: Some(_),
-                ..
-            } => self.declared_assign_text(expr),
-            ExprKind::Assign {
                 target,
                 value,
                 compound: Some(op),
@@ -152,10 +126,6 @@ impl Lower<'_> {
                 self.src(target),
                 value.as_ref().map_or_else(String::new, |v| self.src(v))
             ),
-            ExprKind::AssignLocal {
-                declared_ty: Some(_),
-                ..
-            } => self.declared_local_text(expr),
             ExprKind::AssignLocal {
                 reg,
                 compound_op: Some(op),
@@ -181,25 +151,6 @@ impl Lower<'_> {
                     .collect();
                 format!("[{}]", parts.join(", "))
             }
-            ExprKind::ObjectLit(pairs) => {
-                let parts: Vec<String> = pairs
-                    .iter()
-                    .map(|pair| {
-                        let name = if pair.name_paren {
-                            format!("({})", self.src(&pair.name))
-                        } else {
-                            self.src(&pair.name)
-                        };
-                        let value = if matches!(pair.value.kind, ExprKind::Conditional { .. }) {
-                            format!("({})", self.src(&pair.value))
-                        } else {
-                            self.src(&pair.value)
-                        };
-                        format!("{name}: {value}")
-                    })
-                    .collect();
-                format!("{{{}}}", parts.join(", "))
-            }
             ExprKind::CallMethod {
                 receiver,
                 method,
@@ -214,54 +165,13 @@ impl Lower<'_> {
                     .join(", ")
             ),
             ExprKind::New { callee, .. } => format!("new {}", self.src(callee)),
-            ExprKind::Temp {
-                index,
-                value,
-                set: true,
-                declaration: true,
-                ..
-            } => {
-                let header = temp_decl_header(self.ctx().dialect, *index);
-                let mut unwrapped: Option<&ExprRef> = value.as_ref();
-                while let Some(v) = unwrapped {
-                    match &v.kind {
-                        ExprKind::Temp {
-                            index: idx,
-                            value: Some(inner),
-                            ..
-                        } if *idx == *index => unwrapped = Some(inner),
-                        _ => break,
-                    }
-                }
-                match unwrapped {
-                    Some(v) => format!("{header}{}", self.try_src(v)),
-                    None => header.to_string(),
-                }
-            }
             ExprKind::As2Store { .. } => self.store_text(expr),
-            ExprKind::As2Function {
-                name, params, body, ..
-            } => {
-                let name_text = name.as_deref().unwrap_or("");
-                let params_text = params
-                    .iter()
-                    .map(std::string::ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let braced = self.braced_body(body);
-                if name_text.is_empty() {
-                    format!("function get set({params_text}) {braced}")
-                } else {
-                    format!("function get set {name_text}({params_text}) {braced}")
-                }
-            }
             ExprKind::As2Class { .. }
             | ExprKind::As2Interface { .. }
             | ExprKind::As2VarDecl { .. } => {
                 let text = super::stmt_source(self.ctx(), &Stmt::Expr(expr.clone()));
                 text.strip_suffix(';').unwrap_or(&text).to_string()
             }
-            ExprKind::As2StrictMode { .. } => "#strict".to_string(),
             _ => super::expr_source(self.ctx(), expr),
         }
     }

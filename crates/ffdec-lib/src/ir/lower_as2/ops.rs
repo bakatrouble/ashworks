@@ -4,7 +4,7 @@
 //! decisions over the IR.
 
 use ash_ast::as2::ast::{self as ast, Affix, BinaryOperator, UnaryOperator};
-use ash_ast::as2::span::Span;
+use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
 use super::names;
@@ -90,19 +90,13 @@ impl Lower<'_> {
         self.try_expr(expr, "Boolean", false)
     }
 
-    /// Comma expression in parenthesized raw-text form (the
-    /// AS2 AST has no comma-expression node; the parenthesis
-    /// group is the token printer's wrap).
+    /// Comma expression: structural `Comma` node (prints
+    /// parenthesized, the token printer's wrap).
     pub(super) fn comma(&self, items: &[ExprRef]) -> ast::Expr {
-        if items.is_empty() {
-            return ast::Expr::raw_text(String::new());
-        }
-        let joined = items
-            .iter()
-            .map(|item| super::expr_source(self.ctx(), item))
-            .collect::<Vec<_>>()
-            .join(", ");
-        Self::paren(ast::Expr::raw_text(joined))
+        Spanned::new(
+            Span::default(),
+            ast::ExprKind::Comma(items.iter().map(|item| self.expr(item)).collect()),
+        )
     }
 
     /// Binary operation.

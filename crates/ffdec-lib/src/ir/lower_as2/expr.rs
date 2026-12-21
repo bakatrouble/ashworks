@@ -26,9 +26,13 @@ impl Lower<'_> {
                 declared_ty,
                 ..
             } => {
-                if declared_ty.is_some() {
-                    // `var name:ty` has no expression form.
-                    return self.raw_expr(expr);
+                if let Some(dt) = declared_ty {
+                    // `var name:ty` in expression position.
+                    return super::declare::declare_expr(
+                        self.ctx().reg_name(*reg),
+                        Some(self.declared_type_text(dt)),
+                        None,
+                    );
                 }
                 match computed {
                     Some(c) if matches!(&c.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "FilterAvm2Item") => {
@@ -37,7 +41,15 @@ impl Lower<'_> {
                     _ => ast::Expr::ident(self.ctx().reg_name(*reg)),
                 }
             }
-            ExprKind::Slot { declared_ty, .. } if declared_ty.is_some() => self.raw_expr(expr),
+            ExprKind::Slot {
+                display,
+                declared_ty: Some(dt),
+                ..
+            } => super::declare::declare_expr(
+                display.to_string(),
+                Some(self.declared_type_text(dt)),
+                None,
+            ),
             ExprKind::This { display, .. }
             | ExprKind::GetLex { display, .. }
             | ExprKind::Slot { display, .. }
@@ -123,8 +135,12 @@ impl Lower<'_> {
                 ..
             } => {
                 if declared_ty.is_some() {
-                    // `var name:ty = …` has no expression form.
-                    self.raw_expr(expr)
+                    self.declared_assign_expr(
+                        target,
+                        value.as_ref(),
+                        compound.as_ref().map(|op| (op.as_ref(), value.as_ref())),
+                        declared_ty.as_ref(),
+                    )
                 } else {
                     self.assign(target, value.as_ref(), compound.as_deref(), ty.as_ref())
                         .unwrap_or_else(|| self.raw_expr(expr))
@@ -140,7 +156,14 @@ impl Lower<'_> {
                 declared_ty,
             } => {
                 if declared_ty.is_some() {
-                    self.raw_expr(expr)
+                    self.declared_local_expr(
+                        *reg,
+                        value.as_ref(),
+                        compound_op
+                            .as_deref()
+                            .map(|op| (op, compound_value.as_ref())),
+                        declared_ty.as_ref().or(ty.as_ref()),
+                    )
                 } else {
                     self.assign_local(
                         *reg,
@@ -196,11 +219,43 @@ impl Lower<'_> {
                     .as_ref()
                     .map_or_else(|| ast::Expr::raw_text(String::new()), |v| self.expr(v)),
             ),
+            ExprKind::Temp {
+                index,
+                value,
+                set: true,
+                declaration: true,
+                ..
+            } => self.temp_decl_expr(*index, value.as_ref()),
             ExprKind::As2Store { .. }
             | ExprKind::As2Function { .. }
             | ExprKind::As2StrictMode { .. } => self.as2_expr(expr),
             _ => self.raw_expr(expr),
         }
+    }
+
+    /// `var _temp_N = …` declaration form in expression
+    /// position (same-index chain unwrapped like the token
+    /// printer).
+    fn temp_decl_expr(&self, index: i32, value: Option<&ExprRef>) -> ast::Expr {
+        let mut unwrapped = value;
+        while let Some(v) = unwrapped {
+            match &v.kind {
+                ExprKind::Temp {
+                    index: idx,
+                    value: Some(inner),
+                    ..
+                } if *idx == index => unwrapped = Some(inner),
+                _ => break,
+            }
+        }
+        super::declare::declare_expr(
+            format!("_temp_{index}"),
+            None,
+            Some(unwrapped.map_or_else(
+                || ast::Expr::raw_text(String::new()),
+                |v| self.try_expr(v, "", false),
+            )),
+        )
     }
 
     /// Raw-text expression for verbatim `text`.
