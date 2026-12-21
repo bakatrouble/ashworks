@@ -229,8 +229,8 @@ pub mod get_lex_ins {
         };
         let multiname_string = multiname_str(ctx, multiname_index);
         if let Some(ty) = scan_slot_const_type(ctx, &multiname_string) {
-            resolution.type_item = crate::graph::item_arena::alloc_current(ty.clone_box());
-            resolution.call_type = crate::graph::item_arena::alloc_current(ty);
+            resolution.type_item = ty;
+            resolution.call_type = ty;
         }
         resolution
     }
@@ -329,9 +329,9 @@ pub mod get_outer_scope_ins {
             // `GetScopeObjectIns`).
             let Some(item) = ctx
                 .scope_stack
-                .items()
+                .items_ids()
                 .get(usize::try_from(index).unwrap_or(usize::MAX))
-                .map(|item| item.clone_box())
+                .copied()
             else {
                 ctx.stack.push_auto(
                     crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(
@@ -343,9 +343,13 @@ pub mod get_outer_scope_ins {
                 );
                 return;
             };
-            if let Some(this_item) = item.as_any().downcast_ref::<ThisAvm2Item>()
-                && this_item.class_name.as_ref() == Some(&DottedChain::from_parts(&["global"]))
-            {
+            let is_global_this = crate::graph::item_arena::with_item(item, |i| {
+                i.as_any().downcast_ref::<ThisAvm2Item>().is_some_and(|t| {
+                    t.class_name.as_ref() == Some(&DottedChain::from_parts(&["global"]))
+                })
+            })
+            .unwrap_or_default();
+            if is_global_this {
                 ctx.stack.push_auto(
                     crate::graph::item_arena::alloc_current(Box::new(GlobalAvm2Item::new(
                         None, None,
@@ -355,8 +359,7 @@ pub mod get_outer_scope_ins {
                 );
                 return;
             }
-            ctx.stack
-                .push(crate::graph::item_arena::alloc_current(item));
+            ctx.stack.push(item);
         }
 
         fn stack_pop_count(

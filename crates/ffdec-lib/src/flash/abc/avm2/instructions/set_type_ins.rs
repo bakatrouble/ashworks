@@ -207,18 +207,16 @@ pub fn handle_result(
             let intact = must_stay_intact1(
                 crate::graph::graph_target_item::helpers::not_coerced_no_dup_id(inside_dup),
             );
-            let peek_same = stack.peek_rc().is_some_and(|peek| {
-                let peek_id = stack.peek_id();
-                let peek_through =
-                    peek.get_through_duplicate(peek_id.unwrap_or_else(|| {
-                        crate::graph::item_arena::alloc_current(peek.clone_box())
-                    }));
-                let inside_through = crate::graph::item_arena::with_item(inside_dup, |item| {
-                    item.get_through_duplicate(inside_dup)
+            let peek_same = stack
+                .with_peek(|peek, peek_id| {
+                    let peek_through = peek.get_through_duplicate(peek_id);
+                    let inside_through = crate::graph::item_arena::with_item(inside_dup, |item| {
+                        item.get_through_duplicate(inside_dup)
+                    })
+                    .expect("unit arena installed");
+                    objects_value_equals(peek_through, inside_through)
                 })
-                .expect("unit arena installed");
-                objects_value_equals(peek_through, inside_through)
-            });
+                .unwrap_or_default();
             if !intact
                 && peek_same
                 && inside_dup_rc
@@ -235,19 +233,17 @@ pub fn handle_result(
                 })
                 .unwrap_or_default()
                     && !stack.is_empty()
-                    && stack.peek_rc().is_some_and(|peek| {
-                        let peek_id = stack.peek_id();
-                        let peek_through =
-                            peek.get_through_duplicate(peek_id.unwrap_or_else(|| {
-                                crate::graph::item_arena::alloc_current(peek.clone_box())
-                            }));
-                        let current_through =
-                            crate::graph::item_arena::with_item(current, |item| {
-                                item.get_through_duplicate(current)
-                            })
-                            .expect("unit arena installed");
-                        objects_value_equals(peek_through, current_through)
-                    })
+                    && stack
+                        .with_peek(|peek, peek_id| {
+                            let peek_through = peek.get_through_duplicate(peek_id);
+                            let current_through =
+                                crate::graph::item_arena::with_item(current, |item| {
+                                    item.get_through_duplicate(current)
+                                })
+                                .expect("unit arena installed");
+                            objects_value_equals(peek_through, current_through)
+                        })
+                        .unwrap_or_default()
                 {
                     current =
                         crate::graph::item_arena::with_item(current, |item| item.base().value)

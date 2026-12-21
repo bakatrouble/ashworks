@@ -76,8 +76,8 @@ pub mod get_property_ins {
         }
         let multiname_string = multiname_str(ctx, multiname.multiname_index);
         if let Some(ty) = scan_slot_const_type(ctx, &multiname_string) {
-            resolution.type_item = crate::graph::item_arena::alloc_current(ty.clone_box());
-            resolution.call_type = crate::graph::item_arena::alloc_current(ty);
+            resolution.type_item = ty;
+            resolution.call_type = ty;
         }
         resolution
     }

@@ -191,12 +191,8 @@ fn fold_inc_dec(
     }
     let number_type = get_number_type(value);
     if !ctx.stack.is_empty() {
-        let peek_id = ctx.stack.peek_id();
-        let peek_box = ctx.stack.peek_rc().map(|peek| {
-            let nc = peek.get_not_coerced(
-                peek_id
-                    .unwrap_or_else(|| crate::graph::item_arena::alloc_current(peek.clone_box())),
-            );
+        let peek_box = ctx.stack.with_peek(|peek, peek_id| {
+            let nc = peek.get_not_coerced(peek_id);
             crate::graph::item_arena::with_item(nc, |item| item.get_through_duplicate(nc))
                 .expect("unit arena installed")
         });

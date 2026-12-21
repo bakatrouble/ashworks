@@ -236,23 +236,14 @@ fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
         return false;
     };
     ctx.stack.move_to_stack(ctx.output);
-    let value_rc = crate::graph::item_arena::current_arena().and_then(|arena| {
-        arena
-            .borrow()
-            .get(tail_id)
-            .base()
-            .value
-            .and_then(crate::graph::item_arena::item_rc)
-            .clone()
-    });
-    if let Some(value_rc) = value_rc {
+    let value_id = crate::graph::item_arena::current_arena()
+        .and_then(|arena| arena.borrow().get(tail_id).base().value);
+    if let Some(value_id) = value_id {
         // Java pushes the setlocal value reference;
-        // share the `Rc` instead of deep-cloning it.
+        // share the arena slot instead of deep-cloning it.
         ctx.stack
             .push(crate::graph::item_arena::alloc_current(Box::new(
-                crate::graph::model::shared_item::SharedItem::new(std::rc::Rc::from(
-                    value_rc.clone_box(),
-                )),
+                crate::graph::model::shared_item::SharedItem::new_id(value_id),
             )));
     }
     true

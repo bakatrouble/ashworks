@@ -80,7 +80,7 @@ pub fn multiname_str(ctx: &InsTranslateCtx, multiname_index: i32) -> String {
 pub fn scan_slot_const_type(
     ctx: &InsTranslateCtx,
     multiname_str: &str,
-) -> Option<Box<dyn GraphTargetItem>> {
+) -> Option<crate::graph::item_arena::ItemId> {
     let constants = ctx.local_data.constants_avm2.as_ref()?;
     for body in ctx.local_data.call_stack.iter().rev() {
         for trait_ in &body.traits {
@@ -92,7 +92,8 @@ pub fn scan_slot_const_type(
                     constants,
                     &ctx.local_data.used_deobfuscations,
                     i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
-                );
+                )
+                .map(crate::graph::item_arena::alloc_current);
             }
         }
     }

@@ -16,8 +16,6 @@ pub mod get_scope_object_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 
-    use crate::graph::graph_target_item::GraphTargetItem;
-
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     /// GetScopeObject instruction behavior (Java
@@ -48,21 +46,18 @@ pub mod get_scope_object_ins {
             // scope depth disagrees with the graph walk (the
             //  corpus cluster) then still renders
             // the body, with this operand as `undefined`.
-            let item: Box<dyn GraphTargetItem> = ctx
+            let item = ctx
                 .local_scope_stack
-                .items()
+                .items_ids()
                 .get(usize::try_from(index).unwrap_or(usize::MAX))
-                .map_or_else(
-                    || -> Box<dyn GraphTargetItem> {
-                        Box::new(UndefinedAvm2Item::new(
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                        ))
-                    },
-                    |item| item.clone_box(),
-                );
-            ctx.stack
-                .push(crate::graph::item_arena::alloc_current(item));
+                .copied()
+                .unwrap_or_else(|| {
+                    crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                    )))
+                });
+            ctx.stack.push(item);
         }
 
         fn stack_push_count(

@@ -87,7 +87,9 @@ impl Avm2Graph {
             .and_then(|mark| mark.as_any().downcast_ref::<SetLocalAvm2Item>())
             .is_some_and(|set_local| set_local.directly_caused_by_dup);
         if caused_by_dup {
-            let cloned = stack.mark_rc("firstSetLocal").map(|item| item.clone_box());
+            // Snapshot the mark before hiding its value:
+            // the queued conversion must see pre-hide state.
+            let cloned_id = stack.mark_id("firstSetLocal").map(|id| stack.copy_id(id));
             stack.with_mark_mut("firstSetLocal", |mark| {
                 if let Some(set_local) =
                     mark.and_then(|m| m.as_any_mut().downcast_mut::<SetLocalAvm2Item>())
@@ -95,8 +97,7 @@ impl Avm2Graph {
                     set_local.hide_value = true;
                 }
             });
-            if let Some(cloned) = cloned {
-                let cloned_id = stack.alloc_item(cloned);
+            if let Some(cloned_id) = cloned_id {
                 let stmts = stack.convert_queue_ir(&[cloned_id], &ld, Dialect::As3);
                 output.extend(stmts);
             }

@@ -93,21 +93,21 @@ fn dup_stack_tail(
     if obj_rc.as_any().downcast_ref::<DuplicateItem>().is_none() {
         return;
     }
-    let peek_is_dup_source = ctx.stack.peek_rc().is_some_and(|peek| {
-        let peek_id = ctx.stack.peek_id();
-        peek.as_any()
-            .downcast_ref::<DuplicateSourceItem>()
-            .is_some()
-            && objects_value_equals(
-                peek.get_through_duplicate(
-                    peek_id.unwrap_or_else(|| {
-                        crate::graph::item_arena::alloc_current(peek.clone_box())
-                    }),
-                ),
-                crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
+    let peek_is_dup_source = ctx
+        .stack
+        .with_peek(|peek, peek_id| {
+            peek.as_any()
+                .downcast_ref::<DuplicateSourceItem>()
+                .is_some()
+                && objects_value_equals(
+                    peek.get_through_duplicate(peek_id),
+                    crate::graph::item_arena::with_item(obj, |item| {
+                        item.get_through_duplicate(obj)
+                    })
                     .expect("unit arena installed"),
-            )
-    });
+                )
+        })
+        .unwrap_or_default();
     if !peek_is_dup_source {
         return;
     }

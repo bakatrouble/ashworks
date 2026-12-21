@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::{ItemId, ItemRc};
+use crate::graph::model::pop_item::PopItem;
 use crate::graph::translate_stack::TranslateStack;
 
 impl TranslateStack {
@@ -88,6 +89,32 @@ impl TranslateStack {
         self.items.last().copied()
     }
 
+    /// Top item id, allocating the fallback pop item
+    /// when empty with a path set (Java `peek()` shared
+    /// instance, arena form); `None` when empty without
+    /// a path.
+    pub fn peek_id_or_alloc(&mut self) -> Option<ItemId> {
+        if let Some(id) = self.items.last().copied() {
+            return Some(id);
+        }
+        if self.path.is_some() {
+            return Some(
+                self.arena
+                    .borrow_mut()
+                    .alloc(Box::new(PopItem::fresh_for_stack())),
+            );
+        }
+        None
+    }
+
+    /// Top item by id, resolved without holding the
+    /// arena borrow across `f` (arena form of `peek()`).
+    pub fn with_peek<R>(&mut self, f: impl FnOnce(&dyn GraphTargetItem, ItemId) -> R) -> Option<R> {
+        let id = self.peek_id_or_alloc()?;
+        let rc = self.arena.borrow().get_rc(id);
+        Some(f(&**rc, id))
+    }
+
     /// Item `index` from the top as an id (see
     /// [`Self::peek_from_top_ref_rc`]).
     #[must_use]
@@ -122,6 +149,12 @@ impl TranslateStack {
         self.marks.insert(name.into(), id);
     }
 
+    /// Marked item id (arena form of [`Self::mark_rc`]).
+    #[must_use]
+    pub fn mark_id(&self, name: &str) -> Option<ItemId> {
+        self.marks.get(name).copied()
+    }
+
     /// Gets a mark (Java `getMark`).
     #[must_use]
     pub fn mark_rc(&self, name: &str) -> Option<ItemRc> {
@@ -153,6 +186,12 @@ impl TranslateStack {
     /// id (for `Vec<ItemId>` output lists).
     pub fn alloc_item(&mut self, item: Box<dyn GraphTargetItem>) -> ItemId {
         self.arena.borrow_mut().alloc(item)
+    }
+
+    /// Deep-copies an item subtree in this stack's arena
+    /// (Java clone semantics, arena explicit copy).
+    pub fn copy_id(&mut self, id: ItemId) -> ItemId {
+        self.arena.borrow_mut().copy_subtree(id)
     }
 }
 
