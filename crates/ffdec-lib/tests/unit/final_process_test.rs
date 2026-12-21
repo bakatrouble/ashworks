@@ -232,10 +232,11 @@ fn restructure_while_true_outer_continue() {
         Some(ids(vec![true_box()])),
         Some(ids(vec![Box::new(ifi)])),
     );
-    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(whi), false_box()];
+    let mut list = ids(vec![Box::new(whi), false_box()]);
     graph.restructure_while_true_continue_outer(&mut list);
     assert_eq!(list.len(), 1, "trailing statements dropped (no breaks)");
-    let whi = list[0]
+    let list0_rc = ffdec_lib::graph::unit_arena::must_rc(list[0]);
+    let whi = list0_rc
         .as_any()
         .downcast_ref::<WhileItem>()
         .expect("while kept");
@@ -271,9 +272,10 @@ fn remove_trailing_continues_strips_body_end() {
             Box::new(ContinueItem::new(None, None, None, 3)),
         ])),
     );
-    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(whi)];
+    let mut list = ids(vec![Box::new(whi)]);
     Graph::remove_trailing_continues(&mut list);
-    let whi = list[0]
+    let list0_rc = ffdec_lib::graph::unit_arena::must_rc(list[0]);
+    let whi = list0_rc
         .as_any()
         .downcast_ref::<WhileItem>()
         .expect("while kept");

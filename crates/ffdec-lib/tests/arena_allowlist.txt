@@ -237,7 +237,6 @@ clone_box|flash/action/swf5/translate/vars_inner.rs|15
 clone_box|flash/action/swf7/field.rs|1
 clone_box|flash/action/swf7/mod.rs|4
 clone_box|flash/action/swf7/try_action.rs|1
-clone_box|graph/graph/change_breaks.rs|1
 clone_box|graph/graph/cmd_list.rs|1
 clone_box|graph/graph/process_ifs.rs|3
 clone_box|graph/graph_target_item/defaults.rs|4
@@ -566,16 +565,13 @@ dyn-target|flash/exporters/script/dependency_parser/scan_types.rs|1
 dyn-target|flash/helpers/swf_decompiler_plugin.rs|2
 dyn-target|flash/source_generator_local_data.rs|2
 dyn-target|graph/block.rs|6
-dyn-target|graph/graph/change_breaks.rs|2
 dyn-target|graph/graph/cmd_list.rs|6
-dyn-target|graph/graph/eliminate_breaks.rs|2
 dyn-target|graph/graph/graph_to_string.rs|1
 dyn-target|graph/graph/handle_loop_tail.rs|1
-dyn-target|graph/graph/pops_temporaries.rs|2
+dyn-target|graph/graph/pops_temporaries.rs|1
 dyn-target|graph/graph/print_translate.rs|1
-dyn-target|graph/graph/process_ifs.rs|9
-dyn-target|graph/graph/process_switches.rs|4
-dyn-target|graph/graph/restructure_while.rs|1
+dyn-target|graph/graph/process_ifs.rs|6
+dyn-target|graph/graph/process_switches.rs|2
 dyn-target|graph/graph/search_helpers.rs|9
 dyn-target|graph/graph_target_dialect.rs|5
 dyn-target|graph/graph_target_item/defaults.rs|4

@@ -8,26 +8,21 @@
 use crate::graph::block::{block_subs_mut, is_block_item};
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::item_arena::{ItemId, current_arena, ids_from_boxes, ids_to_boxes};
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::if_item::IfItem;
 use crate::graph::model::push_item::PushItem;
 
 impl Graph {
     /// Marks unpopped pushes as comments (Java
     /// `promoteUnpoppedPushItemsToCommands`).
-    pub fn promote_unpopped_push_items_to_commands(
-        &mut self,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-    ) {
+    pub fn promote_unpopped_push_items_to_commands(&mut self, list: &mut [ItemId]) {
         if self.has_shared_operand_stack() || Self::contains_pop_items(list) {
             return;
         }
         let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
-        let ids = ids_from_boxes(std::mem::take(list));
-        for id in &ids {
-            Self::mark_unpopped_pushes_ids(*id);
+        for &id in list.iter() {
+            Self::mark_unpopped_pushes_ids(id);
         }
-        *list = ids_to_boxes(&ids);
     }
 
     fn mark_unpopped_pushes_ids(id: ItemId) {

@@ -7,7 +7,7 @@
 use crate::graph::block::block_subs_mut;
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::item_arena::{ItemId, current_arena, ids_from_boxes, ids_to_boxes};
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::switch_item::SwitchItem;
@@ -16,15 +16,13 @@ impl Graph {
     /// Changes continues to breaks in a block (Java
     /// `changeContinueToBreak(Block, ...)`).
     pub fn change_continue_to_break_block(
-        blk: &mut Box<dyn GraphTargetItem>,
+        blk: ItemId,
         continue_loop_id: i64,
         break_loop_id: i64,
         graph: &mut Graph,
     ) {
-        let (arena, _unit_guard) = crate::graph::item_arena::ensure_unit();
-        let id = arena.borrow_mut().alloc(blk.clone_box());
-        Self::change_continue_to_break_block_ids(id, continue_loop_id, break_loop_id, graph);
-        *blk = arena.borrow().take_or_clone(id);
+        let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
+        Self::change_continue_to_break_block_ids(blk, continue_loop_id, break_loop_id, graph);
     }
 
     pub(super) fn change_continue_to_break_block_ids(
@@ -62,15 +60,13 @@ impl Graph {
     /// Changes continues to breaks in a list (Java
     /// `changeContinueToBreak(List, ...)`).
     pub fn change_continue_to_break(
-        items: &mut Vec<Box<dyn GraphTargetItem>>,
+        items: &mut [ItemId],
         continue_loop_id: i64,
         break_loop_id: i64,
         graph: &mut Graph,
     ) {
         let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
-        let mut ids = ids_from_boxes(std::mem::take(items));
-        Self::change_continue_to_break_ids(&mut ids, continue_loop_id, break_loop_id, graph);
-        *items = ids_to_boxes(&ids);
+        Self::change_continue_to_break_ids(items, continue_loop_id, break_loop_id, graph);
     }
 
     #[expect(clippy::needless_range_loop, reason = "index replacement mirrors Java")]

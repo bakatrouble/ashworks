@@ -8,8 +8,7 @@ use std::collections::HashSet;
 
 use crate::graph::block::{block_subs_mut, is_block_item};
 use crate::graph::graph::Graph;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::item_arena::{ItemId, current_arena, ids_from_boxes, ids_to_boxes};
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::dowhile_item::DoWhileItem;
@@ -23,11 +22,9 @@ use crate::graph::model::while_item::WhileItem;
 impl Graph {
     /// Removes redundant continues at base-body ends (Java
     /// `removeTrailingContinues`).
-    pub fn remove_trailing_continues(list: &mut Vec<Box<dyn GraphTargetItem>>) {
+    pub fn remove_trailing_continues(list: &mut [ItemId]) {
         let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
-        let mut ids = ids_from_boxes(std::mem::take(list));
-        Self::remove_trailing_continues_ids(&mut ids);
-        *list = ids_to_boxes(&ids);
+        Self::remove_trailing_continues_ids(list);
     }
 
     #[expect(
@@ -133,22 +130,20 @@ impl Graph {
     /// Eliminates redundant labeled breaks (Java
     /// `eliminateRedundantLabeledBreaks`).
     pub fn eliminate_redundant_labeled_breaks(
-        commands: &mut Vec<Box<dyn GraphTargetItem>>,
+        commands: &mut [ItemId],
         end_targets: &HashSet<i64>,
         loop_id: Option<i64>,
         exit_targets: &HashSet<i64>,
         graph: &mut Graph,
     ) {
         let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
-        let mut ids = ids_from_boxes(std::mem::take(commands));
         Self::eliminate_redundant_labeled_breaks_ids(
-            &mut ids,
+            commands,
             end_targets,
             loop_id,
             exit_targets,
             graph,
         );
-        *commands = ids_to_boxes(&ids);
     }
 
     #[expect(

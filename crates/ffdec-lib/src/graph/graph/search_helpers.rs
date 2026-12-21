@@ -36,8 +36,12 @@ impl Graph {
     /// Whether any item (recursively) is an unresolved pop
     /// (Java `containsPopItems`).
     #[must_use]
-    pub fn contains_pop_items(list: &[Box<dyn GraphTargetItem>]) -> bool {
-        Self::contains_pop_dyn(list.iter().map(|item| &**item))
+    pub fn contains_pop_items(list: &[crate::graph::item_arena::ItemId]) -> bool {
+        list.iter().any(|&id| {
+            let rc = crate::graph::unit_arena::must_rc(id);
+            let item_ref: &dyn GraphTargetItem = &**rc;
+            Self::contains_pop_dyn(std::iter::once(item_ref))
+        })
     }
 
     /// `contains_pop_items` over IR storage nodes (storage flip).

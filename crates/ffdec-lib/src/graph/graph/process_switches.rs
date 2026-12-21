@@ -11,7 +11,7 @@
 
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::item_arena::{ItemId, current_arena, ids_from_boxes, ids_to_boxes};
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::default_item::DefaultItem;
@@ -21,7 +21,7 @@ use crate::graph::model::switch_item::SwitchItem;
 
 impl Graph {
     /// Processes switches (Java `processSwitches(List)`).
-    pub fn process_switches(&mut self, list: &mut Vec<Box<dyn GraphTargetItem>>) {
+    pub fn process_switches(&mut self, list: &mut Vec<ItemId>) {
         self.process_switches_with_loop(list, -1);
     }
 
@@ -29,15 +29,9 @@ impl Graph {
     /// converts case-final continues of `last_loop_id` into
     /// breaks of the switch loop and moves following commands
     /// into the break case.
-    pub fn process_switches_with_loop(
-        &mut self,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-        last_loop_id: i64,
-    ) {
+    pub fn process_switches_with_loop(&mut self, list: &mut Vec<ItemId>, last_loop_id: i64) {
         let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
-        let mut ids = ids_from_boxes(std::mem::take(list));
-        self.process_switches_with_loop_ids(&mut ids, last_loop_id);
-        *list = ids_to_boxes(&ids);
+        self.process_switches_with_loop_ids(list, last_loop_id);
     }
 
     fn process_switches_with_loop_ids(&mut self, list: &mut Vec<ItemId>, last_loop_id: i64) {

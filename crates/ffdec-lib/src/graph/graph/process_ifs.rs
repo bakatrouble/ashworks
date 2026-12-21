@@ -12,7 +12,7 @@
 use crate::graph::block::{block_subs_mut, is_block_item};
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::item_arena::{ItemId, current_arena, ids_from_boxes, ids_to_boxes};
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::loop_::LoopRef;
 use crate::graph::mark_item::MarkItem;
 use crate::graph::model::break_item::BreakItem;
@@ -43,14 +43,12 @@ impl Graph {
     /// Processes ifs (Java final `processIfs`): hoists shared
     /// continues/breaks out of branches and normalizes branch
     /// control flow.
-    pub fn process_ifs(&mut self, list: &mut Vec<Box<dyn GraphTargetItem>>) {
+    pub fn process_ifs(&mut self, list: &mut Vec<ItemId>) {
         if self.do_not_process_ifs {
             return;
         }
         let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
-        let mut ids = ids_from_boxes(std::mem::take(list));
-        Self::process_ifs_ids(&mut ids);
-        *list = ids_to_boxes(&ids);
+        Self::process_ifs_ids(list);
     }
 
     fn process_ifs_ids(list: &mut Vec<ItemId>) {
@@ -151,25 +149,23 @@ impl Graph {
 
     /// Checks continue at the end of a block and removes it
     /// when from the nearest loop (Java `checkContinueAtTheEnd`).
-    pub fn check_continue_at_the_end(
-        &self,
-        commands: &mut Vec<Box<dyn GraphTargetItem>>,
-        loop_ref: &LoopRef,
-    ) {
+    pub fn check_continue_at_the_end(&self, commands: &mut Vec<ItemId>, loop_ref: &LoopRef) {
         let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
-        let mut ids = ids_from_boxes(std::mem::take(commands));
-        Self::check_continue_at_the_end_ids(&mut ids, loop_ref);
-        *commands = ids_to_boxes(&ids);
+        Self::check_continue_at_the_end_ids(commands, loop_ref);
     }
 
     /// Whether a command list is empty (Java final `isEmpty`):
     /// empty, or a single `MarkItem`.
     #[must_use]
-    pub fn is_empty_list(list: &[Box<dyn GraphTargetItem>]) -> bool {
+    pub fn is_empty_list(list: &[ItemId]) -> bool {
         if list.is_empty() {
             return true;
         }
-        list.len() == 1 && list[0].as_any().downcast_ref::<MarkItem>().is_some()
+        list.len() == 1
+            && crate::graph::item_arena::with_item(list[0], |item| {
+                item.as_any().downcast_ref::<MarkItem>().is_some()
+            })
+            .unwrap_or_default()
     }
 
     /// Processes a block's subs for push replacement (Java

@@ -8,8 +8,7 @@
 
 use crate::graph::block::{block_subs_mut, block_subs_ref, is_block_item};
 use crate::graph::graph::Graph;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::item_arena::{ItemId, current_arena, ids_from_boxes, ids_to_boxes};
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::exit_item::is_exit_item;
@@ -22,14 +21,9 @@ impl Graph {
     /// Restructures an inner `while (true)` whose condition is
     /// expressed by a continue of an outer loop (Java
     /// `restructureWhileTrueContinueOuter`).
-    pub fn restructure_while_true_continue_outer(
-        &mut self,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
-    ) {
+    pub fn restructure_while_true_continue_outer(&mut self, list: &mut Vec<ItemId>) {
         let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
-        let mut ids = ids_from_boxes(std::mem::take(list));
-        self.restructure_while_true_continue_outer_ids(&mut ids);
-        *list = ids_to_boxes(&ids);
+        self.restructure_while_true_continue_outer_ids(list);
     }
 
     #[expect(

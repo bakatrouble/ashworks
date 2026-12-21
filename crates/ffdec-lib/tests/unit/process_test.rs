@@ -67,10 +67,11 @@ fn as_if(item: &dyn GraphTargetItem) -> &IfItem {
 #[test]
 fn process_ifs_hoists_shared_continue() {
     let mut graph = Graph::new(None, None, Vec::new(), 0);
-    let mut list = vec![if_item(vec![cont(7)], vec![cont(7)]), cont(99)];
+    let mut list = ids(vec![if_item(vec![cont(7)], vec![cont(7)]), cont(99)]);
     graph.process_ifs(&mut list);
     assert_eq!(list.len(), 3);
-    let ifi = as_if(list[0].as_ref());
+    let list0_rc = ffdec_lib::graph::unit_arena::must_rc(list[0]);
+    let ifi = as_if(&**list0_rc);
     // Java phase A moves onTrue's continue out and re-inserts
     // onFalse's after the if; the hoisted duplicate-continue
     // phase then drops onFalse's in-branch continue too via
@@ -78,8 +79,20 @@ fn process_ifs_hoists_shared_continue() {
     assert_eq!(ifi.on_true.len(), 0);
     assert_eq!(ifi.on_false.len(), 0);
     // Hoisted continue sits right after the if.
-    assert!(list[1].as_any().downcast_ref::<ContinueItem>().is_some());
-    assert!(list[2].as_any().downcast_ref::<ContinueItem>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(list[1], |item| item
+            .as_any()
+            .downcast_ref::<ContinueItem>()
+            .is_some())
+        .unwrap_or_default()
+    );
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(list[2], |item| item
+            .as_any()
+            .downcast_ref::<ContinueItem>()
+            .is_some())
+        .unwrap_or_default()
+    );
 }
 
 /// Java `processIfs` guards the break-after-if
@@ -91,12 +104,19 @@ fn process_ifs_hoists_shared_continue() {
 #[test]
 fn process_ifs_empty_on_true_before_break_does_not_panic() {
     let mut graph = Graph::new(None, None, Vec::new(), 0);
-    let mut list = vec![if_item(vec![], vec![]), brk(7)];
+    let mut list = ids(vec![if_item(vec![], vec![]), brk(7)]);
     graph.process_ifs(&mut list);
     assert_eq!(list.len(), 2, "if and break stay in place");
-    let ifi = as_if(list[0].as_ref());
+    let list0_rc = ffdec_lib::graph::unit_arena::must_rc(list[0]);
+    let ifi = as_if(&**list0_rc);
     assert!(ifi.on_true.is_empty() && ifi.on_false.is_empty());
-    assert!(list[1].as_any().downcast_ref::<BreakItem>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(list[1], |item| item
+            .as_any()
+            .downcast_ref::<BreakItem>()
+            .is_some())
+        .unwrap_or_default()
+    );
 }
 
 #[test]
@@ -104,19 +124,29 @@ fn check_continue_at_the_end_removes_trailing_match() {
     let graph = Graph::new(None, None, Vec::new(), 0);
     let loop_ref = Loop::new(5, None, None);
 
-    let mut commands = vec![boxed(TrueItem::new(None, None, None)), cont(5), cont(5)];
+    let mut commands = ids(vec![
+        boxed(TrueItem::new(None, None, None)),
+        cont(5),
+        cont(5),
+    ]);
     graph.check_continue_at_the_end(&mut commands, &loop_ref);
     assert_eq!(commands.len(), 1);
-    assert!(commands[0].as_any().downcast_ref::<TrueItem>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(commands[0], |item| item
+            .as_any()
+            .downcast_ref::<TrueItem>()
+            .is_some())
+        .unwrap_or_default()
+    );
 
     // All-continues list: Java's scan + removal loop + final
     // pop removes both (traced against Graph.java).
-    let mut commands = vec![cont(5), cont(5)];
+    let mut commands = ids(vec![cont(5), cont(5)]);
     graph.check_continue_at_the_end(&mut commands, &loop_ref);
     assert_eq!(commands.len(), 0);
 
     // Different loop id: untouched.
-    let mut commands = vec![cont(9)];
+    let mut commands = ids(vec![cont(9)]);
     graph.check_continue_at_the_end(&mut commands, &loop_ref);
     assert_eq!(commands.len(), 1);
 }
@@ -135,9 +165,10 @@ fn process_switches_turns_case_continue_into_break() {
         vec![ids(vec![cont(42)])],
         vec![0],
     );
-    let mut list = vec![boxed(switch)];
+    let mut list = ids(vec![boxed(switch)]);
     graph.process_switches_with_loop(&mut list, 42);
-    let swi = list[0]
+    let list0_rc = ffdec_lib::graph::unit_arena::must_rc(list[0]);
+    let swi = list0_rc
         .as_any()
         .downcast_ref::<SwitchItem>()
         .expect("SwitchItem");
