@@ -47,7 +47,8 @@ pub mod dec_local_i_ins {
             if !ctx.stack.is_empty()
                 && let Some(top_reg) = ctx
                     .stack
-                    .peek()
+                    .peek_rc()
+                    .as_ref()
                     .and_then(|item| item.as_any().downcast_ref::<LocalRegAvm2Item>())
                     .map(|item| item.reg_index)
                 && top_reg == reg_id
@@ -154,7 +155,8 @@ pub mod dec_local_ins {
             if !ctx.stack.is_empty()
                 && let Some(top_reg) = ctx
                     .stack
-                    .peek()
+                    .peek_rc()
+                    .as_ref()
                     .and_then(|item| item.as_any().downcast_ref::<LocalRegAvm2Item>())
                     .map(|item| item.reg_index)
                 && top_reg == reg_id

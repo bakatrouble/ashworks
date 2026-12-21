@@ -140,7 +140,7 @@ impl Graph {
         stack.push(queue);
 
         'stacknext: while !stack.is_empty() {
-            // Peek the top queue (Java `stack.peek()`), deciding
+            // Peek the top queue (Java `stack.peek_rc()`), deciding
             // without holding a borrow across `stack.pop()`.
             enum Head {
                 Part(GraphPartRef),

@@ -94,8 +94,8 @@ fn cc_to_boolean_translate_prints_and_results() {
     let mut data = local_data();
     stack.push(int_value(5));
     run(&ActionToBoolean::new(), &mut data, &mut stack, &mut output);
-    let top = stack.peek_ref().expect("converted value");
-    assert_eq!(render(top), "Boolean(5)");
+    let top = stack.peek_ref_rc().expect("converted value");
+    assert_eq!(render(&**top), "Boolean(5)");
     assert_eq!(top.get_result(), Some(EcmaValue::Bool(true)));
     assert!(top.as_any().downcast_ref::<ToBooleanActionItem>().is_some());
     // Java invert builds NotItem over the operand.
@@ -130,13 +130,13 @@ fn cc_push_get_variable_translate() {
         &mut stack,
         &mut output,
     );
-    let top = stack.peek_ref().expect("variable");
+    let top = stack.peek_ref_rc().expect("variable");
     assert!(
         top.as_any()
             .downcast_ref::<GetVariableActionItem>()
             .is_some()
     );
-    assert_eq!(render(top), "xyz");
+    assert_eq!(render(&**top), "xyz");
     let item = top
         .as_any()
         .downcast_ref::<GetVariableActionItem>()
@@ -152,7 +152,7 @@ fn cc_push_get_variable_translate() {
         &mut stack,
         &mut output,
     );
-    let top = stack.peek_ref().expect("version");
+    let top = stack.peek_ref_rc().expect("version");
     assert!(
         top.as_any()
             .downcast_ref::<GetVersionActionItem>()
@@ -189,8 +189,8 @@ fn cc_push_get_member_translate_and_execute() {
         &mut stack,
         &mut output,
     );
-    let top = stack.peek_ref().expect("member");
-    assert_eq!(render(top), "\"obj\".field");
+    let top = stack.peek_ref_rc().expect("member");
+    assert_eq!(render(&**top), "\"obj\".field");
 
     let action = ActionPushGetMember::new(Some(PushValue::Str("field".to_string())));
     let mut area = lda();

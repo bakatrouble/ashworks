@@ -26,6 +26,7 @@
 //! - `isDupsOnly`/`isAllTemp` Java helpers are only referenced
 //!   from commented-out Java code paths and are not ported.
 
+pub mod access;
 pub mod ir_carry;
 pub mod output;
 pub(crate) mod output_pop;
@@ -42,16 +43,21 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::item_arena::{ItemArena, ItemId};
+use crate::graph::item_arena::{
+    ItemArena, ItemId, ItemRc, UnitArenaGuard, current_arena, open_unit,
+};
 use crate::graph::model::pop_item::PopItem;
 use crate::ir::eval::EvalCtx;
 use crate::ir::{ExprRef, node::Node};
 
 /// Stack for translation (Java `TranslateStack extends Stack`).
 pub struct TranslateStack {
-    /// Arena holding every stack item (stack-owned until
-    /// the unit-arena hoist; clones share slots COW-style).
-    arena: ItemArena,
+    /// Unit arena holding every stack item; clones share
+    /// the arena handle (slots COW on write).
+    arena: Rc<RefCell<ItemArena>>,
+    /// Owns the installed unit arena when this stack opened
+    /// it (root stacks); clones never own it.
+    _unit_guard: Option<UnitArenaGuard>,
     items: Vec<ItemId>,
     /// IR counterparts aligned with `items` (dual-carry;
     /// index-aligned, healed on desync).
@@ -118,6 +124,7 @@ impl Clone for TranslateStack {
         );
         Self {
             arena: self.arena.clone(),
+            _unit_guard: None,
             items: self.items.clone(),
             ir_items: self.ir_items.clone(),
             ir_gen_ns: self.ir_gen_ns.clone(),
@@ -164,8 +171,17 @@ impl TranslateStack {
     /// bounds-check fallback).
     #[must_use]
     pub fn new(path: Option<String>) -> Self {
+        let mut unit_guard = None;
+        let arena = if let Some(arena) = current_arena() {
+            arena
+        } else {
+            let (arena, guard) = open_unit();
+            unit_guard = Some(guard);
+            arena
+        };
         Self {
-            arena: ItemArena::new(),
+            arena,
+            _unit_guard: unit_guard,
             items: Vec::new(),
             ir_items: Vec::new(),
             ir_gen_ns: HashMap::new(),
@@ -280,94 +296,12 @@ impl TranslateStack {
         self.pop_impl()
     }
 
-    /// Item at bottom-based index (Java `get(int)`); with a path
-    /// set, out-of-bounds returns the fallback pop item (Java
-    /// behavior), without a path it returns `None` (Java would
-    /// throw `ArrayIndexOutOfBoundsException`).
-    #[must_use]
-    pub fn get(&mut self, index: usize) -> Option<&dyn GraphTargetItem> {
-        if self.path.is_some() && (index >= self.items.len()) {
-            return Some(self.get_pop());
-        }
-        self.items.get(index).map(|id| self.arena.get(*id))
-    }
-
-    /// Mutable item at bottom-based index.
-    pub fn get_mut(&mut self, index: usize) -> Option<&mut (dyn GraphTargetItem + '_)> {
-        let id = *self.items.get(index)?;
-        Some(self.arena.get_mut(id))
-    }
-
-    /// Top item (Java `peek()`); empty with a path set returns the
-    /// fallback pop item.
-    #[must_use]
-    pub fn peek(&mut self) -> Option<&dyn GraphTargetItem> {
-        if self.path.is_some() && self.items.is_empty() {
-            return Some(self.get_pop());
-        }
-        self.items.last().map(|id| self.arena.get(*id))
-    }
-
-    /// Mutable top item.
-    pub fn peek_mut(&mut self) -> Option<&mut (dyn GraphTargetItem + '_)> {
-        let id = *self.items.last()?;
-        Some(self.arena.get_mut(id))
-    }
-
-    /// Item `index` from the top as Java `peek(int)` computes it:
-    /// `get(size - index)` (kept as written in Java, including its
-    /// off-by-one relative to a purely top-relative reading).
-    #[must_use]
-    pub fn peek_from_top(&mut self, index: usize) -> Option<&dyn GraphTargetItem> {
-        if self.path.is_some() && index > self.items.len() {
-            return Some(self.get_pop());
-        }
-        self.get(self.items.len() - index)
-    }
-
-    /// Top item without fallback mutation (Java `peek()`
-    /// for `&TranslateStack` callers such as stack-count
-    /// hooks; the fallback pop item's `getAsLong` is 0,
-    /// so an empty stack reading as `None` is numerically
-    /// identical for those callers).
-    #[must_use]
-    pub fn peek_ref(&self) -> Option<&dyn GraphTargetItem> {
-        self.items.last().map(|id| self.arena.get(*id))
-    }
-
-    /// `peek_from_top` without fallback mutation (see
-    /// [`Self::peek_ref`]); `None` when out of range.
-    #[must_use]
-    pub fn peek_from_top_ref(&self, index: usize) -> Option<&dyn GraphTargetItem> {
-        let position = self.items.len().checked_sub(index)?;
-        self.items.get(position).map(|id| self.arena.get(*id))
-    }
-
-    /// Sets a mark (Java `setMark`).
-    pub fn set_mark(&mut self, name: impl Into<String>, value: Box<dyn GraphTargetItem>) {
-        let id = self.arena.alloc(value);
-        self.marks.insert(name.into(), id);
-    }
-
-    /// Gets a mark (Java `getMark`).
-    #[must_use]
-    pub fn get_mark(&self, name: &str) -> Option<&dyn GraphTargetItem> {
-        self.marks.get(name).map(|id| self.arena.get(*id))
-    }
-
-    /// Mutable marked item (Java `getMark` returns the
-    /// live item; overrides mutate it, e.g. hiding a
-    /// dup-caused setlocal value).
-    pub fn get_mark_mut(&mut self, name: &str) -> Option<&mut dyn GraphTargetItem> {
-        let id = *self.marks.get(name)?;
-        Some(self.arena.get_mut(id))
-    }
-
     /// All items, bottom to top, as a materialized view
     /// (transitional: layer 2 replaces it with ItemId access).
     #[must_use]
-    pub fn items(&self) -> Vec<&dyn GraphTargetItem> {
-        self.items.iter().map(|id| self.arena.get(*id)).collect()
+    pub fn items(&self) -> Vec<ItemRc> {
+        let arena = self.arena.borrow();
+        self.items.iter().map(|id| arena.get_rc(*id)).collect()
     }
 
     /// Java `TranslateStack.simplify`: simplify each
@@ -376,8 +310,8 @@ impl TranslateStack {
         self.heal_ir_alignment();
         for pos in 0..self.items.len() {
             let id = self.items[pos];
-            let simplified = self.arena.get(id).simplify("");
-            self.arena.replace_in_place(id, simplified);
+            let simplified = self.arena.borrow().get(id).simplify("");
+            self.arena.borrow_mut().replace_in_place(id, simplified);
             let ir = &mut self.ir_items[pos];
             if let Some(expr) = ir {
                 *expr = crate::ir::simplify::simplify(expr, "", &mut self.ir_eval);

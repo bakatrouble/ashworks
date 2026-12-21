@@ -132,7 +132,8 @@ fn get_if_expression_dup_setlocal() {
     assert_eq!(result_reg, Some(0), "popped result is the stack top");
     assert_eq!(output.len(), 1, "dup setlocal clone appended to output");
     let hidden = stack
-        .get_mark("firstSetLocal")
+        .mark_rc("firstSetLocal")
+        .as_ref()
         .and_then(|mark| mark.as_any().downcast_ref::<SetLocalAvm2Item>())
         .is_some_and(|set_local| set_local.hide_value);
     assert!(hidden, "marked setlocal value hidden");

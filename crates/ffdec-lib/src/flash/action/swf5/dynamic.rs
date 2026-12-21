@@ -8,7 +8,7 @@
 //!
 //! Documented deviations: `execute` is deferred (see
 //! `action` module doc); `translate` overloads ported
-//! in 6e-71. Java `stack.peek(n).getAsLong()`
+//! in 6e-71. Java `stack.peek_rc(n).getAsLong()`
 //! ports through the stack's `&self` peek helpers and
 //! the `GraphTargetItem::get_as_long` default (0 until
 //! direct-value items land with the model slice);
@@ -75,10 +75,10 @@ macro_rules! dynamic_action {
                 stack: &TranslateStack,
             ) -> i32 {
                 // Java: result = BASE; if (!stack.isEmpty())
-                // result += MULT * stack.peek().getAsLong().
+                // result += MULT * stack.peek_rc().getAsLong().
                 let mut result: i64 = $base_pop;
                 if !stack.is_empty()
-                    && let Some(top) = stack.peek_ref()
+                    && let Some(top) = stack.peek_ref_rc()
                 {
                     result += $mult * top.get_as_long();
                 }
@@ -167,10 +167,10 @@ macro_rules! dynamic_action {
                 stack: &TranslateStack,
             ) -> i32 {
                 // Java: result = BASE; if (stack.size() >= D)
-                // result += MULT * stack.peek(D).getAsLong().
+                // result += MULT * stack.peek_rc(D).getAsLong().
                 let mut result: i64 = $base_pop;
                 if stack.size() >= $depth
-                    && let Some(item) = stack.peek_from_top_ref($depth)
+                    && let Some(item) = stack.peek_from_top_ref_rc($depth)
                 {
                     result += $mult * item.get_as_long();
                 }

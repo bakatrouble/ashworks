@@ -32,7 +32,7 @@ impl TranslateStack {
         }
         self.heal_ir_alignment();
         self.ir_items.push(item.base().recorded_ir.clone());
-        let id = self.arena.alloc(item);
+        let id = self.arena.borrow_mut().alloc(item);
         self.items.push(id);
     }
 
@@ -84,7 +84,7 @@ impl TranslateStack {
             if !self.items.is_empty() {
                 let ir = self.ir_items.pop().flatten();
                 let id = self.items.pop()?;
-                let item = self.arena.take_or_clone(id);
+                let item = self.arena.borrow().take_or_clone(id);
                 return Some((item, ir));
             }
         }
@@ -98,7 +98,7 @@ impl TranslateStack {
         self.heal_ir_alignment();
         let ir = self.ir_items.pop().flatten();
         let id = self.items.pop()?;
-        let item = self.arena.take_or_clone(id);
+        let item = self.arena.borrow().take_or_clone(id);
         Some((item, ir))
     }
 
@@ -148,7 +148,7 @@ impl TranslateStack {
         // by short-circuit, mirrored here; peek_ref avoids
         // Java peek()'s fallback-item creation).
         let peek_is_avm2_special = !self.items.is_empty()
-            && self.peek_ref().is_some_and(|top| {
+            && self.peek_ref_rc().is_some_and(|top| {
                 top.as_any().downcast_ref::<ExceptionAvm2Item>().is_some()
                     || top
                         .as_any()
@@ -236,13 +236,20 @@ impl TranslateStack {
         let mut retained: Vec<ItemId> = Vec::new();
         let mut wrapped: Vec<Box<dyn GraphTargetItem>> = Vec::new();
         for id in stack_ids {
-            let item = self.arena.get(id);
-            if make_branch && is_branch_stack_resistant(item) {
+            let (resistant, not_pop) = {
+                let arena = self.arena.borrow();
+                let item = arena.get(id);
+                (
+                    make_branch && is_branch_stack_resistant(item),
+                    item.as_any().downcast_ref::<PopItem>().is_none(),
+                )
+            };
+            if resistant {
                 retained.push(id);
                 continue;
             }
-            if item.as_any().downcast_ref::<PopItem>().is_none() {
-                let item = self.arena.take_or_clone(id);
+            if not_pop {
+                let item = self.arena.borrow().take_or_clone(id);
                 wrapped.push(if is_exit {
                     item
                 } else {

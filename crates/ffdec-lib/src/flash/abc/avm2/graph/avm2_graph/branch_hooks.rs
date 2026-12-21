@@ -83,19 +83,19 @@ impl Avm2Graph {
         let ld = local_data.ir_local_data();
         let result = stack.pop_ir(&ld, Dialect::As3);
         let caused_by_dup = stack
-            .get_mark("firstSetLocal")
+            .mark_rc("firstSetLocal")
+            .as_ref()
             .and_then(|mark| mark.as_any().downcast_ref::<SetLocalAvm2Item>())
             .is_some_and(|set_local| set_local.directly_caused_by_dup);
         if caused_by_dup {
-            let cloned = stack
-                .get_mark("firstSetLocal")
-                .map(crate::graph::graph_target_item::GraphTargetItem::clone_box);
-            if let Some(set_local) = stack
-                .get_mark_mut("firstSetLocal")
-                .and_then(|mark| mark.as_any_mut().downcast_mut::<SetLocalAvm2Item>())
-            {
-                set_local.hide_value = true;
-            }
+            let cloned = stack.mark_rc("firstSetLocal").map(|item| item.clone_box());
+            stack.with_mark_mut("firstSetLocal", |mark| {
+                if let Some(set_local) =
+                    mark.and_then(|m| m.as_any_mut().downcast_mut::<SetLocalAvm2Item>())
+                {
+                    set_local.hide_value = true;
+                }
+            });
             if let Some(cloned) = cloned {
                 let stmts = stack.convert_queue_ir(&[cloned], &ld, Dialect::As3);
                 output.extend(stmts);
@@ -200,7 +200,8 @@ fn strip_new_functions(stack: &mut TranslateStack) {
     let mut i = 0;
     while i < stack.size() {
         if stack
-            .item_at(i)
+            .item_at_rc(i)
+            .as_ref()
             .and_then(|item| item.as_any().downcast_ref::<NewFunctionAvm2Item>())
             .is_some()
         {

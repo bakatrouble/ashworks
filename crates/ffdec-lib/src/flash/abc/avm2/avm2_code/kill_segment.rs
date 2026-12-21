@@ -185,7 +185,8 @@ pub(super) fn kill_action(
         && !params.stack.is_empty()
         && params
             .stack
-            .peek()
+            .peek_rc()
+            .as_ref()
             .and_then(|peek| peek.as_any().downcast_ref::<LocalRegAvm2Item>())
             .is_some_and(|local| local.reg_index == killed_reg)
         && params.output[output_len - 1]

@@ -299,10 +299,10 @@ impl Action for ActionImplementsOp {
         stack: &TranslateStack,
     ) -> i32 {
         // Java: result = 2; if (stack.size() >= 2)
-        // result += stack.peek(2).getAsLong().
+        // result += stack.peek_rc(2).getAsLong().
         let mut result: i64 = 2;
         if stack.size() >= 2
-            && let Some(item) = stack.peek_from_top_ref(2)
+            && let Some(item) = stack.peek_from_top_ref_rc(2)
         {
             result += item.get_as_long();
         }

@@ -177,7 +177,8 @@ fn execute_instructions(
         if is_set_local(ins_code) {
             let reg_id = register_id(&ins);
             let top_is_same_reg = stack
-                .peek()
+                .peek_rc()
+                .as_ref()
                 .and_then(|item| item.as_any().downcast_ref::<LocalRegAvm2Item>())
                 .is_some_and(|local| local.reg_index == reg_id);
             if !stack.is_empty() && top_is_same_reg {

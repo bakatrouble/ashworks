@@ -2,6 +2,7 @@
 clone_box|flash/abc/avm2/avm2_code/kill_segment.rs|3
 clone_box|flash/abc/avm2/deobfuscation/simple_old/execute.rs|2
 clone_box|flash/abc/avm2/deobfuscation/simple_old/mod.rs|1
+clone_box|flash/abc/avm2/graph/avm2_graph/branch_hooks.rs|1
 clone_box|flash/abc/avm2/graph/avm2_graph/final_hooks.rs|1
 clone_box|flash/abc/avm2/graph/avm2_graph_target_dialect.rs|2
 clone_box|flash/abc/avm2/instructions/construction/bodies_a.rs|2
@@ -24,7 +25,7 @@ clone_box|flash/abc/avm2/instructions/other/set_property_ins/incdec_dup.rs|5
 clone_box|flash/abc/avm2/instructions/other/set_property_ins/incdec_local.rs|3
 clone_box|flash/abc/avm2/instructions/other/set_property_ins/init_vector.rs|3
 clone_box|flash/abc/avm2/instructions/other/set_property_ins/mod.rs|4
-clone_box|flash/abc/avm2/instructions/set_type_ins.rs|5
+clone_box|flash/abc/avm2/instructions/set_type_ins.rs|6
 clone_box|flash/abc/avm2/instructions/stack/bodies_a.rs|1
 clone_box|flash/abc/avm2/instructions/stack/bodies_d.rs|1
 clone_box|flash/abc/avm2/instructions/stack/bodies_e.rs|1
@@ -248,7 +249,7 @@ clone_box|graph/graph_target_item/helpers.rs|3
 clone_box|graph/graph_target_item/mod.rs|12
 clone_box|graph/graph_target_item/simplify.rs|1
 clone_box|graph/graph_target_item/target_base.rs|1
-clone_box|graph/item_arena.rs|2
+clone_box|graph/item_arena.rs|1
 clone_box|graph/mark_item.rs|1
 clone_box|graph/model/any_item.rs|1
 clone_box|graph/model/binary_op_item.rs|3
@@ -288,6 +289,7 @@ clone_box|graph/model/unbounded_type_item.rs|2
 clone_box|graph/model/universal_loop_item.rs|1
 clone_box|graph/model/while_item.rs|6
 clone_box|graph/not_compile_time_item.rs|2
+clone_box|graph/translate_stack/access.rs|1
 clone_box|graph/translate_stack/output_pop.rs|2
 clone_box|graph/translate_stack/snapshot.rs|1
 clone_box|graph/type_function_item.rs|2
@@ -823,12 +825,13 @@ dyn-target|graph/model/universal_loop_item.rs|10
 dyn-target|graph/model/while_item.rs|13
 dyn-target|graph/not_compile_time_item.rs|6
 dyn-target|graph/source_generator.rs|2
+dyn-target|graph/translate_stack/access.rs|4
 dyn-target|graph/translate_stack/ir_carry.rs|3
-dyn-target|graph/translate_stack/mod.rs|13
+dyn-target|graph/translate_stack/mod.rs|2
 dyn-target|graph/translate_stack/output.rs|15
 dyn-target|graph/translate_stack/output_pop.rs|3
 dyn-target|graph/translate_stack/output_stmt.rs|4
-dyn-target|graph/translate_stack/snapshot.rs|3
+dyn-target|graph/translate_stack/snapshot.rs|2
 dyn-target|graph/type_function_item.rs|5
 dyn-target|graph/type_item.rs|5
 dyn-target|ir/convert/capture.rs|7

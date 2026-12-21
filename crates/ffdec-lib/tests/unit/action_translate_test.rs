@@ -75,14 +75,17 @@ fn swf4_translate_binary_and_unary() {
     stack.push(int_value(1));
     stack.push(int_value(2));
     run(&ActionAdd::new(), &mut stack, &mut output);
-    let top = stack.peek_ref().expect("add result on stack");
-    assert_eq!(render(top), "1 + 2");
+    let top = stack.peek_ref_rc().expect("add result on stack");
+    assert_eq!(render(&**top), "1 + 2");
     assert_eq!(top.get_result(), Some(EcmaValue::Number(3.0)));
 
     let mut stack = TranslateStack::new(None);
     stack.push(int_value(5));
     run(&ActionGetTime::new(), &mut stack, &mut output);
-    assert_eq!(render(stack.peek_ref().expect("getTimer")), "getTimer()");
+    assert_eq!(
+        render(&**stack.peek_ref_rc().expect("getTimer")),
+        "getTimer()"
+    );
 }
 
 #[test]
@@ -102,7 +105,7 @@ fn swf4_translate_push() {
     };
     push.action_translate(&mut local, &mut stack, &mut output, 0, "");
     assert_eq!(stack.size(), 3);
-    assert_eq!(render(stack.peek_ref().expect("top")), "true");
+    assert_eq!(render(&**stack.peek_ref_rc().expect("top")), "true");
 }
 
 #[test]
@@ -111,19 +114,19 @@ fn swf4_translate_get_variable() {
     let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
     stack.push(str_value("myVar"));
     run(&ActionGetVariable::new(), &mut stack, &mut output);
-    let top = stack.peek_ref().expect("variable item");
+    let top = stack.peek_ref_rc().expect("variable item");
     assert!(
         top.as_any()
             .downcast_ref::<GetVariableActionItem>()
             .is_some()
     );
-    assert_eq!(render(top), "myVar");
+    assert_eq!(render(&**top), "myVar");
 
     let mut stack = TranslateStack::new(None);
     stack.push(str_value("/:$version"));
     run(&ActionGetVariable::new(), &mut stack, &mut output);
     assert_eq!(
-        render(stack.peek_ref().expect("version item")),
+        render(&**stack.peek_ref_rc().expect("version item")),
         "getVersion()"
     );
 }
@@ -188,8 +191,8 @@ fn swf4_translate_get_property_and_get_url2() {
     stack.push(str_value("obj"));
     stack.push(int_value(0));
     run(&ActionGetProperty::new(), &mut stack, &mut output);
-    let top = stack.peek_ref().expect("property item");
-    assert_eq!(render(top), "getProperty(\"obj\", _X)");
+    let top = stack.peek_ref_rc().expect("property item");
+    assert_eq!(render(&**top), "getProperty(\"obj\", _X)");
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();

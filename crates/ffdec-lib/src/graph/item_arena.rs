@@ -11,7 +11,7 @@
 //! (same id). `take_or_clone` materializes an owned `Box` for
 //! legacy output lists during the migration.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -44,6 +44,9 @@ impl SourceId {
         self.0
     }
 }
+
+/// Shared slot handle for an arena item.
+pub type ItemRc = Rc<Box<dyn GraphTargetItem>>;
 
 /// Arena-copy budget: the successor of `PRINT_CLONE_BUDGET`
 /// (2,000,000 cloned items). Same value; enforcement moves
@@ -86,7 +89,7 @@ fn count_copied(before: u64) {
 
 /// Store of target items for one decompile unit.
 pub struct ItemArena {
-    items: Vec<Rc<Box<dyn GraphTargetItem>>>,
+    items: Vec<ItemRc>,
     nodes_created: u64,
 }
 
@@ -120,6 +123,14 @@ impl ItemArena {
         &**self.items[id.raw() as usize]
     }
 
+    /// Shared slot handle for an item (cheap `Rc` bump;
+    /// lets callers read the item without holding a borrow
+    /// of the arena).
+    #[must_use]
+    pub fn get_rc(&self, id: ItemId) -> ItemRc {
+        self.items[id.raw() as usize].clone()
+    }
+
     /// Exclusive view of an item. Copy-on-write: a slot shared
     /// with a cloned arena is uniquified by one counted deep
     /// copy first, preserving snapshot isolation.
@@ -127,9 +138,7 @@ impl ItemArena {
     pub fn get_mut(&mut self, id: ItemId) -> &mut dyn GraphTargetItem {
         let index = id.raw() as usize;
         if Rc::strong_count(&self.items[index]) != 1 || Rc::weak_count(&self.items[index]) != 0 {
-            let before = cloned_items();
-            let copied = self.items[index].clone_box();
-            count_copied(before);
+            let copied = self.take_or_clone(id);
             self.replace_slot(index, copied);
         }
         &mut **Rc::get_mut(&mut self.items[index]).expect("arena slot uniquified above")
@@ -274,5 +283,41 @@ impl SourceArena {
 impl Default for SourceArena {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+thread_local! {
+    /// Unit arena current on this thread (one decompile
+    /// unit; mirrors the second-pass context lifetime).
+    static CURRENT_ARENA: RefCell<Option<Rc<RefCell<ItemArena>>>> =
+        const { RefCell::new(None) };
+}
+
+/// The unit arena current on this thread, if any.
+#[must_use]
+pub(crate) fn current_arena() -> Option<Rc<RefCell<ItemArena>>> {
+    CURRENT_ARENA.with(|current| current.borrow().clone())
+}
+
+/// Guard owning the installed unit arena; dropping it
+/// closes the current arena (unit end).
+pub(crate) struct UnitArenaGuard;
+
+/// Opens a fresh unit arena and installs it as current.
+/// Callers must check `current_arena() == None` first
+/// (nested units share the outer arena).
+pub(crate) fn open_unit() -> (Rc<RefCell<ItemArena>>, UnitArenaGuard) {
+    let arena = Rc::new(RefCell::new(ItemArena::new()));
+    CURRENT_ARENA.with(|current| {
+        *current.borrow_mut() = Some(arena.clone());
+    });
+    (arena, UnitArenaGuard)
+}
+
+impl Drop for UnitArenaGuard {
+    fn drop(&mut self) {
+        CURRENT_ARENA.with(|current| {
+            *current.borrow_mut() = None;
+        });
     }
 }

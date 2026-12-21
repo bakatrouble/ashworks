@@ -119,17 +119,24 @@ impl TranslateStack {
         let mut wrapped: Vec<Stmt> = Vec::new();
         for (index, id) in stack_ids.into_iter().enumerate() {
             let ir = stack_ir.get(index).cloned().flatten();
-            let item = self.arena.get(id);
-            if make_branch && is_branch_stack_resistant(item) {
+            let (resistant, not_pop) = {
+                let arena = self.arena.borrow();
+                let item = arena.get(id);
+                (
+                    make_branch && is_branch_stack_resistant(item),
+                    item.as_any().downcast_ref::<PopItem>().is_none(),
+                )
+            };
+            if resistant {
                 retained_ir.push(ir);
                 retained.push(id);
                 continue;
             }
-            if item.as_any().downcast_ref::<PopItem>().is_none() {
+            if not_pop {
                 let expr = if let Some(expr) = ir {
                     expr
                 } else {
-                    let boxed = self.arena.take_or_clone(id);
+                    let boxed = self.arena.borrow().take_or_clone(id);
                     self.convert_item_ir(boxed.as_ref(), ld, dialect)
                 };
                 wrapped.push(if is_exit {
@@ -171,7 +178,7 @@ impl TranslateStack {
         item_dialect: Option<Rc<dyn GraphTargetDialect>>,
     ) -> Vec<Stmt> {
         let peek_is_avm2_special = !self.items.is_empty()
-            && self.peek_ref().is_some_and(|top| {
+            && self.peek_ref_rc().is_some_and(|top| {
                 top.as_any().downcast_ref::<ExceptionAvm2Item>().is_some()
                     || top
                         .as_any()

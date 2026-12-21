@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Arena-backed read/mutate accessors for
+//! `TranslateStack` (split of `translate_stack::mod`):
+//! item slots materialize as `ItemRc` handles; mutable
+//! access goes through closures (arena borrows cannot
+//! escape as references).
+
+use std::rc::Rc;
+
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::translate_stack::TranslateStack;
+
+impl TranslateStack {
+    /// Fallback pop item as a fresh slot handle (Java
+    /// `getPop()` shared instance cloned per peek during
+    /// the arena transition).
+    fn pop_rc(&mut self) -> ItemRc {
+        Rc::new(self.get_pop().clone_box())
+    }
+
+    /// Item at bottom-based index (Java `get(int)`); with a path
+    /// set, out-of-bounds returns the fallback pop item (Java
+    /// behavior), without a path it returns `None` (Java would
+    /// throw `ArrayIndexOutOfBoundsException`).
+    #[must_use]
+    pub fn get_rc(&mut self, index: usize) -> Option<ItemRc> {
+        if self.path.is_some() && (index >= self.items.len()) {
+            return Some(self.pop_rc());
+        }
+        self.items
+            .get(index)
+            .map(|id| self.arena.borrow().get_rc(*id))
+    }
+
+    /// Mutable item at bottom-based index, via closure
+    /// (the arena borrow cannot escape as a reference).
+    pub fn with_at_mut<R>(
+        &mut self,
+        index: usize,
+        f: impl FnOnce(Option<&mut dyn GraphTargetItem>) -> R,
+    ) -> R {
+        match self.items.get(index).copied() {
+            Some(id) => {
+                let mut arena = self.arena.borrow_mut();
+                f(Some(arena.get_mut(id)))
+            }
+            None => f(None),
+        }
+    }
+
+    /// Top item (Java `peek()`); empty with a path set returns the
+    /// fallback pop item.
+    #[must_use]
+    pub fn peek_rc(&mut self) -> Option<ItemRc> {
+        if self.path.is_some() && self.items.is_empty() {
+            return Some(self.pop_rc());
+        }
+        self.items.last().map(|id| self.arena.borrow().get_rc(*id))
+    }
+
+    /// Mutable top item, via closure (see `with_at_mut`).
+    pub fn with_top_mut<R>(&mut self, f: impl FnOnce(Option<&mut dyn GraphTargetItem>) -> R) -> R {
+        match self.items.last().copied() {
+            Some(id) => {
+                let mut arena = self.arena.borrow_mut();
+                f(Some(arena.get_mut(id)))
+            }
+            None => f(None),
+        }
+    }
+
+    /// Item `index` from the top as Java `peek(int)` computes it:
+    /// `get(size - index)` (kept as written in Java, including its
+    /// off-by-one relative to a purely top-relative reading).
+    #[must_use]
+    pub fn peek_from_top_rc(&mut self, index: usize) -> Option<ItemRc> {
+        if self.path.is_some() && index > self.items.len() {
+            return Some(self.pop_rc());
+        }
+        self.get_rc(self.items.len() - index)
+    }
+
+    /// Top item without fallback mutation (Java `peek()`
+    /// for `&TranslateStack` callers such as stack-count
+    /// hooks; the fallback pop item's `getAsLong` is 0,
+    /// so an empty stack reading as `None` is numerically
+    /// identical for those callers).
+    #[must_use]
+    pub fn peek_ref_rc(&self) -> Option<ItemRc> {
+        self.items.last().map(|id| self.arena.borrow().get_rc(*id))
+    }
+
+    /// `peek_from_top` without fallback mutation (see
+    /// [`Self::peek_ref_rc`]); `None` when out of range.
+    #[must_use]
+    pub fn peek_from_top_ref_rc(&self, index: usize) -> Option<ItemRc> {
+        let position = self.items.len().checked_sub(index)?;
+        self.items
+            .get(position)
+            .map(|id| self.arena.borrow().get_rc(*id))
+    }
+
+    /// Sets a mark (Java `setMark`).
+    pub fn set_mark(&mut self, name: impl Into<String>, value: Box<dyn GraphTargetItem>) {
+        let id = self.arena.borrow_mut().alloc(value);
+        self.marks.insert(name.into(), id);
+    }
+
+    /// Gets a mark (Java `getMark`).
+    #[must_use]
+    pub fn mark_rc(&self, name: &str) -> Option<ItemRc> {
+        self.marks
+            .get(name)
+            .map(|id| self.arena.borrow().get_rc(*id))
+    }
+
+    /// Mutable marked item, via closure (Java `getMark`
+    /// returns the live item; overrides mutate it, e.g.
+    /// hiding a dup-caused setlocal value).
+    pub fn with_mark_mut<R>(
+        &mut self,
+        name: &str,
+        f: impl FnOnce(Option<&mut dyn GraphTargetItem>) -> R,
+    ) -> R {
+        match self.marks.get(name).copied() {
+            Some(id) => {
+                let mut arena = self.arena.borrow_mut();
+                f(Some(arena.get_mut(id)))
+            }
+            None => f(None),
+        }
+    }
+}

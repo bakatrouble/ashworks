@@ -110,7 +110,8 @@ pub fn fold_prefix_property_update(
     }
     let Some(saved) = ctx
         .stack
-        .peek()
+        .peek_rc()
+        .as_ref()
         .and_then(|peek| peek.as_any().downcast_ref::<SetLocalAvm2Item>().cloned())
     else {
         return false;

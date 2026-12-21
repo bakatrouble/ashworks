@@ -85,7 +85,7 @@ impl Avm2Graph {
                             .is_some_and(|part| part.borrow().refs.len() > 1));
                 if can_enter_finally
                     && finally_try_target_stack.size() == 1
-                    && let Some(peeked) = finally_try_target_stack.peek()
+                    && let Some(peeked) = finally_try_target_stack.peek_rc()
                     && let Some(int_item) = peeked.as_any().downcast_ref::<IntegerValueAvm2Item>()
                 {
                     finally_kind = FINALLY_KIND_STACK_BASED;

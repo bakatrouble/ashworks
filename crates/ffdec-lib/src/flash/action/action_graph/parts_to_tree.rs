@@ -156,7 +156,7 @@ pub fn actions_part_to_tree(
         }
         let stack_all_functions = (0..stack.size()).all(|index| {
             stack
-                .get(index)
+                .get_rc(index)
                 .is_some_and(|item| item.as_any().downcast_ref::<FunctionActionItem>().is_some())
         });
         if stack_all_functions {

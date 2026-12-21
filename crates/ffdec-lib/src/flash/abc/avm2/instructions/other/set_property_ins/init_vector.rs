@@ -80,7 +80,7 @@ fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: &dyn GraphTargetItem, move_sta
     if obj.as_any().downcast_ref::<DuplicateItem>().is_none() {
         return;
     }
-    let peek_is_dup_source = ctx.stack.peek().is_some_and(|peek| {
+    let peek_is_dup_source = ctx.stack.peek_rc().is_some_and(|peek| {
         peek.as_any()
             .downcast_ref::<DuplicateSourceItem>()
             .is_some()
@@ -94,7 +94,8 @@ fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: &dyn GraphTargetItem, move_sta
     }
     let ds_temp = ctx
         .stack
-        .peek()
+        .peek_rc()
+        .as_ref()
         .and_then(|peek| peek.as_any().downcast_ref::<DuplicateSourceItem>())
         .map(|ds| ds.temp_index);
     if let Some(set_temp) = output_tail_set_temp(ctx)
@@ -107,7 +108,8 @@ fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: &dyn GraphTargetItem, move_sta
     }
     if let Some(top_value) = ctx
         .stack
-        .peek()
+        .peek_rc()
+        .as_ref()
         .and_then(|peek| peek.base().value.as_ref().map(|value| value.clone_box()))
     {
         ctx.stack.pop();

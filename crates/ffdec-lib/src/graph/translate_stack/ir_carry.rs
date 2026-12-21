@@ -145,7 +145,8 @@ impl TranslateStack {
         if let Some(Some(ir)) = self.ir_items.last() {
             let ir = ir.clone();
             if let Some(top) = self.items.last() {
-                self.record_addr_for(self.arena.get(*top), &ir);
+                let arena = self.arena.borrow();
+                self.record_addr_for(arena.get(*top), &ir);
             }
             return Some(ir);
         }
@@ -155,7 +156,7 @@ impl TranslateStack {
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let converted = convert_expr(&mut cctx, self.arena.get(top));
+        let converted = convert_expr(&mut cctx, self.arena.borrow().get(top));
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
         let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);

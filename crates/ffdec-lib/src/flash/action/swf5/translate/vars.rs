@@ -134,7 +134,7 @@ pub fn handle_set_member(
         };
         if let Some(operand) = operand
             && stack
-                .peek_ref()
+                .peek_ref_rc()
                 .is_some_and(|top| top.value_equals(operand.as_ref()))
         {
             stack.pop();

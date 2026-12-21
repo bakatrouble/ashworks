@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `AVM2DeobfuscatorSimpleOld.executeInstructions`
-//! (symbolic execution folding constant
-//! branches; see `super` module doc).
-//!
-//! Documented deviation: the
-//! static-register substitution carries a
-//! conservative reassignment guard (see
-//! `super::substitution_guard`); Java relies
-//! on its walks breaking earlier.
+//! (symbolic execution folding constant branches; see
+//! `super` module doc). Documented deviation: the
+//! static-register substitution carries a conservative
+//! reassignment guard (see `super::substitution_guard`).
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -153,15 +149,17 @@ pub fn execute_instructions(
 
         if def_code == op::Pop && !stack.is_empty() {
             let is_new_function = stack
-                .peek()
+                .peek_rc()
+                .as_ref()
                 .and_then(|item| item.as_any().downcast_ref::<NewFunctionAvm2Item>())
                 .is_some();
             if is_new_function {
                 replacements.flush(body);
                 body_rc = Rc::new(body.clone());
                 let fins_address = stack
-                    .peek()
-                    .and_then(crate::graph::graph_target_item::GraphTargetItem::get_src)
+                    .peek_rc()
+                    .as_ref()
+                    .and_then(|item| item.get_src())
                     .map(|src| src.get_address());
                 let mut fidx_removed: Option<usize> = None;
                 if let Some(address) = fins_address
@@ -316,7 +314,8 @@ pub fn execute_instructions(
         if def_code == op::GetProperty {
             ok = false;
             if let Some(avi) = stack
-                .peek()
+                .peek_rc()
+                .as_ref()
                 .and_then(|item| item.as_any().downcast_ref::<GetPropertyAvm2Item>())
                 && let Some(array) = avi.object.as_any().downcast_ref::<NewArrayAvm2Item>()
                 && array.values.is_empty()

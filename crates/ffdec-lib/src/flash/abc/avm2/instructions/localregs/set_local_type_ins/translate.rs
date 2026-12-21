@@ -165,7 +165,7 @@ fn fold_inc_dec(
     if !ctx.stack.is_empty() {
         let peek_box = ctx
             .stack
-            .peek()
+            .peek_rc()
             .map(|peek| peek.get_not_coerced().get_through_duplicate());
         if let Some(top) = &peek_box {
             if objects_value_equals(top.as_ref(), inside_box.as_ref()) {

@@ -86,7 +86,7 @@ fn try_post_property(
         return false;
     };
     let stack_matches = stack
-        .peek_ref()
+        .peek_ref_rc()
         .is_some_and(|top| top.value_equals(object.as_ref()));
     if stack_matches {
         stack.pop();

@@ -62,10 +62,10 @@ impl Action for ActionFSCommand2 {
         stack: &TranslateStack,
     ) -> i32 {
         // Java: result = 2; if (!stack.isEmpty())
-        // result += stack.peek().getAsLong().
+        // result += stack.peek_rc().getAsLong().
         let mut result: i64 = 2;
         if !stack.is_empty()
-            && let Some(top) = stack.peek_ref()
+            && let Some(top) = stack.peek_ref_rc()
         {
             result += top.get_as_long();
         }

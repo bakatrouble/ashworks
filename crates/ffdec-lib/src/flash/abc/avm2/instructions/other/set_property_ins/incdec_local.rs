@@ -202,7 +202,8 @@ fn seg3_with_result(
 ) -> Option<()> {
     let saved = ctx
         .stack
-        .peek()
+        .peek_rc()
+        .as_ref()
         .and_then(|peek| peek.as_any().downcast_ref::<SetLocalAvm2Item>().cloned())?;
     let (is_increment, inner) = unpack_set_local_incdec(&saved)?;
     let get_prop = inner

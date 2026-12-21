@@ -80,19 +80,22 @@ fn swf5_translate_add2_getmember_greater() {
     stack.push(int_value(1));
     stack.push(int_value(2));
     run(&ActionAdd2::new(), &mut stack, &mut output);
-    assert_eq!(render(stack.peek_ref().expect("sum")), "1 + 2");
+    assert_eq!(render(&**stack.peek_ref_rc().expect("sum")), "1 + 2");
 
     let mut stack = TranslateStack::new(None);
     stack.push(str_value("obj"));
     stack.push(str_value("field"));
     run(&ActionGetMember::new(), &mut stack, &mut output);
-    assert_eq!(render(stack.peek_ref().expect("member")), "\"obj\".field");
+    assert_eq!(
+        render(&**stack.peek_ref_rc().expect("member")),
+        "\"obj\".field"
+    );
 
     let mut stack = TranslateStack::new(None);
     stack.push(int_value(1));
     stack.push(int_value(2));
     run(&ActionGreater::new(), &mut stack, &mut output);
-    assert_eq!(render(stack.peek_ref().expect("gt")), "1 > 2");
+    assert_eq!(render(&**stack.peek_ref_rc().expect("gt")), "1 > 2");
 }
 
 #[test]
@@ -105,27 +108,27 @@ fn swf5_translate_calls_and_init() {
     stack.push(int_value(2));
     stack.push(str_value("f"));
     run(&ActionCallFunction::new(), &mut stack, &mut output);
-    assert_eq!(render(stack.peek_ref().expect("call")), "f(2,1)");
+    assert_eq!(render(&**stack.peek_ref_rc().expect("call")), "f(2,1)");
 
     let mut stack = TranslateStack::new(None);
     stack.push(int_value(0));
     stack.push(str_value("obj"));
     stack.push(str_value("__get__field"));
     run(&ActionCallMethod::new(), &mut stack, &mut output);
-    let top = stack.peek_ref().expect("getter member");
+    let top = stack.peek_ref_rc().expect("getter member");
     assert!(
         top.as_any()
             .downcast_ref::<GetMemberActionItem>()
             .is_some_and(|gm| gm.is_getter)
     );
-    assert_eq!(render(top), "\"obj\".field");
+    assert_eq!(render(&**top), "\"obj\".field");
 
     let mut stack = TranslateStack::new(None);
     stack.push(int_value(1));
     stack.push(int_value(2));
     stack.push(int_value(2));
     run(&ActionInitArray::new(), &mut stack, &mut output);
-    assert_eq!(render(stack.peek_ref().expect("array")), "[2,1]");
+    assert_eq!(render(&**stack.peek_ref_rc().expect("array")), "[2,1]");
 }
 
 #[test]
@@ -166,7 +169,10 @@ fn swf5_translate_store_register_duplicate_swap() {
         0,
         "",
     );
-    assert_eq!(render(stack.peek_ref().expect("stored")), "var reg1 = 5");
+    assert_eq!(
+        render(&**stack.peek_ref_rc().expect("stored")),
+        "var reg1 = 5"
+    );
     assert!(data.variables.borrow().contains_key("__register1"));
 
     let mut stack = TranslateStack::new(None);
@@ -180,7 +186,10 @@ fn swf5_translate_store_register_duplicate_swap() {
     stack.push(str_value("a"));
     stack.push(str_value("b"));
     run(&ActionStackSwap::new(), &mut stack, &mut output);
-    assert_eq!(render(stack.peek_ref().expect("swapped top")), "\"a\"");
+    assert_eq!(
+        render(&**stack.peek_ref_rc().expect("swapped top")),
+        "\"a\""
+    );
 }
 
 #[test]
@@ -191,7 +200,7 @@ fn swf5_translate_enumerate_and_misc() {
     run(&ActionEnumerate::new(), &mut stack, &mut output);
     assert_eq!(render(output[0].as_ref()), "§§enumerate(obj)");
     assert_eq!(
-        render(stack.peek_ref().expect("enumerated")),
+        render(&**stack.peek_ref_rc().expect("enumerated")),
         "§§enumeration()"
     );
 
@@ -200,7 +209,7 @@ fn swf5_translate_enumerate_and_misc() {
     stack.push(str_value("Number"));
     stack.push(int_value(5));
     run(&ActionCastOp::new(), &mut stack, &mut output);
-    assert_eq!(render(stack.peek_ref().expect("cast")), "Number(5)");
+    assert_eq!(render(&**stack.peek_ref_rc().expect("cast")), "Number(5)");
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
@@ -218,7 +227,7 @@ fn flashlite_translate_fscommand2_strict() {
     stack.push(int_value(1));
     run(&ActionFSCommand2::new("UTF-8"), &mut stack, &mut output);
     assert_eq!(
-        render(stack.peek_ref().expect("fscommand2")),
+        render(&**stack.peek_ref_rc().expect("fscommand2")),
         "fscommand2(\"a\")"
     );
 

@@ -162,7 +162,7 @@ impl Avm2Graph {
                 && finally_kind == Some(FINALLY_KIND_STACK_BASED)
                 && !skip_selector_pop
                 && !st2.is_empty()
-                && st2.peek().is_some_and(|peek| {
+                && st2.peek_rc().is_some_and(|peek| {
                     peek.as_any()
                         .downcast_ref::<IntegerValueAvm2Item>()
                         .is_some()

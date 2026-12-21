@@ -244,15 +244,15 @@ impl Avm2Code {
             }
 
             if ins.definition.code == avm2_instructions::NewFunction {
-                let (function_name, skip_to) = new_function_name_segment(self, params, ip);
+                let (mut function_name, skip_to) = new_function_name_segment(self, params, ip);
                 translate_one(self, &code_rc, &mut local_data, params, &ins, ip);
-                if let Some(function) = params
-                    .stack
-                    .peek_mut()
-                    .and_then(|item| item.as_any_mut().downcast_mut::<NewFunctionAvm2Item>())
-                {
-                    function.function_name = function_name;
-                }
+                params.stack.with_top_mut(|top| {
+                    if let Some(function) =
+                        top.and_then(|item| item.as_any_mut().downcast_mut::<NewFunctionAvm2Item>())
+                    {
+                        function.function_name = std::mem::take(&mut function_name);
+                    }
+                });
                 ip = skip_to.unwrap_or(ip);
                 ip += 1;
                 continue;
@@ -263,7 +263,8 @@ impl Avm2Code {
             if params.stack.items().len() == 1
                 && let Some(set_local) = params
                     .stack
-                    .peek()
+                    .peek_rc()
+                    .as_ref()
                     .and_then(|peek| peek.as_any().downcast_ref::<SetLocalAvm2Item>())
             {
                 // Java's identity set ported by source

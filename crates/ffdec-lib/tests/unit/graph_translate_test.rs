@@ -70,5 +70,5 @@ fn translate_part_get_stack_pops_pushed_item() {
     let popped = popped.expect("a pushed item");
     assert!(popped.as_any().downcast_ref::<TrueItem>().is_some());
     // The caller's stack is untouched (Java clones it).
-    assert!(stack.peek().is_none());
+    assert!(stack.peek_rc().is_none());
 }

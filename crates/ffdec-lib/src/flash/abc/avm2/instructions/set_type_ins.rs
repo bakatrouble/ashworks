@@ -138,8 +138,8 @@ pub fn handle_result(
     stack.move_to_stack(output);
     if !stack.is_empty() {
         let peek_matches = stack
-            .peek()
-            .map(crate::graph::graph_target_item::GraphTargetItem::clone_box)
+            .peek_rc()
+            .map(|item| item.clone_box())
             .is_some_and(|peek| {
                 crate::graph::graph_target_item::helpers::check_dup2(
                     not_coerced_value.as_ref(),
@@ -187,7 +187,7 @@ pub fn handle_result(
                     inside_dup.as_ref(),
                 ),
             );
-            let peek_same = stack.peek().is_some_and(|peek| {
+            let peek_same = stack.peek_rc().is_some_and(|peek| {
                 objects_value_equals(
                     peek.get_through_duplicate().as_ref(),
                     inside_dup.get_through_duplicate().as_ref(),
@@ -206,7 +206,7 @@ pub fn handle_result(
                 let mut current = inside_dup;
                 while current.as_any().downcast_ref::<DuplicateItem>().is_some()
                     && !stack.is_empty()
-                    && stack.peek().is_some_and(|peek| {
+                    && stack.peek_rc().is_some_and(|peek| {
                         objects_value_equals(
                             peek.get_through_duplicate().as_ref(),
                             current.get_through_duplicate().as_ref(),

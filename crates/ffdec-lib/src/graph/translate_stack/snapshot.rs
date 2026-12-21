@@ -8,6 +8,7 @@
 //! IR boundary drains it (`ir::stack_finish`).
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemRc;
 use crate::ir::node::Node;
 
 /// Captured `finishBlock` inputs at the cut.
@@ -29,8 +30,10 @@ pub struct StackSnapshot {
 impl super::TranslateStack {
     /// Item at bottom-based index.
     #[must_use]
-    pub fn item_at(&self, index: usize) -> Option<&dyn GraphTargetItem> {
-        self.items.get(index).map(|id| self.arena.get(*id))
+    pub fn item_at_rc(&self, index: usize) -> Option<ItemRc> {
+        self.items
+            .get(index)
+            .map(|id| self.arena.borrow().get_rc(*id))
     }
 
     /// Removes the item at `index` (Java list-removal shape
@@ -38,7 +41,7 @@ impl super::TranslateStack {
     /// owned copy. Panics out of bounds like `Vec::remove`.
     pub fn remove_item(&mut self, index: usize) -> Box<dyn GraphTargetItem> {
         let id = self.items.remove(index);
-        self.arena.take_or_clone(id)
+        self.arena.borrow().take_or_clone(id)
     }
 
     /// Moves the `finishBlock` inputs out of the stack
@@ -48,7 +51,7 @@ impl super::TranslateStack {
         StackSnapshot {
             items: std::mem::take(&mut self.items)
                 .into_iter()
-                .map(|id| self.arena.take_or_clone(id))
+                .map(|id| self.arena.borrow().take_or_clone(id))
                 .collect(),
             queue: std::mem::take(&mut self.output_queue),
             connected: self.connected_output.is_some(),

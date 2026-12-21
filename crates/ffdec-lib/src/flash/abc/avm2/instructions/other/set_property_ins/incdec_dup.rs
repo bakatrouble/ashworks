@@ -17,10 +17,8 @@ use super::incdec_local::{
     unpack_set_local_incdec,
 };
 
-/// Shared dup-chain probe for TestIncDec4/6/10 with
-/// output[-3] SetTemporary(same temp). Returns
-/// (is_increment, inc_item, set_temporary value box).
-/// Dup-chain probe hit (is_increment, inc/dec item, set-temporary value).
+/// Shared dup-chain probe for TestIncDec4/6/10: output[-3]
+/// SetTemporary(same temp) hit as (is_increment, inc/dec item, value box).
 type DupChainHit = (bool, Box<dyn GraphTargetItem>, Box<dyn GraphTargetItem>);
 
 fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
@@ -298,7 +296,8 @@ pub(super) fn seg5_with_result(
 ) -> bool {
     let Some(saved) = ctx
         .stack
-        .peek()
+        .peek_rc()
+        .as_ref()
         .and_then(|peek| peek.as_any().downcast_ref::<SetLocalAvm2Item>().cloned())
     else {
         return false;

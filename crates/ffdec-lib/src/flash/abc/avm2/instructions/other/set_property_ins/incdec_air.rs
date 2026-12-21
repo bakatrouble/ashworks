@@ -39,9 +39,9 @@ pub(super) fn seg_9_with_result(
     let Some(dup) = value.as_any().downcast_ref::<DuplicateItem>() else {
         return false;
     };
-    let Some(peek_ds) = ctx
-        .stack
-        .peek()
+    let peeked = ctx.stack.peek_rc();
+    let Some(peek_ds) = peeked
+        .as_ref()
         .and_then(|peek| peek.as_any().downcast_ref::<DuplicateSourceItem>())
     else {
         return false;

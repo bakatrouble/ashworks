@@ -96,7 +96,7 @@ fn stack_top_after_add(simplify: bool) -> String {
         .expect("toSourceOutput ok");
     let top = params
         .stack
-        .peek()
+        .peek_rc()
         .expect("add result stays on the stack")
         .clone_box();
     set_simplify_expressions(false);

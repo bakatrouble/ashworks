@@ -189,14 +189,14 @@ fn allow_swap_swaps_temp_value() {
     stack.allow_swap(&mut output);
     assert!(output.is_empty(), "three outputs consumed");
     assert_eq!(stack.size(), 2);
-    assert_eq!(kind(stack.peek().expect("top")), "int");
+    assert_eq!(kind(&**stack.peek_rc().expect("top")), "int");
 }
 
 #[test]
 fn marks_roundtrip() {
     let mut stack = TranslateStack::new(None);
     stack.set_mark("m", int(7));
-    let mark = stack.get_mark("m").expect("mark present");
-    assert_eq!(kind(mark), "int");
-    assert!(stack.get_mark("missing").is_none());
+    let mark = stack.mark_rc("m").expect("mark present");
+    assert_eq!(kind(&**mark), "int");
+    assert!(stack.mark_rc("missing").is_none());
 }

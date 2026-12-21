@@ -231,7 +231,7 @@ pub mod set_slot_ins {
         if !ctx.stack.is_empty() {
             let top = ctx
                 .stack
-                .peek()
+                .peek_rc()
                 .map(|peek| peek.get_not_coerced().get_through_duplicate());
             if let Some(top) = top {
                 if objects_value_equals(top.as_ref(), inside.as_ref()) {
