@@ -63,10 +63,13 @@ pub(crate) fn literal_to_ecma(value: &PushValue) -> EcmaValue {
 /// (Java `ConstantIndex.toStringNoQ(pool, true)`)
 /// and registers through `localRegisters`.
 fn execute_push(push: &ActionPush, lda: &mut LocalDataArea) -> bool {
-    for value in &push.values {
+    for value in push.values.iter() {
         let script_value = match value {
             PushValue::Constant(index) => {
-                let pool = lda.constant_pool.as_ref().or(push.constant_pool.as_ref());
+                let pool: Option<&[String]> = lda
+                    .constant_pool
+                    .as_deref()
+                    .or(push.constant_pool.as_deref());
                 let resolved = pool
                     .and_then(|pool| usize::try_from(index.index).ok().and_then(|i| pool.get(i)))
                     .map_or_else(|| format!("constant{}", index.index), Clone::clone);

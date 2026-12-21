@@ -108,7 +108,7 @@ fn push_read_boolean(stack: &mut Vec<Option<bool>>, value: Option<bool>) {
 pub(crate) fn update_read_booleans(action: &dyn Action, stack: &mut Vec<Option<bool>>) {
     let any = action.as_any();
     if let Some(push) = any.downcast_ref::<ActionPush>() {
-        for value in &push.values {
+        for value in push.values.iter() {
             let known = match value {
                 PushValue::Bool(flag) => Some(*flag),
                 _ => None,

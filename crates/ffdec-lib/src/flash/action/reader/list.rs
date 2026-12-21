@@ -255,7 +255,7 @@ pub(crate) fn read_at_pos(
                                 .get_mut(&ip)
                                 .and_then(|action| action.as_any_mut().downcast_mut::<ActionPush>())
                         {
-                            push.constant_pool = Some(pool.clone());
+                            push.constant_pool = Some(std::rc::Rc::from(pool.clone()));
                         }
                     }
                     Classified::Pool(pool) => {

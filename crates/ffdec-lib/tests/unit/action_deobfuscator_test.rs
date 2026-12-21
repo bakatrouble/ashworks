@@ -22,7 +22,7 @@ fn push_strings(list: &ffdec_lib::flash::action::action_list::ActionList) -> Vec
     list.actions
         .iter()
         .filter_map(|a| a.as_any().downcast_ref::<ActionPush>())
-        .filter_map(|push| match push.values.as_slice() {
+        .filter_map(|push| match &push.values[..] {
             [PushValue::Str(text)] => Some(text.clone()),
             _ => None,
         })

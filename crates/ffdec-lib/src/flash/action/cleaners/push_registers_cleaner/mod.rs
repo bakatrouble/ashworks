@@ -109,7 +109,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
             let Some(values) = push_values(action) else {
                 break;
             };
-            for value in &values {
+            for value in values.iter() {
                 if let PushValue::Register(register) = value {
                     pushed_registers.push(register.number);
                 } else {

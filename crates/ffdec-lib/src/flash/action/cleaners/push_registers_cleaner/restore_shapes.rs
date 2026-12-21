@@ -70,7 +70,7 @@ pub(super) fn remove_register_pushes(code: &mut ActionList, start_index: i32, re
         let values = push.values.clone();
         let constant_pool = push.constant_pool.clone();
         let mut new_values: Vec<PushValue> = Vec::new();
-        for value in &values {
+        for value in values.iter() {
             if registers_left > 0
                 && let PushValue::Register(_) = value
             {

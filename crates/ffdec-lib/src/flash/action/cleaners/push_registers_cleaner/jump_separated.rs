@@ -56,7 +56,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
         {
             let values = push.values.clone();
             let mut prefix = 0i32;
-            for value in &values {
+            for value in values.iter() {
                 let PushValue::Register(register) = value else {
                     break;
                 };

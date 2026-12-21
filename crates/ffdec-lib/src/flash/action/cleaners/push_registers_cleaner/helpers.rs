@@ -61,7 +61,7 @@ pub(super) fn store_register_number(action: &dyn Action) -> Option<i32> {
 }
 
 /// Cloned push values of a `Push` action.
-pub(super) fn push_values(action: &dyn Action) -> Option<Vec<PushValue>> {
+pub(super) fn push_values(action: &dyn Action) -> Option<std::rc::Rc<[PushValue]>> {
     action
         .as_any()
         .downcast_ref::<ActionPush>()
@@ -84,7 +84,7 @@ pub(super) fn push_with_values(values: Vec<PushValue>, charset: &str) -> ActionP
     let content_len: i32 = values.iter().map(PushValue::content_bytes_length).sum();
     ActionPush {
         base: ActionBase::new(0x96, content_len, charset),
-        values,
+        values: std::rc::Rc::from(values),
         replacement: None,
         constant_pool: None,
     }

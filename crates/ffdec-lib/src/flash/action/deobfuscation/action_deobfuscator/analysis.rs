@@ -226,7 +226,7 @@ pub(super) fn get_push_values(fast: &FastActionList) -> HashMap<String, i32> {
             .as_any()
             .downcast_ref::<ActionPush>()
         {
-            for value in &push.values {
+            for value in push.values.iter() {
                 let text = push_value_to_string(value, push.constant_pool.as_deref());
                 let count = ret.get(&text).copied().unwrap_or(0);
                 ret.insert(text, count + 1);

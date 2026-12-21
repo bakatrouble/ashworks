@@ -53,7 +53,7 @@ fn push_action(values: Vec<PushValue>) -> Box<dyn Action> {
     let content: i32 = values.iter().map(PushValue::content_bytes_length).sum();
     Box::new(ActionPush {
         base: ffdec_lib::flash::action::action::ActionBase::new(0x96, content, "UTF-8"),
-        values,
+        values: std::rc::Rc::from(values),
         replacement: None,
         constant_pool: None,
     })

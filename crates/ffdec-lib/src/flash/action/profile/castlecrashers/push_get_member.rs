@@ -151,9 +151,11 @@ impl Action for ActionPushGetMember {
                 value_content_length(self.member_name.as_ref()),
                 &self.base.charset,
             ),
-            values: vec![self.member_name.clone().unwrap_or(PushValue::Undefined)],
+            values: std::rc::Rc::from(vec![
+                self.member_name.clone().unwrap_or(PushValue::Undefined),
+            ]),
             replacement: None,
-            constant_pool: self.constant_pool.clone(),
+            constant_pool: self.constant_pool.clone().map(std::rc::Rc::from),
         };
         let _ = push.action_execute(lda);
         // Java ActionGetMember.execute body (see the

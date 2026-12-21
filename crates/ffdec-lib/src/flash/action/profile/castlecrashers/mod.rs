@@ -209,9 +209,9 @@ pub(super) fn execute_push_then(
     let content_length = values.iter().map(PushValue::content_bytes_length).sum();
     let push = crate::flash::action::swf4::push::ActionPush {
         base: crate::flash::action::action_base::ActionBase::new(0x96, content_length, charset),
-        values,
+        values: std::rc::Rc::from(values),
         replacement: None,
-        constant_pool: pool.map(<[String]>::to_vec),
+        constant_pool: pool.map(|pool| std::rc::Rc::from(pool.to_vec())),
     };
     let _ = push.action_execute(lda);
     fused.action_execute(lda)

@@ -25,7 +25,7 @@ pub trait ConstantPoolAwareAction {
 
 impl ConstantPoolAwareAction for ActionPush {
     fn set_constant_pool(&mut self, constant_pool: Vec<String>) {
-        self.constant_pool = Some(constant_pool);
+        self.constant_pool = Some(std::rc::Rc::from(constant_pool));
     }
 
     fn get_constant_pool(&self) -> Option<&[String]> {

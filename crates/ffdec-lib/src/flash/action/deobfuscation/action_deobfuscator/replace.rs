@@ -59,7 +59,7 @@ fn literal_push(value: &ScriptValue, charset: &str) -> Box<dyn Action> {
     };
     Box::new(ActionPush {
         base: ActionBase::new(0x96, push_value.content_bytes_length(), charset),
-        values: vec![push_value],
+        values: std::rc::Rc::from(vec![push_value]),
         replacement: None,
         constant_pool: None,
     })
@@ -69,7 +69,7 @@ fn count_push(count: i64, charset: &str) -> Box<dyn Action> {
     let push_value = PushValue::Int(count);
     Box::new(ActionPush {
         base: ActionBase::new(0x96, push_value.content_bytes_length(), charset),
-        values: vec![push_value],
+        values: std::rc::Rc::from(vec![push_value]),
         replacement: None,
         constant_pool: None,
     })

@@ -90,14 +90,20 @@ fn expand_pushes_splits_multi_value_push() {
         .as_any()
         .downcast_ref::<ActionPush>()
         .expect("first push");
-    assert_eq!(first_push.values, vec![PushValue::Str("a".to_string())]);
+    assert_eq!(
+        first_push.values,
+        std::rc::Rc::from(vec![PushValue::Str("a".to_string())])
+    );
     let second_push = list
         .item(indices[1])
         .action
         .as_any()
         .downcast_ref::<ActionPush>()
         .expect("second push");
-    assert_eq!(second_push.values, vec![PushValue::Str("b".to_string())]);
+    assert_eq!(
+        second_push.values,
+        std::rc::Rc::from(vec![PushValue::Str("b".to_string())])
+    );
 }
 
 #[test]
@@ -154,7 +160,7 @@ fn push_action(
     addressed(
         Box::new(ActionPush {
             base: ActionBase::new(0x96, content_len, "UTF-8"),
-            values,
+            values: std::rc::Rc::from(values),
             replacement: None,
             constant_pool: None,
         }),
@@ -193,7 +199,10 @@ fn remove_unreachable_skips_dead_block() {
             .as_any()
             .downcast_ref::<ActionPush>()
         {
-            assert_ne!(push.values, vec![PushValue::Str("a".to_string())]);
+            assert_ne!(
+                push.values,
+                std::rc::Rc::from(vec![PushValue::Str("a".to_string())])
+            );
         }
     }
     // Renumbered: Jump offset now lands on the next action.

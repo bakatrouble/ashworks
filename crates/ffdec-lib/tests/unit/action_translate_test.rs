@@ -92,11 +92,11 @@ fn swf4_translate_push() {
     let mut local = local_data();
     let push = ActionPush {
         base: ffdec_lib::flash::action::action::ActionBase::new(0x96, 0, "UTF-8"),
-        values: vec![
+        values: std::rc::Rc::from(vec![
             PushValue::Int(7),
             PushValue::Str("s".to_string()),
             PushValue::Bool(true),
-        ],
+        ]),
         replacement: None,
         constant_pool: None,
     };

@@ -57,7 +57,10 @@ fn constant_pool_propagates_to_push() {
         .as_any()
         .downcast_ref::<ActionPush>()
         .expect("push action");
-    assert_eq!(push.constant_pool, Some(vec!["hello".to_string()]));
+    assert_eq!(
+        push.constant_pool,
+        Some(std::rc::Rc::from(vec!["hello".to_string()]))
+    );
     // fixConstantPools reports no change once set.
     assert!(!fix_constant_pools(&mut list.actions));
 }

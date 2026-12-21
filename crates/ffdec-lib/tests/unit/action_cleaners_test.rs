@@ -30,7 +30,7 @@ fn push_str(text: &str) -> Box<dyn Action> {
     let content: i32 = values.iter().map(PushValue::content_bytes_length).sum();
     Box::new(ActionPush {
         base: ActionBase::new(0x96, content, "UTF-8"),
-        values,
+        values: std::rc::Rc::from(values),
         replacement: None,
         constant_pool: None,
     })
@@ -89,7 +89,7 @@ fn push_strings(actions: &[Box<dyn Action>]) -> Vec<String> {
     actions
         .iter()
         .filter_map(|a| a.as_any().downcast_ref::<ActionPush>())
-        .filter_map(|push| match push.values.as_slice() {
+        .filter_map(|push| match &push.values[..] {
             [PushValue::Str(text)] => Some(text.clone()),
             _ => None,
         })

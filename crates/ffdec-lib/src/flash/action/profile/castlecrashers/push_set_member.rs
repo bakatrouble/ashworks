@@ -163,12 +163,12 @@ impl Action for ActionPushSetMember {
                     + value_content_length(self.value.as_ref()),
                 &self.base.charset,
             ),
-            values: vec![
+            values: std::rc::Rc::from(vec![
                 self.member_name.clone().unwrap_or(PushValue::Undefined),
                 self.value.clone().unwrap_or(PushValue::Undefined),
-            ],
+            ]),
             replacement: None,
-            constant_pool: self.constant_pool.clone(),
+            constant_pool: self.constant_pool.clone().map(std::rc::Rc::from),
         };
         let _ = push.action_execute(lda);
         // Java ActionSetMember.execute body (see the

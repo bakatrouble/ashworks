@@ -51,9 +51,9 @@ pub(super) fn from_push(
     }
     Ok(Box::new(ActionPush {
         base: ActionBase::new(0x96, 0, charset),
-        values,
+        values: std::rc::Rc::from(values),
         replacement: None,
-        constant_pool: Some(constant_pool.to_vec()),
+        constant_pool: Some(std::rc::Rc::from(constant_pool.to_vec())),
     }))
 }
 

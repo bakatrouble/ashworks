@@ -26,7 +26,10 @@ fn parser_negative_float_and_simple_actions() {
         .as_any()
         .downcast_ref::<ActionPush>()
         .expect("push action");
-    assert_eq!(push.values, vec![PushValue::Double(-0.25)]);
+    assert_eq!(
+        push.values,
+        std::rc::Rc::from(vec![PushValue::Double(-0.25)])
+    );
     assert_eq!(list.actions[0].action_code(), 0x96);
 }
 
@@ -55,10 +58,10 @@ fn parser_modified_constant_pools_folds_strings() {
         .expect("push");
     assert_eq!(
         push.values,
-        vec![
+        std::rc::Rc::from(vec![
             PushValue::Constant(ConstantIndex::new(0)),
             PushValue::Bool(false)
-        ]
+        ])
     );
     // First Jump at addr 8 (pool total 8), target label at
     // 8+5+6+1=20? offset = target-(8+5).

@@ -37,7 +37,7 @@ impl FastActionList {
                 .is_some_and(|push| push.values.len() > 1);
             if is_push {
                 let original = item;
-                let values: Vec<PushValue> = self.items[item]
+                let values: std::rc::Rc<[PushValue]> = self.items[item]
                     .action
                     .as_any()
                     .downcast_ref::<ActionPush>()
@@ -55,7 +55,7 @@ impl FastActionList {
                             content_len,
                             &charset,
                         ),
-                        values: vec![value.clone()],
+                        values: std::rc::Rc::from(vec![value.clone()]),
                         replacement: None,
                         constant_pool: constant_pool.clone(),
                     };
@@ -67,7 +67,7 @@ impl FastActionList {
                     .as_any_mut()
                     .downcast_mut::<ActionPush>()
                 {
-                    push.values.truncate(1);
+                    push.values = std::rc::Rc::from(&push.values[..1]);
                 }
             }
             item = self.items[item].next;

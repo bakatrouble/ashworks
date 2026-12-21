@@ -24,7 +24,7 @@ fn push(values: Vec<PushValue>) -> Box<dyn Action> {
     let content: i32 = values.iter().map(PushValue::content_bytes_length).sum();
     Box::new(ActionPush {
         base: ActionBase::new(0x96, content, "UTF-8"),
-        values,
+        values: std::rc::Rc::from(values),
         replacement: None,
         constant_pool: None,
     })
@@ -78,7 +78,7 @@ fn is_push_with(list: &ActionList, index: usize, expected: &[PushValue]) -> bool
     list.actions
         .get(index)
         .and_then(|a| a.as_any().downcast_ref::<ActionPush>())
-        .is_some_and(|push| push.values == expected)
+        .is_some_and(|push| &push.values[..] == expected)
 }
 
 fn count_type<T: 'static>(list: &ActionList) -> usize {
@@ -250,9 +250,9 @@ fn jump_separated_shape_cleaned() {
     assert!(!has_register_push_of(&list, 2));
     assert!(has_register_push_of(&list, 0));
     assert!(list.actions.iter().any(|a| {
-        a.as_any()
-            .downcast_ref::<ActionPush>()
-            .is_some_and(|push| push.values == vec![PushValue::Str("x".to_string())])
+        a.as_any().downcast_ref::<ActionPush>().is_some_and(|push| {
+            push.values == std::rc::Rc::from(vec![PushValue::Str("x".to_string())])
+        })
     }));
 }
 

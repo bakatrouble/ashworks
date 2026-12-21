@@ -51,7 +51,7 @@ fn read_action_list_push_pop_if_trace_end() {
         .expect("first action is a push");
     assert_eq!(
         push.values,
-        vec![PushValue::Str("hi".to_string()), PushValue::Int(42)]
+        std::rc::Rc::from(vec![PushValue::Str("hi".to_string()), PushValue::Int(42)])
     );
     assert_eq!(push.get_total_action_length(), 12);
     assert_eq!(push.get_bytes_length(), 12);

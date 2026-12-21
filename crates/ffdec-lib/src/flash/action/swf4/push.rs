@@ -130,15 +130,17 @@ impl PushValue {
 pub struct ActionPush {
     /// Shared action state.
     pub base: ActionBase,
-    /// Pushed values (Java `values`).
-    pub values: Vec<PushValue>,
+    /// Pushed values (Java `values`). `Rc`-shared: immutable
+    /// after parse, so item clones share the list instead
+    /// of heap-copying every string per clone.
+    pub values: std::rc::Rc<[PushValue]>,
     /// Replacement values once computed (Java
     /// `replacement`, default null).
-    pub replacement: Option<Vec<PushValue>>,
+    pub replacement: Option<std::rc::Rc<[PushValue]>>,
     /// Constant pool strings (Java `constantPool`,
     /// `ConstantPoolAwareAction`; filled by the reader
     /// when a pool is known).
-    pub constant_pool: Option<Vec<String>>,
+    pub constant_pool: Option<std::rc::Rc<[String]>>,
 }
 
 impl ActionPush {
@@ -184,7 +186,7 @@ impl ActionPush {
         }
         Ok(Self {
             base: ActionBase::new(0x96, action_length, UTF8_CHARSET),
-            values,
+            values: std::rc::Rc::from(values),
             replacement: None,
             constant_pool: None,
         })

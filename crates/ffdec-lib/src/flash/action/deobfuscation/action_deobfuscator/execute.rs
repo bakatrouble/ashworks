@@ -107,7 +107,7 @@ pub(super) fn execute_actions(
         let any = action.as_any();
         if let Some(push) = any.downcast_ref::<ActionPush>() {
             let mut unresolved = false;
-            for value in &push.values {
+            for value in push.values.iter() {
                 match value {
                     PushValue::Register(_) => unresolved = true,
                     PushValue::Constant(index) => {
