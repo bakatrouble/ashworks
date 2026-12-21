@@ -160,10 +160,7 @@ pub(super) fn handle_compound(
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
                     .is_some_and(|fm| fm.compare_same(multiname))
-                && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(get_prop.object),
-                    &**obj_rc,
-                )
+                && objects_value_equals(get_prop.object, obj)
             {
                 multiname.name = set_loc_name.base().value;
                 result.set_compound_value(Some(right));
@@ -215,20 +212,16 @@ pub(super) fn handle_compound(
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         && objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(
-                crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
-                    .expect("unit arena installed"),
-            ),
-            &**crate::graph::unit_arena::must_rc(
-                crate::graph::item_arena::with_item(prop_item.object, |item| {
-                    item.get_through_duplicate(prop_item.object)
-                })
-                .unwrap_or(prop_item.object),
-            ),
+            crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
+                .expect("unit arena installed"),
+            crate::graph::item_arena::with_item(prop_item.object, |item| {
+                item.get_through_duplicate(prop_item.object)
+            })
+            .unwrap_or(prop_item.object),
         )
         && objects_value_equals(
-            multiname,
-            &**crate::graph::unit_arena::must_rc(prop_item.property_name),
+            crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
+            prop_item.property_name,
         )
     {
         result.set_compound_value(Some(right));

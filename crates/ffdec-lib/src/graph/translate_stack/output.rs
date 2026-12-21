@@ -132,9 +132,7 @@ impl TranslateStack {
                 // (`TranslateStack.moveToStack`); share the
                 // `Rc` instead of deep-cloning the tree.
                 self.push(crate::graph::item_arena::alloc_current(Box::new(
-                    crate::graph::model::shared_item::SharedItem::new(std::rc::Rc::from(
-                        value_rc.clone_box(),
-                    )),
+                    crate::graph::model::shared_item::SharedItem::new(value_rc),
                 )));
             }
         }
@@ -293,7 +291,7 @@ impl TranslateStack {
             let Some(temp_item) = last_value.as_any().downcast_ref::<TemporaryItem>() else {
                 return;
             };
-            let temp_value = temp_item.value().map(crate::graph::item_arena::clone_id);
+            let temp_value = temp_item.value();
             let temp_index = temp_item.get_temp_index();
             let set_temp_ok = arena
                 .get(output[len - 3])
@@ -313,14 +311,14 @@ impl TranslateStack {
                 .get(output[len - 2])
                 .as_any()
                 .downcast_ref::<PushItem>()
-                .and_then(|second_push| second_push.value().map(crate::graph::item_arena::clone_id))
+                .and_then(super::super::model::push_item::PushItem::value)
         };
         output.truncate(len - 3);
         if let Some(second) = second_value {
-            self.push(crate::graph::item_arena::alloc_current(second));
+            self.push(second);
         }
         if let Some(temp) = temp_value {
-            self.push(crate::graph::item_arena::alloc_current(temp));
+            self.push(temp);
         }
     }
 }

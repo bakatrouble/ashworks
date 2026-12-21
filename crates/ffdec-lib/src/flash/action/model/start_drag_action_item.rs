@@ -44,11 +44,7 @@ fn opt_value_equals(
     b: Option<crate::graph::item_arena::ItemId>,
 ) -> bool {
     match (a, b) {
-        (Some(left), Some(right)) => crate::graph::item_arena::with_item(left, |l| {
-            crate::graph::item_arena::with_item(right, |r| objects_value_equals(l, r))
-                .unwrap_or_default()
-        })
-        .unwrap_or_default(),
+        (Some(left), Some(right)) => objects_value_equals(left, right),
         (None, None) => true,
         _ => false,
     }
@@ -301,16 +297,10 @@ impl GraphTargetItem for StartDragActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<StartDragActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.target),
-                    &**crate::graph::unit_arena::must_rc(other_item.target),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.lock_center),
-                    &**crate::graph::unit_arena::must_rc(other_item.lock_center),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.constrain),
-                    &**crate::graph::unit_arena::must_rc(other_item.constrain),
-                ) && opt_value_equals(self.x1, other_item.x1)
+                objects_value_equals(self.target, other_item.target)
+                    && objects_value_equals(self.lock_center, other_item.lock_center)
+                    && objects_value_equals(self.constrain, other_item.constrain)
+                    && opt_value_equals(self.x1, other_item.x1)
                     && opt_value_equals(self.y1, other_item.y1)
                     && opt_value_equals(self.x2, other_item.x2)
                     && opt_value_equals(self.y2, other_item.y2)

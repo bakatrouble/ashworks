@@ -257,21 +257,14 @@ impl GraphTargetItem for CallAvm2Item {
             .as_any()
             .downcast_ref::<CallAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.receiver),
-                    &**crate::graph::unit_arena::must_rc(other_item.receiver),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.function),
-                    &**crate::graph::unit_arena::must_rc(other_item.function),
-                ) && self.arguments.len() == other_item.arguments.len()
-                    && self.arguments.iter().zip(other_item.arguments.iter()).all(
-                        |(arg, other_arg)| {
-                            objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(*arg),
-                                &**crate::graph::unit_arena::must_rc(*other_arg),
-                            )
-                        },
-                    )
+                objects_value_equals(self.receiver, other_item.receiver)
+                    && objects_value_equals(self.function, other_item.function)
+                    && self.arguments.len() == other_item.arguments.len()
+                    && self
+                        .arguments
+                        .iter()
+                        .zip(other_item.arguments.iter())
+                        .all(|(arg, other_arg)| objects_value_equals(*arg, *other_arg))
             })
     }
 }

@@ -178,9 +178,9 @@ clone_box|flash/action/parser/script/variable_action_item.rs|1
 clone_box|flash/action/swf4/translate/push.rs|1
 clone_box|flash/action/swf5/translate/register.rs|1
 clone_box|graph/graph/cmd_list.rs|1
-clone_box|graph/graph/process_ifs.rs|3
+clone_box|graph/graph/process_ifs.rs|2
 clone_box|graph/graph_target_item/defaults.rs|3
-clone_box|graph/graph_target_item/helpers.rs|2
+clone_box|graph/graph_target_item/helpers.rs|1
 clone_box|graph/graph_target_item/mod.rs|2
 clone_box|graph/item_arena/mod.rs|3
 clone_box|graph/mark_item.rs|1
@@ -204,7 +204,7 @@ clone_box|graph/model/if_item.rs|1
 clone_box|graph/model/integer_value_item.rs|1
 clone_box|graph/model/ir_only_item.rs|1
 clone_box|graph/model/label_item.rs|1
-clone_box|graph/model/not_item.rs|3
+clone_box|graph/model/not_item.rs|1
 clone_box|graph/model/parenthesis_item.rs|2
 clone_box|graph/model/pop_item.rs|1
 clone_box|graph/model/push_item.rs|1
@@ -221,16 +221,11 @@ clone_box|graph/model/unary_op_item.rs|1
 clone_box|graph/model/unbounded_type_item.rs|2
 clone_box|graph/model/universal_loop_item.rs|1
 clone_box|graph/model/while_item.rs|1
-clone_box|graph/not_compile_time_item.rs|3
+clone_box|graph/not_compile_time_item.rs|1
 clone_box|graph/translate_stack/access.rs|1
-clone_box|graph/translate_stack/mod.rs|1
-clone_box|graph/translate_stack/output.rs|1
-clone_box|graph/translate_stack/output_pop.rs|1
-clone_box|graph/translate_stack/sink.rs|1
 clone_box|graph/type_function_item.rs|2
 clone_box|graph/type_item.rs|2
 clone_box|ir/convert/mod.rs|1
-clone_box|ir/convert/stmt_if.rs|2
 dyn-target|flash/abc/avm2/avm2_code/to_graph_target_items.rs|2
 dyn-target|flash/abc/avm2/deobfuscation/simple_old/mod.rs|3
 dyn-target|flash/abc/avm2/graph/avm2_graph_target_dialect.rs|5
@@ -316,7 +311,6 @@ dyn-target|flash/abc/avm2/model/find_property_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/float4_value_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/float_value_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/full_multiname_avm2_item/append.rs|1
-dyn-target|flash/abc/avm2/model/full_multiname_avm2_item/helpers.rs|2
 dyn-target|flash/abc/avm2/model/full_multiname_avm2_item/mod.rs|1
 dyn-target|flash/abc/avm2/model/get_descendants_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/get_lex_avm2_item.rs|1
@@ -475,7 +469,7 @@ dyn-target|graph/graph/process_switches.rs|2
 dyn-target|graph/graph/search_helpers.rs|9
 dyn-target|graph/graph_target_dialect.rs|5
 dyn-target|graph/graph_target_item/defaults.rs|4
-dyn-target|graph/graph_target_item/helpers.rs|11
+dyn-target|graph/graph_target_item/helpers.rs|9
 dyn-target|graph/graph_target_item/mod.rs|1
 dyn-target|graph/graph_target_item/token_helpers.rs|6
 dyn-target|graph/mark_item.rs|1
@@ -520,7 +514,7 @@ dyn-target|graph/model/unary_op_item.rs|1
 dyn-target|graph/model/unbounded_type_item.rs|2
 dyn-target|graph/model/universal_loop_item.rs|1
 dyn-target|graph/model/while_item.rs|1
-dyn-target|graph/not_compile_time_item.rs|4
+dyn-target|graph/not_compile_time_item.rs|1
 dyn-target|graph/source_generator.rs|2
 dyn-target|graph/translate_stack/access.rs|5
 dyn-target|graph/translate_stack/ir_carry.rs|1
@@ -535,11 +529,9 @@ dyn-target|ir/convert/expr_as2/mod.rs|1
 dyn-target|ir/convert/expr_as2_clauses/mod.rs|1
 dyn-target|ir/convert/expr_as2_items/part_a.rs|1
 dyn-target|ir/convert/expr_exotic.rs|3
-dyn-target|ir/convert/member.rs|2
 dyn-target|ir/convert/mod.rs|3
 dyn-target|ir/convert/size.rs|2
 dyn-target|ir/convert/stmt/helpers.rs|5
-dyn-target|ir/convert/stmt_if.rs|2
 dyn-target|ir/node.rs|10
 item-clone|flash/abc/avm2/instructions/avm2_instruction.rs|1
 item-clone|flash/abc/avm2/model/alchemy_load_avm2_item.rs|1

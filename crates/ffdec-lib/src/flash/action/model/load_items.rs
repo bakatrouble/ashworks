@@ -201,13 +201,9 @@ macro_rules! load_like {
             fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
                     Some(other_item) => {
-                        objects_value_equals(
-                            &**crate::graph::unit_arena::must_rc(self.url_string),
-                            &**crate::graph::unit_arena::must_rc(other_item.url_string),
-                        ) && objects_value_equals(
-                            &**crate::graph::unit_arena::must_rc(self.$second),
-                            &**crate::graph::unit_arena::must_rc(other_item.$second),
-                        ) && self.method == other_item.method
+                        objects_value_equals(self.url_string, other_item.url_string)
+                            && objects_value_equals(self.$second, other_item.$second)
+                            && self.method == other_item.method
                     }
                     None => false,
                 }

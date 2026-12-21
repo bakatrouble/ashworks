@@ -180,13 +180,8 @@ macro_rules! two_operand {
             fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
                     Some(other_item) => {
-                        objects_value_equals(
-                            &**crate::graph::unit_arena::must_rc(self.$first),
-                            &**crate::graph::unit_arena::must_rc(other_item.$first),
-                        ) && objects_value_equals(
-                            &**crate::graph::unit_arena::must_rc(self.$second),
-                            &**crate::graph::unit_arena::must_rc(other_item.$second),
-                        )
+                        objects_value_equals(self.$first, other_item.$first)
+                            && objects_value_equals(self.$second, other_item.$second)
                     }
                     None => false,
                 }

@@ -15,9 +15,7 @@ use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::{PushValue, RegisterNumber};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -229,7 +227,10 @@ impl GraphTargetItem for StoreRegisterActionItem {
         match other.as_any().downcast_ref::<StoreRegisterActionItem>() {
             Some(other_item) => {
                 self.register == other_item.register
-                    && objects_value_equals(&**self.value(), &**other_item.value())
+                    && crate::graph::graph_target_item::helpers::objects_value_equals_rc(
+                        &self.value(),
+                        &other_item.value(),
+                    )
             }
             None => false,
         }

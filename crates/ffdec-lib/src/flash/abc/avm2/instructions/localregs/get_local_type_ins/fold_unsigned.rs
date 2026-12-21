@@ -47,7 +47,8 @@ pub(crate) fn usages_of(
 /// Java `foldUnsignedLocalPostUpdate`.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java foldUnsignedLocalPostUpdate guard chain"
+    clippy::expect_used,
+    reason = "faithful port of the Java foldUnsignedLocalPostUpdate guard chain; unit arena installed by translate entry points"
 )]
 pub(super) fn fold_unsigned_local_post_update(
     ctx: &mut InsTranslateCtx,
@@ -124,36 +125,36 @@ pub(super) fn fold_unsigned_local_post_update(
         return false;
     };
     let saved_clone = saved.clone();
-    let Some(saved_value) = saved_clone
-        .get_value()
-        .map(crate::graph::item_arena::clone_id)
-    else {
+    let Some(saved_value) = saved_clone.get_value() else {
         return false;
     };
-    let computed_matches = loaded.computed_value.as_ref().is_some_and(|computed| {
-        objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(*computed),
-            saved_value.as_ref(),
-        )
-    });
+    let computed_matches = loaded
+        .computed_value
+        .as_ref()
+        .is_some_and(|computed| objects_value_equals(*computed, saved_value));
+    let saved_rc = crate::graph::unit_arena::must_rc(saved_value);
     if saved_clone.reg_index != loaded.reg_index
         || saved_clone.get_src().is_none()
         || !computed_matches
-        || saved_value
+        || saved_rc
             .as_any()
             .downcast_ref::<ConvertAvm2Item>()
             .is_none()
         || !is_uint(&**crate::graph::unit_arena::must_rc(
-            saved_value.return_type(),
+            crate::graph::item_arena::with_item(saved_value, |item| item.return_type())
+                .expect("unit arena installed"),
         ))
     {
         return false;
     }
-    let Some(original) = saved_value
-        .base()
-        .value
-        .and_then(crate::graph::item_arena::item_rc)
-        .and_then(|rc| rc.as_any().downcast_ref::<LocalRegAvm2Item>().cloned())
+    let Some(original) = crate::graph::item_arena::with_item(saved_value, |item| item.base().value)
+        .flatten()
+        .and_then(|vid| {
+            crate::graph::unit_arena::must_rc(vid)
+                .as_any()
+                .downcast_ref::<LocalRegAvm2Item>()
+                .cloned()
+        })
     else {
         return false;
     };

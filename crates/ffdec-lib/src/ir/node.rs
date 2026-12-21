@@ -129,6 +129,12 @@ impl Node {
         self.id
     }
 
+    /// The arena slot handle of the legacy payload.
+    #[must_use]
+    pub fn slot_rc(&self) -> ItemRc {
+        self.legacy.clone()
+    }
+
     /// Unwraps into the arena id (the flip boundary).
     #[must_use]
     pub fn into_id(self) -> ItemId {

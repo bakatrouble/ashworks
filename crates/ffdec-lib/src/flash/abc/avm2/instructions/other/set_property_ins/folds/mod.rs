@@ -68,13 +68,11 @@ pub fn fold_prefix_property_update(
     if !saved.directly_caused_by_dup
         || saved.reg_index != loaded.reg_index
         || !objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(
-                crate::graph::item_arena::with_item(computed, |item| {
-                    item.get_through_duplicate(computed)
-                })
-                .expect("unit arena installed"),
-            ),
-            &**crate::graph::unit_arena::must_rc(update),
+            crate::graph::item_arena::with_item(computed, |item| {
+                item.get_through_duplicate(computed)
+            })
+            .expect("unit arena installed"),
+            update,
         )
     {
         return false;
@@ -102,12 +100,7 @@ pub fn fold_prefix_property_update(
     let object_matches = obj_local
         .computed_value
         .as_ref()
-        .is_some_and(|computed_value| {
-            objects_value_equals(
-                &**crate::graph::unit_arena::must_rc(property.object),
-                &**crate::graph::unit_arena::must_rc(*computed_value),
-            )
-        });
+        .is_some_and(|computed_value| objects_value_equals(property.object, *computed_value));
     let type_matches = boxes_type_eq(
         &**crate::graph::unit_arena::must_rc(number_type),
         &**crate::graph::unit_arena::must_rc(property.return_type()),
@@ -121,8 +114,8 @@ pub fn fold_prefix_property_update(
     if !property_object_is_find
         || !object_matches
         || !objects_value_equals(
-            name,
-            &**crate::graph::unit_arena::must_rc(property.property_name),
+            crate::graph::item_arena::alloc_current(Box::new(name.clone())),
+            property.property_name,
         )
         || !type_matches
     {

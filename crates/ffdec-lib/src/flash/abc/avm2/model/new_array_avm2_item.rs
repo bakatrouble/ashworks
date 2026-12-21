@@ -172,14 +172,11 @@ impl GraphTargetItem for NewArrayAvm2Item {
             .downcast_ref::<NewArrayAvm2Item>()
             .is_some_and(|other_item| {
                 self.values.len() == other_item.values.len()
-                    && self.values.iter().zip(other_item.values.iter()).all(
-                        |(value, other_value)| {
-                            objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(*value),
-                                &**crate::graph::unit_arena::must_rc(*other_value),
-                            )
-                        },
-                    )
+                    && self
+                        .values
+                        .iter()
+                        .zip(other_item.values.iter())
+                        .all(|(value, other_value)| objects_value_equals(*value, *other_value))
             })
     }
 }

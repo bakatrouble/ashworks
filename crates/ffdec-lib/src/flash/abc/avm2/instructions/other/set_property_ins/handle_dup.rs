@@ -52,11 +52,9 @@ pub(super) fn seg_dup_direct(
         .downcast_ref::<DuplicateSourceItem>()
         .is_none()
         || !objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(dup.get_through_duplicate(get_prop.object)),
-            &**crate::graph::unit_arena::must_rc(
-                crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
-                    .expect("unit arena installed"),
-            ),
+            dup.get_through_duplicate(get_prop.object),
+            crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
+                .expect("unit arena installed"),
         )
     {
         return false;
@@ -141,11 +139,9 @@ pub(super) fn seg_dup_convert(
         .downcast_ref::<DuplicateSourceItem>()
         .is_none()
         || !objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(dup.get_through_duplicate(get_prop.object)),
-            &**crate::graph::unit_arena::must_rc(
-                crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
-                    .expect("unit arena installed"),
-            ),
+            dup.get_through_duplicate(get_prop.object),
+            crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
+                .expect("unit arena installed"),
         )
     {
         return false;

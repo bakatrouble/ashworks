@@ -34,7 +34,7 @@ impl OutputSink<'_> {
                 },
                 |arena| arena.borrow().get_rc(v[i]),
             ),
-            Self::Nodes(v) => std::rc::Rc::new(v[i].legacy().clone_box()),
+            Self::Nodes(v) => v[i].slot_rc(),
         }
     }
 

@@ -178,7 +178,13 @@ impl Graph {
         replacement: Option<&dyn GraphTargetItem>,
     ) -> bool {
         let (arena, _unit_guard) = crate::graph::item_arena::ensure_unit();
-        let block_id = arena.borrow_mut().alloc(block_item.clone_box());
+        let taken = std::mem::replace(
+            block_item,
+            Box::new(
+                crate::graph::not_compile_time_item::NotCompileTimeItem::new(None, None, None),
+            ),
+        );
+        let block_id = arena.borrow_mut().alloc(taken);
         let replacement_id = replacement.map(|item| arena.borrow_mut().alloc(item.clone_box()));
         let qualified = Self::process_sub_blk_ids(block_id, replacement_id);
         *block_item = arena.borrow().take_or_clone(block_id);

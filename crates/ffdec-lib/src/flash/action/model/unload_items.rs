@@ -152,10 +152,7 @@ macro_rules! single_operand {
 
             fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
-                    Some(other_item) => objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(self.$field),
-                        &**crate::graph::unit_arena::must_rc(other_item.$field),
-                    ),
+                    Some(other_item) => objects_value_equals(self.$field, other_item.$field),
                     None => false,
                 }
             }

@@ -213,12 +213,7 @@ impl GraphTargetItem for NewObjectAvm2Item {
                         .pairs
                         .iter()
                         .zip(other_item.pairs.iter())
-                        .all(|(pair, other_pair)| {
-                            objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(*pair),
-                                &**crate::graph::unit_arena::must_rc(*other_pair),
-                            )
-                        })
+                        .all(|(pair, other_pair)| objects_value_equals(*pair, *other_pair))
             })
     }
 }

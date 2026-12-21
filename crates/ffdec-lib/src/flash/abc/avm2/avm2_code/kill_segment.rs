@@ -151,18 +151,14 @@ pub(super) fn kill_action(
                 })
                 .unwrap_or_default()
                 && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(
-                        crate::graph::item_arena::with_item(get_slot.scope, |item| {
-                            item.get_through_register(get_slot.scope)
-                        })
-                        .unwrap_or(get_slot.scope),
-                    ),
-                    &**crate::graph::unit_arena::must_rc(
-                        crate::graph::item_arena::with_item(set_slot.scope, |item| {
-                            item.get_through_register(set_slot.scope)
-                        })
-                        .unwrap_or(set_slot.scope),
-                    ),
+                    crate::graph::item_arena::with_item(get_slot.scope, |item| {
+                        item.get_through_register(get_slot.scope)
+                    })
+                    .unwrap_or(get_slot.scope),
+                    crate::graph::item_arena::with_item(set_slot.scope, |item| {
+                        item.get_through_register(set_slot.scope)
+                    })
+                    .unwrap_or(set_slot.scope),
                 )
             {
                 let type_item = get_number_type(value);

@@ -175,17 +175,12 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
             .as_any()
             .downcast_ref::<DeletePropertyAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.object),
-                    &**crate::graph::unit_arena::must_rc(other_item.object),
-                ) && match (&self.property_name, &other_item.property_name) {
-                    (None, None) => true,
-                    (Some(a), Some(b)) => objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(*a),
-                        &**crate::graph::unit_arena::must_rc(*b),
-                    ),
-                    _ => false,
-                }
+                objects_value_equals(self.object, other_item.object)
+                    && match (&self.property_name, &other_item.property_name) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => objects_value_equals(*a, *b),
+                        _ => false,
+                    }
             })
     }
 }

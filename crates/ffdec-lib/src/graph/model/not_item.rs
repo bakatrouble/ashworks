@@ -104,11 +104,12 @@ impl LogicalOpItem for NotItem {
         //   DuplicateItem -> !!this (put !! for toBoolean conversion)
         // - else return value itself.
         let value = self.unary.value();
-        if let Some(value_item) = value.and_then(crate::graph::item_arena::item_rc) {
+        if let Some(value_id) = value {
+            let value_item = crate::graph::unit_arena::must_rc(value_id);
             if value_item.as_any().downcast_ref::<NotItem>().is_some() {
                 // Java: `return value;` — the inner NotItem itself
                 // (!!x inverted is !x).
-                return crate::graph::item_arena::alloc_current(value_item.clone_box());
+                return value_id;
             }
             let is_duplicate = value_item
                 .as_any()
@@ -129,7 +130,7 @@ impl LogicalOpItem for NotItem {
                     self_id,
                 )));
             }
-            return crate::graph::item_arena::alloc_current(value_item.clone_box());
+            return value_id;
         }
         self_id
     }

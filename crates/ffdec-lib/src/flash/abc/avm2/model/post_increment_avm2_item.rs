@@ -137,12 +137,7 @@ impl GraphTargetItem for PostIncrementAvm2Item {
         other
             .as_any()
             .downcast_ref::<PostIncrementAvm2Item>()
-            .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.object),
-                    &**crate::graph::unit_arena::must_rc(other_item.object),
-                )
-            })
+            .is_some_and(|other_item| objects_value_equals(self.object, other_item.object))
     }
 }
 

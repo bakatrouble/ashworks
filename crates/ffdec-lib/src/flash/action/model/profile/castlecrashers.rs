@@ -14,9 +14,7 @@ use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::action_item::{ActionItem, ActionItemBase};
 use crate::flash::ecma;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -172,7 +170,12 @@ impl GraphTargetItem for ToBooleanActionItem {
         other
             .as_any()
             .downcast_ref::<ToBooleanActionItem>()
-            .is_some_and(|other_item| objects_value_equals(&**self.value(), &**other_item.value()))
+            .is_some_and(|other_item| {
+                crate::graph::graph_target_item::helpers::objects_value_equals_rc(
+                    &self.value(),
+                    &other_item.value(),
+                )
+            })
     }
 }
 

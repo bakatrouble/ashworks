@@ -155,13 +155,9 @@ impl GraphTargetItem for HasNextAvm2Item {
                 ) -> bool {
                     match (a, b) {
                         (None, None) => true,
-                        (Some(x), Some(y)) => crate::graph::item_arena::with_item(x, |xi| {
-                            crate::graph::item_arena::with_item(y, |yi| {
-                                crate::graph::graph_target_item::objects_value_equals(xi, yi)
-                            })
-                            .unwrap_or_default()
-                        })
-                        .unwrap_or_default(),
+                        (Some(x), Some(y)) => {
+                            crate::graph::graph_target_item::objects_value_equals(x, y)
+                        }
                         _ => false,
                     }
                 }

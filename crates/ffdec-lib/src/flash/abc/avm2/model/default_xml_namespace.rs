@@ -115,17 +115,14 @@ impl GraphTargetItem for DefaultXmlNamespace {
             .as_any()
             .downcast_ref::<DefaultXmlNamespace>()
             .is_some_and(|other_item| {
-                crate::graph::graph_target_item::objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.ns),
-                    &**crate::graph::unit_arena::must_rc(other_item.ns),
-                ) && match (&self.avm2.base.value, &other_item.avm2.base.value) {
-                    (None, None) => true,
-                    (Some(a), Some(b)) => crate::graph::graph_target_item::objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(*a),
-                        &**crate::graph::unit_arena::must_rc(*b),
-                    ),
-                    _ => false,
-                }
+                crate::graph::graph_target_item::objects_value_equals(self.ns, other_item.ns)
+                    && match (&self.avm2.base.value, &other_item.avm2.base.value) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => {
+                            crate::graph::graph_target_item::objects_value_equals(*a, *b)
+                        }
+                        _ => false,
+                    }
             })
     }
 }

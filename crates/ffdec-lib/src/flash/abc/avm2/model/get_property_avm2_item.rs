@@ -266,10 +266,7 @@ impl GraphTargetItem for GetPropertyAvm2Item {
             && let Some(fmul) = crate::graph::unit_arena::must_rc(fprop.property_name)
                 .as_any()
                 .downcast_ref::<FullMultinameAvm2Item>()
-            && objects_value_equals(
-                &**crate::graph::unit_arena::must_rc(self.property_name),
-                fmul,
-            )
+            && objects_value_equals(self.property_name, fprop.property_name)
         {
             match fmul.resolved_multiname_name.as_deref() {
                 Some("NaN") => {
@@ -302,13 +299,8 @@ impl GraphTargetItem for GetPropertyAvm2Item {
             .as_any()
             .downcast_ref::<GetPropertyAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.object),
-                    &**crate::graph::unit_arena::must_rc(other_item.object),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.property_name),
-                    &**crate::graph::unit_arena::must_rc(other_item.property_name),
-                )
+                objects_value_equals(self.object, other_item.object)
+                    && objects_value_equals(self.property_name, other_item.property_name)
             })
     }
 }

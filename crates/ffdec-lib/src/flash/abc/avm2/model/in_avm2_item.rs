@@ -130,11 +130,11 @@ impl GraphTargetItem for InAvm2Item {
             .downcast_ref::<InAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.object),
-                    &**crate::graph::unit_arena::must_rc(other_item.object),
+                    self.object,
+                    other_item.object,
                 ) && crate::graph::graph_target_item::objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.collection),
-                    &**crate::graph::unit_arena::must_rc(other_item.collection),
+                    self.collection,
+                    other_item.collection,
                 )
             })
     }

@@ -290,10 +290,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
                         (Some(a), Some(b)) => {
-                            crate::graph::graph_target_item::objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(a),
-                                &**crate::graph::unit_arena::must_rc(b),
-                            )
+                            crate::graph::graph_target_item::objects_value_equals(a, b)
                         }
                         _ => false,
                     }

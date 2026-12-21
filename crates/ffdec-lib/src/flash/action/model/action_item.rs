@@ -204,12 +204,9 @@ pub fn items_list_value_equals(
     b: &[crate::graph::item_arena::ItemId],
 ) -> bool {
     a.len() == b.len()
-        && a.iter().zip(b.iter()).all(|(left, right)| {
-            objects_value_equals(
-                &**crate::graph::unit_arena::must_rc(*left),
-                &**crate::graph::unit_arena::must_rc(*right),
-            )
-        })
+        && a.iter()
+            .zip(b.iter())
+            .all(|(left, right)| objects_value_equals(*left, *right))
 }
 
 pub fn strip_quotes_tokens(

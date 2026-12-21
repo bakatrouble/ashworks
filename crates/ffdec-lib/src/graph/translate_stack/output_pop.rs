@@ -43,7 +43,7 @@ impl TranslateStack {
             let value = &**value_rc;
             if let Some(set_temp) = value.as_any().downcast_ref::<SetTemporaryItem>() {
                 let temp_index = set_temp.get_temp_index();
-                output[i] = Node::from_legacy(crate::graph::item_arena::clone_id(value_id));
+                output[i] = Node::from_id(value_id);
                 return Some(crate::graph::item_arena::alloc_current(Box::new(
                     TemporaryItem::new(
                         value.base().dialect.clone(),
@@ -161,9 +161,7 @@ impl TranslateStack {
                     .clone()
             {
                 self.push(crate::graph::item_arena::alloc_current(Box::new(
-                    crate::graph::model::shared_item::SharedItem::new(std::rc::Rc::from(
-                        value_rc.clone_box(),
-                    )),
+                    crate::graph::model::shared_item::SharedItem::new(value_rc),
                 )));
             }
         }

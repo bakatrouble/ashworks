@@ -234,15 +234,11 @@ macro_rules! string_extract_item {
             fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
                     Some(other_item) => {
-                        objects_value_equals(&**self.value(), &**other_item.value())
-                            && objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(self.index),
-                                &**crate::graph::unit_arena::must_rc(other_item.index),
-                            )
-                            && objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(self.count),
-                                &**crate::graph::unit_arena::must_rc(other_item.count),
-                            )
+                        crate::graph::graph_target_item::helpers::objects_value_equals_rc(
+                            &self.value(),
+                            &other_item.value(),
+                        ) && objects_value_equals(self.index, other_item.index)
+                            && objects_value_equals(self.count, other_item.count)
                     }
                     None => false,
                 }

@@ -293,20 +293,13 @@ impl GraphTargetItem for SetSuperAvm2Item {
             .as_any()
             .downcast_ref::<SetSuperAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.object),
-                    &**crate::graph::unit_arena::must_rc(other_item.object),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.property_name),
-                    &**crate::graph::unit_arena::must_rc(other_item.property_name),
-                ) && match (self.get_value(), other_item.get_value()) {
-                    (None, None) => true,
-                    (Some(a), Some(b)) => objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(a),
-                        &**crate::graph::unit_arena::must_rc(b),
-                    ),
-                    _ => false,
-                }
+                objects_value_equals(self.object, other_item.object)
+                    && objects_value_equals(self.property_name, other_item.property_name)
+                    && match (self.get_value(), other_item.get_value()) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => objects_value_equals(a, b),
+                        _ => false,
+                    }
             })
     }
 }

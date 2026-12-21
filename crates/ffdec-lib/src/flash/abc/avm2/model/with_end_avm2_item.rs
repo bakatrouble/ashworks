@@ -114,10 +114,7 @@ impl GraphTargetItem for WithEndAvm2Item {
             .as_any()
             .downcast_ref::<WithEndAvm2Item>()
             .is_some_and(|other_item| {
-                crate::graph::graph_target_item::objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.scope),
-                    &**crate::graph::unit_arena::must_rc(other_item.scope),
-                )
+                crate::graph::graph_target_item::objects_value_equals(self.scope, other_item.scope)
             })
     }
 }

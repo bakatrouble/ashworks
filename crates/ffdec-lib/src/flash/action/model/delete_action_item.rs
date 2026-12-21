@@ -261,17 +261,12 @@ impl GraphTargetItem for DeleteActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<DeleteActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.property_name),
-                    &**crate::graph::unit_arena::must_rc(other_item.property_name),
-                ) && match (&self.object, &other_item.object) {
-                    (Some(left), Some(right)) => objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(*left),
-                        &**crate::graph::unit_arena::must_rc(*right),
-                    ),
-                    (None, None) => true,
-                    _ => false,
-                }
+                objects_value_equals(self.property_name, other_item.property_name)
+                    && match (&self.object, &other_item.object) {
+                        (Some(left), Some(right)) => objects_value_equals(*left, *right),
+                        (None, None) => true,
+                        _ => false,
+                    }
             }
             None => false,
         }

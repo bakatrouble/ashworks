@@ -312,10 +312,11 @@ impl TranslateStack {
         for pos in 0..self.items.len() {
             let id = self.items[pos];
             let rc = self.arena.borrow().get_rc(id);
-            let simplified =
-                rc.simplify("", crate::graph::item_arena::alloc_current(rc.clone_box()));
-            let simplified_box = crate::graph::item_arena::clone_id(simplified);
-            self.arena.borrow_mut().replace_in_place(id, simplified_box);
+            let simplified = rc.simplify("", id);
+            if simplified != id {
+                let simplified_box = self.arena.borrow_mut().take_box(simplified);
+                self.arena.borrow_mut().replace_in_place(id, simplified_box);
+            }
             let ir = &mut self.ir_items[pos];
             if let Some(expr) = ir {
                 *expr = crate::ir::simplify::simplify(expr, "", &mut self.ir_eval);

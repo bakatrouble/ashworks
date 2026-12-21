@@ -310,16 +310,10 @@ impl GraphTargetItem for SetSlotAvm2Item {
             .downcast_ref::<SetSlotAvm2Item>()
             .is_some_and(|other_item| {
                 self.slot_index == other_item.slot_index
-                    && objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(self.scope),
-                        &**crate::graph::unit_arena::must_rc(other_item.scope),
-                    )
+                    && objects_value_equals(self.scope, other_item.scope)
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(
-                            &**crate::graph::unit_arena::must_rc(a),
-                            &**crate::graph::unit_arena::must_rc(b),
-                        ),
+                        (Some(a), Some(b)) => objects_value_equals(a, b),
                         _ => false,
                     }
             })

@@ -289,17 +289,12 @@ impl GraphTargetItem for CoerceAvm2Item {
             .as_any()
             .downcast_ref::<CoerceAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.type_obj),
-                    &**crate::graph::unit_arena::must_rc(other_item.type_obj),
-                ) && match (self.get_value(), other_item.get_value()) {
-                    (None, None) => true,
-                    (Some(a), Some(b)) => objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(a),
-                        &**crate::graph::unit_arena::must_rc(b),
-                    ),
-                    _ => false,
-                }
+                objects_value_equals(self.type_obj, other_item.type_obj)
+                    && match (self.get_value(), other_item.get_value()) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => objects_value_equals(a, b),
+                        _ => false,
+                    }
             })
     }
 }

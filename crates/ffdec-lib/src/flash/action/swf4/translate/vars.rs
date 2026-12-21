@@ -263,10 +263,7 @@ pub fn translate_set_variable(
         let left_rc = crate::graph::unit_arena::must_rc(left);
         let matches =
             if let Some(get_var) = left_rc.as_any().downcast_ref::<GetVariableActionItem>() {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(name),
-                    &**crate::graph::unit_arena::must_rc(get_var.name),
-                )
+                objects_value_equals(name, get_var.name)
             } else {
                 false
             };

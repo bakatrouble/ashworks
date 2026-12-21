@@ -155,13 +155,8 @@ impl GraphTargetItem for CastOpActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<CastOpActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.constructor),
-                    &**crate::graph::unit_arena::must_rc(other_item.constructor),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.object),
-                    &**crate::graph::unit_arena::must_rc(other_item.object),
-                )
+                objects_value_equals(self.constructor, other_item.constructor)
+                    && objects_value_equals(self.object, other_item.object)
             }
             None => false,
         }

@@ -169,10 +169,7 @@ impl GraphTargetItem for GetPropertyActionItem {
         match other.as_any().downcast_ref::<GetPropertyActionItem>() {
             Some(other_item) => {
                 self.property_index == other_item.property_index
-                    && objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(self.target),
-                        &**crate::graph::unit_arena::must_rc(other_item.target),
-                    )
+                    && objects_value_equals(self.target, other_item.target)
             }
             None => false,
         }

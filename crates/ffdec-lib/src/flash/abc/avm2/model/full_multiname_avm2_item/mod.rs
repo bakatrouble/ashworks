@@ -354,28 +354,8 @@ impl GraphTargetItem for FullMultinameAvm2Item {
             .is_some_and(|other_item| {
                 self.multiname_index == other_item.multiname_index
                     && self.property == other_item.property
-                    && objects_value_equals_opt(
-                        self.name
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                        other_item
-                            .name
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                    )
-                    && objects_value_equals_opt(
-                        self.namespace
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                        other_item
-                            .namespace
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                    )
+                    && objects_value_equals_opt(self.name, other_item.name)
+                    && objects_value_equals_opt(self.namespace, other_item.namespace)
             })
     }
 }

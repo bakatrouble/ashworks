@@ -24,9 +24,7 @@ use std::any::Any;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -148,7 +146,10 @@ macro_rules! unary_value_item {
                     .as_any()
                     .downcast_ref::<$name>()
                     .is_some_and(|other_item| {
-                        objects_value_equals(&**self.value(), &**other_item.value())
+                        crate::graph::graph_target_item::helpers::objects_value_equals_rc(
+                            &self.value(),
+                            &other_item.value(),
+                        )
                     })
             }
         }

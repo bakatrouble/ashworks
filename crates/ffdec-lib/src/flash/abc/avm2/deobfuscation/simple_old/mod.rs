@@ -118,7 +118,9 @@ impl ResettableLocalRegs {
             Box::new(NotCompileTimeItem::new(
                 None,
                 None,
-                Some(Box::new(UndefinedAvm2Item::new(None, None))),
+                Some(crate::graph::item_arena::alloc_current(Box::new(
+                    UndefinedAvm2Item::new(None, None),
+                ))),
             ))
         } else {
             Box::new(UndefinedAvm2Item::new(None, None))

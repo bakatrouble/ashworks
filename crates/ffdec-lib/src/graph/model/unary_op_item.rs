@@ -15,7 +15,7 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase, objects_value_equals};
+use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::simple_value::SimpleValue;
@@ -116,7 +116,9 @@ impl UnaryOpItemBase {
             self.base.value.and_then(crate::graph::item_arena::item_rc),
             other.base.value.and_then(crate::graph::item_arena::item_rc),
         ) {
-            (Some(a), Some(b)) => objects_value_equals(&**a, &**b),
+            (Some(a), Some(b)) => {
+                crate::graph::graph_target_item::helpers::objects_value_equals_rc(&a, &b)
+            }
             (None, None) => true,
             _ => false,
         }

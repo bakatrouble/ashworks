@@ -78,22 +78,18 @@ pub mod set_super_ins {
                     .as_any()
                     .downcast_ref::<GetSuperAvm2Item>()
                     && objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(
-                            crate::graph::item_arena::with_item(obj, |item| {
-                                item.get_through_duplicate(obj)
-                            })
-                            .expect("unit arena installed"),
-                        ),
-                        &**crate::graph::unit_arena::must_rc(
-                            crate::graph::item_arena::with_item(get_super.object, |item| {
-                                item.get_through_duplicate(get_super.object)
-                            })
-                            .unwrap_or(get_super.object),
-                        ),
+                        crate::graph::item_arena::with_item(obj, |item| {
+                            item.get_through_duplicate(obj)
+                        })
+                        .expect("unit arena installed"),
+                        crate::graph::item_arena::with_item(get_super.object, |item| {
+                            item.get_through_duplicate(get_super.object)
+                        })
+                        .unwrap_or(get_super.object),
                     )
                     && objects_value_equals(
-                        &multiname,
-                        &**crate::graph::unit_arena::must_rc(get_super.property_name),
+                        crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
+                        get_super.property_name,
                     )
                 {
                     result.set_compound_value(Some(right));

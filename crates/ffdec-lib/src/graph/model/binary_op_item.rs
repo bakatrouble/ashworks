@@ -194,18 +194,8 @@ impl BinaryOpItemBase {
     /// Java `valueEquals` for the base shape.
     #[must_use]
     pub fn base_value_equals(&self, other: &BinaryOpItemBase) -> bool {
-        crate::graph::item_arena::with_item(self.left_side, |l| {
-            crate::graph::item_arena::with_item(other.left_side, |r| objects_value_equals(l, r))
-        })
-        .flatten()
-        .unwrap_or(false)
-            && crate::graph::item_arena::with_item(self.right_side, |l| {
-                crate::graph::item_arena::with_item(other.right_side, |r| {
-                    objects_value_equals(l, r)
-                })
-            })
-            .flatten()
-            .unwrap_or(false)
+        objects_value_equals(self.left_side, other.left_side)
+            && objects_value_equals(self.right_side, other.right_side)
             && self.operator == other.operator
     }
 

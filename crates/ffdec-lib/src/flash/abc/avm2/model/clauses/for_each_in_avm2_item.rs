@@ -245,8 +245,10 @@ impl GraphTargetItem for ForEachInAvm2Item {
             .downcast_ref::<ForEachInAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    self.expression.as_ref(),
-                    other_item.expression.as_ref(),
+                    crate::graph::item_arena::alloc_current(Box::new((*self.expression).clone())),
+                    crate::graph::item_arena::alloc_current(Box::new(
+                        (*other_item.expression).clone(),
+                    )),
                 )
             })
     }

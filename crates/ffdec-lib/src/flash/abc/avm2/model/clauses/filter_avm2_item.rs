@@ -118,11 +118,11 @@ impl GraphTargetItem for FilterAvm2Item {
             .downcast_ref::<FilterAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.expression),
-                    &**crate::graph::unit_arena::must_rc(other_item.expression),
+                    self.expression,
+                    other_item.expression,
                 ) && crate::graph::graph_target_item::objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.collection),
-                    &**crate::graph::unit_arena::must_rc(other_item.collection),
+                    self.collection,
+                    other_item.collection,
                 )
             })
     }

@@ -160,18 +160,13 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
             .as_any()
             .downcast_ref::<ApplyTypeAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.object),
-                    &**crate::graph::unit_arena::must_rc(other_item.object),
-                ) && self.params.len() == other_item.params.len()
-                    && self.params.iter().zip(other_item.params.iter()).all(
-                        |(param, other_param)| {
-                            objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(*param),
-                                &**crate::graph::unit_arena::must_rc(*other_param),
-                            )
-                        },
-                    )
+                objects_value_equals(self.object, other_item.object)
+                    && self.params.len() == other_item.params.len()
+                    && self
+                        .params
+                        .iter()
+                        .zip(other_item.params.iter())
+                        .all(|(param, other_param)| objects_value_equals(*param, *other_param))
             })
     }
 }

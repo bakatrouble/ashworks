@@ -373,14 +373,13 @@ impl GraphTargetItem for DeclarationAvm2Item {
             .downcast_ref::<DeclarationAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.assignment),
-                    &**crate::graph::unit_arena::must_rc(other_item.assignment),
+                    self.assignment,
+                    other_item.assignment,
                 ) && match (&self.type_item, &other_item.type_item) {
                     (None, None) => true,
-                    (Some(a), Some(b)) => crate::graph::graph_target_item::objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(*a),
-                        &**crate::graph::unit_arena::must_rc(*b),
-                    ),
+                    (Some(a), Some(b)) => {
+                        crate::graph::graph_target_item::objects_value_equals(*a, *b)
+                    }
                     _ => false,
                 }
             })

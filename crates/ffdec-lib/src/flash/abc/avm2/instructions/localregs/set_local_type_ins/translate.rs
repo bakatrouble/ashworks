@@ -144,10 +144,6 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     clippy::expect_used,
     reason = "unit arena installed by translate entry points"
 )]
-#[expect(
-    clippy::too_many_lines,
-    reason = "faithful port of the Java fold branches"
-)]
 fn fold_inc_dec(
     ctx: &mut InsTranslateCtx,
     value: crate::graph::item_arena::ItemId,
@@ -205,10 +201,7 @@ fn fold_inc_dec(
                 .expect("unit arena installed")
         });
         if let Some(top) = &peek_box {
-            if objects_value_equals(
-                &**crate::graph::unit_arena::must_rc(*top),
-                &**crate::graph::unit_arena::must_rc(inside),
-            ) {
+            if objects_value_equals(*top, inside) {
                 let popped = ctx.stack.pop().unwrap_or(*top);
                 let dup_arg =
                     crate::graph::item_arena::with_item(not_coerced, |item| item.base().value)
@@ -237,13 +230,7 @@ fn fold_inc_dec(
             };
             let top_inner = crate::graph::item_arena::with_item(*top, |item| item.base().value)
                 .unwrap_or_default();
-            if top_is_inc_dec
-                && top_inner.is_some_and(|inner| {
-                    objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(inner),
-                        &**crate::graph::unit_arena::must_rc(inside),
-                    )
-                })
+            if top_is_inc_dec && top_inner.is_some_and(|inner| objects_value_equals(inner, inside))
             {
                 let popped = ctx.stack.pop().unwrap_or(*top);
                 let value_rc = crate::graph::unit_arena::must_rc(value);

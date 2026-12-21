@@ -110,17 +110,9 @@ impl GraphTargetItem for ReturnValueAvm2Item {
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
-        match (
-            self.get_value(),
-            other
-                .base()
-                .value
-                .and_then(crate::graph::item_arena::item_rc),
-        ) {
+        match (self.get_value(), other.base().value) {
             (None, None) => true,
-            (Some(a), Some(b)) => {
-                objects_value_equals(&**crate::graph::unit_arena::must_rc(a), &**b)
-            }
+            (Some(a), Some(b)) => objects_value_equals(a, b),
             _ => false,
         }
     }

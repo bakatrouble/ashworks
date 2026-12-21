@@ -184,23 +184,14 @@ impl GraphTargetItem for ConstructPropAvm2Item {
             .as_any()
             .downcast_ref::<ConstructPropAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.object),
-                    &**crate::graph::unit_arena::must_rc(other_item.object),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.property_name),
-                    &**crate::graph::unit_arena::must_rc(other_item.property_name),
-                ) && self.args.len() == other_item.args.len()
+                objects_value_equals(self.object, other_item.object)
+                    && objects_value_equals(self.property_name, other_item.property_name)
+                    && self.args.len() == other_item.args.len()
                     && self
                         .args
                         .iter()
                         .zip(other_item.args.iter())
-                        .all(|(arg, other_arg)| {
-                            objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(*arg),
-                                &**crate::graph::unit_arena::must_rc(*other_arg),
-                            )
-                        })
+                        .all(|(arg, other_arg)| objects_value_equals(*arg, *other_arg))
             })
     }
 }

@@ -166,13 +166,8 @@ impl GraphTargetItem for ExtendsActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<ExtendsActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.subclass),
-                    &**crate::graph::unit_arena::must_rc(other_item.subclass),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.superclass),
-                    &**crate::graph::unit_arena::must_rc(other_item.superclass),
-                )
+                objects_value_equals(self.subclass, other_item.subclass)
+                    && objects_value_equals(self.superclass, other_item.superclass)
             }
             None => false,
         }
@@ -327,10 +322,8 @@ impl GraphTargetItem for ImplementsOpActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<ImplementsOpActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.subclass),
-                    &**crate::graph::unit_arena::must_rc(other_item.subclass),
-                ) && items_list_value_equals(&self.superclasses, &other_item.superclasses)
+                objects_value_equals(self.subclass, other_item.subclass)
+                    && items_list_value_equals(&self.superclasses, &other_item.superclasses)
             }
             None => false,
         }

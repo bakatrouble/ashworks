@@ -13,7 +13,7 @@ use crate::graph::type_item::TypeItem;
 pub struct NotCompileTimeItem {
     base: TargetBase,
     /// The wrapped object (Java `object`, public in Java).
-    pub object: Option<Box<dyn GraphTargetItem>>,
+    pub object: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl std::fmt::Debug for NotCompileTimeItem {
@@ -31,7 +31,7 @@ impl NotCompileTimeItem {
     pub fn new(
         instruction: Option<crate::graph::item_arena::SourceId>,
         line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        object: Option<Box<dyn GraphTargetItem>>,
+        object: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             base: TargetBase::new(None, instruction, line_start_ins, NOPRECEDENCE, None),
@@ -44,8 +44,8 @@ impl NotCompileTimeItem {
     /// nested wrappers collapses to the innermost via the trait
     /// method the wrapper implements below).
     #[must_use]
-    pub fn through(&self) -> Option<&dyn GraphTargetItem> {
-        self.object.as_deref()
+    pub fn through(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.object
     }
 }
 
@@ -53,7 +53,7 @@ impl Clone for NotCompileTimeItem {
     fn clone(&self) -> Self {
         Self {
             base: self.base.clone(),
-            object: self.object.as_ref().map(|item| item.clone_box()),
+            object: self.object,
         }
     }
 }
@@ -67,10 +67,10 @@ impl SimpleValue for NotCompileTimeItem {
 impl NotCompileTimeItem {
     fn tokens_text(&self, local_data: &LocalData) -> String {
         // Java: object.toString(localData) (NPEs on null).
-        let inner: String = self
-            .object
-            .as_ref()
-            .map_or_default(|object| object.tokens(local_data).into_as3());
+        let inner: String = self.object.map_or_default(|object| {
+            crate::graph::item_arena::with_item(object, |item| item.tokens(local_data))
+                .map_or_default(super::item_tokens::ItemTokens::into_as3)
+        });
         inner
     }
 }
@@ -105,7 +105,9 @@ impl GraphTargetItem for NotCompileTimeItem {
 
     fn has_return_value(&self) -> bool {
         // Java: object.hasReturnValue() (NPEs on null object).
-        self.object.as_ref().is_some_and(|o| o.has_return_value())
+        self.object.is_some_and(|oid| {
+            crate::graph::item_arena::with_item(oid, |o| o.has_return_value()).unwrap_or_default()
+        })
     }
 
     fn return_type(&self) -> crate::graph::item_arena::ItemId {
@@ -121,10 +123,11 @@ impl GraphTargetItem for NotCompileTimeItem {
         _self_id: crate::graph::item_arena::ItemId,
     ) -> Option<crate::graph::item_arena::ItemId> {
         // Java: null object -> null; else object's through-item.
-        self.object.as_deref().and_then(|object| {
-            object.get_through_not_compilable(crate::graph::item_arena::alloc_current(
-                object.clone_box(),
-            ))
+        self.object.and_then(|oid| {
+            crate::graph::item_arena::with_item(oid, |object| {
+                object.get_through_not_compilable(oid)
+            })
+            .flatten()
         })
     }
 }

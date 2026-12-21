@@ -218,14 +218,15 @@ impl GraphTargetItem for DefineLocalActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<DefineLocalActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.name),
-                    &**crate::graph::unit_arena::must_rc(other_item.name),
-                ) && match (self.value(), other_item.value()) {
-                    (Some(left), Some(right)) => objects_value_equals(&**left, &**right),
-                    (None, None) => true,
-                    _ => false,
-                }
+                objects_value_equals(self.name, other_item.name)
+                    && match (
+                        self.action_item.base.value,
+                        other_item.action_item.base.value,
+                    ) {
+                        (Some(left), Some(right)) => objects_value_equals(left, right),
+                        (None, None) => true,
+                        _ => false,
+                    }
             }
             None => false,
         }

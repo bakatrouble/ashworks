@@ -182,23 +182,14 @@ impl GraphTargetItem for CallSuperAvm2Item {
             .downcast_ref::<CallSuperAvm2Item>()
             .is_some_and(|other_item| {
                 self.is_void == other_item.is_void
-                    && objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(self.receiver),
-                        &**crate::graph::unit_arena::must_rc(other_item.receiver),
-                    )
-                    && objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(self.multiname),
-                        &**crate::graph::unit_arena::must_rc(other_item.multiname),
-                    )
+                    && objects_value_equals(self.receiver, other_item.receiver)
+                    && objects_value_equals(self.multiname, other_item.multiname)
                     && self.arguments.len() == other_item.arguments.len()
-                    && self.arguments.iter().zip(other_item.arguments.iter()).all(
-                        |(arg, other_arg)| {
-                            objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(*arg),
-                                &**crate::graph::unit_arena::must_rc(*other_arg),
-                            )
-                        },
-                    )
+                    && self
+                        .arguments
+                        .iter()
+                        .zip(other_item.arguments.iter())
+                        .all(|(arg, other_arg)| objects_value_equals(*arg, *other_arg))
             })
     }
 }

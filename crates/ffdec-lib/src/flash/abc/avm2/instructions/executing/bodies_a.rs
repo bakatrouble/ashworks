@@ -75,19 +75,16 @@ pub mod call_ins {
             if let Some(gp_object) = gp_object {
                 if let Some(dup) = gp_object.as_any().downcast_ref::<DuplicateItem>() {
                     let dup_temp = dup.temp_index;
-                    let dup_value = dup.base().value.map(crate::graph::item_arena::clone_id);
+                    let dup_value = dup.base().value;
                     let receiver_through = crate::graph::item_arena::with_item(receiver, |item| {
                         item.get_through_duplicate(receiver)
                     })
                     .expect("unit arena installed");
                     let mut new_object = None;
                     if let Some(dup_value) = &dup_value
-                        && objects_value_equals(
-                            dup_value.as_ref(),
-                            &**crate::graph::unit_arena::must_rc(receiver_through),
-                        )
+                        && objects_value_equals(*dup_value, receiver_through)
                     {
-                        new_object = Some(crate::graph::item_arena::clone_id(receiver_through));
+                        new_object = Some(receiver_through);
                     }
                     if crate::graph::unit_arena::must_rc(receiver)
                         .as_any()
@@ -120,7 +117,7 @@ pub mod call_ins {
                         ctx.stack.move_to_stack(ctx.output);
                     }
                     if let Some(new_object) = new_object {
-                        let new_object_id = crate::graph::item_arena::alloc_current(new_object);
+                        let new_object_id = new_object;
                         crate::graph::item_arena::with_item_mut(function, |item| {
                             if let Some(gp) =
                                 item.as_any_mut().downcast_mut::<GetPropertyAvm2Item>()

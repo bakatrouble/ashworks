@@ -163,16 +163,9 @@ impl GraphTargetItem for CloneSpriteActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<CloneSpriteActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.source),
-                    &**crate::graph::unit_arena::must_rc(other_item.source),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.target),
-                    &**crate::graph::unit_arena::must_rc(other_item.target),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.depth),
-                    &**crate::graph::unit_arena::must_rc(other_item.depth),
-                )
+                objects_value_equals(self.source, other_item.source)
+                    && objects_value_equals(self.target, other_item.target)
+                    && objects_value_equals(self.depth, other_item.depth)
             }
             None => false,
         }

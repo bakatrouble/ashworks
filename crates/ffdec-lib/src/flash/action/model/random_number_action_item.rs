@@ -15,9 +15,7 @@ use std::any::Any;
 use std::cell::RefCell;
 
 use crate::flash::EcmaValue;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -197,7 +195,12 @@ impl GraphTargetItem for RandomNumberActionItem {
         other
             .as_any()
             .downcast_ref::<RandomNumberActionItem>()
-            .is_some_and(|other_item| objects_value_equals(&**self.value(), &**other_item.value()))
+            .is_some_and(|other_item| {
+                crate::graph::graph_target_item::helpers::objects_value_equals_rc(
+                    &self.value(),
+                    &other_item.value(),
+                )
+            })
     }
 }
 

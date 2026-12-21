@@ -152,13 +152,8 @@ impl GraphTargetItem for NextNameAvm2Item {
             .as_any()
             .downcast_ref::<NextNameAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.index),
-                    &**crate::graph::unit_arena::must_rc(other_item.index),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.obj),
-                    &**crate::graph::unit_arena::must_rc(other_item.obj),
-                )
+                objects_value_equals(self.index, other_item.index)
+                    && objects_value_equals(self.obj, other_item.obj)
             })
     }
 }

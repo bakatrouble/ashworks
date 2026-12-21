@@ -155,9 +155,14 @@ macro_rules! call_like {
 
             fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
-                    Some(other_item) => {
-                        objects_value_equals(&**self.value(), &**other_item.value())
-                    }
+                    Some(other_item) => match (
+                        self.action_item.base.value,
+                        other_item.action_item.base.value,
+                    ) {
+                        (Some(left), Some(right)) => objects_value_equals(left, right),
+                        (None, None) => true,
+                        _ => false,
+                    },
                     None => false,
                 }
             }

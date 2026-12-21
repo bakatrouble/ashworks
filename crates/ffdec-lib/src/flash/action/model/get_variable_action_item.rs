@@ -254,12 +254,7 @@ impl GraphTargetItem for GetVariableActionItem {
         other
             .as_any()
             .downcast_ref::<GetVariableActionItem>()
-            .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.name),
-                    &**crate::graph::unit_arena::must_rc(other_item.name),
-                )
-            })
+            .is_some_and(|other_item| objects_value_equals(self.name, other_item.name))
     }
 }
 

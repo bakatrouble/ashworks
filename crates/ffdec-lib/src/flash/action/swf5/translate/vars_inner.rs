@@ -146,23 +146,14 @@ pub(super) fn handle_set_member_inner(
         })
         .flatten()
         && objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(
-                crate::graph::item_arena::with_item(object, |item| {
-                    item.get_through_duplicate(object)
-                })
+            crate::graph::item_arena::with_item(object, |item| item.get_through_duplicate(object))
                 .expect("unit arena installed"),
-            ),
-            &**crate::graph::unit_arena::must_rc(
-                crate::graph::item_arena::with_item(get_member.object, |item| {
-                    item.get_through_duplicate(get_member.object)
-                })
-                .unwrap_or(get_member.object),
-            ),
+            crate::graph::item_arena::with_item(get_member.object, |item| {
+                item.get_through_duplicate(get_member.object)
+            })
+            .unwrap_or(get_member.object),
         )
-        && objects_value_equals(
-            &**member_name_rc,
-            &**crate::graph::unit_arena::must_rc(get_member.member_name),
-        )
+        && objects_value_equals(member_name, get_member.member_name)
     {
         cleanup_temp(object, get_member.object, output, stack);
         set_mem.set_compound_value(Some(right));

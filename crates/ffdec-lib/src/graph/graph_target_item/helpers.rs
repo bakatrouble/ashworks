@@ -9,9 +9,22 @@ use crate::graph::item_arena::ItemId;
 
 /// Java `GraphTargetItem.objectsValueEquals` for two items
 /// (null handling at call sites via `Option`).
-pub fn objects_value_equals(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem) -> bool {
-    let b_rc = std::rc::Rc::new(b.clone_box());
-    a.value_equals(&b_rc)
+/// Rc-pair form of [`objects_value_equals`] for callers
+/// holding slot handles without ids.
+#[must_use]
+pub fn objects_value_equals_rc(
+    a: &crate::graph::item_arena::ItemRc,
+    b: &crate::graph::item_arena::ItemRc,
+) -> bool {
+    (**a).value_equals(b)
+}
+
+#[must_use]
+pub fn objects_value_equals(a: ItemId, b: ItemId) -> bool {
+    crate::graph::item_arena::with_item(a, |item| {
+        item.value_equals(&crate::graph::unit_arena::must_rc(b))
+    })
+    .unwrap_or_default()
 }
 
 /// Whether two item references denote the same object

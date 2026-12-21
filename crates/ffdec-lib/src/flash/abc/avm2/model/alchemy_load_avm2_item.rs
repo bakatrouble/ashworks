@@ -144,8 +144,8 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
                 other_item.size == self.size
                     && other_item.type_name == self.type_name
                     && crate::graph::graph_target_item::objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(self.ofs),
-                        &**crate::graph::unit_arena::must_rc(other_item.ofs),
+                        self.ofs,
+                        other_item.ofs,
                     )
             })
     }

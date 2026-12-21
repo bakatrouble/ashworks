@@ -264,13 +264,8 @@ impl GraphTargetItem for InitPropertyAvm2Item {
             .as_any()
             .downcast_ref::<InitPropertyAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.object),
-                    &**crate::graph::unit_arena::must_rc(other_item.object),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.property_name),
-                    &**crate::graph::unit_arena::must_rc(other_item.property_name),
-                )
+                objects_value_equals(self.object, other_item.object)
+                    && objects_value_equals(self.property_name, other_item.property_name)
             })
     }
 }

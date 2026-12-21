@@ -201,17 +201,12 @@ impl GraphTargetItem for NameValuePair {
             .as_any()
             .downcast_ref::<NameValuePair>()
             .is_some_and(|other_item| {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.name),
-                    &**crate::graph::unit_arena::must_rc(other_item.name),
-                ) && match (self.get_value(), other_item.get_value()) {
-                    (None, None) => true,
-                    (Some(a), Some(b)) => objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(a),
-                        &**crate::graph::unit_arena::must_rc(b),
-                    ),
-                    _ => false,
-                }
+                objects_value_equals(self.name, other_item.name)
+                    && match (self.get_value(), other_item.get_value()) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => objects_value_equals(a, b),
+                        _ => false,
+                    }
             })
     }
 }

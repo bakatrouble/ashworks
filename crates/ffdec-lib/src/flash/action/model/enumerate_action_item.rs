@@ -137,10 +137,7 @@ impl GraphTargetItem for EnumerateActionItem {
 
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<EnumerateActionItem>() {
-            Some(other_item) => objects_value_equals(
-                &**crate::graph::unit_arena::must_rc(self.object),
-                &**crate::graph::unit_arena::must_rc(other_item.object),
-            ),
+            Some(other_item) => objects_value_equals(self.object, other_item.object),
             None => false,
         }
     }

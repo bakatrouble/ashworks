@@ -8,7 +8,6 @@ use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Ite
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
 use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::{ConvertCtx, convert_expr, convert_ty_opt, opaque};
 use crate::ir::expr::{ExprKind, TypeExpr};
@@ -200,7 +199,7 @@ pub(super) fn convert_member_like(
     let dot = !(full.name.is_some() && full.namespace.is_none() && !is_attribute);
     // NaN/undefined return-type special (GetProperty
     // return_type, get_property_avm2_item.rs).
-    let ty = nan_undefined_ty(object, property).or_else(|| convert_ty_opt(type_item));
+    let ty = nan_undefined_ty(object_id, property_id).or_else(|| convert_ty_opt(type_item));
     let (name, namespace) = name_items(ctx, full);
     Expr::at(
         ExprKind::Member {
@@ -222,13 +221,14 @@ pub(super) fn convert_member_like(
 }
 
 fn nan_undefined_ty(
-    object: &dyn GraphTargetItem,
-    property: &dyn GraphTargetItem,
+    object: crate::graph::item_arena::ItemId,
+    property: crate::graph::item_arena::ItemId,
 ) -> Option<TypeExpr> {
-    let fp = object.as_any().downcast_ref::<FindPropertyAvm2Item>()?;
+    let object_rc = crate::graph::unit_arena::must_rc(object);
+    let fp = object_rc.as_any().downcast_ref::<FindPropertyAvm2Item>()?;
     let fm_rc = crate::graph::unit_arena::must_rc(fp.property_name);
     let fm = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>()?;
-    if !crate::graph::graph_target_item::objects_value_equals(property, fm) {
+    if !crate::graph::graph_target_item::objects_value_equals(property, fp.property_name) {
         return None;
     }
     match fm.resolved_multiname_name.as_deref() {

@@ -276,13 +276,9 @@ impl GraphTargetItem for CallMethodActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<CallMethodActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.method_name),
-                    &**crate::graph::unit_arena::must_rc(other_item.method_name),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.script_object),
-                    &**crate::graph::unit_arena::must_rc(other_item.script_object),
-                ) && items_list_value_equals(&self.arguments, &other_item.arguments)
+                objects_value_equals(self.method_name, other_item.method_name)
+                    && objects_value_equals(self.script_object, other_item.script_object)
+                    && items_list_value_equals(&self.arguments, &other_item.arguments)
             }
             None => false,
         }

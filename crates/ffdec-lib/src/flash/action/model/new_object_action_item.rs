@@ -172,10 +172,8 @@ impl GraphTargetItem for NewObjectActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<NewObjectActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.object_name),
-                    &**crate::graph::unit_arena::must_rc(other_item.object_name),
-                ) && items_list_value_equals(&self.arguments, &other_item.arguments)
+                objects_value_equals(self.object_name, other_item.object_name)
+                    && items_list_value_equals(&self.arguments, &other_item.arguments)
             }
             None => false,
         }

@@ -211,13 +211,8 @@ impl GraphTargetItem for GetMemberActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<GetMemberActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.object),
-                    &**crate::graph::unit_arena::must_rc(other_item.object),
-                ) && objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.member_name),
-                    &**crate::graph::unit_arena::must_rc(other_item.member_name),
-                )
+                objects_value_equals(self.object, other_item.object)
+                    && objects_value_equals(self.member_name, other_item.member_name)
             }
             None => false,
         }

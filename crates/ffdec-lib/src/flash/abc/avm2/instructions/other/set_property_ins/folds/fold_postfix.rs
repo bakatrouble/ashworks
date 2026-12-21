@@ -127,12 +127,7 @@ pub fn fold_postfix_property_update(
     let Some(computed) = loaded.computed_value else {
         return false;
     };
-    if saved.reg_index != loaded.reg_index
-        || !objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(computed),
-            &**crate::graph::unit_arena::must_rc(update),
-        )
-    {
+    if saved.reg_index != loaded.reg_index || !objects_value_equals(computed, update) {
         return false;
     }
     let update_rc = crate::graph::unit_arena::must_rc(update);
@@ -194,23 +189,13 @@ pub fn fold_postfix_property_update(
     let object_matches = obj_local
         .computed_value
         .as_ref()
-        .is_some_and(|computed_value| {
-            objects_value_equals(
-                &**crate::graph::unit_arena::must_rc(property.object),
-                &**crate::graph::unit_arena::must_rc(*computed_value),
-            )
-        });
+        .is_some_and(|computed_value| objects_value_equals(property.object, *computed_value));
     if duplicate.temp_index != original.temp_index
         || old_value.temp_index != original.temp_index
+        || !objects_value_equals(duplicate.get_through_duplicate(inner), old_value_expression)
         || !objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(duplicate.get_through_duplicate(inner)),
-            &**crate::graph::unit_arena::must_rc(old_value_expression),
-        )
-        || !objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(
-                old_value.get_through_duplicate(old_box.expect("old value id present")),
-            ),
-            &**crate::graph::unit_arena::must_rc(old_value_expression),
+            old_value.get_through_duplicate(old_box.expect("old value id present")),
+            old_value_expression,
         )
         || crate::graph::item_arena::with_item(property.object, |item| {
             item.as_any()
@@ -220,8 +205,8 @@ pub fn fold_postfix_property_update(
         .unwrap_or_default()
         || !object_matches
         || !objects_value_equals(
-            name,
-            &**crate::graph::unit_arena::must_rc(property.property_name),
+            crate::graph::item_arena::alloc_current(Box::new(name.clone())),
+            property.property_name,
         )
         || !(integer_update || number_update)
     {

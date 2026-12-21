@@ -224,8 +224,8 @@ impl GraphTargetItem for CallFunctionActionItem {
         match other.as_any().downcast_ref::<CallFunctionActionItem>() {
             Some(other_item) => {
                 crate::graph::graph_target_item::objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.function_name),
-                    &**crate::graph::unit_arena::must_rc(other_item.function_name),
+                    self.function_name,
+                    other_item.function_name,
                 ) && items_list_value_equals(&self.arguments, &other_item.arguments)
             }
             None => false,

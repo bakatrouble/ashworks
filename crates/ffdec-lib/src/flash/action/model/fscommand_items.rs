@@ -181,17 +181,12 @@ impl GraphTargetItem for FSCommandActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<FSCommandActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.command),
-                    &**crate::graph::unit_arena::must_rc(other_item.command),
-                ) && match (&self.parameter, &other_item.parameter) {
-                    (Some(left), Some(right)) => objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(*left),
-                        &**crate::graph::unit_arena::must_rc(*right),
-                    ),
-                    (None, None) => true,
-                    _ => false,
-                }
+                objects_value_equals(self.command, other_item.command)
+                    && match (&self.parameter, &other_item.parameter) {
+                        (Some(left), Some(right)) => objects_value_equals(*left, *right),
+                        (None, None) => true,
+                        _ => false,
+                    }
             }
             None => false,
         }

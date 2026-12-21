@@ -165,10 +165,7 @@ impl GraphTargetItem for DecrementAvm2Item {
                 self.is_integer() == other_item.is_integer()
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(
-                            &**crate::graph::unit_arena::must_rc(a),
-                            &**crate::graph::unit_arena::must_rc(b),
-                        ),
+                        (Some(a), Some(b)) => objects_value_equals(a, b),
                         _ => false,
                     }
             })

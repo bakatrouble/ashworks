@@ -155,16 +155,13 @@ impl GraphTargetItem for AlchemyStoreAvm2Item {
                 other_item.size == self.size
                     && other_item.type_name == self.type_name
                     && crate::graph::graph_target_item::objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(self.ofs),
-                        &**crate::graph::unit_arena::must_rc(other_item.ofs),
+                        self.ofs,
+                        other_item.ofs,
                     )
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
                         (Some(a), Some(b)) => {
-                            crate::graph::graph_target_item::objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(a),
-                                &**crate::graph::unit_arena::must_rc(b),
-                            )
+                            crate::graph::graph_target_item::objects_value_equals(a, b)
                         }
                         _ => false,
                     }

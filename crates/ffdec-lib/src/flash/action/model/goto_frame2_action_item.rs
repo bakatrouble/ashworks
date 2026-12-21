@@ -171,10 +171,8 @@ impl GraphTargetItem for GotoFrame2ActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<GotoFrame2ActionItem>() {
             Some(other_item) => {
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.frame),
-                    &**crate::graph::unit_arena::must_rc(other_item.frame),
-                ) && self.scene_bias_flag == other_item.scene_bias_flag
+                objects_value_equals(self.frame, other_item.frame)
+                    && self.scene_bias_flag == other_item.scene_bias_flag
                     && self.play_flag == other_item.play_flag
                     && self.scene_bias == other_item.scene_bias
             }

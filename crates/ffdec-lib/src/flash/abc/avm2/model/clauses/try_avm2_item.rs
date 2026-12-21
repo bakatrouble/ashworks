@@ -311,15 +311,12 @@ impl GraphTargetItem for TryAvm2Item {
                 let Some(arena) = current_arena() else {
                     return false;
                 };
-                let arena = arena.borrow();
+                let _arena = arena.borrow();
                 mine.len() == theirs.len()
                     && mine.iter().zip(theirs.iter()).all(|(a, b)| {
                         a.len() == b.len()
                             && a.iter().zip(b.iter()).all(|(x, y)| {
-                                crate::graph::graph_target_item::objects_value_equals(
-                                    arena.get(*x),
-                                    arena.get(*y),
-                                )
+                                crate::graph::graph_target_item::objects_value_equals(*x, *y)
                             })
                     })
             })

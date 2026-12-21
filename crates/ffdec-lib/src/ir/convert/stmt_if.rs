@@ -2,7 +2,6 @@
 //! Converter: if normalization (split of
 //! `convert/stmt.rs`).
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::if_item::IfItem;
 use crate::graph::model::not_item::NotItem;
 
@@ -19,33 +18,25 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     let swap = v.on_true.is_empty() && !v.on_false.is_empty();
     let unwrap_not = v.on_true.is_empty() && v.on_false.is_empty();
     let arena_cell = crate::graph::item_arena::current_arena();
-    let inverted: Option<Box<dyn GraphTargetItem>> = if swap {
+    let inverted: Option<crate::graph::item_arena::ItemId> = if swap {
         crate::graph::item_arena::with_item(v.expression, |item| item.invert(None, v.expression))
-            .map(crate::graph::item_arena::clone_id)
     } else {
         None
     };
-    let original: Option<Box<dyn GraphTargetItem>> = if unwrap_not {
+    let original: Option<crate::graph::item_arena::ItemId> = if unwrap_not {
         crate::graph::item_arena::with_item(v.expression, |item| {
             item.as_any()
                 .downcast_ref::<NotItem>()
                 .and_then(NotItem::get_original)
-                .map(crate::graph::item_arena::clone_id)
         })
         .flatten()
     } else {
         None
     };
     let cond = if let Some(inv) = &inverted {
-        convert_expr(
-            ctx,
-            crate::graph::item_arena::alloc_current(inv.clone_box()),
-        )
+        convert_expr(ctx, *inv)
     } else if let Some(orig) = &original {
-        convert_expr(
-            ctx,
-            crate::graph::item_arena::alloc_current(orig.clone_box()),
-        )
+        convert_expr(ctx, *orig)
     } else if let Some(arena) = &arena_cell {
         let _ = arena;
         convert_expr(ctx, v.expression)

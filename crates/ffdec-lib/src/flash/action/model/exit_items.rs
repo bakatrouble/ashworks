@@ -170,8 +170,11 @@ impl GraphTargetItem for ReturnActionItem {
 
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<ReturnActionItem>() {
-            Some(other_item) => match (self.value(), other_item.value()) {
-                (Some(left), Some(right)) => objects_value_equals(&**left, &**right),
+            Some(other_item) => match (
+                self.action_item.base.value,
+                other_item.action_item.base.value,
+            ) {
+                (Some(left), Some(right)) => objects_value_equals(left, right),
                 (None, None) => true,
                 _ => false,
             },
@@ -305,7 +308,14 @@ impl GraphTargetItem for ThrowActionItem {
 
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<ThrowActionItem>() {
-            Some(other_item) => objects_value_equals(&**self.value(), &**other_item.value()),
+            Some(other_item) => match (
+                self.action_item.base.value,
+                other_item.action_item.base.value,
+            ) {
+                (Some(left), Some(right)) => objects_value_equals(left, right),
+                (None, None) => true,
+                _ => false,
+            },
             None => false,
         }
     }

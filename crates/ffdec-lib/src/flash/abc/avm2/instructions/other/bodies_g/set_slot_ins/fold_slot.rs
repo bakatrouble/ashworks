@@ -72,16 +72,12 @@ pub(super) fn fold_inc_dec_slot(
         return false;
     }
     let scope_ok = objects_value_equals(
-        &**crate::graph::unit_arena::must_rc(
-            crate::graph::item_arena::with_item(get_slot.scope, |item| {
-                item.get_through_register(get_slot.scope)
-            })
-            .unwrap_or(get_slot.scope),
-        ),
-        &**crate::graph::unit_arena::must_rc(
-            crate::graph::item_arena::with_item(obj, |item| item.get_through_register(obj))
-                .expect("unit arena installed"),
-        ),
+        crate::graph::item_arena::with_item(get_slot.scope, |item| {
+            item.get_through_register(get_slot.scope)
+        })
+        .unwrap_or(get_slot.scope),
+        crate::graph::item_arena::with_item(obj, |item| item.get_through_register(obj))
+            .expect("unit arena installed"),
     );
     if !scope_ok {
         return false;
@@ -101,10 +97,7 @@ pub(super) fn fold_inc_dec_slot(
                 .expect("unit arena installed")
         });
         if let Some(top) = top {
-            if objects_value_equals(
-                &**crate::graph::unit_arena::must_rc(top),
-                &**crate::graph::unit_arena::must_rc(inside),
-            ) {
+            if objects_value_equals(top, inside) {
                 let popped = ctx.stack.pop().unwrap_or(inside);
                 let no_dup =
                     crate::graph::graph_target_item::helpers::not_coerced_no_dup_ref(&**value_rc);
@@ -136,14 +129,7 @@ pub(super) fn fold_inc_dec_slot(
             };
             let top_inner = crate::graph::item_arena::with_item(top, |item| item.base().value)
                 .unwrap_or_default();
-            if top_is_incdec
-                && top_inner.is_some_and(|inner| {
-                    objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(inner),
-                        &**crate::graph::unit_arena::must_rc(inside),
-                    )
-                })
-            {
+            if top_is_incdec && top_inner.is_some_and(|inner| objects_value_equals(inner, inside)) {
                 let popped = ctx.stack.pop().unwrap_or(inside);
                 crate::graph::graph_target_item::helpers::check_dup(
                     ctx.stack,

@@ -2,7 +2,7 @@
 //! FullMultiname helpers/trait impls split from
 //! `mod` for the layout limit.
 
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::simple_value::SimpleValue;
 
 use crate::flash::abc::avm2::model::avm2_item::identity::{Unwrapped, same_item_object};
@@ -22,8 +22,8 @@ pub(super) fn same_item_ref(a: Option<Unwrapped<'_>>, b: Option<Unwrapped<'_>>) 
 }
 
 pub(super) fn objects_value_equals_opt(
-    a: Option<&dyn GraphTargetItem>,
-    b: Option<&dyn GraphTargetItem>,
+    a: Option<crate::graph::item_arena::ItemId>,
+    b: Option<crate::graph::item_arena::ItemId>,
 ) -> bool {
     match (a, b) {
         (None, None) => true,

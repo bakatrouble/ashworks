@@ -169,20 +169,13 @@ impl GraphTargetItem for WithAvm2Item {
             .as_any()
             .downcast_ref::<WithAvm2Item>()
             .is_some_and(|other_item| {
-                crate::graph::graph_target_item::objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.scope),
-                    &**crate::graph::unit_arena::must_rc(other_item.scope),
-                ) && self.items.len() == other_item.items.len()
+                crate::graph::graph_target_item::objects_value_equals(self.scope, other_item.scope)
+                    && self.items.len() == other_item.items.len()
                     && self
                         .items
                         .iter()
                         .zip(other_item.items.iter())
-                        .all(|(a, b)| {
-                            crate::graph::graph_target_item::objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(*a),
-                                &**crate::graph::unit_arena::must_rc(*b),
-                            )
-                        })
+                        .all(|(a, b)| crate::graph::graph_target_item::objects_value_equals(*a, *b))
             })
     }
 }

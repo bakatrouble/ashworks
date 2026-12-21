@@ -15,7 +15,7 @@ use std::any::Any;
 
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, PRECEDENCE_UNARY, TargetBase, objects_value_equals,
+    GraphTargetItem, PRECEDENCE_PRIMARY, PRECEDENCE_UNARY, TargetBase,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
@@ -158,7 +158,12 @@ impl GraphTargetItem for TypeOfActionItem {
         other
             .as_any()
             .downcast_ref::<TypeOfActionItem>()
-            .is_some_and(|other_item| objects_value_equals(&**self.value(), &**other_item.value()))
+            .is_some_and(|other_item| {
+                crate::graph::graph_target_item::helpers::objects_value_equals_rc(
+                    &self.value(),
+                    &other_item.value(),
+                )
+            })
     }
 }
 
@@ -290,7 +295,12 @@ impl GraphTargetItem for MBStringLengthActionItem {
         other
             .as_any()
             .downcast_ref::<MBStringLengthActionItem>()
-            .is_some_and(|other_item| objects_value_equals(&**self.value(), &**other_item.value()))
+            .is_some_and(|other_item| {
+                crate::graph::graph_target_item::helpers::objects_value_equals_rc(
+                    &self.value(),
+                    &other_item.value(),
+                )
+            })
     }
 }
 

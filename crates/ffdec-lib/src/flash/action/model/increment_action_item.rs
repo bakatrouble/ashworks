@@ -174,12 +174,7 @@ macro_rules! inc_dec_item {
                 other
                     .as_any()
                     .downcast_ref::<$name>()
-                    .is_some_and(|other_item| {
-                        objects_value_equals(
-                            &**crate::graph::unit_arena::must_rc(self.object),
-                            &**crate::graph::unit_arena::must_rc(other_item.object),
-                        )
-                    })
+                    .is_some_and(|other_item| objects_value_equals(self.object, other_item.object))
             }
         }
 

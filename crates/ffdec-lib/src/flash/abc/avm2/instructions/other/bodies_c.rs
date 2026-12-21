@@ -69,8 +69,8 @@ pub mod get_property_ins {
             return resolution;
         };
         if !objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(find_prop.property_name),
-            multiname,
+            find_prop.property_name,
+            crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
         ) {
             return resolution;
         }
@@ -187,10 +187,7 @@ pub mod get_property_ins {
                         item.get_through_duplicate(multi_id)
                     })
                     .unwrap_or(multi_id);
-                    if !objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(through_fm),
-                        &**crate::graph::unit_arena::must_rc(through_multi),
-                    ) {
+                    if !objects_value_equals(through_fm, through_multi) {
                         return;
                     }
                     let temp_index = crate::graph::item_arena::with_item(name_id, |item| {

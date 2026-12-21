@@ -216,10 +216,7 @@ pub fn handle_result(
                     item.get_through_duplicate(inside_dup)
                 })
                 .expect("unit arena installed");
-                objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(peek_through),
-                    &**crate::graph::unit_arena::must_rc(inside_through),
-                )
+                objects_value_equals(peek_through, inside_through)
             });
             if !intact
                 && peek_same
@@ -248,10 +245,7 @@ pub fn handle_result(
                                 item.get_through_duplicate(current)
                             })
                             .expect("unit arena installed");
-                        objects_value_equals(
-                            &**crate::graph::unit_arena::must_rc(peek_through),
-                            &**crate::graph::unit_arena::must_rc(current_through),
-                        )
+                        objects_value_equals(peek_through, current_through)
                     })
                 {
                     current =

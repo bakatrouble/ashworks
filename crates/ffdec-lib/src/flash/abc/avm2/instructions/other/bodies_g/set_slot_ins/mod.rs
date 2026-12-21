@@ -155,13 +155,11 @@ pub fn handle_set_slot(
             .as_any()
             .downcast_ref::<GetSlotAvm2Item>()
             && objects_value_equals(
-                &**crate::graph::unit_arena::must_rc(obj),
-                &**crate::graph::unit_arena::must_rc(
-                    crate::graph::item_arena::with_item(get_slot.scope, |item| {
-                        item.get_through_duplicate(get_slot.scope)
-                    })
-                    .unwrap_or(get_slot.scope),
-                ),
+                obj,
+                crate::graph::item_arena::with_item(get_slot.scope, |item| {
+                    item.get_through_duplicate(get_slot.scope)
+                })
+                .unwrap_or(get_slot.scope),
             )
             && slot_index == get_slot.slot_index
         {

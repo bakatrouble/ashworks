@@ -237,12 +237,7 @@ impl GraphTargetItem for XmlAvm2Item {
                         .parts
                         .iter()
                         .zip(other_item.parts.iter())
-                        .all(|(a, b)| {
-                            crate::graph::graph_target_item::objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(*a),
-                                &**crate::graph::unit_arena::must_rc(*b),
-                            )
-                        })
+                        .all(|(a, b)| crate::graph::graph_target_item::objects_value_equals(*a, *b))
             })
     }
 }

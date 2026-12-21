@@ -217,19 +217,14 @@ impl GraphTargetItem for InitVectorAvm2Item {
             .downcast_ref::<InitVectorAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(self.subtype),
-                    &**crate::graph::unit_arena::must_rc(other_item.subtype),
+                    self.subtype,
+                    other_item.subtype,
                 ) && self.arguments.len() == other_item.arguments.len()
                     && self
                         .arguments
                         .iter()
                         .zip(other_item.arguments.iter())
-                        .all(|(a, b)| {
-                            crate::graph::graph_target_item::objects_value_equals(
-                                &**crate::graph::unit_arena::must_rc(*a),
-                                &**crate::graph::unit_arena::must_rc(*b),
-                            )
-                        })
+                        .all(|(a, b)| crate::graph::graph_target_item::objects_value_equals(*a, *b))
             })
     }
 }
