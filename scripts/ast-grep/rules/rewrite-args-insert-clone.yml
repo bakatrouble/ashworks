@@ -1,0 +1,5 @@
+id: rewrite-args-insert-clone
+language: Rust
+rule:
+  pattern: args.insert(0, crate::graph::item_arena::clone_id(item));
+fix: args.insert(0, item);

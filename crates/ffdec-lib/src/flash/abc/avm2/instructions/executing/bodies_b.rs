@@ -22,7 +22,6 @@ pub mod call_prop_void_ins {
     };
 
     use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
 
     /// CallPropVoid instruction behavior (Java
     /// `CallPropVoidIns`).
@@ -48,10 +47,10 @@ pub mod call_prop_void_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
-                args.insert(0, crate::graph::item_arena::clone_id(item));
+                args.insert(0, item);
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
@@ -70,7 +69,7 @@ pub mod call_prop_void_ins {
                 true,
                 crate::graph::item_arena::alloc_current(obj),
                 crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                crate::graph::item_arena::ids_from_boxes(args),
+                args,
                 call_type.map(crate::graph::item_arena::alloc_current),
                 is_static,
             )));
@@ -126,7 +125,6 @@ pub mod call_property_ins {
     };
 
     use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
 
     /// CallProperty instruction behavior (Java
     /// `CallPropertyIns`).
@@ -152,10 +150,10 @@ pub mod call_property_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
-                args.insert(0, crate::graph::item_arena::clone_id(item));
+                args.insert(0, item);
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
@@ -175,7 +173,7 @@ pub mod call_property_ins {
                     false,
                     crate::graph::item_arena::alloc_current(obj),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                    crate::graph::item_arena::ids_from_boxes(args),
+                    args,
                     call_type.map(crate::graph::item_arena::alloc_current),
                     is_static,
                 ))),
@@ -266,11 +264,11 @@ pub mod call_static_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let method_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             let mut args_ir: Vec<crate::ir::ExprRef> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, item_ir) = ctx.pop_entry_required();
-                args.insert(0, crate::graph::item_arena::clone_id(item));
+                args.insert(0, item);
                 args_ir.insert(0, item_ir);
             }
             let (receiver, receiver_ir) = ctx.pop_entry_required();
@@ -282,7 +280,7 @@ pub mod call_static_ins {
                     receiver,
                 )),
                 method_name.clone(),
-                crate::graph::item_arena::ids_from_boxes(args),
+                args,
             );
             let line = old_item.get_line();
             ctx.stack.push_ir(

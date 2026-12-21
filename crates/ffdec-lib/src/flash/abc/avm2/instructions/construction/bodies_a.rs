@@ -55,11 +55,11 @@ pub mod construct_ins {
         )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
-                    args.insert(0, crate::graph::item_arena::clone_id(item));
+                    args.insert(0, item);
                 }
             }
             let (obj, _obj_ir) = ctx.pop_entry_required();
@@ -110,12 +110,13 @@ pub mod construct_ins {
 
             if is_xml && args.len() == 1 {
                 let mut xml_lines = Vec::new();
-                if walk_xml(args[0].as_ref(), &mut xml_lines) {
+                let arg0_rc = crate::graph::unit_arena::must_rc(args[0]);
+                if walk_xml(&**arg0_rc, &mut xml_lines) {
                     ctx.stack.push_auto(
                         crate::graph::item_arena::alloc_current(Box::new(XmlAvm2Item::new(
                             Some(ctx.ins_rc()),
                             ctx.line_start_instruction.clone(),
-                            crate::graph::item_arena::ids_from_boxes(xml_lines),
+                            xml_lines,
                         ))),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
@@ -169,20 +170,30 @@ pub mod construct_ins {
 
             if is_reg_exp
                 && !args.is_empty()
-                && args[0].as_any().downcast_ref::<StringAvm2Item>().is_some()
+                && crate::graph::item_arena::with_item(args[0], |i| {
+                    i.as_any().downcast_ref::<StringAvm2Item>().is_some()
+                })
+                .unwrap_or_default()
                 && (args.len() == 1
                     || (args.len() == 2
-                        && args[1].as_any().downcast_ref::<StringAvm2Item>().is_some()))
+                        && crate::graph::item_arena::with_item(args[1], |i| {
+                            i.as_any().downcast_ref::<StringAvm2Item>().is_some()
+                        })
+                        .unwrap_or_default()))
             {
-                let pattern = args[0]
-                    .as_any()
-                    .downcast_ref::<StringAvm2Item>()
-                    .map_or_else(String::new, |item| item.value.clone());
-                let modifiers = if args.len() == 2 {
-                    args[1]
-                        .as_any()
+                let pattern = crate::graph::item_arena::with_item(args[0], |i| {
+                    i.as_any()
                         .downcast_ref::<StringAvm2Item>()
                         .map_or_else(String::new, |item| item.value.clone())
+                })
+                .unwrap_or_default();
+                let modifiers = if args.len() == 2 {
+                    crate::graph::item_arena::with_item(args[1], |i| {
+                        i.as_any()
+                            .downcast_ref::<StringAvm2Item>()
+                            .map_or_else(String::new, |item| item.value.clone())
+                    })
+                    .unwrap_or_default()
                 } else {
                     String::new()
                 };
@@ -206,7 +217,7 @@ pub mod construct_ins {
                     crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
                         obj,
                     )),
-                    crate::graph::item_arena::ids_from_boxes(args),
+                    args,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -252,15 +263,22 @@ pub mod construct_ins {
     }
 
     /// Java `ConstructIns.walkXML`.
-    pub fn walk_xml(item: &dyn GraphTargetItem, list: &mut Vec<Box<dyn GraphTargetItem>>) -> bool {
+    pub fn walk_xml(
+        item: &dyn GraphTargetItem,
+        list: &mut Vec<crate::graph::item_arena::ItemId>,
+    ) -> bool {
         let ret = walk_xml_sub(item, list);
-        ret || (list.len() == 1 && list[0].as_any().downcast_ref::<StringAvm2Item>().is_some())
+        ret || (list.len() == 1
+            && crate::graph::item_arena::with_item(list[0], |i| {
+                i.as_any().downcast_ref::<StringAvm2Item>().is_some()
+            })
+            .unwrap_or_default())
     }
 
     /// Java `ConstructIns.walkXMLSub`.
     pub fn walk_xml_sub(
         item: &dyn GraphTargetItem,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
+        list: &mut Vec<crate::graph::item_arena::ItemId>,
     ) -> bool {
         if let Some(add) = item.as_any().downcast_ref::<AddAvm2Item>() {
             let base = add.binary_base();
@@ -281,10 +299,10 @@ pub mod construct_ins {
                 .downcast_ref::<EscapeXAttrAvm2Item>()
                 .is_some()
         {
-            list.push(item.clone_box());
+            list.push(crate::graph::item_arena::alloc_current(item.clone_box()));
             return true;
         }
-        list.push(item.clone_box());
+        list.push(crate::graph::item_arena::alloc_current(item.clone_box()));
         false
     }
 }

@@ -43,12 +43,12 @@ pub mod divide_ins {
                 crate::ir::BinOp::Div,
                 left_ir,
                 right_ir,
-                Box::new(DivideAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(DivideAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
                     crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
-                )),
+                ))),
             );
         }
 
@@ -121,13 +121,13 @@ pub mod increment_i_ins {
             ctx.push_inc_amt_auto(
                 true,
                 operand_ir,
-                Box::new(IncrementAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(IncrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(crate::graph::item_arena::alloc_current(
                         crate::graph::item_arena::clone_id(object),
                     )),
-                )),
+                ))),
             );
         }
 
@@ -201,13 +201,13 @@ pub mod increment_ins {
             ctx.push_inc_amt_auto(
                 true,
                 operand_ir,
-                Box::new(IncrementAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(IncrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(crate::graph::item_arena::alloc_current(
                         crate::graph::item_arena::clone_id(object),
                     )),
-                )),
+                ))),
             );
         }
 
@@ -282,12 +282,12 @@ pub mod modulo_ins {
                 crate::ir::BinOp::Mod,
                 left_ir,
                 right_ir,
-                Box::new(ModuloAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(ModuloAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v1)),
                     crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(v2)),
-                )),
+                ))),
             );
         }
 

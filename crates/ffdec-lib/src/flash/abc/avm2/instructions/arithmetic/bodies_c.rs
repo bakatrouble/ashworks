@@ -60,7 +60,7 @@ pub mod multiply_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                Box::new(old_item),
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
             );
         }
 
@@ -135,7 +135,12 @@ pub mod negate_i_ins {
                 ctx.line_start_instruction.clone(),
                 crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
             );
-            ctx.push_unary_ir(crate::ir::UnOp::Neg, operand_ir, None, Box::new(old_item));
+            ctx.push_unary_ir(
+                crate::ir::UnOp::Neg,
+                operand_ir,
+                None,
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+            );
         }
 
         fn execute(
@@ -210,7 +215,12 @@ pub mod negate_ins {
                 ctx.line_start_instruction.clone(),
                 crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(object)),
             );
-            ctx.push_unary_ir(crate::ir::UnOp::Neg, operand_ir, None, Box::new(old_item));
+            ctx.push_unary_ir(
+                crate::ir::UnOp::Neg,
+                operand_ir,
+                None,
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+            );
         }
 
         fn execute(

@@ -20,7 +20,6 @@ pub mod call_super_ins {
     };
 
     use crate::flash::abc::avm2::model::call_super_avm2_item::CallSuperAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
 
     /// CallSuper instruction behavior (Java `CallSuperIns`).
     pub struct CallSuperIns;
@@ -45,10 +44,10 @@ pub mod call_super_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
-                args.insert(0, crate::graph::item_arena::clone_id(item));
+                args.insert(0, item);
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (receiver, _receiver_ir) = ctx.pop_entry_required();
@@ -61,7 +60,7 @@ pub mod call_super_ins {
                         receiver,
                     )),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                    crate::graph::item_arena::ids_from_boxes(args),
+                    args,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -127,7 +126,6 @@ pub mod call_super_void_ins {
     };
 
     use crate::flash::abc::avm2::model::call_super_avm2_item::CallSuperAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
 
     /// CallSuperVoid instruction behavior (Java
     /// `CallSuperVoidIns`).
@@ -153,10 +151,10 @@ pub mod call_super_void_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
-                args.insert(0, crate::graph::item_arena::clone_id(item));
+                args.insert(0, item);
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (receiver, _receiver_ir) = ctx.pop_entry_required();
@@ -168,7 +166,7 @@ pub mod call_super_void_ins {
                     receiver,
                 )),
                 crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                crate::graph::item_arena::ids_from_boxes(args),
+                args,
             )));
         }
 

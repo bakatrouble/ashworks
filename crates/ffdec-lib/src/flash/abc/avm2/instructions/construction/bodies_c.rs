@@ -58,7 +58,7 @@ pub mod new_array_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             let mut args_ir: Vec<crate::ir::ExprRef> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, item_ir) = ctx.pop_entry_required();
@@ -80,14 +80,11 @@ pub mod new_array_ins {
                     );
                     return;
                 }
-                args.insert(0, crate::graph::item_arena::clone_id(item));
+                args.insert(0, item);
                 args_ir.insert(0, item_ir);
             }
-            let old_item = NewArrayAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::ids_from_boxes(args),
-            );
+            let old_item =
+                NewArrayAvm2Item::new(Some(ctx.ins_rc()), ctx.line_start_instruction.clone(), args);
             let line = old_item.get_line();
             ctx.stack.push_ir(
                 crate::graph::item_arena::alloc_current(Box::new(old_item)),
@@ -223,7 +220,9 @@ pub mod new_class_ins {
                     }
                 }
             };
-            if let Some(ds) = obj.as_any().downcast_ref::<DuplicateSourceItem>()
+            if let Some(ds) = crate::graph::unit_arena::must_rc(obj)
+                .as_any()
+                .downcast_ref::<DuplicateSourceItem>()
                 && st_temp == Some(ds.temp_index)
             {
                 ctx.output.pop();
@@ -236,7 +235,10 @@ pub mod new_class_ins {
             // the printing local data with class_index set.
             let mut local_data = ctx.local_data.clone();
             local_data.class_index = cls_index;
-            let base_type = obj.tokens(&local_data).render_as3();
+            let base_type =
+                crate::graph::item_arena::with_item(obj, |item| item.tokens(&local_data))
+                    .unwrap_or_default()
+                    .render_as3();
 
             let class_name = ctx
                 .local_data

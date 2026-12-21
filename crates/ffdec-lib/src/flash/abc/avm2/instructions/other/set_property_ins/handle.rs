@@ -93,26 +93,52 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
     let mut multiname = resolve_multiname_translate(ctx, true, multiname_index);
     let mut obj = ctx.pop_required();
 
-    if !init && fold_prefix_property_update(ctx, obj.as_ref(), &multiname, value.as_ref()) {
+    if !init
+        && fold_prefix_property_update(
+            ctx,
+            &**crate::graph::unit_arena::must_rc(obj),
+            &multiname,
+            &**crate::graph::unit_arena::must_rc(value),
+        )
+    {
         return;
     }
-    if !init && fold_postfix_property_update(ctx, obj.as_ref(), &multiname, value.as_ref()) {
+    if !init
+        && fold_postfix_property_update(
+            ctx,
+            &**crate::graph::unit_arena::must_rc(obj),
+            &multiname,
+            &**crate::graph::unit_arena::must_rc(value),
+        )
+    {
         return;
     }
 
     // (Upstream commented block lines 572-683 not
     // ported: dead code.)
 
-    if seg_dup_direct(ctx, value.as_ref(), obj.as_ref()) {
+    if seg_dup_direct(
+        ctx,
+        &**crate::graph::unit_arena::must_rc(value),
+        &**crate::graph::unit_arena::must_rc(obj),
+    ) {
         return;
     }
-    if seg_dup_convert(ctx, value.as_ref(), obj.as_ref()) {
+    if seg_dup_convert(
+        ctx,
+        &**crate::graph::unit_arena::must_rc(value),
+        &**crate::graph::unit_arena::must_rc(obj),
+    ) {
         return;
     }
 
     if let (Some(value_local), Some(obj_local)) = (
-        value.as_any().downcast_ref::<LocalRegAvm2Item>(),
-        obj.as_any().downcast_ref::<LocalRegAvm2Item>(),
+        crate::graph::unit_arena::must_rc(value)
+            .as_any()
+            .downcast_ref::<LocalRegAvm2Item>(),
+        crate::graph::unit_arena::must_rc(obj)
+            .as_any()
+            .downcast_ref::<LocalRegAvm2Item>(),
     ) {
         let regs = LocalIncDec {
             value_reg: value_local.reg_index,
@@ -131,35 +157,63 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         }
     }
 
-    if super::incdec_air::seg_9_with_result(ctx, value.as_ref(), &multiname, multiname_index) {
+    if super::incdec_air::seg_9_with_result(
+        ctx,
+        &**crate::graph::unit_arena::must_rc(value),
+        &multiname,
+        multiname_index,
+    ) {
         return;
     }
-    if super::incdec_air::seg_9_no_result(ctx, value.as_ref(), &multiname) {
+    if super::incdec_air::seg_9_no_result(
+        ctx,
+        &**crate::graph::unit_arena::must_rc(value),
+        &multiname,
+    ) {
         return;
     }
-    if super::incdec_air::seg_10_with_result_air(ctx, value.as_ref(), &multiname, multiname_index) {
+    if super::incdec_air::seg_10_with_result_air(
+        ctx,
+        &**crate::graph::unit_arena::must_rc(value),
+        &multiname,
+        multiname_index,
+    ) {
         return;
     }
-    if super::incdec_air::seg_10_no_result_air(ctx, value.as_ref(), &multiname) {
+    if super::incdec_air::seg_10_no_result_air(
+        ctx,
+        &**crate::graph::unit_arena::must_rc(value),
+        &multiname,
+    ) {
         return;
     }
 
     comma_name_dedup(ctx, &mut multiname);
 
-    if super::init_vector::init_vector_segment(ctx, obj.as_ref(), value.as_ref()) {
+    if super::init_vector::init_vector_segment(
+        ctx,
+        &**crate::graph::unit_arena::must_rc(obj),
+        &**crate::graph::unit_arena::must_rc(value),
+    ) {
         return;
     }
 
-    obj = unwrap_temporary_find_property(ctx, obj);
+    obj = crate::graph::item_arena::alloc_current(unwrap_temporary_find_property(
+        ctx,
+        crate::graph::item_arena::clone_id(obj),
+    ));
 
-    let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
+    let resolution =
+        resolve_property_type(ctx, &**crate::graph::unit_arena::must_rc(obj), &multiname);
     let mut result: Box<dyn GraphTargetItem> = if init {
         Box::new(InitPropertyAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(obj.clone_box()),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(obj)),
             crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
-            Some(crate::graph::item_arena::alloc_current(value.clone_box())),
+            Some(crate::graph::item_arena::alloc_current(
+                crate::graph::item_arena::clone_id(value),
+            )),
             Some(crate::graph::item_arena::alloc_current(
                 resolution.type_item.clone_box(),
             )),
@@ -172,9 +226,11 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         Box::new(SetPropertyAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(obj.clone_box()),
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(obj)),
             crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
-            Some(crate::graph::item_arena::alloc_current(value.clone_box())),
+            Some(crate::graph::item_arena::alloc_current(
+                crate::graph::item_arena::clone_id(value),
+            )),
             Some(crate::graph::item_arena::alloc_current(
                 resolution.type_item.clone_box(),
             )),
@@ -187,25 +243,25 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
     if let Some(set_prop) = result.as_any_mut().downcast_mut::<SetPropertyAvm2Item>() {
         handle_compound(
             ctx,
-            obj.as_ref(),
+            &**crate::graph::unit_arena::must_rc(obj),
             &mut multiname,
-            value.as_ref(),
+            &**crate::graph::unit_arena::must_rc(value),
             set_prop
                 as &mut dyn crate::flash::abc::avm2::model::set_type_avm2_item::SetTypeAvm2Item,
         );
     } else if let Some(init_prop) = result.as_any_mut().downcast_mut::<InitPropertyAvm2Item>() {
         handle_compound(
             ctx,
-            obj.as_ref(),
+            &**crate::graph::unit_arena::must_rc(obj),
             &mut multiname,
-            value.as_ref(),
+            &**crate::graph::unit_arena::must_rc(value),
             init_prop
                 as &mut dyn crate::flash::abc::avm2::model::set_type_avm2_item::SetTypeAvm2Item,
         );
     }
 
     handle_result(
-        std::rc::Rc::from(value),
+        std::rc::Rc::from(crate::graph::item_arena::clone_id(value)),
         ctx.stack,
         ctx.output,
         ctx.local_reg_types,

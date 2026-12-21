@@ -3,6 +3,11 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.SetSlotIns`
 //! (with `handleSetSlot`).
 
+#![expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
+
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
@@ -41,9 +46,12 @@ impl InsBehavior for SetSlotIns {
         ctx.stack.allow_swap(ctx.output);
         let value = ctx.pop_required();
         let obj_in_reg = ctx.pop_required();
-        let obj_through = obj_in_reg.get_through_register(crate::graph::item_arena::alloc_current(
-            obj_in_reg.clone_box(),
-        ));
+        let obj_through = crate::graph::item_arena::with_item(obj_in_reg, |item| {
+            item.get_through_register(crate::graph::item_arena::alloc_current(
+                crate::graph::item_arena::clone_id(obj_in_reg),
+            ))
+        })
+        .expect("unit arena installed");
         // Java mutates the shared activation item's
         // slots map; the port's through-register clone
         // loses that persistence (documented deviation).
@@ -53,7 +61,12 @@ impl InsBehavior for SetSlotIns {
         {
             let _ = activation;
         }
-        handle_set_slot(ctx, slot_index, obj_in_reg.as_ref(), value);
+        handle_set_slot(
+            ctx,
+            slot_index,
+            &**crate::graph::unit_arena::must_rc(obj_in_reg),
+            crate::graph::item_arena::clone_id(value),
+        );
     }
 
     fn stack_pop_count(

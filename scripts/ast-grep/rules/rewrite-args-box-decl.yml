@@ -1,0 +1,5 @@
+id: rewrite-args-box-decl
+language: Rust
+rule:
+  pattern: 'let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();'
+fix: 'let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();'

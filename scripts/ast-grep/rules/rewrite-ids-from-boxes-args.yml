@@ -1,0 +1,5 @@
+id: rewrite-ids-from-boxes-args
+language: Rust
+rule:
+  pattern: crate::graph::item_arena::ids_from_boxes(args)
+fix: args

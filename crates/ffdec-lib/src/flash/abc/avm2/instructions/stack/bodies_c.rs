@@ -111,7 +111,7 @@ pub mod push_scope_ins {
             let top = ctx.pop_required();
             // Hack for catch inside catch (Java): unregister this
             // getlocal's usages from setLocalPosToGetLocalPos.
-            if let Some(local_reg) = top.as_any().downcast_ref::<crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item>()
+            if let Some(local_reg) = crate::graph::unit_arena::must_rc(top).as_any().downcast_ref::<crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item>()
                     && let Some(src) = local_reg.get_src()
                     && let Some(code) = &ctx.code
                     && let Ok(get_local_ip) = code.adr2pos(src.get_address())
@@ -122,7 +122,9 @@ pub mod push_scope_ins {
                     }
                 }
             ctx.local_scope_stack
-                .push(crate::graph::item_arena::alloc_current(top));
+                .push(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(top),
+                ));
         }
 
         fn execute(

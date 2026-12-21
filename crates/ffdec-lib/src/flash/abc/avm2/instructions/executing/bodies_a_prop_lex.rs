@@ -22,7 +22,6 @@ pub mod call_prop_lex_ins {
     };
 
     use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
 
     /// CallPropLex instruction behavior (Java
     /// `CallPropLexIns`).
@@ -48,10 +47,10 @@ pub mod call_prop_lex_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
-                args.insert(0, crate::graph::item_arena::clone_id(item));
+                args.insert(0, item);
             }
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
@@ -72,7 +71,7 @@ pub mod call_prop_lex_ins {
                         obj,
                     )),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                    crate::graph::item_arena::ids_from_boxes(args),
+                    args,
                     call_type.map(crate::graph::item_arena::alloc_current),
                     is_static,
                 ))),

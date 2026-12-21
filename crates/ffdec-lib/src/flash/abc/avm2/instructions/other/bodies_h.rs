@@ -2,6 +2,11 @@
 //! Grouped InsBehavior bodies (set_super_ins, throw_ins, timestamp_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
+#![expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
+
 pub mod set_super_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -44,13 +49,16 @@ pub mod set_super_ins {
             let value = ctx.pop_required();
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let obj = ctx.pop_required();
-            let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
+            let resolution =
+                resolve_property_type(ctx, &**crate::graph::unit_arena::must_rc(obj), &multiname);
 
             let mut result = SetSuperAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                Some(crate::graph::item_arena::alloc_current(value.clone_box())),
-                crate::graph::item_arena::alloc_current(obj.clone_box()),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(value),
+                )),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(obj)),
                 crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
                 Some(crate::graph::item_arena::alloc_current(
                     resolution.type_item.clone_box(),
@@ -62,9 +70,10 @@ pub mod set_super_ins {
             );
 
             let not_coerced = crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
-                value.as_ref(),
+                &**crate::graph::unit_arena::must_rc(value),
             );
-            if !obj.has_side_effect()
+            if !crate::graph::item_arena::with_item(obj, |item| item.has_side_effect())
+                .unwrap_or_default()
                 && !multiname.has_side_effect()
                 && let Some((left, right, operator)) = binary_op_sides(&**not_coerced)
             {
@@ -74,9 +83,14 @@ pub mod set_super_ins {
                     .as_any()
                     .downcast_ref::<GetSuperAvm2Item>()
                     && objects_value_equals(
-                        &**crate::graph::unit_arena::must_rc(obj.get_through_duplicate(
-                            crate::graph::item_arena::alloc_current(obj.clone_box()),
-                        )),
+                        &**crate::graph::unit_arena::must_rc(
+                            crate::graph::item_arena::with_item(obj, |item| {
+                                item.get_through_duplicate(crate::graph::item_arena::alloc_current(
+                                    crate::graph::item_arena::clone_id(obj),
+                                ))
+                            })
+                            .expect("unit arena installed"),
+                        ),
                         &**crate::graph::unit_arena::must_rc(
                             crate::graph::item_arena::with_item(get_super.object, |item| {
                                 item.get_through_duplicate(get_super.object)
@@ -95,7 +109,7 @@ pub mod set_super_ins {
             }
 
             handle_result(
-                std::rc::Rc::from(value),
+                std::rc::Rc::from(crate::graph::item_arena::clone_id(value)),
                 ctx.stack,
                 ctx.output,
                 ctx.local_reg_types,
@@ -165,7 +179,9 @@ pub mod throw_ins {
             ctx.stack.add_to_output(Box::new(ThrowAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                Some(crate::graph::item_arena::alloc_current(value)),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(value),
+                )),
             )));
         }
 

@@ -13,6 +13,7 @@ pub mod construct_prop_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::construction::construct_ins::walk_xml;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         multiname_required_stack_size_abc, resolve_multiname_translate,
     };
@@ -21,9 +22,6 @@ pub mod construct_prop_ins {
     use crate::flash::abc::avm2::model::reg_exp_avm2_item::RegExpAvm2Item;
     use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
     use crate::flash::abc::avm2::model::xml_avm2_item::XmlAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
-
-    use crate::flash::abc::avm2::instructions::construction::construct_ins::walk_xml;
 
     /// ConstructProp instruction behavior (Java
     /// `ConstructPropIns`).
@@ -52,11 +50,11 @@ pub mod construct_prop_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
-                    args.insert(0, crate::graph::item_arena::clone_id(item));
+                    args.insert(0, item);
                 }
             }
             let mut multiname = resolve_multiname_translate(ctx, true, multiname_index);
@@ -72,12 +70,13 @@ pub mod construct_prop_ins {
                 && args.len() == 1
             {
                 let mut xml_lines = Vec::new();
-                if walk_xml(args[0].as_ref(), &mut xml_lines) {
+                let arg0_rc = crate::graph::unit_arena::must_rc(args[0]);
+                if walk_xml(&**arg0_rc, &mut xml_lines) {
                     ctx.stack.push_auto(
                         crate::graph::item_arena::alloc_current(Box::new(XmlAvm2Item::new(
                             Some(ctx.ins_rc()),
                             ctx.line_start_instruction.clone(),
-                            crate::graph::item_arena::ids_from_boxes(xml_lines),
+                            xml_lines,
                         ))),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
@@ -96,20 +95,30 @@ pub mod construct_prop_ins {
             });
             if is_reg_exp
                 && !args.is_empty()
-                && args[0].as_any().downcast_ref::<StringAvm2Item>().is_some()
+                && crate::graph::item_arena::with_item(args[0], |i| {
+                    i.as_any().downcast_ref::<StringAvm2Item>().is_some()
+                })
+                .unwrap_or_default()
                 && (args.len() == 1
                     || (args.len() == 2
-                        && args[1].as_any().downcast_ref::<StringAvm2Item>().is_some()))
+                        && crate::graph::item_arena::with_item(args[1], |i| {
+                            i.as_any().downcast_ref::<StringAvm2Item>().is_some()
+                        })
+                        .unwrap_or_default()))
             {
-                let pattern = args[0]
-                    .as_any()
-                    .downcast_ref::<StringAvm2Item>()
-                    .map_or_else(String::new, |item| item.value.clone());
-                let modifiers = if args.len() == 2 {
-                    args[1]
-                        .as_any()
+                let pattern = crate::graph::item_arena::with_item(args[0], |i| {
+                    i.as_any()
                         .downcast_ref::<StringAvm2Item>()
                         .map_or_else(String::new, |item| item.value.clone())
+                })
+                .unwrap_or_default();
+                let modifiers = if args.len() == 2 {
+                    crate::graph::item_arena::with_item(args[1], |i| {
+                        i.as_any()
+                            .downcast_ref::<StringAvm2Item>()
+                            .map_or_else(String::new, |item| item.value.clone())
+                    })
+                    .unwrap_or_default()
                 } else {
                     String::new()
                 };
@@ -148,7 +157,7 @@ pub mod construct_prop_ins {
                         obj,
                     )),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                    crate::graph::item_arena::ids_from_boxes(args),
+                    args,
                     type_item.map(crate::graph::item_arena::alloc_current),
                     is_static,
                 ))),
@@ -198,7 +207,6 @@ pub mod construct_super_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     use crate::flash::abc::avm2::model::construct_super_avm2_item::ConstructSuperAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
 
     /// ConstructSuper instruction behavior (Java
     /// `ConstructSuperIns`).
@@ -223,11 +231,11 @@ pub mod construct_super_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut args: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
-                    args.insert(0, crate::graph::item_arena::clone_id(item));
+                    args.insert(0, item);
                 }
             }
             let (obj, _obj_ir) = ctx.pop_entry_required();
@@ -238,7 +246,7 @@ pub mod construct_super_ins {
                     crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
                         obj,
                     )),
-                    crate::graph::item_arena::ids_from_boxes(args),
+                    args,
                 )));
         }
 

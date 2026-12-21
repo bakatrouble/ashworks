@@ -328,18 +328,22 @@ pub mod return_value_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let mut value = ctx.pop_required();
             // Some local register left out (try..finally).
-            if let Some(set_local) = value.as_any().downcast_ref::<SetLocalAvm2Item>()
+            if let Some(set_local) = crate::graph::unit_arena::must_rc(value)
+                .as_any()
+                .downcast_ref::<SetLocalAvm2Item>()
                 && let Some(inner) = set_local
                     .base()
                     .value
                     .map(crate::graph::item_arena::clone_id)
             {
-                value = inner;
+                value = crate::graph::item_arena::alloc_current(inner);
             }
             ctx.stack.add_to_output(Box::new(ReturnValueAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                Some(crate::graph::item_arena::alloc_current(value)),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(value),
+                )),
             )));
         }
 

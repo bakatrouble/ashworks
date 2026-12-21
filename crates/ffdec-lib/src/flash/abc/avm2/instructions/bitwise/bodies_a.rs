@@ -56,7 +56,7 @@ pub mod bit_and_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                Box::new(old_item),
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
             );
         }
 
@@ -137,7 +137,7 @@ pub mod bit_not_ins {
                 crate::ir::UnOp::BitNot,
                 operand_ir,
                 None,
-                Box::new(old_item),
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
             );
         }
 
@@ -224,7 +224,7 @@ pub mod bit_or_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                Box::new(old_item),
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
             );
         }
 
@@ -313,7 +313,7 @@ pub mod bit_xor_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                Box::new(old_item),
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
             );
         }
 

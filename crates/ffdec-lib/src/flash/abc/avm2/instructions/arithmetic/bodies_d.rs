@@ -55,7 +55,7 @@ pub mod subtract_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                Box::new(old_item),
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
             );
         }
 

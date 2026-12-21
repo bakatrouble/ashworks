@@ -55,7 +55,7 @@ pub mod add_i_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                Box::new(old_item),
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
             );
         }
 
@@ -143,7 +143,7 @@ pub mod add_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                Box::new(old_item),
+                crate::graph::item_arena::alloc_current(Box::new(old_item)),
             );
         }
 
@@ -231,13 +231,13 @@ pub mod decrement_i_ins {
             ctx.push_inc_amt_auto(
                 false,
                 operand_ir,
-                Box::new(DecrementAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(DecrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(crate::graph::item_arena::alloc_current(
                         crate::graph::item_arena::clone_id(object),
                     )),
-                )),
+                ))),
             );
         }
 
@@ -311,13 +311,13 @@ pub mod decrement_ins {
             ctx.push_inc_amt_auto(
                 false,
                 operand_ir,
-                Box::new(DecrementAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(DecrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(crate::graph::item_arena::alloc_current(
                         crate::graph::item_arena::clone_id(object),
                     )),
-                )),
+                ))),
             );
         }
 

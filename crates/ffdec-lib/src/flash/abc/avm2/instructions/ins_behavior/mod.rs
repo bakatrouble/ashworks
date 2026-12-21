@@ -276,9 +276,9 @@ pub fn resolve_multiname_translate(
         ctx.line_start_instruction.clone(),
         multiname_index,
         resolved,
-        name.map(crate::graph::item_arena::alloc_current),
+        name,
     );
-    item.namespace = namespace.map(crate::graph::item_arena::alloc_current);
+    item.namespace = namespace;
     item
 }
 

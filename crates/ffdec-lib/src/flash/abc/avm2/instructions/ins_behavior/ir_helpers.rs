@@ -147,9 +147,10 @@ impl InsTranslateCtx<'_> {
         op: BinOp,
         left: ExprRef,
         right: ExprRef,
-        old: Box<dyn GraphTargetItem>,
+        old: crate::graph::item_arena::ItemId,
     ) {
-        let (coerce_left, coerce_right) = coerces_of(old.as_ref());
+        let old_rc = crate::graph::unit_arena::must_rc(old);
+        let (coerce_left, coerce_right) = coerces_of(&**old_rc);
         self.push_binary_ir(op, left, right, coerce_left, coerce_right, old);
     }
 
@@ -159,7 +160,7 @@ impl InsTranslateCtx<'_> {
         clippy::expect_used,
         reason = "Java stack.pop() assumes a non-empty operand stack"
     )]
-    pub fn pop_required(&mut self) -> Box<dyn GraphTargetItem> {
+    pub fn pop_required(&mut self) -> crate::graph::item_arena::ItemId {
         // Java `pop()` recovery over the aliased output list:
         // `finishBlock(output)` drains stack values into the
         // instruction output list, and a later pop recovers
@@ -180,9 +181,9 @@ impl InsTranslateCtx<'_> {
             && let Some(recovered) = self.stack.pop_from_output_boxes(self.output)
         {
             self.stack.empty_pop_count = pops_before;
-            return crate::graph::item_arena::clone_id(recovered);
+            return recovered;
         }
-        crate::graph::item_arena::clone_id(popped)
+        popped
     }
 
     /// Pops an operand as (old item, IR) for flipped
@@ -237,9 +238,9 @@ impl InsTranslateCtx<'_> {
         right: ExprRef,
         coerce_left: Option<String>,
         coerce_right: Option<String>,
-        old: Box<dyn GraphTargetItem>,
+        old: crate::graph::item_arena::ItemId,
     ) {
-        let line = old.get_line();
+        let line = crate::graph::item_arena::with_item(old, |i| i.get_line()).unwrap_or_default();
         let ir = Expr::at(
             ExprKind::Binary {
                 op,
@@ -250,8 +251,7 @@ impl InsTranslateCtx<'_> {
             },
             line,
         );
-        self.stack
-            .push_ir(crate::graph::item_arena::alloc_current(old), ir);
+        self.stack.push_ir(old, ir);
     }
 
     /// Pushes a flipped increment/decrement amount
@@ -263,9 +263,9 @@ impl InsTranslateCtx<'_> {
         operand: ExprRef,
         integer: bool,
         value_is_int: bool,
-        old: Box<dyn GraphTargetItem>,
+        old: crate::graph::item_arena::ItemId,
     ) {
-        let line = old.get_line();
+        let line = crate::graph::item_arena::with_item(old, |i| i.get_line()).unwrap_or_default();
         let ir = Expr::at(
             ExprKind::IncAmt {
                 value: operand,
@@ -275,8 +275,7 @@ impl InsTranslateCtx<'_> {
             },
             line,
         );
-        self.stack
-            .push_ir(crate::graph::item_arena::alloc_current(old), ir);
+        self.stack.push_ir(old, ir);
     }
 
     /// Pushes a flipped unary operation (see
@@ -286,12 +285,11 @@ impl InsTranslateCtx<'_> {
         op: UnOp,
         operand: ExprRef,
         ty: Option<TypeExpr>,
-        old: Box<dyn GraphTargetItem>,
+        old: crate::graph::item_arena::ItemId,
     ) {
-        let line = old.get_line();
+        let line = crate::graph::item_arena::with_item(old, |i| i.get_line()).unwrap_or_default();
         let ir = Expr::at(ExprKind::Unary { op, operand, ty }, line);
-        self.stack
-            .push_ir(crate::graph::item_arena::alloc_current(old), ir);
+        self.stack.push_ir(old, ir);
     }
 
     /// `push_inc_amt_ir` with `integer`/`value_is_int`
@@ -300,16 +298,19 @@ impl InsTranslateCtx<'_> {
         &mut self,
         increment: bool,
         operand: ExprRef,
-        old: Box<dyn GraphTargetItem>,
+        old: crate::graph::item_arena::ItemId,
     ) {
-        let any = old.as_any();
-        let (integer, value_is_int) = if let Some(item) = any.downcast_ref::<IncrementAvm2Item>() {
-            (item.is_integer(), inc_value_is_int(item.get_value()))
-        } else if let Some(item) = any.downcast_ref::<DecrementAvm2Item>() {
-            (item.is_integer(), inc_value_is_int(item.get_value()))
-        } else {
-            (false, false)
-        };
+        let (integer, value_is_int) = crate::graph::item_arena::with_item(old, |i| {
+            let any = i.as_any();
+            if let Some(item) = any.downcast_ref::<IncrementAvm2Item>() {
+                (item.is_integer(), inc_value_is_int(item.get_value()))
+            } else if let Some(item) = any.downcast_ref::<DecrementAvm2Item>() {
+                (item.is_integer(), inc_value_is_int(item.get_value()))
+            } else {
+                (false, false)
+            }
+        })
+        .unwrap_or_default();
         self.push_inc_amt_ir(increment, operand, integer, value_is_int, old);
     }
 }
