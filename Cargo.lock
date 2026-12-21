@@ -196,16 +196,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ash-as2-print"
-version = "0.1.0"
-dependencies = [
- "ash-as2",
- "ash-doc-ir",
- "golden-harness",
- "proptest",
-]
-
-[[package]]
 name = "ash-as3"
 version = "0.1.0"
 dependencies = [
@@ -222,17 +212,6 @@ dependencies = [
  "genco-lang-as3",
  "rayon",
  "swf",
-]
-
-[[package]]
-name = "ash-as3-print"
-version = "0.1.0"
-dependencies = [
- "ash-asc-parser",
- "ash-doc-ir",
- "ash-ids",
- "golden-harness",
- "proptest",
 ]
 
 [[package]]
@@ -602,6 +581,19 @@ dependencies = [
  "genco-lang-as3",
  "genco-lang-xml",
  "rayon",
+]
+
+[[package]]
+name = "ash-print"
+version = "0.1.0"
+dependencies = [
+ "ash-as2",
+ "ash-asc-parser",
+ "ash-ast",
+ "ash-doc-ir",
+ "ash-ids",
+ "golden-harness",
+ "proptest",
 ]
 
 [[package]]
