@@ -16,52 +16,64 @@ use crate::ir::Stmt;
 pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     // Java IfItem.appendTo branch selection (if_item.rs):
     // empty-then swaps + inverts; empty-both unwraps Not.
-    let inverted = if v.on_true.is_empty() && !v.on_false.is_empty() {
-        Some(v.expression.invert(None))
+    let swap = v.on_true.is_empty() && !v.on_false.is_empty();
+    let unwrap_not = v.on_true.is_empty() && v.on_false.is_empty();
+    let arena_cell = crate::graph::item_arena::current_arena();
+    let inverted: Option<Box<dyn GraphTargetItem>> = if swap {
+        arena_cell
+            .as_ref()
+            .map(|arena| arena.borrow().get(v.expression).invert(None))
     } else {
         None
     };
-    let original = if v.on_true.is_empty() && v.on_false.is_empty() {
-        v.expression
-            .as_any()
-            .downcast_ref::<NotItem>()
-            .and_then(NotItem::get_original)
-            .map(GraphTargetItem::clone_box)
+    let original: Option<Box<dyn GraphTargetItem>> = if unwrap_not {
+        arena_cell.as_ref().and_then(|arena| {
+            arena
+                .borrow()
+                .get(v.expression)
+                .as_any()
+                .downcast_ref::<NotItem>()
+                .and_then(NotItem::get_original)
+                .map(crate::graph::graph_target_item::GraphTargetItem::clone_box)
+        })
     } else {
         None
     };
-    let (cond_item, then_items, else_items): (
-        &dyn GraphTargetItem,
-        Vec<&dyn GraphTargetItem>,
-        Vec<&dyn GraphTargetItem>,
-    ) = if let Some(inv) = &inverted {
-        (
-            inv.as_ref(),
-            v.on_false.iter().map(std::convert::AsRef::as_ref).collect(),
-            v.on_true.iter().map(std::convert::AsRef::as_ref).collect(),
-        )
+    let cond = if let Some(inv) = &inverted {
+        convert_expr(ctx, inv.as_ref())
     } else if let Some(orig) = &original {
-        (
-            orig.as_ref(),
-            v.on_true.iter().map(std::convert::AsRef::as_ref).collect(),
-            v.on_false.iter().map(std::convert::AsRef::as_ref).collect(),
-        )
+        convert_expr(ctx, orig.as_ref())
+    } else if let Some(arena) = &arena_cell {
+        convert_expr(ctx, arena.borrow().get(v.expression))
     } else {
-        (
-            v.expression.as_ref(),
-            v.on_true.iter().map(std::convert::AsRef::as_ref).collect(),
-            v.on_false.iter().map(std::convert::AsRef::as_ref).collect(),
-        )
+        let fallback = crate::graph::type_item::TypeItem::unbounded_boxed();
+        convert_expr(ctx, fallback.as_ref())
     };
-    let (on_true_part, on_false_part) = if inverted.is_some() {
+    let (then_ids, else_ids) = if swap {
+        (&v.on_false, &v.on_true)
+    } else {
+        (&v.on_true, &v.on_false)
+    };
+    let convert_ids =
+        |ctx: &mut ConvertCtx<'_>, ids: &[crate::graph::item_arena::ItemId]| match &arena_cell {
+            Some(arena) => {
+                let arena = arena.borrow();
+                let refs: Vec<&dyn GraphTargetItem> = ids.iter().map(|id| arena.get(*id)).collect();
+                convert_list(ctx, &refs)
+            }
+            None => Vec::new(),
+        };
+    let then_stmts = convert_ids(ctx, then_ids);
+    let else_stmts = convert_ids(ctx, else_ids);
+    let (on_true_part, on_false_part) = if swap {
         (v.on_false_part.clone(), v.on_true_part.clone())
     } else {
         (v.on_true_part.clone(), v.on_false_part.clone())
     };
     Stmt::If {
-        cond: convert_expr(ctx, cond_item),
-        then_: convert_list(ctx, &then_items),
-        els: convert_list(ctx, &else_items),
+        cond,
+        then_: then_stmts,
+        els: else_stmts,
         decision_part: v.decision_part.clone(),
         on_true_part,
         on_false_part,

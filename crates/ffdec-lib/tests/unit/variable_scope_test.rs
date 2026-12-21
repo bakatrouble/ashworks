@@ -17,8 +17,18 @@ use ffdec_lib::flash::action::model::set_member_action_item::SetMemberActionItem
 use ffdec_lib::flash::action::parser::script::variable_action_item::VariableActionItem;
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-use ffdec_lib::graph::item_arena::{current_arena, open_unit};
+use ffdec_lib::graph::item_arena::{ItemId, current_arena, id_from_box, open_unit};
 use ffdec_lib::graph::model::local_data::LocalData;
+
+fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
+    let arena = current_arena().unwrap_or_else(|| {
+        let (arena, guard) = open_unit();
+        std::mem::forget(guard);
+        arena
+    });
+    let _ = arena;
+    id_from_box(boxed).expect("unit arena installed")
+}
 
 fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
     Box::new(DirectValueActionItem::new_value(PushValue::Str(
@@ -214,14 +224,18 @@ fn class_uninitialized_vars_detects_this_members() {
         )),
     ];
     let class_item = ClassActionItem::new(
-        Box::new(GetVariableActionItem::new(None, None, dv_str("Cls"))),
+        id(Box::new(GetVariableActionItem::new(
+            None,
+            None,
+            dv_str("Cls"),
+        ))),
         None,
         Vec::new(),
         vec![
-            (dv_str("fieldY"), None),
+            (id(dv_str("fieldY")), None),
             (
-                dv_str("Cls"),
-                Some(Box::new(func_with("Cls", ctor_body)) as Box<dyn GraphTargetItem>),
+                id(dv_str("Cls")),
+                Some(id(Box::new(func_with("Cls", ctor_body)))),
             ),
         ],
         vec![false, false],

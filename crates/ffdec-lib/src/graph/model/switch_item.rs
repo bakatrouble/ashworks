@@ -13,6 +13,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -25,11 +26,11 @@ use crate::graph::type_item::TypeItem;
 pub struct SwitchItem {
     loop_base: LoopItemBase,
     /// Switched object (Java `switchedObject`).
-    pub switched_object: Box<dyn GraphTargetItem>,
+    pub switched_object: ItemId,
     /// Case values (Java `caseValues`).
-    pub case_values: Vec<Box<dyn GraphTargetItem>>,
+    pub case_values: Vec<ItemId>,
     /// Case commands (Java `caseCommands`).
-    pub case_commands: Vec<Vec<Box<dyn GraphTargetItem>>>,
+    pub case_commands: Vec<Vec<ItemId>>,
     /// Values mapping (Java `valuesMapping`).
     pub values_mapping: Vec<i32>,
     /// Additional default position (Java
@@ -37,7 +38,7 @@ pub struct SwitchItem {
     pub additional_default_position: i32,
     /// Additional default values, not printed (Java
     /// `additionalDefaultValues`).
-    pub additional_default_values: Vec<Box<dyn GraphTargetItem>>,
+    pub additional_default_values: Vec<ItemId>,
     label_used: Cell<bool>,
 }
 
@@ -45,24 +46,12 @@ impl Clone for SwitchItem {
     fn clone(&self) -> Self {
         Self {
             loop_base: self.loop_base.clone(),
-            switched_object: self.switched_object.clone_box(),
-            case_values: self
-                .case_values
-                .iter()
-                .map(|item| item.clone_box())
-                .collect(),
-            case_commands: self
-                .case_commands
-                .iter()
-                .map(|commands| commands.iter().map(|item| item.clone_box()).collect())
-                .collect(),
+            switched_object: self.switched_object,
+            case_values: self.case_values.clone(),
+            case_commands: self.case_commands.clone(),
             values_mapping: self.values_mapping.clone(),
             additional_default_position: self.additional_default_position,
-            additional_default_values: self
-                .additional_default_values
-                .iter()
-                .map(|item| item.clone_box())
-                .collect(),
+            additional_default_values: self.additional_default_values.clone(),
             label_used: std::cell::Cell::new(self.label_used.get()),
         }
     }
@@ -79,9 +68,9 @@ impl SwitchItem {
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
         loop_: LoopRef,
-        switched_object: Box<dyn GraphTargetItem>,
-        case_values: Vec<Box<dyn GraphTargetItem>>,
-        case_commands: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        switched_object: ItemId,
+        case_values: Vec<ItemId>,
+        case_commands: Vec<Vec<ItemId>>,
         values_mapping: Vec<i32>,
     ) -> Self {
         Self {
@@ -147,24 +136,21 @@ impl LoopItem for SwitchItem {
         false
     }
 
-    fn get_base_body_commands(&self) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+    fn get_base_body_commands(&self) -> Option<Vec<ItemId>> {
         None
     }
 }
 
 impl Block for SwitchItem {
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
-        self.case_commands
-            .iter()
-            .map(|commands| commands.iter().map(|c| c.clone_box()).collect())
-            .collect()
+    fn get_subs(&self) -> Vec<Vec<ItemId>> {
+        self.case_commands.clone()
     }
 
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>> {
         self.case_commands.iter_mut().collect()
     }
 
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>> {
         self.case_commands.iter().collect()
     }
 
@@ -209,16 +195,35 @@ impl GraphTargetItem for SwitchItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.switched_object.as_ref());
-        visitor.visit_all(&self.case_values);
+        if let Some(arena) = current_arena() {
+            visitor.visit(arena.borrow().get(self.switched_object));
+        }
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in &self.case_values {
+                visitor.visit(arena.get(*id));
+            }
+        }
         for commands in &self.case_commands {
-            visitor.visit_all(commands);
+            if let Some(arena) = current_arena() {
+                let arena = arena.borrow();
+                for id in commands {
+                    visitor.visit(arena.get(*id));
+                }
+            }
         }
     }
 
     fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.switched_object.as_ref());
-        visitor.visit_all(&self.case_values);
+        if let Some(arena) = current_arena() {
+            visitor.visit(arena.borrow().get(self.switched_object));
+        }
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in &self.case_values {
+                visitor.visit(arena.get(*id));
+            }
+        }
     }
 
     fn needs_semicolon(&self) -> bool {

@@ -13,6 +13,7 @@ use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -26,7 +27,7 @@ use super::super::action_item::{ActionItem, ActionItemBase};
 #[derive(Debug)]
 pub struct IfFrameLoadedActionItem {
     action_item: ActionItemBase,
-    actions: Vec<Box<dyn GraphTargetItem>>,
+    actions: Vec<ItemId>,
     frame: Box<dyn GraphTargetItem>,
 }
 
@@ -34,7 +35,7 @@ impl Clone for IfFrameLoadedActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            actions: self.actions.iter().map(|item| item.clone_box()).collect(),
+            actions: self.actions.clone(),
             frame: self.frame.clone_box(),
         }
     }
@@ -45,7 +46,7 @@ impl IfFrameLoadedActionItem {
     #[must_use]
     pub fn new(
         frame: Box<dyn GraphTargetItem>,
-        actions: Vec<Box<dyn GraphTargetItem>>,
+        actions: Vec<ItemId>,
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
     ) -> Self {
@@ -64,7 +65,7 @@ impl IfFrameLoadedActionItem {
 
     /// Body actions (Java `getActions`).
     #[must_use]
-    pub fn get_actions(&self) -> &[Box<dyn GraphTargetItem>] {
+    pub fn get_actions(&self) -> &[ItemId] {
         &self.actions
     }
 }
@@ -92,20 +93,25 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.frame.as_ref());
-        visitor.visit_all(&self.actions);
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in &self.actions {
+                visitor.visit(arena.get(*id));
+            }
+        }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let frame_toks = self.frame.tokens(local_data).render_as2();
-        let actions_toks = crate::graph::graph::Graph::graph_to_tokens(
-            &self
-                .actions
-                .iter()
-                .map(std::convert::AsRef::as_ref)
-                .collect::<Vec<_>>(),
-            local_data,
-        )
-        .render_as2();
+        let actions_toks = match current_arena() {
+            Some(arena) => {
+                let arena = arena.borrow();
+                let refs: Vec<&dyn GraphTargetItem> =
+                    self.actions.iter().map(|id| arena.get(*id)).collect();
+                crate::graph::graph::Graph::graph_to_tokens(&refs, local_data).render_as2()
+            }
+            None => String::new(),
+        };
         ItemTokens::literal_as2(&format!(
             "ifFrameLoaded({frame_toks}) {}",
             crate::graph::item_tokens::braced_text(&actions_toks)
@@ -146,15 +152,15 @@ impl SimpleValue for IfFrameLoadedActionItem {
 }
 
 impl Block for IfFrameLoadedActionItem {
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
-        vec![self.actions.iter().map(|item| item.clone_box()).collect()]
+    fn get_subs(&self) -> Vec<Vec<ItemId>> {
+        vec![self.actions.clone()]
     }
 
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>> {
         vec![&mut self.actions]
     }
 
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>> {
         vec![&self.actions]
     }
 

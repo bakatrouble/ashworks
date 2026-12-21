@@ -13,6 +13,7 @@ use std::any::Any;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -25,8 +26,8 @@ use super::super::action_item::{
     strip_quotes_tokens, to_string_no_quotes_text,
 };
 
-fn clone_list(list: &[Box<dyn GraphTargetItem>]) -> Vec<Box<dyn GraphTargetItem>> {
-    list.iter().map(|item| item.clone_box()).collect()
+fn clone_list(list: &[ItemId]) -> Vec<ItemId> {
+    list.to_vec()
 }
 
 /// Try/catch/finally clause (Java `TryActionItem`).
@@ -34,17 +35,17 @@ fn clone_list(list: &[Box<dyn GraphTargetItem>]) -> Vec<Box<dyn GraphTargetItem>
 pub struct TryActionItem {
     action_item: ActionItemBase,
     /// Try body (Java `tryCommands`).
-    pub try_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    pub try_commands: Option<Vec<ItemId>>,
     /// Catch parameter names (Java
     /// `catchExceptionNames`).
-    pub catch_exception_names: Vec<Box<dyn GraphTargetItem>>,
+    pub catch_exception_names: Vec<ItemId>,
     /// Catch parameter types (Java
     /// `catchExceptionTypes`).
-    pub catch_exception_types: Vec<Option<Box<dyn GraphTargetItem>>>,
+    pub catch_exception_types: Vec<Option<ItemId>>,
     /// Catch bodies (Java `catchCommands`).
-    pub catch_commands: Vec<Vec<Box<dyn GraphTargetItem>>>,
+    pub catch_commands: Vec<Vec<ItemId>>,
     /// Finally body (Java `finallyCommands`).
-    pub finally_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    pub finally_commands: Option<Vec<ItemId>>,
 }
 
 impl Clone for TryActionItem {
@@ -53,11 +54,7 @@ impl Clone for TryActionItem {
             action_item: self.action_item.clone(),
             try_commands: self.try_commands.as_ref().map(|list| clone_list(list)),
             catch_exception_names: clone_list(&self.catch_exception_names),
-            catch_exception_types: self
-                .catch_exception_types
-                .iter()
-                .map(|item| item.as_ref().map(|inner| inner.clone_box()))
-                .collect(),
+            catch_exception_types: self.catch_exception_types.clone(),
             catch_commands: self
                 .catch_commands
                 .iter()
@@ -76,11 +73,11 @@ impl TryActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        try_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
-        catch_exception_names: Vec<Box<dyn GraphTargetItem>>,
-        catch_exception_types: Vec<Option<Box<dyn GraphTargetItem>>>,
-        catch_commands: Vec<Vec<Box<dyn GraphTargetItem>>>,
-        finally_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+        try_commands: Option<Vec<ItemId>>,
+        catch_exception_names: Vec<ItemId>,
+        catch_exception_types: Vec<Option<ItemId>>,
+        catch_commands: Vec<Vec<ItemId>>,
+        finally_commands: Option<Vec<ItemId>>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(None, None, NOPRECEDENCE),
@@ -115,18 +112,41 @@ impl GraphTargetItem for TryActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit_all(&self.catch_exception_names);
-        for item in self.catch_exception_types.iter().flatten() {
-            visitor.visit(item.as_ref());
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in &self.catch_exception_names {
+                visitor.visit(arena.get(*id));
+            }
         }
-        if let Some(try_commands) = &self.try_commands {
-            visitor.visit_all(try_commands);
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in self.catch_exception_types.iter().flatten() {
+                visitor.visit(arena.get(*id));
+            }
+        }
+        if let Some(try_commands) = &self.try_commands
+            && let Some(arena) = current_arena()
+        {
+            let arena = arena.borrow();
+            for id in try_commands {
+                visitor.visit(arena.get(*id));
+            }
         }
         for commands in &self.catch_commands {
-            visitor.visit_all(commands);
+            if let Some(arena) = current_arena() {
+                let arena = arena.borrow();
+                for id in commands {
+                    visitor.visit(arena.get(*id));
+                }
+            }
         }
-        if let Some(finally_commands) = &self.finally_commands {
-            visitor.visit_all(finally_commands);
+        if let Some(finally_commands) = &self.finally_commands
+            && let Some(arena) = current_arena()
+        {
+            let arena = arena.borrow();
+            for id in finally_commands {
+                visitor.visit(arena.get(*id));
+            }
         }
     }
 
@@ -136,27 +156,45 @@ impl GraphTargetItem for TryActionItem {
             self.try_commands
                 .as_ref()
                 .map_or_else(String::new, |try_commands| {
-                    crate::graph::graph_target_item::block_tokens(local_data, try_commands, None)
-                        .render_as2()
+                    crate::graph::graph_target_item::block_tokens_ids(
+                        local_data,
+                        try_commands,
+                        None,
+                    )
+                    .render_as2()
                 });
         let catch_toks: Vec<String> = (0..self.catch_exception_names.len())
             .map(|index| {
                 let name_item = &self.catch_exception_names[index];
-                let name_text = to_string_no_quotes_text(name_item.as_ref(), local_data);
-                let name_toks: String = if name_text.is_empty() {
-                    Self::DEFAULT_EXCEPTION_NAME.to_string()
-                } else if !is_valid_name(&name_text, &[]) {
-                    print_identifier(&name_text)
-                } else {
-                    strip_quotes_tokens(name_item.as_ref(), local_data).render_as2()
-                };
+                let (name_text, name_toks): (String, String) =
+                    match crate::graph::item_arena::current_arena() {
+                        Some(arena) => {
+                            let arena = arena.borrow();
+                            let item = arena.get(*name_item);
+                            let text = to_string_no_quotes_text(item, local_data);
+                            let toks = if text.is_empty() {
+                                Self::DEFAULT_EXCEPTION_NAME.to_string()
+                            } else if !is_valid_name(&text, &[]) {
+                                print_identifier(&text)
+                            } else {
+                                strip_quotes_tokens(item, local_data).render_as2()
+                            };
+                            (text, toks)
+                        }
+                        None => (String::new(), Self::DEFAULT_EXCEPTION_NAME.to_string()),
+                    };
                 let type_toks: String = match self.catch_exception_types.get(index) {
-                    Some(Some(exception_type)) => {
-                        let type_toks_inner =
-                            append_no_quotes_tokens(exception_type.as_ref(), local_data)
-                                .render_as2();
-                        format!(":{type_toks_inner}")
-                    }
+                    Some(Some(exception_id)) => match crate::graph::item_arena::current_arena() {
+                        Some(arena) => {
+                            let type_toks_inner = append_no_quotes_tokens(
+                                arena.borrow().get(*exception_id),
+                                local_data,
+                            )
+                            .render_as2();
+                            format!(":{type_toks_inner}")
+                        }
+                        None => String::new(),
+                    },
                     _ => String::new(),
                 };
                 let mut owned = local_data.clone();
@@ -164,7 +202,7 @@ impl GraphTargetItem for TryActionItem {
                     owned.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
                 }
                 let body_toks: String = if let Some(commands) = self.catch_commands.get(index) {
-                    crate::graph::graph_target_item::block_tokens(&owned, commands, None)
+                    crate::graph::graph_target_item::block_tokens_ids(&owned, commands, None)
                         .render_as2()
                 } else {
                     String::new()
@@ -186,7 +224,7 @@ impl GraphTargetItem for TryActionItem {
                 self.finally_commands
                     .as_ref()
                     .map_or_else(String::new, |finally_commands| {
-                        crate::graph::graph_target_item::block_tokens(
+                        crate::graph::graph_target_item::block_tokens_ids(
                             local_data,
                             finally_commands,
                             None,
@@ -232,8 +270,8 @@ impl SimpleValue for TryActionItem {
 }
 
 impl Block for TryActionItem {
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
-        let mut ret: Vec<Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+    fn get_subs(&self) -> Vec<Vec<ItemId>> {
+        let mut ret: Vec<Vec<ItemId>> = Vec::new();
         if let Some(try_commands) = &self.try_commands {
             ret.push(clone_list(try_commands));
         }
@@ -246,11 +284,11 @@ impl Block for TryActionItem {
         ret
     }
 
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>> {
         // Java getSubs returns fresh lists for absent
         // bodies; the port exposes only present lists
         // (documented in the port map).
-        let mut ret: Vec<&mut Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+        let mut ret: Vec<&mut Vec<ItemId>> = Vec::new();
         if let Some(try_commands) = &mut self.try_commands {
             ret.push(try_commands);
         }
@@ -263,8 +301,8 @@ impl Block for TryActionItem {
         ret
     }
 
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
-        let mut ret: Vec<&Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>> {
+        let mut ret: Vec<&Vec<ItemId>> = Vec::new();
         if let Some(try_commands) = &self.try_commands {
             ret.push(try_commands);
         }

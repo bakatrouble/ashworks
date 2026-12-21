@@ -101,6 +101,23 @@ fn exception_names_and_intact() {
     assert!(!must_stay_intact1(&plain));
 }
 
+fn ensure_unit() {
+    if ffdec_lib::graph::item_arena::current_arena().is_none() {
+        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+        std::mem::forget(guard);
+    }
+}
+
+fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+}
+
+fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ffdec_lib::graph::item_arena::ItemId> {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::ids_from_boxes(boxes)
+}
+
 #[test]
 fn filter_and_for_in_items() {
     let abc_rc = Rc::new(make_abc());
@@ -116,7 +133,7 @@ fn filter_and_for_in_items() {
         None,
         Loop::new(1, None, None),
         expression(),
-        Some(vec![int_item(3)]),
+        Some(ids(vec![int_item(3)])),
     );
     let text = render(&for_in, &local_data);
     assert!(text.starts_with("for(1 in 2)"), "got: {text}");
@@ -128,7 +145,7 @@ fn filter_and_for_in_items() {
         None,
         Loop::new(2, None, None),
         expression(),
-        Some(vec![int_item(3)]),
+        Some(ids(vec![int_item(3)])),
     );
     let text = render(&for_each, &local_data);
     assert!(text.starts_with("for each(1 in 2)"), "got: {text}");
@@ -148,9 +165,9 @@ fn try_item_printing_and_block() {
         variable_name: 5,
     };
     let try_item = TryAvm2Item::new(
-        Some(vec![int_item(1)]),
+        Some(ids(vec![int_item(1)])),
         vec![exception.clone()],
-        vec![vec![int_item(2)]],
+        vec![ids(vec![int_item(2)])],
         None,
         String::new(),
     );
@@ -161,10 +178,10 @@ fn try_item_printing_and_block() {
     assert!(is_block_item(&try_item));
 
     let try_finally = TryAvm2Item::new(
-        Some(vec![int_item(1)]),
+        Some(ids(vec![int_item(1)])),
         Vec::new(),
         Vec::new(),
-        Some(vec![int_item(3)]),
+        Some(ids(vec![int_item(3)])),
         String::new(),
     );
     let text = render(&try_finally, &local_data);

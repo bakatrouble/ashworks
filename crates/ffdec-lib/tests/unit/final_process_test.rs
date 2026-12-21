@@ -195,6 +195,23 @@ fn propagate_breaks_retargets_inner_switch_breaks() {
     assert!(inner_cases[0].body.is_empty());
 }
 
+fn ensure_unit() {
+    if ffdec_lib::graph::item_arena::current_arena().is_none() {
+        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+        std::mem::forget(guard);
+    }
+}
+
+fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+}
+
+fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ffdec_lib::graph::item_arena::ItemId> {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::ids_from_boxes(boxes)
+}
+
 #[test]
 fn restructure_while_true_outer_continue() {
     let mut graph = graph();
@@ -203,8 +220,8 @@ fn restructure_while_true_outer_continue() {
         None,
         None,
         None,
-        true_box(),
-        vec![Box::new(ContinueItem::new(None, None, None, 2))],
+        id(true_box()),
+        ids(vec![Box::new(ContinueItem::new(None, None, None, 2))]),
         Vec::new(),
     );
     let whi = WhileItem::new(
@@ -212,8 +229,8 @@ fn restructure_while_true_outer_continue() {
         None,
         None,
         loop_ref,
-        Some(vec![true_box()]),
-        Some(vec![Box::new(ifi)]),
+        Some(ids(vec![true_box()])),
+        Some(ids(vec![Box::new(ifi)])),
     );
     let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(whi), false_box()];
     graph.restructure_while_true_continue_outer(&mut list);
@@ -224,8 +241,14 @@ fn restructure_while_true_outer_continue() {
         .expect("while kept");
     let expr = whi.expression.as_ref().expect("expression");
     assert_eq!(expr.len(), 1);
+    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
     assert!(
-        expr[0].as_any().downcast_ref::<FalseItem>().is_some(),
+        arena
+            .borrow()
+            .get(expr[0])
+            .as_any()
+            .downcast_ref::<FalseItem>()
+            .is_some(),
         "condition inverted: TrueItem.invert() is FalseItem (Java)"
     );
     assert!(
@@ -242,11 +265,11 @@ fn remove_trailing_continues_strips_body_end() {
         None,
         None,
         loop_ref,
-        Some(vec![true_box()]),
-        Some(vec![
+        Some(ids(vec![true_box()])),
+        Some(ids(vec![
             true_box(),
             Box::new(ContinueItem::new(None, None, None, 3)),
-        ]),
+        ])),
     );
     let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(whi)];
     Graph::remove_trailing_continues(&mut list);
@@ -256,7 +279,15 @@ fn remove_trailing_continues_strips_body_end() {
         .expect("while kept");
     let commands = whi.commands.as_ref().expect("commands");
     assert_eq!(commands.len(), 1);
-    assert!(commands[0].as_any().downcast_ref::<TrueItem>().is_some());
+    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    assert!(
+        arena
+            .borrow()
+            .get(commands[0])
+            .as_any()
+            .downcast_ref::<TrueItem>()
+            .is_some()
+    );
 }
 
 #[test]

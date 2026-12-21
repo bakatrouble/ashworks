@@ -9,6 +9,7 @@ use std::rc::Rc;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::item_arena::ItemId;
 use crate::graph::loop_::LoopRef;
 
 /// Loop item interface (Java abstract `LoopItem` methods).
@@ -19,7 +20,7 @@ pub trait LoopItem: GraphTargetItem {
     fn has_base_body(&self) -> bool;
     /// Base body commands (Java `getBaseBodyCommands()`; `None`
     /// for Java `null`, e.g. `SwitchItem`).
-    fn get_base_body_commands(&self) -> Option<Vec<Box<dyn GraphTargetItem>>>;
+    fn get_base_body_commands(&self) -> Option<Vec<ItemId>>;
 }
 
 /// Shared loop-item state (Java `LoopItem` fields).

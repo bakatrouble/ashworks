@@ -27,6 +27,23 @@ use ffdec_lib::graph::model::while_item::WhileItem;
 use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::type_item::TypeItem;
 
+fn ensure_unit() {
+    if ffdec_lib::graph::item_arena::current_arena().is_none() {
+        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+        std::mem::forget(guard);
+    }
+}
+
+fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+}
+
+fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ffdec_lib::graph::item_arena::ItemId> {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::ids_from_boxes(boxes)
+}
+
 fn render(item: &dyn GraphTargetItem) -> String {
     let writer = item.tokens(&LocalData::empty()).render_as3();
     writer.clone()
@@ -51,9 +68,9 @@ fn switch_printing_and_remove_value() {
         None,
         None,
         loop_ref(6),
-        int(1),
-        vec![int(7), int(8)],
-        vec![vec![int(10)], vec![int(20)]],
+        id(int(1)),
+        ids(vec![int(7), int(8)]),
+        vec![ids(vec![int(10)]), ids(vec![int(20)])],
         vec![0, 1],
     );
     switch.remove_value(0);
@@ -79,17 +96,17 @@ fn block_collects_breaks_and_continues_recursively() {
         None,
         None,
         loop_ref(7),
-        Some(vec![Box::new(TrueItem::new(None, None, None))]),
+        Some(ids(vec![Box::new(TrueItem::new(None, None, None))])),
         Some(vec![
-            Box::new(BreakItem::new(None, None, None, 7)),
-            Box::new(IfItem::new(
+            id(Box::new(BreakItem::new(None, None, None, 7))),
+            id(Box::new(IfItem::new(
                 None,
                 None,
                 None,
-                Box::new(TrueItem::new(None, None, None)),
-                vec![Box::new(ContinueItem::new(None, None, None, 7))],
+                id(Box::new(TrueItem::new(None, None, None))),
+                ids(vec![Box::new(ContinueItem::new(None, None, None, 7))]),
                 Vec::new(),
-            )),
+            ))),
         ]),
     );
     assert_eq!(while_item.get_breaks().len(), 1);
@@ -101,7 +118,7 @@ fn block_collects_breaks_and_continues_recursively() {
 fn goto_item_block_and_printing() {
     let mut goto = GotoItem::new(None, None, None, Some("lbl".to_string()));
     assert!(goto.needs_semicolon());
-    goto.target_commands = Some(vec![Box::new(BreakItem::new(None, None, None, 3))]);
+    goto.target_commands = Some(ids(vec![Box::new(BreakItem::new(None, None, None, 3))]));
     assert_eq!(goto.get_breaks().len(), 1);
     assert!(!goto.needs_semicolon());
 }

@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of `com.jpexs.decompiler.graph.Graph`:
 //! translation driver, split into part-files (see file map).
-//!
-//! The translation core (`translate`, `check`, `printGraph`,
-//! final-process restructuring) lands in following slices —
-//! see the file map.
 
 pub mod change_breaks;
 pub mod closure_plumbing;
@@ -14,6 +10,7 @@ pub mod effective_context;
 pub mod eliminate_breaks;
 pub mod final_process;
 pub mod finalize;
+pub mod fix_switch_end;
 pub mod form_if;
 pub mod get_loops;
 pub mod graph_to_string;
@@ -45,6 +42,8 @@ pub mod print_stop_visited;
 pub mod print_switch_branch;
 pub mod print_translate;
 pub mod process_ifs;
+pub mod process_one_if;
+pub mod process_one_switch;
 pub mod process_switches;
 pub mod reachability;
 pub mod reachability_cache;

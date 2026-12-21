@@ -17,6 +17,7 @@ use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
@@ -74,7 +75,7 @@ pub struct ForInActionItem {
     /// Enumerated object (Java `enumVariable`).
     pub enum_variable: Box<dyn GraphTargetItem>,
     /// Body commands (Java `commands`).
-    pub commands: Vec<Box<dyn GraphTargetItem>>,
+    pub commands: Vec<ItemId>,
     label_used: Cell<bool>,
 }
 
@@ -84,7 +85,7 @@ impl Clone for ForInActionItem {
             loop_base: self.loop_base.clone(),
             variable_name: self.variable_name.clone_box(),
             enum_variable: self.enum_variable.clone_box(),
-            commands: self.commands.iter().map(|item| item.clone_box()).collect(),
+            commands: self.commands.clone(),
             label_used: Cell::new(self.label_used.get()),
         }
     }
@@ -99,7 +100,7 @@ impl ForInActionItem {
         loop_ref: LoopRef,
         variable_name: Box<dyn GraphTargetItem>,
         enum_variable: Box<dyn GraphTargetItem>,
-        commands: Vec<Box<dyn GraphTargetItem>>,
+        commands: Vec<ItemId>,
     ) -> Self {
         Self {
             loop_base: LoopActionItemBase::new(instruction, line_start_ins, loop_ref),
@@ -148,7 +149,12 @@ impl GraphTargetItem for ForInActionItem {
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.variable_name.as_ref());
         visitor.visit(self.enum_variable.as_ref());
-        visitor.visit_all(&self.commands);
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in &self.commands {
+                visitor.visit(arena.get(*id));
+            }
+        }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -187,14 +193,22 @@ impl GraphTargetItem for ForInActionItem {
         } else {
             enum_toks
         };
-        let commands_toks: Vec<String> = self
-            .commands
-            .iter()
-            .map(|command| {
-                crate::graph::graph_target_item::semicoloned_tokens(command.as_ref(), local_data)
-                    .render_as2()
-            })
-            .collect();
+        let commands_toks: Vec<String> = match current_arena() {
+            Some(arena) => {
+                let arena = arena.borrow();
+                self.commands
+                    .iter()
+                    .map(|id| {
+                        crate::graph::graph_target_item::semicoloned_tokens(
+                            arena.get(*id),
+                            local_data,
+                        )
+                        .render_as2()
+                    })
+                    .collect()
+            }
+            None => Vec::new(),
+        };
         let body_text = crate::graph::item_tokens::braced_text(&commands_toks.join("\n"));
         let for_text = format!("for({var_toks} in {enum_toks}) {body_text}");
         if label_toks.is_empty() {
@@ -238,15 +252,15 @@ impl SimpleValue for ForInActionItem {
 }
 
 impl Block for ForInActionItem {
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
-        vec![self.commands.iter().map(|item| item.clone_box()).collect()]
+    fn get_subs(&self) -> Vec<Vec<ItemId>> {
+        vec![self.commands.clone()]
     }
 
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>> {
         vec![&mut self.commands]
     }
 
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>> {
         vec![&self.commands]
     }
 

@@ -43,6 +43,23 @@ fn graph_part_debug_terminates_on_cycle() {
     assert_eq!(text.matches("GraphPart").count(), 1, "{text}");
 }
 
+fn ensure_unit() {
+    if ffdec_lib::graph::item_arena::current_arena().is_none() {
+        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+        std::mem::forget(guard);
+    }
+}
+
+fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+}
+
+fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ffdec_lib::graph::item_arena::ItemId> {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::ids_from_boxes(boxes)
+}
+
 #[test]
 fn expr_label_on_if_item_with_cyclic_parts() {
     let (a, _b) = cyclic_parts();
@@ -50,7 +67,7 @@ fn expr_label_on_if_item_with_cyclic_parts() {
         None,
         None,
         None,
-        Box::new(TrueItem::new(None, None, None)),
+        id(Box::new(TrueItem::new(None, None, None))),
         Vec::new(),
         Vec::new(),
     );

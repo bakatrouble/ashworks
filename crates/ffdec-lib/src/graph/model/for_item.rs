@@ -11,6 +11,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -23,13 +24,13 @@ use crate::graph::type_item::TypeItem;
 pub struct ForItem {
     loop_base: LoopItemBase,
     /// First commands (Java `firstCommands`).
-    pub first_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    pub first_commands: Option<Vec<ItemId>>,
     /// Expression (Java `expression`).
-    pub expression: Box<dyn GraphTargetItem>,
+    pub expression: ItemId,
     /// Final commands (Java `finalCommands`).
-    pub final_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    pub final_commands: Option<Vec<ItemId>>,
     /// Commands (Java `commands`).
-    pub commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    pub commands: Option<Vec<ItemId>>,
     label_used: Cell<bool>,
 }
 
@@ -37,19 +38,10 @@ impl Clone for ForItem {
     fn clone(&self) -> Self {
         Self {
             loop_base: self.loop_base.clone(),
-            first_commands: self
-                .first_commands
-                .as_ref()
-                .map(|items| items.iter().map(|item| item.clone_box()).collect()),
-            expression: self.expression.clone_box(),
-            final_commands: self
-                .final_commands
-                .as_ref()
-                .map(|items| items.iter().map(|item| item.clone_box()).collect()),
-            commands: self
-                .commands
-                .as_ref()
-                .map(|items| items.iter().map(|item| item.clone_box()).collect()),
+            first_commands: self.first_commands.clone(),
+            expression: self.expression,
+            final_commands: self.final_commands.clone(),
+            commands: self.commands.clone(),
             label_used: std::cell::Cell::new(self.label_used.get()),
         }
     }
@@ -66,10 +58,10 @@ impl ForItem {
         src: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
         loop_: LoopRef,
-        first_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
-        expression: Box<dyn GraphTargetItem>,
-        final_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
-        commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+        first_commands: Option<Vec<ItemId>>,
+        expression: ItemId,
+        final_commands: Option<Vec<ItemId>>,
+        commands: Option<Vec<ItemId>>,
     ) -> Self {
         Self {
             loop_base: LoopItemBase::new(dialect, src, line_start_ins, loop_),
@@ -108,30 +100,28 @@ impl LoopItem for ForItem {
         true
     }
 
-    fn get_base_body_commands(&self) -> Option<Vec<Box<dyn GraphTargetItem>>> {
-        self.commands
-            .as_ref()
-            .map(|commands| commands.iter().map(|c| c.clone_box()).collect())
+    fn get_base_body_commands(&self) -> Option<Vec<ItemId>> {
+        self.commands.clone()
     }
 }
 
 impl Block for ForItem {
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs(&self) -> Vec<Vec<ItemId>> {
         let mut ret = Vec::new();
         if let Some(first) = &self.first_commands {
-            ret.push(first.iter().map(|c| c.clone_box()).collect());
+            ret.push(first.clone());
         }
         if let Some(commands) = &self.commands {
-            ret.push(commands.iter().map(|c| c.clone_box()).collect());
+            ret.push(commands.clone());
         }
         if let Some(final_commands) = &self.final_commands {
-            ret.push(final_commands.iter().map(|c| c.clone_box()).collect());
+            ret.push(final_commands.clone());
         }
         ret
     }
 
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
-        let mut ret: Vec<&mut Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>> {
+        let mut ret: Vec<&mut Vec<ItemId>> = Vec::new();
         if let Some(first) = &mut self.first_commands {
             ret.push(first);
         }
@@ -144,8 +134,8 @@ impl Block for ForItem {
         ret
     }
 
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
-        let mut ret: Vec<&Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>> {
+        let mut ret: Vec<&Vec<ItemId>> = Vec::new();
         if let Some(first) = &self.first_commands {
             ret.push(first);
         }
@@ -195,20 +185,31 @@ impl GraphTargetItem for ForItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        if let Some(first) = &self.first_commands {
-            visitor.visit_all(first);
-        }
-        visitor.visit(self.expression.as_ref());
-        if let Some(commands) = &self.commands {
-            visitor.visit_all(commands);
-        }
-        if let Some(final_commands) = &self.final_commands {
-            visitor.visit_all(final_commands);
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            if let Some(first) = &self.first_commands {
+                for id in first {
+                    visitor.visit(arena.get(*id));
+                }
+            }
+            visitor.visit(arena.get(self.expression));
+            if let Some(commands) = &self.commands {
+                for id in commands {
+                    visitor.visit(arena.get(*id));
+                }
+            }
+            if let Some(final_commands) = &self.final_commands {
+                for id in final_commands {
+                    visitor.visit(arena.get(*id));
+                }
+            }
         }
     }
 
     fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.expression.as_ref());
+        if let Some(arena) = current_arena() {
+            visitor.visit(arena.borrow().get(self.expression));
+        }
     }
 
     fn needs_semicolon(&self) -> bool {

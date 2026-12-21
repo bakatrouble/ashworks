@@ -23,6 +23,23 @@ fn cont(loop_id: i64) -> Box<dyn GraphTargetItem> {
     boxed(ContinueItem::new(None, None, None, loop_id))
 }
 
+fn ensure_unit() {
+    if ffdec_lib::graph::item_arena::current_arena().is_none() {
+        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+        std::mem::forget(guard);
+    }
+}
+
+fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+}
+
+fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ffdec_lib::graph::item_arena::ItemId> {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::ids_from_boxes(boxes)
+}
+
 fn brk(loop_id: i64) -> Box<dyn GraphTargetItem> {
     boxed(BreakItem::new(None, None, None, loop_id))
 }
@@ -35,9 +52,9 @@ fn if_item(
         None,
         None,
         None,
-        boxed(TrueItem::new(None, None, None)),
-        on_true,
-        on_false,
+        id(boxed(TrueItem::new(None, None, None))),
+        ids(on_true),
+        ids(on_false),
     ))
 }
 
@@ -113,9 +130,9 @@ fn process_switches_turns_case_continue_into_break() {
         None,
         None,
         switch_loop.clone(),
-        boxed(IntegerValueItem::new(None, None, None, 0)),
-        vec![boxed(IntegerValueItem::new(None, None, None, 1))],
-        vec![vec![cont(42)]],
+        id(boxed(IntegerValueItem::new(None, None, None, 0))),
+        ids(vec![boxed(IntegerValueItem::new(None, None, None, 1))]),
+        vec![ids(vec![cont(42)])],
         vec![0],
     );
     let mut list = vec![boxed(switch)];
@@ -138,15 +155,18 @@ fn fix_switch_end_drops_trailing_break() {
         None,
         None,
         switch_loop,
-        boxed(IntegerValueItem::new(None, None, None, 0)),
-        vec![boxed(IntegerValueItem::new(None, None, None, 1))],
-        vec![vec![boxed(TrueItem::new(None, None, None)), brk(3)]],
+        id(boxed(IntegerValueItem::new(None, None, None, 0))),
+        ids(vec![boxed(IntegerValueItem::new(None, None, None, 1))]),
+        vec![ids(vec![boxed(TrueItem::new(None, None, None)), brk(3)])],
         vec![0],
     );
     graph.fix_switch_end(&mut switch);
     assert_eq!(switch.case_commands[0].len(), 1);
+    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
     assert!(
-        switch.case_commands[0][0]
+        arena
+            .borrow()
+            .get(switch.case_commands[0][0])
             .as_any()
             .downcast_ref::<TrueItem>()
             .is_some()
@@ -162,10 +182,24 @@ fn process_sub_blk_replaces_push_value() {
     let replaced = Graph::process_sub_blk(&mut if_item_box, Some(&replacement));
     assert!(replaced);
     let ifi = as_if(if_item_box.as_ref());
-    let top = &ifi.on_true[0];
+    let top_id = ifi.on_true[0];
     // Replacement (IntegerValue 7) now wraps the pushed value
     // as its base value.
-    assert!(top.as_any().downcast_ref::<IntegerValueItem>().is_some());
-    let inner = ifi.on_true[0].base().value.as_ref().expect("wrapped value");
+    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    assert!(
+        arena
+            .borrow()
+            .get(top_id)
+            .as_any()
+            .downcast_ref::<IntegerValueItem>()
+            .is_some()
+    );
+    let inner = arena
+        .borrow()
+        .get(top_id)
+        .base()
+        .value
+        .clone()
+        .expect("wrapped value");
     assert!(inner.as_any().downcast_ref::<IntegerValueItem>().is_some());
 }

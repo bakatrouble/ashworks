@@ -14,6 +14,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::simple_value::SimpleValue;
@@ -24,11 +25,11 @@ use crate::graph::type_item::TypeItem;
 pub struct IfItem {
     base: TargetBase,
     /// Expression (Java `expression`).
-    pub expression: Box<dyn GraphTargetItem>,
+    pub expression: ItemId,
     /// On true (Java `onTrue`).
-    pub on_true: Vec<Box<dyn GraphTargetItem>>,
+    pub on_true: Vec<ItemId>,
     /// On false (Java `onFalse`).
-    pub on_false: Vec<Box<dyn GraphTargetItem>>,
+    pub on_false: Vec<ItemId>,
     /// Decision part (Java `decisionPart`).
     pub decision_part: Option<GraphPartRef>,
     /// On true part (Java `onTruePart`).
@@ -41,9 +42,9 @@ impl Clone for IfItem {
     fn clone(&self) -> Self {
         Self {
             base: self.base.clone(),
-            expression: self.expression.clone_box(),
-            on_true: self.on_true.iter().map(|item| item.clone_box()).collect(),
-            on_false: self.on_false.iter().map(|item| item.clone_box()).collect(),
+            expression: self.expression,
+            on_true: self.on_true.clone(),
+            on_false: self.on_false.clone(),
             decision_part: self.decision_part.clone(),
             on_true_part: self.on_true_part.clone(),
             on_false_part: self.on_false_part.clone(),
@@ -58,9 +59,9 @@ impl IfItem {
         dialect: Option<Rc<dyn GraphTargetDialect>>,
         src: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        expression: Box<dyn GraphTargetItem>,
-        on_true: Vec<Box<dyn GraphTargetItem>>,
-        on_false: Vec<Box<dyn GraphTargetItem>>,
+        expression: ItemId,
+        on_true: Vec<ItemId>,
+        on_false: Vec<ItemId>,
     ) -> Self {
         Self {
             base: TargetBase::new(dialect, src, line_start_ins, NOPRECEDENCE, None),
@@ -81,18 +82,15 @@ impl SimpleValue for IfItem {
 }
 
 impl Block for IfItem {
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
-        vec![
-            self.on_true.iter().map(|c| c.clone_box()).collect(),
-            self.on_false.iter().map(|c| c.clone_box()).collect(),
-        ]
+    fn get_subs(&self) -> Vec<Vec<ItemId>> {
+        vec![self.on_true.clone(), self.on_false.clone()]
     }
 
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>> {
         vec![&mut self.on_true, &mut self.on_false]
     }
 
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>> {
         vec![&self.on_true, &self.on_false]
     }
 
@@ -131,17 +129,31 @@ impl GraphTargetItem for IfItem {
     }
 
     fn is_compile_time(&self) -> bool {
-        self.expression.is_compile_time()
+        current_arena().is_some_and(|arena| arena.borrow().get(self.expression).is_compile_time())
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.expression.as_ref());
-        visitor.visit_all(&self.on_true);
-        visitor.visit_all(&self.on_false);
+        if let Some(arena) = current_arena() {
+            visitor.visit(arena.borrow().get(self.expression));
+        }
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in &self.on_true {
+                visitor.visit(arena.get(*id));
+            }
+        }
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in &self.on_false {
+                visitor.visit(arena.get(*id));
+            }
+        }
     }
 
     fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.expression.as_ref());
+        if let Some(arena) = current_arena() {
+            visitor.visit(arena.borrow().get(self.expression));
+        }
     }
 
     fn needs_semicolon(&self) -> bool {

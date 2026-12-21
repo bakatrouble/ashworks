@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Arena storage for graph items (FLEX-396).
 //!
-//! Items are allocated once into an arena and referenced by
-//! `ItemId` handles; containers hold ids instead of
-//! `Box<dyn GraphTargetItem>` trees. Slots are
-//! `Rc<Box<dyn GraphTargetItem>>`: cloned arenas (translate
-//! stack snapshots) share slots until a write forces
-//! copy-on-write (`get_mut` uniquifies on demand). Duplication
-//! is explicit: `copy_subtree` (counted, budgetable) or `share`
-//! (same id). `take_or_clone` materializes an owned `Box` for
-//! legacy output lists during the migration.
+//! Items are allocated once and referenced by `ItemId`
+//! handles; slots are `Rc<Box<dyn GraphTargetItem>>` shared
+//! COW-style across cloned arenas. Duplication is explicit:
+//! `copy_subtree` (counted) or `share` (same id).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -18,10 +13,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::target_base::cloned_items;
 
-/// Handle into an [`ItemArena`]. Cheap `Copy` by design (a
-/// handle, not payload); ids are per-arena insertion counters,
-/// so a fresh arena restarts at 0 and ids never leak across
-/// decompile units.
+/// Handle into an [`ItemArena`] (per-arena insertion counter).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ItemId(pub u32);
 
@@ -33,7 +25,7 @@ impl ItemId {
     }
 }
 
-/// Handle into a [`SourceArena`]; see [`ItemId`].
+/// Handle into a [`SourceArena`].
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SourceId(pub u32);
 
@@ -48,14 +40,11 @@ impl SourceId {
 /// Shared slot handle for an arena item.
 pub type ItemRc = Rc<Box<dyn GraphTargetItem>>;
 
-/// Arena-copy budget: the successor of `PRINT_CLONE_BUDGET`
-/// (2,000,000 cloned items). Same value; enforcement moves
-/// here when `copy_subtree` replaces deep cloning (layer 5).
+/// Arena-copy budget (successor of `PRINT_CLONE_BUDGET`).
 pub const ARENA_COPY_BUDGET: u64 = 2_000_000;
 
 thread_local! {
-    /// Arena items alive on this thread (insert adds 1,
-    /// freeing the last Rc reference to a slot subtracts 1).
+    /// Arena items alive on this thread.
     static LIVE_ITEMS: Cell<u64> = const { Cell::new(0) };
     /// Items materialized by item copying on this thread
     /// (delta of the existing clone counter per copy).
@@ -89,7 +78,7 @@ fn count_copied(before: u64) {
 
 /// Store of target items for one decompile unit.
 pub struct ItemArena {
-    items: Vec<ItemRc>,
+    items: Vec<Option<ItemRc>>,
     nodes_created: u64,
 }
 
@@ -111,47 +100,76 @@ impl ItemArena {
         );
         #[allow(clippy::cast_possible_truncation, reason = "asserted above")]
         let id = ItemId(self.items.len() as u32);
-        self.items.push(Rc::new(item));
+        self.items.push(Some(Rc::new(item)));
         self.nodes_created += 1;
         add_live(1);
         id
     }
 
-    /// Shared view of an item.
+    /// Shared view.
     #[must_use]
+    #[expect(
+        clippy::expect_used,
+        reason = "arena ids are valid and never reused after take_box"
+    )]
     pub fn get(&self, id: ItemId) -> &dyn GraphTargetItem {
-        &**self.items[id.raw() as usize]
+        &***self.items[id.raw() as usize]
+            .as_ref()
+            .expect("arena slot taken")
     }
 
-    /// Shared slot handle for an item (cheap `Rc` bump;
-    /// lets callers read the item without holding a borrow
-    /// of the arena).
+    /// Shared slot handle (cheap `Rc` bump).
     #[must_use]
+    #[expect(
+        clippy::expect_used,
+        reason = "arena ids are valid and never reused after take_box"
+    )]
     pub fn get_rc(&self, id: ItemId) -> ItemRc {
-        self.items[id.raw() as usize].clone()
+        self.items[id.raw() as usize]
+            .clone()
+            .expect("arena slot taken")
     }
 
-    /// Exclusive view of an item. Copy-on-write: a slot shared
-    /// with a cloned arena is uniquified by one counted deep
-    /// copy first, preserving snapshot isolation.
+    /// Exclusive view (COW: shared slots uniquify first).
     #[expect(clippy::expect_used, reason = "slot uniquified above")]
     pub fn get_mut(&mut self, id: ItemId) -> &mut dyn GraphTargetItem {
         let index = id.raw() as usize;
-        if Rc::strong_count(&self.items[index]) != 1 || Rc::weak_count(&self.items[index]) != 0 {
+        if Rc::strong_count(self.slot(index)) != 1 || Rc::weak_count(self.slot(index)) != 0 {
             let copied = self.take_or_clone(id);
             self.replace_slot(index, copied);
         }
-        &mut **Rc::get_mut(&mut self.items[index]).expect("arena slot uniquified above")
+        &mut **Rc::get_mut(self.slot_mut(index)).expect("arena slot uniquified above")
     }
 
-    /// Replaces the item at `id` in place (same handle);
-    /// counts as a newly created node.
+    /// Replaces the item at `id` in place (same handle).
     pub fn replace_in_place(&mut self, id: ItemId, item: Box<dyn GraphTargetItem>) {
         self.replace_slot(id.raw() as usize, item);
     }
 
+    #[expect(
+        clippy::expect_used,
+        reason = "arena ids are valid and never reused after take_box"
+    )]
+    fn slot(&self, index: usize) -> &ItemRc {
+        self.items[index].as_ref().expect("arena slot taken")
+    }
+
+    #[expect(
+        clippy::expect_used,
+        reason = "arena ids are valid and never reused after take_box"
+    )]
+    fn slot_mut(&mut self, index: usize) -> &mut ItemRc {
+        self.items[index].as_mut().expect("arena slot taken")
+    }
+
+    #[expect(
+        clippy::expect_used,
+        reason = "arena ids are valid and never reused after take_box"
+    )]
     fn replace_slot(&mut self, index: usize, item: Box<dyn GraphTargetItem>) {
-        let old = std::mem::replace(&mut self.items[index], Rc::new(item));
+        let old = self.items[index]
+            .replace(Rc::new(item))
+            .expect("arena slot present");
         if Rc::strong_count(&old) == 1 {
             sub_live(1);
         }
@@ -177,23 +195,43 @@ impl ItemArena {
         self.nodes_created
     }
 
-    /// Explicit share: the same id, no copy. The call site
-    /// names the sharing instead of hiding it in a clone.
+    /// Explicit share: same id, no copy.
     #[must_use]
     pub fn share(&self, id: ItemId) -> ItemId {
         id
     }
 
-    /// Explicit subtree copy: deep-copies the item into the
-    /// arena under a fresh id (transitional `clone_box`; the
-    /// counted `copied_items` delta feeds the copy budget).
+    /// Explicit subtree copy into a fresh id (counted).
     pub fn copy_subtree(&mut self, id: ItemId) -> ItemId {
         let copied = self.take_or_clone(id);
         self.alloc(copied)
     }
 
-    /// Materializes an owned deep copy of an item for legacy
-    /// `Box`-based output lists (counted like `copy_subtree`).
+    /// Takes the item out of its slot; the id must not be reused.
+    #[must_use]
+    #[expect(
+        clippy::expect_used,
+        reason = "arena ids are valid and never reused after take_box"
+    )]
+    pub fn take_box(&mut self, id: ItemId) -> Box<dyn GraphTargetItem> {
+        let slot = self.items[id.raw() as usize]
+            .take()
+            .expect("arena slot taken");
+        match Rc::try_unwrap(slot) {
+            Ok(boxed) => {
+                sub_live(1);
+                boxed
+            }
+            Err(rc) => {
+                let before = cloned_items();
+                let copied = (**rc).clone_box();
+                count_copied(before);
+                copied
+            }
+        }
+    }
+
+    /// Owned deep copy for legacy `Box` output lists (counted).
     #[must_use]
     pub fn take_or_clone(&self, id: ItemId) -> Box<dyn GraphTargetItem> {
         let before = cloned_items();
@@ -204,8 +242,7 @@ impl ItemArena {
 }
 
 impl Clone for ItemArena {
-    /// Snapshot clone: shares every slot (`Rc` bump per item,
-    /// no deep copy); writes uniquify per slot (COW).
+    /// Snapshot clone: shares slots (COW on write).
     fn clone(&self) -> Self {
         Self {
             items: self.items.clone(),
@@ -222,7 +259,7 @@ impl Default for ItemArena {
 
 impl Drop for ItemArena {
     fn drop(&mut self) {
-        for slot in &self.items {
+        for slot in self.items.iter().flatten() {
             if Rc::strong_count(slot) == 1 {
                 sub_live(1);
             }
@@ -230,9 +267,7 @@ impl Drop for ItemArena {
     }
 }
 
-/// Store of source items for one decompile unit. Sources are
-/// shared by id; there is no source copy operation (callers
-/// share or re-read the instruction stream).
+/// Store of source items for one decompile unit (shared by id).
 pub struct SourceArena {
     items: Vec<Box<dyn GraphSourceItem>>,
 }
@@ -256,7 +291,7 @@ impl SourceArena {
         id
     }
 
-    /// Shared view of a source item.
+    /// Shared view.
     #[must_use]
     pub fn get(&self, id: SourceId) -> &dyn GraphSourceItem {
         &*self.items[id.raw() as usize]
@@ -321,4 +356,45 @@ impl Drop for UnitArenaGuard {
             *current.borrow_mut() = None;
         });
     }
+}
+
+/// Allocates boxes into the current unit arena, returning ids.
+#[must_use]
+pub fn ids_from_boxes(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ItemId> {
+    match current_arena() {
+        Some(arena) => {
+            let mut arena = arena.borrow_mut();
+            boxes.into_iter().map(|b| arena.alloc(b)).collect()
+        }
+        None => Vec::new(),
+    }
+}
+
+/// Allocates one box into the current unit arena.
+#[must_use]
+pub fn id_from_box(boxed: Box<dyn GraphTargetItem>) -> Option<ItemId> {
+    current_arena().map(|arena| arena.borrow_mut().alloc(boxed))
+}
+
+/// Materializes owned boxes for arena ids (current unit arena).
+#[must_use]
+pub fn ids_to_boxes(ids: &[ItemId]) -> Vec<Box<dyn GraphTargetItem>> {
+    match current_arena() {
+        Some(arena) => {
+            let mut arena = arena.borrow_mut();
+            ids.iter().map(|id| arena.take_box(*id)).collect()
+        }
+        None => Vec::new(),
+    }
+}
+
+/// Current unit arena, installing a fresh one when absent
+/// (guard returned for the caller's conversion scope).
+#[must_use]
+pub fn ensure_unit() -> (Rc<RefCell<ItemArena>>, Option<UnitArenaGuard>) {
+    if let Some(arena) = current_arena() {
+        return (arena, None);
+    }
+    let (arena, guard) = open_unit();
+    (arena, Some(guard))
 }

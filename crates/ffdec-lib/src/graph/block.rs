@@ -8,6 +8,7 @@
 //! the read-only collectors in `Graph`.
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 
@@ -17,42 +18,53 @@ pub trait Block {
     fn get_continues(&self) -> Vec<ContinueItem>;
     /// All sub breaks (Java `getBreaks()`).
     fn get_breaks(&self) -> Vec<BreakItem>;
-    /// All sub blocks (Java `getSubs()`): each sub list cloned.
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>>;
+    /// All sub blocks (Java `getSubs()`): each sub list of
+    /// arena ids (cheap copy; slots shared COW-style).
+    fn get_subs(&self) -> Vec<Vec<ItemId>>;
 
     /// Mutable sub lists (Java `getSubs()` live lists, needed by
     /// the restructuring passes that edit sub-blocks in place).
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>>;
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>>;
 
     /// Borrowed sub lists (Java `getSubs()`), for read-only
     /// identity walks over the live tree.
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>>;
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>>;
 }
 
 /// Collects continues from a command list the Java way: direct
 /// `ContinueItem` children plus recursive `Block` children
 /// (Java pattern repeated in While/DoWhile/For/If/Switch items).
 #[must_use]
-pub fn collect_continues(commands: &[Box<dyn GraphTargetItem>]) -> Vec<ContinueItem> {
+pub fn collect_continues(commands: &[ItemId]) -> Vec<ContinueItem> {
     let mut ret = Vec::new();
-    for item in commands {
+    let Some(arena) = current_arena() else {
+        return ret;
+    };
+    let arena = arena.borrow();
+    for id in commands {
+        let item = arena.get(*id);
         if let Some(cont) = item.as_any().downcast_ref::<ContinueItem>() {
             ret.push(cont.clone());
         }
-        ret.extend(block_continues_via_dyn(item.as_ref()));
+        ret.extend(block_continues_via_dyn(item));
     }
     ret
 }
 
 /// Collects breaks likewise (Java `getBreaks` pattern).
 #[must_use]
-pub fn collect_breaks(commands: &[Box<dyn GraphTargetItem>]) -> Vec<BreakItem> {
+pub fn collect_breaks(commands: &[ItemId]) -> Vec<BreakItem> {
     let mut ret = Vec::new();
-    for item in commands {
+    let Some(arena) = current_arena() else {
+        return ret;
+    };
+    let arena = arena.borrow();
+    for id in commands {
+        let item = arena.get(*id);
         if let Some(brk) = item.as_any().downcast_ref::<BreakItem>() {
             ret.push(brk.clone());
         }
-        ret.extend(block_breaks_via_dyn(item.as_ref()));
+        ret.extend(block_breaks_via_dyn(item));
     }
     ret
 }
@@ -180,7 +192,7 @@ pub fn block_breaks_via_dyn(item: &dyn GraphTargetItem) -> Vec<BreakItem> {
 /// plus `getSubs()`), dispatching over the concrete block
 /// types (same enumeration as `is_block_item`); returns
 /// cloned sub lists.
-pub fn block_subs(item: &dyn GraphTargetItem) -> Option<Vec<Vec<Box<dyn GraphTargetItem>>>> {
+pub fn block_subs(item: &dyn GraphTargetItem) -> Option<Vec<Vec<ItemId>>> {
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
@@ -228,7 +240,7 @@ pub fn block_subs(item: &dyn GraphTargetItem) -> Option<Vec<Vec<Box<dyn GraphTar
 /// Borrowed subs of a block item (Java `instanceof Block`
 /// plus `getSubs()`), dispatching over the concrete block
 /// types (same enumeration as `is_block_item`).
-pub fn block_subs_ref(item: &dyn GraphTargetItem) -> Option<Vec<&Vec<Box<dyn GraphTargetItem>>>> {
+pub fn block_subs_ref(item: &dyn GraphTargetItem) -> Option<Vec<&Vec<ItemId>>> {
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
@@ -278,9 +290,7 @@ pub fn block_subs_ref(item: &dyn GraphTargetItem) -> Option<Vec<&Vec<Box<dyn Gra
 /// (same enumeration as `is_block_item`). Dispatches on
 /// `TypeId` first so each arm performs a single mutable
 /// downcast borrow (sequential if-let downcasts trip NLL).
-pub fn block_subs_mut(
-    item: &mut Box<dyn GraphTargetItem>,
-) -> Option<Vec<&mut Vec<Box<dyn GraphTargetItem>>>> {
+pub fn block_subs_mut(item: &mut dyn GraphTargetItem) -> Option<Vec<&mut Vec<ItemId>>> {
     use std::any::TypeId;
 
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;

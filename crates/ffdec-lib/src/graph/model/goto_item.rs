@@ -11,6 +11,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::simple_value::SimpleValue;
@@ -23,7 +24,7 @@ pub struct GotoItem {
     /// Label name (Java `labelName`).
     pub label_name: Option<String>,
     /// Target commands (Java `targetCommands`, null until set).
-    pub target_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    pub target_commands: Option<Vec<ItemId>>,
 }
 
 impl Clone for GotoItem {
@@ -31,10 +32,7 @@ impl Clone for GotoItem {
         Self {
             base: self.base.clone(),
             label_name: self.label_name.clone(),
-            target_commands: self
-                .target_commands
-                .as_ref()
-                .map(|commands| commands.iter().map(|item| item.clone_box()).collect()),
+            target_commands: self.target_commands.clone(),
         }
     }
 }
@@ -76,21 +74,21 @@ impl Block for GotoItem {
             .map_or_else(Vec::new, |commands| collect_breaks(commands))
     }
 
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs(&self) -> Vec<Vec<ItemId>> {
         match &self.target_commands {
-            Some(commands) => vec![commands.iter().map(|c| c.clone_box()).collect()],
+            Some(commands) => vec![commands.clone()],
             None => Vec::new(),
         }
     }
 
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>> {
         match &mut self.target_commands {
             Some(commands) => vec![commands],
             None => Vec::new(),
         }
     }
 
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>> {
         match &self.target_commands {
             Some(commands) => vec![commands],
             None => Vec::new(),
@@ -122,8 +120,13 @@ impl GraphTargetItem for GotoItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        if let Some(commands) = &self.target_commands {
-            visitor.visit_all(commands);
+        if let Some(commands) = &self.target_commands
+            && let Some(arena) = current_arena()
+        {
+            let arena = arena.borrow();
+            for id in commands {
+                visitor.visit(arena.get(*id));
+            }
         }
     }
 

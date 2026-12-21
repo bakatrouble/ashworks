@@ -12,6 +12,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemId;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -42,7 +43,7 @@ impl UniversalLoopItem {
         src: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
         loop_: LoopRef,
-        commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+        commands: Option<Vec<ItemId>>,
     ) -> Self {
         Self {
             while_item: WhileItem::new(
@@ -50,7 +51,9 @@ impl UniversalLoopItem {
                 src.clone(),
                 line_start_ins.clone(),
                 loop_,
-                Some(vec![Box::new(TrueItem::new(dialect, src, line_start_ins))]),
+                Some(crate::graph::item_arena::ids_from_boxes(vec![Box::new(
+                    TrueItem::new(dialect, src, line_start_ins),
+                )])),
                 commands,
             ),
         }
@@ -60,12 +63,12 @@ impl UniversalLoopItem {
     /// Takes the commands out (Java `commands` field, initially
     /// an empty list; taken so `printGraph`/`handleLoop` can
     /// process them as a checked-out list).
-    pub fn take_commands(&mut self) -> Vec<Box<dyn GraphTargetItem>> {
+    pub fn take_commands(&mut self) -> Vec<ItemId> {
         self.while_item.commands.take().unwrap_or_default()
     }
 
     /// Puts commands back (Java `commands` field assignment).
-    pub fn set_commands(&mut self, commands: Vec<Box<dyn GraphTargetItem>>) {
+    pub fn set_commands(&mut self, commands: Vec<ItemId>) {
         self.while_item.commands = Some(commands);
     }
 
@@ -90,7 +93,7 @@ impl LoopItem for UniversalLoopItem {
         self.while_item.has_base_body()
     }
 
-    fn get_base_body_commands(&self) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+    fn get_base_body_commands(&self) -> Option<Vec<ItemId>> {
         self.while_item.get_base_body_commands()
     }
 }
@@ -104,15 +107,15 @@ impl Block for UniversalLoopItem {
         self.while_item.get_breaks()
     }
 
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs(&self) -> Vec<Vec<ItemId>> {
         self.while_item.get_subs()
     }
 
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>> {
         self.while_item.get_subs_mut()
     }
 
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>> {
         self.while_item.get_subs_ref()
     }
 }

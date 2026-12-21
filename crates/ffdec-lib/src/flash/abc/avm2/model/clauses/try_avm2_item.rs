@@ -15,6 +15,7 @@ use std::any::Any;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -30,20 +31,20 @@ use crate::flash::abc::avm2::model::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct TryAvm2Item {
     avm2: Avm2ItemBase,
     /// Try commands (Java `tryCommands`; nullable).
-    pub try_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    pub try_commands: Option<Vec<ItemId>>,
     /// Catch exceptions (Java `catchExceptions`).
     pub catch_exceptions: Vec<ash_abc_core::structured::Exception>,
     /// Catch exceptions 2 (Java `catchExceptions2`;
     /// generic stand-in items).
-    pub catch_exceptions2: Vec<Box<dyn GraphTargetItem>>,
+    pub catch_exceptions2: Vec<ItemId>,
     /// Catch commands (Java `catchCommands`).
-    pub catch_commands: Vec<Vec<Box<dyn GraphTargetItem>>>,
+    pub catch_commands: Vec<Vec<ItemId>>,
     /// Finally commands (Java `finallyCommands`;
     /// nullable).
-    pub finally_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    pub finally_commands: Option<Vec<ItemId>>,
     /// Catch variables (Java `catchVariables`;
     /// generic stand-in items).
-    pub catch_variables: Vec<Vec<Box<dyn GraphTargetItem>>>,
+    pub catch_variables: Vec<Vec<ItemId>>,
     /// Finally catch name (Java `finCatchName`).
     pub fin_catch_name: String,
 }
@@ -52,30 +53,12 @@ impl Clone for TryAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            try_commands: self
-                .try_commands
-                .as_ref()
-                .map(|items| items.iter().map(|item| item.clone_box()).collect()),
+            try_commands: self.try_commands.clone(),
             catch_exceptions: self.catch_exceptions.clone(),
-            catch_exceptions2: self
-                .catch_exceptions2
-                .iter()
-                .map(|item| item.clone_box())
-                .collect(),
-            catch_commands: self
-                .catch_commands
-                .iter()
-                .map(|items| items.iter().map(|item| item.clone_box()).collect())
-                .collect(),
-            finally_commands: self
-                .finally_commands
-                .as_ref()
-                .map(|items| items.iter().map(|item| item.clone_box()).collect()),
-            catch_variables: self
-                .catch_variables
-                .iter()
-                .map(|items| items.iter().map(|item| item.clone_box()).collect())
-                .collect(),
+            catch_exceptions2: self.catch_exceptions2.clone(),
+            catch_commands: self.catch_commands.clone(),
+            finally_commands: self.finally_commands.clone(),
+            catch_variables: self.catch_variables.clone(),
             fin_catch_name: self.fin_catch_name.clone(),
         }
     }
@@ -87,10 +70,10 @@ impl TryAvm2Item {
     /// `catch_variables` start empty as in Java).
     #[must_use]
     pub fn new(
-        try_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+        try_commands: Option<Vec<ItemId>>,
         catch_exceptions: Vec<ash_abc_core::structured::Exception>,
-        catch_commands: Vec<Vec<Box<dyn GraphTargetItem>>>,
-        finally_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+        catch_commands: Vec<Vec<ItemId>>,
+        finally_commands: Option<Vec<ItemId>>,
         fin_catch_name: String,
     ) -> Self {
         Self {
@@ -107,22 +90,22 @@ impl TryAvm2Item {
 }
 
 impl Block for TryAvm2Item {
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs(&self) -> Vec<Vec<ItemId>> {
         let mut ret = Vec::new();
         if let Some(try_commands) = &self.try_commands {
-            ret.push(try_commands.iter().map(|c| c.clone_box()).collect());
+            ret.push(try_commands.clone());
         }
         for commands in &self.catch_commands {
-            ret.push(commands.iter().map(|c| c.clone_box()).collect());
+            ret.push(commands.clone());
         }
         if let Some(finally_commands) = &self.finally_commands {
-            ret.push(finally_commands.iter().map(|c| c.clone_box()).collect());
+            ret.push(finally_commands.clone());
         }
         ret
     }
 
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
-        let mut ret: Vec<&mut Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>> {
+        let mut ret: Vec<&mut Vec<ItemId>> = Vec::new();
         if let Some(try_commands) = &mut self.try_commands {
             ret.push(try_commands);
         }
@@ -135,8 +118,8 @@ impl Block for TryAvm2Item {
         ret
     }
 
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
-        let mut ret: Vec<&Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>> {
+        let mut ret: Vec<&Vec<ItemId>> = Vec::new();
         if let Some(try_commands) = &self.try_commands {
             ret.push(try_commands);
         }
@@ -200,36 +183,60 @@ impl GraphTargetItem for TryAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        for declaration in &self.catch_exceptions2 {
-            visitor.visit(declaration.as_ref());
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for declaration in &self.catch_exceptions2 {
+                visitor.visit(arena.get(*declaration));
+            }
         }
-        if let Some(try_commands) = &self.try_commands {
-            visitor.visit_all(try_commands);
+        if let Some(try_commands) = &self.try_commands
+            && let Some(arena) = current_arena()
+        {
+            let arena = arena.borrow();
+            for id in try_commands {
+                visitor.visit(arena.get(*id));
+            }
         }
-        for variables in &self.catch_variables {
-            for variable in variables {
-                visitor.visit(variable.as_ref());
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for variables in &self.catch_variables {
+                for variable in variables {
+                    visitor.visit(arena.get(*variable));
+                }
             }
         }
         for commands in &self.catch_commands {
-            visitor.visit_all(commands);
+            if let Some(arena) = current_arena() {
+                let arena = arena.borrow();
+                for id in commands {
+                    visitor.visit(arena.get(*id));
+                }
+            }
         }
-        if let Some(finally_commands) = &self.finally_commands {
-            visitor.visit_all(finally_commands);
+        if let Some(finally_commands) = &self.finally_commands
+            && let Some(arena) = current_arena()
+        {
+            let arena = arena.borrow();
+            for id in finally_commands {
+                visitor.visit(arena.get(*id));
+            }
         }
     }
 
     fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        for declaration in &self.catch_exceptions2 {
-            visitor.visit(declaration.as_ref());
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for declaration in &self.catch_exceptions2 {
+                visitor.visit(arena.get(*declaration));
+            }
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         use std::fmt::Write as _;
-        let try_commands: &[Box<dyn GraphTargetItem>] = self.try_commands.as_deref().unwrap_or(&[]);
+        let try_commands: &[ItemId] = self.try_commands.as_deref().unwrap_or(&[]);
         let try_toks =
-            crate::graph::graph_target_item::block_tokens(local_data, try_commands, None)
+            crate::graph::graph_target_item::block_tokens_ids(local_data, try_commands, None)
                 .render_as3();
         let catch_toks: Vec<String> = self
             .catch_exceptions
@@ -243,10 +250,10 @@ impl GraphTargetItem for TryAvm2Item {
                 // Java TryAVM2Item (:162-164): hilightSpecial
                 // TRY_NAME (with HighlightData) + TRY_TYPE;
                 // spans dropped port-wide, text kept (6e-103).
-                let empty: &[Box<dyn GraphTargetItem>] = &[];
+                let empty: &[ItemId] = &[];
                 let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);
                 let body_toks =
-                    crate::graph::graph_target_item::block_tokens(local_data, commands, None)
+                    crate::graph::graph_target_item::block_tokens_ids(local_data, commands, None)
                         .render_as3();
                 format!(
                     "catch({local_name}:{}) {body_toks}",
@@ -254,7 +261,7 @@ impl GraphTargetItem for TryAvm2Item {
                 )
             })
             .collect();
-        let finally_empty: &[Box<dyn GraphTargetItem>] = &[];
+        let finally_empty: &[ItemId] = &[];
         let finally_commands = self.finally_commands.as_deref().unwrap_or(finally_empty);
         let mut out = format!("try {try_toks}");
         for catch_tok in &catch_toks {
@@ -262,9 +269,12 @@ impl GraphTargetItem for TryAvm2Item {
             out.push_str(catch_tok);
         }
         if self.catch_exceptions.is_empty() || !finally_commands.is_empty() {
-            let body_toks =
-                crate::graph::graph_target_item::block_tokens(local_data, finally_commands, None)
-                    .render_as3();
+            let body_toks = crate::graph::graph_target_item::block_tokens_ids(
+                local_data,
+                finally_commands,
+                None,
+            )
+            .render_as3();
             let _ = write!(out, " finally {body_toks}");
         }
         ItemTokens::literal_as3(&out)
@@ -295,13 +305,17 @@ impl GraphTargetItem for TryAvm2Item {
             .is_some_and(|other_item| {
                 let mine = self.get_subs();
                 let theirs = other_item.get_subs();
+                let Some(arena) = current_arena() else {
+                    return false;
+                };
+                let arena = arena.borrow();
                 mine.len() == theirs.len()
                     && mine.iter().zip(theirs.iter()).all(|(a, b)| {
                         a.len() == b.len()
                             && a.iter().zip(b.iter()).all(|(x, y)| {
                                 crate::graph::graph_target_item::objects_value_equals(
-                                    x.as_ref(),
-                                    y.as_ref(),
+                                    arena.get(*x),
+                                    arena.get(*y),
                                 )
                             })
                     })

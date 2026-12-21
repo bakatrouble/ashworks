@@ -121,16 +121,24 @@ impl Graph {
     /// `loop_id` (Java `getContinuesCommands` result size; Java
     /// adds the list once per matching direct continue).
     #[must_use]
-    pub fn count_continues_commands(commands: &[Box<dyn GraphTargetItem>], loop_id: i64) -> usize {
+    pub fn count_continues_commands(
+        commands: &[crate::graph::item_arena::ItemId],
+        loop_id: i64,
+    ) -> usize {
+        let Some(arena) = crate::graph::item_arena::current_arena() else {
+            return 0;
+        };
         let mut count = 0;
-        for item in commands {
+        for id in commands {
+            let arena_ref = arena.borrow();
+            let item = arena_ref.get(*id);
             if let Some(cont) = item.as_any().downcast_ref::<ContinueItem>()
                 && cont.loop_id == loop_id
             {
                 count += 1;
             }
-            if is_block_item(item.as_ref())
-                && let Some(subs) = block_subs_ref(item.as_ref())
+            if is_block_item(item)
+                && let Some(subs) = block_subs_ref(item)
             {
                 // Recurse through reference subs (read-only count;
                 // Java `Block.getSubs()` is a live view).
@@ -147,31 +155,52 @@ impl Graph {
     /// continue for `loop_id` (Java `getContinuesCommands`
     /// consumer in `handleLoop`). Returns whether found.
     pub fn insert_into_first_continue_list(
-        commands: &mut Vec<Box<dyn GraphTargetItem>>,
+        commands: &mut Vec<crate::graph::item_arena::ItemId>,
         loop_id: i64,
-        items: Vec<Box<dyn GraphTargetItem>>,
+        items: Vec<crate::graph::item_arena::ItemId>,
     ) -> bool {
-        for item in commands.iter_mut() {
-            if let Some(cont) = item.as_any().downcast_ref::<ContinueItem>()
-                && cont.loop_id == loop_id
-            {
+        let Some(arena) = crate::graph::item_arena::current_arena() else {
+            return false;
+        };
+        for idx in 0..commands.len() {
+            let id = commands[idx];
+            let is_continue = arena
+                .borrow()
+                .get(id)
+                .as_any()
+                .downcast_ref::<ContinueItem>()
+                .is_some_and(|cont| cont.loop_id == loop_id);
+            if is_continue {
                 let at = commands.len() - 1;
                 for (offset, new_item) in items.into_iter().enumerate() {
                     commands.insert(at + offset, new_item);
                 }
                 return true;
             }
-            if is_block_item(item.as_ref())
-                && let Some(subs) = block_subs_mut(item)
-            {
-                for sub in subs {
-                    if Self::insert_into_first_continue_list(
-                        sub,
-                        loop_id,
-                        items.iter().map(|i| i.clone_box()).collect(),
-                    ) {
-                        return true;
+            if is_block_item(arena.borrow().get(id)) {
+                let mut sub_lists: Vec<Vec<crate::graph::item_arena::ItemId>> = {
+                    let mut arena = arena.borrow_mut();
+                    block_subs_mut(arena.get_mut(id)).map_or_else(Vec::new, |subs| {
+                        subs.iter().map(|s| (**s).clone()).collect()
+                    })
+                };
+                let mut inserted = false;
+                for sub in &mut sub_lists {
+                    if Self::insert_into_first_continue_list(sub, loop_id, items.clone()) {
+                        inserted = true;
+                        break;
                     }
+                }
+                if !sub_lists.is_empty() {
+                    let mut arena = arena.borrow_mut();
+                    if let Some(subs) = block_subs_mut(arena.get_mut(id)) {
+                        for (dst, src) in subs.into_iter().zip(sub_lists) {
+                            *dst = src;
+                        }
+                    }
+                }
+                if inserted {
+                    return true;
                 }
             }
         }

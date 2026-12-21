@@ -13,6 +13,7 @@ use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -27,9 +28,9 @@ use super::super::action_item::{ActionItem, ActionItemBase};
 pub struct TellTargetActionItem {
     action_item: ActionItemBase,
     /// Body items (Java `commands`).
-    pub commands: Vec<Box<dyn GraphTargetItem>>,
+    pub commands: Vec<ItemId>,
     /// Target operand (Java `target`).
-    pub target: Box<dyn GraphTargetItem>,
+    pub target: ItemId,
     /// Nested form (Java `nested`).
     pub nested: bool,
 }
@@ -38,8 +39,8 @@ impl Clone for TellTargetActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            commands: self.commands.iter().map(|item| item.clone_box()).collect(),
-            target: self.target.clone_box(),
+            commands: self.commands.clone(),
+            target: self.target,
             nested: self.nested,
         }
     }
@@ -51,8 +52,8 @@ impl TellTargetActionItem {
     pub fn new(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        target: Box<dyn GraphTargetItem>,
-        commands: Vec<Box<dyn GraphTargetItem>>,
+        target: ItemId,
+        commands: Vec<ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -89,20 +90,42 @@ impl GraphTargetItem for TellTargetActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.target.as_ref());
-        visitor.visit_all(&self.commands);
+        if let Some(arena) = current_arena() {
+            visitor.visit(arena.borrow().get(self.target));
+        }
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in &self.commands {
+                visitor.visit(arena.get(*id));
+            }
+        }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let target_toks = self.target.tokens(local_data).render_as2();
-        let commands_toks: Vec<String> = self
-            .commands
-            .iter()
-            .map(|command| {
-                crate::graph::graph_target_item::semicoloned_tokens(command.as_ref(), local_data)
-                    .render_as2()
-            })
-            .collect();
+        let target_toks = match current_arena() {
+            Some(arena) => arena
+                .borrow()
+                .get(self.target)
+                .tokens(local_data)
+                .render_as2(),
+            None => String::new(),
+        };
+        let commands_toks: Vec<String> = match current_arena() {
+            Some(arena) => {
+                let arena = arena.borrow();
+                self.commands
+                    .iter()
+                    .map(|id| {
+                        crate::graph::graph_target_item::semicoloned_tokens(
+                            arena.get(*id),
+                            local_data,
+                        )
+                        .render_as2()
+                    })
+                    .collect()
+            }
+            None => Vec::new(),
+        };
         ItemTokens::literal_as2(&format!(
             "tellTarget({target_toks})\n{}",
             crate::graph::item_tokens::braced_text(&commands_toks.join("\n"))
@@ -143,15 +166,15 @@ impl SimpleValue for TellTargetActionItem {
 }
 
 impl Block for TellTargetActionItem {
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
-        vec![self.commands.iter().map(|item| item.clone_box()).collect()]
+    fn get_subs(&self) -> Vec<Vec<ItemId>> {
+        vec![self.commands.clone()]
     }
 
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>> {
         vec![&mut self.commands]
     }
 
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>> {
         vec![&self.commands]
     }
 

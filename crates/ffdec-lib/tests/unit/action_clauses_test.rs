@@ -15,8 +15,26 @@ use ffdec_lib::flash::action::model::{
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::graph::block::Block;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::{current_arena, id_from_box, ids_from_boxes, open_unit};
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::model::local_data::LocalData;
+
+fn ensure_unit() {
+    if current_arena().is_none() {
+        let (_arena, guard) = open_unit();
+        std::mem::forget(guard);
+    }
+}
+
+fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+    ensure_unit();
+    id_from_box(boxed).expect("unit arena installed")
+}
+
+fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ffdec_lib::graph::item_arena::ItemId> {
+    ensure_unit();
+    ids_from_boxes(boxes)
+}
 
 fn render(item: &dyn GraphTargetItem) -> String {
     let local_data = LocalData::new();
@@ -44,14 +62,14 @@ fn trace(number: i64) -> Box<dyn GraphTargetItem> {
 
 #[test]
 fn as2_with_and_tell_target_clauses() {
-    let with = WithActionItem::new(None, None, variable("obj"), vec![trace(5)]);
+    let with = WithActionItem::new(None, None, variable("obj"), ids(vec![trace(5)]));
     let text = render(&with);
     assert!(text.starts_with("with(obj)"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
     assert!(!with.has_return_value());
     assert!(!with.needs_semicolon());
 
-    let tell = TellTargetActionItem::new(None, None, str_value("mc"), vec![trace(5)]);
+    let tell = TellTargetActionItem::new(None, None, id(str_value("mc")), ids(vec![trace(5)]));
     let text = render(&tell);
     assert!(text.starts_with("tellTarget(\"mc\")"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
@@ -60,7 +78,7 @@ fn as2_with_and_tell_target_clauses() {
 
 #[test]
 fn as2_if_frame_loaded_clause() {
-    let clause = IfFrameLoadedActionItem::new(int_value(2), vec![trace(5)], None, None);
+    let clause = IfFrameLoadedActionItem::new(int_value(2), ids(vec![trace(5)]), None, None);
     let text = render(&clause);
     assert!(text.starts_with("ifFrameLoaded(2)"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
@@ -84,7 +102,7 @@ fn as2_interface_clause() {
         )),
         str_value("b"),
     ));
-    let interface = InterfaceActionItem::new(str_value("IFoo"), vec![global_chain]);
+    let interface = InterfaceActionItem::new(str_value("IFoo"), ids(vec![global_chain]));
     let text = render(&interface);
     assert!(
         text.starts_with("interface IFoo extends a.b"),
@@ -107,7 +125,7 @@ fn as2_for_in_clause() {
             int_value(0),
         )),
         variable("obj"),
-        vec![trace(5)],
+        ids(vec![trace(5)]),
     );
     let text = render(&clause);
     assert!(text.starts_with("for(k in obj)"), "unexpected: {text}");
@@ -118,11 +136,11 @@ fn as2_for_in_clause() {
 #[test]
 fn as2_try_clause() {
     let try_clause = TryActionItem::new(
-        Some(vec![trace(1)]),
-        vec![str_value("e")],
+        Some(ids(vec![trace(1)])),
+        vec![id(str_value("e"))],
         vec![None],
-        vec![vec![trace(2)]],
-        Some(vec![trace(3)]),
+        vec![ids(vec![trace(2)])],
+        Some(ids(vec![trace(3)])),
     );
     let text = render(&try_clause);
     assert!(text.contains("try"), "unexpected: {text}");
@@ -131,10 +149,10 @@ fn as2_try_clause() {
     assert_eq!(try_clause.get_subs().len(), 3);
 
     let anonymous = TryActionItem::new(
-        Some(vec![trace(1)]),
-        vec![str_value("")],
+        Some(ids(vec![trace(1)])),
+        vec![id(str_value(""))],
         vec![None],
-        vec![vec![trace(2)]],
+        vec![ids(vec![trace(2)])],
         None,
     );
     let text = render(&anonymous);
@@ -146,12 +164,12 @@ fn as2_class_clause() {
     let mut method = FunctionActionItem::new_empty();
     method.function_name = "method".to_string();
     let class = ClassActionItem::new(
-        str_value("MyClass"),
+        id(str_value("MyClass")),
         None,
         vec![],
         vec![
-            (str_value("field"), None),
-            (str_value("method"), Some(Box::new(method))),
+            (id(str_value("field")), None),
+            (id(str_value("method")), Some(id(Box::new(method)))),
         ],
         vec![false, false],
     );

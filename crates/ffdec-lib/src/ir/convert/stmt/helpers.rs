@@ -72,18 +72,21 @@ pub(super) fn no_quotes_text(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
 }
 
 pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<Stmt> {
-    let body = v.try_commands.as_ref().map_or_else(Vec::new, |c| {
-        convert_list(
-            ctx,
-            &c.iter()
-                .map(std::convert::AsRef::as_ref)
-                .collect::<Vec<_>>(),
-        )
-    });
+    let Some(arena) = crate::graph::item_arena::current_arena() else {
+        return Vec::new();
+    };
+    let arena = arena.borrow();
+    let refs = |ids: &[crate::graph::item_arena::ItemId]| -> Vec<&dyn GraphTargetItem> {
+        ids.iter().map(|id| arena.get(*id)).collect()
+    };
+    let body = v
+        .try_commands
+        .as_ref()
+        .map_or_else(Vec::new, |c| convert_list(ctx, &refs(c)));
     let mut catches = Vec::new();
     for index in 0..v.catch_exception_names.len() {
-        let name_item = &v.catch_exception_names[index];
-        let name_text = no_quotes_text(ctx, name_item.as_ref());
+        let name_item = arena.get(v.catch_exception_names[index]);
+        let name_text = no_quotes_text(ctx, name_item);
         let var = if name_text.is_empty() {
             TryActionItem::DEFAULT_EXCEPTION_NAME.to_string()
         } else if !is_valid_name(&name_text, &[]) {
@@ -99,10 +102,10 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
                 .and_then(DirectValueActionItem::get_as_string)
                 .unwrap_or_default()
         } else {
-            ctx.render_text(name_item.as_ref())
+            ctx.render_text(name_item)
         };
         let ty = match v.catch_exception_types.get(index) {
-            Some(Some(exception_type)) => no_quotes_text(ctx, exception_type.as_ref()),
+            Some(Some(exception_id)) => no_quotes_text(ctx, arena.get(*exception_id)),
             _ => String::new(),
         };
         let mut scoped = ctx.ld().clone();
@@ -110,14 +113,10 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
             scoped.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
         }
         let previous = ctx.set_scoped_ld(scoped);
-        let catch_body = v.catch_commands.get(index).map_or_else(Vec::new, |c| {
-            convert_list(
-                ctx,
-                &c.iter()
-                    .map(std::convert::AsRef::as_ref)
-                    .collect::<Vec<_>>(),
-            )
-        });
+        let catch_body = v
+            .catch_commands
+            .get(index)
+            .map_or_else(Vec::new, |c| convert_list(ctx, &refs(c)));
         ctx.restore_ld(previous);
         catches.push(Catch {
             var,
@@ -125,14 +124,10 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
             body: catch_body,
         });
     }
-    let finally = v.finally_commands.as_ref().map(|c| {
-        convert_list(
-            ctx,
-            &c.iter()
-                .map(std::convert::AsRef::as_ref)
-                .collect::<Vec<_>>(),
-        )
-    });
+    let finally = v
+        .finally_commands
+        .as_ref()
+        .map(|c| convert_list(ctx, &refs(c)));
     vec![Stmt::Try {
         body,
         catches,
@@ -151,32 +146,35 @@ pub(super) fn push_comment(
     }
 }
 
-pub(super) fn exprs(ctx: &mut ConvertCtx<'_>, items: &[Box<dyn GraphTargetItem>]) -> Vec<ExprRef> {
-    items
-        .iter()
-        .map(|i| convert_expr(ctx, i.as_ref()))
-        .collect()
-}
-
-pub(super) fn opt_exprs(
+pub(super) fn list_ids(
     ctx: &mut ConvertCtx<'_>,
-    items: Option<&[Box<dyn GraphTargetItem>]>,
-) -> Vec<ExprRef> {
-    items.map_or_else(Vec::new, |v| exprs(ctx, v))
-}
-
-pub(super) fn list(
-    ctx: &mut ConvertCtx<'_>,
-    items: Option<&[Box<dyn GraphTargetItem>]>,
+    items: Option<&[crate::graph::item_arena::ItemId]>,
 ) -> Vec<Stmt> {
-    items.map_or_else(Vec::new, |v| {
-        convert_list(
-            ctx,
-            &v.iter()
-                .map(std::convert::AsRef::as_ref)
-                .collect::<Vec<_>>(),
-        )
-    })
+    let Some(ids) = items else {
+        return Vec::new();
+    };
+    let Some(arena) = crate::graph::item_arena::current_arena() else {
+        return Vec::new();
+    };
+    let arena = arena.borrow();
+    let refs: Vec<&dyn GraphTargetItem> = ids.iter().map(|id| arena.get(*id)).collect();
+    convert_list(ctx, &refs)
+}
+
+pub(super) fn opt_exprs_ids(
+    ctx: &mut ConvertCtx<'_>,
+    items: Option<&[crate::graph::item_arena::ItemId]>,
+) -> Vec<ExprRef> {
+    let Some(ids) = items else {
+        return Vec::new();
+    };
+    let Some(arena) = crate::graph::item_arena::current_arena() else {
+        return Vec::new();
+    };
+    let arena = arena.borrow();
+    ids.iter()
+        .map(|id| convert_expr(ctx, arena.get(*id)))
+        .collect()
 }
 
 /// Counted captured-text statement fallback.

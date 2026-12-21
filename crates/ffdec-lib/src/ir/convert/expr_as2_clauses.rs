@@ -216,14 +216,27 @@ fn make_print_obfuscated(item: &mut dyn GraphTargetItem) {
 }
 
 fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line: i32) -> ExprRef {
+    let Some(arena) = crate::graph::item_arena::current_arena() else {
+        let fallback = crate::graph::type_item::TypeItem::unbounded_boxed();
+        return Expr::at(
+            ExprKind::As2Class {
+                name: no_quotes_expr(ctx, fallback.as_ref(), line),
+                extends: None,
+                implements: Vec::new(),
+                members: Vec::new(),
+                uninitialized: Vec::new(),
+            },
+            line,
+        );
+    };
+    let arena = arena.borrow();
     let mut static_members: HashSet<String> = HashSet::new();
     for (index, (key, value)) in v.traits.iter().enumerate() {
         if v.traits_static.get(index).copied().unwrap_or(false) {
-            let name = no_quotes_text(ctx, key.as_ref());
+            let name = no_quotes_text(ctx, arena.get(*key));
             static_members.insert(name.clone());
-            if let Some(function) = value
-                .as_ref()
-                .and_then(|item| item.as_any().downcast_ref::<FunctionActionItem>())
+            if let Some(function) =
+                value.and_then(|id| arena.get(id).as_any().downcast_ref::<FunctionActionItem>())
                 && ((function.is_getter && name.starts_with("__get__"))
                     || (function.is_setter && name.starts_with("__set__")))
             {
@@ -233,18 +246,17 @@ fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line: i32) -> Ex
     }
     let mut scoped = ctx.ld().clone();
     scoped.as2_class_member_scope = Some(As2ClassMemberScope::new(
-        v.class_name.as_ref(),
+        arena.get(v.class_name),
         static_members,
     ));
     let previous = ctx.set_scoped_ld(scoped);
-    let name = no_quotes_expr(ctx, v.class_name.as_ref(), line);
+    let name = no_quotes_expr(ctx, arena.get(v.class_name), line);
     let extends = v
         .extends_op
-        .as_ref()
-        .map(|e| no_quotes_expr(ctx, e.as_ref(), line));
+        .map(|e| no_quotes_expr(ctx, arena.get(e), line));
     let mut implements = Vec::with_capacity(v.implements_op.len());
-    for item in &v.implements_op {
-        let mut owned = item.clone_box();
+    for id in &v.implements_op {
+        let mut owned = arena.get(*id).clone_box();
         make_print_obfuscated(owned.as_mut());
         let stripped = without_global(owned.as_ref());
         implements.push(convert_expr(ctx, stripped.as_ref()));
@@ -252,17 +264,21 @@ fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line: i32) -> Ex
     let mut members = Vec::with_capacity(v.traits.len());
     for pass in 1..=2 {
         for (index, (key, value)) in v.traits.iter().enumerate() {
-            let is_function = value
-                .as_ref()
-                .is_some_and(|item| item.as_any().downcast_ref::<FunctionActionItem>().is_some());
+            let is_function = value.is_some_and(|id| {
+                arena
+                    .get(id)
+                    .as_any()
+                    .downcast_ref::<FunctionActionItem>()
+                    .is_some()
+            });
             if (pass == 1 && is_function) || (pass == 2 && !is_function) {
                 continue;
             }
             let static_ = v.traits_static.get(index).copied().unwrap_or(false);
-            let kind = if let Some(function_value) = value {
-                As2ClassMemberKind::Function(convert_expr(ctx, function_value.as_ref()))
+            let kind = if let Some(function_id) = value {
+                As2ClassMemberKind::Function(convert_expr(ctx, arena.get(*function_id)))
             } else {
-                let text = print_identifier(&no_quotes_text(ctx, key.as_ref()));
+                let text = print_identifier(&no_quotes_text(ctx, arena.get(*key)));
                 As2ClassMemberKind::Var(Rc::from(text.as_str()))
             };
             members.push(As2ClassMember { static_, kind });
@@ -288,14 +304,19 @@ fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line: i32) -> Ex
 
 fn convert_interface(ctx: &mut ConvertCtx<'_>, v: &InterfaceActionItem, line: i32) -> ExprRef {
     let name = no_quotes_expr(ctx, v.name.as_ref(), line);
-    let supers = v
-        .super_interfaces
-        .iter()
-        .map(|item| {
-            let stripped = without_global(item.as_ref());
-            no_quotes_expr(ctx, stripped.as_ref(), line)
-        })
-        .collect();
+    let supers = match crate::graph::item_arena::current_arena() {
+        Some(arena) => {
+            let arena = arena.borrow();
+            v.super_interfaces
+                .iter()
+                .map(|id| {
+                    let stripped = without_global(arena.get(*id));
+                    no_quotes_expr(ctx, stripped.as_ref(), line)
+                })
+                .collect()
+        }
+        None => Vec::new(),
+    };
     Expr::at(ExprKind::As2Interface { name, supers }, line)
 }
 

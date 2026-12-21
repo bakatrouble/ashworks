@@ -10,6 +10,7 @@ use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -25,7 +26,7 @@ pub struct InterfaceActionItem {
     /// Interface name item (Java `name`).
     pub name: Box<dyn GraphTargetItem>,
     /// Super-interface items (Java `superInterfaces`).
-    pub super_interfaces: Vec<Box<dyn GraphTargetItem>>,
+    pub super_interfaces: Vec<ItemId>,
 }
 
 impl Clone for InterfaceActionItem {
@@ -33,11 +34,7 @@ impl Clone for InterfaceActionItem {
         Self {
             action_item: self.action_item.clone(),
             name: self.name.clone_box(),
-            super_interfaces: self
-                .super_interfaces
-                .iter()
-                .map(|item| item.clone_box())
-                .collect(),
+            super_interfaces: self.super_interfaces.clone(),
         }
     }
 }
@@ -45,10 +42,7 @@ impl Clone for InterfaceActionItem {
 impl InterfaceActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
-    pub fn new(
-        name: Box<dyn GraphTargetItem>,
-        super_interfaces: Vec<Box<dyn GraphTargetItem>>,
-    ) -> Self {
+    pub fn new(name: Box<dyn GraphTargetItem>, super_interfaces: Vec<ItemId>) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(None, None, NOPRECEDENCE),
             name,
@@ -80,7 +74,12 @@ impl GraphTargetItem for InterfaceActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.name.as_ref());
-        visitor.visit_all(&self.super_interfaces);
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in &self.super_interfaces {
+                visitor.visit(arena.get(*id));
+            }
+        }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -91,8 +90,11 @@ impl GraphTargetItem for InterfaceActionItem {
             let items_toks: Vec<String> = self
                 .super_interfaces
                 .iter()
-                .map(|item| {
-                    let stripped = without_global(item.as_ref());
+                .map(|id| {
+                    let Some(arena) = current_arena() else {
+                        return String::new();
+                    };
+                    let stripped = without_global(arena.borrow().get(*id));
                     append_no_quotes_tokens(stripped.as_ref(), local_data).render_as2()
                 })
                 .collect();

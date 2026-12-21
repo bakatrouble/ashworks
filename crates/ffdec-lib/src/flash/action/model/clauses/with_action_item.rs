@@ -14,6 +14,7 @@ use std::rc::Rc;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -28,7 +29,7 @@ pub struct WithActionItem {
     /// Scope operand (Java `scope`).
     pub scope: Box<dyn GraphTargetItem>,
     /// Body items (Java `items`).
-    pub items: Vec<Box<dyn GraphTargetItem>>,
+    pub items: Vec<ItemId>,
 }
 
 impl Clone for WithActionItem {
@@ -36,7 +37,7 @@ impl Clone for WithActionItem {
         Self {
             action_item: self.action_item.clone(),
             scope: self.scope.clone_box(),
-            items: self.items.iter().map(|item| item.clone_box()).collect(),
+            items: self.items.clone(),
         }
     }
 }
@@ -48,7 +49,7 @@ impl WithActionItem {
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
         scope: Box<dyn GraphTargetItem>,
-        items: Vec<Box<dyn GraphTargetItem>>,
+        items: Vec<ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(instruction, line_start_ins, NOPRECEDENCE),
@@ -92,14 +93,20 @@ impl GraphTargetItem for WithActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.scope.as_ref());
-        visitor.visit_all(&self.items);
+        if let Some(arena) = current_arena() {
+            let arena = arena.borrow();
+            for id in &self.items {
+                visitor.visit(arena.get(*id));
+            }
+        }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let mut owned = local_data.clone();
         owned.as2_class_member_scope = None;
         let body_toks =
-            crate::graph::graph_target_item::block_tokens(&owned, &self.items, None).render_as2();
+            crate::graph::graph_target_item::block_tokens_ids(&owned, &self.items, None)
+                .render_as2();
         ItemTokens::literal_as2(&format!(
             "with({}) {body_toks}",
             self.scope.tokens(local_data).render_as2()

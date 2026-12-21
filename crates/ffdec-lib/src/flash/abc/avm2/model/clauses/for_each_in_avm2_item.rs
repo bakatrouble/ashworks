@@ -15,6 +15,7 @@ use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
@@ -33,7 +34,7 @@ pub struct ForEachInAvm2Item {
     /// Expression (Java `expression`).
     pub expression: Box<InAvm2Item>,
     /// Commands (Java `commands`; nullable in Java).
-    pub commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    pub commands: Option<Vec<ItemId>>,
     label_used: Cell<bool>,
 }
 
@@ -42,10 +43,7 @@ impl Clone for ForEachInAvm2Item {
         Self {
             loop_base: self.loop_base.clone(),
             expression: Box::new((*self.expression).clone()),
-            commands: self
-                .commands
-                .as_ref()
-                .map(|items| items.iter().map(|item| item.clone_box()).collect()),
+            commands: self.commands.clone(),
             label_used: Cell::new(self.label_used.get()),
         }
     }
@@ -61,7 +59,7 @@ impl ForEachInAvm2Item {
         line_start_ins: Option<Rc<Avm2Instruction>>,
         loop_: LoopRef,
         expression: Box<InAvm2Item>,
-        commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+        commands: Option<Vec<ItemId>>,
     ) -> Self {
         Self::new_with_src(
             instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
@@ -81,7 +79,7 @@ impl ForEachInAvm2Item {
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
         loop_: LoopRef,
         expression: Box<InAvm2Item>,
-        commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+        commands: Option<Vec<ItemId>>,
     ) -> Self {
         Self {
             loop_base: LoopItemBase::new(
@@ -117,32 +115,30 @@ impl LoopItem for ForEachInAvm2Item {
         true
     }
 
-    fn get_base_body_commands(&self) -> Option<Vec<Box<dyn GraphTargetItem>>> {
-        self.commands
-            .as_ref()
-            .map(|commands| commands.iter().map(|c| c.clone_box()).collect())
+    fn get_base_body_commands(&self) -> Option<Vec<ItemId>> {
+        self.commands.clone()
     }
 }
 
 impl Block for ForEachInAvm2Item {
-    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
+    fn get_subs(&self) -> Vec<Vec<ItemId>> {
         let mut ret = Vec::new();
         if let Some(commands) = &self.commands {
-            ret.push(commands.iter().map(|c| c.clone_box()).collect());
+            ret.push(commands.clone());
         }
         ret
     }
 
-    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
-        let mut ret: Vec<&mut Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<ItemId>> {
+        let mut ret: Vec<&mut Vec<ItemId>> = Vec::new();
         if let Some(commands) = &mut self.commands {
             ret.push(commands);
         }
         ret
     }
 
-    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
-        let mut ret: Vec<&Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+    fn get_subs_ref(&self) -> Vec<&Vec<ItemId>> {
+        let mut ret: Vec<&Vec<ItemId>> = Vec::new();
         if let Some(commands) = &self.commands {
             ret.push(commands);
         }
@@ -185,8 +181,13 @@ impl GraphTargetItem for ForEachInAvm2Item {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.expression.as_ref());
-        if let Some(commands) = &self.commands {
-            visitor.visit_all(commands);
+        if let Some(commands) = &self.commands
+            && let Some(arena) = current_arena()
+        {
+            let arena = arena.borrow();
+            for id in commands {
+                visitor.visit(arena.get(*id));
+            }
         }
     }
 
@@ -200,8 +201,8 @@ impl GraphTargetItem for ForEachInAvm2Item {
         } else {
             String::new()
         };
-        let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
-        let body_toks = crate::graph::graph_target_item::block_tokens(
+        let commands: &[ItemId] = self.commands.as_deref().unwrap_or(&[]);
+        let body_toks = crate::graph::graph_target_item::block_tokens_ids(
             local_data,
             commands,
             Some(self.expression.as_ref()),

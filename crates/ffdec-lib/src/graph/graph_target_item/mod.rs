@@ -333,4 +333,4 @@ pub mod simplify;
 pub use helpers::objects_value_equals;
 pub use needed_sources::default_needed_sources;
 pub use simplify::{simplify_owned, simplify_something};
-pub use token_helpers::{block_tokens, commands_tokens, semicoloned_tokens};
+pub use token_helpers::{block_tokens, block_tokens_ids, commands_tokens, semicoloned_tokens};
