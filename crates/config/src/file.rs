@@ -8,31 +8,24 @@ pub(crate) use crate::file_model::FileConfig;
 
 /// Names from every `<keep-as3-metadata>` block in a config document
 /// (`<metadata name="…"/>` children; `cfgKeepAs3Metadata` unions
-/// them). Hand-scanned: the serde model above does not collect
-/// repeated attribute-only elements, and unknown elements are
-/// otherwise ignored by design. Attribute values are taken verbatim
-/// (metadata names are identifiers, no entities to decode).
+/// them). Scanned with [`crate::xml_scan::element_blocks`]: the
+/// serde model above does not collect repeated attribute-only
+/// elements, and unknown elements are otherwise ignored by design.
+/// Attribute values are taken verbatim (metadata names are
+/// identifiers, no entities to decode).
 #[must_use]
 pub(crate) fn scan_keep_as3_names(xml: &str) -> Vec<String> {
     let mut names = Vec::new();
-    let mut rest = xml;
-    while let Some(open) = rest.find("<keep-as3-metadata") {
-        let after_open = &rest[open..];
-        let Some(block_end) = after_open.find("</keep-as3-metadata>") else {
-            break;
-        };
-        let block = &after_open[..block_end];
-        let mut inner = block;
-        while let Some(tag) = inner.find("<metadata") {
-            let tag = &inner[tag..];
-            let Some(tag_end) = tag.find('>') else { break };
-            let tag = &tag[..tag_end];
-            if let Some(name) = attr_value(tag, "name") {
+    for block in crate::xml_scan::element_blocks(xml, "keep-as3-metadata") {
+        if block.empty {
+            continue;
+        }
+        let inner = &xml[block.body];
+        for metadata in crate::xml_scan::element_blocks(inner, "metadata") {
+            if let Some(name) = attr_value(&metadata.attrs, "name") {
                 names.push(name);
             }
-            inner = &inner[tag.len()..];
         }
-        rest = &after_open[block_end..];
     }
     names
 }

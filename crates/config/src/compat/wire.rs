@@ -15,51 +15,7 @@
 //! delegates here so the reference behavior has a single owner.
 
 use super::{CompatError, NamespaceTable};
-
-// ---------------------------------------------------------------------------
-// Shared hand-rolled scanners (no new XML crate; same shapes as the
-// `flex-config.xml` sections the covered `FileConfig` subset ignores).
-// ---------------------------------------------------------------------------
-
-/// First `<tag>value</tag>` body in `text`, or `None`.
-fn single_tag(text: &str, tag: &str) -> Option<String> {
-    tag_values(text, tag).into_iter().next()
-}
-
-/// All `<tag>value</tag>` contents in `text` (attributes on the open tag
-/// tolerated; empty values dropped).
-fn tag_values(text: &str, tag: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut rest = text;
-    let open = format!("<{tag}");
-    let close = format!("</{tag}>");
-    while let Some(at) = rest.find(open.as_str()) {
-        let mut start = at + open.len();
-        let Some(gt) = rest[start..].find('>') else {
-            break;
-        };
-        start += gt + 1;
-        let Some(end_rel) = rest[start..].find(close.as_str()) else {
-            break;
-        };
-        let value = rest[start..start + end_rel].trim();
-        if !value.is_empty() {
-            out.push(value.to_string());
-        }
-        rest = &rest[start + end_rel + close.len()..];
-    }
-    out
-}
-
-/// First `<section …>…</section>` body in `text`, or `None`.
-fn section_block(text: &str, section: &str) -> Option<String> {
-    let open = format!("<{section}");
-    let close = format!("</{section}>");
-    let at = text.find(open.as_str())?;
-    let body_start = at + open.len();
-    let end_rel = text[body_start..].find(close.as_str())?;
-    Some(text[body_start..body_start + end_rel].to_string())
-}
+use crate::xml_scan::{element_blocks, section_block, single_tag, tag_values};
 
 // ---------------------------------------------------------------------------
 // -namespace accumulation.
@@ -80,13 +36,11 @@ pub fn resolve_namespaces(
     let mut table = NamespaceTable::new();
     let mut errors = Vec::new();
     for text in xml_texts {
-        let mut rest = *text;
-        while let Some(at) = rest.find("<namespace") {
-            let body_start = at + "<namespace".len();
-            let Some(end_rel) = rest[body_start..].find("</namespace>") else {
-                break;
-            };
-            let body = &rest[body_start..body_start + end_rel];
+        for block in element_blocks(text, "namespace") {
+            if block.empty {
+                continue;
+            }
+            let body = &text[block.body];
             let uri = single_tag(body, "uri");
             let manifests = tag_values(body, "manifest");
             match uri {
@@ -101,7 +55,6 @@ pub fn resolve_namespaces(
                 }
                 None => {}
             }
-            rest = &rest[body_start + end_rel + "</namespace>".len()..];
         }
     }
     for value in cli_values {
@@ -141,16 +94,14 @@ pub fn resolve_frames(
     let mut frames = Vec::new();
     let mut errors = Vec::new();
     for text in xml_texts {
-        let Some(block) = section_block(text, "frames") else {
+        let Some(section) = section_block(text, "frames") else {
             continue;
         };
-        let mut rest = block.as_str();
-        while let Some(at) = rest.find("<frame") {
-            let body_start = at + "<frame".len();
-            let Some(end_rel) = rest[body_start..].find("</frame>") else {
-                break;
-            };
-            let body = &rest[body_start..body_start + end_rel];
+        for block in element_blocks(&section, "frame") {
+            if block.empty {
+                continue;
+            }
+            let body = &section[block.body];
             let label = single_tag(body, "label").map(|s| s.trim().to_string());
             let mut classes = tag_values(body, "className");
             classes.extend(tag_values(body, "classname"));
@@ -164,7 +115,6 @@ pub fn resolve_frames(
                 }),
                 _ => errors.push(CompatError::bad_frame_parameters("flex-config.xml")),
             }
-            rest = &rest[body_start + end_rel + "</frame>".len()..];
         }
     }
     for value in cli_values {
@@ -228,13 +178,11 @@ pub fn resolve_rsls(
     let mut groups = Vec::new();
     let mut errors = Vec::new();
     for text in xml_texts {
-        let mut rest = *text;
-        while let Some(at) = rest.find("<runtime-shared-library-path") {
-            let body_start = at + "<runtime-shared-library-path".len();
-            let Some(end_rel) = rest[body_start..].find("</runtime-shared-library-path>") else {
-                break;
-            };
-            let body = &rest[body_start..body_start + end_rel];
+        for block in element_blocks(text, "runtime-shared-library-path") {
+            if block.empty {
+                continue;
+            }
+            let body = &text[block.body];
             let swc = tag_values(body, "path-element").into_iter().next();
             let urls = tag_values(body, "rsl-url");
             let mut policies = tag_values(body, "policy-file-url");
@@ -251,7 +199,6 @@ pub fn resolve_rsls(
                 }
                 _ => errors.push(CompatError::missing_rsl_url("flex-config.xml")),
             }
-            rest = &rest[body_start + end_rel + "</runtime-shared-library-path>".len()..];
         }
     }
     for value in cli_values {

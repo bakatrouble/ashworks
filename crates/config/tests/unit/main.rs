@@ -19,3 +19,4 @@ mod sections;
 mod strict;
 mod system;
 mod wire;
+mod xml_scan;

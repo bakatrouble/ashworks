@@ -77,6 +77,7 @@ pub mod group;
 pub mod normalize;
 pub mod option_def;
 pub mod option_loader;
+pub mod xml_scan;
 
 // The `FlexConfig` derive generates code naming `::ash_config`
 // (see `group`); inside this crate that path must resolve to

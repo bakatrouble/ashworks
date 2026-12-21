@@ -24,6 +24,7 @@
 //! values resets the list (the `clearVar`/empty-commit case).
 
 use crate::file::attr_value;
+use crate::xml_scan::element_blocks;
 
 /// One `compiler.locale` occurrence within a single layer: one CLI
 /// flag occurrence (its comma-split values) or one XML `<locale>`
@@ -106,8 +107,9 @@ pub fn locale_occurrences_from_raw(raw_values: &[String]) -> Vec<LocaleOccurrenc
 
 /// Every `<locale>` occurrence in document order (repeated elements
 /// and `append="true"` included), for the Java locale fold in
-/// `locale_layer`. Hand-scanned (like `scan_keep_as3_names`) and
-/// comment-stripped so commented usage examples in dumped configs do
+/// `locale_layer`. Scanned with [`element_blocks`] (like
+/// `scan_keep_as3_names`) over comment-stripped text so commented
+/// usage examples in dumped configs do
 /// not count; the serde model in `file.rs` deliberately does not
 /// model `<locale>` (repeated elements are duplicate-field errors there —
 /// the reference accumulates them). Values are the trimmed
@@ -116,32 +118,20 @@ pub fn locale_occurrences_from_raw(raw_values: &[String]) -> Vec<LocaleOccurrenc
 pub(crate) fn scan_locale_occurrences(xml: &str) -> Vec<LocaleOccurrence> {
     let stripped = strip_xml_comments(xml);
     let mut occurrences = Vec::new();
-    let mut rest = stripped.as_str();
-    while let Some(open) = find_tag_open(rest, "locale") {
-        let after_open = &rest[open..];
-        let Some(tag_end) = after_open.find('>') else {
-            break;
-        };
-        let tag = &after_open[..tag_end];
-        let append = attr_value(tag, "append").is_some_and(|v| v.eq_ignore_ascii_case("true"));
-        if tag.ends_with('/') {
+    for block in element_blocks(&stripped, "locale") {
+        let append =
+            attr_value(&block.attrs, "append").is_some_and(|v| v.eq_ignore_ascii_case("true"));
+        if block.empty {
             occurrences.push(LocaleOccurrence {
                 append,
                 values: Vec::new(),
             });
-            rest = &after_open[tag_end + 1..];
             continue;
         }
-        let body_start = tag_end + 1;
-        let Some(close) = after_open[body_start..].find("</locale>") else {
-            break;
-        };
-        let inner = &after_open[body_start..body_start + close];
         occurrences.push(LocaleOccurrence {
             append,
-            values: locale_element_values(inner),
+            values: locale_element_values(&stripped[block.body]),
         });
-        rest = &after_open[body_start + close + "</locale>".len()..];
     }
     occurrences
 }
@@ -151,25 +141,14 @@ pub(crate) fn scan_locale_occurrences(xml: &str) -> Vec<LocaleOccurrence> {
 /// serde `ListXml` fallback.
 fn locale_element_values(inner: &str) -> Vec<String> {
     let mut values = Vec::new();
-    let mut rest = inner;
-    while let Some(open) = find_tag_open(rest, "locale-element") {
-        let after_open = &rest[open..];
-        let Some(tag_end) = after_open.find('>') else {
-            break;
-        };
-        if after_open[..tag_end].ends_with('/') {
-            rest = &after_open[tag_end + 1..];
+    for block in element_blocks(inner, "locale-element") {
+        if block.empty {
             continue;
         }
-        let body_start = tag_end + 1;
-        let Some(close) = after_open[body_start..].find("</locale-element>") else {
-            break;
-        };
-        let text = after_open[body_start..body_start + close].trim();
+        let text = inner[block.body].trim();
         if !text.is_empty() {
             values.push(text.to_string());
         }
-        rest = &after_open[body_start + close + "</locale-element>".len()..];
     }
     if values.is_empty() && !inner.contains('<') {
         let text = inner.trim();
@@ -178,23 +157,6 @@ fn locale_element_values(inner: &str) -> Vec<String> {
         }
     }
     values
-}
-
-/// Offset of `<name` followed by a tag-name boundary (`>`, whitespace
-/// or `/`), so `<locale-element` never matches a `<locale` search.
-fn find_tag_open(text: &str, name: &str) -> Option<usize> {
-    let needle = format!("<{name}");
-    let mut search = text;
-    let mut base = 0usize;
-    while let Some(at) = search.find(&needle) {
-        let after = search[at + needle.len()..].chars().next();
-        if matches!(after, Some('>' | ' ' | '\t' | '\r' | '\n' | '/')) {
-            return Some(base + at);
-        }
-        base += at + needle.len();
-        search = &text[base.min(text.len())..];
-    }
-    None
 }
 
 /// Remove `<!-- … -->` spans (an unterminated comment drops the rest).
