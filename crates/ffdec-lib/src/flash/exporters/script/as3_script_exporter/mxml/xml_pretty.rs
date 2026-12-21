@@ -32,63 +32,97 @@ struct XmlElement {
 }
 
 fn parse_xml(input: &str) -> Option<Vec<XmlElement>> {
-    let mut pos = 0_usize;
-    let bytes = input.as_bytes();
+    use quick_xml::events::Event;
+    use quick_xml::reader::Reader;
+    let mut reader = Reader::from_str(input);
+    // End names are compared by hand below (a mismatch fails the
+    // whole parse, like the old scanner), so quick-xml must not
+    // error on them first.
+    reader.config_mut().check_end_names = false;
     let mut roots: Vec<XmlElement> = Vec::new();
     let mut stack: Vec<XmlElement> = Vec::new();
-    while pos < bytes.len() {
-        if bytes[pos] == b'<' {
-            let end = find_tag_end(bytes, pos)?;
-            let raw = &input[pos + 1..end];
-            pos = end + 1;
-            if let Some(close) = raw.strip_prefix('/') {
-                let name = close.trim();
+    // Text runs arrive split around entity references; gather
+    // each run back into one node (trimmed once, as before).
+    let mut pending = String::new();
+    loop {
+        match reader.read_event().ok()? {
+            Event::Start(e) => {
+                flush_text(&mut stack, &mut roots, &mut pending);
+                let name = e.name().as_ref().to_string();
+                if name.is_empty() {
+                    return None;
+                }
+                stack.push(XmlElement {
+                    inner: normalize_inner(e.as_ref()),
+                    name,
+                    children: Vec::new(),
+                });
+            }
+            Event::Empty(e) => {
+                flush_text(&mut stack, &mut roots, &mut pending);
+                let name = e.name().as_ref().to_string();
+                if name.is_empty() {
+                    return None;
+                }
+                let element = XmlElement {
+                    inner: normalize_inner(e.as_ref()),
+                    name,
+                    children: Vec::new(),
+                };
+                push_node(&mut stack, &mut roots, XmlNode::Element(element));
+            }
+            Event::End(e) => {
+                flush_text(&mut stack, &mut roots, &mut pending);
+                let end_name = e.name();
+                let name = end_name.as_ref().trim();
                 let element = stack.pop()?;
                 if element.name != name {
                     return None;
                 }
                 push_node(&mut stack, &mut roots, XmlNode::Element(element));
-            } else if raw.starts_with('?') || raw.starts_with('!') {
+            }
+            Event::Text(e) => pending.push_str(e.as_ref()),
+            Event::GeneralRef(e) => {
+                pending.push('&');
+                pending.push_str(e.as_ref());
+                pending.push(';');
+            }
+            // Comments, CDATA, declarations and PIs fail the
+            // parse (the old scanner rejected any `<!`/`<?` tag),
+            // leaving the input unchanged upstream.
+            Event::Comment(_)
+            | Event::CData(_)
+            | Event::Decl(_)
+            | Event::PI(_)
+            | Event::DocType(_) => {
                 return None;
-            } else {
-                let self_closing = raw.ends_with('/');
-                let inner = raw.trim_end_matches('/').trim_end().to_string();
-                let name = inner.split_whitespace().next().unwrap_or("").to_string();
-                if name.is_empty() {
-                    return None;
-                }
-                let element = XmlElement {
-                    inner,
-                    name,
-                    children: Vec::new(),
-                };
-                if self_closing {
-                    push_node(&mut stack, &mut roots, XmlNode::Element(element));
-                } else {
-                    stack.push(element);
-                }
             }
-        } else {
-            let start = pos;
-            while pos < bytes.len() && bytes[pos] != b'<' {
-                pos += 1;
-            }
-            let text = &input[start..pos];
-            if !text.trim().is_empty() {
-                push_node(
-                    &mut stack,
-                    &mut roots,
-                    XmlNode::Text(text.trim().to_string()),
-                );
-            }
+            Event::Eof => break,
         }
     }
+    flush_text(&mut stack, &mut roots, &mut pending);
     if !stack.is_empty() || roots.is_empty() {
         return None;
     }
     // Any top-level text node makes this not a
     // single-root document.
     Some(roots)
+}
+
+/// Start-tag content as the old scanner kept it: raw name +
+/// attributes, trailing slashes and whitespace trimmed.
+fn normalize_inner(raw: &str) -> String {
+    raw.trim_end_matches('/').trim_end().to_string()
+}
+
+fn flush_text(stack: &mut [XmlElement], roots: &mut Vec<XmlElement>, pending: &mut String) {
+    if pending.trim().is_empty() {
+        pending.clear();
+        return;
+    }
+    let text = pending.trim().to_string();
+    pending.clear();
+    push_node(stack, roots, XmlNode::Text(text));
 }
 
 fn push_node(stack: &mut [XmlElement], roots: &mut Vec<XmlElement>, node: XmlNode) {
@@ -101,30 +135,6 @@ fn push_node(stack: &mut [XmlElement], roots: &mut Vec<XmlElement>, node: XmlNod
     // single-root check in pretty_format_xml
     // still passes, matching generated output
     // (no top-level text by construction).
-}
-
-fn find_tag_end(bytes: &[u8], start: usize) -> Option<usize> {
-    let mut i = start + 1;
-    let mut quote: Option<u8> = None;
-    while i < bytes.len() {
-        let b = bytes[i];
-        match quote {
-            Some(q) => {
-                if b == q {
-                    quote = None;
-                }
-            }
-            None => {
-                if b == b'"' || b == b'\'' {
-                    quote = Some(b);
-                } else if b == b'>' {
-                    return Some(i);
-                }
-            }
-        }
-        i += 1;
-    }
-    None
 }
 
 fn emit_element(element: &XmlElement, depth: usize, indent: usize, lines: &mut Vec<String>) {

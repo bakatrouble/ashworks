@@ -1510,6 +1510,7 @@ dependencies = [
  "indexmap",
  "lzma-rust2",
  "num-bigint",
+ "quick-xml",
  "rayon",
  "read-fonts",
  "roxmltree",
