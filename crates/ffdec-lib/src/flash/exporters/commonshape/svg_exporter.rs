@@ -335,59 +335,58 @@ impl SvgExporter {
     /// Transformer shape, not byte-identical).
     #[must_use]
     pub fn get_svg(&self) -> String {
+        use ash_print::xml::{XmlPrintOptions, print_node_with_options};
+        let options = XmlPrintOptions::standalone();
         let mut out = String::from(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
              <!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.0//EN\" \
              \"http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd\">\n",
         );
-        self.write_element(&mut out, self.root, 0);
+        let root = self.element_tree(self.root, 0);
+        out.push_str(
+            &print_node_with_options(&root, &|_: &String| ash_doc_ir::Doc::empty(), &options)
+                .render(&ash_doc_ir::RenderOptions {
+                    max_width: usize::MAX,
+                    ..ash_doc_ir::RenderOptions::default()
+                }),
+        );
+        out.push('\n');
         out
     }
 
-    fn write_element(&self, out: &mut String, element: usize, depth: usize) {
-        use std::fmt::Write as _;
-        let indent = "  ".repeat(depth);
-        let node = &self.nodes[element];
-        out.push_str(&indent);
-        out.push('<');
-        out.push_str(&node.name);
-        for (name, value) in &node.attrs {
-            let _ = write!(out, " {name}=\"{}\"", escape_attr(value));
-        }
+    /// Arena element as an ash-xml tree node: empty elements
+    /// self-close, a single CDATA child (the `<style>` body)
+    /// stays inline, other children sit on their own
+    /// 2-space-indented lines (Raw fragments ride verbatim).
+    fn element_tree(&self, index: usize, depth: usize) -> ash_ast::xml::XmlNode<String> {
+        use ash_print::xml::{XmlPrintOptions, cdata, element, empty_element, text};
+        let options = XmlPrintOptions::standalone();
+        let node = &self.nodes[index];
+        let attr_refs: Vec<(&str, &str)> = node
+            .attrs
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
+            .collect();
         if node.children.is_empty() {
-            out.push_str("/>\n");
-            return;
+            return empty_element(&node.name, &attr_refs, &options);
         }
         // Single CDATA child (the <style> body) stays inline.
         if node.children.len() == 1
             && let SvgChild::CData(text) = &node.children[0]
         {
-            let _ = writeln!(out, "><![CDATA[{text}]]></{}>", node.name);
-            return;
+            return element(&node.name, &attr_refs, vec![cdata(text.as_str())], &options);
         }
-        out.push_str(">\n");
+        let child_indent = "  ".repeat(depth + 1);
+        let mut children: Vec<ash_ast::xml::XmlNode<String>> = Vec::new();
         for child in &node.children {
-            match child {
-                SvgChild::Element(idx) => self.write_element(out, *idx, depth + 1),
-                SvgChild::Raw(raw) => {
-                    out.push_str(&"  ".repeat(depth + 1));
-                    out.push_str(raw);
-                    out.push('\n');
-                }
-                SvgChild::CData(text) => {
-                    out.push_str(&"  ".repeat(depth + 1));
-                    let _ = writeln!(out, "<![CDATA[{text}]]>");
-                }
-            }
+            children.push(text(&format!("\n{child_indent}")));
+            children.push(match child {
+                SvgChild::Element(idx) => self.element_tree(*idx, depth + 1),
+                SvgChild::Raw(fragment) => ash_print::xml::raw::<String>(fragment),
+                SvgChild::CData(text) => cdata(text.as_str()),
+            });
         }
-        let _ = writeln!(out, "{indent}</{}>", node.name);
+        children.push(text(&format!("\n{}", "  ".repeat(depth))));
+        element(&node.name, &attr_refs, children, &options)
     }
-}
-
-fn escape_attr(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
 }
