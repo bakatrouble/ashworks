@@ -3,9 +3,7 @@
 //! (split from `mod.rs` for the 400-line cap, comments kept
 //! with their code).
 
-use genco::quote;
-
-use super::super::genco_render::{indented, quoted};
+use super::super::render::{indented, quoted};
 use super::super::{Codegen, Emitter};
 
 impl Codegen<'_> {
@@ -15,7 +13,7 @@ impl Codegen<'_> {
         e: &mut Emitter,
         mut idx: usize,
         pairs: &[(usize, usize)],
-        attr_pending: &[(usize, genco_lang_as3::Tokens, genco_lang_as3::Tokens, u32)],
+        attr_pending: &[(usize, super::super::Frag, super::super::Frag, u32)],
     ) {
         let mut attr_pairs: Vec<(usize, usize)> = Vec::new();
         for (fwd, source, dest, line) in attr_pending {
@@ -25,37 +23,37 @@ impl Codegen<'_> {
         }
         for (fwd, rev) in pairs {
             let (fwd, rev) = (*fwd, *rev);
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "        ",
-                quote!(result[$rev].twoWayCounterpart = result[$fwd];),
+                format!("result[{rev}].twoWayCounterpart = result[{fwd}];"),
             ));
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "        ",
-                quote!(result[$fwd].twoWayCounterpart = result[$rev];),
+                format!("result[{fwd}].twoWayCounterpart = result[{rev}];"),
             ));
         }
         for (fwd, rev) in &attr_pairs {
             let (fwd, rev) = (*fwd, *rev);
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "        ",
-                quote!(result[$rev].twoWayCounterpart = result[$fwd];),
+                format!("result[{rev}].twoWayCounterpart = result[{fwd}];"),
             ));
             e.push_blank();
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "        ",
-                quote!(result[$fwd].isTwoWayPrimary = true;),
+                format!("result[{fwd}].isTwoWayPrimary = true;"),
             ));
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "        ",
-                quote!(result[$fwd].twoWayCounterpart = result[$rev];),
+                format!("result[{fwd}].twoWayCounterpart = result[{rev}];"),
             ));
         }
         e.push_blank();
-        e.push_tokens(super::super::genco_render::indented(
+        e.push_line(&super::super::render::indented(
             "        ",
-            genco::quote!(return result;),
+            "return result;",
         ));
-        e.push_tokens(super::super::genco_render::close_brace("    "));
+        e.push_line(&super::super::render::close_brace("    "));
     }
 
     /// One attribute two-way reverse entry (appended after every
@@ -64,44 +62,43 @@ impl Codegen<'_> {
     pub(super) fn emit_attr_reverse_entry(
         e: &mut Emitter,
         idx: usize,
-        source: &genco_lang_as3::Tokens,
-        dest: &genco_lang_as3::Tokens,
+        source: &str,
+        dest: &str,
         line: u32,
     ) {
-        e.push_tokens(super::super::genco_render::binding_head(
+        e.push_line(&super::super::render::binding_head(
             "        ",
             "mx.binding.Binding",
             idx,
         ));
-        e.push_tokens(super::super::genco_render::indented(
+        e.push_line(&super::super::render::indented(
             "            ",
-            genco::quote!(function():*),
+            "function():*",
         ));
-        e.push_tokens(super::super::genco_render::open_brace("            "));
+        e.push_line(&super::super::render::open_brace("            "));
         e.push_blank();
-        e.push_tokens(indented("                ", quote!(return $dest;)));
-        e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
-        e.push_tokens(super::super::genco_render::indented(
+        e.push_line(&indented("                ", format!("return {dest};")));
+        e.push_line(&super::super::render::punct_line("            ", "},"));
+        e.push_line(&super::super::render::indented(
             "            ",
-            genco::quote!(function(_sourceFunctionReturnValue:*):void),
+            "function(_sourceFunctionReturnValue:*):void",
         ));
-        e.push_tokens(super::super::genco_render::open_brace("            "));
+        e.push_line(&super::super::render::open_brace("            "));
         e.push_blank();
         // Compile-only line map (`DualModeLineNumberMap`): the
         // reference anchors this generated store at the owning
         // element's MXML line (`AbstractSyntaxTreeLogAdapter.java:
         // 88-119`), which is where ASC reports a read-only source.
-        e.embed_tokens_compile_only(
-            indented(
+        e.embed_line_compile_only(
+            &indented(
                 "                ",
-                quote!($source = _sourceFunctionReturnValue;),
+                format!("{source} = _sourceFunctionReturnValue;"),
             ),
             usize::try_from(line).unwrap_or(0),
         );
-        e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
-        let source_text = super::super::genco_render::render_line(source);
-        e.push_tokens(indented("            ", quote!($(quoted(&source_text)))));
-        e.push_tokens(super::super::genco_render::punct_line("            ", ");"));
+        e.push_line(&super::super::render::punct_line("            ", "},"));
+        e.push_line(&indented("            ", quoted(source)));
+        e.push_line(&super::super::render::punct_line("            ", ");"));
         e.push_blank();
     }
 }

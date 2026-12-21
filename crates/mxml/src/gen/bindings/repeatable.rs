@@ -8,9 +8,7 @@
 //! `repeaterIndices`-rewritten source
 //! (`getRepeatableSourceExpression`, `:626-658`).
 
-use genco::quote;
-
-use super::super::genco_render::{indented, quoted, raw};
+use super::super::render::{indented, quoted};
 use std::fmt::Write as _;
 
 use super::super::names::binding_dest_type;
@@ -93,71 +91,67 @@ impl Codegen<'_> {
             .to_string();
         let dest_info = self.binding_dest_info(&dest_text);
         let dest_ty = binding_dest_type(&dest_prop, dest_info.as_ref());
-        let source = raw(&Self::repeatable_source(&b.source_text(), parents));
-        e.push_tokens(super::super::genco_render::binding_head(
+        let source = Self::repeatable_source(&b.source_text(), parents);
+        e.push_line(&super::super::render::binding_head(
             "        ",
             "mx.binding.RepeatableBinding",
             idx,
         ));
-        e.push_tokens(indented(
-            "            ",
-            raw("function(instanceIndices:Array,"),
-        ));
-        let dest_ty_ref = &dest_ty;
-        let mut sig2 = raw("repeaterIndices:Array):");
-        sig2.append(raw(dest_ty_ref));
-        e.push_tokens(indented("                     ", sig2));
-        e.push_tokens(super::super::genco_render::open_brace("            "));
+        e.push_line(&indented("            ", "function(instanceIndices:Array,"));
+        let sig2 = format!("repeaterIndices:Array):{dest_ty}");
+        e.push_line(&indented("                     ", &sig2));
+        e.push_line(&super::super::render::open_brace("            "));
         if dest_ty == "String" {
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "                ",
-                quote!(var result:* = ($source);),
+                format!("var result:* = ({source});"),
             ));
-            e.push_tokens(super::super::genco_render::indented(
+            e.push_line(&super::super::render::indented(
                 "                ",
-                genco::quote!(return (result == undefined ? null : String(result));),
+                "return (result == undefined ? null : String(result));",
             ));
         } else if dest_ty == "Array" {
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "                ",
-                quote!(var result:* = ($source);),
+                format!("var result:* = ({source});"),
             ));
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "                ",
-                quote!(return ((result == null) || (result is Array) || (result is flash.utils.Proxy) ? result : [result]);),
+                "return ((result == null) || (result is Array) || (result is flash.utils.Proxy) ? result : [result]);",
             ));
         } else {
-            e.push_tokens(indented("                ", quote!(return ($source);)));
+            e.push_line(&indented("                ", format!("return ({source});")));
         }
-        e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
-        e.push_tokens(indented(
+        e.push_line(&super::super::render::punct_line("            ", "},"));
+        e.push_line(&indented(
             "            ",
-            quote!(function(_sourceFunctionReturnValue:$dest_ty_ref,)),
+            format!("function(_sourceFunctionReturnValue:{dest_ty},"),
         ));
-        e.push_tokens(indented("                     ", {
-            let mut tail = quote!(instanceIndices:Array);
-            tail.append("):void");
-            tail
-        }));
-        e.push_tokens(super::super::genco_render::open_brace("            "));
+        e.push_line(&indented(
+            "                     ",
+            "instanceIndices:Array):void",
+        ));
+        e.push_line(&super::super::render::open_brace("            "));
         if binding_dest_is_style(&dest_prop, dest_info.as_ref())
             && let Some((root, name)) = dest_text.rsplit_once('.')
         {
             let root = Self::dest_with_indices(root, parents);
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "                ",
-                quote!($root.setStyle($(quoted(name)), _sourceFunctionReturnValue);),
+                format!(
+                    "{root}.setStyle({}, _sourceFunctionReturnValue);",
+                    quoted(name)
+                ),
             ));
         } else {
             let dest = Self::dest_with_indices(&dest_text, parents);
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "                ",
-                quote!($dest = _sourceFunctionReturnValue;),
+                format!("{dest} = _sourceFunctionReturnValue;"),
             ));
         }
-        e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
-        let mut close = quoted(&dest_text);
-        close.append(");");
-        e.push_tokens(indented("            ", close));
+        e.push_line(&super::super::render::punct_line("            ", "},"));
+        let close = format!("{});", quoted(&dest_text));
+        e.push_line(&indented("            ", &close));
     }
 }

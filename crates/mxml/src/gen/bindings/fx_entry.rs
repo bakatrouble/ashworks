@@ -1,9 +1,7 @@
 //! `fx:Binding` entry emission and public-source detection
 //! (split from `mod.rs` for the 400-line cap).
 
-use genco::quote;
-
-use super::super::genco_render::{indented, quoted};
+use super::super::render::{indented, quoted};
 use super::super::{Codegen, Emitter};
 
 impl Codegen<'_> {
@@ -16,54 +14,47 @@ impl Codegen<'_> {
         &self,
         e: &mut Emitter,
         idx: usize,
-        source: &genco_lang_as3::Tokens,
-        dest: &genco_lang_as3::Tokens,
+        source: &str,
+        dest: &str,
         line: u32,
     ) {
-        e.push_tokens(super::super::genco_render::binding_head(
+        e.push_line(&super::super::render::binding_head(
             "        ",
             "mx.binding.Binding",
             idx,
         ));
-        let source_text = super::super::genco_render::render_line(source);
-        let dest_text = super::super::genco_render::render_line(dest);
-        let public_src = self.is_public_source(&source_text);
+        let public_src = self.is_public_source(source);
         if public_src {
-            e.push_tokens(super::super::genco_render::indented(
-                "            ",
-                genco::quote!(null,),
-            ));
+            e.push_line(&super::super::render::indented("            ", "null,"));
         } else {
-            e.push_tokens(super::super::genco_render::indented(
+            e.push_line(&super::super::render::indented(
                 "            ",
-                genco::quote!(function():*),
+                "function():*",
             ));
-            e.push_tokens(super::super::genco_render::open_brace("            "));
-            e.embed_tokens_compile_only(
-                indented("                ", quote!(return ($source);)),
+            e.push_line(&super::super::render::open_brace("            "));
+            e.embed_line_compile_only(
+                &indented("                ", format!("return ({source});")),
                 usize::try_from(line).unwrap_or(0),
             );
-            e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
+            e.push_line(&super::super::render::punct_line("            ", "},"));
         }
-        e.push_tokens(super::super::genco_render::indented(
+        e.push_line(&super::super::render::indented(
             "            ",
-            genco::quote!(function(value:*):void),
+            "function(value:*):void",
         ));
-        e.push_tokens(super::super::genco_render::open_brace("            "));
-        e.embed_tokens_compile_only(
-            indented("                ", quote!($dest = value;)),
+        e.push_line(&super::super::render::open_brace("            "));
+        e.embed_line_compile_only(
+            &indented("                ", format!("{dest} = value;")),
             usize::try_from(line).unwrap_or(0),
         );
-        e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
+        e.push_line(&super::super::render::punct_line("            ", "},"));
         if public_src {
-            e.push_tokens(indented("            ", quote!($(quoted(&dest_text)),)));
-            let mut close = quoted(&source_text);
-            close.append(");");
-            e.push_tokens(indented("            ", close));
+            e.push_line(&indented("            ", format!("{},", quoted(dest))));
+            let close = format!("{});", quoted(source));
+            e.push_line(&indented("            ", &close));
         } else {
-            let mut close = quoted(&dest_text);
-            close.append(");");
-            e.push_tokens(indented("            ", close));
+            let close = format!("{});", quoted(dest));
+            e.push_line(&indented("            ", &close));
         }
         e.push_blank();
     }

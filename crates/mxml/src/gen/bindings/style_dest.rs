@@ -2,11 +2,9 @@
 //! `setStyle` destination closure (split from `mod.rs` for the
 //! 400-line cap).
 
-use genco::quote;
-
 use super::super::Emitter;
-use super::super::genco_render::{indented, quoted};
 use super::super::model::ComponentInfo;
+use super::super::render::{indented, quoted};
 
 /// Whether a binding destination is a style destination (Java
 /// `BindingExpression.isStyle()`, `destinationStyle != null`,
@@ -44,20 +42,20 @@ pub(super) fn emit_binding_dest(
 ) {
     match style_dest {
         Some((root, name)) => {
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "            ",
-                quote!(function(_sourceFunctionReturnValue:$dest_ty):void),
+                format!("function(_sourceFunctionReturnValue:{dest_ty}):void"),
             ));
-            e.push_tokens(super::super::genco_render::open_brace("            "));
-            e.push_tokens(indented(
+            e.push_line(&super::super::render::open_brace("            "));
+            e.push_line(&indented(
                 "                ",
-                quote!($root.setStyle($(quoted(name)), _sourceFunctionReturnValue);),
+                format!(
+                    "{root}.setStyle({}, _sourceFunctionReturnValue);",
+                    quoted(name)
+                ),
             ));
-            e.push_tokens(super::super::genco_render::punct_line("            ", "},"));
+            e.push_line(&super::super::render::punct_line("            ", "},"));
         }
-        None => e.push_tokens(super::super::genco_render::indented(
-            "            ",
-            genco::quote!(null,),
-        )),
+        None => e.push_line(&super::super::render::indented("            ", "null,")),
     }
 }

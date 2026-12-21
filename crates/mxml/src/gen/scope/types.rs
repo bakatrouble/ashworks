@@ -33,8 +33,8 @@ pub(crate) struct MemberInfo {
 /// element. `dest` is the dotted target (`msg.text`, never `this.msg.text`).
 #[derive(Debug, Clone)]
 pub(crate) struct PendingBinding {
-    pub(crate) source: genco_lang_as3::Tokens,
-    pub(crate) dest: genco_lang_as3::Tokens,
+    pub(crate) source: super::super::Frag,
+    pub(crate) dest: super::super::Frag,
     /// `fx:Binding` gets an untyped source plus explicit setter;
     /// attribute `{…}` bindings take the source-type-directed shape.
     pub(crate) explicit_setter: bool,
@@ -53,13 +53,13 @@ impl PendingBinding {
     /// Rendered source expression text (data queries: shape checks,
     /// watcher-chain derivation, repeater rewrites).
     pub(crate) fn source_text(&self) -> String {
-        super::super::genco_render::render_line(&self.source)
+        self.source.clone()
     }
 
     /// Rendered destination path text (data queries: dest root/prop
     /// splits, repeater-parent matching, watcher derivation).
     pub(crate) fn dest_text(&self) -> String {
-        super::super::genco_render::render_line(&self.dest)
+        self.dest.clone()
     }
 }
 /// How a two-way binding's destination side is watched.

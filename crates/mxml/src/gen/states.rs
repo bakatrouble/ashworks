@@ -331,10 +331,10 @@ impl Codegen<'_> {
             let _ = declared;
             self.ensure_auto_bindable(&decl);
             let decl_ref = &decl;
-            let dest = genco::quote!($decl_ref.value);
+            let dest = format!("{decl_ref}.value");
             if let Some(source) = compose_binding_source(raw) {
                 self.bindings.push(PendingBinding {
-                    source: super::genco_render::raw(&source),
+                    source,
                     dest,
                     explicit_setter: false,
                     two_way: TwoWayDest::None,
@@ -343,7 +343,7 @@ impl Codegen<'_> {
             } else {
                 for (source, _) in extract_binding_sources(raw) {
                     self.bindings.push(PendingBinding {
-                        source: super::genco_render::raw(&source),
+                        source,
                         dest: dest.clone(),
                         explicit_setter: false,
                         // One-way clone (see the fn doc): a `@{…}`

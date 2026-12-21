@@ -173,8 +173,8 @@ impl Codegen<'_> {
                 if !source.is_empty() && !dest.is_empty() {
                     self.has_binding_tags = true;
                     self.bindings.push(PendingBinding {
-                        source: super::super::genco_render::raw(&source),
-                        dest: super::super::genco_render::raw(&dest),
+                        source,
+                        dest,
                         explicit_setter: true,
                         two_way: if attr_value(attributes, "twoWay").as_deref() == Some("true") {
                             super::super::TwoWayDest::FxRootOnly

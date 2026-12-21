@@ -57,18 +57,6 @@ pub(crate) fn raw(text: &str) -> Tokens {
     tokens
 }
 
-/// `result[{idx}] = new {callee}(this,` head line tokens (the
-/// call stays open across continuation lines, so it cannot be a
-/// balanced quote template; built from raw token appends).
-pub(crate) fn binding_head(indent: &str, callee: &str, idx: usize) -> Tokens {
-    let mut tokens = raw("result[");
-    tokens.append(idx.to_string());
-    tokens.append("] = new ");
-    tokens.append(callee);
-    tokens.append("(this,");
-    indented(indent, tokens)
-}
-
 /// Join token fragments with a separator token between items.
 pub(crate) fn join_tokens(parts: &[Tokens], sep: &str) -> Tokens {
     let mut tokens = Tokens::new();
@@ -160,21 +148,6 @@ pub(super) fn var_tokens(
         tokens
     });
     genco_lang_as3::VariableItem::tokens(modifiers, false, name, ty, init_tokens.as_ref())
-}
-
-/// Variable declaration tokens with a token-built initializer
-/// (instead of a raw fragment string).
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "call sites build owned initializer tokens; the item borrows them"
-)]
-pub(super) fn var_tokens_expr(
-    modifiers: &str,
-    name: &str,
-    ty: Option<&str>,
-    init: Option<Tokens>,
-) -> Tokens {
-    genco_lang_as3::VariableItem::tokens(modifiers, false, name, ty, init.as_ref())
 }
 
 /// Options for bodyless signature lines: no terminating

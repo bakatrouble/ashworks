@@ -9,7 +9,7 @@
 //! emitted yet).
 
 use super::names::binding_dest_type;
-use super::{Codegen, Emitter};
+use super::{Codegen, Emitter, Frag};
 
 use style_dest::{binding_dest_is_style, emit_binding_dest};
 
@@ -59,75 +59,77 @@ impl Codegen<'_> {
                 self.opts.class_name
             )
         };
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "        ",
-            super::genco_render::var_tokens_expr(
+            super::render::var_tokens_expr(
                 "",
                 "bindings",
                 Some("Array"),
-                Some(genco::quote!($setup_fn())),
+                Some(&format!("{setup_fn}()")),
             ),
         ));
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "        ",
-            super::genco_render::var_tokens("", "watchers", Some("Array"), Some("[]")),
+            super::render::var_tokens("", "watchers", Some("Array"), Some("[]")),
         ));
         e.push_blank();
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "        ",
-            super::genco_render::var_tokens("", "target", Some("Object"), Some("this")),
+            super::render::var_tokens("", "target", Some("Object"), Some("this")),
         ));
         e.push_blank();
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "        ",
-            genco::quote!(if (_watcherSetupUtil == null)),
+            "if (_watcherSetupUtil == null)",
         ));
-        e.push_tokens(super::genco_render::open_brace("        "));
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::open_brace("        "));
+        e.push_line(&super::render::indented(
             "            ",
-            super::genco_render::var_tokens_expr(
+            super::render::var_tokens_expr(
                 "",
                 "watcherSetupUtilClass",
                 Some("Object"),
-                Some(genco::quote!(getDefinitionByName($(super::genco_render::quoted(&watcher_name))))),
+                Some(&format!(
+                    "getDefinitionByName({})",
+                    super::render::quoted(&watcher_name)
+                )),
             ),
         ));
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "            ",
-            genco::quote!(watcherSetupUtilClass["init"](null);),
+            "watcherSetupUtilClass[\"init\"](null);",
         ));
-        e.push_tokens(super::genco_render::close_brace("        "));
+        e.push_line(&super::render::close_brace("        "));
         e.push_blank();
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "        ",
-            super::genco_render::raw("_watcherSetupUtil.setup(this,"),
+            "_watcherSetupUtil.setup(this,",
         ));
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "                    ",
-            genco::quote!(function(propertyName:String):* { return target[propertyName]; },),
+            "function(propertyName:String):* { return target[propertyName]; },",
         ));
         let class_name = &self.opts.class_name;
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "                    ",
-            genco::quote!(function(propertyName:String):* { return $class_name[propertyName]; },),
+            format!("function(propertyName:String):* {{ return {class_name}[propertyName]; }},"),
         ));
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "                    ",
-            genco::quote!(bindings,),
+            "bindings,",
         ));
-        e.push_tokens(super::genco_render::indented("                    ", {
-            let mut tail = genco::quote!(watchers);
-            tail.append(");");
-            tail
-        }));
+        e.push_line(&super::render::indented(
+            "                    ",
+            "watchers);",
+        ));
         e.push_blank();
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "        ",
-            genco::quote!(mx_internal::_bindings = mx_internal::_bindings.concat(bindings);),
+            "mx_internal::_bindings = mx_internal::_bindings.concat(bindings);",
         ));
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "        ",
-            genco::quote!(mx_internal::_watchers = mx_internal::_watchers.concat(watchers);),
+            "mx_internal::_watchers = mx_internal::_watchers.concat(watchers);",
         ));
         e.push_blank();
         e.push_blank();
@@ -144,22 +146,21 @@ impl Codegen<'_> {
     pub(crate) fn emit_bindings_setup(&mut self, e: &mut Emitter) {
         let class_name = self.opts.class_name.clone();
         let setup_fn_name = format!("_{class_name}_bindingsSetup");
-        e.push_signature_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "    ",
-            super::genco_render::signature_tokens("private", &setup_fn_name, &[], Some("Array")),
+            super::render::signature_tokens("private", &setup_fn_name, &[], Some("Array")),
         ));
-        e.push_tokens(super::genco_render::open_brace("    "));
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::open_brace("    "));
+        e.push_line(&super::render::indented(
             "        ",
-            super::genco_render::var_tokens("", "result", Some("Array"), Some("[]")),
+            super::render::var_tokens("", "result", Some("Array"), Some("[]")),
         ));
         e.push_blank();
         let mut idx = 0usize;
         let mut pairs: Vec<(usize, usize)> = Vec::new();
         // Attribute two-way reverses are appended after every forward
         // entry (reference order), then linked as primaries.
-        let mut attr_pending: Vec<(usize, genco_lang_as3::Tokens, genco_lang_as3::Tokens, u32)> =
-            Vec::new();
+        let mut attr_pending: Vec<(usize, Frag, Frag, u32)> = Vec::new();
         for b in &self.bindings.clone() {
             let two_way = b.two_way == super::TwoWayDest::FxRootOnly;
             let fwd = idx;
@@ -192,7 +193,7 @@ impl Codegen<'_> {
                 }
                 continue;
             }
-            e.push_tokens(super::genco_render::binding_head(
+            e.push_line(&super::render::binding_head(
                 "        ",
                 "mx.binding.Binding",
                 idx,
@@ -229,25 +230,23 @@ impl Codegen<'_> {
                 && dest_ty != "Array"
                 && !self.is_static_doc_source(&source_text)
             {
-                e.push_tokens(super::genco_render::indented(
-                    "            ",
-                    genco::quote!(null,),
-                ));
+                e.push_line(&super::render::indented("            ", "null,"));
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
-                e.push_tokens(super::genco_render::indented(
+                e.push_line(&super::render::indented(
                     "            ",
-                    super::genco_render::quoted(&dest_text),
+                    super::render::quoted(&dest_text),
                 ));
-                let mut close = genco::quote!(, $(super::genco_render::quoted(&source_text)));
-                close.append(");");
-                e.push_tokens(super::genco_render::indented("            ", close));
+                e.push_line(&super::render::indented(
+                    "            ",
+                    format!(", {});", super::render::quoted(&source_text)),
+                ));
             } else {
                 Self::emit_binding_source_fn(e, &dest_ty, &b.source, b.line);
-                e.push_tokens(super::genco_render::punct_line("            ", "},"));
+                e.push_line(&super::render::punct_line("            ", "},"));
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
-                e.push_tokens(super::genco_render::indented(
+                e.push_line(&super::render::indented(
                     "            ",
-                    super::genco_render::quoted(&dest_text),
+                    super::render::quoted(&dest_text),
                 ));
                 Self::emit_binding_close(e, self.is_public_source(&source_text), &b.source);
             }
@@ -297,53 +296,50 @@ impl Codegen<'_> {
         let class_name = self.opts.class_name.clone();
         e.push_blank();
         let exprs_fn_name = format!("_{class_name}_bindingExprs");
-        e.push_signature_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "    ",
-            super::genco_render::signature_tokens("private", &exprs_fn_name, &[], Some("void")),
+            super::render::signature_tokens("private", &exprs_fn_name, &[], Some("void")),
         ));
-        e.push_tokens(super::genco_render::open_brace("    "));
+        e.push_line(&super::render::open_brace("    "));
         // `generateBindingExprsFunction` seeds the body with an
         // untyped `var destination;` (`ImplementationGenerator.java:
         // 778-785`); ASC materializes it as the prologue local even
         // though no statement assigns it.
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "        ",
-            super::genco_render::var_tokens("", "destination", None, None),
+            super::render::var_tokens("", "destination", None, None),
         ));
         for b in &self.bindings {
             if b.explicit_setter {
                 let (dest, source) = (&b.dest, &b.source);
-                e.embed_tokens_compile_only(
-                    super::genco_render::indented("        ", genco::quote!($dest = $source;)),
+                let text = format!("{dest} = {source};");
+                e.embed_line_compile_only(
+                    &super::render::indented("        ", &text),
                     usize::try_from(b.line).unwrap_or(0),
                 );
                 if b.two_way == super::TwoWayDest::FxRootOnly {
                     let (source, dest) = (&b.source, &b.dest);
-                    e.embed_tokens_compile_only(
-                        super::genco_render::indented("        ", genco::quote!($source = $dest;)),
+                    let text = format!("{source} = {dest};");
+                    e.embed_line_compile_only(
+                        &super::render::indented("        ", &text),
                         usize::try_from(b.line).unwrap_or(0),
                     );
                 }
             }
             if b.two_way == super::TwoWayDest::AttrPath {
                 let (source, dest) = (&b.source, &b.dest);
-                e.embed_tokens_compile_only(
-                    super::genco_render::indented("        ", genco::quote!($source = $dest;)),
+                let text = format!("{source} = {dest};");
+                e.embed_line_compile_only(
+                    &super::render::indented("        ", &text),
                     usize::try_from(b.line).unwrap_or(0),
                 );
             }
         }
-        e.push_tokens(super::genco_render::close_brace("    "));
+        e.push_line(&super::render::close_brace("    "));
     }
 
     /// Collect one attribute binding (shared by component paths).
-    pub(crate) fn push_attr_binding(
-        &mut self,
-        source: genco_lang_as3::Tokens,
-        dest: genco_lang_as3::Tokens,
-        two_way: bool,
-        line: u32,
-    ) {
+    pub(crate) fn push_attr_binding(&mut self, source: Frag, dest: Frag, two_way: bool, line: u32) {
         self.bindings.push(super::PendingBinding {
             source,
             dest,

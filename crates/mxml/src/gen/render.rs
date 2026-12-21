@@ -4,7 +4,11 @@
 //! Fragments are plain strings: callers assemble lines and the
 //! shared `Emitter` owns line counting and mappings.
 
-use ash_ast::as3::ast::{Expr, Program, Stmt};
+use ash_ast::as3::ast::{
+    Attrs, Expr, ExprKind, FunctionDef, FunctionSig, Param, Program, Stmt, StmtKind, TypeRef,
+    VarBinding, VarDef,
+};
+use ash_ids::Symbol;
 use ash_print::as3::{PrintOptions, print_program};
 
 /// One rendered AS3 fragment (a line, an expression, a literal).
@@ -60,4 +64,104 @@ pub(crate) fn join_tokens(parts: &[Frag], sep: &str) -> Frag {
 /// `[a, b, c]` array-literal fragment from sub-fragments.
 pub(crate) fn array_tokens(parts: &[Frag]) -> Frag {
     format!("[{}]", join_tokens(parts, ", "))
+}
+
+/// `item` prefixed with its manual leading indentation (fragment
+/// prints run at indentation level zero).
+pub(crate) fn indented(indent: &str, text: impl AsRef<str>) -> Frag {
+    format!("{indent}{}", text.as_ref())
+}
+
+/// Opening-brace line fragment at the given manual indent.
+pub(crate) fn open_brace(indent: &str) -> Frag {
+    format!("{indent}{{")
+}
+
+/// Closing-brace line fragment at the given manual indent.
+pub(crate) fn close_brace(indent: &str) -> Frag {
+    format!("{indent}}}")
+}
+
+/// Punctuation-only line fragment (`},`, `};`, `)`, `];`, …) at
+/// the given manual indent.
+pub(crate) fn punct_line(indent: &str, text: &str) -> Frag {
+    format!("{indent}{text}")
+}
+
+/// `result[{idx}] = new {callee}(this,` head-line fragment (the
+/// call stays open across continuation lines).
+pub(crate) fn binding_head(indent: &str, callee: &str, idx: usize) -> Frag {
+    format!("{indent}result[{idx}] = new {callee}(this,")
+}
+
+/// Modifier words (`"private static"`, `"mx_internal"`, …) as
+/// AST attrs (printed in source order).
+fn attrs_of(modifiers: &str) -> Attrs {
+    Attrs::from_words(
+        modifiers
+            .split_whitespace()
+            .map(Symbol::intern)
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// Variable declaration fragment (`{modifiers} var {name}[: {ty}]
+/// [= {init}];`). `init` is a raw expression fragment, printed
+/// verbatim through a raw-text expr node.
+pub(crate) fn var_tokens(
+    modifiers: &str,
+    name: &str,
+    ty: Option<&str>,
+    init: Option<&str>,
+) -> Frag {
+    let binding = VarBinding::new(Symbol::intern(name))
+        .with_type(ty.map(TypeRef::from_printed_spanless))
+        .with_init(init.map(|text| Expr::spanless(ExprKind::RawText(text.to_string()))));
+    print_stmt(Stmt::new(StmtKind::Var(
+        VarDef::new(false, vec![binding]).with_attrs(attrs_of(modifiers)),
+    )))
+}
+
+/// Variable declaration fragment with a built initializer fragment
+/// (instead of a raw text slice).
+pub(crate) fn var_tokens_expr(
+    modifiers: &str,
+    name: &str,
+    ty: Option<&str>,
+    init: Option<&str>,
+) -> Frag {
+    var_tokens(modifiers, name, ty, init)
+}
+
+/// Bodyless signature fragment (`{modifiers} function {name}({params})
+/// [: {ret}]`, no terminating semicolon — the caller owns the
+/// following brace/body lines). A `get `/`set ` name prefix prints
+/// the accessor form.
+pub(crate) fn signature_tokens(
+    modifiers: &str,
+    name: &str,
+    params: &[(&str, Option<&str>)],
+    ret: Option<&str>,
+) -> Frag {
+    let sig = FunctionSig::new(
+        params
+            .iter()
+            .map(|(param_name, ty)| {
+                Param::new(Symbol::intern(param_name))
+                    .with_type(ty.map(TypeRef::from_printed_spanless))
+            })
+            .collect(),
+        ret.map(TypeRef::from_printed_spanless),
+    );
+    let def = if let Some(rest) = name.strip_prefix("get ") {
+        FunctionDef::new_getter(Symbol::intern(rest), sig)
+    } else if let Some(rest) = name.strip_prefix("set ") {
+        FunctionDef::new_setter(Symbol::intern(rest), sig)
+    } else {
+        FunctionDef::new(Some(Symbol::intern(name)), sig)
+    }
+    .with_attrs(attrs_of(modifiers));
+    print_stmt(Stmt::new(StmtKind::Function(def)))
+        .trim_end_matches(';')
+        .to_string()
 }
