@@ -2,8 +2,6 @@
 //! cap): default content / visual children of one descriptor node,
 //! including state-filtered child registration.
 
-use genco::quote;
-
 use crate::dom::{Attribute, Node};
 
 use super::super::exprs::attr_value;
@@ -40,8 +38,8 @@ impl Codegen<'_> {
         line: u32,
     ) -> Result<
         (
-            Vec<Vec<genco_lang_as3::Tokens>>,
-            Option<(String, genco_lang_as3::Tokens)>,
+            Vec<Vec<super::super::Frag>>,
+            Option<(String, super::super::Frag)>,
         ),
         GenError,
     > {
@@ -82,8 +80,8 @@ impl Codegen<'_> {
         // SyntaxAnalyzer.java:497-518).
         let flat = super::super::flatten(children);
         let promoted = super::promoted::promoted_siblings(self, &flat, halo_container);
-        let mut child_descs: Vec<Vec<genco_lang_as3::Tokens>> = Vec::new();
-        let mut default_items: Vec<genco_lang_as3::Tokens> = Vec::new();
+        let mut child_descs: Vec<Vec<super::super::Frag>> = Vec::new();
+        let mut default_items: Vec<super::super::Frag> = Vec::new();
         // Character-data runs, resolved after the walk (`text_runs`).
         let mut texts: Vec<String> = Vec::new();
         let mut array_def: Option<(String, usize)> = None;
@@ -199,9 +197,9 @@ impl Codegen<'_> {
                     }
                     if halo_container {
                         let sub = format!("{indent}    ");
-                        let mut desc = vec![super::super::genco_render::indented(
+                        let mut desc = vec![super::super::render::indented(
                             &sub,
-                            super::super::genco_render::raw("new mx.core.UIComponentDescriptor({"),
+                            "new mx.core.UIComponentDescriptor({",
                         )];
                         let (entries, sibling_id) = self.descriptor_entries(
                             &child_class,
@@ -214,10 +212,7 @@ impl Codegen<'_> {
                             &fc.chain,
                         )?;
                         desc.extend(entries);
-                        desc.push(super::super::genco_render::indented(
-                            &sub,
-                            super::super::genco_render::raw("})"),
-                        ));
+                        desc.push(super::super::render::indented(&sub, "})"));
                         child_descs.push(desc);
                         preceding.push(super::super::ContentSibling {
                             id: sibling_id.unwrap_or_default(),
@@ -241,11 +236,8 @@ impl Codegen<'_> {
                             super::text_runs::collect_declared_ids(self, child, &mut declared_ids);
                         }
                         let call = self.descriptor_prop_value(child, class, &fc.chain)?;
-                        if let Some(sid) = super::super::content_sibling_id(
-                            self,
-                            attributes,
-                            &super::super::genco_render::render_line(&call),
-                        ) {
+                        if let Some(sid) = super::super::content_sibling_id(self, attributes, &call)
+                        {
                             preceding.push(super::super::ContentSibling {
                                 id: sid,
                                 state_specific: false,
@@ -327,16 +319,16 @@ impl Codegen<'_> {
         let default_prop = if default_items.is_empty() {
             None
         } else if let Some((fname, mark)) = array_def {
-            let joined_items = super::super::genco_render::array_tokens(&default_items);
+            let joined_items = super::super::render::array_tokens(&default_items);
             self.support.insert(
                 mark,
                 super::super::SupportEntry::Def(super::super::SupportDef {
                     name: fname.clone(),
                     ret: "Array".to_string(),
-                    body: super::super::genco_render::frag_lines(&[
-                        quote!(var temp : Array = $joined_items;),
-                        super::super::genco_render::raw("return temp;"),
-                    ]),
+                    body: vec![
+                        format!("var temp : Array = {joined_items};"),
+                        "return temp;".to_string(),
+                    ],
                     line,
                     body_lines: Vec::new(),
                 }),
@@ -347,14 +339,16 @@ impl Codegen<'_> {
                 // destructor (`:671-698`) nulls every declared id in
                 // the subtree right after the creator definition.
                 let rname = format!("{}_r", fname.strip_suffix("_c").unwrap_or(&fname));
-                let body: Vec<genco_lang_as3::Tokens> =
-                    declared_ids.iter().map(|id| quote!($id = null;)).collect();
+                let body: Vec<super::super::Frag> = declared_ids
+                    .iter()
+                    .map(|id| format!("{id} = null;"))
+                    .collect();
                 self.support.insert(
                     mark + 1,
                     super::super::SupportEntry::Def(super::super::SupportDef {
                         name: rname.clone(),
                         ret: "void".to_string(),
-                        body: super::super::genco_render::frag_lines(&body),
+                        body,
                         line,
                         body_lines: Vec::new(),
                     }),
@@ -367,11 +361,11 @@ impl Codegen<'_> {
             let call = format!("{fname}{extra}");
             Some((
                 prop.to_string(),
-                quote!(new mx.core.DeferredInstanceFromFunction($call)),
+                format!("new mx.core.DeferredInstanceFromFunction({call})"),
             ))
         } else {
             let prop = property_name.as_deref().unwrap_or("mxmlContent");
-            let joined = super::super::genco_render::array_tokens(&default_items);
+            let joined = super::super::render::array_tokens(&default_items);
             Some((prop.to_string(), joined))
         }
         .or(text_scalar);

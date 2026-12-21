@@ -22,14 +22,14 @@ impl Codegen<'_> {
     pub(super) fn render_properties_factory(
         &mut self,
         attributes: &[Attribute],
-        named: &[(String, genco_lang_as3::Tokens)],
-        child_descs: &[Vec<genco_lang_as3::Tokens>],
+        named: &[(String, super::super::Frag)],
+        child_descs: &[Vec<super::super::Frag>],
         indent: &str,
         top: bool,
         info: Option<&ComponentInfo>,
-    ) -> Vec<genco_lang_as3::Tokens> {
+    ) -> Vec<super::super::Frag> {
         let fxg = self.is_fxg;
-        let mut props: Vec<(String, genco_lang_as3::Tokens)> = Vec::new();
+        let mut props: Vec<(String, super::super::Frag)> = Vec::new();
         for attr in attributes {
             if self.is_id_attr(attr)
                 || attr.name == "implements"
@@ -51,57 +51,44 @@ impl Codegen<'_> {
             if attr.value.trim().starts_with("@Embed(") {
                 let ty = super::super::values::resolved_value_type(&attr.name, info);
                 if let Some(prop) = self.attr_embed_expr(&attr.value, ty.as_deref()) {
-                    props.push((attr.name.clone(), super::super::genco_render::raw(&prop)));
+                    props.push((attr.name.clone(), prop));
                     continue;
                 }
             }
             let (prop, expr) = prop_assignment(&attr.name, &attr.value, info, fxg);
-            props.push((prop, super::super::genco_render::raw(&expr)));
+            props.push((prop, expr));
         }
         props.extend(named.iter().cloned());
         if props.is_empty() && child_descs.is_empty() {
             return Vec::new();
         }
         let inner = format!("{indent}  ");
-        let mut lines = vec![super::super::genco_render::indented(
+        let mut lines = vec![super::super::render::indented(indent, ",")];
+        lines.push(super::super::render::indented(
             indent,
-            super::super::genco_render::raw(","),
-        )];
-        lines.push(super::super::genco_render::indented(
-            indent,
-            super::super::genco_render::raw("propertiesFactory: function():Object { return {"),
+            "propertiesFactory: function():Object { return {",
         ));
         for (i, (key, value)) in props.iter().enumerate() {
-            let mut line =
-                super::super::genco_render::indented(&inner, genco::quote!($key: $value));
+            let mut line = super::super::render::indented(&inner, format!("{key}: {value}"));
             if i + 1 < props.len() || !child_descs.is_empty() {
-                line.append(",");
+                line.push(',');
             }
             lines.push(line);
         }
         if !child_descs.is_empty() {
-            lines.push(super::super::genco_render::indented(
+            lines.push(super::super::render::indented(
                 &inner,
-                super::super::genco_render::raw("childDescriptors: ["),
+                "childDescriptors: [",
             ));
             for (i, desc) in child_descs.iter().enumerate() {
                 if i > 0 {
-                    lines.push(super::super::genco_render::indented(
-                        &inner,
-                        super::super::genco_render::raw(","),
-                    ));
+                    lines.push(super::super::render::indented(&inner, ","));
                 }
                 lines.extend(desc.iter().cloned());
             }
-            lines.push(super::super::genco_render::indented(
-                &inner,
-                super::super::genco_render::raw("]"),
-            ));
+            lines.push(super::super::render::indented(&inner, "]"));
         }
-        lines.push(super::super::genco_render::indented(
-            indent,
-            super::super::genco_render::raw("}}"),
-        ));
+        lines.push(super::super::render::indented(indent, "}}"));
         lines
     }
 }

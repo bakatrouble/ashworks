@@ -75,7 +75,7 @@ pub(crate) struct Codegen<'a> {
     /// Declaration support entries, keyed by id (sorted at assembly).
     pub(crate) decl_defs: BTreeMap<String, Vec<SupportEntry>>,
     /// Halo `_documentDescriptor_` lines (built during the walk).
-    pub(crate) descriptor_lines: Vec<genco_lang_as3::Tokens>,
+    pub(crate) descriptor_lines: Vec<super::Frag>,
     /// Root-attribute event methods, flushed into the support stream at
     /// the traversal position (`MovieClip` order: after named/default
     /// properties, before visual children for Halo; after content for

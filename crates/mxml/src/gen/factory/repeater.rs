@@ -25,29 +25,24 @@ impl Codegen<'_> {
         children: &[Node],
         member: Option<&str>,
         line: u32,
-    ) -> Result<Vec<genco_lang_as3::Tokens>, GenError> {
+    ) -> Result<Vec<super::super::Frag>, GenError> {
         let (child_descs, default_prop) =
             self.build_descriptor_children(class, attributes, children, "", member, line)?;
         debug_assert!(default_prop.is_none());
-        let mut lines = vec![super::super::genco_render::raw(
-            "var cd:Array = temp.childDescriptors = [",
-        )];
+        let mut lines = vec!["var cd:Array = temp.childDescriptors = [".to_string()];
         for (i, desc) in child_descs.iter().enumerate() {
             if i > 0 {
-                lines.push(super::super::genco_render::raw("\t,"));
+                lines.push("\t,".to_string());
             }
             for line in desc {
                 // Stored-form adjustment (see fn doc): swap the
                 // fragment's first four spaces for one tab.
-                let rendered = super::super::genco_render::render_line(line);
-                let stripped = rendered.strip_prefix("    ").unwrap_or(&rendered);
-                lines.push(super::super::genco_render::raw(&format!("\t{stripped}")));
+                let stripped = line.strip_prefix("    ").unwrap_or(line);
+                lines.push(format!("\t{stripped}"));
             }
         }
-        lines.push(super::super::genco_render::raw("];"));
-        lines.push(super::super::genco_render::raw(
-            "for (var i:int = 0; i < cd.length; i++) cd[i].document = this;",
-        ));
+        lines.push("];".to_string());
+        lines.push("for (var i:int = 0; i < cd.length; i++) cd[i].document = this;".to_string());
         Ok(lines)
     }
 }

@@ -235,7 +235,7 @@ impl Codegen<'_> {
             e.push_blank();
         }
         for line in &self.descriptor_lines {
-            e.push_tokens(line.clone());
+            e.push_line(line);
         }
         e.push_blank();
     }

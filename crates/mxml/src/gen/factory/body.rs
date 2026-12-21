@@ -200,7 +200,7 @@ impl Codegen<'_> {
             .collect();
         // Halo-container visual children take the descriptor assignment (`ValueInitializer.java:533-561`) instead of procedural creation; the descriptor walk below replaces `emit_default_content` for this value (bindings and declarations are collected there, once).
         let halo_descriptor = self.halo_container_descriptor_eligible(class, info, &defaults);
-        let mut descriptor_lines: Vec<genco_lang_as3::Tokens> = Vec::new();
+        let mut descriptor_lines: Vec<super::super::Frag> = Vec::new();
         if self.is_repeater(class) {
             // Procedural repeater value (`ValueInitializer.java:
             // 960-1013`): children ride as `childDescriptors`

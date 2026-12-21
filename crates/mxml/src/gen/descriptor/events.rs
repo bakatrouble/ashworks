@@ -1,10 +1,8 @@
 //! Descriptor `events` / `stylesFactory` rendering.
 
-use genco::quote;
-
 use crate::dom::Attribute;
 
-use super::super::genco_render::{indented, quoted, raw};
+use super::super::render::{indented, quoted};
 
 use super::super::Codegen;
 use super::super::manifest::EVENT_ATTRS;
@@ -19,7 +17,7 @@ impl Codegen<'_> {
         attributes: &[Attribute],
         id: Option<&str>,
         indent: &str,
-    ) -> Vec<genco_lang_as3::Tokens> {
+    ) -> Vec<super::super::Frag> {
         let events: Vec<&Attribute> = attributes
             .iter()
             .filter(|a| EVENT_ATTRS.contains(&a.name.as_str()))
@@ -29,21 +27,18 @@ impl Codegen<'_> {
             return Vec::new();
         }
         let id = id.unwrap_or_default();
-        let mut lines = vec![
-            indented(indent, raw(",")),
-            indented(indent, raw("events: {")),
-        ];
+        let mut lines = vec![indented(indent, ","), indented(indent, "events: {")];
         let inner = format!("{indent}  ");
         for (i, attr) in events.iter().enumerate() {
             let method = format!("__{id}_{}", attr.name);
             let name = &attr.name;
-            let mut line = indented(&inner, quote!($name: $(quoted(&method))));
+            let mut line = indented(&inner, format!("{name}: {}", quoted(&method)));
             if i + 1 < events.len() {
-                line.append(",");
+                line.push(',');
             }
             lines.push(line);
         }
-        lines.push(indented(indent, raw("}")));
+        lines.push(indented(indent, "}"));
         lines
     }
 
@@ -54,7 +49,7 @@ impl Codegen<'_> {
         indent: &str,
         info: Option<&ComponentInfo>,
         fxg: bool,
-    ) -> Vec<genco_lang_as3::Tokens> {
+    ) -> Vec<super::super::Frag> {
         let styles: Vec<&Attribute> = attributes
             .iter()
             // State-specific styles render as `SetStyle` overrides
@@ -65,8 +60,8 @@ impl Codegen<'_> {
             return Vec::new();
         }
         let mut lines = vec![
-            indented(indent, raw(",")),
-            indented(indent, raw("stylesFactory: function():void {")),
+            indented(indent, ","),
+            indented(indent, "stylesFactory: function():void {"),
         ];
         let inner = format!("{indent}  ");
         for attr in styles {
@@ -77,13 +72,13 @@ impl Codegen<'_> {
             if attr.value.trim().starts_with("@Embed(")
                 && let Some(prop) = self.attr_embed_expr(&attr.value, ty)
             {
-                lines.push(indented(&inner, quote!(this.$name = $prop;)));
+                lines.push(indented(&inner, format!("this.{name} = {prop};")));
                 continue;
             }
             let expr = style_value_expr(&attr.name, &attr.value, info, fxg);
-            lines.push(indented(&inner, quote!(this.$name = $expr;)));
+            lines.push(indented(&inner, format!("this.{name} = {expr};")));
         }
-        lines.push(indented(indent, raw("}")));
+        lines.push(indented(indent, "}"));
         lines
     }
 }

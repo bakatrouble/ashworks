@@ -1,8 +1,6 @@
 //! Halo descriptor path: `UIComponentDescriptor` trees
 //! (`DescriptorGenerator.addDescriptorInitializerFragments`).
 
-use genco::quote;
-
 use crate::dom::{Attribute, Node};
 
 use super::manifest::EVENT_ATTRS;
@@ -25,12 +23,12 @@ impl Codegen<'_> {
         attributes: &[Attribute],
         children: &[Node],
         root_line: u32,
-    ) -> Result<Vec<genco_lang_as3::Tokens>, GenError> {
+    ) -> Result<Vec<super::Frag>, GenError> {
         let mut lines = vec![
-            super::genco_render::raw(
+            super::render::raw(
                 "private var _documentDescriptor_ : mx.core.UIComponentDescriptor = ",
             ),
-            super::genco_render::raw("new mx.core.UIComponentDescriptor({"),
+            super::render::raw("new mx.core.UIComponentDescriptor({"),
         ];
         let (entries, _) = self.descriptor_entries(
             class,
@@ -43,7 +41,7 @@ impl Codegen<'_> {
             &[],
         )?;
         lines.extend(entries);
-        lines.push(super::genco_render::raw("})"));
+        lines.push(super::render::raw("})"));
         Ok(lines)
     }
 
@@ -64,10 +62,10 @@ impl Codegen<'_> {
         line: u32,
         force_member: bool,
         chain: &[super::LayerInfo],
-    ) -> Result<(Vec<genco_lang_as3::Tokens>, Option<String>), GenError> {
+    ) -> Result<(Vec<super::Frag>, Option<String>), GenError> {
         self.import("mx.core.UIComponentDescriptor");
         let info = self.component_info_for(class);
-        let mut lines = vec![super::genco_render::indented(indent, quote!(type: $class))];
+        let mut lines = vec![super::render::indented(indent, format!("type: {class}"))];
         // Every non-root descriptor model consumes its type's anon
         // index (`MxmlDocument.ensureId`/`getAnonIndex`,
         // MxmlDocument.java:807-835), whether or not a supporting
@@ -146,13 +144,10 @@ impl Codegen<'_> {
         }
         let id = member;
         if let Some(id) = &id {
-            lines.push(super::genco_render::indented(
+            lines.push(super::render::indented(indent, ","));
+            lines.push(super::render::indented(
                 indent,
-                super::genco_render::raw(","),
-            ));
-            lines.push(super::genco_render::indented(
-                indent,
-                quote!(id: $(super::genco_render::quoted(id))),
+                format!("id: {}", super::render::quoted(id)),
             ));
         }
         // Build phases (numbering + support stream) first. A
@@ -176,11 +171,15 @@ impl Codegen<'_> {
             // entries for the MXML 2006 explicit-override syntax.
             let states = self.explicit_states.clone().unwrap_or_default();
             let joined = states.join(", ");
-            self.body.push(quote!(this.states = [$joined];));
+            self.body.push(super::genco_render::raw(&format!(
+                "this.states = [{joined}];"
+            )));
             props.retain(|(key, value)| {
                 if key == "transitions" {
                     let value = value.clone();
-                    self.body.push(quote!(this.transitions = $value;));
+                    self.body.push(super::genco_render::raw(&format!(
+                        "this.transitions = {value};"
+                    )));
                     false
                 } else {
                     true
@@ -214,7 +213,7 @@ impl Codegen<'_> {
             if let Some(parent) = &layer_parent_id
                 && Self::is_visual_element(class, info.as_ref())
             {
-                props.push(("designLayer".to_string(), super::genco_render::raw(parent)));
+                props.push(("designLayer".to_string(), parent.clone()));
             }
         }
         if !top {
@@ -270,8 +269,8 @@ impl Codegen<'_> {
         &mut self,
         children: &[Node],
         class: &str,
-    ) -> Result<Vec<(String, genco_lang_as3::Tokens)>, GenError> {
-        let mut props: Vec<(String, genco_lang_as3::Tokens)> = Vec::new();
+    ) -> Result<Vec<(String, super::Frag)>, GenError> {
+        let mut props: Vec<(String, super::Frag)> = Vec::new();
         for fc in super::flatten(children) {
             let child = fc.node;
             if let Node::Component { tag, .. } = child
@@ -297,7 +296,7 @@ impl Codegen<'_> {
         node: &Node,
         class: &str,
         chain: &[super::LayerInfo],
-    ) -> Result<genco_lang_as3::Tokens, GenError> {
+    ) -> Result<super::Frag, GenError> {
         match node {
             Node::Component {
                 tag,
@@ -314,11 +313,8 @@ impl Codegen<'_> {
                 }
                 let id = self.id_value(attributes);
                 self.support_component(tag, attributes, children, id, false, chain)
-                    .map(|call| super::genco_render::raw(&call))
             }
-            _ => self
-                .inline_value(node, chain)
-                .map(|expr| super::genco_render::raw(&expr)),
+            _ => self.inline_value(node, chain),
         }
     }
 
@@ -329,7 +325,7 @@ impl Codegen<'_> {
         children: &[Node],
         class: &str,
         owner_line: u32,
-    ) -> Result<genco_lang_as3::Tokens, GenError> {
+    ) -> Result<super::Frag, GenError> {
         let info = self.component_info_for(class);
         let elements: Vec<super::FlatChild<'_>> = super::flatten(children)
             .into_iter()
@@ -342,8 +338,8 @@ impl Codegen<'_> {
                     _ => None,
                 });
                 Ok(match text {
-                    Some(t) => super::genco_render::quoted(&t),
-                    None => super::genco_render::raw("null"),
+                    Some(t) => super::render::quoted(&t),
+                    None => "null".to_string(),
                 })
             }
             [single] => {
@@ -354,16 +350,17 @@ impl Codegen<'_> {
                 if let Some(expr) =
                     super::renderers::inline_factory_expr(self, children, owner_line)?
                 {
+                    let expr = super::genco_render::render_line(&expr);
                     if super::names::is_array_prop(local, info.as_ref()) {
                         let _ = self.next_num("Array");
-                        return Ok(super::genco_render::array_tokens(&[expr]));
+                        return Ok(super::render::array_tokens(&[expr]));
                     }
                     return Ok(expr);
                 }
                 let expr = self.descriptor_prop_value(single.node, class, &single.chain)?;
                 if super::names::is_array_prop(local, info.as_ref()) {
                     let _ = self.next_num("Array");
-                    Ok(super::genco_render::array_tokens(&[expr]))
+                    Ok(super::render::array_tokens(&[expr]))
                 } else {
                     Ok(expr)
                 }
@@ -374,7 +371,7 @@ impl Codegen<'_> {
                 for child in many {
                     parts.push(self.descriptor_prop_value(child.node, class, &child.chain)?);
                 }
-                Ok(super::genco_render::array_tokens(&parts))
+                Ok(super::render::array_tokens(&parts))
             }
         }
     }

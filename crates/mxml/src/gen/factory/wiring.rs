@@ -24,7 +24,7 @@ impl Codegen<'_> {
         info: Option<&ComponentInfo>,
         member: Option<&str>,
         chain: &[LayerInfo],
-        pre_member: &[genco_lang_as3::Tokens],
+        pre_member: &[super::super::Frag],
     ) -> Result<(), GenError> {
         let layer_parent_id = self.ensure_layers(chain)?;
         let is_layer_self = class == "mx.core.DesignLayer";
@@ -75,11 +75,7 @@ impl Codegen<'_> {
             // Halo-container `_documentDescriptor` assignment
             // (`ValueInitializer.java:533-561`): after the id /
             // document lines, before member assignment.
-            lines.extend(
-                pre_member
-                    .iter()
-                    .map(super::super::genco_render::render_line),
-            );
+            lines.extend(pre_member.iter().cloned());
             lines.push(format!("{id} = temp;"));
             lines.push(format!(
                 "mx.binding.BindingManager.executeBindings(this, {}, {id});",
@@ -98,11 +94,7 @@ impl Codegen<'_> {
             }
             // Anonymous halo-container values take the descriptor
             // assignment at the same position.
-            lines.extend(
-                pre_member
-                    .iter()
-                    .map(super::super::genco_render::render_line),
-            );
+            lines.extend(pre_member.iter().cloned());
         }
         Ok(())
     }
