@@ -8,7 +8,6 @@
 //! points used by the exporters; `as2_*` mirror them for AS2.
 
 mod as2;
-mod as3;
 mod call;
 mod coerce;
 mod expr;

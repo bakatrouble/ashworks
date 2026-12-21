@@ -365,5 +365,21 @@ macro_rules! impl_syntax {
     };
 }
 
-impl_syntax!(genco_lang_as3::As3, catch_header_as3);
 impl_syntax!(genco_lang_as2::As2, catch_header_as2);
+
+/// AS3 has no dialect-only expression/statement kinds on the
+/// token path any more (declarations lower to the asc AST);
+/// the legacy AS3 body printer renders the shared forms.
+impl Syntax for genco_lang_as3::As3 {
+    fn catch_header(name: &str, ty: Option<&str>) -> Toks<Self> {
+        catch_header_as3(name, ty)
+    }
+
+    fn extension_expr(_printer: &Printer<'_, Self>, _expr: &ExprRef) -> Toks<Self> {
+        Toks::new()
+    }
+
+    fn extension_stmt(_printer: &Printer<'_, Self>, _stmt: &Stmt) -> Toks<Self> {
+        Toks::new()
+    }
+}

@@ -376,11 +376,12 @@ pub fn script_pack_tokens(
         generated,
     );
     let ctx = pack_print_ctx(pack, abc_index, swf_version);
-    crate::ir::tokens::Printer::<genco_lang_as3::As3>::new(&ctx).commands(&stmts)
+    let text = crate::ir::lower::program_source(&ctx, &stmts);
+    let mut out = genco_lang_as3::Tokens::new();
+    out.append(text.as_str());
+    out
 }
-
-/// Print context for a script pack (shared by the token and
-/// AST print paths).
+/// Print context for a script pack (both print paths).
 pub(crate) fn pack_print_ctx(
     pack: &ScriptPack,
     abc_index: &AbcIndexing,
