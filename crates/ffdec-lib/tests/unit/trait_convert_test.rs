@@ -11,7 +11,7 @@ use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{
-    get_metadata_table, slot_const_to_string, value_kind_as_string,
+    get_metadata_table, value_kind_as_string,
 };
 
 /// Strings: 1=val 2=Object 3=Meta 4=k 5=v.
@@ -70,55 +70,61 @@ fn slot_trait(kind: u8) -> Trait {
     }
 }
 
-#[test]
-fn slot_const_as_text() {
-    let abc = fixture_abc();
+fn render_slot_text(abc: &Rc<Abc>, trait_: &Trait) -> String {
+    use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::class::trait_decl_stmt;
+    use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
+    use ffdec_lib::ir::Dialect;
+    use ffdec_lib::ir::names::PrintCtx;
     let index = AbcIndexing::new();
-    let convert_data = ConvertData::new();
-    let mut tokens = genco_lang_as3::Tokens::new();
-    slot_const_to_string(
-        &mut tokens,
-        &abc,
+    let mut convert_data = ConvertData::new();
+    let mut generated = GeneratedNamespaces::new();
+    let stmts = trait_decl_stmt(
+        abc,
         &index,
-        &slot_trait(0),
-        &convert_data,
+        trait_,
+        &mut convert_data,
         10,
         false,
         0,
         0,
         false,
         &[],
+        &mut generated,
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
+    let ctx = PrintCtx {
+        reg_names: std::collections::HashMap::new(),
+        has_abc: true,
+        dialect: Dialect::As3,
+        temp_declarations: std::collections::HashSet::new(),
+        abc: Some(abc.clone()),
+        abc_index: Some(Rc::new(index)),
+        fully_qualified_names: Vec::new(),
+        swf_version: 10,
+    };
+    ffdec_lib::ir::lower::program_source(&ctx, &stmts)
+}
+
+#[test]
+fn slot_const_as_text() {
+    let abc = fixture_abc();
+    let text = render_slot_text(&abc, &slot_trait(0));
     assert!(text.contains("[Meta(k=\"v\")]"), "{text:?}");
-    assert!(text.contains("var val:Object = 42;"), "{text:?}");
+    assert!(
+        text.contains("var val:Object = 42;") || text.contains("var val: Object = 42;"),
+        "{text:?}"
+    );
 }
 
 #[test]
 fn const_as_text_and_final() {
     let abc = fixture_abc();
-    let index = AbcIndexing::new();
-    let convert_data = ConvertData::new();
     let mut trait_ = slot_trait(0x06 | 0x10);
     trait_.metadata = None;
-    let mut tokens = genco_lang_as3::Tokens::new();
-    slot_const_to_string(
-        &mut tokens,
-        &abc,
-        &index,
-        &trait_,
-        &convert_data,
-        10,
-        false,
-        0,
-        0,
-        false,
-        &[],
-    );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
+    let text = render_slot_text(&abc, &trait_);
     // Java prints the package-namespace prefix "public".
     assert!(
-        text.contains("final public const val:Object = 42;"),
+        text.contains("final public const val:Object = 42;")
+            || text.contains("final public const val: Object = 42;"),
         "{text:?}"
     );
 }

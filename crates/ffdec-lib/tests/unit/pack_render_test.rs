@@ -102,9 +102,14 @@ fn render_pack_text(abc: &Rc<Abc>, convert_data: &mut ConvertData) -> String {
     let packs = script_packs(abc, 0, None);
     assert_eq!(packs.len(), 1, "{packs:?}");
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(abc));
-    let mut tokens = genco_lang_as3::Tokens::new();
-    packs[0].to_source_pack(&mut tokens, &index, convert_data, 10, true, &HashSet::new());
-    ffdec_lib::ir::tokens::tokens_to_string(&tokens)
+    packs[0].to_source_pack_source(
+        &index,
+        convert_data,
+        10,
+        true,
+        &HashSet::new(),
+        &mut ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new(),
+    )
 }
 
 #[test]

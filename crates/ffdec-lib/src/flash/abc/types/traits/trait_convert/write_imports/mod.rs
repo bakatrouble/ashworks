@@ -15,9 +15,7 @@ use crate::flash::exporters::script::dependency::Dependency;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
 use crate::graph::dotted_chain::DottedChain;
 
-pub mod compat;
 pub mod helpers;
-pub use compat::write_imports;
 
 use super::dependencies::{trait_get_dependencies, trait_package};
 use helpers::{

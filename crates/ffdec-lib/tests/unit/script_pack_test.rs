@@ -121,16 +121,14 @@ fn simple_pack_groups_leading_private_trait() {
     assert_eq!(pack.script_name, "go", "{pack:?}");
 
     let index = AbcIndexing::new();
-    let mut tokens = genco_lang_as3::Tokens::new();
-    pack.to_source_pack(
-        &mut tokens,
+    let text = pack.to_source_pack_source(
         &index,
         &mut ConvertData::new(),
         10,
         true,
         &HashSet::new(),
+        &mut ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new(),
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("package pack"), "{text:?}");
     assert!(text.contains("function go"), "{text:?}");
     assert!(text.contains("function helper"), "{text:?}");
@@ -147,16 +145,14 @@ fn non_simple_script_pack_emits_include_lines() {
     assert_eq!(tail.script_name, "script_0", "{tail:?}");
 
     let index = AbcIndexing::new();
-    let mut tokens = genco_lang_as3::Tokens::new();
-    tail.to_source_pack(
-        &mut tokens,
+    let text = tail.to_source_pack_source(
         &index,
         &mut ConvertData::new(),
         10,
         true,
         &HashSet::new(),
+        &mut ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new(),
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("include \"pack/go.as\";"), "{text:?}");
     assert!(text.contains("include \"pack/Bar.as\";"), "{text:?}");
 }
@@ -205,16 +201,14 @@ fn convert_pack_prepasses_traits_before_printing() {
         assigned_after_first,
         "pre-pass is idempotent for assigned values"
     );
-    let mut tokens = genco_lang_as3::Tokens::new();
-    pack.to_source_pack(
-        &mut tokens,
+    let text = pack.to_source_pack_source(
         &index,
         &mut convert_data,
         10,
         true,
         &HashSet::new(),
+        &mut ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new(),
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert_eq!(text.matches("function go").count(), 1, "{text:?}");
 }
 
@@ -224,7 +218,10 @@ fn class_trait_emits_swf_metadata_line() {
     // document-class line (ConvertData.swf_metadata_lines,
     // Java TraitClass.java:220) prints before the class
     // header when the raw class name matches.
-    use ffdec_lib::flash::abc::types::traits::trait_convert::class_trait_to_string;
+    use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::class::trait_decl_stmt;
+    use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
+    use ffdec_lib::ir::Dialect;
+    use ffdec_lib::ir::names::PrintCtx;
 
     let abc_rc = crate::avm2_property_fixture::make_abc();
     let abc_rc = Rc::new(abc_rc);
@@ -244,18 +241,31 @@ fn class_trait_emits_swf_metadata_line() {
         "[SWF(width=\"550\",height=\"400\",backgroundColor=\"#FFFFFF\",frameRate=\"24\")]"
             .to_string(),
     );
-    let mut tokens = genco_lang_as3::Tokens::new();
-    class_trait_to_string(
-        &mut tokens,
+    let mut generated = GeneratedNamespaces::new();
+    let stmts = trait_decl_stmt(
         &abc_rc,
         &index,
         &trait_,
         &mut convert_data,
         10,
+        false,
+        -1,
         0,
+        false,
         &[],
+        &mut generated,
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
+    let ctx = PrintCtx {
+        reg_names: std::collections::HashMap::new(),
+        has_abc: true,
+        dialect: Dialect::As3,
+        temp_declarations: std::collections::HashSet::new(),
+        abc: Some(abc_rc.clone()),
+        abc_index: Some(Rc::new(index.clone())),
+        fully_qualified_names: Vec::new(),
+        swf_version: 10,
+    };
+    let text = ffdec_lib::ir::lower::program_source(&ctx, &stmts);
     let swf_pos = text.find("[SWF(").expect("[SWF] line emitted");
     let class_pos = text.find("class Foo").expect("class header emitted");
     assert!(swf_pos < class_pos, "{text:?}");

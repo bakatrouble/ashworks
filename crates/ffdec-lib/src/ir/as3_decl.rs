@@ -51,9 +51,6 @@ pub struct As3MethodBody {
     pub used_deobfuscations: std::collections::HashSet<String>,
     /// Fully-qualified names adjusted for this body.
     pub fully_qualified_names: Vec<crate::graph::dotted_chain::DottedChain>,
-    /// Parallel-prefetch rendered body tokens (batch path;
-    /// `None` prints the IR body).
-    pub rendered: Option<Rc<genco_lang_as3::Tokens>>,
 }
 
 impl Default for As3MethodBody {
@@ -71,7 +68,6 @@ impl As3MethodBody {
             reg_names: std::collections::HashMap::new(),
             used_deobfuscations: std::collections::HashSet::new(),
             fully_qualified_names: Vec::new(),
-            rendered: None,
         }
     }
 }

@@ -3,7 +3,6 @@
 //! declaration tokens (Java ScriptPack.java; trait text
 //! writer replaced by `decl_tokens`).
 
-use genco::quote_in;
 use std::collections::HashSet;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -12,7 +11,7 @@ use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER;
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::trait_decl_stmt;
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::pack::{
-    pack_print_ctx, script_pack_stmts, script_pack_tokens,
+    pack_print_ctx, script_pack_stmts,
 };
 use crate::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
@@ -26,7 +25,7 @@ impl ScriptPack {
     /// the script initializer when simple/empty, then every pack
     /// trait (`convertPackaged` for package-kind names, `convert`
     /// otherwise), populating shared `ConvertData` before
-    /// `to_source_pack_tokens` prints. Returns whether the script
+    /// `to_source_pack_source` prints. Returns whether the script
     /// initializer is empty.
     #[expect(
         clippy::too_many_lines,
@@ -151,29 +150,6 @@ impl ScriptPack {
         script_initializer_is_empty
     }
 
-    /// Script text tokens (Java `ScriptPack.appendTo` core)
-    /// using the genco-as3 declaration builder.
-    #[must_use]
-    pub fn to_source_pack_tokens(
-        &self,
-        abc_index: &AbcIndexing,
-        convert_data: &mut ConvertData,
-        swf_version: i32,
-        script_initializer_is_empty: bool,
-        used_deobfuscations: &HashSet<String>,
-        generated: &mut GeneratedNamespaces,
-    ) -> genco_lang_as3::Tokens {
-        script_pack_tokens(
-            self,
-            abc_index,
-            convert_data,
-            swf_version,
-            script_initializer_is_empty,
-            used_deobfuscations,
-            generated,
-        )
-    }
-
     /// Script text source (AST print path): the same IR
     /// statements lowered to the asc AST and printed.
     #[must_use]
@@ -197,28 +173,5 @@ impl ScriptPack {
         );
         let ctx = pack_print_ctx(self, abc_index, swf_version);
         crate::ir::lower::program_source(&ctx, &stmts)
-    }
-
-    /// Compatibility token-stream wrapper for tests/old callers;
-    /// production uses [`Self::to_source_pack_tokens`].
-    pub fn to_source_pack(
-        &self,
-        out: &mut genco_lang_as3::Tokens,
-        abc_index: &AbcIndexing,
-        convert_data: &mut ConvertData,
-        swf_version: i32,
-        script_initializer_is_empty: bool,
-        used_deobfuscations: &HashSet<String>,
-    ) {
-        let mut generated = GeneratedNamespaces::new();
-        let tokens = self.to_source_pack_tokens(
-            abc_index,
-            convert_data,
-            swf_version,
-            script_initializer_is_empty,
-            used_deobfuscations,
-            &mut generated,
-        );
-        quote_in!(*out => $tokens);
     }
 }

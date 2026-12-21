@@ -349,38 +349,6 @@ fn sinit_stmt(
     ))))
 }
 
-/// Script text tokens: convert to IR statements and print
-/// (Java `ScriptPack.appendTo` core).
-#[allow(
-    clippy::too_many_arguments,
-    clippy::implicit_hasher,
-    reason = "Java appendTo arity mirrors the upstream signature"
-)]
-#[must_use]
-pub fn script_pack_tokens(
-    pack: &ScriptPack,
-    abc_index: &AbcIndexing,
-    convert_data: &mut ConvertData,
-    swf_version: i32,
-    script_initializer_is_empty: bool,
-    used_deobfuscations: &HashSet<String>,
-    generated: &mut GeneratedNamespaces,
-) -> genco_lang_as3::Tokens {
-    let stmts = script_pack_stmts(
-        pack,
-        abc_index,
-        convert_data,
-        swf_version,
-        script_initializer_is_empty,
-        used_deobfuscations,
-        generated,
-    );
-    let ctx = pack_print_ctx(pack, abc_index, swf_version);
-    let text = crate::ir::lower::program_source(&ctx, &stmts);
-    let mut out = genco_lang_as3::Tokens::new();
-    out.append(text.as_str());
-    out
-}
 /// Print context for a script pack (both print paths).
 pub(crate) fn pack_print_ctx(
     pack: &ScriptPack,

@@ -15,9 +15,7 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::ir::{As3MethodBody, As3MethodKind, Stmt};
 
 use super::super::namespaces::GeneratedNamespaces;
-use super::common::{
-    adjusted_fqn, as3_params, metadata_entries, modifiers_string, owned_parameters,
-};
+use super::common::{adjusted_fqn, metadata_entries, modifiers_string, owned_parameters};
 
 const CLASS_INTERFACE: u8 = 0x04;
 const FLAG_NATIVE: u8 = 0x20;
@@ -76,14 +74,6 @@ pub fn method_trait_body(
         is_static,
         initializer: 0,
     };
-    if let Some(rendered) = convert_data.rendered_method(&key) {
-        if convert_data.prepass {
-            return Some(As3MethodBody::empty());
-        }
-        let mut body = As3MethodBody::empty();
-        body.rendered = Some(rendered);
-        return Some(body);
-    }
     let body_rc = find_body(abc, trait_.method_info())?;
     let cached = if let Some(cached) = convert_data.cached_method(&key) {
         cached
@@ -133,7 +123,6 @@ pub fn method_trait_body(
         reg_names: cached.local_reg_names.clone(),
         used_deobfuscations: cached.used_deobfuscations.clone(),
         body: cached.body.clone(),
-        rendered: None,
     })
 }
 
@@ -155,7 +144,7 @@ fn signature_parts(
 ) -> (
     String,
     String,
-    Vec<genco_lang_as3::OwnedParameter>,
+    Vec<crate::ir::As3Param>,
     Option<String>,
     bool,
 ) {
@@ -282,7 +271,7 @@ pub fn method_trait_stmt(
         modifiers: Rc::from(modifiers.as_str()),
         name: Rc::from(name.as_str()),
         kind,
-        parameters: as3_params(parameters),
+        parameters,
         return_type: return_type.as_ref().map(|ty| Rc::from(ty.as_str())),
         body: body.map(Box::new),
         metadata: metadata_entries(abc, &pool, trait_),
@@ -338,7 +327,7 @@ pub fn function_trait_stmt(
         modifiers: Rc::from(modifiers.as_str()),
         name: Rc::from(name.as_str()),
         kind: As3MethodKind::Function,
-        parameters: as3_params(parameters),
+        parameters,
         return_type: return_type.as_ref().map(|ty| Rc::from(ty.as_str())),
         body: Some(Box::new(body)),
         metadata: metadata_entries(abc, &pool, trait_),

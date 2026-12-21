@@ -27,9 +27,7 @@ use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::TRAIT_UNKNOWN;
-use ffdec_lib::flash::abc::types::traits::trait_convert::{
-    class_trait_to_string, trait_get_method_infos,
-};
+use ffdec_lib::flash::abc::types::traits::trait_convert::trait_get_method_infos;
 use ffdec_lib::flash::search::MethodId;
 
 /// Strings: 1=pack 2=Widget 3=Object 4=void
@@ -160,6 +158,10 @@ fn fixture_abc() -> Rc<Abc> {
 }
 
 fn render_class(abc: &Rc<Abc>) -> String {
+    use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::class::trait_decl_stmt;
+    use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
+    use ffdec_lib::ir::Dialect;
+    use ffdec_lib::ir::names::PrintCtx;
     let index = AbcIndexing::new();
     let class_trait = Trait {
         name: 1,
@@ -170,18 +172,32 @@ fn render_class(abc: &Rc<Abc>) -> String {
         value_kind: 0,
         metadata: None,
     };
-    let mut tokens = genco_lang_as3::Tokens::new();
-    class_trait_to_string(
-        &mut tokens,
+    let mut convert_data = ConvertData::new();
+    let mut generated = GeneratedNamespaces::new();
+    let stmts = trait_decl_stmt(
         abc,
         &index,
         &class_trait,
-        &mut ConvertData::new(),
+        &mut convert_data,
         10,
+        false,
+        -1,
         0,
+        false,
         &[],
+        &mut generated,
     );
-    ffdec_lib::ir::tokens::tokens_to_string(&tokens)
+    let ctx = PrintCtx {
+        reg_names: std::collections::HashMap::new(),
+        has_abc: true,
+        dialect: Dialect::As3,
+        temp_declarations: std::collections::HashSet::new(),
+        abc: Some(abc.clone()),
+        abc_index: Some(Rc::new(index)),
+        fully_qualified_names: Vec::new(),
+        swf_version: 10,
+    };
+    ffdec_lib::ir::lower::program_source(&ctx, &stmts)
 }
 
 #[test]
@@ -198,12 +214,12 @@ fn auto_disp_methods_keep_own_signature_and_body() {
     let hook_section = &text[hook_start..other_start];
     let other_section = &text[other_start..];
     assert!(
-        hook_section.contains("(param1:Number) : void"),
+        hook_section.contains("(param1: Number): void"),
         "{hook_section:?}"
     );
     assert!(hook_section.contains("markerA"), "{hook_section:?}");
     assert!(!hook_section.contains("markerB"), "{hook_section:?}");
-    assert!(other_section.contains("() : Number"), "{other_section:?}");
+    assert!(other_section.contains("(): Number"), "{other_section:?}");
     assert!(other_section.contains("markerB"), "{other_section:?}");
     assert!(!other_section.contains("markerA"), "{other_section:?}");
     // The disp-id-0 method must never leak in.
@@ -236,9 +252,9 @@ fn auto_slot_and_duplicate_ns_set_survive_wire_round_trip() {
     // The decoded model renders the same binding.
     let text = render_class(&Rc::new(decoded));
     assert!(
-        text.contains("function hook_l(param1:Number) : void"),
+        text.contains("function hook_l(param1: Number): void"),
         "{text:?}"
     );
-    assert!(text.contains("function other_l() : Number"), "{text:?}");
+    assert!(text.contains("function other_l(): Number"), "{text:?}");
     assert!(!text.contains("wrong0"), "{text:?}");
 }

@@ -18,7 +18,7 @@ use crate::flash::abc::types::traits::trait_convert::{
 use crate::graph::dotted_chain::DottedChain;
 use crate::ir::{As3MethodBody, As3MethodKind, Stmt};
 
-use super::common::{adjusted_fqn, as3_params, owned_parameters};
+use super::common::{adjusted_fqn, owned_parameters};
 use super::shadow::{inherited_shadow_names, shadow_reinsert_stmts};
 
 type InitializerCaches = (
@@ -164,7 +164,6 @@ pub(super) fn initializer_body(
         reg_names: cached.local_reg_names.clone(),
         used_deobfuscations: cached.used_deobfuscations.clone(),
         body: cached.body.clone(),
-        rendered: None,
     }
 }
 
@@ -194,13 +193,13 @@ pub(super) fn constructor_stmt(
         .methods
         .get(usize::try_from(instance.init_method).unwrap_or(usize::MAX));
     let params = method.map_or_else(Vec::new, |method| {
-        as3_params(owned_parameters(
+        owned_parameters(
             pool,
             abc,
             method,
             iinit.map(std::rc::Rc::as_ref),
             fully_qualified_names,
-        ))
+        )
     });
     let mut body = if let (Some(body_rc), Some(cached)) = (iinit, cached) {
         initializer_body(abc, body_rc, cached, fully_qualified_names)

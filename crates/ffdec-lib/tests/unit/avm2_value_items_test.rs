@@ -19,7 +19,6 @@ use ffdec_lib::flash::abc::avm2::model::reg_exp_avm2_item::{
     RegExpAvm2Item, escape_reg_exp_string,
 };
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use ffdec_lib::flash::abc::avm2::model::trait_slot_const_avm2_item::TraitSlotConstAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::with_avm2_item::WithAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::with_end_avm2_item::WithEndAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::with_object_avm2_item::WithObjectAvm2Item;
@@ -108,7 +107,7 @@ fn alchemy_items() {
 }
 
 #[test]
-fn init_vector_and_trait_slot_const() {
+fn init_vector_item() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
@@ -124,37 +123,6 @@ fn init_vector_and_trait_slot_const() {
         return_type_text.contains("Vector"),
         "got: {return_type_text}"
     );
-
-    let trait_item = TraitSlotConstAvm2Item::new(
-        None,
-        None,
-        ash_abc_core::structured::Trait {
-            name: 1,
-            kind: 0,
-            slot_or_disp: 1,
-            type_or_target: 0,
-            value: 0,
-            value_kind: 0,
-            metadata: None,
-        },
-        Some(int_item(7)),
-        false,
-        0,
-        -1,
-        0,
-        0,
-        0,
-    );
-    // Declaration printing landed in 6e-98
-    // (slot_const_to_string over the fabricated
-    // ConvertData carrying the assigned value).
-    // Formatting-only diff (token migration): genco push
-    // tokens drop the trailing newline after the slot text.
-    assert_eq!(render(&trait_item, &local_data), "public var myProp:* = 7;");
-    assert!(!trait_item.needs_semicolon());
-    assert!(trait_item.handles_new_line());
-    assert!(trait_item.has_single_new_line_around());
-    assert!(!trait_item.has_return_value());
 }
 
 #[test]

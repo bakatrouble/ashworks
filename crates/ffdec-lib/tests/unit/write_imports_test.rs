@@ -10,7 +10,7 @@ use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
-use ffdec_lib::flash::abc::types::traits::trait_convert::{script_packs, write_imports};
+use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 use ffdec_lib::graph::dotted_chain::DottedChain;
 
 /// Strings: 0="" 1=pack 2=go 3=pack2 4=Thing
@@ -95,25 +95,69 @@ fn slot_trait() -> Trait {
     }
 }
 
-#[test]
-fn write_imports_emits_signature_dependency() {
-    let abc = fixture_abc(vec![slot_trait()], vec![], vec![], vec![]);
-    let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut tokens = genco_lang_as3::Tokens::new();
-    let mut fqn: Vec<DottedChain> = Vec::new();
-    let has = write_imports(
-        &mut tokens,
-        &abc,
-        &index,
-        &[slot_trait()],
+fn render_imports(
+    abc: &Rc<Abc>,
+    index: &AbcIndexing,
+    traits: &[Trait],
+    ignore_package: Option<&DottedChain>,
+    fqn: &mut Vec<DottedChain>,
+) -> (bool, String) {
+    use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
+    use ffdec_lib::flash::abc::types::traits::trait_convert::write_imports::build_imports;
+    let mut generated = GeneratedNamespaces::new();
+    let block = build_imports(
+        abc,
+        index,
+        traits,
         -1,
         0,
         -1,
         false,
+        ignore_package,
+        fqn,
+        &mut generated,
+    );
+    let mut lines: Vec<String> = Vec::new();
+    for imp in &block.import_names {
+        lines.push(format!("import {imp};"));
+    }
+    if !block.use_names.is_empty() {
+        if block.has_import {
+            lines.push(String::new());
+        }
+        for name in &block.use_names {
+            lines.push(format!("use namespace {name};"));
+        }
+    }
+    if let Some(pragma) = &block.pragma {
+        if block.use_names.is_empty() && block.has_import {
+            lines.push(String::new());
+        }
+        lines.push(format!("use {pragma};"));
+    }
+    if block.has_import || block.has_use {
+        lines.push(String::new());
+    }
+    let text = if lines.is_empty() {
+        String::new()
+    } else {
+        format!("{}\n", lines.join("\n"))
+    };
+    (block.has_import || block.has_use, text)
+}
+
+#[test]
+fn write_imports_emits_signature_dependency() {
+    let abc = fixture_abc(vec![slot_trait()], vec![], vec![], vec![]);
+    let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
+    let mut fqn: Vec<DottedChain> = Vec::new();
+    let (has, text) = render_imports(
+        &abc,
+        &index,
+        &[slot_trait()],
         Some(&DottedChain::parse_no_suffix(Some("pack"))),
         &mut fqn,
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(has, "{text:?}");
     assert!(text.contains("import pack2.Thing;"), "{text:?}");
 }
@@ -150,21 +194,14 @@ fn write_imports_emits_inheritance_dependency() {
         vec![],
     );
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut tokens = genco_lang_as3::Tokens::new();
     let mut fqn: Vec<DottedChain> = Vec::new();
-    let has = write_imports(
-        &mut tokens,
+    let (has, text) = render_imports(
         &abc,
         &index,
         &[class_trait],
-        -1,
-        0,
-        -1,
-        false,
         Some(&DottedChain::parse_no_suffix(Some("pack"))),
         &mut fqn,
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(has, "{text:?}");
     assert!(text.contains("import pack2.Base;"), "{text:?}");
 }
@@ -175,16 +212,14 @@ fn packaged_slotconst_prints_import_inside_package() {
     let packs = script_packs(&abc, 0, None);
     assert_eq!(packs.len(), 1, "{packs:?}");
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut tokens = genco_lang_as3::Tokens::new();
-    packs[0].to_source_pack(
-        &mut tokens,
+    let text = packs[0].to_source_pack_source(
         &index,
         &mut ConvertData::new(),
         10,
         true,
         &HashSet::new(),
+        &mut ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new(),
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("package pack"), "{text:?}");
     assert!(text.contains("import pack2.Thing;"), "{text:?}");
     assert!(text.contains("val"), "{text:?}");
@@ -225,21 +260,14 @@ fn method_body_dependency_emits_import() {
         vec![method_body(vec![0x66, 2, 0x29, 0x47])],
     );
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut tokens = genco_lang_as3::Tokens::new();
     let mut fqn: Vec<DottedChain> = Vec::new();
-    let has = write_imports(
-        &mut tokens,
+    let (has, text) = render_imports(
         &abc,
         &index,
         &[method_trait()],
-        -1,
-        0,
-        -1,
-        false,
         Some(&DottedChain::parse_no_suffix(Some("pack"))),
         &mut fqn,
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(has, "{text:?}");
     assert!(text.contains("import pack2.Thing;"), "{text:?}");
 }
@@ -255,21 +283,14 @@ fn number_context_use_line_printed() {
         vec![method_body(vec![0x8F, 24, 0x47])],
     );
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut tokens = genco_lang_as3::Tokens::new();
     let mut fqn: Vec<DottedChain> = Vec::new();
-    let has = write_imports(
-        &mut tokens,
+    let (has, text) = render_imports(
         &abc,
         &index,
         &[method_trait()],
-        -1,
-        0,
-        -1,
-        false,
         Some(&DottedChain::parse_no_suffix(Some("pack"))),
         &mut fqn,
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(has, "{text:?}");
     assert!(text.contains("use Number, rounding HALF_EVEN;"), "{text:?}");
 }

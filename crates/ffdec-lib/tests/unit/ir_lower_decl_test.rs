@@ -142,7 +142,6 @@ fn lower_method_with_body_resolves_reg_names() {
         reg_names,
         used_deobfuscations: std::collections::HashSet::new(),
         fully_qualified_names: vec![],
-        rendered: None,
     };
     let stmt = Stmt::As3Method {
         modifiers: Rc::from("private "),

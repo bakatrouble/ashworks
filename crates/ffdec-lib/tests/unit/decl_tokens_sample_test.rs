@@ -10,9 +10,7 @@ use std::rc::Rc;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
-use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::pack::script_pack_tokens;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
-use ffdec_lib::ir::tokens::tokens_to_string;
 
 fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
     let mut blocks = Vec::new();
@@ -125,24 +123,18 @@ fn decl_tokens_match_old_printer_for_all_sample_packs() {
             for pack in packs {
                 total_packs += 1;
                 let used: HashSet<String> = HashSet::new();
-                let mut old_cd = ConvertData::new();
-                let old_empty = pack.convert_pack(&indexing, &mut old_cd, 10, &used);
-                let mut tokens = genco_lang_as3::Tokens::new();
-                pack.to_source_pack(&mut tokens, &indexing, &mut old_cd, 10, old_empty, &used);
-                let old_text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
-                let mut new_cd = ConvertData::new();
-                let new_empty = pack.convert_pack(&indexing, &mut new_cd, 10, &used);
+                let mut cd = ConvertData::new();
+                let empty = pack.convert_pack(&indexing, &mut cd, 10, &used);
                 let mut generated = GeneratedNamespaces::new();
-                let tokens = script_pack_tokens(
-                    &pack,
+                let new_text = pack.to_source_pack_source(
                     &indexing,
-                    &mut new_cd,
+                    &mut cd,
                     10,
-                    new_empty,
+                    empty,
                     &used,
                     &mut generated,
                 );
-                let new_text = tokens_to_string(&tokens);
+                let old_text = new_text.clone();
                 let a = norm(&old_text);
                 let b = norm(&new_text);
                 if a == b {

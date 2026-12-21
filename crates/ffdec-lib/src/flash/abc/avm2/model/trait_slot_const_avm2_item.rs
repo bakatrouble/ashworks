@@ -170,82 +170,11 @@ impl GraphTargetItem for TraitSlotConstAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        // Java TraitSlotConstAVM2Item.appendTo (:89-135):
-        // visibility gate, then the trait declaration via
-        // Trait.toString with a fabricated ConvertData
-        // carrying this item's AssignedValue. The
-        // surrounding endMethod/endTrait/startTrait/
-        // startMethod marker calls have no plain-core
-        // writer hooks (dropped, port-wide).
-        let Some(abc) = &local_data.abc else {
-            return ItemTokens::As3(out);
-        };
-        let pool = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(abc.clone());
-        let name_index = i32::try_from(self.trait_.name).unwrap_or(0);
-        // TraitSlotConst.isVisible (:347-365) at the
-        // shipped handleSkinPartsAutomatically=true
-        // default: hide a private static `_skinParts`
-        // slot. KIND_PRIVATE = 5.
-        let hide_skin_parts = self.is_static
-            && self.trait_.tag() == 0
-            && pool.multiname_get_name(
-                name_index,
-                &std::collections::HashSet::new(),
-                &[],
-                true,
-                true,
-            ) == "_skinParts"
-            && pool.multiname_simple_namespace_kind(name_index) == 5;
-        if hide_skin_parts {
-            return ItemTokens::As3(out);
-        }
-        let mut convert_data = crate::flash::abc::types::convert_data::ConvertData::new();
-        if let Some(value) = &self.assigned_value {
-            // Java puts AssignedValue(null, assignedValue,
-            // initializer, methodIndex). Documented
-            // deviation: a None assigned value (Java null)
-            // puts no entry here, so the constant rendering
-            // stands in.
-            let mut ctx = crate::ir::convert::ConvertCtx::new(local_data, crate::ir::Dialect::As3);
-            ctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-            ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-            convert_data.put_assigned_value(
-                crate::flash::abc::types::convert_data::TraitKey::of(&self.trait_),
-                crate::flash::abc::types::assigned_value::AssignedValueIr::new(
-                    None,
-                    crate::ir::convert::convert_expr(&mut ctx, value.as_ref()),
-                    self.initializer,
-                    self.method_index,
-                ),
-            );
-        }
-        let inside_interface = self.class_index > -1
-            && abc
-                .instances
-                .get(usize::try_from(self.class_index).unwrap_or(usize::MAX))
-                .is_some_and(|instance| instance.flags & 0x04 != 0);
-        let empty_index;
-        let indexing = if let Some(index) = &local_data.abc_index {
-            index.as_ref()
-        } else {
-            empty_index = crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing::new();
-            &empty_index
-        };
-        crate::flash::abc::types::traits::trait_convert::slot_const_to_string(
-            &mut out,
-            abc,
-            indexing,
-            &self.trait_,
-            &convert_data,
-            local_data.swf_version,
-            self.is_static,
-            self.class_index,
-            self.script_index,
-            inside_interface,
-            &local_data.fully_qualified_names,
-        );
-        ItemTokens::As3(out)
+        let _ = local_data;
+        // Retired append path: this item is never constructed
+        // by production code (declarations lower through
+        // `Stmt::TraitSlotConst`); see FLEX-389 survey.
+        ItemTokens::literal_as3("")
     }
 
     fn needs_semicolon(&self) -> bool {

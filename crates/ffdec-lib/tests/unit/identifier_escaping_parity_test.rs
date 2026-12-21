@@ -18,7 +18,7 @@ use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_text;
-use ffdec_lib::flash::abc::types::traits::trait_convert::{script_packs, write_imports};
+use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 use ffdec_lib::flash::exporters::exported_file::character_export_file_name;
 use ffdec_lib::flash::helpers::utf8_helper::{utf8_decode, utf8_get_bytes, utf8_strip_escapes};
 use ffdec_lib::flash::identifiers_deobfuscation::print::{
@@ -29,6 +29,57 @@ use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::ir::names::PrintCtx;
 use ffdec_lib::ir::tokens::{expr_tokens, tokens_to_string};
 use ffdec_lib::ir::{Expr, ExprKind, TypeExpr};
+
+fn render_imports(
+    abc: &Rc<Abc>,
+    index: &AbcIndexing,
+    traits: &[Trait],
+    ignore_package: Option<&DottedChain>,
+    fqn: &mut Vec<DottedChain>,
+) -> (bool, String) {
+    use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
+    use ffdec_lib::flash::abc::types::traits::trait_convert::write_imports::build_imports;
+    let mut generated = GeneratedNamespaces::new();
+    let block = build_imports(
+        abc,
+        index,
+        traits,
+        -1,
+        0,
+        -1,
+        false,
+        ignore_package,
+        fqn,
+        &mut generated,
+    );
+    let mut lines: Vec<String> = Vec::new();
+    for imp in &block.import_names {
+        lines.push(format!("import {imp};"));
+    }
+    if !block.use_names.is_empty() {
+        if block.has_import {
+            lines.push(String::new());
+        }
+        for name in &block.use_names {
+            lines.push(format!("use namespace {name};"));
+        }
+    }
+    if let Some(pragma) = &block.pragma {
+        if block.use_names.is_empty() && block.has_import {
+            lines.push(String::new());
+        }
+        lines.push(format!("use {pragma};"));
+    }
+    if block.has_import || block.has_use {
+        lines.push(String::new());
+    }
+    let text = if lines.is_empty() {
+        String::new()
+    } else {
+        format!("{}\n", lines.join("\n"))
+    };
+    (block.has_import || block.has_use, text)
+}
 
 #[test]
 fn utf8_decode_invalid_byte_examples() {
@@ -246,21 +297,14 @@ fn import_lines_printable() {
     // idx21658 `import §2+§.§09§;` / `import § 5§.§in§;`.
     let abc = escaping_fixture(slot_trait(None));
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut tokens = genco_lang_as3::Tokens::new();
     let mut fqn: Vec<DottedChain> = Vec::new();
-    let has = write_imports(
-        &mut tokens,
+    let (has, text) = render_imports(
         &abc,
         &index,
         &[slot_trait(None)],
-        -1,
-        0,
-        -1,
-        false,
         Some(&DottedChain::parse_no_suffix(Some(" 5"))),
         &mut fqn,
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(has, "{text:?}");
     assert!(text.contains("import §2+§.§09§;"), "{text:?}");
 }
@@ -276,16 +320,14 @@ fn package_line_and_export_file_name() {
     assert_eq!(packs.len(), 1, "{packs:?}");
     assert_eq!(packs[0].export_file_name(".as", None), "§ 5§/§in§.as");
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut tokens = genco_lang_as3::Tokens::new();
-    packs[0].to_source_pack(
-        &mut tokens,
+    let text = packs[0].to_source_pack_source(
         &index,
         &mut ConvertData::new(),
         10,
         true,
         &HashSet::new(),
+        &mut ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new(),
     );
-    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("package § 5§"), "{text:?}");
     // Metadata name/key print via printIdentifier
     // (Java Trait.java:640-650).
