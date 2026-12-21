@@ -7,7 +7,6 @@
 //! ported yet, so single-string parts take the valid
 //! path unconditionally.)
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -148,7 +147,7 @@ impl GraphTargetItem for XmlAvm2Item {
             // takes the valid path.
             return ItemTokens::literal_as3(&handled);
         }
-        let mut parts_toks: Vec<genco_lang_as3::Tokens> = Vec::new();
+        let mut parts_toks: Vec<String> = Vec::new();
         for index in 0..self.parts.len() {
             let part = &self.parts[index];
             let part_before = index.checked_sub(1).map(|i| self.parts[i].as_ref());
@@ -172,7 +171,7 @@ impl GraphTargetItem for XmlAvm2Item {
                     text.remove(0);
                 }
                 let handled = handle_single_xml(&text, &mut in_attribute, &mut in_opening_tag);
-                parts_toks.push(ItemTokens::literal_as3(&handled).into_as3());
+                parts_toks.push(handled);
             } else if part
                 .as_any()
                 .downcast_ref::<EscapeXElemAvm2Item>()
@@ -182,12 +181,12 @@ impl GraphTargetItem for XmlAvm2Item {
                     .downcast_ref::<EscapeXAttrAvm2Item>()
                     .is_some()
             {
-                parts_toks.push(part.tokens(local_data).into_as3());
+                parts_toks.push(part.tokens(local_data).render_as3());
             } else {
-                parts_toks.push(quote!({$(part.tokens(local_data).into_as3())}));
+                parts_toks.push(format!("{{{}}}", part.tokens(local_data).render_as3()));
             }
         }
-        ItemTokens::As3(quote!($(for part in parts_toks => $part)))
+        ItemTokens::literal_as3(&parts_toks.join(""))
     }
 
     fn has_return_value(&self) -> bool {

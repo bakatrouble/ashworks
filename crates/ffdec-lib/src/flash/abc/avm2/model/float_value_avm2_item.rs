@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.FloatValueAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -87,14 +86,16 @@ impl GraphTargetItem for FloatValueAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let suffix: Option<genco_lang_as3::Tokens> = if self.value.is_finite() {
-            Some(quote!(f))
+        let suffix: String = (if self.value.is_finite() {
+            Some("f".to_string())
         } else {
             None
-        };
-        ItemTokens::As3(
-            quote!($(crate::flash::ecma::number_to_string(f64::from(self.value)))$suffix),
-        )
+        })
+        .unwrap_or_default();
+        ItemTokens::literal_as3(&format!(
+            "{}{suffix}",
+            crate::flash::ecma::number_to_string(f64::from(self.value))
+        ))
     }
 
     fn is_compile_time(&self) -> bool {

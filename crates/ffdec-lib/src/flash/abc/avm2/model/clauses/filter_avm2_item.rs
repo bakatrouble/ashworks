@@ -6,7 +6,6 @@
 //! FilterAVM2Item.java:65-70 (Boolean coerce
 //! insertion itself landed in 6e-106).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -88,13 +87,13 @@ impl GraphTargetItem for FilterAvm2Item {
         let collection_toks = self
             .collection
             .tokens_try_with(local_data, "", false)
-            .into_as3();
+            .render_as3();
         // Java FilterAVM2Item: expression.toString(.., "Boolean", true).
         let expression_toks = self
             .expression
             .tokens_try_with(local_data, "Boolean", true)
-            .into_as3();
-        ItemTokens::As3(quote!($collection_toks.($expression_toks)))
+            .render_as3();
+        ItemTokens::literal_as3(&format!("{collection_toks}.({expression_toks})"))
     }
 
     fn has_return_value(&self) -> bool {

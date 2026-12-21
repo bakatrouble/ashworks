@@ -4,7 +4,6 @@
 //! (`toSource` has no Java counterpart here; Java
 //! `getResult` ObjectType landed in 6e-108.)
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -78,7 +77,7 @@ impl GraphTargetItem for GlobalAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As3(quote!(global))
+        ItemTokens::literal_as3("global")
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

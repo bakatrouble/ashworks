@@ -24,7 +24,6 @@ use super::expr::TypeExpr;
 use super::{Body, Dialect, Expr, ExprKind, ExprRef, Stmt};
 
 mod capture;
-mod decl_item;
 pub use capture::{check_eval, convert_ty, convert_ty_opt, expr_label, has_children, opaque};
 pub mod expr;
 pub mod expr2;

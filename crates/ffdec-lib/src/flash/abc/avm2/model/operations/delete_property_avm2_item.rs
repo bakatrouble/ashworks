@@ -6,7 +6,6 @@
 //! missing property name prints the object alone where
 //! Java would NPE in `formatProperty`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -127,7 +126,7 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let inner: genco_lang_as3::Tokens = if let Some(property_name) = &self.property_name {
+        let inner: String = if let Some(property_name) = &self.property_name {
             format_property_tokens(
                 self.object.as_ref(),
                 property_name.as_ref(),
@@ -135,11 +134,11 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
                 self.is_static,
                 false,
             )
-            .into_as3()
+            .render_as3()
         } else {
-            self.object.tokens(local_data).into_as3()
+            self.object.tokens(local_data).render_as3()
         };
-        ItemTokens::As3(quote!(delete $inner))
+        ItemTokens::literal_as3(&format!("delete {inner}"))
     }
 
     fn has_return_value(&self) -> bool {

@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.InitVectorAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -169,13 +168,13 @@ impl GraphTargetItem for InitVectorAvm2Item {
         let subtype_toks = self
             .subtype
             .tokens_try_with(local_data, "", false)
-            .into_as3();
-        let args_toks: Vec<genco_lang_as3::Tokens> = self
+            .render_as3();
+        let args_toks: Vec<String> = self
             .arguments
             .iter()
-            .map(|argument| argument.tokens_try_with(local_data, "", false).into_as3())
+            .map(|argument| argument.tokens_try_with(local_data, "", false).render_as3())
             .collect();
-        ItemTokens::As3(quote!(<$subtype_toks>[$(for argument in args_toks join (,) => $argument)]))
+        ItemTokens::literal_as3(&format!("<{subtype_toks}>[{}]", args_toks.join(",")))
     }
 
     fn has_return_value(&self) -> bool {

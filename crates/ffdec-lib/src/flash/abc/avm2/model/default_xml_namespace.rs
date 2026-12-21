@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.DefaultXMLNamespace`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -85,7 +84,10 @@ impl GraphTargetItem for DefaultXmlNamespace {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As3(quote!(default xml namespace = $(self.ns.tokens(local_data).into_as3())))
+        ItemTokens::literal_as3(&format!(
+            "default xml namespace = {}",
+            self.ns.tokens(local_data).render_as3()
+        ))
     }
 
     fn has_return_value(&self) -> bool {

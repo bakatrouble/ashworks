@@ -12,7 +12,6 @@
 //! (documented mapping). The temporary-declaration writer
 //! always appends the value (port trait has no null value).
 
-use genco::quote;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
@@ -132,10 +131,10 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
         temp_index: i32,
         value: &dyn GraphTargetItem,
     ) -> crate::graph::item_tokens::ItemTokens {
-        let value_toks = value.tokens_try_with(local_data, "", false).into_as3();
-        crate::graph::item_tokens::ItemTokens::As3(
-            quote!(var _temp$(suffix)_$(temp_index):* = $value_toks),
-        )
+        let value_toks = value.tokens_try_with(local_data, "", false).render_as3();
+        crate::graph::item_tokens::ItemTokens::literal_as3(&format!(
+            "var _temp{suffix}_{temp_index}:* = {value_toks}"
+        ))
     }
 
     /// Copy coerce (Java `copyCoerce`,

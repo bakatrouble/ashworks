@@ -5,7 +5,6 @@
 //! parenthesis-spacing format flag has no plain-core
 //! writer hook and defaults Java-false.)
 
-use genco::quote;
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -196,10 +195,10 @@ impl GraphTargetItem for ForEachInAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let label_toks: Option<genco_lang_as3::Tokens> = if self.label_used.get() {
-            Some(quote!($(self.loop_base.loop_id().to_string()):))
+        let label_toks: String = if self.label_used.get() {
+            format!("{}:", self.loop_base.loop_id())
         } else {
-            None
+            String::new()
         };
         let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
         let body_toks = crate::graph::graph_target_item::block_tokens(
@@ -207,13 +206,14 @@ impl GraphTargetItem for ForEachInAvm2Item {
             commands,
             Some(self.expression.as_ref()),
         )
-        .into_as3();
-        let for_toks =
-            quote!(for each($(self.expression.tokens(local_data).into_as3())) $body_toks);
-        ItemTokens::As3(quote! {
-            $label_toks
-            $for_toks
-        })
+        .render_as3();
+        let expr_text = self.expression.tokens(local_data).render_as3();
+        let for_toks = format!("for each({expr_text}) {body_toks}");
+        if label_toks.is_empty() {
+            ItemTokens::literal_as3(&for_toks)
+        } else {
+            ItemTokens::literal_as3(&format!("{label_toks}\n{for_toks}"))
+        }
     }
 
     fn needs_semicolon(&self) -> bool {

@@ -8,7 +8,6 @@
 //! its shipped default `true`, as with the sibling
 //! `Helper.formatAddress` assumption.)
 
-use genco::quote;
 use std::any::Any;
 use std::fmt::Write as _;
 use std::rc::Rc;
@@ -134,13 +133,14 @@ impl GraphTargetItem for RegExpAvm2Item {
             return ItemTokens::literal_as3(&text);
         }
         let pattern_text = format!("\"{}\"", escape_action_script_string(&self.pattern));
-        let modifier_toks: Option<genco_lang_as3::Tokens> = if self.modifier.is_empty() {
+        let modifier_toks: String = (if self.modifier.is_empty() {
             None
         } else {
             let modifier_text = format!("\"{}\"", self.modifier);
-            Some(quote!(,$modifier_text))
-        };
-        ItemTokens::As3(quote!(new RegExp($pattern_text$modifier_toks)))
+            Some(format!(",{modifier_text}"))
+        })
+        .unwrap_or_default();
+        ItemTokens::literal_as3(&format!("new RegExp({pattern_text}{modifier_toks})"))
     }
 
     fn is_compile_time(&self) -> bool {

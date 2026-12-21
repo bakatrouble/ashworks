@@ -6,7 +6,6 @@
 
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
-use genco::quote;
 
 /// Token-tree `getDefinitionByName` construct form when
 /// the multiname is a runtime-name multiname with a
@@ -45,7 +44,7 @@ pub(crate) fn get_definition_by_name_tokens(
     } else {
         "getDefinitionByName"
     };
-    let prefix_toks: Option<genco_lang_as3::Tokens> = constants
+    let prefix_toks: String = constants
         .multiname_single_namespace(fm.multiname_index)
         .and_then(|(_, name_index)| {
             let nname = if name_index == 0 {
@@ -63,12 +62,15 @@ pub(crate) fn get_definition_by_name_tokens(
                         &nname,
                     );
                 let text = format!("\"{escaped}\".\"+");
-                Some(ItemTokens::literal_as3(&text).into_as3())
+                Some(text)
             }
-        });
-    let name_toks: Option<genco_lang_as3::Tokens> = fm
+        })
+        .unwrap_or_default();
+    let name_toks: String = fm
         .name
         .as_ref()
-        .map(|name| name.tokens(local_data).into_as3());
-    Some(ItemTokens::As3(quote!(($callee(($prefix_toks$name_toks))))))
+        .map_or_else(String::new, |name| name.tokens(local_data).render_as3());
+    Some(ItemTokens::literal_as3(&format!(
+        "({callee}({prefix_toks}{name_toks}))"
+    )))
 }

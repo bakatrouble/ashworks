@@ -6,7 +6,6 @@
 //! ecma `ObjectType` port lands — Java returns an empty
 //! `ObjectType` whose `toString` is `[object <class>]`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -93,7 +92,7 @@ impl GraphTargetItem for ThisAvm2Item {
                 // SWF is None + cloned used set (FindDef doc).
                 let mut used = local_data.used_deobfuscations.clone();
                 let printed = class_name.to_printable_string(&mut used, None, true);
-                return ItemTokens::As3(quote!($(printed).this));
+                return ItemTokens::literal_as3(&format!("{printed}.this"));
             }
             // Java: printIdentifier(swf, used, true, last)
             // (ThisAVM2Item.java:119).
@@ -105,9 +104,9 @@ impl GraphTargetItem for ThisAvm2Item {
                 class_name.get_last(),
                 &[],
             );
-            return ItemTokens::As3(quote!($(printed).this));
+            return ItemTokens::literal_as3(&format!("{printed}.this"));
         }
-        ItemTokens::As3(quote!(this))
+        ItemTokens::literal_as3("this")
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

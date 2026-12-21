@@ -55,7 +55,6 @@ use crate::graph::model::switch_item::SwitchItem;
 use crate::graph::model::universal_loop_item::UniversalLoopItem;
 use crate::graph::model::while_item::WhileItem;
 
-use super::decl_item::decl_item_stmts;
 use super::{ConvertCtx, convert_expr, has_children};
 use crate::ir::expr::ExprKind;
 use crate::ir::{Catch, Dialect, ExprRef, Stmt, SwitchCase};
@@ -74,9 +73,6 @@ pub(crate) use helpers::{convert_list, convert_trimmed};
 )]
 fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stmt> {
     if let Some(stmts) = helpers::carrier_stmts(item) {
-        return stmts;
-    }
-    if let Some(stmts) = decl_item_stmts(ctx, item) {
         return stmts;
     }
     let any = item.as_any();

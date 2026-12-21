@@ -10,7 +10,6 @@
 //! in 6e-103 (spans dropped port-wide), so catch names/types print
 //! plain.)
 
-use genco::quote;
 use std::any::Any;
 
 use crate::graph::block::{Block, collect_breaks, collect_continues};
@@ -227,11 +226,12 @@ impl GraphTargetItem for TryAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        use std::fmt::Write as _;
         let try_commands: &[Box<dyn GraphTargetItem>] = self.try_commands.as_deref().unwrap_or(&[]);
         let try_toks =
             crate::graph::graph_target_item::block_tokens(local_data, try_commands, None)
-                .into_as3();
-        let catch_toks: Vec<genco_lang_as3::Tokens> = self
+                .render_as3();
+        let catch_toks: Vec<String> = self
             .catch_exceptions
             .iter()
             .enumerate()
@@ -247,27 +247,27 @@ impl GraphTargetItem for TryAvm2Item {
                 let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);
                 let body_toks =
                     crate::graph::graph_target_item::block_tokens(local_data, commands, None)
-                        .into_as3();
-                quote!(catch($local_name:$(exception_type_name(exception, local_data))) $body_toks)
+                        .render_as3();
+                format!(
+                    "catch({local_name}:{}) {body_toks}",
+                    exception_type_name(exception, local_data)
+                )
             })
             .collect();
         let finally_empty: &[Box<dyn GraphTargetItem>] = &[];
         let finally_commands = self.finally_commands.as_deref().unwrap_or(finally_empty);
-        let finally_toks: Option<genco_lang_as3::Tokens> = if self.catch_exceptions.is_empty()
-            || !finally_commands.is_empty()
-        {
+        let mut out = format!("try {try_toks}");
+        for catch_tok in &catch_toks {
+            out.push(' ');
+            out.push_str(catch_tok);
+        }
+        if self.catch_exceptions.is_empty() || !finally_commands.is_empty() {
             let body_toks =
                 crate::graph::graph_target_item::block_tokens(local_data, finally_commands, None)
-                    .into_as3();
-            Some(quote!(finally $body_toks))
-        } else {
-            None
-        };
-        ItemTokens::As3(quote! {
-            try $try_toks
-            $(for catch in &catch_toks => $catch)
-            $finally_toks
-        })
+                    .render_as3();
+            let _ = write!(out, " finally {body_toks}");
+        }
+        ItemTokens::literal_as3(&out)
     }
 
     fn needs_semicolon(&self) -> bool {

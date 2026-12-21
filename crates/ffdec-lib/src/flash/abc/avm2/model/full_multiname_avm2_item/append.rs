@@ -5,7 +5,6 @@
 //! `getGeneratedNamespace` / unsigned-decimal helpers.
 //! See the parent module for the stand-in list.
 
-use genco::quote;
 use std::collections::HashSet;
 
 use crate::flash::abc::avm2::avm2_constant_pool::{
@@ -41,29 +40,31 @@ impl FullMultinameAvm2Item {
         _is_static: bool,
     ) -> ItemTokens {
         let constants = local_data.constants_avm2.as_deref();
-        let at_toks: Option<genco_lang_as3::Tokens> = if self.is_runtime_name_attribute(constants) {
-            Some(quote!(@))
+        let at_toks: String = (if self.is_runtime_name_attribute(constants) {
+            Some("@".to_string())
         } else {
             None
-        };
-        let ns_toks: Option<genco_lang_as3::Tokens> = self
+        })
+        .unwrap_or_default();
+        let ns_toks: String = self
             .namespace
             .as_ref()
-            .map(|namespace| quote!($(namespace.tokens(local_data).into_as3())::));
+            .map_or_default(|namespace| format!("{}::", namespace.tokens(local_data).render_as3()));
         if let Some(name) = &self.name {
             // Java has separate IntegerValueAVM2Item /
             // other branches with identical bodies.
-            return ItemTokens::As3(
-                quote!($at_toks$ns_toks[$(name.tokens(local_data).into_as3())]),
-            );
+            return ItemTokens::literal_as3(&format!(
+                "{at_toks}{ns_toks}[{}]",
+                name.tokens(local_data).render_as3()
+            ));
         }
         let Some(constants) = constants else {
             // Java dereferences constantsAvm2 here (NPE);
             // the port falls back to the out-of-range form.
             let multiname_index = self.multiname_index.to_string();
-            return ItemTokens::As3(
-                quote!($at_toks$ns_toks$(genco::tokens::static_literal("§§multiname"))($multiname_index)),
-            );
+            return ItemTokens::literal_as3(&format!(
+                "{at_toks}{ns_toks}§§multiname({multiname_index})"
+            ));
         };
         let fully_qualified_names: &[DottedChain] = if after_dot {
             &[]
@@ -76,7 +77,7 @@ impl FullMultinameAvm2Item {
                 && let Some(package_property) =
                     get_lexical_package_property_name(self.multiname_index, local_data)
             {
-                return ItemTokens::As3(quote!($at_toks$ns_toks$package_property));
+                return ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}{package_property}"));
             }
             let used_empty: HashSet<String> = HashSet::new();
             let simple_name = constants.multiname_get_name(
@@ -87,7 +88,7 @@ impl FullMultinameAvm2Item {
                 false,
             );
             if simple_name == "*" {
-                return ItemTokens::As3(quote!($at_toks$ns_toks*));
+                return ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}*"));
             }
             let is_attribute = constants.multiname_is_attribute(self.multiname_index);
             let namespace_suffix = constants.multiname_namespace_suffix(self.multiname_index);
@@ -167,7 +168,7 @@ impl FullMultinameAvm2Item {
                         .and_then(|abc| abc_index.abc_pos_of(abc));
                     abc_index.is_property_ambiguous(abc_pos, &raw_name, &parent_name, true, true)
                 });
-            let mut prefix_toks: Option<genco_lang_as3::Tokens> = None;
+            let mut prefix_toks: String = String::new();
             if local_namespace || is_ambiguous.is_none() || is_ambiguous == Some(true) {
                 if let Some(custom) = &custom_ns {
                     let ns_name = custom.get_last().to_string();
@@ -183,37 +184,35 @@ impl FullMultinameAvm2Item {
                             &ns_name,
                             &[],
                         );
-                    prefix_toks = Some(quote!($identifier::));
+                    prefix_toks = format!("{identifier}::");
                 } else if is_ambiguous.is_some()
                     && let Some((kind, _)) =
                         constants.multiname_single_namespace(self.multiname_index)
                     && let Some(prefix) = namespace_kind_to_prefix(kind)
                 {
-                    prefix_toks = Some(quote!($prefix::));
+                    prefix_toks = format!("{prefix}::");
                 }
             }
-            let name_toks: genco_lang_as3::Tokens = if !is_attribute
+            let name_toks: String = if !is_attribute
                 && after_dot
                 && namespace_suffix.is_empty()
                 && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
             {
                 if is_valid_as3_name(&local_name) {
-                    ItemTokens::literal_as3(&local_name).into_as3()
+                    ItemTokens::literal_as3(&local_name).render_as3()
                 } else if is_unsigned_decimal(&local_name) {
-                    quote!([$local_name])
+                    format!("[{local_name}]")
                 } else {
                     let text = format!("\"{}\"", escape_action_script_string(&local_name));
-                    quote!([$text])
+                    format!("[{text}]")
                 }
             } else {
-                ItemTokens::literal_as3(&local_name).into_as3()
+                ItemTokens::literal_as3(&local_name).render_as3()
             };
-            ItemTokens::As3(quote!($at_toks$ns_toks$prefix_toks$name_toks))
+            ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}{prefix_toks}{name_toks}"))
         } else {
             let multiname_index = self.multiname_index.to_string();
-            ItemTokens::As3(
-                quote!($at_toks$ns_toks$(genco::tokens::static_literal("§§multiname"))($multiname_index)),
-            )
+            ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}§§multiname({multiname_index})"))
         }
     }
 }

@@ -6,7 +6,6 @@
 //! printing goes through `appendTo`/`format!` via the
 //! writer in the port).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -104,7 +103,7 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let params_toks: Vec<genco_lang_as3::Tokens> = self
+        let params_toks: Vec<String> = self
             .params
             .iter()
             .map(|param| {
@@ -114,18 +113,22 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
                     .downcast_ref::<NullAvm2Item>()
                     .is_some()
                 {
-                    quote!(*)
+                    "*".to_string()
                 } else {
-                    param.tokens(local_data).into_as3()
+                    param.tokens(local_data).render_as3()
                 }
             })
             .collect();
-        let suffix: Option<genco_lang_as3::Tokens> = if self.params.is_empty() {
+        let suffix: String = (if self.params.is_empty() {
             None
         } else {
-            Some(quote!(.<$(for param in params_toks join (,) => $param)>))
-        };
-        ItemTokens::As3(quote!($(self.object.tokens(local_data).into_as3())$suffix))
+            Some(format!(".<{}>", params_toks.join(",")))
+        })
+        .unwrap_or_default();
+        ItemTokens::literal_as3(&format!(
+            "{}{suffix}",
+            self.object.tokens(local_data).render_as3()
+        ))
     }
 
     fn has_return_value(&self) -> bool {

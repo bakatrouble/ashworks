@@ -84,9 +84,9 @@ impl GraphTargetItem for WithObjectAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let out = genco_lang_as3::Tokens::new();
+        let out = String::new();
         // Java appendTo returns the writer unchanged.
-        ItemTokens::As3(out)
+        ItemTokens::literal_as3(&(out))
     }
 
     fn has_return_value(&self) -> bool {

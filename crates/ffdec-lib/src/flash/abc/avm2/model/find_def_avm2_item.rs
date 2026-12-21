@@ -88,7 +88,7 @@ impl GraphTargetItem for FindDefAvm2Item {
         // the used-deobfuscations set is cloned because
         // appendTo takes &LocalData (tracking writes are
         // discarded, reads observe existing entries).
-        let text: Option<String> = if let Some(constants) = local_data.constants_avm2.as_deref()
+        let text: String = (if let Some(constants) = local_data.constants_avm2.as_deref()
             && let Some((_, name_index)) = constants.multiname_namespace(self.property_name_index)
             && name_index != 0
         {
@@ -99,9 +99,13 @@ impl GraphTargetItem for FindDefAvm2Item {
             Some(chain.to_printable_string(&mut used, None, true))
         } else {
             None
-        };
-        text.as_deref()
-            .map_or_else(|| ItemTokens::empty(true), ItemTokens::literal_as3)
+        })
+        .unwrap_or_default();
+        if text.is_empty() {
+            ItemTokens::empty(true)
+        } else {
+            ItemTokens::literal_as3(&text)
+        }
     }
 
     fn has_return_value(&self) -> bool {

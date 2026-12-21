@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.AlchemySignExtendAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -89,11 +88,11 @@ impl GraphTargetItem for AlchemySignExtendAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: Option<genco_lang_as3::Tokens> = self
+        let value_toks: String = self
             .get_value()
-            .map(|value| value.tokens(local_data).into_as3());
+            .map_or_default(|value| value.tokens(local_data).render_as3());
         let name = format!("si{}", self.size);
-        ItemTokens::As3(quote!($name($value_toks)))
+        ItemTokens::literal_as3(&format!("{name}({value_toks})"))
     }
 
     fn has_return_value(&self) -> bool {

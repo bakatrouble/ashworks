@@ -4,7 +4,6 @@
 //! (the `ConvertAVM2Item` name-unwrap branch is deferred
 //! with that item).
 
-use genco::quote;
 use std::any::Any;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
@@ -137,24 +136,24 @@ impl GraphTargetItem for NameValuePair {
                     })
             })
             .and_then(|convert| convert.get_value());
-        let name_toks: genco_lang_as3::Tokens = match unwrapped {
-            Some(inner) => inner.tokens(local_data).into_as3(),
-            None => self.name.tokens(local_data).into_as3(),
+        let name_toks: String = match unwrapped {
+            Some(inner) => inner.tokens(local_data).render_as3(),
+            None => self.name.tokens(local_data).render_as3(),
         };
-        let name_toks: genco_lang_as3::Tokens = if needs_parents {
-            quote!(($name_toks))
+        let name_toks: String = if needs_parents {
+            format!("({name_toks})")
         } else {
             name_toks
         };
-        let value_toks: genco_lang_as3::Tokens = match self.get_value() {
+        let value_toks: String = match self.get_value() {
             Some(value) if value.as_any().downcast_ref::<TernarOpItem>().is_some() => {
-                let value_toks = value.tokens(local_data).into_as3();
-                quote!(($value_toks))
+                let value_toks = value.tokens(local_data).render_as3();
+                format!("({value_toks})")
             }
-            Some(value) => value.tokens(local_data).into_as3(),
-            None => genco_lang_as3::Tokens::new(),
+            Some(value) => value.tokens(local_data).render_as3(),
+            None => String::new(),
         };
-        ItemTokens::As3(quote!($name_toks:$value_toks))
+        ItemTokens::literal_as3(&format!("{name_toks}:{value_toks}"))
     }
 
     fn has_side_effect(&self) -> bool {

@@ -17,7 +17,6 @@
 //! `LocalData` (Java NPE) falls back to the raw full
 //! property name.
 
-use genco::quote;
 use std::any::Any;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -174,7 +173,7 @@ impl GraphTargetItem for GetLexAvm2Item {
                 local_namespace = true;
             }
         }
-        let mut prefix: Option<genco_lang_as3::Tokens> = None;
+        let mut prefix: String = String::new();
         if let Some(custom) = &custom_ns {
             // Java ambiguity via AbcIndexing
             // (GetLexAVM2Item.java:125): the namespace
@@ -215,10 +214,10 @@ impl GraphTargetItem for GetLexAvm2Item {
                     &ns_name,
                     &[],
                 );
-                prefix = Some(quote!($identifier::));
+                prefix = format!("{identifier}::");
             }
         }
-        ItemTokens::As3(quote!($prefix$local_name))
+        ItemTokens::literal_as3(&format!("{prefix}{local_name}"))
     }
 
     fn has_return_value(&self) -> bool {

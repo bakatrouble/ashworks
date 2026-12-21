@@ -6,7 +6,6 @@
 use super::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::avm2::avm2_constant_pool::KIND_NAMESPACE;
 use crate::graph::item_tokens::ItemTokens;
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -83,7 +82,7 @@ impl GraphTargetItem for NameSpaceAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if self.namespace_index == 0 {
-            return ItemTokens::As3(quote!(*));
+            return ItemTokens::literal_as3("*");
         }
         let Some(constants) = local_data.constants_avm2.as_deref() else {
             // Java dereferences the pool unconditionally
@@ -124,7 +123,7 @@ impl GraphTargetItem for NameSpaceAvm2Item {
         // + "(" (NameSpaceAVM2Item.java:75; hook is a no-op
         // at shipped formatting defaults, 6e-101).
         let text = format!("\"{}\"", escape_action_script_string(&raw_name));
-        ItemTokens::As3(quote!(new Namespace($text)))
+        ItemTokens::literal_as3(&format!("new Namespace({text})"))
     }
 
     fn has_return_value(&self) -> bool {

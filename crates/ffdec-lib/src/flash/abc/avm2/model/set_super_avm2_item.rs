@@ -10,7 +10,6 @@
 //! override: the port trait default already delegates
 //! to the base value, as Java does here.)
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -210,8 +209,8 @@ impl GraphTargetItem for SetSuperAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let property_toks = self.property_name.tokens(local_data).into_as3();
-        let head: genco_lang_as3::Tokens = if render_item_empty(self.object.as_ref()) != "this"
+        let property_toks = self.property_name.tokens(local_data).render_as3();
+        let head: String = if render_item_empty(self.object.as_ref()) != "this"
             && self
                 .object
                 .get_through_duplicate()
@@ -223,32 +222,31 @@ impl GraphTargetItem for SetSuperAvm2Item {
             let object_toks = self
                 .object
                 .tokens_try_with(local_data, "", false)
-                .into_as3();
-            quote!($object_toks.super.$property_toks)
+                .render_as3();
+            format!("{object_toks}.super.{property_toks}")
         } else {
-            quote!(super.$property_toks)
+            format!("super.{property_toks}")
         };
         // Java SetTypeIns.handleSetCoerce(value, type).toString
         // (2-arg funnel) for the plain value.
-        let tail: genco_lang_as3::Tokens = if let Some(compound_operator) = &self.compound_operator
-        {
-            let value_toks: Option<genco_lang_as3::Tokens> = self
+        let tail: String = if let Some(compound_operator) = &self.compound_operator {
+            let value_toks: String = self
                 .compound_value
                 .as_ref()
-                .map(|value| value.tokens_try_with(local_data, "", false).into_as3());
-            quote!($[' ']$compound_operator= $value_toks)
+                .map_or_default(|value| value.tokens_try_with(local_data, "", false).render_as3());
+            format!(" {compound_operator}= {value_toks}")
         } else {
-            let value_toks: Option<genco_lang_as3::Tokens> = self.get_value().map(|value| {
+            let value_toks: String = self.get_value().map_or_default(|value| {
                 handle_set_coerce(
                     value.clone_box(),
                     self.type_item.as_ref().map(|t| t.clone_box()),
                 )
                 .tokens(local_data)
-                .into_as3()
+                .render_as3()
             });
-            quote!($[' ']= $value_toks)
+            format!(" = {value_toks}")
         };
-        ItemTokens::As3(quote!($head$tail))
+        ItemTokens::literal_as3(&format!("{head}{tail}"))
     }
 
     fn has_side_effect(&self) -> bool {

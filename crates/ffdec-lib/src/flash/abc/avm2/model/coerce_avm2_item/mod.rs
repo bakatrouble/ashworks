@@ -7,7 +7,6 @@
 
 pub mod downcast;
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -119,7 +118,7 @@ impl GraphTargetItem for CoerceAvm2Item {
         // Same for ConvertAVM2Item (upstream note).
         let display_coerce;
         let Some(value) = self.get_value() else {
-            return ItemTokens::As3(genco_lang_as3::Tokens::new());
+            return ItemTokens::literal_as3("");
         };
         let value_return_type = value.return_type();
         let type_name = render_item_empty(self.type_obj.as_ref());
@@ -173,13 +172,16 @@ impl GraphTargetItem for CoerceAvm2Item {
                 );
             }
         }
-        let value_toks = value.tokens(local_data).into_as3();
-        let body: genco_lang_as3::Tokens = if display_coerce {
-            quote!($(self.type_obj.tokens(local_data).into_as3())($value_toks))
+        let value_toks = value.tokens(local_data).render_as3();
+        let body: String = if display_coerce {
+            format!(
+                "{}({value_toks})",
+                self.type_obj.tokens(local_data).render_as3()
+            )
         } else {
             value_toks
         };
-        ItemTokens::As3(body)
+        ItemTokens::literal_as3(&(body))
     }
 
     fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {

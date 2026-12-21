@@ -6,7 +6,6 @@
 //! that item; `spaceBeforeCallParenthesis` /
 //! `allowWrapHere` dropped with the plain-core writer).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -111,8 +110,8 @@ impl GraphTargetItem for ConstructAvm2Item {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let object_any = self.object.as_ref().as_any();
         if object_any.downcast_ref::<NewFunctionAvm2Item>().is_some() {
-            let object_toks = self.object.tokens(local_data).into_as3();
-            return ItemTokens::As3(quote!(new $object_toks));
+            let object_toks = self.object.tokens(local_data).render_as3();
+            return ItemTokens::literal_as3(&format!("new {object_toks}"));
         }
         let object_is_call = object_any.downcast_ref::<CallAvm2Item>().is_some()
             || object_any.downcast_ref::<CallPropertyAvm2Item>().is_some()
@@ -130,13 +129,13 @@ impl GraphTargetItem for ConstructAvm2Item {
                         .downcast_ref::<FullMultinameAvm2Item>()?;
                     get_definition_by_name_tokens(fm, local_data)
                 });
-        let object_toks: genco_lang_as3::Tokens = if let Some(definition) = definition {
-            definition.into_as3()
+        let object_toks: String = if let Some(definition) = definition {
+            definition.render_as3()
         } else {
-            let object_toks = self.object.tokens(local_data).into_as3();
+            let object_toks = self.object.tokens(local_data).render_as3();
             let parenthesize = self.object.get_precedence() > PRECEDENCE_PRIMARY || object_is_call;
             if parenthesize {
-                quote!(($object_toks))
+                format!("({object_toks})")
             } else {
                 object_toks
             }
@@ -150,14 +149,14 @@ impl GraphTargetItem for ConstructAvm2Item {
             .downcast_ref::<super::init_vector_avm2_item::InitVectorAvm2Item>()
             .is_some()
         {
-            return ItemTokens::As3(quote!(new $object_toks));
+            return ItemTokens::literal_as3(&format!("new {object_toks}"));
         }
-        let args_toks: Vec<genco_lang_as3::Tokens> = self
+        let args_toks: Vec<String> = self
             .args
             .iter()
-            .map(|arg| arg.tokens(local_data).into_as3())
+            .map(|arg| arg.tokens(local_data).render_as3())
             .collect();
-        ItemTokens::As3(quote!(new $object_toks($(for arg in args_toks join (,) => $arg))))
+        ItemTokens::literal_as3(&format!("new {object_toks}({})", args_toks.join(",")))
     }
 
     fn has_side_effect(&self) -> bool {

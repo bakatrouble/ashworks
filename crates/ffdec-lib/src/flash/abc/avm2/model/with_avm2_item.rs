@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.WithAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -129,11 +128,10 @@ impl GraphTargetItem for WithAvm2Item {
         // Java: formatting.spaceBeforeParenthesesWithParentheses
         // gates a space before "(" — shipped default
         // false (CodeFormatting), no plain-core hook.
-        ItemTokens::As3(quote! {
-            with($(self.scope.tokens(local_data).into_as3())) {
-                $(ref toks { toks.indent(); })
-            }
-        })
+        ItemTokens::literal_as3(&format!(
+            "with({}) {{",
+            self.scope.tokens(local_data).render_as3()
+        ))
     }
 
     fn needs_new_line(&self) -> bool {

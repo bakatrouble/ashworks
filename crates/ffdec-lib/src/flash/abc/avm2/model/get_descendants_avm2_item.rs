@@ -7,7 +7,6 @@
 //! Java `appendTo` on those would NPE, the port falls
 //! back to `name_str`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -128,21 +127,21 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let object_toks = self.object.tokens(local_data).into_as3();
-        let object_toks: genco_lang_as3::Tokens =
-            if self.object.get_precedence() > PRECEDENCE_PRIMARY {
-                quote!(($object_toks))
-            } else {
-                object_toks
-            };
-        let suffix: Option<genco_lang_as3::Tokens> = match &self.multiname {
-            Some(multiname) => Some(multiname.tokens(local_data).into_as3()),
+        let object_toks = self.object.tokens(local_data).render_as3();
+        let object_toks: String = if self.object.get_precedence() > PRECEDENCE_PRIMARY {
+            format!("({object_toks})")
+        } else {
+            object_toks
+        };
+        let suffix: String = (match &self.multiname {
+            Some(multiname) => Some(multiname.tokens(local_data).render_as3()),
             None => self
                 .name_str
                 .as_ref()
-                .map(|name_str| ItemTokens::literal_as3(name_str).into_as3()),
-        };
-        ItemTokens::As3(quote!($object_toks..$suffix))
+                .map(|name_str| ItemTokens::literal_as3(name_str).render_as3()),
+        })
+        .unwrap_or_default();
+        ItemTokens::literal_as3(&format!("{object_toks}..{suffix}"))
     }
 
     fn has_return_value(&self) -> bool {

@@ -27,7 +27,6 @@
 //! shares it too, but type items are leaves, so the copy
 //! cannot unfold a graph.
 
-use genco::quote;
 use std::any::Any;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
@@ -162,7 +161,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
             &local_data.used_deobfuscations,
         );
         self.base().src_data_mut().local_name = Some(name.clone());
-        ItemTokens::As3(quote!($(&name)))
+        ItemTokens::literal_as3(&name)
     }
 
     fn get_through_register(&self) -> Box<dyn GraphTargetItem> {

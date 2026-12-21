@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.FilteredCheckAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -85,9 +84,10 @@ impl GraphTargetItem for FilteredCheckAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As3(
-            quote!($(genco::tokens::static_literal("§§checkfilter"))($(self.object.tokens(local_data).into_as3()))),
-        )
+        ItemTokens::literal_as3(&format!(
+            "§§checkfilter({})",
+            self.object.tokens(local_data).render_as3()
+        ))
     }
 
     fn has_return_value(&self) -> bool {

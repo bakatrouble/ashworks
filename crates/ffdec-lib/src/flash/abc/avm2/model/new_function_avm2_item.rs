@@ -19,7 +19,6 @@
 //! - Missing method/body records degrade to the empty
 //!   header (Java would throw).
 
-use genco::quote;
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -252,35 +251,30 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             .methods
             .get(usize::try_from(self.method_index).unwrap_or(usize::MAX));
         let function_name = &self.function_name;
-        let name_toks: Option<genco_lang_as3::Tokens> = if function_name.is_empty() {
-            None
+        let name_toks: String = if function_name.is_empty() {
+            String::new()
         } else {
-            Some(quote!($[' ']$function_name))
+            format!(" {function_name}")
         };
         let pool =
             crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(self.abc.clone());
-        let params_toks: Option<genco_lang_as3::Tokens> =
-            if let (Some(method), Some(body)) = (method, body_rc.as_deref()) {
-                Some(
-                    crate::flash::abc::avm2::avm2_code::method_asm::param_str_tokens(
-                        &pool,
-                        &self.abc,
-                        method,
-                        Some(body),
-                        &local_data.fully_qualified_names,
-                    )
-                    .into_as3(),
-                )
-            } else {
-                None
-            };
-        let return_toks: Option<genco_lang_as3::Tokens> = method.map(|method| {
-            crate::flash::abc::avm2::avm2_code::method_asm::return_type_str_tokens(
+        let params_toks: String = if let (Some(method), Some(body)) = (method, body_rc.as_deref()) {
+            crate::flash::abc::avm2::avm2_code::method_asm::param_str_text(
+                &pool,
+                &self.abc,
+                method,
+                Some(body),
+                &local_data.fully_qualified_names,
+            )
+        } else {
+            String::new()
+        };
+        let return_toks: String = method.map_or_else(String::new, |method| {
+            crate::flash::abc::avm2::avm2_code::method_asm::return_type_raw(
                 &pool,
                 method,
                 &local_data.fully_qualified_names,
             )
-            .into_as3()
         });
         let mut body_text = String::new();
         if let Some(body) = &body_rc {
@@ -316,14 +310,10 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 local_data.deobfuscation_mode,
             );
         }
-        let body_toks = ItemTokens::literal_as3(&body_text).into_as3();
-        ItemTokens::As3(quote! {
-            function$name_toks($params_toks):$return_toks {
-                $(ref toks { toks.indent(); })
-                $body_toks
-                $(ref toks { toks.unindent(); })
-            }
-        })
+        ItemTokens::literal_as3(&format!(
+            "function{name_toks}({params_toks}):{return_toks} {}",
+            crate::graph::item_tokens::braced_text(&body_text)
+        ))
     }
 
     fn is_empty(&self) -> bool {

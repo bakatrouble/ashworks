@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.operations.MultiplyAVM2Item.java`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -94,28 +93,30 @@ impl GraphTargetItem for MultiplyAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let bin = self.binary_base();
-        let left_toks = bin.left_side.tokens(local_data).into_as3();
+        let left_toks = bin.left_side.tokens(local_data).render_as3();
         let operator = &bin.operator;
-        let body: genco_lang_as3::Tokens = if bin
+        let body: String = if bin
             .right_side
             .as_ref()
             .as_any()
             .downcast_ref::<super::modulo_avm2_item::ModuloAvm2Item>()
             .is_some()
         {
-            let left_toks: genco_lang_as3::Tokens =
-                if bin.left_side.get_precedence() > bin.base().precedence {
-                    quote!(($left_toks))
-                } else {
-                    left_toks
-                };
-            quote!($left_toks $operator ($(bin.right_side.tokens(local_data).into_as3())))
+            let left_toks: String = if bin.left_side.get_precedence() > bin.base().precedence {
+                format!("({left_toks})")
+            } else {
+                left_toks
+            };
+            format!(
+                "{left_toks} {operator} ({})",
+                bin.right_side.tokens(local_data).render_as3()
+            )
         } else {
             // into_as3 extracts the dialect tokens: the body
             // is assembled as dialect Tokens in this branch.
-            bin.tokens_binary(local_data).into_as3()
+            bin.tokens_binary(local_data).render_as3()
         };
-        ItemTokens::As3(body)
+        ItemTokens::literal_as3(&(body))
     }
 
     fn is_compile_time(&self) -> bool {

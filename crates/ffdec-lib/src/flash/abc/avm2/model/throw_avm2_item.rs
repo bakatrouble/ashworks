@@ -7,7 +7,6 @@
 //! preserved here: any item whose base value equals
 //! this item's base value compares equal.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -78,10 +77,10 @@ impl GraphTargetItem for ThrowAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: Option<genco_lang_as3::Tokens> = self
+        let value_toks: String = self
             .get_value()
-            .map(|value| value.tokens(local_data).into_as3());
-        ItemTokens::As3(quote!(throw $value_toks))
+            .map_or_default(|value| value.tokens(local_data).render_as3());
+        ItemTokens::literal_as3(&format!("throw {value_toks}"))
     }
 
     fn has_side_effect(&self) -> bool {

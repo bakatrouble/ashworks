@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.UndefinedAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
@@ -59,7 +58,7 @@ impl GraphTargetItem for UndefinedAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As3(quote!(undefined))
+        ItemTokens::literal_as3("undefined")
     }
 
     fn is_compile_time(&self) -> bool {

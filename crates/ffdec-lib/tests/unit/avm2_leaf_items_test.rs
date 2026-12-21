@@ -25,7 +25,6 @@ use ffdec_lib::flash::abc::avm2::model::name_space_avm2_item::NameSpaceAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::nan_avm2_item::NanAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
-use ffdec_lib::flash::abc::avm2::model::package_avm2_item::PackageAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::store_new_activation_avm2_item::StoreNewActivationAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
@@ -162,14 +161,6 @@ fn class_and_package_items() {
 
     let by_index = ClassAvm2Item::new_with_multiname_index(3);
     assert_eq!(render(&by_index, &local_data), "Foo");
-
-    let package = PackageAvm2Item::new(vec![int_item(1)], "com.example".to_string());
-    let text = render(&package, &local_data);
-    assert!(text.starts_with("package com.example"), "got: {text}");
-    assert!(text.contains('1'), "got: {text}");
-    assert!(!package.needs_semicolon());
-    assert!(!package.has_return_value());
-    assert_eq!(package.get_package_name(), "com.example");
 
     // NotItem negation goes through the trait hook:
     // !this is false (This overrides to constant true),

@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.DecrementAVM2Item`
 //! (see `increment_avm2_item` for the shared notes).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -97,21 +96,21 @@ impl GraphTargetItem for DecrementAvm2Item {
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|type_item| type_item.type_eq(&TypeItem::int()))
         });
-        let core: genco_lang_as3::Tokens = match value {
+        let core: String = match value {
             Some(value) if integer && !value_type_is_int => {
-                let value_toks = value.tokens(local_data).into_as3();
-                quote!(int($value_toks))
+                let value_toks = value.tokens(local_data).render_as3();
+                format!("int({value_toks})")
             }
             Some(value) if value.get_precedence() > PRECEDENCE_ADDITIVE => {
-                quote!(($(value.tokens(local_data).into_as3())))
+                format!("({})", value.tokens(local_data).render_as3())
             }
-            Some(value) => value.tokens(local_data).into_as3(),
-            None => genco_lang_as3::Tokens::new(),
+            Some(value) => value.tokens(local_data).render_as3(),
+            None => String::new(),
         };
         if integer {
-            ItemTokens::As3(quote!(int($core - 1)))
+            ItemTokens::literal_as3(&format!("int({core} - 1)"))
         } else {
-            ItemTokens::As3(quote!($core - 1))
+            ItemTokens::literal_as3(&format!("{core} - 1"))
         }
     }
 

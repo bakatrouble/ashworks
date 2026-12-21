@@ -180,20 +180,6 @@ pub fn return_type_raw(
     constants.multiname_get_name(index, &HashSet::new(), fully_qualified_names, false, true)
 }
 
-/// Token-tree return type (see [`write_return_type_str`]).
-#[must_use]
-pub fn return_type_str_tokens(
-    constants: &Avm2ConstantPool,
-    method: &Method,
-    fully_qualified_names: &[DottedChain],
-) -> crate::graph::item_tokens::ItemTokens {
-    crate::graph::item_tokens::ItemTokens::literal_as3(&return_type_raw(
-        constants,
-        method,
-        fully_qualified_names,
-    ))
-}
-
 /// One parameter signature fragment (name/type/default).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParamSpec {
@@ -286,15 +272,15 @@ pub fn method_param_specs(
     specs
 }
 
-/// Parameter-list tokens (Java `getParamStr`).
-pub fn param_str_tokens(
+/// Parameter-list text (Java `getParamStr`).
+pub fn param_str_text(
     constants: &Avm2ConstantPool,
     abc: &Rc<Abc>,
     method: &Method,
     body: Option<&MethodBody>,
     fully_qualified_names: &[DottedChain],
-) -> crate::graph::item_tokens::ItemTokens {
-    let mut out = genco_lang_as3::Tokens::new();
+) -> String {
+    let mut out = String::new();
     let debug_names: HashMap<i32, String> = body.map_or_else(HashMap::new, |method_body| {
         let code = Avm2Code::from_code_bytes(&method_body.code, Some(method_body));
         code.get_local_reg_names_from_debug(abc, method_body.max_locals.cast_signed())
@@ -303,7 +289,7 @@ pub fn param_str_tokens(
 
     for (index, param_type) in method.params.iter().enumerate() {
         if index > 0 {
-            out.append(", ");
+            out.push_str(", ");
         }
         let reg = i32::try_from(index + 1).unwrap_or(i32::MAX);
         let param_name = printable_param_name(&if has_debug {
@@ -322,10 +308,10 @@ pub fn param_str_tokens(
         } else {
             format!("param{}", index + 1)
         });
-        out.append(&param_name);
-        out.append(":");
+        out.push_str(&param_name);
+        out.push(':');
         if *param_type == 0 {
-            out.append("*");
+            out.push('*');
         } else {
             let type_name = constants.multiname_get_name(
                 i32::try_from(*param_type).unwrap_or(0),
@@ -334,30 +320,30 @@ pub fn param_str_tokens(
                 false,
                 true,
             );
-            out.append(&type_name);
+            out.push_str(&type_name);
         }
         if method.flags & FLAG_HAS_OPTIONAL != 0 && !method.optional.is_empty() {
             let offset = method.params.len().saturating_sub(method.optional.len());
             if index >= offset
                 && let Some((value_index, kind)) = method.optional.get(index - offset)
             {
-                out.append(" = ");
+                out.push_str(" = ");
                 let rendered = value_kind_as_string(constants, abc, *value_index, *kind);
-                out.append(&rendered);
+                out.push_str(&rendered);
             }
         }
     }
     if method.flags & FLAG_NEED_REST != 0 {
         if !method.params.is_empty() {
-            out.append(", ");
+            out.push_str(", ");
         }
-        out.append("... ");
+        out.push_str("... ");
         let rest_reg = i32::try_from(method.params.len() + 1).unwrap_or(i32::MAX);
         let rest_name = debug_names
             .get(&rest_reg)
             .cloned()
             .unwrap_or_else(|| String::from("rest"));
-        out.append(printable_param_name(&rest_name));
+        out.push_str(&printable_param_name(&rest_name));
     }
-    crate::graph::item_tokens::ItemTokens::As3(out)
+    out
 }

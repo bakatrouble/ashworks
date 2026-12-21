@@ -6,7 +6,6 @@
 //! paths via `AssignableAVM2Item` deferred with the
 //! parser/script slice).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -100,7 +99,10 @@ impl GraphTargetItem for PostIncrementAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As3(quote!($(self.object.tokens(local_data).into_as3())++))
+        ItemTokens::literal_as3(&format!(
+            "{}++",
+            self.object.tokens(local_data).render_as3()
+        ))
     }
 
     fn has_side_effect(&self) -> bool {

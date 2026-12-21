@@ -4,7 +4,6 @@
 //! Java overrides `operandToString` for large
 //! integer operands (hex form); ported in `append_to`.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -86,7 +85,7 @@ impl GraphTargetItem for BitNotAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: genco_lang_as3::Tokens = if let Some(value) = self.unary.get_value() {
+        let value_toks: String = if let Some(value) = self.unary.get_value() {
             let hex = value
                     .as_any()
                     .downcast_ref::<crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item>()
@@ -103,15 +102,15 @@ impl GraphTargetItem for BitNotAvm2Item {
                     });
             if let Some(hex) = hex {
                 let text = format!("0x{hex}");
-                ItemTokens::literal_as3(&text).into_as3()
+                ItemTokens::literal_as3(&text).render_as3()
             } else {
-                value.tokens(local_data).into_as3()
+                value.tokens(local_data).render_as3()
             }
         } else {
-            quote!(null)
+            "null".to_string()
         };
         let operator = &self.unary.operator;
-        ItemTokens::As3(quote!($operator$value_toks))
+        ItemTokens::literal_as3(&format!("{operator}{value_toks}"))
     }
 
     #[expect(

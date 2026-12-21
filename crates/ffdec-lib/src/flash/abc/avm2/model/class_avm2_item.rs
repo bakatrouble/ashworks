@@ -108,7 +108,7 @@ impl GraphTargetItem for ClassAvm2Item {
             };
             return ItemTokens::literal_as3(&printed);
         }
-        let name_toks: Option<genco_lang_as3::Tokens> = if let Some(index) = self.class_name_index
+        let name_toks: String = (if let Some(index) = self.class_name_index
             && let Some(constants) = local_data.constants_avm2.as_deref()
         {
             let name = constants.multiname_get_name(
@@ -118,11 +118,12 @@ impl GraphTargetItem for ClassAvm2Item {
                 false,
                 true,
             );
-            Some(ItemTokens::literal_as3(&name).into_as3())
+            Some(ItemTokens::literal_as3(&name).render_as3())
         } else {
             None
-        };
-        ItemTokens::As3(name_toks.unwrap_or_default())
+        })
+        .unwrap_or_default();
+        ItemTokens::literal_as3(&name_toks)
     }
 
     fn get_result_as_boolean(&self) -> bool {

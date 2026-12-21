@@ -6,7 +6,6 @@
 //! inherent accessors; `toSource` deferred with
 //! `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -213,21 +212,20 @@ impl GraphTargetItem for InitPropertyAvm2Item {
             self.is_static,
             false,
         )
-        .into_as3();
-        let tail: genco_lang_as3::Tokens = if let Some(compound_operator) = &self.compound_operator
-        {
-            let value_toks: Option<genco_lang_as3::Tokens> = self
+        .render_as3();
+        let tail: String = if let Some(compound_operator) = &self.compound_operator {
+            let value_toks: String = self
                 .compound_value
                 .as_ref()
-                .map(|value| value.tokens(local_data).into_as3());
-            quote!($[' ']$compound_operator= $value_toks)
+                .map_or_default(|value| value.tokens(local_data).render_as3());
+            format!(" {compound_operator}= {value_toks}")
         } else {
-            let value_toks: Option<genco_lang_as3::Tokens> = self
+            let value_toks: String = self
                 .get_value()
-                .map(|value| value.tokens(local_data).into_as3());
-            quote!($[' ']= $value_toks)
+                .map_or_default(|value| value.tokens(local_data).render_as3());
+            format!(" = {value_toks}")
         };
-        ItemTokens::As3(quote!($head$tail))
+        ItemTokens::literal_as3(&format!("{head}{tail}"))
     }
 
     fn has_return_value(&self) -> bool {

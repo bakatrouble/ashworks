@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.ReturnVoidAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -64,7 +63,7 @@ impl GraphTargetItem for ReturnVoidAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As3(quote!(return))
+        ItemTokens::literal_as3("return")
     }
 
     fn has_side_effect(&self) -> bool {

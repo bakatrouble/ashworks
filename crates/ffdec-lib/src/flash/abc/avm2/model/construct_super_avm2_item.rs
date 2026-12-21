@@ -5,7 +5,6 @@
 //! the Java `object.toString()` comparison renders with
 //! an empty `LocalData`, as the port helper does).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -101,17 +100,17 @@ impl GraphTargetItem for ConstructSuperAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let args_toks: Vec<genco_lang_as3::Tokens> = self
+        let args_toks: Vec<String> = self
             .args
             .iter()
-            .map(|arg| arg.tokens(local_data).into_as3())
+            .map(|arg| arg.tokens(local_data).render_as3())
             .collect();
-        let head: genco_lang_as3::Tokens = if render_item_empty(self.object.as_ref()) == "this" {
-            quote!(super)
+        let head: String = if render_item_empty(self.object.as_ref()) == "this" {
+            "super".to_string()
         } else {
-            quote!($(self.object.tokens(local_data).into_as3()).super)
+            format!("{}.super", self.object.tokens(local_data).render_as3())
         };
-        ItemTokens::As3(quote!($head($(for arg in args_toks join (,) => $arg))))
+        ItemTokens::literal_as3(&format!("{head}({})", args_toks.join(",")))
     }
 
     fn has_side_effect(&self) -> bool {

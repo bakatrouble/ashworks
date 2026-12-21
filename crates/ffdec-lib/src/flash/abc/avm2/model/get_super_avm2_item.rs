@@ -5,7 +5,6 @@
 //! comparison renders with an empty `LocalData`, as the
 //! port helper does).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -114,8 +113,8 @@ impl GraphTargetItem for GetSuperAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let property_toks = self.property_name.tokens(local_data).into_as3();
-        let head: genco_lang_as3::Tokens = if render_item_empty(self.object.as_ref()) != "this"
+        let property_toks = self.property_name.tokens(local_data).render_as3();
+        let head: String = if render_item_empty(self.object.as_ref()) != "this"
             && self
                 .object
                 .get_through_duplicate()
@@ -124,11 +123,14 @@ impl GraphTargetItem for GetSuperAvm2Item {
                 .downcast_ref::<FindPropertyAvm2Item>()
                 .is_none()
         {
-            quote!($(self.object.tokens(local_data).into_as3()).super.$property_toks)
+            format!(
+                "{}.super.{property_toks}",
+                self.object.tokens(local_data).render_as3()
+            )
         } else {
-            quote!(super.$property_toks)
+            format!("super.{property_toks}")
         };
-        ItemTokens::As3(head)
+        ItemTokens::literal_as3(&(head))
     }
 
     fn has_return_value(&self) -> bool {

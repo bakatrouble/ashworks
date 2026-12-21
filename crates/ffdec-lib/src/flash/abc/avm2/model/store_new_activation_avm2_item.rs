@@ -73,13 +73,13 @@ impl GraphTargetItem for StoreNewActivationAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let out = genco_lang_as3::Tokens::new();
+        let out = String::new();
         // Java StoreNewActivationAVM2Item.appendTo
         // (:63-68): registers HighlightData via
         // addCurrentMethodData (highlight data is not
         // carried by the text writer); nothing is
         // printed, as in Java.
-        ItemTokens::As3(out)
+        ItemTokens::literal_as3(&(out))
     }
 
     fn is_empty(&self) -> bool {
