@@ -63,8 +63,8 @@ pub mod set_super_ins {
                 resolution.is_static,
             );
 
-            let not_coerced = crate::graph::graph_target_item::helpers::not_coerced_no_dup_ref(
-                &**crate::graph::unit_arena::must_rc(value),
+            let not_coerced = crate::graph::unit_arena::must_rc(
+                crate::graph::graph_target_item::helpers::not_coerced_no_dup_id(value),
             );
             if !crate::graph::item_arena::with_item(obj, |item| item.has_side_effect())
                 .unwrap_or_default()

@@ -157,10 +157,11 @@ pub fn handle_result(
 
     stack.move_to_stack(output);
     if !stack.is_empty() {
-        let peek_matches = stack.peek_rc().is_some_and(|peek| {
+        let peek_id = stack.peek_id();
+        let peek_matches = peek_id.is_some_and(|pid| {
             crate::graph::graph_target_item::helpers::check_dup2(
-                &**not_coerced_rc,
-                &**peek,
+                not_coerced_value,
+                pid,
                 output,
                 stack,
             ) >= -1

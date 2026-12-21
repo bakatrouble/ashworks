@@ -39,8 +39,8 @@ pub fn same_item_object(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem) -> boo
 pub fn check_dup(
     stack: &mut crate::graph::translate_stack::TranslateStack,
     output: &mut Vec<ItemId>,
-    dup_source: &dyn GraphTargetItem,
-    dup: &dyn GraphTargetItem,
+    dup_source: ItemId,
+    dup: ItemId,
 ) {
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
@@ -63,12 +63,14 @@ pub fn check_dup(
     if !last_is_set_temp {
         return;
     }
-    let dup_source = not_coerced_no_dup_ref(dup_source);
-    let Some(ds) = dup_source.as_any().downcast_ref::<DuplicateSourceItem>() else {
+    let dup_source = not_coerced_no_dup_id(dup_source);
+    let dup_source_rc = crate::graph::unit_arena::must_rc(dup_source);
+    let Some(ds) = dup_source_rc.as_any().downcast_ref::<DuplicateSourceItem>() else {
         return;
     };
-    let dup = not_coerced_no_dup_ref(dup);
-    let Some(d) = dup.as_any().downcast_ref::<DuplicateItem>() else {
+    let dup = not_coerced_no_dup_id(dup);
+    let dup_rc = crate::graph::unit_arena::must_rc(dup);
+    let Some(d) = dup_rc.as_any().downcast_ref::<DuplicateItem>() else {
         return;
     };
     let st_temp = output.last().and_then(|id| {
@@ -89,8 +91,8 @@ pub fn check_dup(
 /// Java `GraphTargetItem.checkDup2`: `-2` no duplicate,
 /// `-1` identical items, otherwise the temp index.
 pub fn check_dup2(
-    item1: &dyn GraphTargetItem,
-    item2: &dyn GraphTargetItem,
+    item1: ItemId,
+    item2: ItemId,
     output: &mut Vec<ItemId>,
     stack: &mut crate::graph::translate_stack::TranslateStack,
 ) -> i32 {
@@ -99,17 +101,19 @@ pub fn check_dup2(
     use crate::graph::model::has_temp_index::temp_index_of;
     use crate::graph::model::set_temporary_item::SetTemporaryItem;
 
-    if same_item_object(item1, item2) {
+    if item1 == item2 {
         return -1;
     }
+    let item1_rc = crate::graph::unit_arena::must_rc(item1);
+    let item2_rc = crate::graph::unit_arena::must_rc(item2);
     let pair = (
-        item1
+        item1_rc
             .as_any()
             .downcast_ref::<DuplicateSourceItem>()
             .is_some()
-            && item2.as_any().downcast_ref::<DuplicateItem>().is_some(),
-        item1.as_any().downcast_ref::<DuplicateItem>().is_some()
-            && item2
+            && item2_rc.as_any().downcast_ref::<DuplicateItem>().is_some(),
+        item1_rc.as_any().downcast_ref::<DuplicateItem>().is_some()
+            && item2_rc
                 .as_any()
                 .downcast_ref::<DuplicateSourceItem>()
                 .is_some(),
@@ -117,10 +121,14 @@ pub fn check_dup2(
     if !pair.0 && !pair.1 {
         return -2;
     }
-    let Some(temp) = temp_index_of(item1) else {
+    let Some(temp) =
+        crate::graph::item_arena::with_item(item1, |item| temp_index_of(item)).flatten()
+    else {
         return -2;
     };
-    if temp_index_of(item2) != Some(temp) {
+    if crate::graph::item_arena::with_item(item2, |item| temp_index_of(item)).flatten()
+        != Some(temp)
+    {
         return -2;
     }
     let st_matches = output.last().is_some_and(|id| {
@@ -301,27 +309,8 @@ pub fn to_source_merge(
     Ok(ret)
 }
 
-/// Borrowed view of `getNotCoercedNoDup` for read-only
-/// inspections: Java returns `this`/the wrapped
-/// value by reference, while the owned form deep-clones
-/// container subtrees per call. Mirrors the owned
-/// overrides: only `PushItem` unwraps (to its value,
-/// recursively); the remaining overriders return `this`.
-/// Free function over `&dyn` because trait defaults
-/// cannot unsized-cast `self` (see `as_any_mut` note).
-#[must_use]
-pub fn not_coerced_no_dup_ref(item: &dyn GraphTargetItem) -> crate::graph::item_arena::ItemRc {
-    use crate::graph::model::push_item::PushItem;
-    if let Some(push) = item.as_any().downcast_ref::<PushItem>()
-        && let Some(value) = push.value().and_then(crate::graph::item_arena::item_rc)
-    {
-        return not_coerced_no_dup_ref(&**value);
-    }
-    std::rc::Rc::new(item.clone_box())
-}
-
-/// Id form of [`not_coerced_no_dup_ref`] (PushItem unwraps
-/// to its value id, recursively; no clone).
+/// Id form of the not-coerced-no-dup read view (PushItem
+/// unwraps to its value id, recursively; no clone).
 #[must_use]
 pub fn not_coerced_no_dup_id(
     item: crate::graph::item_arena::ItemId,

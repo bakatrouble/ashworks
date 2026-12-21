@@ -339,7 +339,11 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         local_data: &mut SourceGeneratorLocalData,
         generator: &mut dyn SourceGenerator,
     ) -> Result<Vec<crate::graph::item_arena::SourceId>, CompilationException> {
-        defaults::to_source_ignore_return_value(self.clone_box().as_ref(), local_data, generator)
+        defaults::to_source_ignore_return_value(
+            crate::graph::item_arena::alloc_current(self.clone_box()),
+            local_data,
+            generator,
+        )
     }
 
     /// Binary-op source conversion (Java `toSourceBinary`, empty).

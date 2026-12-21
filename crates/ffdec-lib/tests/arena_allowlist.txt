@@ -26,7 +26,6 @@ clone_box|flash/abc/avm2/model/clauses/filter_avm2_item.rs|1
 clone_box|flash/abc/avm2/model/clauses/for_each_in_avm2_item.rs|1
 clone_box|flash/abc/avm2/model/clauses/for_in_avm2_item.rs|1
 clone_box|flash/abc/avm2/model/clauses/try_avm2_item.rs|1
-clone_box|flash/abc/avm2/model/coerce_avm2_item/downcast.rs|1
 clone_box|flash/abc/avm2/model/coerce_avm2_item/mod.rs|1
 clone_box|flash/abc/avm2/model/construct_avm2_item.rs|1
 clone_box|flash/abc/avm2/model/construct_prop_avm2_item.rs|1
@@ -171,8 +170,7 @@ clone_box|flash/action/model/unsupported_action_item.rs|1
 clone_box|flash/action/parser/script/variable_action_item.rs|1
 clone_box|flash/action/swf4/translate/push.rs|1
 clone_box|graph/graph/process_ifs.rs|1
-clone_box|graph/graph_target_item/defaults.rs|3
-clone_box|graph/graph_target_item/helpers.rs|1
+clone_box|graph/graph_target_item/defaults.rs|1
 clone_box|graph/graph_target_item/mod.rs|2
 clone_box|graph/item_arena/mod.rs|3
 clone_box|graph/mark_item.rs|1
@@ -234,7 +232,6 @@ dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/translate.rs
 dyn-target|flash/abc/avm2/instructions/other/bodies_c.rs|1
 dyn-target|flash/abc/avm2/instructions/other/bodies_d.rs|2
 dyn-target|flash/abc/avm2/instructions/other/bodies_f.rs|1
-dyn-target|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/fold_slot.rs|1
 dyn-target|flash/abc/avm2/instructions/other/decimalsupport/behavior.rs|1
 dyn-target|flash/abc/avm2/instructions/other/decimalsupport/bodies_a.rs|4
 dyn-target|flash/abc/avm2/instructions/other/decimalsupport/bodies_b.rs|2
@@ -280,7 +277,7 @@ dyn-target|flash/abc/avm2/model/clauses/filter_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/clauses/for_each_in_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/clauses/for_in_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/clauses/try_avm2_item.rs|1
-dyn-target|flash/abc/avm2/model/coerce_avm2_item/downcast.rs|3
+dyn-target|flash/abc/avm2/model/coerce_avm2_item/downcast.rs|2
 dyn-target|flash/abc/avm2/model/coerce_avm2_item/mod.rs|2
 dyn-target|flash/abc/avm2/model/construct_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/construct_prop_avm2_item.rs|1
@@ -454,8 +451,8 @@ dyn-target|graph/graph/process_ifs.rs|6
 dyn-target|graph/graph/process_switches.rs|2
 dyn-target|graph/graph/search_helpers.rs|9
 dyn-target|graph/graph_target_dialect.rs|5
-dyn-target|graph/graph_target_item/defaults.rs|4
-dyn-target|graph/graph_target_item/helpers.rs|9
+dyn-target|graph/graph_target_item/defaults.rs|1
+dyn-target|graph/graph_target_item/helpers.rs|4
 dyn-target|graph/graph_target_item/mod.rs|1
 dyn-target|graph/graph_target_item/token_helpers.rs|6
 dyn-target|graph/mark_item.rs|1

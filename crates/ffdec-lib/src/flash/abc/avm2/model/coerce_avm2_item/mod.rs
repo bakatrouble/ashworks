@@ -121,7 +121,8 @@ impl GraphTargetItem for CoerceAvm2Item {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Same for ConvertAVM2Item (upstream note).
         let display_coerce;
-        let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) else {
+        let value_id = self.get_value();
+        let Some(value) = value_id.and_then(crate::graph::item_arena::item_rc) else {
             return ItemTokens::literal_as3("");
         };
         let value_return_type = value.return_type();
@@ -180,13 +181,15 @@ impl GraphTargetItem for CoerceAvm2Item {
             // "*" and "String" never display; the default
             // arm displays only downcasts (Java `isDowncast`).
             _ => {
-                display_coerce = downcast::is_downcast(
-                    local_data.abc_index.as_deref(),
-                    &**value,
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &**crate::graph::unit_arena::must_rc(self.type_obj),
-                    local_data.abc.as_ref(),
-                );
+                display_coerce = value_id.is_some_and(|value_id| {
+                    downcast::is_downcast(
+                        local_data.abc_index.as_deref(),
+                        value_id,
+                        &**crate::graph::unit_arena::must_rc(value_return_type),
+                        &**crate::graph::unit_arena::must_rc(self.type_obj),
+                        local_data.abc.as_ref(),
+                    )
+                });
             }
         }
         let value_toks = value.tokens(local_data).render_as3();

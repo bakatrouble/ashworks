@@ -243,16 +243,15 @@ pub(super) fn convert_family(
         ));
     }
     if let Some(v) = any.downcast_ref::<CoerceAvm2Item>() {
-        let inner = v.get_value().and_then(crate::graph::item_arena::item_rc);
         let value = v
             .get_value()
             .map_or_else(|| Expr::new(ExprKind::Empty), |id| convert_expr(ctx, id));
         let ty = convert_ty(v.type_obj).unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
-        let display_downcast = inner.is_some_and(|x| {
-            let ret = x.return_type();
+        let display_downcast = v.get_value().is_some_and(|vid| {
+            let ret = crate::graph::unit_arena::must_rc(vid).return_type();
             crate::flash::abc::avm2::model::coerce_avm2_item::downcast::is_downcast(
                 ctx.ld().abc_index.as_deref(),
-                &**x,
+                vid,
                 &**crate::graph::unit_arena::must_rc(ret),
                 &**crate::graph::unit_arena::must_rc(v.type_obj),
                 ctx.ld().abc.as_ref(),

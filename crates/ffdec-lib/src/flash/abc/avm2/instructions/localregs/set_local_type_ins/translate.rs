@@ -207,12 +207,8 @@ fn fold_inc_dec(
                     crate::graph::item_arena::with_item(not_coerced, |item| item.base().value)
                         .flatten()
                         .unwrap_or(value);
-                let dup_rc = crate::graph::unit_arena::must_rc(dup_arg);
                 crate::graph::graph_target_item::helpers::check_dup(
-                    ctx.stack,
-                    ctx.output,
-                    &**crate::graph::unit_arena::must_rc(popped),
-                    &**dup_rc,
+                    ctx.stack, ctx.output, popped, dup_arg,
                 );
                 push_post(ctx, inside, number_type, increment);
                 return Fold::Handled;
@@ -233,12 +229,8 @@ fn fold_inc_dec(
             if top_is_inc_dec && top_inner.is_some_and(|inner| objects_value_equals(inner, inside))
             {
                 let popped = ctx.stack.pop().unwrap_or(*top);
-                let value_rc = crate::graph::unit_arena::must_rc(value);
                 crate::graph::graph_target_item::helpers::check_dup(
-                    ctx.stack,
-                    ctx.output,
-                    &**crate::graph::unit_arena::must_rc(popped),
-                    &**value_rc,
+                    ctx.stack, ctx.output, popped, value,
                 );
                 push_pre(ctx, inside, number_type, increment);
                 return Fold::Handled;

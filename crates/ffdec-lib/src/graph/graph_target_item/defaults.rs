@@ -100,44 +100,56 @@ fn apply_tokens<T: GraphTargetItem + ?Sized>(
 
 /// Token-tree `appendTry` funnel (mirror of
 /// [`append_try_with`] over [`GraphTargetItem::tokens`]).
+#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 pub(crate) fn try_with_tokens<T: GraphTargetItem + ?Sized>(
     target: &T,
     local_data: &LocalData,
     implicit_coerce: &str,
     no_parenthesis: bool,
 ) -> crate::graph::item_tokens::ItemTokens {
-    let wrapped: Option<Box<dyn GraphTargetItem>> =
+    let target_id = crate::graph::item_arena::alloc_current(target.clone_box());
+    let wrapped: Option<crate::graph::item_arena::ItemId> =
         if needs_coerce(target, local_data, implicit_coerce) {
-            Some(Box::new(ConvertAvm2Item::new(
-                None,
-                None,
-                crate::graph::item_arena::alloc_current(target.clone_box()),
-                crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
-                    implicit_coerce,
-                )))),
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                ConvertAvm2Item::new(
+                    None,
+                    None,
+                    target_id,
+                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
+                        implicit_coerce,
+                    )))),
+                ),
             )))
         } else {
             None
         };
-    let simplified: Option<Box<dyn GraphTargetItem>> =
+    let simplified: Option<crate::graph::item_arena::ItemId> =
         if !implicit_coerce.is_empty() && crate::flash::configuration::simplify_expressions() {
             Some(match &wrapped {
-                Some(wrapped_item) => crate::graph::item_arena::clone_id(wrapped_item.simplify(
-                    implicit_coerce,
-                    crate::graph::item_arena::alloc_current(wrapped_item.clone_box()),
-                )),
-                None => crate::graph::item_arena::clone_id(target.simplify(
-                    implicit_coerce,
-                    crate::graph::item_arena::alloc_current(target.clone_box()),
-                )),
+                Some(wrapped_id) => crate::graph::item_arena::with_item(*wrapped_id, |item| {
+                    item.simplify(implicit_coerce, *wrapped_id)
+                })
+                .expect("unit arena installed"),
+                None => crate::graph::item_arena::with_item(target_id, |item| {
+                    item.simplify(implicit_coerce, target_id)
+                })
+                .expect("unit arena installed"),
             })
         } else {
             None
         };
-    if let Some(simplified) = &simplified {
-        apply_tokens(simplified.as_ref(), local_data, no_parenthesis)
-    } else if let Some(wrapped) = &wrapped {
-        apply_tokens(wrapped.as_ref(), local_data, no_parenthesis)
+    if let Some(simplified) = simplified {
+        apply_tokens(
+            &**crate::graph::unit_arena::must_rc(simplified),
+            local_data,
+            no_parenthesis,
+        )
+    } else if let Some(wrapped) = wrapped {
+        apply_tokens(
+            &**crate::graph::unit_arena::must_rc(wrapped),
+            local_data,
+            no_parenthesis,
+        )
     } else {
         apply_tokens(target, local_data, no_parenthesis)
     }
@@ -162,12 +174,13 @@ pub(super) fn invert(
 /// discard-value generation when a return
 /// value exists, else plain `toSource`).
 pub(super) fn to_source_ignore_return_value(
-    item: &dyn GraphTargetItem,
+    item: crate::graph::item_arena::ItemId,
     local_data: &mut SourceGeneratorLocalData,
     generator: &mut dyn SourceGenerator,
 ) -> Result<Vec<crate::graph::item_arena::SourceId>, CompilationException> {
-    if !item.has_return_value() {
-        return item.to_source(local_data, generator);
+    let item_rc = crate::graph::unit_arena::must_rc(item);
+    if !item_rc.has_return_value() {
+        return item_rc.to_source(local_data, generator);
     }
-    generator.generate_discard_value(local_data, item)
+    generator.generate_discard_value(local_data, &**item_rc)
 }

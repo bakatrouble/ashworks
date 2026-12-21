@@ -11,7 +11,7 @@ use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecr
 use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
 use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 
 #[expect(clippy::too_many_lines, reason = "Java fold locals and guard chain")]
 #[expect(
@@ -26,7 +26,6 @@ pub(super) fn fold_inc_dec_slot(
     slot_name: Option<i32>,
     increment: bool,
 ) -> bool {
-    let value_rc = crate::graph::unit_arena::must_rc(value);
     let not_coerced =
         crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
             .expect("unit arena installed");
@@ -99,19 +98,12 @@ pub(super) fn fold_inc_dec_slot(
         if let Some(top) = top {
             if objects_value_equals(top, inside) {
                 let popped = ctx.stack.pop().unwrap_or(inside);
-                let no_dup =
-                    crate::graph::graph_target_item::helpers::not_coerced_no_dup_ref(&**value_rc);
-                let dup_arg_rc = no_dup
-                    .base()
-                    .value
-                    .and_then(crate::graph::item_arena::item_rc);
-                let dup_arg: &dyn GraphTargetItem =
-                    dup_arg_rc.as_deref().map_or(&**value_rc, |rc| &**rc);
+                let no_dup = crate::graph::graph_target_item::helpers::not_coerced_no_dup_id(value);
+                let dup_arg = crate::graph::item_arena::with_item(no_dup, |item| item.base().value)
+                    .flatten()
+                    .unwrap_or(value);
                 crate::graph::graph_target_item::helpers::check_dup(
-                    ctx.stack,
-                    ctx.output,
-                    &**crate::graph::unit_arena::must_rc(popped),
-                    dup_arg,
+                    ctx.stack, ctx.output, popped, dup_arg,
                 );
                 push_post(ctx, ins_rc, line, inside, number_type, increment);
                 return true;
@@ -134,10 +126,8 @@ pub(super) fn fold_inc_dec_slot(
                 crate::graph::graph_target_item::helpers::check_dup(
                     ctx.stack,
                     ctx.output,
-                    &**crate::graph::unit_arena::must_rc(popped),
-                    &**crate::graph::graph_target_item::helpers::not_coerced_no_dup_ref(
-                        &**value_rc,
-                    ),
+                    popped,
+                    crate::graph::graph_target_item::helpers::not_coerced_no_dup_id(value),
                 );
                 push_pre(ctx, ins_rc, line, inside, number_type, increment);
                 return true;
