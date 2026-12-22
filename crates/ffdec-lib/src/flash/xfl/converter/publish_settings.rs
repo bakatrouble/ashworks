@@ -90,35 +90,62 @@ pub fn flash_player_for_swf(version: i32) -> String {
     .to_string()
 }
 
-/// Build the publish settings model (Java
-/// PublishSettings generation core).
-#[must_use]
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-pub fn build_publish_settings(
-    swf: &Swf,
-    fla_version: FlaVersion,
-    base_name: &str,
-) -> PublishSettings {
-    let (width, height) = width_height(swf);
-    let greater_than_cc = fla_version.ordinal() >= FlaVersion::Cc.ordinal();
-    let mut protect = false;
-    let mut debugging = false;
-    let mut script_stuck_delay = 15;
-    let mut use_as3 = false;
-    let mut use_network = false;
-    let mut hardware_acceleration = 0;
+const FLAG_PROTECT: u8 = 1;
+const FLAG_DEBUGGING: u8 = 2;
+const FLAG_USE_AS3: u8 = 4;
+const FLAG_USE_NETWORK: u8 = 8;
+
+/// Tag-scan flags of a publish target.
+struct PublishFlags {
+    bits: u8,
+    script_stuck_delay: i32,
+    hardware_acceleration: i32,
+}
+
+impl PublishFlags {
+    fn protect(&self) -> bool {
+        self.bits & FLAG_PROTECT != 0
+    }
+
+    fn debugging(&self) -> bool {
+        self.bits & FLAG_DEBUGGING != 0
+    }
+
+    fn use_as3(&self) -> bool {
+        self.bits & FLAG_USE_AS3 != 0
+    }
+
+    fn use_network(&self) -> bool {
+        self.bits & FLAG_USE_NETWORK != 0
+    }
+}
+
+/// Scans tags for the publish flags.
+fn publish_flags(swf: &Swf) -> PublishFlags {
+    let mut flags = PublishFlags {
+        bits: 0,
+        script_stuck_delay: 15,
+        hardware_acceleration: 0,
+    };
     for tag in &swf.tags {
         match tag {
-            ResolvedTag::Protect(_) => protect = true,
-            ResolvedTag::EnableDebugger(_) | ResolvedTag::EnableDebugger2(_) => debugging = true,
-            ResolvedTag::ScriptLimits(sl) => script_stuck_delay = sl.script_timeout_seconds,
+            ResolvedTag::Protect(_) => flags.bits |= FLAG_PROTECT,
+            ResolvedTag::EnableDebugger(_) | ResolvedTag::EnableDebugger2(_) => {
+                flags.bits |= FLAG_DEBUGGING;
+            }
+            ResolvedTag::ScriptLimits(sl) => flags.script_stuck_delay = sl.script_timeout_seconds,
             ResolvedTag::FileAttributes(fa) => {
-                use_as3 = fa.action_script3;
-                use_network = fa.use_network;
-                hardware_acceleration = if fa.use_gpu {
+                if fa.action_script3 {
+                    flags.bits |= FLAG_USE_AS3;
+                } else {
+                    flags.bits &= !FLAG_USE_AS3;
+                }
+                if fa.use_network {
+                    flags.bits |= FLAG_USE_NETWORK;
+                } else {
+                    flags.bits &= !FLAG_USE_NETWORK;
+                }
+                flags.hardware_acceleration = if fa.use_gpu {
                     2
                 } else {
                     i32::from(fa.use_direct_blit)
@@ -127,8 +154,12 @@ pub fn build_publish_settings(
             _ => {}
         }
     }
-    let fla_swf_version = swf.version.min(fla_version.max_swf_version());
-    let document_class = swf.tags.iter().find_map(|tag| match tag {
+    flags
+}
+
+/// Document class name from the symbol class tags.
+fn document_class_of(swf: &Swf) -> Option<String> {
+    swf.tags.iter().find_map(|tag| match tag {
         ResolvedTag::SymbolClass(sc) => sc
             .tags
             .iter()
@@ -136,26 +167,28 @@ pub fn build_publish_settings(
             .find(|(id, _)| **id == 0)
             .map(|(_, name)| name.clone()),
         _ => None,
-    });
+    })
+}
 
-    let format_raw = format_section(base_name, greater_than_cc);
-    let html_raw = html_section(base_name, &width, &height);
-    // Stream sound format/compress (Java
-    // getFirstNonEmptySoundStreamHead branch).
-    let (stream_format, stream_compress) = stream_publish_fields(swf);
+/// `"1"`/`"0"` flag entry value.
+fn flag01(on: bool) -> String {
+    u8::from(on).to_string()
+}
 
-    let mut flash_entries: Vec<(&str, String)> = vec![
+/// Flash-section raw entries of the publish settings.
+fn flash_entries(
+    swf: &Swf,
+    flags: &PublishFlags,
+    fla_swf_version: i32,
+    document_class: Option<String>,
+    stream_format: i32,
+    stream_compress: i32,
+) -> Vec<(&'static str, String)> {
+    let mut entries: Vec<(&str, String)> = vec![
         ("TopDown", String::new()),
         ("FireFox", String::new()),
         ("Report", "0".to_string()),
-        (
-            "Protect",
-            if protect {
-                "1".to_string()
-            } else {
-                "0".to_string()
-            },
-        ),
+        ("Protect", flag01(flags.protect())),
         ("OmitTraceActions", "0".to_string()),
         ("Quality", "80".to_string()),
         ("StreamFormat", stream_format.to_string()),
@@ -170,11 +203,7 @@ pub fn build_publish_settings(
         ),
         (
             "ActionScriptVersion",
-            if use_as3 {
-                "3".to_string()
-            } else {
-                "2".to_string()
-            },
+            (if flags.use_as3() { 3 } else { 2 }).to_string(),
         ),
         ("PackageExportFrame", "1".to_string()),
         ("PackagePaths", String::new()),
@@ -183,46 +212,24 @@ pub fn build_publish_settings(
             "AS3ConfigConst",
             "CONFIG::FLASH_AUTHORING=\"true\";".to_string(),
         ),
-        (
-            "DebuggingPermitted",
-            if debugging {
-                "1".to_string()
-            } else {
-                "0".to_string()
-            },
-        ),
+        ("DebuggingPermitted", flag01(flags.debugging())),
         ("DebuggingPassword", String::new()),
         (
             "CompressMovie",
-            if matches!(swf.compression, SwfCompression::None) {
-                "0".to_string()
-            } else {
-                "1".to_string()
-            },
+            flag01(!matches!(swf.compression, SwfCompression::None)),
         ),
         (
             "CompressionType",
-            if matches!(
+            flag01(matches!(
                 swf.compression,
                 SwfCompression::Lzma | SwfCompression::LzmaAbc
-            ) {
-                "1".to_string()
-            } else {
-                "0".to_string()
-            },
+            )),
         ),
         ("InvisibleLayer", "1".to_string()),
         ("DeviceSound", "0".to_string()),
         ("StreamUse8kSampleRate", "0".to_string()),
         ("EventUse8kSampleRate", "0".to_string()),
-        (
-            "UseNetwork",
-            if use_network {
-                "1".to_string()
-            } else {
-                "0".to_string()
-            },
-        ),
+        ("UseNetwork", flag01(flags.use_network())),
         ("DocumentClass", document_class.unwrap_or_default()),
         ("AS3Strict", "2".to_string()),
         ("AS3Coach", "4".to_string()),
@@ -231,9 +238,12 @@ pub fn build_publish_settings(
         ("AS3ExportFrame", "1".to_string()),
         ("AS3Optimize", "1".to_string()),
         ("ExportSwc", "0".to_string()),
-        ("ScriptStuckDelay", script_stuck_delay.to_string()),
+        ("ScriptStuckDelay", flags.script_stuck_delay.to_string()),
         ("IncludeXMP", "1".to_string()),
-        ("HardwareAcceleration", hardware_acceleration.to_string()),
+        (
+            "HardwareAcceleration",
+            flags.hardware_acceleration.to_string(),
+        ),
         ("AS3Flags", "4102".to_string()),
         ("DefaultLibraryLinkage", "rsl".to_string()),
         ("RSLPreloaderMethod", "wrap".to_string()),
@@ -242,8 +252,35 @@ pub fn build_publish_settings(
             "$(AppConfig)/ActionScript 3.0/rsls/loader_animation.swf".to_string(),
         ),
     ];
-    flash_entries.push(("LibraryVersions", String::new()));
-    let flash_raw = raw_map(&flash_entries);
+    entries.push(("LibraryVersions", String::new()));
+    entries
+}
+
+/// Build the publish settings model (Java
+/// PublishSettings generation core).
+#[must_use]
+pub fn build_publish_settings(
+    swf: &Swf,
+    fla_version: FlaVersion,
+    base_name: &str,
+) -> PublishSettings {
+    let (width, height) = width_height(swf);
+    let greater_than_cc = fla_version.ordinal() >= FlaVersion::Cc.ordinal();
+    let flags = publish_flags(swf);
+    let fla_swf_version = swf.version.min(fla_version.max_swf_version());
+    let format_raw = format_section(base_name, greater_than_cc);
+    let html_raw = html_section(base_name, &width, &height);
+    // Stream sound format/compress (Java
+    // getFirstNonEmptySoundStreamHead branch).
+    let (stream_format, stream_compress) = stream_publish_fields(swf);
+    let flash_raw = raw_map(&flash_entries(
+        swf,
+        &flags,
+        fla_swf_version,
+        document_class_of(swf),
+        stream_format,
+        stream_compress,
+    ));
 
     PublishSettings {
         profiles: vec![PublishProfile {
@@ -260,7 +297,7 @@ pub fn build_publish_settings(
                 compress_movie: Some(!matches!(swf.compression, SwfCompression::None)),
                 compression_type: Some(matches!(swf.compression, SwfCompression::Lzma)),
                 version: u16::try_from(fla_swf_version).ok(),
-                debugging_permitted: Some(debugging),
+                debugging_permitted: Some(flags.debugging()),
                 document_class: None,
                 as3_strict: Some(true),
                 as3_optimize: Some(true),
