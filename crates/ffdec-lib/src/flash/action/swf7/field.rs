@@ -33,6 +33,41 @@ use crate::graph::item_arena::alloc_current;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::unit_arena::must_source_rc;
 
+/// Preload/suppress flag bits for
+/// [`ActionDefineFunction2::new`] (the nine wire flags).
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub struct DefineFunction2Flags(u16);
+
+impl DefineFunction2Flags {
+    pub const PRELOAD_PARENT: Self = Self(1 << 0);
+    pub const PRELOAD_ROOT: Self = Self(1 << 1);
+    pub const SUPPRESS_SUPER: Self = Self(1 << 2);
+    pub const PRELOAD_SUPER: Self = Self(1 << 3);
+    pub const SUPPRESS_ARGUMENTS: Self = Self(1 << 4);
+    pub const PRELOAD_ARGUMENTS: Self = Self(1 << 5);
+    pub const SUPPRESS_THIS: Self = Self(1 << 6);
+    pub const PRELOAD_THIS: Self = Self(1 << 7);
+    pub const PRELOAD_GLOBAL: Self = Self(1 << 8);
+
+    #[must_use]
+    pub const fn bit(on: bool, flag: Self) -> Self {
+        if on { flag } else { Self(0) }
+    }
+
+    #[must_use]
+    pub fn contains(self, other: Self) -> bool {
+        self.0 & other.0 != 0
+    }
+}
+
+impl std::ops::BitOr for DefineFunction2Flags {
+    type Output = Self;
+
+    fn bitor(self, rhs: Self) -> Self {
+        Self(self.0 | rhs.0)
+    }
+}
+
 /// Define function 2 (Java `ActionDefineFunction2`).
 #[derive(Debug, Clone)]
 #[expect(
@@ -101,22 +136,9 @@ impl ActionDefineFunction2 {
     /// Constructs the action (Java 15-argument
     /// constructor, in Java parameter order).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        clippy::fn_params_excessive_bools,
-        reason = "Java constructor arity mirrors the upstream signature (9 flag booleans)"
-    )]
     pub fn new(
         function_name: &str,
-        preload_parent_flag: bool,
-        preload_root_flag: bool,
-        suppress_super_flag: bool,
-        preload_super_flag: bool,
-        suppress_arguments_flag: bool,
-        preload_arguments_flag: bool,
-        suppress_this_flag: bool,
-        preload_this_flag: bool,
-        preload_global_flag: bool,
+        flags: DefineFunction2Flags,
         register_count: i32,
         code_size: i32,
         param_names: Vec<String>,
@@ -130,16 +152,16 @@ impl ActionDefineFunction2 {
             param_names,
             replaced_param_names: None,
             param_registers,
-            preload_parent_flag,
-            preload_root_flag,
-            suppress_super_flag,
-            preload_super_flag,
-            suppress_arguments_flag,
-            preload_arguments_flag,
-            suppress_this_flag,
-            preload_this_flag,
+            preload_parent_flag: flags.contains(DefineFunction2Flags::PRELOAD_PARENT),
+            preload_root_flag: flags.contains(DefineFunction2Flags::PRELOAD_ROOT),
+            suppress_super_flag: flags.contains(DefineFunction2Flags::SUPPRESS_SUPER),
+            preload_super_flag: flags.contains(DefineFunction2Flags::PRELOAD_SUPER),
+            suppress_arguments_flag: flags.contains(DefineFunction2Flags::SUPPRESS_ARGUMENTS),
+            preload_arguments_flag: flags.contains(DefineFunction2Flags::PRELOAD_ARGUMENTS),
+            suppress_this_flag: flags.contains(DefineFunction2Flags::SUPPRESS_THIS),
+            preload_this_flag: flags.contains(DefineFunction2Flags::PRELOAD_THIS),
             reserved: 0,
-            preload_global_flag,
+            preload_global_flag: flags.contains(DefineFunction2Flags::PRELOAD_GLOBAL),
             register_count,
             code_size,
             constant_pool: None,

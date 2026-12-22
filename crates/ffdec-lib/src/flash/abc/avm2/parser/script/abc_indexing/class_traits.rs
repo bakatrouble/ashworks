@@ -15,6 +15,36 @@ use super::{
 const IGNORED_OBJECT_TRAITS: [&str; 3] =
     ["_init", "_dontEnumPrototype", "_setPropertyIsEnumerable"];
 
+/// Trait-kind selector flags for the class-trait walk.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub struct TraitFilter(u8);
+
+impl TraitFilter {
+    pub const STATIC: Self = Self(1 << 0);
+    pub const INSTANCE: Self = Self(1 << 1);
+    pub const INHERITANCE: Self = Self(1 << 2);
+    pub const PRIVATE: Self = Self(1 << 3);
+    pub const PROTECTED: Self = Self(1 << 4);
+
+    #[must_use]
+    pub fn contains(self, other: Self) -> bool {
+        self.0 & other.0 != 0
+    }
+
+    #[must_use]
+    pub fn without(self, other: Self) -> Self {
+        Self(self.0 & !other.0)
+    }
+}
+
+impl std::ops::BitOr for TraitFilter {
+    type Output = Self;
+
+    fn bitor(self, rhs: Self) -> Self {
+        Self(self.0 | rhs.0)
+    }
+}
+
 impl AbcIndexing {
     /// Class trait property defs (Java
     /// `getClassTraits` core): instance/class
@@ -23,21 +53,12 @@ impl AbcIndexing {
     /// `(def, is_static)` pairs sorted by name
     /// for determinism (Java iterates HashMaps).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        clippy::fn_params_excessive_bools,
-        reason = "Java getClassTraits arity/flag set mirrors the upstream signature"
-    )]
     pub fn get_class_traits(
         &self,
         type_name: &str,
         abc_pos: Option<usize>,
         script_index: Option<i32>,
-        get_static: bool,
-        get_instance: bool,
-        get_inheritance: bool,
-        get_private: bool,
-        get_protected: bool,
+        filter: TraitFilter,
     ) -> Vec<(PropertyDef, bool)> {
         let Some(ci) = self.find_class(type_name, abc_pos, script_index) else {
             return Vec::new();
@@ -45,17 +66,7 @@ impl AbcIndexing {
         let ci_name = self.class_type_name(ci);
         let mut used: HashSet<(String, bool)> = HashSet::new();
         let mut result: Vec<(PropertyDef, bool)> = Vec::new();
-        self.collect_class_traits(
-            ci,
-            &ci_name,
-            get_static,
-            get_instance,
-            get_inheritance,
-            get_private,
-            get_protected,
-            &mut used,
-            &mut result,
-        );
+        self.collect_class_traits(ci, &ci_name, filter, &mut used, &mut result);
         result.sort_by(|a, b| {
             a.0.prop_name
                 .cmp(&b.0.prop_name)
@@ -65,63 +76,30 @@ impl AbcIndexing {
         result
     }
 
-    #[expect(
-        clippy::too_many_arguments,
-        clippy::fn_params_excessive_bools,
-        reason = "recursive Java helper arity/flags (used-set threaded)"
-    )]
     fn collect_class_traits(
         &self,
         ci: &ClassIndexRec,
         ci_name: &str,
-        get_static: bool,
-        get_instance: bool,
-        get_inheritance: bool,
-        get_private: bool,
-        get_protected: bool,
+        filter: TraitFilter,
         used: &mut HashSet<(String, bool)>,
         result: &mut Vec<(PropertyDef, bool)>,
     ) {
+        let get_static = filter.contains(TraitFilter::STATIC);
+        let get_instance = filter.contains(TraitFilter::INSTANCE);
+        let get_inheritance = filter.contains(TraitFilter::INHERITANCE);
         let is_object = ci_name == "Object";
         if get_instance {
             for def in self.instance_properties.keys() {
-                self.push_trait_def(
-                    def,
-                    ci_name,
-                    false,
-                    is_object,
-                    get_private,
-                    get_protected,
-                    used,
-                    result,
-                );
+                self.push_trait_def(def, ci_name, false, is_object, filter, used, result);
             }
         }
         if get_static {
             for def in self.class_properties.keys() {
-                self.push_trait_def(
-                    def,
-                    ci_name,
-                    true,
-                    is_object,
-                    get_private,
-                    get_protected,
-                    used,
-                    result,
-                );
+                self.push_trait_def(def, ci_name, true, is_object, filter, used, result);
             }
         }
         if let Some(parent) = &self.parent {
-            parent.collect_class_traits_pub(
-                ci,
-                get_static,
-                get_instance,
-                get_inheritance,
-                get_private,
-                get_protected,
-                used,
-                result,
-            );
+            parent.collect_class_traits_pub(ci, filter, used, result);
         }
         if get_inheritance
             && let Some((parent_abc_pos, parent_index)) = ci.parent
@@ -135,45 +113,22 @@ impl AbcIndexing {
             self.collect_class_traits(
                 &parent_rec,
                 &parent_name,
-                get_static,
-                get_instance,
-                get_inheritance,
-                false,
-                get_protected,
+                filter.without(TraitFilter::PRIVATE),
                 used,
                 result,
             );
         }
     }
 
-    #[expect(
-        clippy::too_many_arguments,
-        clippy::fn_params_excessive_bools,
-        reason = "parent-index delegation mirrors Java recursion"
-    )]
     fn collect_class_traits_pub(
         &self,
         ci: &ClassIndexRec,
-        get_static: bool,
-        get_instance: bool,
-        get_inheritance: bool,
-        get_private: bool,
-        get_protected: bool,
+        filter: TraitFilter,
         used: &mut HashSet<(String, bool)>,
         result: &mut Vec<(PropertyDef, bool)>,
     ) {
         let ci_name = self.class_type_name(ci);
-        self.collect_class_traits(
-            ci,
-            &ci_name,
-            get_static,
-            get_instance,
-            get_inheritance,
-            get_private,
-            get_protected,
-            used,
-            result,
-        );
+        self.collect_class_traits(ci, &ci_name, filter, used, result);
     }
 
     /// Namespace kind of a def (Java reads
@@ -194,7 +149,6 @@ impl AbcIndexing {
 
     #[expect(
         clippy::too_many_arguments,
-        clippy::fn_params_excessive_bools,
         reason = "Java filter set threaded through the walk"
     )]
     fn push_trait_def(
@@ -203,11 +157,12 @@ impl AbcIndexing {
         ci_name: &str,
         is_static: bool,
         is_object: bool,
-        get_private: bool,
-        get_protected: bool,
+        filter: TraitFilter,
         used: &mut HashSet<(String, bool)>,
         result: &mut Vec<(PropertyDef, bool)>,
     ) {
+        let get_private = filter.contains(TraitFilter::PRIVATE);
+        let get_protected = filter.contains(TraitFilter::PROTECTED);
         if is_object && IGNORED_OBJECT_TRAITS.contains(&def.prop_name.as_str()) {
             return;
         }

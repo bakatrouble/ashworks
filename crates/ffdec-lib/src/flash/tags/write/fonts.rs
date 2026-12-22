@@ -17,6 +17,39 @@ use crate::flash::types::lang_code::LangCode;
 use crate::flash::types::rect::Rect;
 use crate::flash::types::shape::Shape;
 
+/// DefineFont2/3 flag bits (layout/shift-jis/small/ansi/
+/// wide-offsets/wide-codes/italic/bold/stripped).
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+struct Font23Flags(u16);
+
+impl Font23Flags {
+    const HAS_LAYOUT: Self = Self(1 << 0);
+    const SHIFT_JIS: Self = Self(1 << 1);
+    const SMALL_TEXT: Self = Self(1 << 2);
+    const ANSI: Self = Self(1 << 3);
+    const WIDE_OFFSETS: Self = Self(1 << 4);
+    const WIDE_CODES: Self = Self(1 << 5);
+    const ITALIC: Self = Self(1 << 6);
+    const BOLD: Self = Self(1 << 7);
+    const STRIPPED: Self = Self(1 << 8);
+
+    const fn bit(on: bool, flag: Self) -> Self {
+        if on { flag } else { Self(0) }
+    }
+
+    fn contains(self, other: Self) -> bool {
+        self.0 & other.0 != 0
+    }
+}
+
+impl std::ops::BitOr for Font23Flags {
+    type Output = Self;
+
+    fn bitor(self, rhs: Self) -> Self {
+        Self(self.0 | rhs.0)
+    }
+}
+
 /// DefineFontTag.getData (:130).
 pub fn write_define_font(tag: &DefineFontTag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     sos.write_ui16(tag.font_id)?;
@@ -84,24 +117,15 @@ fn effective_wide_flags(
 #[expect(
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
-    clippy::fn_params_excessive_bools,
     reason = "Font2/3 shared body mirrors the Java getData field list"
 )]
 fn write_font23_body(
     font_id: i32,
-    has_layout: bool,
-    shift_jis: bool,
-    small_text: bool,
-    ansi: bool,
-    wide_offsets_flag: bool,
-    wide_codes_flag: bool,
-    italic: bool,
-    bold: bool,
+    flags: Font23Flags,
     language_code: LangCode,
     font_name: &str,
     glyphs: &[Shape],
     codes: &[i32],
-    stripped: bool,
     ascent: i32,
     descent: i32,
     leading: i32,
@@ -112,6 +136,15 @@ fn write_font23_body(
 ) -> SwfOutputResult<()> {
     // DefineFont2Tag.getData (:281) /
     // DefineFont3Tag.getData (:270), shared body.
+    let has_layout = flags.contains(Font23Flags::HAS_LAYOUT);
+    let shift_jis = flags.contains(Font23Flags::SHIFT_JIS);
+    let small_text = flags.contains(Font23Flags::SMALL_TEXT);
+    let ansi = flags.contains(Font23Flags::ANSI);
+    let wide_offsets_flag = flags.contains(Font23Flags::WIDE_OFFSETS);
+    let wide_codes_flag = flags.contains(Font23Flags::WIDE_CODES);
+    let italic = flags.contains(Font23Flags::ITALIC);
+    let bold = flags.contains(Font23Flags::BOLD);
+    let stripped = flags.contains(Font23Flags::STRIPPED);
     let (wide_offsets, wide_codes) = effective_wide_flags(
         wide_offsets_flag,
         wide_codes_flag,
@@ -201,19 +234,19 @@ fn write_font23_body(
 pub fn write_define_font2(tag: &DefineFont2Tag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     write_font23_body(
         tag.font_id,
-        tag.font_flags_has_layout,
-        tag.font_flags_shift_jis,
-        tag.font_flags_small_text,
-        tag.font_flags_ansi,
-        tag.font_flags_wide_offsets,
-        tag.font_flags_wide_codes,
-        tag.font_flags_italic,
-        tag.font_flags_bold,
+        Font23Flags::bit(tag.font_flags_has_layout, Font23Flags::HAS_LAYOUT)
+            | Font23Flags::bit(tag.font_flags_shift_jis, Font23Flags::SHIFT_JIS)
+            | Font23Flags::bit(tag.font_flags_small_text, Font23Flags::SMALL_TEXT)
+            | Font23Flags::bit(tag.font_flags_ansi, Font23Flags::ANSI)
+            | Font23Flags::bit(tag.font_flags_wide_offsets, Font23Flags::WIDE_OFFSETS)
+            | Font23Flags::bit(tag.font_flags_wide_codes, Font23Flags::WIDE_CODES)
+            | Font23Flags::bit(tag.font_flags_italic, Font23Flags::ITALIC)
+            | Font23Flags::bit(tag.font_flags_bold, Font23Flags::BOLD)
+            | Font23Flags::bit(tag.stripped_shapes, Font23Flags::STRIPPED),
         tag.language_code,
         &tag.font_name,
         &tag.glyph_shape_table,
         &tag.code_table,
-        tag.stripped_shapes,
         tag.font_ascent,
         tag.font_descent,
         tag.font_leading,
@@ -228,19 +261,19 @@ pub fn write_define_font2(tag: &DefineFont2Tag, sos: &mut SwfOutputStream) -> Sw
 pub fn write_define_font3(tag: &DefineFont3Tag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     write_font23_body(
         tag.font_id,
-        tag.font_flags_has_layout,
-        tag.font_flags_shift_jis,
-        tag.font_flags_small_text,
-        tag.font_flags_ansi,
-        tag.font_flags_wide_offsets,
-        tag.font_flags_wide_codes,
-        tag.font_flags_italic,
-        tag.font_flags_bold,
+        Font23Flags::bit(tag.font_flags_has_layout, Font23Flags::HAS_LAYOUT)
+            | Font23Flags::bit(tag.font_flags_shift_jis, Font23Flags::SHIFT_JIS)
+            | Font23Flags::bit(tag.font_flags_small_text, Font23Flags::SMALL_TEXT)
+            | Font23Flags::bit(tag.font_flags_ansi, Font23Flags::ANSI)
+            | Font23Flags::bit(tag.font_flags_wide_offsets, Font23Flags::WIDE_OFFSETS)
+            | Font23Flags::bit(tag.font_flags_wide_codes, Font23Flags::WIDE_CODES)
+            | Font23Flags::bit(tag.font_flags_italic, Font23Flags::ITALIC)
+            | Font23Flags::bit(tag.font_flags_bold, Font23Flags::BOLD)
+            | Font23Flags::bit(tag.stripped_shapes, Font23Flags::STRIPPED),
         tag.language_code,
         &tag.font_name,
         &tag.glyph_shape_table,
         &tag.code_table,
-        tag.stripped_shapes,
         tag.font_ascent,
         tag.font_descent,
         tag.font_leading,

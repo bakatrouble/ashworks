@@ -160,7 +160,7 @@ pub(super) fn parse_action(
         "strictequals" => Box::new(ActionStrictEquals::new()),
         "stringgreater" => Box::new(ActionStringGreater::new()),
         "castop" => Box::new(ActionCastOp::new()),
-        "definefunction2" => complex_ctors::from_define_function2(lexer, charset)?,
+        "definefunction2" => field_ctors::from_define_function2(lexer, charset)?,
         "extends" => Box::new(ActionExtends::new(charset)),
         "implementsop" => Box::new(ActionImplementsOp::new(charset)),
         "throw" => Box::new(ActionThrow::new()),

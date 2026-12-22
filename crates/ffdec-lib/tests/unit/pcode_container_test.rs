@@ -5,7 +5,7 @@
 use ffdec_lib::flash::action::parser::pcode::flasm_lexer::FlasmLexer;
 use ffdec_lib::flash::action::swf5::ActionWith;
 use ffdec_lib::flash::action::swf5::field::ActionDefineFunction;
-use ffdec_lib::flash::action::swf7::field::ActionDefineFunction2;
+use ffdec_lib::flash::action::swf7::field::{ActionDefineFunction2, DefineFunction2Flags};
 use ffdec_lib::flash::action::swf7::try_action::ActionTry;
 use ffdec_lib::graph::graph_source_item_container::GraphSourceItemContainer;
 
@@ -41,15 +41,7 @@ fn container_single_part_division_and_names() {
 fn container_define_function2_reg_names() {
     let df2 = ActionDefineFunction2::new(
         "g",
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        true,
-        false,
+        DefineFunction2Flags::PRELOAD_THIS,
         3,
         0,
         vec!["p".to_string()],

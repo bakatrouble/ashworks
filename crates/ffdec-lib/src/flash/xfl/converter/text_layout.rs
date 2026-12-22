@@ -15,6 +15,33 @@ use crate::flash::types::kerning_record::KerningRecord;
 /// preference, `FontTag.java:630`).
 pub const DEFAULT_FONT_NAME: &str = "Times New Roman";
 
+/// Font style flag bits (bold/italic/small/has-layout).
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+struct FontStyleFlags(u8);
+
+impl FontStyleFlags {
+    const BOLD: Self = Self(1 << 0);
+    const ITALIC: Self = Self(1 << 1);
+    const SMALL: Self = Self(1 << 2);
+    const HAS_LAYOUT: Self = Self(1 << 3);
+
+    const fn bit(on: bool, flag: Self) -> Self {
+        if on { flag } else { Self(0) }
+    }
+
+    fn contains(self, other: Self) -> bool {
+        self.0 & other.0 != 0
+    }
+}
+
+impl std::ops::BitOr for FontStyleFlags {
+    type Output = Self;
+
+    fn bitor(self, rhs: Self) -> Self {
+        Self(self.0 | rhs.0)
+    }
+}
+
 /// Font info resolved from a font character.
 #[derive(Debug, Clone, Default)]
 #[expect(
@@ -70,10 +97,10 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
             fill_layout(
                 &mut info,
                 &t.font_name,
-                t.font_flags_bold,
-                t.font_flags_italic,
-                t.font_flags_small_text,
-                t.font_flags_has_layout,
+                FontStyleFlags::bit(t.font_flags_bold, FontStyleFlags::BOLD)
+                    | FontStyleFlags::bit(t.font_flags_italic, FontStyleFlags::ITALIC)
+                    | FontStyleFlags::bit(t.font_flags_small_text, FontStyleFlags::SMALL)
+                    | FontStyleFlags::bit(t.font_flags_has_layout, FontStyleFlags::HAS_LAYOUT),
                 t.font_ascent,
                 t.font_descent,
                 t.font_leading,
@@ -86,10 +113,10 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
             fill_layout(
                 &mut info,
                 &t.font_name,
-                t.font_flags_bold,
-                t.font_flags_italic,
-                t.font_flags_small_text,
-                t.font_flags_has_layout,
+                FontStyleFlags::bit(t.font_flags_bold, FontStyleFlags::BOLD)
+                    | FontStyleFlags::bit(t.font_flags_italic, FontStyleFlags::ITALIC)
+                    | FontStyleFlags::bit(t.font_flags_small_text, FontStyleFlags::SMALL)
+                    | FontStyleFlags::bit(t.font_flags_has_layout, FontStyleFlags::HAS_LAYOUT),
                 t.font_ascent,
                 t.font_descent,
                 t.font_leading,
@@ -137,16 +164,12 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
 
 #[expect(
     clippy::too_many_arguments,
-    clippy::fn_params_excessive_bools,
     reason = "mirrors the Java FontTag layout accessors"
 )]
 fn fill_layout(
     info: &mut FontInfo,
     name: &str,
-    bold: bool,
-    italic: bool,
-    small: bool,
-    has_layout: bool,
+    flags: FontStyleFlags,
     ascent: i32,
     descent: i32,
     leading: i32,
@@ -154,6 +177,10 @@ fn fill_layout(
     kerning: &[KerningRecord],
     codes: &[i32],
 ) {
+    let bold = flags.contains(FontStyleFlags::BOLD);
+    let italic = flags.contains(FontStyleFlags::ITALIC);
+    let small = flags.contains(FontStyleFlags::SMALL);
+    let has_layout = flags.contains(FontStyleFlags::HAS_LAYOUT);
     if info.name == DEFAULT_FONT_NAME && !name.is_empty() {
         info.name.clear();
         info.name.push_str(name);

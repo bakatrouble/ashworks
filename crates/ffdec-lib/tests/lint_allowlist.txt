@@ -2,7 +2,6 @@
 lint|clippy::approx_constant|1
 lint|clippy::cognitive_complexity|127
 lint|clippy::collapsible_if|1
-lint|clippy::fn_params_excessive_bools|9
 lint|clippy::format_push_string|2
 lint|clippy::implicit_hasher|7
 lint|clippy::many_single_char_names|13
@@ -15,7 +14,7 @@ lint|clippy::result_large_err|3
 lint|clippy::similar_names|23
 lint|clippy::struct_excessive_bools|39
 lint|clippy::struct_field_names|1
-lint|clippy::too_many_arguments|212
+lint|clippy::too_many_arguments|207
 lint|clippy::too_many_lines|187
 lint|clippy::type_complexity|2
 lint|clippy::unnecessary_wraps|9
@@ -24,6 +23,5 @@ lint|clippy::while_let_loop|1
 lint|dead_code|1
 lint|non_upper_case_globals|1
 lint|unused_assignments|1
-lint|unused_imports|4
-parity|all|411
-total|all|793
+parity|all|402
+total|all|784

@@ -6,6 +6,34 @@
 use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
 use crate::flash::exporters::modes::script_export_mode::ScriptExportMode;
 
+/// Boolean export-option bits for
+/// [`ScriptExportSettings::new`].
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub struct ScriptExportFlags(u8);
+
+impl ScriptExportFlags {
+    pub const SINGLE_FILE: Self = Self(1 << 0);
+    pub const IGNORE_FRAME_SCRIPTS: Self = Self(1 << 1);
+    pub const IGNORE_ACCESSIBILITY: Self = Self(1 << 2);
+    pub const EXPORT_EMBED: Self = Self(1 << 3);
+    pub const EXPORT_EMBED_FLA_MODE: Self = Self(1 << 4);
+    pub const RESAMPLE_WAV: Self = Self(1 << 5);
+    pub const INCLUDE_ALL_CLASSES: Self = Self(1 << 6);
+
+    #[must_use]
+    pub fn contains(self, other: Self) -> bool {
+        self.0 & other.0 != 0
+    }
+}
+
+impl std::ops::BitOr for ScriptExportFlags {
+    type Output = Self;
+
+    fn bitor(self, rhs: Self) -> Self {
+        Self(self.0 | rhs.0)
+    }
+}
+
 #[expect(
     clippy::struct_excessive_bools,
     reason = "Java fields are individual booleans"
@@ -54,34 +82,23 @@ impl ScriptExportSettings {
     /// Export folder name (Java `EXPORT_FOLDER_NAME`).
     pub const EXPORT_FOLDER_NAME: &str = "scripts";
 
-    #[expect(
-        clippy::too_many_arguments,
-        clippy::fn_params_excessive_bools,
-        reason = "Java constructor mirrors the field list"
-    )]
     /// New settings (Java constructor).
     #[must_use]
     pub fn new(
         mode: ScriptExportMode,
-        single_file: bool,
-        ignore_frame_scripts: bool,
-        ignore_accessibility: bool,
-        export_embed: bool,
-        export_embed_fla_mode: bool,
-        resample_wav: bool,
+        flags: ScriptExportFlags,
         assets_dir: Option<String>,
-        include_all_classes: bool,
     ) -> Self {
         Self {
             mode,
-            single_file,
-            ignore_frame_scripts,
-            ignore_accessibility,
-            export_embed,
-            export_embed_fla_mode,
-            resample_wav,
+            single_file: flags.contains(ScriptExportFlags::SINGLE_FILE),
+            ignore_frame_scripts: flags.contains(ScriptExportFlags::IGNORE_FRAME_SCRIPTS),
+            ignore_accessibility: flags.contains(ScriptExportFlags::IGNORE_ACCESSIBILITY),
+            export_embed: flags.contains(ScriptExportFlags::EXPORT_EMBED),
+            export_embed_fla_mode: flags.contains(ScriptExportFlags::EXPORT_EMBED_FLA_MODE),
+            resample_wav: flags.contains(ScriptExportFlags::RESAMPLE_WAV),
             assets_dir,
-            include_all_classes,
+            include_all_classes: flags.contains(ScriptExportFlags::INCLUDE_ALL_CLASSES),
             threads: 0,
             heuristic_local_names: false,
             deobfuscation_level: None,

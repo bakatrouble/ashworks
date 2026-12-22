@@ -28,8 +28,8 @@ clippy::cast_possible_truncation|flash/action/model/direct_value_action_item/has
 clippy::cast_possible_truncation|flash/action/model/direct_value_action_item/mod.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|flash/action/model/operations/arithmetic.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|flash/action/model/random_number_action_item.rs|2|invariant stated in the src attribute reason
-clippy::cast_possible_truncation|flash/action/parser/pcode/asm_parser/complex_ctors.rs|4|invariant stated in the src attribute reason
-clippy::cast_possible_truncation|flash/action/parser/pcode/asm_parser/field_ctors.rs|9|invariant stated in the src attribute reason
+clippy::cast_possible_truncation|flash/action/parser/pcode/asm_parser/complex_ctors.rs|1|invariant stated in the src attribute reason
+clippy::cast_possible_truncation|flash/action/parser/pcode/asm_parser/field_ctors.rs|12|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|flash/action/parser/pcode/asm_parser/mod.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|flash/action/script_value.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|flash/action/swf4/field.rs|1|invariant stated in the src attribute reason

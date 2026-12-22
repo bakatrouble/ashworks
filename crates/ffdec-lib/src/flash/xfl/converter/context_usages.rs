@@ -17,6 +17,8 @@ use super::character::is_shape;
 use super::context::Converter;
 use super::context_morph_usages::{insert_placed, matrix_nonempty};
 
+use super::context_place::PlaceFlags;
+
 pub(super) fn collect_from_tag(tag: &ResolvedTag, converter: &mut Converter<'_>) {
     match tag {
         ResolvedTag::ExportAssets(ea) => {
@@ -132,13 +134,13 @@ fn walk_shape_usages(tags: &[ResolvedTag], usages: &mut BTreeMap<i32, i64>) {
             | ResolvedTag::PlaceObject3(_)
             | ResolvedTag::PlaceObject4(_) => {
                 if let Some(args) = place_usage_args(tag) {
-                    usage_place(
+                    super::context_place::usage_place(
                         args.0,
-                        args.1,
-                        args.2,
-                        args.3,
-                        args.4,
-                        args.5,
+                        PlaceFlags::bit(args.1, PlaceFlags::MOVE)
+                            | PlaceFlags::bit(args.2, PlaceFlags::NAME)
+                            | PlaceFlags::bit(args.3, PlaceFlags::COLOR)
+                            | PlaceFlags::bit(args.4, PlaceFlags::CACHE_BITMAP)
+                            | PlaceFlags::bit(args.5, PlaceFlags::MATRIX),
                         args.6,
                         &mut depth_map,
                         &mut depth_name,
@@ -221,66 +223,6 @@ fn clear_depth(
     depth_color.remove(&depth);
     depth_cache.remove(&depth);
     depth_matrix.remove(&depth);
-}
-
-#[expect(
-    clippy::too_many_arguments,
-    clippy::fn_params_excessive_bools,
-    reason = "mirrors the Java walkShapeUsages place handling"
-)]
-fn usage_place(
-    depth: i32,
-    flag_move: bool,
-    has_name: bool,
-    has_color: bool,
-    cache_bitmap: bool,
-    has_matrix: bool,
-    character_id: i32,
-    depth_map: &mut BTreeMap<i32, i32>,
-    depth_name: &mut BTreeMap<i32, bool>,
-    depth_color: &mut BTreeMap<i32, bool>,
-    depth_cache: &mut BTreeMap<i32, bool>,
-    depth_matrix: &mut BTreeMap<i32, bool>,
-    usages: &mut BTreeMap<i32, i64>,
-) {
-    if flag_move == depth_map.contains_key(&depth) {
-        if !flag_move {
-            depth_name.insert(depth, false);
-            depth_color.insert(depth, false);
-            depth_cache.insert(depth, false);
-            depth_matrix.insert(depth, false);
-        }
-        if has_name {
-            depth_name.insert(depth, true);
-        } else if has_color {
-            depth_color.insert(depth, true);
-        } else if cache_bitmap {
-            depth_cache.insert(depth, true);
-        } else if has_matrix {
-            depth_matrix.insert(depth, true);
-        }
-        let mut ch = character_id;
-        if ch == -1 {
-            if let Some(known) = depth_map.get(&depth) {
-                ch = *known;
-            }
-        } else {
-            depth_map.insert(depth, ch);
-        }
-        if ch == -1 {
-            return;
-        }
-        let count = usages.entry(ch).or_insert(0);
-        *count += 1;
-        // Java else-if chain: at most one bonus.
-        if depth_name.get(&depth).copied().unwrap_or(false)
-            || depth_color.get(&depth).copied().unwrap_or(false)
-            || depth_cache.get(&depth).copied().unwrap_or(false)
-            || depth_matrix.get(&depth).copied().unwrap_or(false)
-        {
-            *count += 1;
-        }
-    }
 }
 
 /// Small shapes (Java `getSmallShapes` +

@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-#![expect(unused_imports, reason = "behavior enum imports vary by package")]
 //! Per-package behavior enum: one variant per Java `*Ins`
 //! class in `other/unknown`; dispatch delegates to the grouped body modules.
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
 use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
 use crate::flash::abc::avm2::instructions::ins_behavior::default_verify;
-use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use ash_abc_core::structured::Abc;

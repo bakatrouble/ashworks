@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, Script, Trait};
+use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::class_traits::TraitFilter;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::{
     AbcIndexing, PropertyDef, TypeRef,
 };
@@ -176,11 +177,7 @@ fn index_script_property_and_class_traits() {
         "com.example.Foo",
         Some(0),
         None,
-        true,
-        true,
-        false,
-        true,
-        true,
+        TraitFilter::STATIC | TraitFilter::INSTANCE | TraitFilter::PRIVATE | TraitFilter::PROTECTED,
     );
     let names: Vec<(&str, bool)> = traits
         .iter()

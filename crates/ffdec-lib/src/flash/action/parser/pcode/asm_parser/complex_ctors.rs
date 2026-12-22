@@ -15,7 +15,6 @@ use crate::flash::action::swf4::jump_if::ActionJump;
 use crate::flash::action::swf4::push::{ActionPush, ConstantIndex, PushValue};
 use crate::flash::action::swf5::ActionWith;
 use crate::flash::action::swf5::field::{ActionConstantPool, ActionDefineFunction};
-use crate::flash::action::swf7::field::ActionDefineFunction2;
 use crate::flash::action::swf7::try_action::ActionTry;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 
@@ -23,7 +22,7 @@ use super::super::action_parse_exception::ActionParseException;
 use super::super::asm_parsed_symbol::{ASMParsedSymbol, AsmSymbolValue};
 use super::super::flasm_lexer::FlasmLexer;
 use super::field_ctors::{
-    lex_block_open, lex_boolean, lex_identifier, lex_long, lex_optional_comma, lex_string,
+    lex_block_open, lex_identifier, lex_long, lex_optional_comma, lex_string,
 };
 
 /// `ActionPush(FlasmLexer, constantPool, charset)`
@@ -214,77 +213,6 @@ pub(super) fn from_with(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     lex_block_open(lexer)?;
     Ok(Box::new(ActionWith::new(0, charset)))
-}
-
-/// `ActionDefineFunction2(FlasmLexer, charset)`
-/// (`ActionDefineFunction2.java:230-262`); `codeSize`
-/// stays 0 until `parseDivision`.
-pub(super) fn from_define_function2(
-    lexer: &mut FlasmLexer,
-    charset: &str,
-) -> Result<Box<dyn Action>, ActionParseException> {
-    let function_name = lex_string(lexer)?;
-    lex_optional_comma(lexer)?;
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) cast of the lexed long"
-    )]
-    let num_params = lex_long(lexer)? as i32;
-    lex_optional_comma(lexer)?;
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) cast of the lexed long"
-    )]
-    let register_count = lex_long(lexer)? as i32;
-    lex_optional_comma(lexer)?;
-    let preload_parent_flag = lex_boolean(lexer)?;
-    lex_optional_comma(lexer)?;
-    let preload_root_flag = lex_boolean(lexer)?;
-    lex_optional_comma(lexer)?;
-    let suppress_super_flag = lex_boolean(lexer)?;
-    lex_optional_comma(lexer)?;
-    let preload_super_flag = lex_boolean(lexer)?;
-    lex_optional_comma(lexer)?;
-    let suppress_arguments_flag = lex_boolean(lexer)?;
-    lex_optional_comma(lexer)?;
-    let preload_arguments_flag = lex_boolean(lexer)?;
-    lex_optional_comma(lexer)?;
-    let suppress_this_flag = lex_boolean(lexer)?;
-    lex_optional_comma(lexer)?;
-    let preload_this_flag = lex_boolean(lexer)?;
-    lex_optional_comma(lexer)?;
-    let preload_global_flag = lex_boolean(lexer)?;
-    let mut param_registers = Vec::new();
-    let mut param_names = Vec::new();
-    for _ in 0..num_params {
-        lex_optional_comma(lexer)?;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the lexed long"
-        )]
-        let register = lex_long(lexer)? as i32;
-        param_registers.push(register);
-        lex_optional_comma(lexer)?;
-        param_names.push(lex_string(lexer)?);
-    }
-    lex_block_open(lexer)?;
-    Ok(Box::new(ActionDefineFunction2::new(
-        &function_name,
-        preload_parent_flag,
-        preload_root_flag,
-        suppress_super_flag,
-        preload_super_flag,
-        suppress_arguments_flag,
-        preload_arguments_flag,
-        suppress_this_flag,
-        preload_this_flag,
-        preload_global_flag,
-        register_count,
-        0,
-        param_names,
-        param_registers,
-        charset,
-    )))
 }
 
 /// `ActionTry(FlasmLexer, version, charset)`

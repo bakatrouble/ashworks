@@ -23,6 +23,7 @@ pub mod character;
 pub mod component_payload;
 pub mod context;
 pub mod context_morph_usages;
+pub mod context_place;
 pub mod context_usages;
 mod context_worker;
 pub mod filter_convert;
