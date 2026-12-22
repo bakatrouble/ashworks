@@ -12,7 +12,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// Swap item (Java `SwapItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct SwapItem {
     base: TargetBase,
 }

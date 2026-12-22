@@ -22,7 +22,7 @@ use crate::graph::type_item::TypeItem;
 use super::action_item::{ActionItem, ActionItemBase};
 
 /// Get timer (Java `GetTimeActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct GetTimeActionItem {
     action_item: ActionItemBase,
 }
@@ -132,7 +132,7 @@ impl SimpleValue for GetTimeActionItem {
 }
 
 /// Get version (Java `GetVersionActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct GetVersionActionItem {
     action_item: ActionItemBase,
 }

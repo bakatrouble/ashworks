@@ -22,7 +22,7 @@ use crate::graph::type_item::TypeItem;
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
 
 /// Increment-by-1 item (Java `IncrementAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct IncrementAvm2Item {
     avm2: Avm2ItemBase,
 }

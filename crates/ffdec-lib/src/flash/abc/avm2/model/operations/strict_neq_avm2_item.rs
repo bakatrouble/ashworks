@@ -26,7 +26,7 @@ use super::if_condition::IfCondition;
 use super::strict_eq_avm2_item::StrictEqAvm2Item;
 
 /// StrictNeqAvm2Item (Java `StrictNeqAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct StrictNeqAvm2Item {
     bin: BinaryOpItemBase,
 }

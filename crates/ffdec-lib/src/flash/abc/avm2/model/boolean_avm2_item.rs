@@ -18,7 +18,7 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 
 /// Boolean value item (Java `BooleanAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct BooleanAvm2Item {
     avm2: Avm2ItemBase,
     /// Boolean value (Java `value`).

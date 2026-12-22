@@ -20,7 +20,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// BitAndAvm2Item (Java `BitAndAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct BitAndAvm2Item {
     base: BitwiseBinaryOpAvm2ItemBase,
 }

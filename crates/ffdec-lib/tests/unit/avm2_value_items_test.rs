@@ -293,7 +293,7 @@ fn regexp_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(literal.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(literal.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(literal.arena_copy()))
             )),
             &local_data
         ),

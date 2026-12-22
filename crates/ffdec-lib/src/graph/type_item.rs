@@ -27,7 +27,7 @@ use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::simple_value::SimpleValue;
 
 /// Type item (Java `TypeItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct TypeItem {
     base: TargetBase,
     /// Full type name (Java `fullTypeName`).

@@ -12,7 +12,7 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 
 /// DuplicateSourceItem (Java `DuplicateSourceItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct DuplicateSourceItem {
     base: TargetBase,
     /// Temporary index (Java `tempIndex`).

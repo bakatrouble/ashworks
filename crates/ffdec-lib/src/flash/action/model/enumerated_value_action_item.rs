@@ -17,7 +17,7 @@ use super::action_item::{ActionItem, ActionItemBase};
 
 /// Enumerated value placeholder (Java
 /// `EnumeratedValueActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct EnumeratedValueActionItem {
     action_item: ActionItemBase,
 }

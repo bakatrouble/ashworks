@@ -18,7 +18,7 @@ use crate::graph::type_item::TypeItem;
 use super::action_item::{ActionItem, ActionItemBase};
 
 /// Strict mode (Java `StrictModeActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct StrictModeActionItem {
     action_item: ActionItemBase,
     /// Mode flag (Java `mode`).
@@ -141,7 +141,7 @@ impl SimpleValue for StrictModeActionItem {
 }
 
 /// Pop (Java `PopActionItem`): prints nothing.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct PopActionItem {
     action_item: ActionItemBase,
 }

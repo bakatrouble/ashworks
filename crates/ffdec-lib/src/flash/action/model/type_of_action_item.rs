@@ -26,7 +26,7 @@ use crate::graph::type_item::TypeItem;
 use super::action_item::{ActionItem, ActionItemBase};
 
 /// Type-of (Java `TypeOfActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct TypeOfActionItem {
     action_item: ActionItemBase,
 }
@@ -198,7 +198,7 @@ impl SimpleValue for TypeOfActionItem {
 }
 
 /// MB string length (Java `MBStringLengthActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct MBStringLengthActionItem {
     action_item: ActionItemBase,
 }

@@ -52,7 +52,7 @@ fn increment_decrement_printing_and_results() {
         Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
     );
     let float_type = float_increment.return_type(ffdec_lib::graph::item_arena::alloc_current(
-        Box::new(float_increment.clone()),
+        Box::new(float_increment.arena_copy()),
     ));
     let float_type_item_rc = ffdec_lib::graph::unit_arena::must_rc(float_type);
     let float_type_item = float_type_item_rc

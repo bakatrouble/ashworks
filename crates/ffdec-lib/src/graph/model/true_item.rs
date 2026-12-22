@@ -16,7 +16,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// TrueItem value (Java `TrueItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct TrueItem {
     base: TargetBase,
 }

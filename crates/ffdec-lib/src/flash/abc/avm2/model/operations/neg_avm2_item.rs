@@ -17,7 +17,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// NegAvm2Item (Java `NegAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct NegAvm2Item {
     unary: UnaryOpItemBase,
 }

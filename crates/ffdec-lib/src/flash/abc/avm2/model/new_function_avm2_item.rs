@@ -73,7 +73,7 @@ thread_local! {
 const NESTED_CONVERT_CACHE_CAP: usize = 2048;
 
 /// New-function item (Java `NewFunctionAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct NewFunctionAvm2Item {
     avm2: Avm2ItemBase,
     /// Function name (Java `functionName`).

@@ -44,7 +44,7 @@ pub fn collect_continues(commands: &[ItemId]) -> Vec<ContinueItem> {
     for id in commands {
         let item = arena.get(*id);
         if let Some(cont) = item.as_any().downcast_ref::<ContinueItem>() {
-            ret.push(cont.clone());
+            ret.push(cont.arena_copy());
         }
         ret.extend(block_continues_id(*id));
     }
@@ -62,7 +62,7 @@ pub fn collect_breaks(commands: &[ItemId]) -> Vec<BreakItem> {
     for id in commands {
         let item = arena.get(*id);
         if let Some(brk) = item.as_any().downcast_ref::<BreakItem>() {
-            ret.push(brk.clone());
+            ret.push(brk.arena_copy());
         }
         ret.extend(block_breaks_id(*id));
     }

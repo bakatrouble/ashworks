@@ -10,7 +10,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// AsDoc comment item (Java `DocCommentItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct DocCommentItem {
     base: TargetBase,
     comment_lines: Vec<Option<String>>,

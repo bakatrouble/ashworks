@@ -16,7 +16,7 @@ use crate::graph::simple_value::SimpleValue;
 const SHOW_SUFFIX: bool = false;
 
 /// SetTemporaryItem (Java `SetTemporaryItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct SetTemporaryItem {
     base: TargetBase,
     /// Temporary index (Java `tempIndex`).

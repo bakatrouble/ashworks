@@ -20,7 +20,7 @@ use super::number_value_avm2_item::NumberValueAvm2Item;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 
 /// Double value item (Java `DoubleValueAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct DoubleValueAvm2Item {
     avm2: Avm2ItemBase,
     /// Double value (Java `value`).

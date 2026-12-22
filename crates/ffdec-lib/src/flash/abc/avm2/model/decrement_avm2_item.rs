@@ -19,7 +19,7 @@ use crate::graph::type_item::TypeItem;
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
 
 /// Decrement-by-1 item (Java `DecrementAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct DecrementAvm2Item {
     avm2: Avm2ItemBase,
 }

@@ -13,7 +13,7 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 
 /// TemporaryItem (Java `TemporaryItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct TemporaryItem {
     base: TargetBase,
     /// Temporary index (Java `tempIndex`).

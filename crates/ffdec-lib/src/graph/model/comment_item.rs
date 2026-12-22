@@ -10,7 +10,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// Comment item (Java `CommentItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct CommentItem {
     base: TargetBase,
     comment_lines: Vec<Option<String>>,

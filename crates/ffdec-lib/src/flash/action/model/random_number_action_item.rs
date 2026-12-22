@@ -78,7 +78,7 @@ pub(crate) fn java_random_next_int(bound: i32) -> i32 {
 }
 
 /// Random number item (Java `RandomNumberActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct RandomNumberActionItem {
     action_item: ActionItemBase,
 }

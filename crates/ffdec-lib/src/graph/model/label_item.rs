@@ -13,7 +13,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// Label item (Java `LabelItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct LabelItem {
     base: TargetBase,
     /// Label name (Java `labelName`).

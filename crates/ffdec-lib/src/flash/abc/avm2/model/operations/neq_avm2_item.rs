@@ -26,7 +26,7 @@ use super::eq_avm2_item::EqAvm2Item;
 use super::if_condition::IfCondition;
 
 /// NeqAvm2Item (Java `NeqAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct NeqAvm2Item {
     bin: BinaryOpItemBase,
 }

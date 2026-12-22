@@ -25,7 +25,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// Add (Java `AddActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct AddActionItem {
     bin: BinaryOpItemBase,
     /// SWF5+ semantics flag (Java `version2`).

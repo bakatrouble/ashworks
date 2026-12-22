@@ -23,7 +23,7 @@ use crate::graph::type_item::TypeItem;
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
 
 /// Throw item (Java `ThrowAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ThrowAvm2Item {
     avm2: Avm2ItemBase,
 }

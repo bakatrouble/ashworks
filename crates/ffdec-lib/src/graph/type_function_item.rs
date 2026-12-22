@@ -10,7 +10,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// Function type item (Java `TypeFunctionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct TypeFunctionItem {
     base: TargetBase,
     /// Full type name (Java `fullTypeName`).

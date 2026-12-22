@@ -25,7 +25,7 @@ use crate::graph::type_item::TypeItem;
 use super::super::direct_value_action_item::DirectValueActionItem;
 
 /// Subtract (Java `SubtractActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct SubtractActionItem {
     bin: BinaryOpItemBase,
 }

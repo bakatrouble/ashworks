@@ -12,7 +12,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// Default section item (Java `DefaultItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct DefaultItem {
     base: TargetBase,
 }

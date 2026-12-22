@@ -21,7 +21,7 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use super::escape_x_attr_avm2_item::EscapeXAttrAvm2Item;
 
 /// EscapeXElemAVM2Item item (Java `EscapeXElemAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct EscapeXElemAvm2Item {
     avm2: Avm2ItemBase,
 }

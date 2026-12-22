@@ -20,7 +20,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// SubtractAvm2Item (Java `SubtractAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct SubtractAvm2Item {
     bin: BinaryOpItemBase,
 }

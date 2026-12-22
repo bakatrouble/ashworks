@@ -51,7 +51,7 @@ fn true_false_items() {
     assert_eq!(f.get_result(), Some(EcmaValue::Bool(false)));
     assert_eq!(
         t.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            t.clone()
+            t.arena_copy()
         )))
         .to_string_via_append(),
         "Boolean"
@@ -61,7 +61,7 @@ fn true_false_items() {
         Box::new(TrueItem::new(None, None, None)) as Box<dyn GraphTargetItem>
     )));
     assert!(!t.item_equals(&std::rc::Rc::new(
-        Box::new(f.clone()) as Box<dyn GraphTargetItem>
+        Box::new(f.arena_copy()) as Box<dyn GraphTargetItem>
     )));
     // Java invert: TrueItem -> FalseItem (dialect/src carried).
     let inverted = LogicalOpItem::invert(

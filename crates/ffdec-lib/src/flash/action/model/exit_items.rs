@@ -44,7 +44,7 @@ fn base_needed_sources(
 }
 
 /// Return (Java `ReturnActionItem`, exit item).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ReturnActionItem {
     action_item: ActionItemBase,
 }
@@ -216,7 +216,7 @@ impl SimpleValue for ReturnActionItem {
 }
 
 /// Throw (Java `ThrowActionItem`, exit item).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ThrowActionItem {
     action_item: ActionItemBase,
 }

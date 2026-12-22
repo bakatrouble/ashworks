@@ -17,7 +17,7 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 
 /// AsTypeAvm2Item (Java `AsTypeAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct AsTypeAvm2Item {
     bin: BinaryOpItemBase,
 }

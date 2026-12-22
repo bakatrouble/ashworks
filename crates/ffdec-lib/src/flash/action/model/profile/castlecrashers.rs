@@ -23,7 +23,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// To-boolean conversion (Java `ToBooleanActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ToBooleanActionItem {
     action_item: ActionItemBase,
 }

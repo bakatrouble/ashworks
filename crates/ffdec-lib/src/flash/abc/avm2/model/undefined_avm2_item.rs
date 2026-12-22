@@ -18,7 +18,7 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 
 /// Undefined value item (Java `UndefinedAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct UndefinedAvm2Item {
     avm2: Avm2ItemBase,
 }

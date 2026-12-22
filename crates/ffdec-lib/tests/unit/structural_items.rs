@@ -245,7 +245,7 @@ fn not_item_invert_and_script_end() {
         None,
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(not_true.clone())),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(not_true.arena_copy())),
     );
     let inverted = GraphTargetItem::invert(
         &double_not,

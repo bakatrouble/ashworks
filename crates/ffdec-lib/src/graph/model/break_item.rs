@@ -18,7 +18,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// Break statement (Java `BreakItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct BreakItem {
     base: TargetBase,
     /// Loop id (Java `loopId`).

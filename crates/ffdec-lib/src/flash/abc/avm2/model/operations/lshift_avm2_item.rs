@@ -20,7 +20,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// LShiftAvm2Item (Java `LShiftAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct LShiftAvm2Item {
     bin: BinaryOpItemBase,
 }

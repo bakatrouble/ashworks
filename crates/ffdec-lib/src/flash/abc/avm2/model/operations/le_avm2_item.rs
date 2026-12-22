@@ -25,7 +25,7 @@ use super::gt_avm2_item::GtAvm2Item;
 use super::if_condition::IfCondition;
 
 /// LeAvm2Item (Java `LeAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct LeAvm2Item {
     bin: BinaryOpItemBase,
 }

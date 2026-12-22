@@ -29,7 +29,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 const SMART_NUMBER_FORMATTING: bool = true;
 
 /// Integer value item (Java `IntegerValueAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct IntegerValueAvm2Item {
     avm2: Avm2ItemBase,
     /// Integer value (Java `value`).

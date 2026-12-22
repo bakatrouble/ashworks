@@ -18,7 +18,7 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 
 /// Null-coalesce item (Java `NullCoalesceAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct NullCoalesceAvm2Item {
     bin: BinaryOpItemBase,
 }

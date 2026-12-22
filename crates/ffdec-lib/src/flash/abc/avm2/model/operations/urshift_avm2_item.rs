@@ -20,7 +20,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// URShiftAvm2Item (Java `URShiftAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct URShiftAvm2Item {
     bin: BinaryOpItemBase,
 }

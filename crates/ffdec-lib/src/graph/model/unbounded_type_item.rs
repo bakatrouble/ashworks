@@ -12,7 +12,7 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 
 /// Unbounded type (`*`) (Java `UnboundedTypeItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct UnboundedTypeItem {
     base: TargetBase,
 }

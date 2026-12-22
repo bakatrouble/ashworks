@@ -21,7 +21,7 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 
 /// `this` item (Java `ThisAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ThisAvm2Item {
     avm2: Avm2ItemBase,
     /// Class name (Java `className`).

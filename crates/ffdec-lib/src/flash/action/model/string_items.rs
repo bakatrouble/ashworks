@@ -150,7 +150,7 @@ string_command!(
 );
 
 /// Goto frame by index (Java `GotoFrameActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct GotoFrameActionItem {
     action_item: ActionItemBase,
     /// Zero-based frame index (Java `frame`).
@@ -266,7 +266,7 @@ impl SimpleValue for GotoFrameActionItem {
 
 /// Get URL with literal strings (Java
 /// `GetURLActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct GetURLActionItem {
     action_item: ActionItemBase,
     /// URL literal (Java `urlString`).

@@ -23,7 +23,7 @@ use crate::graph::type_item::TypeItem;
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
 
 /// Return-value item (Java `ReturnValueAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ReturnValueAvm2Item {
     avm2: Avm2ItemBase,
 }

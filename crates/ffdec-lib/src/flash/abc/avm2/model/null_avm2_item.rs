@@ -19,7 +19,7 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 
 /// Null value item (Java `NullAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct NullAvm2Item {
     avm2: Avm2ItemBase,
 }

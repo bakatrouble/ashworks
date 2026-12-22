@@ -12,7 +12,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// Continue statement (Java `ContinueItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ContinueItem {
     base: TargetBase,
     /// Loop id (Java `loopId`).

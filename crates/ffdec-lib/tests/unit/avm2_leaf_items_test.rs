@@ -276,7 +276,7 @@ fn escape_and_null_coalesce_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(coalesce.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(coalesce.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(coalesce.arena_copy()))
             )),
             &local_data
         ),

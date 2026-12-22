@@ -55,7 +55,7 @@ pub fn java_string_hash(value: &str) -> i32 {
 }
 
 /// String value item (Java `StringAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct StringAvm2Item {
     avm2: Avm2ItemBase,
     /// String value (Java `value`).

@@ -19,7 +19,7 @@ use super::action_item::{ActionItem, ActionItemBase};
 
 /// Unsupported placeholder (Java
 /// `UnsupportedActionItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct UnsupportedActionItem {
     action_item: ActionItemBase,
     /// Unsupported description (Java `value`).

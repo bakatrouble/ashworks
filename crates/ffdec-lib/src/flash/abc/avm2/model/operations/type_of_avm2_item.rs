@@ -17,7 +17,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// TypeOfAvm2Item (Java `TypeOfAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct TypeOfAvm2Item {
     unary: UnaryOpItemBase,
 }

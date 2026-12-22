@@ -20,7 +20,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// DivideAvm2Item (Java `DivideAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct DivideAvm2Item {
     bin: BinaryOpItemBase,
 }

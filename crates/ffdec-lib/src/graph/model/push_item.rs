@@ -13,7 +13,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// Push item (Java `PushItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct PushItem {
     base: TargetBase,
     /// As comment (Java `asComment`).

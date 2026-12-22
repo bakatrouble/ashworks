@@ -27,7 +27,7 @@ use super::bitwise_binary_op_action_item::{BitwiseBinaryOpActionItemBase, binary
 
 /// Bitwise XOR (Java `BitXorActionItem`): a right operand
 /// of exactly 2^32-1 prints as bitwise NOT.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct BitXorActionItem {
     base: BitwiseBinaryOpActionItemBase,
 }

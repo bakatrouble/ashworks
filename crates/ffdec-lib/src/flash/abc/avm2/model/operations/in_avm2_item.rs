@@ -18,7 +18,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// InAvm2Item (Java `InAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct InAvm2Item {
     bin: BinaryOpItemBase,
 }

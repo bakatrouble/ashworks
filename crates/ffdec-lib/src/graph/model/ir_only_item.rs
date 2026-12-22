@@ -16,7 +16,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 
 /// Placeholder item carrying only recorded IR.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct IrOnlyItem {
     base: TargetBase,
     /// Recorded statements for statement-level items

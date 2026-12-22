@@ -23,7 +23,7 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use super::string_avm2_item::escape_action_script_string;
 
 /// Regular-expression item (Java `RegExpAvm2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct RegExpAvm2Item {
     avm2: Avm2ItemBase,
     /// Pattern (Java `pattern`).

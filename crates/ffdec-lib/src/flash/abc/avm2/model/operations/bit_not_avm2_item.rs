@@ -20,7 +20,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// BitNotAvm2Item (Java `BitNotAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct BitNotAvm2Item {
     unary: UnaryOpItemBase,
 }

@@ -17,7 +17,7 @@ use crate::graph::type_item::TypeItem;
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
 
 /// Return-void item (Java `ReturnVoidAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ReturnVoidAvm2Item {
     avm2: Avm2ItemBase,
 }

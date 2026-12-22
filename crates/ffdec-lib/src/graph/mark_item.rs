@@ -7,7 +7,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// Special item for marking a position (Java `MarkItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct MarkItem {
     base: TargetBase,
     mark: String,

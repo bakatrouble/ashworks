@@ -13,7 +13,7 @@ use crate::graph::source_generator::SourceGenerator;
 
 /// Parenthesis item (Java `ParenthesisItem`); the wrapped value
 /// lives in `TargetBase.value` (Java `super(..., value)`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ParenthesisItem {
     base: TargetBase,
 }

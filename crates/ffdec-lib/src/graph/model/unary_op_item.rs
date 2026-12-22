@@ -224,7 +224,7 @@ impl GraphTargetItem for UnaryOpItemBase {
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         // Java UnaryOpItem.simplify (see BinaryOpItemBase note).
-        let mut cloned = self.clone();
+        let mut cloned = self.arena_copy();
         if let Some(value_id) = self.base.value
             && let Some(rc) = crate::graph::item_arena::item_rc(value_id)
         {

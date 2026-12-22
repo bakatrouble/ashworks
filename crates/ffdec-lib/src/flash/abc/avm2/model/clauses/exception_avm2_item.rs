@@ -68,7 +68,7 @@ pub fn exception_type_name(
 }
 
 /// Exception item (Java `ExceptionAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct ExceptionAvm2Item {
     avm2: Avm2ItemBase,
     /// Exception (Java `exception`).

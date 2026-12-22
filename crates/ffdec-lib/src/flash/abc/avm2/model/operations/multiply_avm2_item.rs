@@ -20,7 +20,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 /// MultiplyAvm2Item (Java `MultiplyAVM2Item`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct MultiplyAvm2Item {
     bin: BinaryOpItemBase,
 }
