@@ -3,11 +3,16 @@
 //! `crates/ffdec-lib/src` with `syn` and fails on every
 //! remaining use of the `Graph` god type:
 //!
-//! - `struct-graph`: `struct Graph` definitions
+//! - `struct-graph`: `struct Graph`/`struct GraphState`
+//!   definitions (the surviving plain-data context type
+//!   is `GraphContext`)
 //! - `impl-graph`: `impl Graph` / `impl<..> Graph` blocks
-//!   (any generics, inherent or trait)
-//! - `graph-name`: any path segment named `Graph` (type
-//!   references, `Graph::` associated calls, `use` imports)
+//!   (any generics, inherent or trait) and impl blocks on
+//!   `GraphContext` (the context carries no behavior;
+//!   constructors are free functions too)
+//! - `graph-name`: any path segment named `Graph` or
+//!   `GraphState` (type references, `Graph::` associated
+//!   calls, `use` imports)
 //!
 //! Violations are compared against
 //! `tests/graph_allowlist.txt` (per-pattern per-file
@@ -43,7 +48,7 @@ fn type_last_segment(ty: &syn::Type) -> Option<String> {
 
 impl<'ast> Visit<'ast> for Collector {
     fn visit_item_struct(&mut self, node: &'ast syn::ItemStruct) {
-        if node.ident == "Graph" {
+        if node.ident == "Graph" || node.ident == "GraphState" {
             self.violations.push((
                 "struct-graph".to_string(),
                 self.file.clone(),
@@ -54,7 +59,10 @@ impl<'ast> Visit<'ast> for Collector {
     }
 
     fn visit_item_impl(&mut self, node: &'ast syn::ItemImpl) {
-        if type_last_segment(&node.self_ty).as_deref() == Some("Graph") {
+        if matches!(
+            type_last_segment(&node.self_ty).as_deref(),
+            Some("Graph" | "GraphState" | "GraphContext")
+        ) {
             self.violations.push((
                 "impl-graph".to_string(),
                 self.file.clone(),
@@ -65,7 +73,7 @@ impl<'ast> Visit<'ast> for Collector {
     }
 
     fn visit_path_segment(&mut self, node: &'ast syn::PathSegment) {
-        if node.ident == "Graph" {
+        if node.ident == "Graph" || node.ident == "GraphState" {
             self.violations.push((
                 "graph-name".to_string(),
                 self.file.clone(),
