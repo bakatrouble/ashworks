@@ -4,6 +4,8 @@
 use std::path::PathBuf;
 
 use super::cli_basic::run_to_string;
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 const RECT: &str = r##"<DOMShape><fills><FillStyle index="1"><SolidColor color="#FF0000"/></FillStyle></fills><edges><Edge fillStyle0="1" edges="!0 0|100 0|100 100|0 100!0 0"/></edges></DOMShape>"##;
 const WIDGET: &str = r#"<?xml version="1.0" encoding="utf-8"?>
@@ -14,8 +16,8 @@ const WIDGET: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 </DOMSymbolItem>"#;
 
 fn scratch() -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("mxmlc-xfl-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("scratch dir");
     dir

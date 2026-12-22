@@ -21,6 +21,8 @@ use super::convert_xml::{ConvertInput, rebase_value};
 use super::helpers::{open_error, project_error};
 use super::types::TargetKind;
 use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use crate::mxmlc::cli::extract_dup_var;
+use crate::mxmlc::cli::extract_unknown_var;
 use crate::mxmlc::cli::help::{HELP_SUFFIX, start_message};
 
 /// Flags allowed alongside `--convert-config` (normalized long names).
@@ -118,15 +120,14 @@ fn parse_convert_argv(
             let msg = e.render().to_string();
             let _ = write!(stdout, "{}", start_message());
             if msg.contains("cannot be used multiple times")
-                && let Some(var) = crate::mxmlc::cli::extract_dup_var(&msg)
+                && let Some(var) = extract_dup_var(&msg)
             {
                 let _ = writeln!(
                     stderr,
                     "command line: Error: configuration variable '{var}' must only be set once"
                 );
             } else {
-                let var =
-                    crate::mxmlc::cli::extract_unknown_var(&msg).unwrap_or_else(|| "?".to_string());
+                let var = extract_unknown_var(&msg).unwrap_or_else(|| "?".to_string());
                 let _ = writeln!(
                     stderr,
                     "command line: Error: unknown configuration variable '{var}'"

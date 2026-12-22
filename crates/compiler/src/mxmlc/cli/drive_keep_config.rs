@@ -1,6 +1,10 @@
 //! `drive_keep_config`: PreLink/adapter kept-write config construction
 //! (extracted from `drive.rs` for the layout bound).
 
+use crate::mxmlc::staging::FrameEntry;
+use crate::mxmlc::staging::paths::resolve_entry;
+use crate::mxmlc::staging::swc_inputs::config_include_entries;
+use crate::mxmlc::staging::theme_sheets::theme_sheet_texts;
 use ash_prelink::codegen::{DEFAULT_COMPATIBILITY_VERSION, PreLinkConfig};
 
 /// Every catalog def (colon form) of each
@@ -16,7 +20,7 @@ pub(crate) fn include_library_defs(request: &super::compile::CompileRequest<'_>)
         .iter()
         .flat_map(|value| value.split(',').map(str::to_string))
         .collect();
-    pieces.extend(crate::mxmlc::staging::swc_inputs::config_include_entries(
+    pieces.extend(config_include_entries(
         request.config_texts,
         &request.tokens.flexlib,
     ));
@@ -26,7 +30,7 @@ pub(crate) fn include_library_defs(request: &super::compile::CompileRequest<'_>)
         if piece.is_empty() {
             continue;
         }
-        let resolved = crate::mxmlc::staging::paths::resolve_entry(piece, &request.tokens.flexlib);
+        let resolved = resolve_entry(piece, &request.tokens.flexlib);
         let Ok(archive) = ash_swc::SwcArchive::open(std::path::Path::new(&resolved)) else {
             continue;
         };
@@ -90,7 +94,7 @@ pub(crate) fn keep_config_for(
     generated_dir: std::path::PathBuf,
     rsl_links: &[ash_linker::RslLink],
     runtime_urls: &[String],
-    frames: &[crate::mxmlc::staging::FrameEntry],
+    frames: &[FrameEntry],
     theme_files: &[std::path::PathBuf],
     config_preloader: Option<&str>,
 ) -> PreLinkConfig {
@@ -103,10 +107,7 @@ pub(crate) fn keep_config_for(
         .unwrap_or_else(|| DEFAULT_COMPATIBILITY_VERSION.to_string());
     // Theme sheets for the `_Styles` body (Java `Mxmlc.java:186`
     // `addThemeCssFiles` → `StylesContainer.loadDefaultStyles`).
-    let theme_sheets = crate::mxmlc::staging::theme_sheets::theme_sheet_texts(
-        theme_files,
-        Some(compatibility_version.as_str()),
-    );
+    let theme_sheets = theme_sheet_texts(theme_files, Some(compatibility_version.as_str()));
     PreLinkConfig {
         keep_generated,
         generated_dir: Some(generated_dir),

@@ -5,6 +5,7 @@
 use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 use super::config_parse::argv;
+use ash_compiler::mxmlc::cli::config_args::paths::Paths;
 
 #[test]
 fn toml_roundtrip_rich_parse() {
@@ -69,13 +70,12 @@ fn toml_keys_use_flex_spellings() {
 
 #[test]
 fn toml_group_roundtrip() {
-    let paths = ash_compiler::mxmlc::cli::config_args::paths::Paths {
+    let paths = Paths {
         source_path: vec!["a".to_string(), "b".to_string()],
         locale: vec!["en_US".to_string()],
         ..Default::default()
     };
     let text = toml::to_string(&paths).expect("serialize");
-    let back: ash_compiler::mxmlc::cli::config_args::paths::Paths =
-        toml::from_str(&text).expect("deserialize");
+    let back: Paths = toml::from_str(&text).expect("deserialize");
     assert_eq!(paths, back, "TOML:\n{text}");
 }

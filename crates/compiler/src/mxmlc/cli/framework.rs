@@ -170,7 +170,7 @@ fn split_pair(values: &[String]) -> Vec<String> {
 pub(crate) fn rsl_swc_paths(entries: &[staging::RslEntry], flexlib: &str) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for entry in entries {
-        let resolved = crate::mxmlc::staging::paths::resolve_entry(&entry.swc, flexlib);
+        let resolved = staging::paths::resolve_entry(&entry.swc, flexlib);
         let path = PathBuf::from(&resolved);
         if (path.is_file() || path.is_dir()) && !out.contains(&path) {
             out.push(path);

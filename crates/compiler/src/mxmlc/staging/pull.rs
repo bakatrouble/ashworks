@@ -168,7 +168,7 @@ fn pull_as_text(
             continue;
         };
         let key = canonical_key(&resolved);
-        if included.contains(std::path::Path::new(&key)) {
+        if included.contains(Path::new(&key)) {
             continue;
         }
         if known.insert(key) {

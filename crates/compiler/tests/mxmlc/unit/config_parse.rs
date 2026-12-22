@@ -4,10 +4,11 @@
 //! against `MxmlcArgs::parse_compat`. Driver-level byte behavior
 //! (exit codes, stderr) is covered by the `cli_*` suites.
 
+use ash_compiler::mxmlc::cli::config_args::merge::merge_over;
 use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 pub(crate) fn argv(raw: &[&str]) -> Vec<String> {
-    raw.iter().map(std::string::ToString::to_string).collect()
+    raw.iter().map(ToString::to_string).collect()
 }
 
 fn parse_ok(raw: &[&str]) -> MxmlcArgs {
@@ -216,7 +217,7 @@ fn jobs_spellings_and_effective_values() {
     // Derive-generated layer merge carries the scalar across.
     let mut base = parse_ok(&["Main.mxml"]);
     let upper = parse_ok(&["-jobs=4", "Main.mxml"]);
-    ash_compiler::mxmlc::cli::config_args::merge::merge_over(&mut base, &upper);
+    merge_over(&mut base, &upper);
     assert_eq!(base.compiler.effective_jobs(), 4);
 }
 

@@ -286,9 +286,9 @@ fn incremental_notice(request: &CompileRequest<'_>, stdout: &mut dyn std::fmt::W
 /// output parent, falling back to the target's parent).
 pub(crate) fn generated_dir(request: &CompileRequest<'_>) -> std::path::PathBuf {
     let output = derived_output(request);
-    match std::path::Path::new(&output).parent() {
+    match Path::new(&output).parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent.join("generated"),
-        _ => match std::path::Path::new(request.target).parent() {
+        _ => match Path::new(request.target).parent() {
             Some(parent) if !parent.as_os_str().is_empty() => parent.join("generated"),
             _ => std::path::PathBuf::from("generated"),
         },

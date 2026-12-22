@@ -24,7 +24,7 @@ pub(crate) fn qname_relpath(qname: &str) -> String {
 /// Roots are the authored document/linkage files; pulls
 /// resolve the rest.
 pub(crate) struct ScriptSources {
-    pub(crate) roots: Vec<ash_resolve::Source>,
+    pub(crate) roots: Vec<Source>,
     pub(crate) overlays: BTreeMap<PathBuf, String>,
     /// Disk/virtual path string of the document root file
     /// (or first root) for `is_root` unit marking.

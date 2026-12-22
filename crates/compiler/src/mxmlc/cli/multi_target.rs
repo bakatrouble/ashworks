@@ -35,6 +35,7 @@ use ash_config::{FlexConfig, TokenContext};
 
 use super::compile::{CompileRequest, compile_target};
 use super::config_args::mxmlc_args::MxmlcArgs;
+use crate::mxmlc::movie::frame_abcs::cached_pool;
 
 /// Target kind for one [`TargetSpec`]. Only applications compile in
 /// multi-target mode v1; library (`.swc`) targets belong to `compc`.
@@ -295,10 +296,7 @@ fn target_execution(
         .filter(|spec| spec.kind == TargetKind::Application)
         .count();
     let kept_sources = config.compiler.keep_generated_actionscript.value && !args.is_check_mode();
-    let pool = crate::mxmlc::movie::frame_abcs::cached_pool(crate::resolve_threads(
-        jobs,
-        applications.max(1),
-    ));
+    let pool = cached_pool(crate::resolve_threads(jobs, applications.max(1)));
     if applications <= 1 || kept_sources {
         return (pool, jobs, true);
     }

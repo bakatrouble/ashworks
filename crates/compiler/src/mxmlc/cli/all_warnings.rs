@@ -2,6 +2,7 @@
 //! validator lint, text-scanned deprecations/bindable/alias warnings,
 //! merged in source order.
 
+use ash_asc_semantics::semantics::validate::check_sources_both;
 pub(crate) fn as3_all_warnings(
     target: &str,
     text: &str,
@@ -58,7 +59,7 @@ pub(crate) fn as3_all_warnings(
             .iter()
             .map(|(p, t)| (p.as_str(), t.as_str()))
             .collect();
-        for diag in ash_asc_semantics::semantics::validate::check_sources_both(&refs, true).1 {
+        for diag in check_sources_both(&refs, true).1 {
             let mut rendered = diag.to_reference_line();
             if !rendered.ends_with('\n') {
                 rendered.push('\n');

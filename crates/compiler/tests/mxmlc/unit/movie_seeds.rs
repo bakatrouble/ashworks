@@ -8,10 +8,7 @@ use ash_compiler::mxmlc::movie::frame_claims::frame_seeds;
 
 fn root_unit(definitions: &[&str], extra_classes: &[&str]) -> ash_linker::LinkUnit {
     let mut unit = ash_linker::LinkUnit::new("unit.as", definitions, Vec::new(), true);
-    unit.extra_classes = extra_classes
-        .iter()
-        .map(std::string::ToString::to_string)
-        .collect();
+    unit.extra_classes = extra_classes.iter().map(ToString::to_string).collect();
     unit
 }
 

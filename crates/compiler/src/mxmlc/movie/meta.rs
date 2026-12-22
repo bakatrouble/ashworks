@@ -120,7 +120,7 @@ fn split_top_level(text: &str, sep: char) -> Vec<String> {
 /// for ${attribute}.`, exit 1 with no output). Mirrors `Integer.parseInt`
 /// (optional sign, ASCII digits, 32-bit range — no hex, no whitespace).
 #[must_use]
-pub fn validate_swf_numbers(meta: &super::SwfMeta) -> Option<String> {
+pub fn validate_swf_numbers(meta: &SwfMeta) -> Option<String> {
     let keys = [
         ("scriptRecursionLimit", &meta.script_recursion_limit),
         ("scriptTimeLimit", &meta.script_time_limit),
@@ -143,7 +143,7 @@ pub fn validate_swf_numbers(meta: &super::SwfMeta) -> Option<String> {
 /// ${backgroundColor}`, exit 1 with the target as source). Mirrors
 /// `Integer.decode` plus the `#RRGGBB` MXML form.
 #[must_use]
-pub fn validate_swf_background(meta: &super::SwfMeta) -> Option<String> {
+pub fn validate_swf_background(meta: &SwfMeta) -> Option<String> {
     let raw = meta.background_color.as_deref()?;
     if parse_color(raw).is_none() {
         return Some(raw.to_string());

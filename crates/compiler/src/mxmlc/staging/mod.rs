@@ -37,6 +37,7 @@
 
 /// One `<runtime-shared-library-path>` entry: the compile-time SWC plus the
 /// RSL URL(s) it loads at runtime when not statically linked.
+use crate::mxmlc::movie::metadata::MetadataConfig;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RslEntry {
     /// SWC path as written (`libs/framework.swc`, relative to the config).
@@ -94,7 +95,7 @@ pub struct ExtraConfig {
     /// `<metadata>` block (title/description/publisher/creator/
     /// contributor/language/date), merged over layers like the
     /// `metadata.*` options it maps to.
-    pub metadata: crate::mxmlc::movie::metadata::MetadataConfig,
+    pub metadata: MetadataConfig,
 }
 
 pub mod config;

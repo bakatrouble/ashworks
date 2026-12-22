@@ -172,11 +172,7 @@ fn wanted_cursor_symbols(
                 || linked.contains("mx.managers.DragManager");
             let mut wanted = vec![BUSY_CURSOR_SYMBOL.to_string()];
             if drag {
-                wanted.extend(
-                    DRAG_CURSOR_SYMBOLS
-                        .iter()
-                        .map(std::string::ToString::to_string),
-                );
+                wanted.extend(DRAG_CURSOR_SYMBOLS.iter().map(ToString::to_string));
             }
             wanted
                 .into_iter()

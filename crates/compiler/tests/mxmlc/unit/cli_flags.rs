@@ -6,10 +6,11 @@
 use std::path::{Path, PathBuf};
 
 use super::cli_basic::run_to_string;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 fn scratch(name: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("mxmlc-unit-{name}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create scratch dir");
     dir
@@ -35,7 +36,7 @@ fn base_args(dir: &Path) -> Vec<String> {
 fn compile(dir: &Path, file: &str, extra: &[&str]) -> (u8, String, String) {
     let target = dir.join(file).to_string_lossy().into_owned();
     let mut args = base_args(dir);
-    args.extend(extra.iter().map(std::string::ToString::to_string));
+    args.extend(extra.iter().map(ToString::to_string));
     args.push(target);
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
     run_to_string(&refs)
@@ -129,7 +130,7 @@ public class TinyMain extends Sprite
 fn dump_config(dir: &Path, extra: &[&str]) -> String {
     let dump = dir.join("dump.xml");
     let mut args = base_args(dir);
-    args.extend(extra.iter().map(std::string::ToString::to_string));
+    args.extend(extra.iter().map(ToString::to_string));
     args.push("--dump-config".to_string());
     args.push(dump.to_string_lossy().into_owned());
     args.push("Main.mxml".to_string());

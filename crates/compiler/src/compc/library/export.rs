@@ -13,6 +13,7 @@ use crate::compc::args::CompcArgs;
 use crate::compc::assets::ExtraFile;
 use crate::compc::order;
 use crate::compc::roots::Roots;
+use ash_swc::write::dostime::repro_epoch_millis;
 
 /// Catalog `mod` stamp for an on-disk origin: the reproducible
 /// epoch (`SOURCE_DATE_EPOCH` or `0`). The reference stamps
@@ -23,7 +24,7 @@ use crate::compc::roots::Roots;
 /// call-site stability.
 pub(crate) fn file_modtime(path: &Path) -> i64 {
     let _ = path;
-    ash_swc::write::dostime::repro_epoch_millis()
+    repro_epoch_millis()
 }
 
 /// Stamp for generated (in-memory) sources: the reproducible epoch
@@ -31,7 +32,7 @@ pub(crate) fn file_modtime(path: &Path) -> i64 {
 /// generation instant (`io/TextFile.java:30-33` via
 /// `CompcPreLink.java:396-401`); that made every compc run differ.
 pub(crate) fn generated_modtime() -> i64 {
-    ash_swc::write::dostime::repro_epoch_millis()
+    repro_epoch_millis()
 }
 
 pub(super) fn external_def_count(flexlib: &str, player: &str) -> usize {

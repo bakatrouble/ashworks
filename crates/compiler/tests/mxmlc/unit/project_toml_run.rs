@@ -5,12 +5,14 @@
 use std::path::{Path, PathBuf};
 
 use super::cli_basic::run_to_string;
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 const TINY_AS: &str = "package\n{\nimport flash.display.Sprite;\npublic class TinyMain extends Sprite\n{\n    public function TinyMain() { super(); }\n}\n}\n";
 
 pub(crate) fn scratch(name: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("mxmlc-unit-{name}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create scratch dir");
     dir
@@ -93,7 +95,7 @@ fn project_compile_matches_flag_invocation() {
             "--default-frame-rate=30",
         ]
         .iter()
-        .map(std::string::ToString::to_string),
+        .map(ToString::to_string),
     );
     flags.push("--output".to_string());
     flags.push(out.to_string_lossy().into_owned());
@@ -137,7 +139,7 @@ fn cli_flags_beat_project_file() {
             dir.join("cli.swf").to_string_lossy().as_ref(),
         ]
         .iter()
-        .map(std::string::ToString::to_string),
+        .map(ToString::to_string),
     );
     let (code, _, err) = run_args(&args);
     assert_eq!(code, 0, "stderr was: {err}");
@@ -169,7 +171,7 @@ fn project_beats_flex_config_defaults() {
             "--load-config".to_string(),
             config.to_string_lossy().into_owned(),
         ];
-        args.extend(extra.iter().map(std::string::ToString::to_string));
+        args.extend(extra.iter().map(ToString::to_string));
         args
     };
     // Control: flex-config default alone gives 10.

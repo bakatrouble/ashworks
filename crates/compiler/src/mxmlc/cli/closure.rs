@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::process::ExitCode;
 
 use super::framework;
+use crate::mxmlc::movie::settings::is_generated_loader;
 
 /// Shared inputs for [`resolve_framework_closure`]: the compiled units,
 /// their reachable subset, and the framework context to close over.
@@ -50,14 +51,10 @@ pub(crate) fn collect_closure_roots(
             // (`PreLink` codegen); our generated source cannot import
             // `flashx.*` (analyzer symbol table), so its prerequisite is
             // seeded here — the reference links that textLayout script.
-            if unit
-                .definitions
-                .iter()
-                .any(|def| crate::mxmlc::movie::settings::is_generated_loader(def))
-            {
+            if unit.definitions.iter().any(|def| is_generated_loader(def)) {
                 roots.push("flashx.textLayout.compose.ISWFContext".to_string());
             }
-            roots.extend(unit.references.iter().map(std::string::ToString::to_string));
+            roots.extend(unit.references.iter().map(ToString::to_string));
         }
     }
     roots.extend(extra_roots.iter().cloned());
@@ -194,15 +191,11 @@ pub(crate) fn resolve_framework_closure(
                 .iter()
                 .filter(|unit| req.reachable.contains(&unit.name))
             {
-                if !unit
-                    .definitions
-                    .iter()
-                    .any(|def| crate::mxmlc::movie::settings::is_generated_loader(def))
-                {
+                if !unit.definitions.iter().any(|def| is_generated_loader(def)) {
                     continue;
                 }
-                loader_roots.extend(unit.inherits.iter().map(std::string::ToString::to_string));
-                loader_roots.extend(unit.references.iter().map(std::string::ToString::to_string));
+                loader_roots.extend(unit.inherits.iter().map(ToString::to_string));
+                loader_roots.extend(unit.references.iter().map(ToString::to_string));
             }
             if !loader_roots.is_empty() {
                 loader_roots.push("flashx.textLayout.compose.ISWFContext".to_string());

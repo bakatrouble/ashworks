@@ -26,10 +26,7 @@ fn fixture_resolved_source(dir: &std::path::Path) -> String {
 /// `wanted_cursor_symbols` — the legacy Busy+drag enumeration, or
 /// `Assets.swf` export order for derived symbols.
 fn walk_order(symbols: &[&str]) -> Vec<String> {
-    symbols
-        .iter()
-        .map(std::string::ToString::to_string)
-        .collect()
+    symbols.iter().map(ToString::to_string).collect()
 }
 
 const CURSOR_SYMBOLS: [&str; 5] = [

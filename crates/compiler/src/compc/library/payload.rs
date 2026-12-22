@@ -8,6 +8,7 @@ use crate::compc::config::Config;
 use crate::compc::roots::Roots;
 
 use super::Unit;
+use crate::compc::roots::relative_dir;
 
 fn norm_defs(unit: &ash_resolve::CompilationUnit) -> Vec<String> {
     unit.defs.definitions().map(|q| q.to_string()).collect()
@@ -89,7 +90,7 @@ pub(super) fn compile_payloads(
         .iter()
         .map(|root| {
             let mut source = Source::file(root.path.clone(), ash_resolve::mime::AS);
-            source.relative_path = Some(crate::compc::roots::relative_dir(&root.source_name));
+            source.relative_path = Some(relative_dir(&root.source_name));
             source
         })
         .collect();

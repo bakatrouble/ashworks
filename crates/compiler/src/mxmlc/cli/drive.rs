@@ -10,17 +10,19 @@ use ash_resolve::{CompileConfig, Source, SubCompiler, SymbolTable};
 
 use super::framework;
 use super::stage::Staged;
+use crate::mxmlc::staging::ExtraConfig;
+use crate::mxmlc::staging::FrameEntry;
 
 /// Driver output plus everything [`super::assemble`] still needs.
 pub(crate) struct Driven {
     pub(crate) link_input: LinkInput,
     pub(crate) symbols: SymbolTable,
-    pub(crate) extra: crate::mxmlc::staging::ExtraConfig,
+    pub(crate) extra: ExtraConfig,
     pub(crate) locales: Vec<String>,
     pub(crate) theme_files: Vec<std::path::PathBuf>,
     pub(crate) framework_inputs: Option<std::sync::Arc<framework::FrameworkInputs>>,
     /// Strict `-frames.frame` entries (config + CLI merged).
-    pub(crate) frames: Vec<crate::mxmlc::staging::FrameEntry>,
+    pub(crate) frames: Vec<FrameEntry>,
     /// Dynamic RSL link entries (empty when statically linked).
     pub(crate) rsl_links: Vec<ash_linker::RslLink>,
     /// `true` when RSLs are configured (loader logs `Required RSLs:`,

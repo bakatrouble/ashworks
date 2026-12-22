@@ -14,6 +14,7 @@ use super::compile::CompileRequest;
 use super::config_args::mxmlc_args::MxmlcArgs;
 use super::drive::Driven;
 use super::link_report;
+use crate::mxmlc::movie::reach::reachable_unit_names;
 
 /// Linker units for the driven compile. (Non-fatal unit diagnostics
 /// already printed in `drive` before post-driver checks.) A failed
@@ -56,7 +57,7 @@ fn resolve_with_bundles(
     loop {
         let mut roots = extra_roots.to_vec();
         roots.extend(rb_roots.iter().cloned());
-        let reachable = crate::mxmlc::movie::reach::reachable_unit_names(units, &roots);
+        let reachable = reachable_unit_names(units, &roots);
         let resolution = super::closure::resolve_framework_closure(
             &super::closure::ClosureRequest {
                 units,

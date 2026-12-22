@@ -4,6 +4,7 @@
 
 use std::collections::HashSet;
 
+use ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT;
 use ash_linker::FrameworkScript;
 
 /// Stage 4: run one frame's ABC(s) through the explicit ABC
@@ -30,9 +31,7 @@ pub(crate) fn optimize_frame_abcs(
     if let Some(report) = report {
         reports.push(report);
     }
-    let multi_unit = ash_abc_core::TreeShakeRoots::NotClosed(
-        ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT,
-    );
+    let multi_unit = ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_MULTI_UNIT);
     for (_, bytes) in &mut frame.extra {
         let (optimized, report) = optimize_blob(bytes, config, &multi_unit, false);
         *bytes = optimized;
@@ -128,9 +127,7 @@ pub(crate) fn optimize_frames_jobs(
         || !merged.extra.is_empty()
         || extras.iter().flatten().any(|f| !f.extra.is_empty());
     if unmerged {
-        let multi_unit = ash_abc_core::TreeShakeRoots::NotClosed(
-            ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT,
-        );
+        let multi_unit = ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_MULTI_UNIT);
         let mut tasks: Vec<(&[u8], &ash_abc_core::TreeShakeRoots, bool)> = Vec::new();
         if let Some(frame) = loader.as_ref() {
             collect_tasks(frame, shake_roots, &multi_unit, &mut tasks);

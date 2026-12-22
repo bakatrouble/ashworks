@@ -7,6 +7,8 @@
 
 use ash_compiler::compc::args::CompcArgs;
 use ash_compiler::compc::config::Config;
+use ash_compiler::compc::config::resolve;
+use ash_compiler::compc::config::token_context;
 use ash_compiler::compc::library;
 use ash_compiler::compc::roots::{RootSource, Roots};
 
@@ -194,12 +196,10 @@ fn run_with_config(extra: &[String], config_xml: &str, tag: &str) -> String {
     ];
     cli.extend(extra.iter().cloned());
     let args_bench = CompcArgs::parse(&cli).expect("parse");
-    let tokens = ash_compiler::compc::config::token_context(&args_bench);
+    let tokens = token_context(&args_bench);
     let mut sink = String::new();
     let mut err_sink = String::new();
-    let config =
-        ash_compiler::compc::config::resolve(&args_bench, &tokens, &mut sink, &mut err_sink)
-            .expect("resolve");
+    let config = resolve(&args_bench, &tokens, &mut sink, &mut err_sink).expect("resolve");
     let roots = Roots {
         sources: vec![RootSource {
             path: helper,

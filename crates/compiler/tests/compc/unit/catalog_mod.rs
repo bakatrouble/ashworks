@@ -12,6 +12,7 @@ use ash_compiler::compc::args::CompcArgs;
 use ash_compiler::compc::config::Config;
 use ash_compiler::compc::library;
 use ash_compiler::compc::roots::{RootSource, Roots};
+use ash_swc::write::dostime::repro_epoch_millis;
 
 fn scratch(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("compc-catalog-mod-{tag}-{}", std::process::id()));
@@ -84,7 +85,7 @@ fn catalog_mod_stamps_disk_and_generated_sources() {
     let catalog = std::fs::read_to_string(out.join("catalog.xml")).unwrap();
     // Every stamp is the reproducible epoch, whatever the origin
     // mtimes (set above to 1.7e9/1.6e9 secs) or the wall clock.
-    let epoch = ash_swc::write::dostime::repro_epoch_millis();
+    let epoch = repro_epoch_millis();
     assert_eq!(
         mod_after(&catalog, "name=\"com/dir/Helper\" mod=\""),
         epoch,

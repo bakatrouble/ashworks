@@ -5,9 +5,10 @@
 use std::process::ExitCode;
 
 use ash_compiler::mxmlc::cli::run;
+use ash_compiler::mxmlc::cli::run_air;
 
 pub(crate) fn run_to_string(args: &[&str]) -> (u8, String, String) {
-    let owned: Vec<String> = args.iter().map(std::string::ToString::to_string).collect();
+    let owned: Vec<String> = args.iter().map(ToString::to_string).collect();
     let mut out = String::new();
     let mut err = String::new();
     let code = run(&owned, &mut out, &mut err);
@@ -23,10 +24,10 @@ pub(crate) fn run_to_string(args: &[&str]) -> (u8, String, String) {
 }
 
 fn run_air_to_string(args: &[&str]) -> (u8, String, String) {
-    let owned: Vec<String> = args.iter().map(std::string::ToString::to_string).collect();
+    let owned: Vec<String> = args.iter().map(ToString::to_string).collect();
     let mut out = String::new();
     let mut err = String::new();
-    let code = ash_compiler::mxmlc::cli::run_air(&owned, &mut out, &mut err);
+    let code = run_air(&owned, &mut out, &mut err);
     let n = if code == ExitCode::SUCCESS {
         0
     } else if code == ExitCode::from(1) {

@@ -192,7 +192,7 @@ fn properties_bundles_stage_locale_dirs_only() {
         vec![("title".to_string(), "Hello World".to_string())]
     );
     assert!(
-        ash_compiler::mxmlc::staging::env::NoPropertiesBundles
+        env::NoPropertiesBundles
             .bundle_for("a", "b", "en_US")
             .is_none()
     );

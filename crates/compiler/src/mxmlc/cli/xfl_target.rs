@@ -341,7 +341,7 @@ pub(crate) fn compile_xfl_target(
     let output = derived_output(request);
     if let Err(error) = crate::compile_api::write_primary(
         request.sink,
-        std::path::Path::new(&output),
+        Path::new(&output),
         &bytes,
         crate::compile_api::ArtifactKind::Swf,
     ) {

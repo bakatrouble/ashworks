@@ -197,7 +197,7 @@ pub fn validate_rsl_cli(values: &[String]) -> Vec<String> {
             }
             // `ash_swc::digest::RslEntry::parse_arg` encodes the same rule
             // (None on <2 args or empty URL); reuse it as the oracle.
-            let args: Vec<String> = parts.iter().map(std::string::ToString::to_string).collect();
+            let args: Vec<String> = parts.iter().map(ToString::to_string).collect();
             if ash_swc::digest::RslEntry::parse_arg(&args).is_none() {
                 errors.push(missing_rsl_url_line("command line"));
             }

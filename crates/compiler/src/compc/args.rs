@@ -27,6 +27,8 @@
 /// `include-*`, `size-report`, `compute-digest`,
 /// `verbose-stacktraces` here, `project`/`swf-version` there).
 /// Verbatim from the former hand-written `clap_args` copy.
+use crate::compc::config_args::ClapArgs;
+use crate::compc::help::HELP_SUFFIX;
 const JAVA_LONG_FLAGS: &[&str] = &[
     "version",
     "help",
@@ -169,7 +171,7 @@ pub struct ParseError {
 impl ParseError {
     fn new(body: &str) -> Self {
         Self {
-            line: format!("{body}\n{}", crate::compc::help::HELP_SUFFIX),
+            line: format!("{body}\n{HELP_SUFFIX}"),
         }
     }
 }
@@ -193,7 +195,7 @@ impl CompcArgs {
             ash_config::normalize::normalize_with_flags(raw, JAVA_LONG_FLAGS),
         );
         let scanned = ash_config::normalize::scan_locale_occurrences(raw);
-        crate::compc::config_args::ClapArgs::try_parse_from(argv)
+        ClapArgs::try_parse_from(argv)
             .map(|clap| {
                 let mut parsed_args = clap.into_compc();
                 parsed_args.locale_scan = scanned;

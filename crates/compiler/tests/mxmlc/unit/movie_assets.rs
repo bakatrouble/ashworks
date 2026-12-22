@@ -7,6 +7,8 @@ use std::collections::HashSet;
 
 use ash_compiler::mxmlc::movie::link::{MovieLinkInputs, link_movie};
 use ash_compiler::mxmlc::staging::FrameEntry;
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 pub(crate) const MASK_SHADER_CLASS: &str =
     "mx.graphics.shaderClasses.LuminosityMaskShader_ShaderClass";
@@ -128,8 +130,8 @@ pub(crate) fn framework_with(
 }
 
 pub(crate) fn asset_flexlib(binaries: &[(u16, &str, &[u8])]) -> std::path::PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("mxmlc-movie-asset-{}-{n}", std::process::id()));
     std::fs::create_dir_all(dir.join("libs")).expect("create libs");
     write_asset_swc(&dir, "assets.swc", binaries);

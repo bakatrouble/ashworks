@@ -35,7 +35,7 @@ fn app_lib_project(dir: &Path) -> PathBuf {
 fn project_args(dir: &Path, project: &Path, extra: &[&str]) -> Vec<String> {
     let mut args = base_args(dir);
     args.push(format!("--project={}", project.to_string_lossy()));
-    args.extend(extra.iter().map(std::string::ToString::to_string));
+    args.extend(extra.iter().map(ToString::to_string));
     args
 }
 

@@ -5,10 +5,11 @@
 //! in `deps.rs` (same module family).
 
 use ash_as3::dependencies::DependencyKind;
+use ash_compiler::compc::deps::unit_dependencies;
 
 fn deps(source: &str) -> Vec<(String, DependencyKind)> {
     let program = ash_asc_parser::parser::parse(source).expect("parse");
-    ash_compiler::compc::deps::unit_dependencies(&program)
+    unit_dependencies(&program)
         .into_iter()
         .map(|d| (d.qname, d.kind))
         .collect()

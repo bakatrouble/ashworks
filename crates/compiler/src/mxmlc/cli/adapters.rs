@@ -1,6 +1,8 @@
 //! Adapter construction for one compile run: CLI/config flags mapped
 //! onto the flex-compiler-core sub-compiler adapters.
 
+use crate::mxmlc::staging::config_entries::config_external_entries;
+use crate::mxmlc::staging::swc_side::player_version;
 use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
 use ash_driver::{FxgAdapter, I18nAdapter};
 use ash_prelink::codegen::PreLinkConfig;
@@ -17,7 +19,7 @@ fn compiling_for_air(request: &super::compile::CompileRequest<'_>) -> bool {
             || path.ends_with("/airglobal.swc")
             || path.ends_with("\\airglobal.swc")
     }
-    let player = crate::mxmlc::staging::swc_side::player_version(request.args, request.config);
+    let player = player_version(request.args, request.config);
     let cli_hit = request
         .args
         .paths
@@ -26,13 +28,9 @@ fn compiling_for_air(request: &super::compile::CompileRequest<'_>) -> bool {
         .flat_map(|value| value.split(','))
         .any(|piece| is_air_external(piece.trim()));
     cli_hit
-        || crate::mxmlc::staging::config_entries::config_external_entries(
-            request.config_texts,
-            &request.tokens.flexlib,
-            player,
-        )
-        .iter()
-        .any(|entry| is_air_external(entry))
+        || config_external_entries(request.config_texts, &request.tokens.flexlib, player)
+            .iter()
+            .any(|entry| is_air_external(entry))
 }
 
 pub(crate) fn configured_adapters(

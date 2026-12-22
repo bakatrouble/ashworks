@@ -6,10 +6,12 @@
 //! bad-theme `CannotOpen`, `+flexlib` defaults `CannotOpen`.
 
 use super::cli_basic::run_to_string;
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 fn scratch(name: &str) -> std::path::PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir =
         std::env::temp_dir().join(format!("mxmlc-compat-{name}-{}-{}", std::process::id(), n));
     std::fs::create_dir_all(&dir).expect("create scratch dir");
@@ -35,7 +37,7 @@ fn base_args(dir: &std::path::Path) -> Vec<String> {
 
 fn run_with(dir: &std::path::Path, target: &str, extra: &[&str]) -> (u8, String, String) {
     let mut args = base_args(dir);
-    args.extend(extra.iter().map(std::string::ToString::to_string));
+    args.extend(extra.iter().map(ToString::to_string));
     args.push(dir.join(target).to_string_lossy().into_owned());
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
     run_to_string(&refs)

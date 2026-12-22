@@ -174,7 +174,7 @@ pub(crate) fn resolve_config(
 /// after harness masking); the runner passes relative paths, so absolutize
 /// for display.
 fn absolutize(path: &str) -> String {
-    if std::path::Path::new(path).is_absolute() {
+    if Path::new(path).is_absolute() {
         return path.to_string();
     }
     if let Ok(cwd) = std::env::current_dir() {

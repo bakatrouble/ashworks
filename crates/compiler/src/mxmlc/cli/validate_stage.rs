@@ -11,6 +11,10 @@ use ash_config::FlexConfig;
 use ash_prelink::codegen::DEFAULT_COMPATIBILITY_VERSION;
 
 use super::all_warnings::sibling_sources;
+use crate::mxmlc::staging::RslEntry;
+use crate::mxmlc::staging::config::strip_xml_comments as config_strip_xml_comments;
+use crate::mxmlc::staging::paths::resolve_entry;
+use ash_asc_semantics::semantics::validate::check_sources;
 
 /// AS3 semantic rejections the driver accepts (argument counts, bad
 /// metadata, private access, override mismatches, unimplemented interface
@@ -49,9 +53,9 @@ pub(crate) fn missing_base_class_diagnostic(
 pub(crate) fn as3_semantic_probe(target: &str, text: &str, strict: bool) -> Vec<String> {
     let refs = sibling_sources(target, text);
     let refs: Vec<(&str, &str)> = refs.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
-    ash_asc_semantics::semantics::validate::check_sources(&refs, strict)
+    check_sources(&refs, strict)
         .iter()
-        .map(ash_asc_semantics::semantics::validate::CheckDiagnostic::to_reference_line)
+        .map(CheckDiagnostic::to_reference_line)
         .collect()
 }
 
@@ -65,12 +69,9 @@ pub(crate) fn as3_semantic_probe(target: &str, text: &str, strict: bool) -> Vec<
 /// location fails like the reference `SwcNotLoaded` + `FilesNotRead` pair
 /// (no `StartMessage`, no suffix). Returns the full stderr line.
 #[must_use]
-pub(crate) fn check_rsl_loadable(
-    groups: &[crate::mxmlc::staging::RslEntry],
-    flexlib: &str,
-) -> Option<String> {
+pub(crate) fn check_rsl_loadable(groups: &[RslEntry], flexlib: &str) -> Option<String> {
     for entry in groups {
-        let resolved = crate::mxmlc::staging::paths::resolve_entry(&entry.swc, flexlib);
+        let resolved = resolve_entry(&entry.swc, flexlib);
         // The reference reports SWC faults against the canonical path.
         let resolved = if std::path::Path::new(&resolved).is_relative() {
             std::env::current_dir().map_or_else(
@@ -180,7 +181,7 @@ pub(crate) fn find_tag_values(text: &str, tag: &str) -> Vec<String> {
 /// Remove `<!-- … -->` spans (shared with the staging scans; the
 /// staging copy additionally preserves line numbers).
 fn strip_xml_comments(text: &str) -> String {
-    crate::mxmlc::staging::config::strip_xml_comments(text)
+    config_strip_xml_comments(text)
 }
 
 pub(crate) fn include_library_error(

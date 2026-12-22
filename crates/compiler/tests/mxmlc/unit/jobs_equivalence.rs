@@ -11,6 +11,7 @@
 use std::path::{Path, PathBuf};
 
 use super::cli_basic::run_to_string;
+use ash_compiler::mxmlc::cli::run;
 
 #[test]
 fn jobs_invalid_values_rejected_in_reference_style() {
@@ -125,7 +126,7 @@ fn compile_projection(
     ];
     let mut out = String::new();
     let mut err = String::new();
-    let code = ash_compiler::mxmlc::cli::run(&args, &mut out, &mut err);
+    let code = run(&args, &mut out, &mut err);
     let swf = match std::fs::read(output) {
         Ok(bytes) => golden_harness::swf::masked_swf_digest(&bytes)
             .unwrap_or_else(|| "<no-digest>".to_string()),

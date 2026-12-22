@@ -9,6 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::compc::args::CompcArgs;
+use crate::compc::help::HELP_SUFFIX;
 use crate::compc::help::start_message;
 
 /// One root source the library compiles.
@@ -75,7 +76,7 @@ impl RootError {
         // CLI-help suffix; the compile-phase "could not find source" errors
         // print the single `Error:` line.
         let suffix = match self {
-            Self::UnknownNamespace { .. } => crate::compc::help::HELP_SUFFIX,
+            Self::UnknownNamespace { .. } => HELP_SUFFIX,
             // `SwcException.NoResourceBundleSource` is logged with its
             // trailing empty line by the reference toolkit.
             Self::MissingResourceBundle { .. } => "\n",

@@ -10,6 +10,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::compc::args::CompcArgs;
+use crate::compc::args::push_list;
 use crate::diagnostics::Diagnostics;
 use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
@@ -314,7 +315,7 @@ fn shown(path: &Path) -> String {
 fn expanded(values: &[&str]) -> Vec<String> {
     let mut out = Vec::new();
     for value in values {
-        crate::compc::args::push_list(&mut out, value);
+        push_list(&mut out, value);
     }
     out
 }

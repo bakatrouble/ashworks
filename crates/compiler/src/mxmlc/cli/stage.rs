@@ -17,6 +17,8 @@ use super::validate_stage::{benchmark_finish_stage, benchmark_load_start, benchm
 use crate::mxmlc::staging;
 
 pub(crate) use super::stage_roots::Staged;
+use ash_config::compat::wire::resolve_frames;
+use ash_config::compat::wire::resolve_rsls;
 
 /// Stage everything the driver and linker need (early exits mirror
 /// the single-file pipeline: package rule → 1, missing theme → 2).
@@ -69,7 +71,7 @@ pub(crate) fn stage_inputs(
     let locales = config.compiler.locale.value.clone();
     // Compat option errors surface before any compile work (exit 1).
     let cli_rsl_errors = staging::validate::validate_rsl_cli(&swc_rsl.runtime_shared_library_path);
-    let (_, cfg_rsl_errors) = ash_config::compat::wire::resolve_rsls(&text_refs, &[]);
+    let (_, cfg_rsl_errors) = resolve_rsls(&text_refs, &[]);
     if !cli_rsl_errors.is_empty() || !cfg_rsl_errors.is_empty() {
         for line in &cli_rsl_errors {
             let _ = writeln!(stderr, "{line}");
@@ -132,8 +134,7 @@ pub(crate) fn stage_inputs(
     };
     // Strict frames: label-first + colon-folded, config + CLI merged
     // (`BadFrameParameters` exit 1, like `FramesConfiguration.cfgFrame`).
-    let (strict_frames, frame_errors) =
-        ash_config::compat::wire::resolve_frames(&text_refs, &swc_rsl.frames_frame);
+    let (strict_frames, frame_errors) = resolve_frames(&text_refs, &swc_rsl.frames_frame);
     if !frame_errors.is_empty() {
         for err in &frame_errors {
             let _ = writeln!(stderr, "{err}");

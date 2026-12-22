@@ -15,6 +15,9 @@ use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 use crate::project::{Project, TargetKind};
 
 pub(crate) use crate::compile_api_artifacts::{ArtifactSink, write_primary};
+use crate::mxmlc::cli::driver_typed::run_parsed_typed;
+use crate::mxmlc::cli::help::HELP_SUFFIX;
+use crate::mxmlc::cli::help::start_message;
 
 /// The typed configuration of one compile: the derive groups the
 /// pipelines consume post-parse (the full 103-row mxmlc / 31-row
@@ -267,10 +270,9 @@ fn validate(req: &CompileRequest) -> Result<(), Diagnostics> {
                 if got != 2 {
                     return Err(Diagnostics::from_capture(
                         1,
-                        crate::mxmlc::cli::help::start_message(),
+                        start_message(),
                         format!(
-                            "command line: Error: configuration variable 'compiler.define' expected 2 argument(s), got {got}\n{}",
-                            crate::mxmlc::cli::help::HELP_SUFFIX
+                            "command line: Error: configuration variable 'compiler.define' expected 2 argument(s), got {got}\n{HELP_SUFFIX}"
                         ),
                     ));
                 }
@@ -304,7 +306,7 @@ fn run_typed(req: &CompileRequest, sink: Option<&ArtifactSink>) -> (u8, String, 
     let overlays: std::collections::BTreeMap<PathBuf, String> =
         req.source_overlays.iter().cloned().collect();
     let code = match &req.config {
-        CompileConfig::Application(args) => crate::mxmlc::cli::driver_typed::run_parsed_typed(
+        CompileConfig::Application(args) => run_parsed_typed(
             args,
             &req.custom_tokens,
             req.locale_occurrences.as_deref(),

@@ -8,6 +8,7 @@
 //! accessors read the single field. See `
 //! config-crate.md`.
 
+use crate::mxmlc::cli::jobs_flag::effective_jobs_value;
 use ash_config_derive::FlexConfig;
 
 /// Compiler toggles and lists (Java `CompilerConfiguration` subset).
@@ -322,7 +323,7 @@ impl Compiler {
     /// unvalidated path on the baseline.
     #[must_use]
     pub fn effective_jobs(&self) -> usize {
-        crate::mxmlc::cli::jobs_flag::effective_jobs_value(self.jobs.as_deref())
+        effective_jobs_value(self.jobs.as_deref())
     }
 
     /// All `-define` values in argv order (both spellings, one field).

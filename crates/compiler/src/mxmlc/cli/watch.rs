@@ -31,6 +31,7 @@ use ash_driver::watch::{WatchSpec, absolutize_lexical, run_watch};
 
 use super::compile::{CompileRequest, compile_target, derived_output};
 use super::config_args::mxmlc_args::MxmlcArgs;
+use crate::mxmlc::staging::config::parse_extra_config_files;
 
 /// Reference-shaped usage rejection: StartMessage on stdout, one
 /// `command line: Error:` line plus the help suffix on stderr,
@@ -191,7 +192,7 @@ fn watched_dirs(
         .zip(config_paths.iter())
         .map(|(text, path)| (text.as_str(), Some(path.as_str())))
         .collect();
-    let extra = crate::mxmlc::staging::config::parse_extra_config_files(&pairs);
+    let extra = parse_extra_config_files(&pairs);
     let locales = config.compiler.locale.value.clone();
     let source_path = super::stage_roots::build_source_path(
         target,

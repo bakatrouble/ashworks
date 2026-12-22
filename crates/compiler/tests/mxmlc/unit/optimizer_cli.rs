@@ -11,10 +11,12 @@ use ash_compiler::mxmlc::cli::run;
 use ash_compiler::mxmlc::movie::link::{MovieLinkInputs, link_movie, link_movie_reported};
 
 use super::movie_link::link_inputs;
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 pub(crate) fn scratch(name: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir =
         std::env::temp_dir().join(format!("mxmlc-optstage4-{name}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create scratch dir");
@@ -50,7 +52,7 @@ pub(crate) fn compile(
         fixture().to_string_lossy().into_owned(),
         format!("--output={}", output.to_string_lossy()),
     ];
-    owned.extend(extra.iter().map(std::string::ToString::to_string));
+    owned.extend(extra.iter().map(ToString::to_string));
     owned.push(dir.join("Top.as").to_string_lossy().into_owned());
     let mut out = String::new();
     let mut err = String::new();

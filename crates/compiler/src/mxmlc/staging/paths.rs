@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use ash_resolve::{NamespaceManifests, Source, SourcePath};
 
 use super::validate::is_framework_uri;
+use ash_config::compat::wire::resolve_namespaces;
 
 // ---------------------------------------------------------------------------
 // Directory / file resolution (flexlib-anchored, CWD-tolerant).
@@ -196,7 +197,7 @@ pub fn load_manifests_strict(
     cli_namespaces: &[String],
     flexlib: &str,
 ) -> (NamespaceManifests, Vec<String>) {
-    let (table, errors) = ash_config::compat::wire::resolve_namespaces(xml_texts, cli_namespaces);
+    let (table, errors) = resolve_namespaces(xml_texts, cli_namespaces);
     let mut error_lines: Vec<String> = errors.iter().map(ToString::to_string).collect();
     let mut entries: Vec<(String, PathBuf)> = Vec::new();
     for (uri, manifests) in table.iter() {

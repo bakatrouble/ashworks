@@ -30,6 +30,7 @@ pub(crate) mod export;
 pub mod factory;
 pub(crate) mod payload;
 
+use ash_as3::signature::asc::checksum;
 pub use factory::root_source;
 
 pub(super) struct Unit {
@@ -234,7 +235,7 @@ fn build_inner(
     // written into the catalog signatureChecksum
     // (`flex2/compiler/swc/catalog/CatalogWriter.java:196`),
     // matching the release output.
-    let root_checksum = ash_as3::signature::asc::checksum(&root_program, &root_text);
+    let root_checksum = checksum(&root_program, &root_text);
     let mut root_unit = Unit::empty(&root_class);
     root_unit.defs = vec![root_class.clone()];
     root_unit.inheritance = vec!["flash.display:Sprite".to_string()];

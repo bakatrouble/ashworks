@@ -21,8 +21,17 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use crate::compc::args::CompcArgs;
+use crate::compc::help::start_message;
+use crate::compc::help::version_string;
 use crate::compile_api::{CompileConfig, CompileRequest, CompileResult, compile_typed_disk};
 use crate::diagnostics::{Diagnostic, Diagnostics};
+use crate::mxmlc::cli::driver::parse_cli_args;
+use crate::mxmlc::cli::early_exit::early_exit;
+use crate::mxmlc::cli::extract_plus_tokens;
+use crate::mxmlc::cli::help::HELP_SUFFIX;
+use crate::mxmlc::cli::help::start_message as help_start_message;
+use crate::mxmlc::cli::run;
 use crate::project::{Project, TargetKind};
 
 /// Successful compile result: the written output plus everything the
@@ -82,7 +91,7 @@ fn run_capture(kind: TargetKind, argv: &[String]) -> (u8, String, String) {
     let mut stdout = String::new();
     let mut stderr = String::new();
     let code = match kind {
-        TargetKind::Application => crate::mxmlc::cli::run(argv, &mut stdout, &mut stderr),
+        TargetKind::Application => run(argv, &mut stdout, &mut stderr),
         TargetKind::Library => crate::compc::run(argv, &mut stdout, &mut stderr),
     };
     (exit_code_of(code), stdout, stderr)
@@ -147,16 +156,13 @@ pub fn compile_argv(argv: &[String], kind: TargetKind) -> Result<CompileOutput, 
 /// Application argv adapter: `+token` pre-scan, driver parse,
 /// early exits, then the typed core (front-end modes delegate).
 fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
-    let (filtered, custom_tokens) = match crate::mxmlc::cli::extract_plus_tokens(argv) {
+    let (filtered, custom_tokens) = match extract_plus_tokens(argv) {
         Ok(pair) => pair,
         Err(name) => {
             return Err(Diagnostics::from_capture(
                 1,
-                crate::mxmlc::cli::help::start_message(),
-                format!(
-                    "command line: Error: no value provided for token '{name}'\n{}",
-                    crate::mxmlc::cli::help::HELP_SUFFIX
-                ),
+                help_start_message(),
+                format!("command line: Error: no value provided for token '{name}'\n{HELP_SUFFIX}"),
             ));
         }
     };
@@ -164,12 +170,7 @@ fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
     let mut stderr = String::new();
     let append = filtered.iter().any(|a| a.contains("load-config+="));
     let normalized = ash_config::normalize::normalize_java_flags(&filtered);
-    let parsed = match crate::mxmlc::cli::driver::parse_cli_args(
-        normalized,
-        append,
-        &mut stdout,
-        &mut stderr,
-    ) {
+    let parsed = match parse_cli_args(normalized, append, &mut stdout, &mut stderr) {
         Ok(parsed) => parsed,
         Err(code) => {
             return Err(Diagnostics::from_capture(
@@ -179,7 +180,7 @@ fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
             ));
         }
     };
-    if let Some(code) = crate::mxmlc::cli::early_exit::early_exit(&parsed, &filtered, &mut stdout) {
+    if let Some(code) = early_exit(&parsed, &filtered, &mut stdout) {
         return finish_argv(argv, exit_code_of(code), stdout, stderr);
     }
     let front_end_mode = !parsed.invocation.convert_config.is_empty()
@@ -205,20 +206,20 @@ fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
 fn compile_argv_lib(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let parsed_args = match crate::compc::args::CompcArgs::parse(argv) {
+    let parsed_args = match CompcArgs::parse(argv) {
         Ok(parsed) => parsed,
         Err(error) => {
-            stdout.push_str(&crate::compc::help::start_message());
+            stdout.push_str(&start_message());
             stderr.push_str(&error.line);
             return Err(Diagnostics::from_capture(1, stdout, stderr));
         }
     };
     if parsed_args.version {
-        stdout.push_str(&crate::compc::help::version_string());
+        stdout.push_str(&version_string());
         return finish_argv(argv, 0, stdout, stderr);
     }
     if parsed_args.help {
-        stdout.push_str(&crate::compc::help::start_message());
+        stdout.push_str(&start_message());
         return finish_argv(argv, 0, stdout, stderr);
     }
     if parsed_args.is_watch_mode() {

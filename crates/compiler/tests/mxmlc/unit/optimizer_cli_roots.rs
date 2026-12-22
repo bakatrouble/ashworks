@@ -9,6 +9,8 @@ use std::collections::HashSet;
 use ash_compiler::mxmlc::movie::link::{link_movie, link_movie_reported};
 
 use super::optimizer_cli::{assert_all_verify, dead_inputs, doabcs};
+use ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_LOADER;
+use ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT;
 
 /// Class local names defined in one ABC payload (test helper,
 /// mirrors the abc-crate tree-shaking tests).
@@ -260,9 +262,7 @@ fn link_tree_shaking_loader_shape_blocks() {
         !reports.is_empty()
             && reports.iter().all(|r| {
                 r.tree_shaking_roots
-                    == ash_abc_core::TreeShakeRoots::NotClosed(
-                        ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_LOADER,
-                    )
+                    == ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_LOADER)
             }),
         "expected NotClosed(loader) on every unit: {reports:?}"
     );
@@ -314,9 +314,7 @@ public function ShakeUnused() { trace(\"UNUSED-RAN\"); }\n\
     assert!(
         reports.iter().all(|r| {
             r.tree_shaking_roots
-                == ash_abc_core::TreeShakeRoots::NotClosed(
-                    ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT,
-                )
+                == ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_MULTI_UNIT)
         }),
         "expected NotClosed(multi-unit) everywhere: {reports:?}"
     );

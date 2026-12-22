@@ -25,7 +25,7 @@ pub struct MovieLinkInputs<'a> {
     pub optimizer: Option<ash_abc_core::OptimizeConfig>,
     /// Units reachable from the link roots (reference
     /// `DependencyWalker.traverse`): only these export ABCs onto frames.
-    pub reachable: &'a std::collections::HashSet<String>,
+    pub reachable: &'a HashSet<String>,
     /// Dynamic RSL link entries: the loader frame's ABC carries them in its
     /// constant pool (mirrors the reference loader's `cdRsls` array).
     /// Empty when statically linked.

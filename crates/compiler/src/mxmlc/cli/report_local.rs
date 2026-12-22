@@ -1,6 +1,7 @@
 //! Local link-report scripts: the compiled units the report lists, with
 //! locale bundle names taken from the SWC catalog.
 
+use ash_swc::write::dostime::repro_epoch_millis;
 use std::collections::{HashMap, HashSet};
 
 /// Local scripts plus their unit ABCs (index-aligned) for inheritance
@@ -72,7 +73,7 @@ pub(crate) fn build_local_scripts(
         let modtime = if let Some(file) = bundle_file {
             file.modtime
         } else {
-            ash_swc::write::dostime::repro_epoch_millis()
+            repro_epoch_millis()
         };
         // Real unit ABC bytes (`CompilationUnit.bytes` is the `ash_abc_emit`
         // image, the same bytes `unit.bytes.size()` measures in Java).
@@ -91,12 +92,9 @@ pub(crate) fn build_local_scripts(
         // `CULinkable` unions the resolved bundle definitions into
         // the deps (`CULinkable.java:47`, filled by
         // `CompilerAPI.checkResourceBundles`).
-        script.deps.extend(
-            unit.assets
-                .resource_bundles
-                .iter()
-                .map(std::string::ToString::to_string),
-        );
+        script
+            .deps
+            .extend(unit.assets.resource_bundles.iter().map(ToString::to_string));
         // Reference `Optimizer.optimize(bytes).size()`: re-encode the
         // script with debug info and every metadata entry stripped plus
         // the PostLink peephole — exactly the single-input frame merge,

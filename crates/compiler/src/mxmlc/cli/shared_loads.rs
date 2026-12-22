@@ -14,7 +14,9 @@ use ash_resolve::{NamespaceManifests, SwcLibpath, SymbolTable};
 
 use super::framework::FrameworkInputs;
 use crate::mxmlc::staging::ExtraConfig;
+use crate::mxmlc::staging::swc_side::PARTIAL_EXTERNS;
 use crate::mxmlc::staging::swc_side::SwcSide;
+use crate::mxmlc::staging::swc_side::load_swc_side;
 
 /// Outcome of building the SWC side once per invocation. Diagnostics
 /// are captured verbatim and replayed per target so each target's
@@ -180,9 +182,7 @@ impl SharedLoads {
                         diagnostics,
                     }))
                 }
-                Err(code)
-                    if code == ExitCode::from(crate::mxmlc::staging::swc_side::PARTIAL_EXTERNS) =>
-                {
+                Err(code) if code == ExitCode::from(PARTIAL_EXTERNS) => {
                     SwcSideTemplate::PartialExterns { diagnostics }
                 }
                 Err(code) => SwcSideTemplate::LoadFailed { diagnostics, code },
@@ -242,7 +242,7 @@ pub(crate) fn swc_side_for(
             let side_path = (request.sink.is_none()).then_some(output_path.as_str());
             lock_shared(shared).swc_side(
                 |scratch, buf| {
-                    crate::mxmlc::staging::swc_side::load_swc_side(
+                    load_swc_side(
                         target,
                         tokens,
                         args,
@@ -260,7 +260,7 @@ pub(crate) fn swc_side_for(
                 side_path,
             )
         }
-        None => match crate::mxmlc::staging::swc_side::load_swc_side(
+        None => match load_swc_side(
             target,
             tokens,
             args,
@@ -272,9 +272,7 @@ pub(crate) fn swc_side_for(
             symbols,
             stderr,
         ) {
-            Err(code)
-                if code == ExitCode::from(crate::mxmlc::staging::swc_side::PARTIAL_EXTERNS) =>
-            {
+            Err(code) if code == ExitCode::from(PARTIAL_EXTERNS) => {
                 if request.sink.is_none() {
                     let _ = std::fs::write(super::compile::derived_output(request), []);
                 }

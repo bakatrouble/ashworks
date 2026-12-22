@@ -7,6 +7,7 @@
 use std::path::Path;
 
 use crate::compc::args::CompcArgs;
+use crate::compc::library::export::file_modtime;
 use crate::compc::roots::Roots;
 
 /// One extra archive entry.
@@ -30,7 +31,7 @@ pub fn collect(args: &CompcArgs, roots: &Roots) -> Result<Vec<ExtraFile>, String
         };
         let bytes = std::fs::read(source.trim())
             .map_err(|e| format!("could not read include-file '{source}': {e}"))?;
-        let modtime = crate::compc::library::export::file_modtime(Path::new(source.trim()));
+        let modtime = file_modtime(Path::new(source.trim()));
         push(&mut out, name.trim(), bytes, modtime);
     }
     for root in &roots.sources {
@@ -48,7 +49,7 @@ pub fn collect(args: &CompcArgs, roots: &Roots) -> Result<Vec<ExtraFile>, String
             }
             let icon_path = base.join(&icon);
             if let Ok(bytes) = std::fs::read(&icon_path) {
-                let modtime = crate::compc::library::export::file_modtime(&icon_path);
+                let modtime = file_modtime(&icon_path);
                 push(&mut out, &name, bytes, modtime);
             }
         }

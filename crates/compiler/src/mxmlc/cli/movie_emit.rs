@@ -12,6 +12,8 @@ use super::config_args::mxmlc_args::MxmlcArgs;
 use super::drive::Driven;
 use super::framework;
 use crate::mxmlc::movie;
+use crate::mxmlc::staging::ExtraConfig;
+use crate::mxmlc::staging::FrameEntry;
 
 /// Link units from the driven input (root = the target's own source);
 /// ABCs are the driver's real `generate` bytes (stub fallback).
@@ -33,8 +35,7 @@ pub(crate) fn link_units(
     // `PostLink` (see the `movie` module).
     let root_name = ash_resolve::Source::file(target, mime).name;
     let units = &driven.link_input.units;
-    let pool =
-        crate::mxmlc::movie::frame_abcs::cached_pool(crate::resolve_threads(jobs, units.len()));
+    let pool = movie::frame_abcs::cached_pool(crate::resolve_threads(jobs, units.len()));
     let outcomes: Vec<Result<ash_linker::LinkUnit, String>> = pool.install(|| {
         use rayon::prelude::*;
         units
@@ -93,7 +94,7 @@ fn build_link_unit(
             .assets
             .resource_bundles
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect(),
     })
 }
@@ -159,14 +160,14 @@ pub(crate) struct MovieRequest<'a> {
     pub units: &'a [ash_linker::LinkUnit],
     pub framework: &'a [ash_linker::FrameworkScript],
     pub externs: &'a HashSet<String>,
-    pub extra: &'a crate::mxmlc::staging::ExtraConfig,
+    pub extra: &'a ExtraConfig,
     pub args: &'a MxmlcArgs,
     pub config: &'a FlexConfig,
     pub target: &'a str,
     pub mime: &'a str,
     pub text: &'a str,
     /// Strict `-frames.frame` entries (config + CLI merged in staging).
-    pub frames: &'a [crate::mxmlc::staging::FrameEntry],
+    pub frames: &'a [FrameEntry],
     /// Dynamic RSL link entries (empty when statically linked).
     pub rsl_links: &'a [ash_linker::RslLink],
     /// `true` when RSLs are configured (header vs warning fork).
@@ -315,7 +316,7 @@ pub(crate) fn assemble_movie(
     // Strict `-frames.frame` shells from staging (config + CLI merged,
     // label-first, colon-folded): appended after the app frame like the
     // reference `configFrameInfoList`.
-    let extra_frames: Vec<crate::mxmlc::staging::FrameEntry> = frames.to_vec();
+    let extra_frames: Vec<FrameEntry> = frames.to_vec();
     // Reference PostLink: each frame's ABCs merge into one `frameN` `DoABC2`
     // inside `link_movie`. Per-script naming stays open (see `movie`).
     // Stage 4 ABC passes run only on an explicit request (see

@@ -1,5 +1,6 @@
 /// Parse the extra sections out of layered config texts (later texts append).
 use super::{ExtraConfig, FrameEntry, RslEntry};
+use crate::mxmlc::movie::metadata::MetadataConfig;
 
 /// Remove `<!-- … -->` spans, preserving line numbers (each span is
 /// replaced by the newlines it contained) so anchors computed over the
@@ -106,7 +107,7 @@ pub fn parse_extra_config_files(xml_files: &[(&str, Option<&str>)]) -> ExtraConf
 
 /// `<metadata><title>…</title>…</metadata>` (the `metadata.*` config
 /// options flattened by the reference `Configurator`).
-fn parse_metadata(text: &str) -> crate::mxmlc::movie::metadata::MetadataConfig {
+fn parse_metadata(text: &str) -> MetadataConfig {
     use crate::mxmlc::movie::metadata::MetadataConfig;
     let mut out = MetadataConfig::default();
     if let Some(raw) = single_tag(text, "raw-metadata") {

@@ -4,8 +4,9 @@
 /// RSL SWC (slash, dotted, colon, or short form): the reference verifies
 /// digests for RSLs it actually links, so only a referenced SWC keeps the
 /// fatal digest error on loaderless targets.
+use crate::mxmlc::staging::paths::resolve_entry;
 pub(crate) fn rsl_referenced(swc_arg: &str, flexlib: &str, text: &str) -> bool {
-    let resolved = crate::mxmlc::staging::paths::resolve_entry(swc_arg, flexlib);
+    let resolved = resolve_entry(swc_arg, flexlib);
     let path = std::path::Path::new(&resolved);
     if !path.is_file() {
         return false;

@@ -10,6 +10,7 @@ use std::collections::HashSet;
 use ash_compiler::mxmlc::movie::link::link_movie_reported;
 
 use super::optimizer_cli::{assert_all_verify, dead_code_abc, dead_inputs, doabcs};
+use ash_compiler::mxmlc::movie::link::MovieLinkInputs;
 
 /// Slice 17: `-jobs` threaded through `MovieLinkInputs` into the
 /// optimizer's per-body pipeline must not change the SWF ABC
@@ -100,7 +101,7 @@ fn unmerged_inputs<'a>(
     reachable: &'a HashSet<String>,
     config: Option<ash_abc_core::OptimizeConfig>,
     jobs: usize,
-) -> ash_compiler::mxmlc::movie::link::MovieLinkInputs<'a> {
+) -> MovieLinkInputs<'a> {
     let mut inputs = dead_inputs(units, bootstrap, reachable, config);
     inputs.debug = true;
     inputs.jobs = jobs;

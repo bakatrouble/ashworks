@@ -12,6 +12,10 @@ use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
 use ash_compiler::mxmlc::cli::run;
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::TryRecvError;
+use std::sync::mpsc::channel;
 
 /// Built binary path. Cargo sets `CARGO_BIN_EXE_ashworks-compat` only
 /// for tests in the package that owns the bin; since
@@ -46,8 +50,8 @@ pub(crate) fn exe() -> PathBuf {
 }
 
 pub(crate) fn scratch(name: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("mxmlc-watch-{name}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create scratch dir");
     dir
@@ -170,7 +174,7 @@ pub(crate) fn progress_lines(stdout: &str) -> usize {
 }
 
 pub(crate) fn cache_entries(cache: &Path) -> usize {
-    std::fs::read_dir(cache.join("entries")).map_or(0, std::iter::Iterator::count)
+    std::fs::read_dir(cache.join("entries")).map_or(0, Iterator::count)
 }
 
 /// A spawned watch-mode child with piped, reader-threaded output.
@@ -214,8 +218,8 @@ impl WatchChild {
         loop {
             match self.out_rx.try_recv() {
                 Ok(chunk) => self.stdout.push_str(&chunk),
-                Err(std::sync::mpsc::TryRecvError::Empty) => return false,
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => return true,
+                Err(TryRecvError::Empty) => return false,
+                Err(TryRecvError::Disconnected) => return true,
             }
         }
     }
@@ -225,8 +229,8 @@ impl WatchChild {
         loop {
             match self.err_rx.try_recv() {
                 Ok(chunk) => self.stderr.push_str(&chunk),
-                Err(std::sync::mpsc::TryRecvError::Empty) => return false,
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => return true,
+                Err(TryRecvError::Empty) => return false,
+                Err(TryRecvError::Disconnected) => return true,
             }
         }
     }
@@ -313,7 +317,7 @@ impl Drop for WatchChild {
 }
 
 fn pump(mut stream: impl std::io::Read + Send + 'static) -> Receiver<String> {
-    let (tx, rx) = std::sync::mpsc::channel();
+    let (tx, rx) = channel();
     std::thread::spawn(move || {
         let mut buf = [0_u8; 4096];
         loop {

@@ -9,7 +9,7 @@
 use ash_compiler::compc::args::CompcArgs;
 
 fn argv(raw: &[&str]) -> Vec<String> {
-    raw.iter().map(std::string::ToString::to_string).collect()
+    raw.iter().map(ToString::to_string).collect()
 }
 
 fn parse_ok(raw: &[&str]) -> CompcArgs {

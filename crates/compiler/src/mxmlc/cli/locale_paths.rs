@@ -7,6 +7,11 @@
 //! the config file's `</library-path>` line (with the line as excerpt),
 //! before any missing-target check.
 
+use crate::mxmlc::staging::config::strip_xml_comments;
+use crate::mxmlc::staging::config::tag_values;
+use crate::mxmlc::staging::config_entries::expand_runtime_player_tokens;
+use crate::mxmlc::staging::env::runtime_homes;
+use crate::mxmlc::staging::swc_side::player_version;
 use std::path::Path;
 
 /// Report the locale library-path error (with `StartMessage`, no help
@@ -74,7 +79,7 @@ pub(crate) fn report_commit_path_errors(
         config_texts,
         loaded,
         &tokens.flexlib,
-        crate::mxmlc::staging::swc_side::player_version(parsed, config),
+        player_version(parsed, config),
         stdout,
         stderr,
     ) || report_locale_error(
@@ -134,14 +139,12 @@ pub(crate) fn config_path_error(
     flexlib: &str,
     player: &str,
 ) -> Option<String> {
-    let homes = crate::mxmlc::staging::env::runtime_homes(flexlib);
+    let homes = runtime_homes(flexlib);
     for (index, text) in config_texts.iter().enumerate() {
-        let stripped = crate::mxmlc::staging::config::strip_xml_comments(text);
+        let stripped = strip_xml_comments(text);
         for (section, value, line, excerpt) in section_entries(&stripped) {
-            let expanded = crate::mxmlc::staging::config_entries::expand_runtime_player_tokens(
-                &value, player, &homes,
-            )
-            .replace("${flexlib}", flexlib);
+            let expanded =
+                expand_runtime_player_tokens(&value, player, &homes).replace("${flexlib}", flexlib);
             // Port scope (see doc): externals always commit-check;
             // library entries only when a non-locale token survived
             // expansion (unresolved `{airHome}` with no
@@ -178,9 +181,7 @@ fn section_entries(text: &str) -> Vec<(&'static str, String, u32, String)> {
                 continue;
             }
             let (line, excerpt) = close_anchor(text, block.body.end);
-            for value in
-                crate::mxmlc::staging::config::tag_values(&text[block.body.clone()], "path-element")
-            {
+            for value in tag_values(&text[block.body.clone()], "path-element") {
                 // Offset of this entry within the section body (values
                 // may repeat; order among equals is irrelevant).
                 let offset = text[block.body.clone()]

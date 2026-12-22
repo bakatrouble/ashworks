@@ -12,6 +12,7 @@ use std::path::Path;
 use super::{Unit, defs, digest, export, factory};
 use crate::compc::deps;
 use crate::compc::roots::RootSource;
+use ash_as3::signature::asc::checksum;
 
 fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
     let text = std::fs::read_to_string(path)
@@ -20,7 +21,7 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
         ash_asc_parser::parser::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
     let deps = deps::unit_dependencies(&program);
     let [inheritance, types, namespaces, expressions] = deps::split(&deps);
-    let checksum = ash_as3::signature::asc::checksum(&program, &text);
+    let checksum = checksum(&program, &text);
     Ok(Unit {
         script_name: source_name.to_string(),
         defs: defs::top_level_defs(&program),

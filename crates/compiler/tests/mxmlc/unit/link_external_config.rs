@@ -4,10 +4,16 @@
 use std::path::PathBuf;
 
 use super::cli_basic::run_to_string;
+use ash_compiler::mxmlc::staging::config::parse_extra_config;
+use ash_compiler::mxmlc::staging::env::resolve_runtime_homes;
+use ash_compiler::mxmlc::staging::env::runtime_homes;
+use ash_compiler::mxmlc::staging::swc_inputs::config_external_entries;
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 fn scratch(name: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("mxmlc-extcfg-{name}-{n}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create scratch dir");
     dir
@@ -23,19 +29,15 @@ fn commented_config_blocks_are_not_live_entries() {
         <!--\n<theme><filename>string</filename><filename>string</filename></theme>\n-->\n\
         <!-- <external-library-path><path-element>string</path-element></external-library-path> -->\n\
         </compiler></flex-config>";
-    let extra = ash_compiler::mxmlc::staging::config::parse_extra_config(&[air_like]);
+    let extra = parse_extra_config(&[air_like]);
     assert!(extra.themes.is_empty(), "themes: {:?}", extra.themes);
-    let entries = ash_compiler::mxmlc::staging::swc_inputs::config_external_entries(
-        &[air_like.to_string()],
-        "/sdk",
-        "11.1",
-    );
+    let entries = config_external_entries(&[air_like.to_string()], "/sdk", "11.1");
     assert!(entries.is_empty(), "externals: {entries:?}");
     // Live entries after a comment still scan.
     let mixed = format!(
         "{air_like}<flex-config><compiler><theme><filename>real.css</filename></theme></compiler></flex-config>"
     );
-    let extra = ash_compiler::mxmlc::staging::config::parse_extra_config(&[&mixed]);
+    let extra = parse_extra_config(&[&mixed]);
     assert_eq!(extra.themes, vec!["real.css".to_string()]);
 }
 
@@ -44,20 +46,20 @@ fn config_preloader_scans_last_layer_wins() {
     // airmobile-config sets `<compiler><preloader>`; the staging scan
     // feeds `PreLink.getPreloaderClass` arm 2 under the CLI flag.
     let first = "<flex-config><compiler><preloader>spark.preloaders.SplashScreen</preloader></compiler></flex-config>";
-    let extra = ash_compiler::mxmlc::staging::config::parse_extra_config(&[first]);
+    let extra = parse_extra_config(&[first]);
     assert_eq!(
         extra.preloader.as_deref(),
         Some("spark.preloaders.SplashScreen")
     );
     let second = "<flex-config><compiler><preloader>mx.preloaders.DownloadProgressBar</preloader></compiler></flex-config>";
-    let extra = ash_compiler::mxmlc::staging::config::parse_extra_config(&[first, second]);
+    let extra = parse_extra_config(&[first, second]);
     assert_eq!(
         extra.preloader.as_deref(),
         Some("mx.preloaders.DownloadProgressBar")
     );
     let commented =
         "<flex-config><compiler><!-- <preloader>nope</preloader> --></compiler></flex-config>";
-    let extra = ash_compiler::mxmlc::staging::config::parse_extra_config(&[commented]);
+    let extra = parse_extra_config(&[commented]);
     assert_eq!(extra.preloader, None);
 }
 
@@ -68,8 +70,7 @@ fn runtime_homes_precedence_file_over_env() {
     // stays the verbatim `{airHome}` token, player home falls back to
     // the flexlib `libs/player` tree (port hermetic deviation).
     let none = |_: &str| None;
-    let homes =
-        ash_compiler::mxmlc::staging::env::resolve_runtime_homes("/sdk/frameworks", &[], &none);
+    let homes = resolve_runtime_homes("/sdk/frameworks", &[], &none);
     assert_eq!(homes.air, "{airHome}");
     assert_eq!(homes.playerglobal, "/sdk/frameworks/libs/player");
     let env = |key: &str| match key {
@@ -77,8 +78,7 @@ fn runtime_homes_precedence_file_over_env() {
         "PLAYERGLOBAL_HOME" => Some("/env/player".to_string()),
         _ => None,
     };
-    let homes =
-        ash_compiler::mxmlc::staging::env::resolve_runtime_homes("/sdk/frameworks", &[], &env);
+    let homes = resolve_runtime_homes("/sdk/frameworks", &[], &env);
     assert_eq!(homes.air, "/env/air");
     assert_eq!(homes.playerglobal, "/env/player");
     let props = vec![
@@ -88,20 +88,15 @@ fn runtime_homes_precedence_file_over_env() {
             "/file/player".to_string(),
         ),
     ];
-    let homes =
-        ash_compiler::mxmlc::staging::env::resolve_runtime_homes("/sdk/frameworks", &props, &env);
+    let homes = resolve_runtime_homes("/sdk/frameworks", &props, &env);
     assert_eq!(homes.air, "/file/air");
     assert_eq!(homes.playerglobal, "/file/player");
     // airconfig expansion composes: unresolved air stays verbatim.
     let air_config = "<flex-config><compiler><external-library-path>\n\
         <path-element>{airHome}/frameworks/libs/air/airglobal.swc</path-element>\n\
         </external-library-path></compiler></flex-config>";
-    let entries = ash_compiler::mxmlc::staging::swc_inputs::config_external_entries(
-        &[air_config.to_string()],
-        "/sdk/frameworks",
-        "27.0",
-    );
-    let air_home = ash_compiler::mxmlc::staging::env::runtime_homes("/sdk/frameworks").air;
+    let entries = config_external_entries(&[air_config.to_string()], "/sdk/frameworks", "27.0");
+    let air_home = runtime_homes("/sdk/frameworks").air;
     assert_eq!(
         entries,
         vec![format!("{air_home}/frameworks/libs/air/airglobal.swc")]
@@ -115,22 +110,13 @@ fn config_external_path_expands_playerglobal_tokens() {
     let config = "<flex-config><compiler><external-library-path>\n\
         <path-element>{playerglobalHome}/{targetPlayerMajorVersion}.{targetPlayerMinorVersion}/playerglobal.swc</path-element>\n\
         </external-library-path></compiler></flex-config>";
-    let entries = ash_compiler::mxmlc::staging::swc_inputs::config_external_entries(
-        &[config.to_string()],
-        "/sdk/frameworks",
-        "11.1",
-    );
-    let player_home =
-        ash_compiler::mxmlc::staging::env::runtime_homes("/sdk/frameworks").playerglobal;
+    let entries = config_external_entries(&[config.to_string()], "/sdk/frameworks", "11.1");
+    let player_home = runtime_homes("/sdk/frameworks").playerglobal;
     assert_eq!(
         entries,
         vec![format!("{player_home}/11.1/playerglobal.swc")]
     );
-    let none = ash_compiler::mxmlc::staging::swc_inputs::config_external_entries(
-        &["<flex-config/>".to_string()],
-        "/sdk/frameworks",
-        "11.1",
-    );
+    let none = config_external_entries(&["<flex-config/>".to_string()], "/sdk/frameworks", "11.1");
     assert!(none.is_empty());
 }
 

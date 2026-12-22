@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use crate::mxmlc::staging::validate::MISSING_FACTORY_CLASS_WARNING;
+use crate::mxmlc::staging::validate::required_rsl_lines;
 use ash_linker::{FrameworkScript, RslLink};
 
 /// Absolute display form of the target (reference diagnostic paths).
@@ -33,8 +35,7 @@ pub(crate) fn emit_rsl_progress(
         let display = absolute_target(target);
         let _ = writeln!(
             stderr,
-            "{display}: Warning: {}",
-            crate::mxmlc::staging::validate::MISSING_FACTORY_CLASS_WARNING
+            "{display}: Warning: {MISSING_FACTORY_CLASS_WARNING}"
         );
         return;
     }
@@ -42,7 +43,7 @@ pub(crate) fn emit_rsl_progress(
     let contributing: std::collections::HashSet<&str> = framework
         .iter()
         .map(|script| {
-            std::path::Path::new(&script.swc_location)
+            Path::new(&script.swc_location)
                 .file_name()
                 .and_then(|name| name.to_str())
                 .unwrap_or(&script.swc_location)
@@ -51,14 +52,14 @@ pub(crate) fn emit_rsl_progress(
     let used: Vec<RslLink> = rsl_links
         .iter()
         .filter(|link| {
-            std::path::Path::new(&link.swc)
+            Path::new(&link.swc)
                 .file_name()
                 .and_then(|name| name.to_str())
                 .is_some_and(|base| contributing.contains(base))
         })
         .cloned()
         .collect();
-    for line in crate::mxmlc::staging::validate::required_rsl_lines(&used) {
+    for line in required_rsl_lines(&used) {
         let _ = writeln!(stdout, "{line}");
     }
     for url in runtime_urls {

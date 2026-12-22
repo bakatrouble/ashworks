@@ -22,6 +22,7 @@ use super::compile::CompileRequest;
 use super::drive::Driven;
 use super::xfl_script_files::{authored_source_dirs, qname_relpath, script_sources};
 use super::{closure, framework, movie_emit, shared_loads};
+use crate::mxmlc::movie::reach::reachable_unit_names;
 use crate::mxmlc::staging;
 
 /// One compiled scripts closure ready for `link_movie`:
@@ -271,7 +272,7 @@ pub(crate) fn compile_scripts(
     extra_roots.extend(closure::forced_generated_roots(
         &link_driven.link_input.units,
     ));
-    let reachable = crate::mxmlc::movie::reach::reachable_unit_names(&units, &extra_roots);
+    let reachable = reachable_unit_names(&units, &extra_roots);
     let forced_externs = HashSet::new();
     let resolution = closure::resolve_framework_closure(
         &closure::ClosureRequest {
