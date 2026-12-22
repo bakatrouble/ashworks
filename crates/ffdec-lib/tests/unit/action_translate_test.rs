@@ -70,6 +70,10 @@ fn run(
         .collect();
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "test helper: unit arena installed by the translate stack"
+)]
 fn render_at(output: &[ffdec_lib::graph::item_arena::ItemId], index: usize) -> String {
     let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
     render(arena.borrow().get(output[index]))

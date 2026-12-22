@@ -20,6 +20,10 @@ use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::{ItemId, current_arena, id_from_box, open_unit};
 use ffdec_lib::graph::model::local_data::LocalData;
 
+#[expect(
+    clippy::expect_used,
+    reason = "test helper: unit arena installed by ensure_unit above"
+)]
 fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
     let arena = current_arena().unwrap_or_else(|| {
         let (arena, guard) = open_unit();

@@ -77,6 +77,10 @@ impl GraphTargetItem for TestItem {
     }
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "test helper: fixture items are TestItem by construction"
+)]
 fn value_of(arena: &ItemArena, id: ItemId) -> i32 {
     arena
         .get(id)

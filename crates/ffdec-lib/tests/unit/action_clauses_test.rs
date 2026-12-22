@@ -26,6 +26,10 @@ fn ensure_unit() {
     }
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "test helper: unit arena installed by ensure_unit above"
+)]
 fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
     ensure_unit();
     id_from_box(boxed).expect("unit arena installed")

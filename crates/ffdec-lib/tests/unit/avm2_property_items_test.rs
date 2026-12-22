@@ -16,7 +16,7 @@ use ffdec_lib::flash::abc::avm2::avm2_constant_pool::{
 };
 use ffdec_lib::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::avm2_item::{
-    Avm2Item, format_property_tokens, items_are_identical, must_stay_intact1, must_stay_intact2,
+    format_property_tokens, items_are_identical, must_stay_intact1, must_stay_intact2,
 };
 use ffdec_lib::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
@@ -154,6 +154,10 @@ fn full_multiname_printing_and_top_level() {
 
 /// `format_property_tokens` rendered for the assertions
 /// below.
+#[expect(
+    clippy::expect_used,
+    reason = "test helper: unit arena installed by the translate stack"
+)]
 fn format_property(
     object: &dyn GraphTargetItem,
     property: &dyn GraphTargetItem,

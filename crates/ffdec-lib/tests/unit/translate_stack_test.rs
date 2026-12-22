@@ -47,6 +47,10 @@ fn kind(item: &dyn GraphTargetItem) -> &'static str {
     }
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "test helper: unit arena installed by the translate stack"
+)]
 fn kind_at(output: &[ffdec_lib::graph::item_arena::ItemId], index: usize) -> &'static str {
     let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
     kind(arena.borrow().get(output[index]))
