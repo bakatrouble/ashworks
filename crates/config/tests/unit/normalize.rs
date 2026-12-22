@@ -9,7 +9,7 @@ use ash_config::normalize::{
 };
 
 fn argv(raw: &[&str]) -> Vec<String> {
-    raw.iter().map(std::string::ToString::to_string).collect()
+    raw.iter().map(ToString::to_string).collect()
 }
 
 #[test]
@@ -185,12 +185,8 @@ fn split_multi_cases() {
     ];
     for (raw, want) in cases {
         let values = argv(&raw);
-        let want_owned: Option<Vec<String>> = want.map(|pieces| {
-            pieces
-                .iter()
-                .map(std::string::ToString::to_string)
-                .collect()
-        });
+        let want_owned: Option<Vec<String>> =
+            want.map(|pieces| pieces.iter().map(ToString::to_string).collect());
         assert_eq!(split_multi(&values), want_owned, "for {values:?}");
     }
 }

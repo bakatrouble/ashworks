@@ -14,10 +14,7 @@ fn tokens() -> TokenContext {
 fn occ(append: bool, values: &[&str]) -> LocaleOccurrence {
     LocaleOccurrence {
         append,
-        values: values
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect(),
+        values: values.iter().map(ToString::to_string).collect(),
     }
 }
 

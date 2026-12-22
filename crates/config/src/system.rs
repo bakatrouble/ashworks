@@ -16,6 +16,8 @@
 /// `_JAVA_OPTIONS`) win over the derived defaults, matching how the
 /// reference JVM sees them. Unknown names return `None`, which makes
 /// the strict walker report the reference `UNKNOWN_TOKEN` error.
+use std::env::consts::ARCH;
+use std::env::consts::OS;
 #[must_use]
 pub fn system_property(token: &str) -> Option<String> {
     system_property_with(token, |name| std::env::var(name).ok())
@@ -118,7 +120,7 @@ fn java_version(getenv: &impl Fn(&str) -> Option<String>) -> Option<String> {
 }
 
 fn os_name() -> String {
-    match std::env::consts::OS {
+    match OS {
         "linux" => "Linux".to_string(),
         "macos" => "Mac OS X".to_string(),
         "windows" => "Windows".to_string(),
@@ -132,7 +134,7 @@ fn os_name() -> String {
 }
 
 fn os_arch() -> String {
-    match std::env::consts::ARCH {
+    match ARCH {
         "x86_64" => "amd64".to_string(),
         other => other.to_string(),
     }

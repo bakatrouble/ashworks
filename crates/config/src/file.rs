@@ -82,7 +82,7 @@ pub(crate) fn parse_int(name: &str, raw: &str) -> Result<i64, ConfigError> {
 // tolerates full-size SDK config files while only modeling a few fields.
 // ---------------------------------------------------------------------------
 
-impl std::fmt::Display for super::Source {
+impl std::fmt::Display for Source {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Source::Defaults => write!(f, "defaults"),
