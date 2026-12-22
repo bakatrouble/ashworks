@@ -27,9 +27,8 @@ pub(super) fn seg_dup_direct(
     value: crate::graph::item_arena::ItemId,
     obj: crate::graph::item_arena::ItemId,
 ) -> bool {
-    let value_rc = crate::graph::unit_arena::must_rc(value);
     let obj_rc = crate::graph::unit_arena::must_rc(obj);
-    let Some((is_increment, inner)) = inc_dec(&**value_rc) else {
+    let Some((is_increment, inner)) = inc_dec(value) else {
         return false;
     };
     let inner_rc = crate::graph::unit_arena::must_rc(inner);
@@ -67,7 +66,7 @@ pub(super) fn seg_dup_direct(
     if let Some(temp_value) = set_temp.base().value {
         get_prop.object = temp_value;
     }
-    let (src, line) = typed_src_line(&**value_rc);
+    let (src, line) = typed_src_line(value);
     let type_item = inner_rc.return_type(inner);
     if is_increment {
         ctx.stack
@@ -105,9 +104,8 @@ pub(super) fn seg_dup_convert(
     value: crate::graph::item_arena::ItemId,
     obj: crate::graph::item_arena::ItemId,
 ) -> bool {
-    let value_rc = crate::graph::unit_arena::must_rc(value);
     let obj_rc = crate::graph::unit_arena::must_rc(obj);
-    let Some((is_increment, inner)) = inc_dec(&**value_rc) else {
+    let Some((is_increment, inner)) = inc_dec(value) else {
         return false;
     };
     let inner_rc = crate::graph::unit_arena::must_rc(inner);
@@ -156,7 +154,7 @@ pub(super) fn seg_dup_convert(
     if let Some(temp_value) = set_temp.base().value {
         get_prop.object = temp_value;
     }
-    let (src, line) = typed_src_line(&**value_rc);
+    let (src, line) = typed_src_line(value);
     if is_increment {
         ctx.stack
             .add_to_output(crate::graph::item_arena::alloc_current(Box::new(

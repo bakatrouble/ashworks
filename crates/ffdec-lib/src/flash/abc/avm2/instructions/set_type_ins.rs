@@ -28,20 +28,36 @@ use crate::graph::type_item::TypeItem;
 
 /// Whether `item` is the unbounded type (Java
 /// `TypeItem.UNBOUNDED` equals).
-fn is_unbounded(item: &dyn GraphTargetItem) -> bool {
-    item.as_any().downcast_ref::<UnboundedTypeItem>().is_some()
+fn is_unbounded(item: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item, |item| {
+        item.as_any().downcast_ref::<UnboundedTypeItem>().is_some()
+    })
+    .unwrap_or_default()
 }
 
 /// Whether two type items are equal (Java
 /// `GraphTargetItem.equals` on type items).
-fn type_equals(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem) -> bool {
+fn type_equals_inner<A: GraphTargetItem + ?Sized, B: GraphTargetItem + ?Sized>(
+    a: &A,
+    b: &B,
+) -> bool {
     match (
         a.as_any().downcast_ref::<TypeItem>(),
         b.as_any().downcast_ref::<TypeItem>(),
     ) {
         (Some(left), Some(right)) => left.type_eq(right),
-        _ => is_unbounded(a) && is_unbounded(b),
+        _ => {
+            a.as_any().downcast_ref::<UnboundedTypeItem>().is_some()
+                && b.as_any().downcast_ref::<UnboundedTypeItem>().is_some()
+        }
     }
+}
+
+fn type_equals(a: crate::graph::item_arena::ItemId, b: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(a, |a| {
+        crate::graph::item_arena::with_item(b, |b| type_equals_inner(a, b)).unwrap_or_default()
+    })
+    .unwrap_or_default()
 }
 
 /// Java `SetTypeIns.handleSetCoerce`.
@@ -69,18 +85,16 @@ pub fn handle_set_coerce(
     let inside_convert_type =
         crate::graph::item_arena::with_item(inner, |item| item.return_type(inner))
             .expect("unit arena installed");
-    if type_equals(
-        &**type_rc,
-        &**crate::graph::unit_arena::must_rc(convert_type),
-    ) && is_unbounded(&**crate::graph::unit_arena::must_rc(inside_convert_type))
-        && !is_unbounded(&**type_rc)
+    if type_equals(type_item, convert_type)
+        && is_unbounded(inside_convert_type)
+        && !is_unbounded(type_item)
     {
         return inner;
     }
-    let is_int_or_uint =
-        type_equals(&**type_rc, &TypeItem::int()) || type_equals(&**type_rc, &TypeItem::uint());
+    let is_int_or_uint = type_equals_inner(&**type_rc, &TypeItem::int())
+        || type_equals_inner(&**type_rc, &TypeItem::uint());
     if is_int_or_uint
-        && type_equals(
+        && type_equals_inner(
             &**crate::graph::unit_arena::must_rc(inside_convert_type),
             &TypeItem::number(),
         )
@@ -107,15 +121,20 @@ pub fn get_number_type(item: crate::graph::item_arena::ItemId) -> crate::graph::
 /// Sets `result`'s wrapped value (Java
 /// `result.value = ...` / `result.value.value = ...`).
 fn set_result_value(
-    result: &mut dyn GraphTargetItem,
+    result: crate::graph::item_arena::ItemId,
     new_value: crate::graph::item_arena::ItemId,
     wrap_coerce: bool,
 ) {
     if !wrap_coerce {
-        result.base_mut().value = Some(new_value);
+        crate::graph::item_arena::with_item_mut(result, |item| {
+            item.base_mut().value = Some(new_value);
+        });
         return;
     }
-    if let Some(inner_id) = result.base_mut().value_mut() {
+    let inner_id =
+        crate::graph::item_arena::with_item_mut(result, |item| item.base_mut().value_mut())
+            .flatten();
+    if let Some(inner_id) = inner_id {
         crate::graph::item_arena::with_item_mut(inner_id, |item| {
             item.base_mut().value = Some(new_value);
         });
@@ -172,9 +191,7 @@ pub fn handle_result(
                 item.get_through_duplicate(not_coerced_value)
             })
             .expect("unit arena installed");
-            crate::graph::item_arena::with_item_mut(result, |item| {
-                set_result_value(item, new_value, is_coerce_or_convert);
-            });
+            set_result_value(result, new_value, is_coerce_or_convert);
 
             let result_rc = crate::graph::unit_arena::must_rc(result);
             if must_stay_intact2(new_value)
@@ -260,9 +277,7 @@ pub fn handle_result(
                     num_dups += 1;
                 }
                 if is_coerce_or_convert {
-                    crate::graph::item_arena::with_item_mut(result, |item| {
-                        set_result_value(item, current, true);
-                    });
+                    set_result_value(result, current, true);
                 } else {
                     crate::graph::item_arena::with_item_mut(result, |item| {
                         item.base_mut().value = Some(current);

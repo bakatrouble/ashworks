@@ -11,14 +11,7 @@ dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/splices_chai
 dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/translate.rs|1
 dyn-target|flash/abc/avm2/instructions/other/bodies_c.rs|1
 dyn-target|flash/abc/avm2/instructions/other/bodies_f.rs|1
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/fold_helpers.rs|4
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/folds/fold_postfix.rs|2
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/folds/mod.rs|2
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/handle.rs|3
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_air.rs|4
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_dup.rs|1
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_local.rs|4
-dyn-target|flash/abc/avm2/instructions/set_type_ins.rs|4
+dyn-target|flash/abc/avm2/instructions/other/set_property_ins/handle.rs|1
 dyn-target|flash/abc/avm2/instructions/stack/bodies_e.rs|1
 dyn-target|flash/abc/avm2/model/avm2_item/format_property.rs|2
 dyn-target|flash/abc/avm2/model/avm2_item/mod.rs|1

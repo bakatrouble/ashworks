@@ -36,29 +36,37 @@ pub(super) struct LocalIncDec {
     pub(super) obj_reg: i32,
 }
 
-fn inc_dec(item: &dyn GraphTargetItem) -> Option<(bool, crate::graph::item_arena::ItemId)> {
-    if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
-        return inc.base().value.map(|value| (true, value));
-    }
-    if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
-        return dec.base().value.map(|value| (false, value));
-    }
-    None
+fn inc_dec(
+    item: crate::graph::item_arena::ItemId,
+) -> Option<(bool, crate::graph::item_arena::ItemId)> {
+    crate::graph::item_arena::with_item(item, |item| {
+        if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
+            return inc.base().value.map(|value| (true, value));
+        }
+        if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
+            return dec.base().value.map(|value| (false, value));
+        }
+        None
+    })
+    .flatten()
 }
 
 fn typed_src_line(
-    item: &dyn GraphTargetItem,
+    item: crate::graph::item_arena::ItemId,
 ) -> (
     Option<std::rc::Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>>,
     Option<std::rc::Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>>,
 ) {
-    if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
-        return (inc.typed_instruction(), inc.typed_line_start());
-    }
-    if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
-        return (dec.typed_instruction(), dec.typed_line_start());
-    }
-    (None, None)
+    crate::graph::item_arena::with_item(item, |item| {
+        if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
+            return (inc.typed_instruction(), inc.typed_line_start());
+        }
+        if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
+            return (dec.typed_instruction(), dec.typed_line_start());
+        }
+        (None, None)
+    })
+    .unwrap_or_default()
 }
 
 pub(super) fn set_local_value(item: &SetLocalAvm2Item) -> Option<crate::graph::item_arena::ItemId> {
@@ -88,7 +96,7 @@ pub(super) fn rewritten_getprop(
 
 pub(super) fn push_pre_post(
     ctx: &mut InsTranslateCtx,
-    inc_item: &dyn GraphTargetItem,
+    inc_item: crate::graph::item_arena::ItemId,
     is_increment: bool,
     post: bool,
     property: crate::graph::item_arena::ItemId,
@@ -96,28 +104,24 @@ pub(super) fn push_pre_post(
 ) {
     let (src, line) = typed_src_line(inc_item);
     let number = crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()));
-    let new_item: Box<dyn GraphTargetItem> = match (is_increment, post) {
-        (true, false) => Box::new(PreIncrementAvm2Item::new(src, line, property, Some(number))),
-        (false, false) => Box::new(PreDecrementAvm2Item::new(src, line, property, Some(number))),
-        (true, true) => Box::new(PostIncrementAvm2Item::new(
-            src,
-            line,
-            property,
-            Some(number),
+    let new_item = match (is_increment, post) {
+        (true, false) => crate::graph::item_arena::alloc_current(Box::new(
+            PreIncrementAvm2Item::new(src.clone(), line.clone(), property, Some(number)),
         )),
-        (false, true) => Box::new(PostDecrementAvm2Item::new(
-            src,
-            line,
-            property,
-            Some(number),
+        (false, false) => crate::graph::item_arena::alloc_current(Box::new(
+            PreDecrementAvm2Item::new(src.clone(), line.clone(), property, Some(number)),
+        )),
+        (true, true) => crate::graph::item_arena::alloc_current(Box::new(
+            PostIncrementAvm2Item::new(src, line, property, Some(number)),
+        )),
+        (false, true) => crate::graph::item_arena::alloc_current(Box::new(
+            PostDecrementAvm2Item::new(src, line, property, Some(number)),
         )),
     };
     if to_output {
-        ctx.stack
-            .add_to_output(crate::graph::item_arena::alloc_current(new_item));
+        ctx.stack.add_to_output(new_item);
     } else {
-        ctx.stack
-            .push(crate::graph::item_arena::alloc_current(new_item));
+        ctx.stack.push(new_item);
     }
 }
 
@@ -142,7 +146,7 @@ pub(super) fn unpack_set_local_incdec(
     set_local: &SetLocalAvm2Item,
 ) -> Option<(bool, crate::graph::item_arena::ItemId)> {
     let value = set_local_value(set_local)?;
-    inc_dec(&**crate::graph::unit_arena::must_rc(value))
+    inc_dec(value)
 }
 
 /// Java segments guarded by `value`/`obj` LocalReg
@@ -237,14 +241,7 @@ fn seg3_with_result(
     );
     let inc_item = set_local_value(&saved)?;
     ctx.stack.pop();
-    push_pre_post(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(inc_item),
-        is_increment,
-        false,
-        rewritten,
-        false,
-    );
+    push_pre_post(ctx, inc_item, is_increment, false, rewritten, false);
     Some(())
 }
 
@@ -300,13 +297,6 @@ fn seg3_no_result(ctx: &mut InsTranslateCtx, regs: &LocalIncDec, name_reg: Optio
         return false;
     };
     ctx.output.pop();
-    push_pre_post(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(inc_item),
-        is_increment,
-        false,
-        rewritten,
-        true,
-    );
+    push_pre_post(ctx, inc_item, is_increment, false, rewritten, true);
     true
 }

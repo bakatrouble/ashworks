@@ -42,7 +42,7 @@ pub(super) fn seg4_with_result(
         regs,
         name_reg,
         &get_prop,
-        &**crate::graph::unit_arena::must_rc(inc_item),
+        inc_item,
         is_increment,
         true,
         None,
@@ -122,14 +122,7 @@ pub(super) fn seg4_no_result_air(
     };
     ctx.output.pop();
     ctx.stack.move_to_stack(ctx.output);
-    push_pre_post(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(inc_item),
-        is_increment,
-        true,
-        rewritten,
-        true,
-    );
+    push_pre_post(ctx, inc_item, is_increment, true, rewritten, true);
     true
 }
 
@@ -143,7 +136,7 @@ fn finish_dup_chain_segment(
     regs: &LocalIncDec,
     name_reg: Option<i32>,
     get_prop: &GetPropertyAvm2Item,
-    inc_item: &dyn GraphTargetItem,
+    inc_item: crate::graph::item_arena::ItemId,
     is_increment: bool,
     use_name_reg: bool,
     multiname: Option<&FullMultinameAvm2Item>,
@@ -226,7 +219,7 @@ pub(super) fn seg6_with_result(
         regs,
         None,
         &get_prop,
-        &**crate::graph::unit_arena::must_rc(inc_item),
+        inc_item,
         is_increment,
         false,
         Some(multiname),
@@ -252,7 +245,7 @@ pub(super) fn seg10_with_result(
         regs,
         None,
         &get_prop,
-        &**crate::graph::unit_arena::must_rc(inc_item),
+        inc_item,
         is_increment,
         false,
         Some(multiname),
@@ -302,14 +295,7 @@ pub(super) fn seg5_with_result(
         return false;
     };
     ctx.stack.pop();
-    push_pre_post(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(inc_item),
-        is_increment,
-        false,
-        rewritten,
-        false,
-    );
+    push_pre_post(ctx, inc_item, is_increment, false, rewritten, false);
     true
 }
 
@@ -353,13 +339,6 @@ pub(super) fn seg5_no_result(
     };
     ctx.output.pop();
     ctx.stack.move_to_stack(ctx.output);
-    push_pre_post(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(inc_item),
-        is_increment,
-        false,
-        rewritten,
-        true,
-    );
+    push_pre_post(ctx, inc_item, is_increment, false, rewritten, true);
     true
 }

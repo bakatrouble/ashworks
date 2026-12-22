@@ -32,30 +32,36 @@ use super::handle_dup::{seg_dup_convert, seg_dup_direct};
 use super::incdec_local::{LocalIncDec, try_local_reg_incdec};
 
 pub(super) fn inc_dec(
-    item: &dyn GraphTargetItem,
+    item: crate::graph::item_arena::ItemId,
 ) -> Option<(bool, crate::graph::item_arena::ItemId)> {
-    if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
-        return inc.base().value.map(|value| (true, value));
-    }
-    if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
-        return dec.base().value.map(|value| (false, value));
-    }
-    None
+    crate::graph::item_arena::with_item(item, |item| {
+        if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
+            return inc.base().value.map(|value| (true, value));
+        }
+        if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
+            return dec.base().value.map(|value| (false, value));
+        }
+        None
+    })
+    .flatten()
 }
 
 pub(super) fn typed_src_line(
-    item: &dyn GraphTargetItem,
+    item: crate::graph::item_arena::ItemId,
 ) -> (
     Option<std::rc::Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>>,
     Option<std::rc::Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>>,
 ) {
-    if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
-        return (inc.typed_instruction(), inc.typed_line_start());
-    }
-    if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
-        return (dec.typed_instruction(), dec.typed_line_start());
-    }
-    (None, None)
+    crate::graph::item_arena::with_item(item, |item| {
+        if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
+            return (inc.typed_instruction(), inc.typed_line_start());
+        }
+        if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
+            return (dec.typed_instruction(), dec.typed_line_start());
+        }
+        (None, None)
+    })
+    .unwrap_or_default()
 }
 
 pub(super) fn output_tail_set_temp(ctx: &InsTranslateCtx) -> Option<SetTemporaryItem> {
@@ -89,24 +95,10 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
     let mut multiname = resolve_multiname_translate(ctx, true, multiname_index);
     let mut obj = ctx.pop_required();
 
-    if !init
-        && fold_prefix_property_update(
-            ctx,
-            &**crate::graph::unit_arena::must_rc(obj),
-            &multiname,
-            &**crate::graph::unit_arena::must_rc(value),
-        )
-    {
+    if !init && fold_prefix_property_update(ctx, obj, &multiname, value) {
         return;
     }
-    if !init
-        && fold_postfix_property_update(
-            ctx,
-            &**crate::graph::unit_arena::must_rc(obj),
-            &multiname,
-            &**crate::graph::unit_arena::must_rc(value),
-        )
-    {
+    if !init && fold_postfix_property_update(ctx, obj, &multiname, value) {
         return;
     }
 
@@ -145,34 +137,16 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         }
     }
 
-    if super::incdec_air::seg_9_with_result(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(value),
-        &multiname,
-        multiname_index,
-    ) {
+    if super::incdec_air::seg_9_with_result(ctx, value, &multiname, multiname_index) {
         return;
     }
-    if super::incdec_air::seg_9_no_result(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(value),
-        &multiname,
-    ) {
+    if super::incdec_air::seg_9_no_result(ctx, value, &multiname) {
         return;
     }
-    if super::incdec_air::seg_10_with_result_air(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(value),
-        &multiname,
-        multiname_index,
-    ) {
+    if super::incdec_air::seg_10_with_result_air(ctx, value, &multiname, multiname_index) {
         return;
     }
-    if super::incdec_air::seg_10_no_result_air(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(value),
-        &multiname,
-    ) {
+    if super::incdec_air::seg_10_no_result_air(ctx, value, &multiname) {
         return;
     }
 

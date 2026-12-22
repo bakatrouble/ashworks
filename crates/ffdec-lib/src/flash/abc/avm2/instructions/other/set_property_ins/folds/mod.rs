@@ -31,16 +31,18 @@ use super::fold_helpers::{boxes_type_eq, inc_dec_inner, type_is, usages_contain_
 )]
 pub fn fold_prefix_property_update(
     ctx: &mut InsTranslateCtx,
-    obj: &dyn GraphTargetItem,
+    obj: crate::graph::item_arena::ItemId,
     name: &FullMultinameAvm2Item,
-    value: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
 ) -> bool {
     // ASC duplicates the increment result before
     // storing it in a temporary register.
-    let Some(obj_local) = obj.as_any().downcast_ref::<LocalRegAvm2Item>() else {
+    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    let Some(obj_local) = obj_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
         return false;
     };
-    let Some(loaded) = value.as_any().downcast_ref::<LocalRegAvm2Item>() else {
+    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let Some(loaded) = value_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
         return false;
     };
     if ctx.stack.is_empty() || name.name.is_some() || name.namespace.is_some() {
@@ -77,7 +79,7 @@ pub fn fold_prefix_property_update(
         return false;
     }
     let update_rc = crate::graph::unit_arena::must_rc(update);
-    let Some((is_increment, inner)) = inc_dec_inner(&**update_rc) else {
+    let Some((is_increment, inner)) = inc_dec_inner(update) else {
         return false;
     };
     let inner_rc = crate::graph::unit_arena::must_rc(inner);
@@ -98,16 +100,9 @@ pub fn fold_prefix_property_update(
         .computed_value
         .as_ref()
         .is_some_and(|computed_value| objects_value_equals(property.object, *computed_value));
-    let type_matches = boxes_type_eq(
-        &**crate::graph::unit_arena::must_rc(number_type),
-        &**crate::graph::unit_arena::must_rc(property.return_type(inner)),
-    ) || (type_is(
-        &**crate::graph::unit_arena::must_rc(number_type),
-        &TypeItem::number(),
-    ) && type_is(
-        &**crate::graph::unit_arena::must_rc(property.return_type(inner)),
-        &TypeItem::uint(),
-    ));
+    let type_matches = boxes_type_eq(number_type, property.return_type(inner))
+        || (type_is(number_type, &TypeItem::number())
+            && type_is(property.return_type(inner), &TypeItem::uint()));
     if !property_object_is_find
         || !object_matches
         || !objects_value_equals(

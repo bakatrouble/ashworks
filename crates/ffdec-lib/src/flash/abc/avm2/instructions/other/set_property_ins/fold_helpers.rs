@@ -12,32 +12,47 @@ use crate::graph::type_item::TypeItem;
 
 use super::super::super::localregs::get_local_type_ins::fold_unsigned::usages_of;
 
-pub(super) fn boxes_type_eq(left: &dyn GraphTargetItem, right: &dyn GraphTargetItem) -> bool {
-    match (
-        left.as_any().downcast_ref::<TypeItem>(),
-        right.as_any().downcast_ref::<TypeItem>(),
-    ) {
-        (Some(left), Some(right)) => left.type_eq(right),
-        _ => false,
-    }
+pub(super) fn boxes_type_eq(
+    left: crate::graph::item_arena::ItemId,
+    right: crate::graph::item_arena::ItemId,
+) -> bool {
+    crate::graph::item_arena::with_item(left, |left| {
+        crate::graph::item_arena::with_item(right, |right| {
+            match (
+                left.as_any().downcast_ref::<TypeItem>(),
+                right.as_any().downcast_ref::<TypeItem>(),
+            ) {
+                (Some(left), Some(right)) => left.type_eq(right),
+                _ => false,
+            }
+        })
+        .unwrap_or_default()
+    })
+    .unwrap_or_default()
 }
 
-pub(super) fn type_is(item: &dyn GraphTargetItem, expected: &TypeItem) -> bool {
-    item.as_any()
-        .downcast_ref::<TypeItem>()
-        .is_some_and(|ty| ty.type_eq(expected))
+pub(super) fn type_is(item: crate::graph::item_arena::ItemId, expected: &TypeItem) -> bool {
+    crate::graph::item_arena::with_item(item, |item| {
+        item.as_any()
+            .downcast_ref::<TypeItem>()
+            .is_some_and(|ty| ty.type_eq(expected))
+    })
+    .unwrap_or_default()
 }
 
 pub(super) fn inc_dec_inner(
-    item: &dyn GraphTargetItem,
+    item: crate::graph::item_arena::ItemId,
 ) -> Option<(bool, crate::graph::item_arena::ItemId)> {
-    if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
-        return inc.base().value.map(|value| (true, value));
-    }
-    if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
-        return dec.base().value.map(|value| (false, value));
-    }
-    None
+    crate::graph::item_arena::with_item(item, |item| {
+        if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
+            return inc.base().value.map(|value| (true, value));
+        }
+        if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
+            return dec.base().value.map(|value| (false, value));
+        }
+        None
+    })
+    .flatten()
 }
 
 pub(super) fn usages_contain_single(

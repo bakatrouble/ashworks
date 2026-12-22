@@ -32,11 +32,12 @@ fn lex_matches(ctx: &InsTranslateCtx, multiname_index: i32, get_lex: &GetLexAvm2
 /// TestIncDec9 with result AIR.
 pub(super) fn seg_9_with_result(
     ctx: &mut InsTranslateCtx,
-    value: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
     multiname: &FullMultinameAvm2Item,
     multiname_index: i32,
 ) -> bool {
-    let Some(dup) = value.as_any().downcast_ref::<DuplicateItem>() else {
+    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let Some(dup) = value_rc.as_any().downcast_ref::<DuplicateItem>() else {
         return false;
     };
     let peeked = ctx.stack.peek_rc();
@@ -58,8 +59,7 @@ pub(super) fn seg_9_with_result(
     let Some(set_value) = set_temp.base().value else {
         return false;
     };
-    let Some((is_increment, operand)) = inc_dec(&**crate::graph::unit_arena::must_rc(set_value))
-    else {
+    let Some((is_increment, operand)) = inc_dec(set_value) else {
         return false;
     };
     let operand_rc = crate::graph::unit_arena::must_rc(operand);
@@ -79,7 +79,7 @@ pub(super) fn seg_9_with_result(
     ctx.output.pop();
     ctx.stack.pop();
     ctx.stack.move_to_stack(ctx.output);
-    let (src, line) = typed_src_line(&**crate::graph::unit_arena::must_rc(set_value));
+    let (src, line) = typed_src_line(set_value);
     if is_increment {
         ctx.stack
             .push(crate::graph::item_arena::alloc_current(Box::new(
@@ -111,7 +111,7 @@ pub(super) fn seg_9_with_result(
 /// TestIncDec9 no result AIR.
 pub(super) fn seg_9_no_result(
     ctx: &mut InsTranslateCtx,
-    value: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
     multiname: &FullMultinameAvm2Item,
 ) -> bool {
     let Some((is_increment, inner)) = inc_dec(value) else {
@@ -166,7 +166,7 @@ pub(super) fn seg_9_no_result(
 )]
 pub(super) fn seg_10_with_result_air(
     ctx: &mut InsTranslateCtx,
-    value: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
     multiname: &FullMultinameAvm2Item,
     multiname_index: i32,
 ) -> bool {
@@ -288,7 +288,7 @@ pub(super) fn seg_10_with_result_air(
 )]
 pub(super) fn seg_10_no_result_air(
     ctx: &mut InsTranslateCtx,
-    value: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
     multiname: &FullMultinameAvm2Item,
 ) -> bool {
     let Some((is_increment, inner)) = inc_dec(value) else {

@@ -36,16 +36,18 @@ use super::super::fold_helpers::{inc_dec_inner, type_is, usages_contain_single};
 )]
 pub fn fold_postfix_property_update(
     ctx: &mut InsTranslateCtx,
-    obj: &dyn GraphTargetItem,
+    obj: crate::graph::item_arena::ItemId,
     name: &FullMultinameAvm2Item,
-    value: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
 ) -> bool {
     // ASC saves the old value on the stack and writes
     // the updated value through a local register.
-    let Some(obj_local) = obj.as_any().downcast_ref::<LocalRegAvm2Item>() else {
+    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    let Some(obj_local) = obj_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
         return false;
     };
-    let Some(loaded) = value.as_any().downcast_ref::<LocalRegAvm2Item>() else {
+    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let Some(loaded) = value_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
         return false;
     };
     if !ctx.stack.is_empty()
@@ -131,7 +133,7 @@ pub fn fold_postfix_property_update(
         return false;
     }
     let update_rc = crate::graph::unit_arena::must_rc(update);
-    let Some((is_increment, inner)) = inc_dec_inner(&**update_rc) else {
+    let Some((is_increment, inner)) = inc_dec_inner(update) else {
         return false;
     };
     let inner_rc = crate::graph::unit_arena::must_rc(inner);
@@ -150,12 +152,10 @@ pub fn fold_postfix_property_update(
         let pe_rc = crate::graph::unit_arena::must_rc(property_expression);
         if pe_rc.as_any().downcast_ref::<ConvertAvm2Item>().is_some()
             && type_is(
-                &**crate::graph::unit_arena::must_rc(
-                    crate::graph::item_arena::with_item(property_expression, |item| {
-                        item.return_type(property_expression)
-                    })
-                    .expect("unit arena installed"),
-                ),
+                crate::graph::item_arena::with_item(property_expression, |item| {
+                    item.return_type(property_expression)
+                })
+                .expect("unit arena installed"),
                 &TypeItem::number(),
             )
             && let Some(inner_value) = pe_rc.base().value
@@ -171,25 +171,16 @@ pub fn fold_postfix_property_update(
     };
     let number_type = crate::graph::item_arena::with_item(update, |item| item.return_type(update))
         .expect("unit arena installed");
-    let integer_update = type_is(
-        &**crate::graph::unit_arena::must_rc(number_type),
-        &TypeItem::int(),
-    ) && type_is(
-        &**crate::graph::unit_arena::must_rc(property.return_type(inner)),
-        &TypeItem::int(),
-    );
-    let number_update = type_is(
-        &**crate::graph::unit_arena::must_rc(number_type),
-        &TypeItem::number(),
-    ) && type_is(
-        &**crate::graph::unit_arena::must_rc(
+    let integer_update = type_is(number_type, &TypeItem::int())
+        && type_is(property.return_type(inner), &TypeItem::int());
+    let number_update = type_is(number_type, &TypeItem::number())
+        && type_is(
             crate::graph::item_arena::with_item(old_value_expression, |item| {
                 item.return_type(old_value_expression)
             })
             .expect("unit arena installed"),
-        ),
-        &TypeItem::number(),
-    );
+            &TypeItem::number(),
+        );
     let object_matches = obj_local
         .computed_value
         .as_ref()
