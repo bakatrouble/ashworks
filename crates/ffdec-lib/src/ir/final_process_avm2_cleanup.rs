@@ -49,94 +49,14 @@ fn strip_temp_dup(expr: &ExprRef) -> ExprRef {
 /// Java `finalProcess` level-0 segment: removes
 /// self-assignments through findproperty and activation
 /// slots.
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn final_process_self_assignments(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'_>) {
     let constants = Avm2ConstantPool::new(ctx.abc.clone());
     let mut i = 0usize;
     while i < list.len() {
         let mut remove_current = false;
-        let assign_parts = match &list[i] {
-            Stmt::Assign { target, value, .. } => Some((target, value)),
-            Stmt::Expr(e) => match &e.kind {
-                ExprKind::Assign { target, value, .. } => Some((target, value)),
-                _ => None,
-            },
-            _ => None,
-        };
-        if let Some((target, value)) = assign_parts {
-            // SetProperty through findproperty.
-            if let ExprKind::Member {
-                base: Some(base),
-                eval_name,
-                display,
-                ..
-            } = &target.kind
-                && matches!(base.kind, ExprKind::FindProperty { .. })
-            {
-                let prop_name = eval_name
-                    .as_ref()
-                    .map_or_else(|| display.to_string(), ToString::to_string);
-                let value_reg = match value {
-                    Some(v) => match &v.kind {
-                        ExprKind::Local { reg, .. } => Some(*reg),
-                        _ => None,
-                    },
-                    None => None,
-                };
-                if let Some(reg_index) = value_reg
-                    && prop_name
-                        == local_reg_name(
-                            &ctx.data.avm2_local_reg_names,
-                            reg_index,
-                            &HashSet::new(),
-                        )
-                {
-                    remove_current = true;
-                }
-            }
-            // SetSlot through a new-activation object.
-            if !remove_current
-                && let ExprKind::Slot {
-                    slot_object: Some(obj),
-                    slot_name_index,
-                    ..
-                } = &target.kind
-                && *slot_name_index >= 0
-                && matches!(&obj.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "NewActivationAvm2Item")
-            {
-                let slot_value_reg = value.as_ref().and_then(|v| {
-                    let stripped = strip_temp_dup(v);
-                    match &stripped.kind {
-                        ExprKind::Local { reg, .. } => Some(*reg),
-                        _ => None,
-                    }
-                });
-                if let Some(slot_reg) = slot_value_reg {
-                    let slot_name = constants.multiname_get_name(
-                        *slot_name_index,
-                        &HashSet::new(),
-                        &[],
-                        true,
-                        true,
-                    );
-                    if ctx
-                        .data
-                        .avm2_local_reg_names
-                        .values()
-                        .any(|name| name == &slot_name)
-                    {
-                        for (reg_index, name) in &ctx.data.avm2_local_reg_names {
-                            if name == &slot_name && slot_reg == *reg_index {
-                                remove_current = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
+        if let Some((target, value)) = assign_parts_of(&list[i]) {
+            remove_current = is_self_assign_findproperty(ctx, target, value.as_ref())
+                || is_self_assign_slot(ctx, &constants, target, value.as_ref());
         }
         if remove_current {
             list.remove(i);
@@ -146,6 +66,93 @@ pub fn final_process_self_assignments(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalC
     }
 }
 
+/// Assignment target/value of a statement, if any.
+fn assign_parts_of(stmt: &Stmt) -> Option<(&ExprRef, &Option<ExprRef>)> {
+    match stmt {
+        Stmt::Assign { target, value, .. } => Some((target, value)),
+        Stmt::Expr(e) => match &e.kind {
+            ExprKind::Assign { target, value, .. } => Some((target, value)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// SetProperty-through-findproperty self-assignment.
+fn is_self_assign_findproperty(
+    ctx: &Avm2FinalCtx<'_>,
+    target: &ExprRef,
+    value: Option<&ExprRef>,
+) -> bool {
+    if let ExprKind::Member {
+        base: Some(base),
+        eval_name,
+        display,
+        ..
+    } = &target.kind
+        && matches!(base.kind, ExprKind::FindProperty { .. })
+    {
+        let prop_name = eval_name
+            .as_ref()
+            .map_or_else(|| display.to_string(), ToString::to_string);
+        let value_reg = match value {
+            Some(v) => match &v.kind {
+                ExprKind::Local { reg, .. } => Some(*reg),
+                _ => None,
+            },
+            None => None,
+        };
+        if let Some(reg_index) = value_reg
+            && prop_name
+                == local_reg_name(&ctx.data.avm2_local_reg_names, reg_index, &HashSet::new())
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// SetSlot-through-new-activation self-assignment.
+fn is_self_assign_slot(
+    ctx: &Avm2FinalCtx<'_>,
+    constants: &Avm2ConstantPool,
+    target: &ExprRef,
+    value: Option<&ExprRef>,
+) -> bool {
+    if let ExprKind::Slot {
+        slot_object: Some(obj),
+        slot_name_index,
+        ..
+    } = &target.kind
+        && *slot_name_index >= 0
+        && matches!(&obj.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "NewActivationAvm2Item")
+    {
+        let slot_value_reg = value.and_then(|v| {
+            let stripped = strip_temp_dup(v);
+            match &stripped.kind {
+                ExprKind::Local { reg, .. } => Some(*reg),
+                _ => None,
+            }
+        });
+        if let Some(slot_reg) = slot_value_reg {
+            let slot_name =
+                constants.multiname_get_name(*slot_name_index, &HashSet::new(), &[], true, true);
+            if ctx
+                .data
+                .avm2_local_reg_names
+                .values()
+                .any(|name| name == &slot_name)
+            {
+                for (reg_index, name) in &ctx.data.avm2_local_reg_names {
+                    if name == &slot_name && slot_reg == *reg_index {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    false
+}
 /// Java `finalProcess` With/SetLocal cleanup segment.
 pub fn final_process_cleanup(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'_>) {
     let mut i = 0;
