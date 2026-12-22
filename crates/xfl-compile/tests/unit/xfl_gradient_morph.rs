@@ -10,6 +10,8 @@ use ash_xfl::{
     EdgeSegment, FillKind, FillStyleEntry, GradientEntry, Matrix2d, ShapeEdge, ShapeInterior,
     StrokeStyleEntry,
 };
+use std::f64::consts::FRAC_PI_8;
+use std::f64::consts::SQRT_2;
 
 type Pt = (f64, f64);
 const SQUARE: [Pt; 4] = [(0.0, 0.0), (2000.0, 0.0), (2000.0, 2000.0), (0.0, 2000.0)];
@@ -376,9 +378,9 @@ fn skewed_gradient_matrix_blends() {
         ),
     )];
     let shapes = shapes_of(&symbols);
-    let sx = f64::midpoint(1.0, std::f64::consts::SQRT_2);
-    let want_a = sx * std::f64::consts::FRAC_PI_8.cos();
-    let want_b = sx * std::f64::consts::FRAC_PI_8.sin();
+    let sx = f64::midpoint(1.0, SQRT_2);
+    let want_a = sx * FRAC_PI_8.cos();
+    let want_b = sx * FRAC_PI_8.sin();
     let mid = shapes
         .iter()
         .find(|s| {

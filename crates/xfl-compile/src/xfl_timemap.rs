@@ -4,6 +4,7 @@
 //! strength-blended basis, Spring/Bounce waves.
 
 use ash_xfl::TimeMap;
+use std::f64::consts::PI;
 
 pub(crate) fn time_map_supported(map: &TimeMap) -> bool {
     if !(-100..=100).contains(&map.strength) {
@@ -31,10 +32,10 @@ pub(crate) fn time_map_progress(map: &TimeMap, t: f64) -> f64 {
     if map.type_name == "Spring" {
         let first = 0.4 / strength;
         if t <= first {
-            return (std::f64::consts::PI * t / (2.0 * first)).sin();
+            return (PI * t / (2.0 * first)).sin();
         }
         let u = 2.0 * strength * (t - first) / (1.0 - first);
-        return 0.7 + 0.3 * (-u / 2.0).exp() * (std::f64::consts::PI * u).cos();
+        return 0.7 + 0.3 * (-u / 2.0).exp() * (PI * u).cos();
     }
     if matches!(map.type_name.as_str(), "Bounce" | "BounceIn") {
         let bounce_in = map.type_name == "BounceIn";

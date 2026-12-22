@@ -5,6 +5,8 @@
 
 use crate::xfl_tween::lerp;
 use ash_xfl::{Frame, Matrix2d};
+use std::f64::consts::PI;
+use std::f64::consts::TAU;
 
 /// Decomposed keyframe matrix (orthogonal axes only).
 pub(crate) struct Decomp {
@@ -41,8 +43,7 @@ pub(crate) fn decompose(m: &Matrix2d) -> Option<Decomp> {
 
 /// Shortest-path signed angle delta from `from` to `to`.
 pub(crate) fn angle_delta(from: f64, to: f64) -> f64 {
-    const TAU: f64 = std::f64::consts::TAU;
-    (to - from + std::f64::consts::PI).rem_euclid(TAU) - std::f64::consts::PI
+    (to - from + PI).rem_euclid(TAU) - PI
 }
 
 /// Whether a matrix takes part in decomposed blending.
@@ -103,11 +104,10 @@ pub(crate) fn recompose(p: &Parts) -> Matrix2d {
 
 /// Phoenix `blendAngle` Auto (fmod delta; exact pi stays +pi).
 fn blend_angle_auto(from: f64, to: f64, p: f64) -> f64 {
-    const TAU: f64 = std::f64::consts::TAU;
     let mut delta = (to - from) % TAU;
-    if delta > std::f64::consts::PI {
+    if delta > PI {
         delta -= TAU;
-    } else if delta < -std::f64::consts::PI {
+    } else if delta < -PI {
         delta += TAU;
     }
     from + delta * p
@@ -157,7 +157,6 @@ pub(crate) fn rotation_spec(frame: &Frame) -> Option<RotationSpec> {
 /// CounterClockwise): fmod-normalized into the authored
 /// half-turn range plus turns*2pi in that direction.
 fn directed_delta(from: f64, to: f64, spec: RotationSpec) -> f64 {
-    const TAU: f64 = std::f64::consts::TAU;
     let delta = (to - from) % TAU;
     match spec {
         RotationSpec::Clockwise(turns) => {

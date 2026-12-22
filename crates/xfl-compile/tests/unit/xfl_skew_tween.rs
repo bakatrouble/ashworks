@@ -10,6 +10,8 @@ use super::xfl::{
     timeline_with,
 };
 use ash_xfl::Matrix2d;
+use std::f64::consts::FRAC_PI_8;
+use std::f64::consts::SQRT_2;
 
 fn ball_symbol() -> ash_xfl::SymbolItem {
     symbol_with(
@@ -132,9 +134,9 @@ fn skewed_instance_tween_blends() {
     let symbols = vec![ball_symbol(), mover_symbol(instance(start), instance(end))];
     let frames = frame_matrices(&symbols);
     let mid = &frames[2];
-    let sy = f64::midpoint(std::f64::consts::SQRT_2, 2.0);
-    let want_c = -sy * (-std::f64::consts::FRAC_PI_8).sin();
-    let want_d = sy * std::f64::consts::FRAC_PI_8.cos();
+    let sy = f64::midpoint(SQRT_2, 2.0);
+    let want_c = -sy * (-FRAC_PI_8).sin();
+    let want_d = sy * FRAC_PI_8.cos();
     assert!(close(mid.a.to_f32(), 1.5), "a={}", mid.a.to_f32());
     assert!(close(mid.b.to_f32(), 0.0), "b={}", mid.b.to_f32());
     assert!(

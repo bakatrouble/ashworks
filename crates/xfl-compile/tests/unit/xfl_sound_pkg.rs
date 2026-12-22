@@ -3,6 +3,7 @@
 //! soundName placements to StartSound; stream sync, preset
 //! effects without envelope points, and missing bytes gate.
 
+use std::f64::consts::PI;
 pub(super) fn wav_pcm16_mono(rate: u32, samples: &[i16]) -> Vec<u8> {
     let mut data = Vec::with_capacity(samples.len() * 2);
     for s in samples {
@@ -42,9 +43,7 @@ pub(super) fn mp3_tone(
     let channels = usize::from(stereo) + 1;
     let mut pcm = Vec::with_capacity(samples * channels * 2);
     for i in 0..samples {
-        let value = (amplitude
-            * (2.0 * std::f64::consts::PI * freq_hz * i as f64 / f64::from(rate)).sin())
-            as i16;
+        let value = (amplitude * (2.0 * PI * freq_hz * i as f64 / f64::from(rate)).sin()) as i16;
         for _ in 0..channels {
             pcm.extend_from_slice(&value.to_le_bytes());
         }

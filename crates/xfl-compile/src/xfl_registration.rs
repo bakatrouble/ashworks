@@ -206,7 +206,7 @@ pub fn lower_document_with_package_and_generator_report<'a>(
     package: &'a ash_xfl::XflPackage,
     generator: TimelineGenerator<'a>,
 ) -> (
-    Option<(Vec<swf::Tag<'a>>, TimelineClasses)>,
+    Option<(Vec<Tag<'a>>, TimelineClasses)>,
     Vec<RegistrationGate>,
 ) {
     let resolver: crate::xfl_sprite::FileResolver<'a> =

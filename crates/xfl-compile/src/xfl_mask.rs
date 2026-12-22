@@ -10,6 +10,7 @@
 
 use crate::xfl_place::{MAX_NESTING_DEPTH, collect_slot_keys, covering_frame};
 use ash_xfl::{Layer, LayerType};
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 
 /// One flattened timeline layer with its document index (the
@@ -98,7 +99,7 @@ fn assign_layer_depths(
         let mut slots = Vec::new();
         collect_slot_keys(element, &format!("{li}:{ei}"), &mut slots, 0)?;
         for slot in slots {
-            if let std::collections::hash_map::Entry::Vacant(entry) = depths.entry(slot) {
+            if let Entry::Vacant(entry) = depths.entry(slot) {
                 let depth = *next;
                 entry.insert(depth);
                 match track {

@@ -7,6 +7,7 @@
 
 use super::xfl_tween::{ball_symbol, instance, mover_symbol, placements_by_frame};
 use ash_xfl::{MotionKeyframe, MotionObject, MotionProperty, MotionSettings, TimeMap};
+use std::f32::consts::FRAC_1_SQRT_2;
 
 fn key(time: f64, anchor: f64, prev: (f64, f64), next: (f64, f64)) -> MotionKeyframe {
     MotionKeyframe {
@@ -178,12 +179,12 @@ fn motion_object_skew_x_property_composes() {
     assert!((m.a.to_f32() - 1.0).abs() < 0.001, "a {}", m.a.to_f32());
     assert!(m.b.to_f32().abs() < 0.001, "b {}", m.b.to_f32());
     assert!(
-        (m.c.to_f32() + std::f32::consts::FRAC_1_SQRT_2).abs() < 0.001,
+        (m.c.to_f32() + FRAC_1_SQRT_2).abs() < 0.001,
         "c {}",
         m.c.to_f32()
     );
     assert!(
-        (m.d.to_f32() - std::f32::consts::FRAC_1_SQRT_2).abs() < 0.001,
+        (m.d.to_f32() - FRAC_1_SQRT_2).abs() < 0.001,
         "d {}",
         m.d.to_f32()
     );

@@ -194,7 +194,7 @@ fn mismatched_hinted_shape_tweens_gate() {
     // Singular matrix gates (invertible differing matrices morph
     // in document space; see `xfl_matrix_morph`).
     let mut moved = quad_element(END);
-    moved.shape.as_mut().unwrap().matrix = Some(ash_xfl::Matrix2d {
+    moved.shape.as_mut().unwrap().matrix = Some(Matrix2d {
         a: 0.0,
         b: 0.0,
         c: 0.0,

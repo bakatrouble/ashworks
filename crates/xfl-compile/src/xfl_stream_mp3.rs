@@ -18,6 +18,7 @@
 use crate::xfl_stream::ideal_target;
 use crate::xfl_stream_loop::{StreamLoops, bake_envelope};
 use ash_xfl::SoundEnvelopePoint;
+use rusty_mp3::encode::lametag::ENCODER_DELAY;
 
 /// Re-encoded envelope-route audio: whole MP3 frames as
 /// `(samples, frame bytes)` in stream order (Info tag
@@ -127,7 +128,7 @@ pub(crate) fn encode_envelope_mp3(
         .collect::<Option<Vec<_>>>()?;
     Some(EncodedEnvelope {
         frames,
-        skip: i64::try_from(rusty_mp3::encode::lametag::ENCODER_DELAY).ok()?,
+        skip: i64::try_from(ENCODER_DELAY).ok()?,
     })
 }
 

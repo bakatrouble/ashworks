@@ -293,7 +293,7 @@ impl<'a> Lowerer<'a> {
     ///   elements): untyped — no paired evidence.
     pub(crate) fn document_instance_slots(&self, timeline: &Timeline) -> Vec<TimelineSlot> {
         fn walk_layer(
-            lowerer: &crate::xfl_sprite::Lowerer<'_>,
+            lowerer: &Lowerer<'_>,
             layer: &Layer,
             out: &mut Vec<TimelineSlot>,
             nesting: usize,
@@ -319,7 +319,7 @@ impl<'a> Lowerer<'a> {
 
     fn walk_slot_element(
         &self,
-        element: &ash_xfl::TimelineElement,
+        element: &TimelineElement,
         out: &mut Vec<TimelineSlot>,
         nesting: usize,
     ) {
@@ -342,7 +342,7 @@ impl<'a> Lowerer<'a> {
 
     /// Derived type qname for one named stage element (see
     /// `document_instance_slots` for the rules).
-    fn slot_type_qname(&self, element: &ash_xfl::TimelineElement) -> String {
+    fn slot_type_qname(&self, element: &TimelineElement) -> String {
         match element.kind {
             ElementKind::SymbolInstance => {
                 let Some(reference) = element.library_item_ref.as_deref() else {
