@@ -71,29 +71,12 @@ pub struct ActionsPartToTreeArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
     pub path: &'a7 str,
 }
 
-/// Java `Action.actionsPartToTree` (called from
-/// `ActionGraphSource.translatePart`).
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-pub fn actions_part_to_tree(
-    args: ActionsPartToTreeArgs<'_, '_, '_, '_, '_, '_, '_>,
-) -> Result<(), GraphPartChangeException> {
-    let ActionsPartToTreeArgs {
-        state,
-        graph,
-        output,
-        local_data,
-        stack,
-        actions,
-        start,
-        end,
-        static_operation,
-        path,
-    } = args;
-    let source_actions = actions.clone();
+/// Builds the inner action local data cell for one part.
+fn make_inner_cell(
+    state: &ActionGraph,
+    local_data: &Rc<RefCell<dyn BaseLocalData>>,
+    stack: &TranslateStack,
+) -> Rc<RefCell<dyn BaseLocalData>> {
     let (spd_base, spd_action, used_deobfuscations, outer_line_start) = {
         let borrowed = local_data.borrow();
         let action_data = borrowed.as_any().downcast_ref::<ActionLocalData>();
@@ -125,143 +108,212 @@ pub fn actions_part_to_tree(
         inner.max_temp_index().set_val(max_temp);
     }
     inner.set_line_start_instruction(outer_line_start);
-    let inner_cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(inner));
+    Rc::new(RefCell::new(inner))
+}
 
-    let mut ip = start;
-    let mut skip_next = false;
-    while ip <= end {
-        if skip_next {
-            ip += 1;
-            skip_next = false;
-        }
-        if ip > end {
-            break;
-        }
-        let actions_len = i32::try_from(source_actions.borrow().len()).unwrap_or(i32::MAX);
-        if ip >= actions_len {
-            output.push(alloc_current(Box::new(ScriptEndItem::new(Some(
-                ActionGraphTargetDialect::instance(),
-            )))));
-            break;
-        }
-        // Java Action.java:1379:
-        // `if (Configuration.simplifyExpressions.get())
-        // stack.simplify();` (default false).
-        if simplify_expressions() {
-            stack.simplify();
-        }
-        let action_rc: SourceId = {
-            let borrowed = source_actions.borrow();
-            let index = usize::try_from(ip).unwrap_or(usize::MAX);
-            match borrowed.get(index) {
-                Some(action) => action.clone_rc(),
-                None => break,
-            }
-        };
+/// Whether the action sets the target.
+fn is_set_target_action(action_rc: SourceId) -> bool {
+    must_source_rc(action_rc)
+        .source_as_any()
+        .downcast_ref::<SetTargetActionItem>()
+        .is_some()
+        || must_source_rc(action_rc)
+            .source_as_any()
+            .downcast_ref::<SetTarget2ActionItem>()
+            .is_some()
+}
+
+/// Shared state of the part-to-tree walk.
+struct PartTreeWalk<'a> {
+    state: &'a ActionGraph,
+    graph: &'a GraphContext,
+    output: &'a mut ItemList,
+    stack: &'a mut TranslateStack,
+    inner_cell: Rc<RefCell<dyn BaseLocalData>>,
+    source_actions: SharedActions,
+    static_operation: i32,
+    path: &'a str,
+}
+
+impl PartTreeWalk<'_> {
+    /// Source id of the action at `ip`.
+    fn action_at(&self, ip: i32) -> Option<SourceId> {
+        let borrowed = self.source_actions.borrow();
+        let index = usize::try_from(ip).unwrap_or(usize::MAX);
+        borrowed.get(index).map(|action| action.clone_rc())
+    }
+
+    /// Emits an external label item for the action.
+    fn emit_external_label(&mut self, action_rc: SourceId) {
         if let Some(context) = ActionSecondPassContext::current()
             && let Some(label) = context.get_external_label(action_rc)
         {
-            make_all_commands(graph, output, stack);
-            let line_start = inner_cell.borrow().line_start_instruction();
-            output.push(alloc_current(Box::new(LabelItem::new(
+            make_all_commands(self.graph, self.output, self.stack);
+            let line_start = self.inner_cell.borrow().line_start_instruction();
+            self.output.push(alloc_current(Box::new(LabelItem::new(
                 Some(ActionGraphTargetDialect::instance()),
                 Some(action_rc),
                 line_start,
                 label,
             ))));
         }
-        if action_rc.is_ignored() {
-            ip += 1;
-            continue;
-        }
-        if is_skip_next_action(must_source_rc(action_rc).source_as_any()) {
-            skip_next = true;
-        }
-        let stack_all_functions = (0..stack.size()).all(|index| {
-            stack
+    }
+
+    /// Whether every stack item is a function.
+    fn stack_all_functions(&mut self) -> bool {
+        (0..self.stack.size()).all(|index| {
+            self.stack
                 .get_rc(index)
                 .is_some_and(|item| item.as_any().downcast_ref::<FunctionActionItem>().is_some())
-        });
-        if stack_all_functions {
-            inner_cell
+        })
+    }
+
+    /// Translates the action at `ip`.
+    fn translate_at(&mut self, ip: i32) {
+        let action_box = {
+            let borrowed = self.source_actions.borrow();
+            let index = usize::try_from(ip).unwrap_or(usize::MAX);
+            borrowed.get(index).map(|action| action.clone_action())
+        };
+        if let Some(action_box) = action_box {
+            let mut guard = self.inner_cell.borrow_mut();
+            action_box.translate(
+                &mut *guard,
+                self.stack,
+                self.output,
+                self.static_operation,
+                self.path,
+            );
+        }
+    }
+
+    /// One loop iteration; `false` breaks the walk.
+    fn step(&mut self, ip: &mut i32, end: i32, skip_next: &mut bool) -> bool {
+        if *skip_next {
+            *ip += 1;
+            *skip_next = false;
+        }
+        if *ip > end {
+            return false;
+        }
+        let actions_len = i32::try_from(self.source_actions.borrow().len()).unwrap_or(i32::MAX);
+        if *ip >= actions_len {
+            self.output
+                .push(alloc_current(Box::new(ScriptEndItem::new(Some(
+                    ActionGraphTargetDialect::instance(),
+                )))));
+            return false;
+        }
+        // Java Action.java:1379:
+        // `if (Configuration.simplifyExpressions.get())
+        // stack.simplify();` (default false).
+        if simplify_expressions() {
+            self.stack.simplify();
+        }
+        let Some(action_rc) = self.action_at(*ip) else {
+            return false;
+        };
+        self.emit_external_label(action_rc);
+        if action_rc.is_ignored() {
+            *ip += 1;
+            return true;
+        }
+        if is_skip_next_action(must_source_rc(action_rc).source_as_any()) {
+            *skip_next = true;
+        }
+        if self.stack_all_functions() {
+            self.inner_cell
                 .borrow_mut()
                 .set_line_start_instruction(Some(action_rc));
         }
         if let Some((header, sizes)) = action_rc.container_window() {
             let container_result = handle_container(HandleContainerArgs {
-                state,
+                state: self.state,
                 action_rc,
                 header,
                 sizes: &sizes,
-                output,
-                stack,
-                inner_cell: &inner_cell,
-                static_operation,
-                path,
-                ip,
+                output: self.output,
+                stack: self.stack,
+                inner_cell: &self.inner_cell,
+                static_operation: self.static_operation,
+                path: self.path,
+                ip: *ip,
                 end,
             });
             match container_result {
                 ContainerOutcome::Continue(next_ip) => {
-                    ip = next_ip;
-                    continue;
+                    *ip = next_ip;
+                    return true;
                 }
                 ContainerOutcome::Finished => {
-                    break;
+                    return false;
                 }
             }
         }
-        let checked = check_ip(graph, ip);
-        if checked != ip {
-            ip = checked;
-            if ip > end {
-                break;
+        let checked = check_ip(self.graph, *ip);
+        if checked != *ip {
+            *ip = checked;
+            if *ip > end {
+                return false;
             }
-            let replaced_rc: SourceId = {
-                let borrowed = source_actions.borrow();
-                let index = usize::try_from(ip).unwrap_or(usize::MAX);
-                match borrowed.get(index) {
-                    Some(action) => action.clone_rc(),
-                    None => break,
-                }
+            let Some(replaced_rc) = self.action_at(*ip) else {
+                return false;
             };
             let _ = replaced_rc;
         }
-        fill_action_store(&source_actions, ip);
-        {
-            let action_box = {
-                let borrowed = source_actions.borrow();
-                let index = usize::try_from(ip).unwrap_or(usize::MAX);
-                borrowed.get(index).map(|action| action.clone_action())
-            };
-            if let Some(action_box) = action_box {
-                let mut guard = inner_cell.borrow_mut();
-                action_box.translate(&mut *guard, stack, output, static_operation, path);
-            }
-        }
-        let is_set_target = must_source_rc(action_rc)
-            .source_as_any()
-            .downcast_ref::<SetTargetActionItem>()
-            .is_some()
-            || must_source_rc(action_rc)
-                .source_as_any()
-                .downcast_ref::<SetTarget2ActionItem>()
-                .is_some();
-        if is_set_target && !stack.is_empty() {
-            stack.finish_block(output);
-            if let Some(last) = output.pop() {
-                make_all_commands(graph, output, stack);
+        fill_action_store(&self.source_actions, *ip);
+        self.translate_at(*ip);
+        if is_set_target_action(action_rc) && !self.stack.is_empty() {
+            self.stack.finish_block(self.output);
+            if let Some(last) = self.output.pop() {
+                let output = &mut *self.output;
+                let stack = &mut *self.stack;
+                make_all_commands(self.graph, output, stack);
                 output.push(last);
             }
         }
-        ip += 1;
+        *ip += 1;
+        true
     }
-    let final_line_start = inner_cell.borrow().line_start_instruction();
+}
+
+/// Java `Action.actionsPartToTree` (called from
+/// `ActionGraphSource.translatePart`).
+pub fn actions_part_to_tree(
+    args: ActionsPartToTreeArgs<'_, '_, '_, '_, '_, '_, '_>,
+) -> Result<(), GraphPartChangeException> {
+    let ActionsPartToTreeArgs {
+        state,
+        graph,
+        output,
+        local_data,
+        stack,
+        actions,
+        start,
+        end,
+        static_operation,
+        path,
+    } = args;
+    let inner_cell = make_inner_cell(state, local_data, stack);
+    let mut walk = PartTreeWalk {
+        state,
+        graph,
+        output,
+        stack,
+        inner_cell,
+        source_actions: actions.clone(),
+        static_operation,
+        path,
+    };
+    let mut ip = start;
+    let mut skip_next = false;
+    while walk.step(&mut ip, end, &mut skip_next) {}
+    let final_line_start = walk.inner_cell.borrow().line_start_instruction();
     local_data
         .borrow_mut()
         .set_line_start_instruction(final_line_start);
     if ip > end + 1 {
-        return Err(GraphPartChangeException::new(output.clone(), ip));
+        return Err(GraphPartChangeException::new(walk.output.clone(), ip));
     }
     Ok(())
 }
