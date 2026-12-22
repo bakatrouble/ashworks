@@ -44,6 +44,7 @@ pub mod morph_shape_tween;
 pub mod morph_shape_tween_apply;
 pub mod motion_tween_alpha;
 pub mod motion_tween_build;
+pub mod motion_tween_build_props;
 pub mod motion_tween_detector;
 pub mod motion_tween_detector_args;
 pub mod motion_tween_filter_write;

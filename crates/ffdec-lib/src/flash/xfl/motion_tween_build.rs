@@ -7,17 +7,15 @@
 use ash_xfl::{MotionObject, MotionProperty, MotionSettings, TimeMap};
 
 use crate::flash::xfl::classic_tween_detector::Sample;
+use crate::flash::xfl::motion_tween_build_props::{MotionProps, build_time_maps, normalize_curves};
 use crate::flash::xfl::motion_tween_filter_write::filter_properties;
 use crate::flash::xfl::motion_tween_fit::{
     MATRIX_TOLERANCE, evaluate_channel, matches_position, tolerance,
 };
 use crate::flash::xfl::motion_tween_segments::Segment;
-use crate::flash::xfl::motion_tween_write::{
-    write_channel_property, write_property, write_sampled_property,
-};
-use crate::flash::xfl::native_time_map::{NativeTimeMap, TimeMapType};
+use crate::flash::xfl::native_time_map::NativeTimeMap;
 
-const COLOR_PROPERTIES: [&str; 8] = [
+pub(super) const COLOR_PROPERTIES: [&str; 8] = [
     "AdvClr_R_Pct",
     "AdvClr_G_Pct",
     "AdvClr_B_Pct",
@@ -155,11 +153,6 @@ pub(crate) struct BuildMotionObjectArgs<'a1, 'a2, 'a3, 'a4> {
     pub sampled_transform_flag: bool,
 }
 
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub(crate) fn build_motion_object(args: BuildMotionObjectArgs<'_, '_, '_, '_>) -> MotionObject {
     let BuildMotionObjectArgs {
         samples,
@@ -176,146 +169,31 @@ pub(crate) fn build_motion_object(args: BuildMotionObjectArgs<'_, '_, '_, '_>) -
     } = args;
     let first = samples[start].values.clone();
     let width = curves.len();
-
-    // Motion XML stores relative displacement,
-    // absolute scale percentages, degrees.
-    for i in 0..4 {
-        curves[0][i] -= first[0];
-        curves[1][i] -= first[1];
-        curves[2][i] *= 100.0;
-        curves[3][i] *= 100.0;
-        curves[5][i] = curves[5][i].to_degrees();
-        curves[4][i] = curves[4][i].to_degrees();
-    }
-    for property in 0..6 {
-        if let Some(segments) = &mut pieces[property] {
-            for segment in segments.iter_mut() {
-                for value in &mut segment.curve {
-                    if property < 2 {
-                        *value -= first[property];
-                    } else if property < 4 {
-                        *value *= 100.0;
-                    } else {
-                        *value = value.to_degrees();
-                    }
-                }
-            }
-        }
-    }
+    normalize_curves(curves, pieces, &first);
     let last_time = f64::from(samples[end].index - samples[start].index) * 1000.0;
-    // TimeMap indices (Java lines 413-430).
-    let mut time_maps: Vec<NativeTimeMap> = vec![NativeTimeMap::new(TimeMapType::Quadratic, 0)];
-    let mut map_indices = vec![0_usize; width];
-    for property in 0..width.min(14) {
-        let Some(map) = maps[property] else { continue };
-        if (property < 2 && sampled_position)
-            || ((2..6).contains(&property) && sampled_transform_flag)
-            || ((6..10).contains(&property) && sampled_colors[property - 6])
-        {
-            continue;
-        }
-        if let Some(index) = time_maps.iter().position(|m| *m == map) {
-            map_indices[property] = index;
-        } else {
-            map_indices[property] = time_maps.len();
-            time_maps.push(map);
-        }
-    }
+    let (time_maps, map_indices) = build_time_maps(
+        maps,
+        width,
+        sampled_position,
+        sampled_transform_flag,
+        sampled_colors,
+    );
+    let props = MotionProps {
+        samples,
+        start,
+        end,
+        curves,
+        pieces,
+        map_indices: &map_indices,
+        last_time,
+        sampled_position,
+        sampled_transform_flag,
+        sampled_colors,
+    };
     let mut properties: Vec<MotionProperty> = Vec::new();
-    if sampled_position {
-        properties.push(write_sampled_property("Motion_X", samples, start, end, 0));
-        properties.push(write_sampled_property("Motion_Y", samples, start, end, 1));
-    } else {
-        properties.push(write_channel_property(
-            "Motion_X",
-            curves[0],
-            last_time,
-            map_indices[0],
-            pieces[0].as_deref(),
-            1.0,
-        ));
-        properties.push(write_channel_property(
-            "Motion_Y",
-            curves[1],
-            last_time,
-            map_indices[1],
-            pieces[1].as_deref(),
-            1.0,
-        ));
-    }
-    if sampled_transform_flag {
-        properties.push(write_property("Rotation_Z", [0.0; 4], last_time, 0));
-    } else {
-        properties.push(write_channel_property(
-            "Rotation_Z",
-            curves[4],
-            last_time,
-            map_indices[4],
-            pieces[4].as_deref(),
-            1.0,
-        ));
-    }
-    if sampled_transform_flag {
-        properties.push(write_sampled_property("Skew_X", samples, start, end, 5));
-        properties.push(write_sampled_property("Scale_X", samples, start, end, 2));
-        properties.push(write_sampled_property("Scale_Y", samples, start, end, 3));
-    } else {
-        properties.push(write_channel_property(
-            "Skew_X",
-            curves[5],
-            last_time,
-            map_indices[5],
-            pieces[5].as_deref(),
-            1.0,
-        ));
-        properties.push(write_channel_property(
-            "Scale_X",
-            curves[2],
-            last_time,
-            map_indices[2],
-            pieces[2].as_deref(),
-            1.0,
-        ));
-        properties.push(write_channel_property(
-            "Scale_Y",
-            curves[3],
-            last_time,
-            map_indices[3],
-            pieces[3].as_deref(),
-            1.0,
-        ));
-    }
-    if sampled_transform_flag {
-        properties.push(write_sampled_property("Skew_Y", samples, start, end, 4));
-    } else {
-        properties.push(write_property("Skew_Y", [0.0; 4], last_time, 0));
-    }
-    for (property, name) in COLOR_PROPERTIES.iter().enumerate() {
-        let mut curve = curves[property + 6];
-        if property < 4 {
-            for value in &mut curve {
-                *value *= 100.0;
-            }
-        }
-        if property < 4 && sampled_colors[property] {
-            properties.push(write_sampled_property(
-                name,
-                samples,
-                start,
-                end,
-                property + 6,
-            ));
-        } else {
-            properties.push(write_channel_property(
-                name,
-                curve,
-                last_time,
-                map_indices[property + 6],
-                pieces[property + 6].as_deref(),
-                if property < 4 { 100.0 } else { 1.0 },
-            ));
-        }
-    }
+    props.position_properties(&mut properties);
+    props.transform_properties(&mut properties);
+    props.color_properties(&mut properties);
     properties.extend(filter_properties(samples, start, end));
     MotionObject {
         time_scale: (frame_rate * 1000.0).round(),
