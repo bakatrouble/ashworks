@@ -23,6 +23,8 @@ use super::search_helpers::count_continues_commands_stmt;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_state::PrintCx;
+use crate::graph::loop_::LoopRef;
+use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{StmtList, sl_is_empty, sl_take_items};
 use crate::ir::process_ifs::check_continue_at_the_end;
 use crate::ir::process_ifs::process_ifs;
@@ -168,11 +170,6 @@ pub(crate) fn find_loop_item_index(ret: &StmtList) -> Option<usize> {
         .rposition(|item| matches!(item, Stmt::UniversalLoop { .. }))
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn handle_loop(
     graph: &mut GraphContext,
     cx: &mut PrintCx<'_>,
@@ -197,51 +194,9 @@ pub fn handle_loop(
     check_continue_at_the_end(&mut commands, current_id);
 
     // DoWhile based on precontinue.
-    if !loop_type_found && !commands.is_empty() {
-        let continue_count = count_continues_commands_stmt(&commands, current_id);
-        if continue_count > 0 && data.do_while_candidate {
-            let mut precontinue_items = sl_take_items(&data.precontinue_commands);
-            // Read the trailing If by reference and
-            // move the prefix items below instead of
-            // deep-cloning them.
-            let trailing = precontinue_items.last().and_then(|item| {
-                if let Stmt::If {
-                    cond, then_, els, ..
-                } = item
-                {
-                    let invert = single_break_id(then_) == Some(current_id)
-                        && single_continue_id(els) == Some(current_id);
-                    let expr = if invert {
-                        invert_cond(cond)
-                    } else {
-                        cond.clone()
-                    };
-                    Some(expr)
-                } else {
-                    None
-                }
-            });
-            if let Some(expr) = trailing
-                && let Some(index) = find_loop_item_index(&data.ret)
-            {
-                data.ret.borrow_mut().remove_at(index);
-                precontinue_items.pop();
-                let mut expr_list: Vec<ExprRef> =
-                    precontinue_items.iter().map(stmt_cond_expr).collect();
-                expr_list.push(expr.clone());
-                let do_while_stmt = Stmt::DoWhile {
-                    body: std::mem::take(&mut commands),
-                    cond: expr_list,
-                    label: None,
-                    line: expr.line,
-                    loop_id: current_id,
-                };
-                data.li = Some(do_while_stmt.clone());
-                data.ret.borrow_mut().add_at(index, do_while_stmt);
-                loop_type_found = true;
-                commands_consumed = true;
-            }
-        }
+    if try_precontinue_dowhile(&mut data, &mut commands, current_id, loop_type_found) {
+        loop_type_found = true;
+        commands_consumed = true;
     }
 
     // While loop (condition at the beginning).
@@ -273,18 +228,92 @@ pub fn handle_loop(
     }
     current_loop.borrow_mut().phase = 2;
 
-    // checkLoop replacement hook.
     let mut s_pre_loop = data
         .s_pre_loop
         .take()
         .unwrap_or_else(|| create_translate_stack(graph, cx.path));
+    apply_loop_replacement(&data);
+
+    if !commands_consumed {
+        write_back_commands(&data.ret, commands);
+    }
+
+    print_loop_break(
+        graph,
+        cx,
+        &data,
+        &current_loop,
+        &mut s_pre_loop,
+        recursion_level,
+    );
+}
+
+/// Precontinue-based DoWhile recognition; `true` when
+/// the loop type was found (commands consumed).
+fn try_precontinue_dowhile(
+    data: &mut LoopLocalData,
+    commands: &mut Vec<Stmt>,
+    current_id: i64,
+    loop_type_found: bool,
+) -> bool {
+    if loop_type_found || commands.is_empty() {
+        return false;
+    }
+    let continue_count = count_continues_commands_stmt(commands, current_id);
+    if continue_count > 0 && data.do_while_candidate {
+        let mut precontinue_items = sl_take_items(&data.precontinue_commands);
+        // Read the trailing If by reference and
+        // move the prefix items below instead of
+        // deep-cloning them.
+        let trailing = precontinue_items.last().and_then(|item| {
+            if let Stmt::If {
+                cond, then_, els, ..
+            } = item
+            {
+                let invert = single_break_id(then_) == Some(current_id)
+                    && single_continue_id(els) == Some(current_id);
+                let expr = if invert {
+                    invert_cond(cond)
+                } else {
+                    cond.clone()
+                };
+                Some(expr)
+            } else {
+                None
+            }
+        });
+        if let Some(expr) = trailing
+            && let Some(index) = find_loop_item_index(&data.ret)
+        {
+            data.ret.borrow_mut().remove_at(index);
+            precontinue_items.pop();
+            let mut expr_list: Vec<ExprRef> =
+                precontinue_items.iter().map(stmt_cond_expr).collect();
+            expr_list.push(expr.clone());
+            let do_while_stmt = Stmt::DoWhile {
+                body: std::mem::take(commands),
+                cond: expr_list,
+                label: None,
+                line: expr.line,
+                loop_id: current_id,
+            };
+            data.li = Some(do_while_stmt.clone());
+            data.ret.borrow_mut().add_at(index, do_while_stmt);
+            return true;
+        }
+    }
+    false
+}
+
+/// checkLoop replacement hook application.
+fn apply_loop_replacement(data: &LoopLocalData) {
+    // checkLoop replacement hook.
     if let Some(li) = data.li.clone() {
         // S4: the print-time `checkLoop` hook is gone
         // (identity in every implementation; enumeration
         // recognition lives in the IR final-process
         // re-check) — the loop item passes through.
         let replaced = Some(li.clone());
-        let _ = &s_pre_loop;
         let li_discriminant = std::mem::discriminant(&li);
         let loop_index = find_loop_item_index(&data.ret).or_else(|| {
             data.ret
@@ -309,23 +338,23 @@ pub fn handle_loop(
             Some(_) => {}
         }
     }
+}
 
-    if !commands_consumed {
-        write_back_commands(&data.ret, commands);
-    }
-
-    // Hoist the borrow into its own statement: a Ref kept
-    // alive by an `if let` scrutinee spans the whole block
-    // in Rust, so the nested printGraph walk below (which
-    // restores loop phases via borrow_mut, print_graph_tail)
-    // would panic "already borrowed". Java reads the field
-    // directly with no such restriction.
+/// Prints the loop-break part after handling.
+fn print_loop_break(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    data: &LoopLocalData,
+    current_loop: &LoopRef,
+    s_pre_loop: &mut TranslateStack,
+    recursion_level: i32,
+) {
     let loop_break = current_loop.borrow().loop_break.clone();
     if let Some(loop_break) = loop_break {
         let _ = print_graph(PrintGraphArgs {
             graph,
             cx,
-            stack: &mut s_pre_loop,
+            stack: s_pre_loop,
             parent: data.part.clone(),
             part: Some(loop_break),
             stop_part: Some(data.stop_part.clone()),
