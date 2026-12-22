@@ -27,6 +27,8 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use indexmap::IndexSet;
+
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::xfl::as2_registration::As2RegistrationAnalysis;
@@ -264,12 +266,15 @@ impl As2State {
     /// editable-asset paths. Bundled-character
     /// removal is a no-op in this slice (bundled
     /// is empty until registration matching lands).
+    /// Returned folders keep first-seen order over
+    /// sorted character ids (hash order made
+    /// `DOMDocument.xml` folder order run-dependent).
     #[must_use]
     pub fn initialize_names(
         &self,
         swf: &Swf,
         names: &mut BTreeMap<i32, String>,
-    ) -> HashSet<String> {
+    ) -> IndexSet<String> {
         let mut used: HashSet<String> = HashSet::new();
         for (id, def_name) in &self.components {
             let Some(definition) = self.definitions.get(def_name) else {
@@ -295,7 +300,7 @@ impl As2State {
                 collect_deep(swf, tag, &mut editable);
             }
         }
-        let mut folders: HashSet<String> = HashSet::new();
+        let mut folders: IndexSet<String> = IndexSet::new();
         for character_id in swf.character_ids() {
             if self.components.contains_key(&character_id) || !editable.contains(&character_id) {
                 continue;

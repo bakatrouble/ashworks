@@ -6,7 +6,6 @@
 //! :6987-6992, `writeLinkage` :2751-2773).
 
 use std::collections::{BTreeMap, HashSet};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use indexmap::IndexSet;
 
@@ -296,7 +295,12 @@ impl<'a> Converter<'a> {
 
     /// Next item id (Java `generateItemId`,
     /// `XFLConverter.java:6987-6992`: epoch-hex
-    /// `-` counter-hex).
+    /// `-` counter-hex). The epoch half is a
+    /// volatile stamp with no semantics (the
+    /// counter alone keeps ids unique in the
+    /// package), so it is neutral `0` like the
+    /// conversion timestamp; a wall-clock epoch
+    /// made every symbol file differ between runs.
     pub fn next_item_id(&mut self) -> String {
         if let Some(seq) = &mut self.item_sentinel {
             let n = *seq;
@@ -304,10 +308,7 @@ impl<'a> Converter<'a> {
             return format!("itemWS{n}");
         }
         self.item_counter += 1;
-        let epoch = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs());
-        format!("{epoch:08x}-{:08x}", self.item_counter)
+        format!("00000000-{:08x}", self.item_counter)
     }
 
     /// Next dat file name (Java

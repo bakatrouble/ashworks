@@ -18,6 +18,8 @@
 
 use std::collections::{BTreeMap, HashSet, VecDeque};
 
+use indexmap::IndexSet;
+
 use crate::flash::swf::Swf;
 use crate::flash::tags::define_sprite_tag::DefineSpriteTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
@@ -102,7 +104,10 @@ impl ComponentLibrary {
 
     /// Initialize library names for components
     /// and their owned skins (Java
-    /// `initializeNames`). Returns the folder set.
+    /// `initializeNames`). Returns the folder set
+    /// in first-seen order over `names` (character-id
+    /// order); a hash set here made `DOMDocument.xml`
+    /// folder order run-dependent.
     #[must_use]
     pub fn initialize_names(
         &self,
@@ -111,7 +116,7 @@ impl ComponentLibrary {
         components: &BTreeMap<i32, ComponentDefinition>,
         component_classes: &HashSet<String>,
         names: &mut BTreeMap<i32, String>,
-    ) -> HashSet<String> {
+    ) -> IndexSet<String> {
         let class_names_by_id = class_names_by_id(swf);
         let mut used: HashSet<String> = names.values().map(|n| n.to_lowercase()).collect();
         let mut roots: BTreeMap<i32, String> = BTreeMap::new();
@@ -162,7 +167,7 @@ impl ComponentLibrary {
             let name = unique_name(&format!("{owner}/{basename}"), &mut used);
             names.insert(child_id, name);
         }
-        let mut folders: HashSet<String> = HashSet::new();
+        let mut folders: IndexSet<String> = IndexSet::new();
         for name in names.values() {
             let mut parent = folder(name);
             while let Some(p) = parent {
