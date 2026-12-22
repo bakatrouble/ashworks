@@ -9,6 +9,8 @@ use super::super::emit::{
     if_block, if_stmt, index_expr, line_comment, member, new_call, not_expr, quoted, ret, var_def,
     var_stmt,
 };
+use ash_ast::as3::ast::Selector;
+use ash_ast::as3::ast::SelectorKind;
 
 /// The `allowDomain` / `preloadedRSLs` security wrappers (mirrors
 /// `codegenModuleFactorySecurityWrapper`, application flavor).
@@ -156,9 +158,9 @@ fn dotted_vector_array() -> Expr {
     // `new Vector.<Array>()`: ApplyType selector on the Vector ident.
     Expr::spanless(ExprKind::Member {
         base: Box::new(ident("Vector")),
-        selector: ash_ast::as3::ast::Selector::spanless(
-            ash_ast::as3::ast::SelectorKind::ApplyType(vec![TypeRef::simple_spanless("Array")]),
-        ),
+        selector: Selector::spanless(SelectorKind::ApplyType(vec![TypeRef::simple_spanless(
+            "Array",
+        )])),
     })
 }
 

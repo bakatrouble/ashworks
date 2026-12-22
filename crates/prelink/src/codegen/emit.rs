@@ -10,6 +10,8 @@
 //! formatting-only.
 
 use ash_ast::as3::Span;
+use ash_ast::as3::ast::Selector;
+use ash_ast::as3::ast::SelectorKind;
 use ash_ast::as3::ast::{
     AssignOp, Attrs, BinOp, Catch, ClassDef, Expr, ExprKind, ForInBinding, ForInit, FunctionDef,
     FunctionSig, Import, ImportPath, MetaData, MetaItem, Package, PackageItem, Param, Program,
@@ -70,9 +72,7 @@ pub fn quoted(value: &str) -> Expr {
 pub fn index_expr(base: Expr, idx: Expr) -> Expr {
     Expr::spanless(ExprKind::Member {
         base: Box::new(base),
-        selector: ash_ast::as3::ast::Selector::spanless(ash_ast::as3::ast::SelectorKind::Computed(
-            Box::new(idx),
-        )),
+        selector: Selector::spanless(SelectorKind::Computed(Box::new(idx))),
     })
 }
 

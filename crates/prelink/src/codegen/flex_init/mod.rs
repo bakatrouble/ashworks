@@ -20,6 +20,9 @@ pub use consts::{
     DEFAULT_REMOTE_ALIASES,
 };
 
+use ash_ast::as3::ast::Import;
+use ash_ast::as3::ast::ImportPath;
+use ash_ast::as3::ast::MetaData;
 pub use services::{ServicesConfig, services_block, services_harvest_roots};
 use services::{services_imports, services_refs, services_xml_init};
 
@@ -63,9 +66,7 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
     // statement (reference template order preserved).
     let mut items: Vec<PackageItem> = Vec::new();
     let import = |items: &mut Vec<PackageItem>, name: &str| {
-        items.push(ash_ast::as3::ast::PackageItem::Import(
-            ash_ast::as3::ast::Import::new(ash_ast::as3::ast::ImportPath::parse(name)),
-        ));
+        items.push(PackageItem::Import(Import::new(ImportPath::parse(name))));
     };
     for name in [
         "flash.display.DisplayObject",
@@ -129,7 +130,7 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
         .collect();
     externals.sort_unstable();
     externals.dedup();
-    let mut class_metadata: Vec<ash_ast::as3::ast::MetaData> = externals
+    let mut class_metadata: Vec<MetaData> = externals
         .iter()
         .map(|bundle| {
             metadata(

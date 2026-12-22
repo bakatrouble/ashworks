@@ -201,7 +201,7 @@ pub fn external_resource_bundles(units: &[CompilationUnit], externs: &[String]) 
                 unit.assets
                     .resource_bundle_history
                     .iter()
-                    .map(std::string::ToString::to_string),
+                    .map(ToString::to_string),
             );
         }
     }

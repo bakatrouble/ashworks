@@ -9,6 +9,9 @@ use super::super::emit::{
     member, metadata, package_program, quoted, render_program, ret, super_call, var_stmt,
 };
 use super::LoaderData;
+use ash_ast::as3::ast::Attrs;
+use ash_ast::as3::ast::FunctionDef;
+use ash_ast::as3::ast::FunctionSig;
 
 /// Fixed import block shared by the loader shapes
 /// (`codegenImports`, `PreLink.java:2035-2098`), in reference order.
@@ -304,9 +307,9 @@ pub(super) fn emit_sprite_factory(data: &LoaderData) -> String {
 }
 
 fn setter_stmt(prop: &str) -> Stmt {
-    let def = ash_ast::as3::ast::FunctionDef::new_setter(
+    let def = FunctionDef::new_setter(
         Symbol::intern(prop),
-        ash_ast::as3::ast::FunctionSig::new(
+        FunctionSig::new(
             vec![
                 Param::new(Symbol::intern("value"))
                     .with_type(Some(TypeRef::simple_spanless("Boolean"))),
@@ -314,7 +317,7 @@ fn setter_stmt(prop: &str) -> Stmt {
             Some(TypeRef::void_spanless()),
         ),
     )
-    .with_attrs(ash_ast::as3::ast::Attrs::from_strs(&["public"]))
+    .with_attrs(Attrs::from_strs(&["public"]))
     .with_body(Vec::new());
     Stmt::new(StmtKind::Function(def))
 }

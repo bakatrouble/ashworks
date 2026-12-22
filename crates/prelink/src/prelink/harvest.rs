@@ -58,7 +58,7 @@ pub(super) fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfi
             unit.assets
                 .resource_bundle_history
                 .iter()
-                .map(std::string::ToString::to_string)
+                .map(ToString::to_string)
         })
         .chain(config.extra_resource_bundles.iter().cloned())
         .collect();
@@ -78,9 +78,9 @@ pub(super) fn harvested_metadata(
     extra_roots: &[String],
     jobs: usize,
 ) -> HarvestedMetadata {
-    let mut accessibility: std::collections::HashMap<String, String> = HashMap::default();
-    let mut bundles: std::collections::HashMap<String, String> = HashMap::default();
-    let mut remote_classes: std::collections::HashMap<String, String> = HashMap::default();
+    let mut accessibility: HashMap<String, String> = HashMap::default();
+    let mut bundles: HashMap<String, String> = HashMap::default();
+    let mut remote_classes: HashMap<String, String> = HashMap::default();
     let mut mixin_classes: std::collections::HashSet<String> = std::collections::HashSet::new();
     // Slice 30: one library.swf walk per SWC yields all four maps;
     // per-file reads always fan out on the resolved pool indexed

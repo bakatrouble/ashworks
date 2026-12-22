@@ -13,6 +13,16 @@ use super::emit::{
 };
 use super::maybe_keep_generated;
 use super::{BUNDLE_INFO_CLASS, PreLinkConfig};
+use ash_ast::as3::ast::Attrs;
+use ash_ast::as3::ast::BinOp;
+use ash_ast::as3::ast::ForInit;
+use ash_ast::as3::ast::FunctionDef;
+use ash_ast::as3::ast::FunctionSig;
+use ash_ast::as3::ast::MetaData;
+use ash_ast::as3::ast::MetaItem;
+use ash_ast::as3::ast::UnOp;
+use ash_ast::as3::ast::VarBinding;
+use ash_ast::as3::ast::VarDef;
 
 fn string_array(values: &[String]) -> Expr {
     Expr::spanless(ExprKind::Array(values.iter().map(|v| quoted(v)).collect()))
@@ -26,14 +36,14 @@ pub fn emit_resource_bundle_info(locales: &[String], bundles: &[String]) -> Stri
     // rides the raw type text.
     let getter = |name: &str, values: &[String]| {
         Stmt::new(StmtKind::Function(
-            ash_ast::as3::ast::FunctionDef::new_getter(
+            FunctionDef::new_getter(
                 ash_ids::Symbol::intern(name),
-                ash_ast::as3::ast::FunctionSig::new(
+                FunctionSig::new(
                     Vec::new(),
                     Some(TypeRef::raw_spanless("Array /* of String */")),
                 ),
             )
-            .with_attrs(ash_ast::as3::ast::Attrs::from_strs(&["public", "static"]))
+            .with_attrs(Attrs::from_strs(&["public", "static"]))
             .with_body(vec![ret(Some(string_array(values)))]),
         ))
     };
@@ -92,7 +102,7 @@ fn resource_bundles_body() -> Vec<Stmt> {
     vec![
         if_block(
             Expr::spanless(ExprKind::Unary {
-                op: ash_ast::as3::ast::UnOp::Not,
+                op: UnOp::Not,
                 operand: Box::new(ident("_resourceBundles")),
             }),
             vec![
@@ -108,23 +118,21 @@ fn resource_bundles_body() -> Vec<Stmt> {
                     Vec::new(),
                 ),
                 Stmt::new(StmtKind::For {
-                    init: Some(ash_ast::as3::ast::ForInit::Var(
-                        ash_ast::as3::ast::VarDef::new(
-                            false,
-                            vec![
-                                ash_ast::as3::ast::VarBinding::new(ash_ids::Symbol::intern("i"))
-                                    .with_type(Some(TypeRef::simple_spanless("int")))
-                                    .with_init(Some(Expr::number("0"))),
-                            ],
-                        ),
-                    )),
-                    cond: Some(ash_ast::as3::ast::Expr::spanless(ExprKind::Binary {
-                        op: ash_ast::as3::ast::BinOp::Lt,
+                    init: Some(ForInit::Var(VarDef::new(
+                        false,
+                        vec![
+                            VarBinding::new(ash_ids::Symbol::intern("i"))
+                                .with_type(Some(TypeRef::simple_spanless("int")))
+                                .with_init(Some(Expr::number("0"))),
+                        ],
+                    ))),
+                    cond: Some(Expr::spanless(ExprKind::Binary {
+                        op: BinOp::Lt,
                         left: Box::new(ident("i")),
                         right: Box::new(ident("n")),
                     })),
                     step: Some(Expr::spanless(ExprKind::Unary {
-                        op: ash_ast::as3::ast::UnOp::PostInc,
+                        op: UnOp::PostInc,
                         operand: Box::new(ident("i")),
                     })),
                     body: Box::new(block(bundle_loop_body())),
@@ -179,11 +187,11 @@ pub fn emit_resource_module(data: &ResourceModuleData) -> String {
     // `[ResourceBundle("…")]` per bundle, outermost first
     // (`I18nUtils.codegenResourceModule` metadata lines): the
     // printer emits the metadata list in order, so bundle order.
-    let mut class_metadata: Vec<ash_ast::as3::ast::MetaData> = Vec::new();
+    let mut class_metadata: Vec<MetaData> = Vec::new();
     for bundle in &data.bundles {
         class_metadata.push(metadata(
             "ResourceBundle",
-            vec![ash_ast::as3::ast::MetaItem::positional(bundle.clone())],
+            vec![MetaItem::positional(bundle.clone())],
         ));
     }
     let class = class_stmt(

@@ -6,6 +6,7 @@
 use ash_ast::as3::ast::{Expr, ExprKind, FunctionDef, FunctionSig, ObjectKey, Stmt, TypeRef};
 
 use super::super::emit::{assign, ident, index_expr, new_call, quoted, ret};
+use crate::codegen::emit::snippet_expr;
 
 /// Explicit watcher id annotated on a segment (`name@ev:7`,
 /// `[expr]:3`); `None` for legacy unannotated segments.
@@ -256,7 +257,7 @@ pub(super) fn fr_node_line(id: usize, seg: &str, bid: usize, has_parent: bool) -
             FunctionSig::new(Vec::new(), Some(TypeRef::simple_spanless("Array"))),
         )
         .with_body(vec![ret(Some(Expr::spanless(ExprKind::Array(vec![
-            crate::codegen::emit::snippet_expr(&eval),
+            snippet_expr(&eval),
         ]))))]),
     )));
     let listeners = bindings_array(&[bid]);
