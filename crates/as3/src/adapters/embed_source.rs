@@ -4,6 +4,7 @@ use ash_resolve::CompilationUnit;
 
 pub(crate) use super::embed_source_fonts::loader_font_records;
 use super::embed_source_fonts::swf_stage_twips;
+use ash_ast::as3::ast::AssignOp;
 
 /// Generated-source substitution for content-baking transcoders,
 /// mirroring `XMLTranscoder.generateSource` and
@@ -257,7 +258,7 @@ pub fn top_level_swf_loader_source(
     };
     let assign = |target: Expr, value: Expr| {
         Stmt::new(StmtKind::Expr(Expr::spanless(ExprKind::Assign {
-            op: ash_ast::as3::ast::AssignOp::Eq,
+            op: AssignOp::Eq,
             target: Box::new(target),
             value: Box::new(value),
         })))

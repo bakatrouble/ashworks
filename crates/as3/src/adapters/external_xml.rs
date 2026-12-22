@@ -183,7 +183,7 @@ fn check_source(
 /// `SyntaxAnalyzer.java:206-213`). Unreadable or ill-formed files
 /// leave the node untouched (the reference reports them at analysis
 /// time; generation keeps the inline shape).
-pub(super) fn substitute_model_sources(source: &Source, doc: &mut ash_mxml::dom::Document) {
+pub(super) fn substitute_model_sources(source: &Source, doc: &mut Document) {
     fn walk(source: &Source, node: &mut Node) {
         // `PrimitiveNode.setSourceFile` (`SyntaxAnalyzer.java:
         // 661-665`): the external file's text replaces the inline

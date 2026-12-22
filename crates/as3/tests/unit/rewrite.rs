@@ -94,7 +94,7 @@ fn bindable_rewrites_real_tree() {
             _ => None,
         })
         .expect("run");
-    assert_eq!(run.body.as_ref().map(std::vec::Vec::len), Some(1));
+    assert_eq!(run.body.as_ref().map(Vec::len), Some(1));
 }
 
 #[test]

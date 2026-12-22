@@ -367,7 +367,7 @@ pub fn script_imports(doc: &ash_mxml::dom::Document) -> Vec<String> {
     imports
 }
 
-fn walk_scripts(node: &ash_mxml::dom::Node, out: &mut Vec<String>) {
+fn walk_scripts(node: &Node, out: &mut Vec<String>) {
     use ash_mxml::dom::Node;
     match node {
         Node::Script { text, .. } => {

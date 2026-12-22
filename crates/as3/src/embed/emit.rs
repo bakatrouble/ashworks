@@ -1,5 +1,6 @@
 //! Embed asset-class emitter + source/symbol helpers.
 
+use ash_ast::as3::ast::AssignOp;
 use ash_ast::as3::ast::{
     Attrs, ClassDef, Expr, ExprKind, FunctionDef, FunctionSig, Import, ImportPath, MetaData,
     MetaItem, Package, PackageItem, Program, Stmt, StmtKind, TypeRef, VarBinding, VarDef,
@@ -118,7 +119,7 @@ pub(crate) fn emit_pbj_shader_class(
                 span: ash_ast::as3::Span::ZERO,
             }),
             Stmt::new(StmtKind::Expr(Expr::spanless(ExprKind::Assign {
-                op: ash_ast::as3::ast::AssignOp::Eq,
+                op: AssignOp::Eq,
                 target: Box::new(Expr::ident(Symbol::intern("byteCode"))),
                 value: Box::new(Expr::spanless(ExprKind::New {
                     callee: Box::new(Expr::dotted(byte_array_class)),

@@ -121,7 +121,7 @@ pub(crate) fn check_mxml_styles(
                         let line = tag_line + decl.line as usize - 1;
                         let diag = ash_css::CssDiag {
                             line: i32::try_from(line).unwrap_or(i32::MAX),
-                            level: ash_css::CheckLevel::Error,
+                            level: CheckLevel::Error,
                             sac: false,
                             message: format!("Invalid background color: {raw}"),
                         };

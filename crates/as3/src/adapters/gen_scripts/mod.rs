@@ -117,7 +117,7 @@ pub(crate) fn check_generated_scripts(
 /// when the document has no usable root span).
 fn root_line(doc: &ash_mxml::dom::Document) -> i32 {
     match &doc.root {
-        ash_mxml::dom::Node::Application { tag, .. } if tag.line > 0 => {
+        Node::Application { tag, .. } if tag.line > 0 => {
             i32::try_from(tag.line).unwrap_or(i32::MAX)
         }
         _ => -1,

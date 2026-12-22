@@ -2,6 +2,8 @@
 //! the `MxmlAdapter` module so the adapter stays under the line cap).
 
 use super::super::embed;
+use crate::adapters::mxml_model::mxml_root_local;
+use ash_resolve::resolve::probe::record_path_exists;
 use ash_resolve::{CompileError, Source, Stage};
 
 /// Parse MXML with element-level recovery (`parse_all`): every sibling
@@ -141,7 +143,7 @@ pub(super) fn harvest_root_attrs(
     }
     // Application-default `info()` entries ride loader roots only.
     if !matches!(
-        crate::adapters::mxml_model::mxml_root_local(doc).as_deref(),
+        mxml_root_local(doc).as_deref(),
         Some("Application" | "Module")
     ) {
         return;
@@ -205,7 +207,7 @@ pub(super) fn absolute_source_path(source: &Source) -> Option<String> {
         let exists = candidate.exists();
         // Slice 10: inline-source cwd corner — record the
         // existence probe so warm restores re-verify it.
-        ash_resolve::resolve::probe::record_path_exists(&candidate, exists);
+        record_path_exists(&candidate, exists);
         exists.then_some(candidate)
     })?;
     let absolute = std::path::absolute(&path).ok()?;

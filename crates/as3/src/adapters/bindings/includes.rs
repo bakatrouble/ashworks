@@ -2,6 +2,7 @@
 //! splicing and external `<Script source="...">` bodies.
 
 use super::report;
+use ash_resolve::resolve::probe::record_path_exists;
 use ash_resolve::{CompileError, Source};
 
 /// Splice `include "…"` targets into each inline Script body against
@@ -21,7 +22,7 @@ pub(crate) fn expand_script_includes(
         let candidate = std::path::Path::new(&source.name);
         let exists = candidate.exists();
         // Slice 10: inline-source cwd corner (see `absolute_source_path`).
-        ash_resolve::resolve::probe::record_path_exists(candidate, exists);
+        record_path_exists(candidate, exists);
         exists
     };
     let mut cursor = 0usize;

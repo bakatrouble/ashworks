@@ -278,7 +278,7 @@ impl SubCompiler for AscAdapter {
                 .zip(prepared.par_iter_mut())
                 .map(|((source, unit), prepared)| match prepared.as_ref() {
                     Some(prepared) => self.emit_prepared_unit(source, unit, prepared),
-                    None => Err(crate::adapters::fail(
+                    None => Err(fail(
                         source,
                         Stage::Generate,
                         "missing prepared generate".to_string(),

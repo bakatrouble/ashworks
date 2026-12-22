@@ -62,10 +62,7 @@ pub fn collect_parts(class: &crate::ast::ClassDef) -> Vec<SkinPart> {
 /// case). A subclass member with the same name shadows the parent
 /// entry; the map stays in discovery order (own first).
 #[must_use]
-pub fn collect_inherited(
-    class: &crate::ast::ClassDef,
-    program: &crate::ast::Program,
-) -> Vec<SkinPart> {
+pub fn collect_inherited(class: &crate::ast::ClassDef, program: &Program) -> Vec<SkinPart> {
     let mut parts = collect_parts(class);
     let mut cursor = class.super_class.as_deref();
     let mut seen = 0;

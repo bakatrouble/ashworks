@@ -173,7 +173,7 @@ impl crate::passes::Extension for DataBindingExtension {
         &mut self,
         program: &mut Program,
         _types: &std::collections::HashMap<String, crate::passes::ClassInfo>,
-    ) -> Vec<crate::passes::Diag> {
+    ) -> Vec<Diag> {
         let mut new_classes = vec![];
         for class in &program.classes {
             let (plans, _) = first_pass_class(class);
@@ -214,7 +214,7 @@ impl crate::passes::Extension for DataBindingExtension {
     }
 }
 
-fn first_pass_class(class: &crate::ast::ClassDef) -> (Vec<BindingPlan>, Vec<crate::passes::Diag>) {
+fn first_pass_class(class: &crate::ast::ClassDef) -> (Vec<BindingPlan>, Vec<Diag>) {
     let mut plans = vec![];
     for b in &class.bindings {
         plans.push(BindingPlan {
@@ -230,8 +230,6 @@ fn first_pass_class(class: &crate::ast::ClassDef) -> (Vec<BindingPlan>, Vec<crat
 /// [`first_pass_class`] for the rewrite step: re-derive plans for a
 /// (possibly materialized) class.
 #[must_use]
-pub fn first_pass_for_class(
-    class: &crate::ast::ClassDef,
-) -> (Vec<BindingPlan>, Vec<crate::passes::Diag>) {
+pub fn first_pass_for_class(class: &crate::ast::ClassDef) -> (Vec<BindingPlan>, Vec<Diag>) {
     first_pass_class(class)
 }

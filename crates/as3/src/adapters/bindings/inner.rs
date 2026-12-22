@@ -6,6 +6,7 @@ use ash_asc_parser::ast::{Stmt, StmtKind};
 use super::regions::inline_component_regions;
 use super::scrape::{Binding, blanked_for_bindings, scrape_ids, script_bodies};
 use super::{normalized_expr, script_declared_names, wrapper_path};
+use ash_asc_parser::parser::define_parse::parse_script_body_with_defines;
 
 /// Declaration-only scope statements: binding validation needs the
 /// *names* a Script body declares (functions, vars, imports, classes),
@@ -142,10 +143,7 @@ pub(super) fn inline_scope(
     }
     let mut programs = Vec::new();
     for body in &bodies {
-        programs.push(
-            ash_asc_parser::parser::define_parse::parse_script_body_with_defines(body, defines)
-                .ok()?,
-        );
+        programs.push(parse_script_body_with_defines(body, defines).ok()?);
     }
     let declared = script_declared_names(&programs);
     let mut statements = Vec::new();

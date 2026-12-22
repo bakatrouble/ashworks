@@ -8,6 +8,7 @@
 use ash_mxml::dom::Node;
 
 use super::{embed, fail, report};
+use ash_asc_parser::parser::define_parse::parse_script_body_all_with_defines;
 use ash_resolve::{CompileError, Source, Stage};
 
 /// Parse generated AS3 with statement-level recovery: the reference
@@ -104,9 +105,7 @@ fn script_fragment_blocks(
         if *in_private {
             continue;
         }
-        if let Err(errors) =
-            ash_asc_parser::parser::define_parse::parse_script_body_all_with_defines(body, defines)
-        {
+        if let Err(errors) = parse_script_body_all_with_defines(body, defines) {
             for err in &errors {
                 let mxml_line = tag_line + err.line.saturating_sub(1);
                 blocks.push(report::error_line(

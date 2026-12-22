@@ -24,7 +24,7 @@ pub fn builder_errors(
     let mut out = Vec::new();
     let mut warnings = Vec::new();
     super::mxml_syntax_checks::check_root_positions(doc, &mut out);
-    let mut gathered = super::states_checks::Gathered::default();
+    let mut gathered = Gathered::default();
     let root_class_info = super::mxml_model::root_tag(doc)
         .and_then(|tag| class_info(tag, tables, cache, check, views));
     let root_info = root_class_info.as_ref().map(|(_, info)| info.clone());

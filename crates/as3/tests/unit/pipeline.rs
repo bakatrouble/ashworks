@@ -64,7 +64,7 @@ fn pipe_state_is_send_sync() {
 fn real_extensions_cover_every_slot_once() {
     let exts = new_extensions();
     let mut slots: Vec<Slot> = exts.iter().map(|e| e.slot()).collect();
-    slots.sort_by_key(ash_as3::passes::Slot::order);
+    slots.sort_by_key(Slot::order);
     assert_eq!(slots, canonical_order());
     for slot in &slots {
         assert!(!slot.java_extension().is_empty());

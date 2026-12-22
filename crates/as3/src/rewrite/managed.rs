@@ -60,19 +60,19 @@ pub(super) fn apply_managed(
             if acc.is_getter_setter {
                 copy_metadata(
                     target,
-                    &tree::MemberKey::Getter(acc.name.clone()),
-                    &tree::MemberKey::Getter(acc.name.clone()),
+                    &MemberKey::Getter(acc.name.clone()),
+                    &MemberKey::Getter(acc.name.clone()),
                 );
                 copy_metadata(
                     target,
-                    &tree::MemberKey::Setter(acc.name.clone()),
-                    &tree::MemberKey::Setter(acc.name.clone()),
+                    &MemberKey::Setter(acc.name.clone()),
+                    &MemberKey::Setter(acc.name.clone()),
                 );
             } else {
                 copy_metadata(
                     target,
-                    &tree::MemberKey::Var(acc.name.clone()),
-                    &tree::MemberKey::Getter(acc.name.clone()),
+                    &MemberKey::Var(acc.name.clone()),
+                    &MemberKey::Getter(acc.name.clone()),
                 );
             }
         }
@@ -83,14 +83,14 @@ pub(super) fn apply_managed(
                 if acc.definition_is_getter {
                     strip_metadata_id(
                         target,
-                        &tree::MemberKey::Getter(acc.backing_name.clone()),
+                        &MemberKey::Getter(acc.backing_name.clone()),
                         &acc.backing_name,
                         "Managed",
                     );
                 } else {
                     strip_metadata_id(
                         target,
-                        &tree::MemberKey::Setter(acc.backing_name.clone()),
+                        &MemberKey::Setter(acc.backing_name.clone()),
                         &acc.backing_name,
                         "Managed",
                     );
@@ -123,13 +123,13 @@ fn insert_uid_override_pair(
     }
     copy_metadata(
         target,
-        &tree::MemberKey::Getter(uid.backing_name.clone()),
-        &tree::MemberKey::Getter("uid".to_string()),
+        &MemberKey::Getter(uid.backing_name.clone()),
+        &MemberKey::Getter("uid".to_string()),
     );
     copy_metadata(
         target,
-        &tree::MemberKey::Setter(uid.backing_name.clone()),
-        &tree::MemberKey::Setter("uid".to_string()),
+        &MemberKey::Setter(uid.backing_name.clone()),
+        &MemberKey::Setter("uid".to_string()),
     );
     Ok(())
 }

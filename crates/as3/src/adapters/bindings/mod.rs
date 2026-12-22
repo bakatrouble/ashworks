@@ -35,6 +35,7 @@ use syntax::binding_syntax;
 
 use super::embed::display_path;
 use super::report;
+use ash_asc_parser::parser::define_parse::parse_script_body_with_defines;
 use ash_resolve::{CompileError, Source};
 use includes::{expand_script_includes, load_external_scripts};
 
@@ -109,9 +110,7 @@ pub fn validate_mxml_bindings(
         // parse as class-body fragments (`public var` at top level);
         // the bare-program parse rejects exactly those members and
         // would silence binding validation for typical documents.
-        let Ok(program) =
-            ash_asc_parser::parser::define_parse::parse_script_body_with_defines(body, defines)
-        else {
+        let Ok(program) = parse_script_body_with_defines(body, defines) else {
             return bail_with_warnings(
                 source,
                 &path,

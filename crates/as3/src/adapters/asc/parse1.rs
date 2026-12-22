@@ -17,6 +17,7 @@ use super::AscAdapter;
 use super::check_class_filename;
 use super::strip_trace::strip_trace_statements;
 use super::symbols::{collect_stmt_def, harvest_multi_names, pkg_name_opt};
+use crate::adapters::source_text::load_asc_text;
 use ash_resolve::resolve::asc_dependency_qnames;
 use ash_resolve::{CompilationUnit, Source, Stage};
 
@@ -50,7 +51,7 @@ impl AscAdapter {
         // `SyntaxTreeEvaluator.java:178`); PreLink staging consults
         // this set so an included file whose definitions the expanded
         // tree references is never re-staged as its own unit.
-        if let Ok(text) = crate::adapters::source_text::load_asc_text(source) {
+        if let Ok(text) = load_asc_text(source) {
             unit.file_includes = super::included_file_paths(source, &text);
         }
         // QNames + per-use dependencies straight from the real tree (mirrors

@@ -5,6 +5,8 @@
 //! adapters hosted in this crate and the ones remaining in
 //! `flex-driver` share one implementation.
 
+use crate::adapters::gen_imports::strip_system_manager_function_imports;
+use crate::asc_lower::external_chains::augmented_types;
 use ash_resolve::adapter_support::fail;
 use ash_resolve::prepared::PreparedGenerate;
 use ash_resolve::{CompilationUnit, CompileError, Source, Stage};
@@ -20,7 +22,7 @@ pub fn prepare_finish(
         u32::try_from(program_text.matches('\n').count() + 1).unwrap_or(u32::MAX)
     });
     let mut lowered = crate::asc_lower::lower_full(program, program_text);
-    let types = crate::asc_lower::external_chains::augmented_types(&lowered);
+    let types = augmented_types(&lowered);
     let (state, diags) = crate::run_all_phases(&mut lowered, &types);
     let errors: Vec<String> = diags
         .iter()
@@ -93,7 +95,7 @@ pub fn prepare_finish(
         .map(|c| c.qname.dotted().to_string())
         .collect();
     ash_resolve::records::strip_embed_classes(&mut patched, program, &generated);
-    crate::adapters::gen_imports::strip_system_manager_function_imports(source, &mut patched);
+    strip_system_manager_function_imports(source, &mut patched);
     Ok(PreparedGenerate {
         patched,
         records,
@@ -119,7 +121,7 @@ pub fn emit_prepared(
         .deps
         .placeholders
         .iter()
-        .map(std::string::ToString::to_string)
+        .map(ToString::to_string)
         .collect();
     let external_classes = unit.external_classes.clone();
     opts.interface_first_dep = unit.deps.interface_first_dep;

@@ -32,6 +32,7 @@ pub use dispatcher::{
     static_dispatcher_getter,
 };
 
+use ash_ast::as3::ast::PackageItem;
 pub use managed::{
     managed_backing_var, managed_dispatcher_var, managed_getter, managed_internal_vars,
     managed_setter, managed_uid_getter, managed_uid_override_getter, managed_uid_override_setter,
@@ -294,9 +295,9 @@ pub fn setup_util_source(
     let program = Program::new(
         vec![Package::new(
             name,
-            vec![ash_ast::as3::ast::PackageItem::Stmt(Box::new(Stmt::new(
-                StmtKind::Class(class),
-            )))],
+            vec![PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Class(
+                class,
+            ))))],
         )],
         Vec::new(),
     );
