@@ -21,7 +21,7 @@ use super::print_stmt_connected::stack_set_connected_stmt;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_source::GraphSource;
+use crate::graph::graph_source::{GraphSource, TranslatePartArgs};
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::node::Node;
@@ -65,17 +65,17 @@ pub(crate) fn translate_into_output(
         // fallbacks); converted to statements below.
         let mut out_vec: Vec<ItemId> = Vec::new();
         stack.set_connected_output(sl_len(current_ret), Vec::new(), Some(cx.local_data.clone()));
-        let translate_result = code_ref.translate_part(
-            &mut out_vec,
+        let translate_result = code_ref.translate_part(TranslatePartArgs {
+            output: &mut out_vec,
             graph,
             part,
-            cx.local_data,
+            local_data: cx.local_data,
             stack,
-            ip_start,
-            part.borrow().end,
-            cx.static_operation,
-            cx.path,
-        );
+            start: ip_start,
+            end: part.borrow().end,
+            static_operation: cx.static_operation,
+            path: cx.path,
+        });
         let connected_boxes: Vec<ItemId> = stack
             .take_connected_output()
             .unwrap_or_default()

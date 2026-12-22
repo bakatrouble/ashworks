@@ -8,7 +8,6 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph::common_part::get_most_common_part;
 use ffdec_lib::graph::graph::make_graph::make_graph;
 use ffdec_lib::graph::graph::make_graph::search_part;
@@ -20,7 +19,7 @@ use ffdec_lib::graph::graph_part::GraphPartRef;
 use ffdec_lib::graph::graph_part::reachability::{LeadsToArgs, leads_to};
 use ffdec_lib::graph::graph_part::visited::VisitedGraphParts;
 use ffdec_lib::graph::graph_part_change_exception::GraphPartChangeException;
-use ffdec_lib::graph::graph_source::GraphSource;
+use ffdec_lib::graph::graph_source::{GraphSource, TranslatePartArgs};
 use ffdec_lib::graph::graph_source_item::GraphSourceItem;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::SourceId;
@@ -205,21 +204,15 @@ impl GraphSource for StubCode {
     }
     fn translate_part(
         &self,
-        output: &mut Vec<ItemId>,
-        _graph: &GraphContext,
-        _part: &GraphPartRef,
-        _local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
-        stack: &mut TranslateStack,
-        _start: i32,
-        _end: i32,
-        _static_operation: i32,
-        _path: Option<&str>,
+        args: TranslatePartArgs<'_, '_, '_, '_, '_, '_>,
     ) -> Result<(), GraphPartChangeException> {
         if self.push_true {
-            stack.push(alloc_current(Box::new(TrueItem::new(None, None, None))));
+            args.stack
+                .push(alloc_current(Box::new(TrueItem::new(None, None, None))));
         }
         if self.emit_true {
-            output.push(alloc_current(Box::new(TrueItem::new(None, None, None))));
+            args.output
+                .push(alloc_current(Box::new(TrueItem::new(None, None, None))));
         }
         Ok(())
     }

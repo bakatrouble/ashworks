@@ -26,14 +26,11 @@ use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::FastHashMap;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
-use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source::GraphSourceError;
+use crate::graph::graph_source::{GraphSource, TranslatePartArgs};
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
-use crate::graph::translate_stack::TranslateStack;
 use crate::graph::unit_arena::alloc_source_current;
 
 /// AVM2 graph source (Java `AVM2GraphSource`).
@@ -197,16 +194,19 @@ impl GraphSource for Avm2GraphSource {
 
     fn translate_part(
         &self,
-        output: &mut Vec<ItemId>,
-        _graph: &GraphContext,
-        _part: &GraphPartRef,
-        local_data: &Rc<RefCell<dyn BaseLocalData>>,
-        stack: &mut TranslateStack,
-        start: i32,
-        end: i32,
-        _static_operation: i32,
-        path: Option<&str>,
+        args: TranslatePartArgs<'_, '_, '_, '_, '_, '_>,
     ) -> Result<(), GraphPartChangeException> {
+        let TranslatePartArgs {
+            output,
+            graph: _graph,
+            part: _part,
+            local_data,
+            stack,
+            start,
+            end,
+            static_operation: _static_operation,
+            path,
+        } = args;
         let mut borrowed = local_data.borrow_mut();
         let Some(avm2_data) = borrowed.as_any_mut().downcast_mut::<Avm2LocalData>() else {
             // Java would throw ClassCastException.

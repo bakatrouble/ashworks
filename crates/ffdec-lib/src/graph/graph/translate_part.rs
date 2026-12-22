@@ -19,6 +19,7 @@ use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::dialect_of;
 use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part};
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
+use crate::graph::graph_source::TranslatePartArgs;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::loop_::LoopRef;
@@ -188,8 +189,8 @@ pub fn translate_part(
         // within one instruction the two routes' items keep
         // their relative order per route).
         let mut scratch: Vec<ItemId> = Vec::new();
-        if let Err(ex) = code.translate_part(
-            &mut scratch,
+        if let Err(ex) = code.translate_part(TranslatePartArgs {
+            output: &mut scratch,
             graph,
             part,
             local_data,
@@ -198,7 +199,7 @@ pub fn translate_part(
             end,
             static_operation,
             path,
-        ) {
+        }) {
             result = Err(ex);
             break;
         }

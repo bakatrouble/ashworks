@@ -2,18 +2,11 @@
 //! Layout split of `ActionGraphSource`: the
 //! `GraphSource` trait impl (layout limit).
 
-use crate::flash::action::action_graph::parts_to_tree::ActionsPartToTreeArgs;
-use std::cell::RefCell;
 use std::collections::HashSet;
-use std::rc::Rc;
 
-use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph_part::GraphPartRef;
+use crate::flash::action::action_graph::parts_to_tree::ActionsPartToTreeArgs;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
-use crate::graph::graph_source::{GraphSource, GraphSourceError};
-use crate::graph::item_arena::ItemId;
-use crate::graph::translate_stack::TranslateStack;
+use crate::graph::graph_source::{GraphSource, GraphSourceError, TranslatePartArgs};
 
 use super::ActionGraphSource;
 use crate::flash::action::action_graph::ActionGraph;
@@ -138,16 +131,19 @@ impl GraphSource for ActionGraphSource {
 
     fn translate_part(
         &self,
-        output: &mut Vec<ItemId>,
-        graph: &GraphContext,
-        _part: &GraphPartRef,
-        local_data: &Rc<RefCell<dyn BaseLocalData>>,
-        stack: &mut TranslateStack,
-        start: i32,
-        end: i32,
-        static_operation: i32,
-        path: Option<&str>,
+        args: TranslatePartArgs<'_, '_, '_, '_, '_, '_>,
     ) -> Result<(), GraphPartChangeException> {
+        let TranslatePartArgs {
+            output,
+            graph,
+            part: _part,
+            local_data,
+            stack,
+            start,
+            end,
+            static_operation,
+            path,
+        } = args;
         if let Some(hooks) = &graph.hooks
             && let Some(state) = hooks.as_any().downcast_ref::<ActionGraph>()
         {

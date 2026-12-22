@@ -17,6 +17,7 @@ use ffdec_lib::graph::graph::hooks_trait::GraphHooks;
 use ffdec_lib::graph::graph::hooks_trait_check::GraphHooksCheck;
 use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef};
 use ffdec_lib::graph::graph_source::GraphSource as _;
+use ffdec_lib::graph::graph_source::TranslatePartArgs;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
 use crate::avm2_property_fixture::make_abc;
@@ -83,17 +84,17 @@ fn graph_source_basics_and_translate_part() {
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(Avm2LocalData::new()));
     let mut stack = TranslateStack::new(Some("test".to_string()));
     source
-        .translate_part(
-            &mut output,
-            &graph,
-            &part,
-            &cell,
-            &mut stack,
-            1,
-            1,
-            0,
-            Some("test"),
-        )
+        .translate_part(TranslatePartArgs {
+            output: &mut output,
+            graph: &graph,
+            part: &part,
+            local_data: &cell,
+            stack: &mut stack,
+            start: 1,
+            end: 1,
+            static_operation: 0,
+            path: Some("test"),
+        })
         .expect("translate ok");
     let _ = local_data;
 }
