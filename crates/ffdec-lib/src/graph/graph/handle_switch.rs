@@ -24,6 +24,8 @@ use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
+use crate::graph::graph_source::GraphSource;
+use crate::graph::item_arena::SourceId;
 use crate::graph::loop_::Loop;
 use crate::graph::loop_::LoopRef;
 use crate::graph::stop_part_kind::StopPartKind;
@@ -51,46 +53,29 @@ pub fn base_get_independent_switch_case_tail(
     None
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn handle_switch(
+struct SwitchSetup {
+    code: Rc<dyn GraphSource>,
+    local_line_start: Option<SourceId>,
+    case_body_parts: Vec<GraphPartRef>,
+    case_values_map: Vec<ExprRef>,
+    independent_cases: bool,
+    independent_case_tail: Option<GraphPartRef>,
+    terminal_cases: bool,
+}
+
+fn phase_switch_setup(
     graph: &mut GraphContext,
     cx: &mut PrintCx<'_>,
-    switched_object: ExprRef,
-    stack: &mut TranslateStack,
-    stop_part: &[GraphPartRef],
-    stop_part_kind: &[StopPartKind],
+    case_body_parts_in: &[GraphPartRef],
     case_values_map: &[ExprRef],
     default_part: &GraphPartRef,
-    case_body_parts_in: &[GraphPartRef],
-    recursion_level: i32,
-) -> (Stmt, Option<GraphPartRef>, Option<Stmt>) {
-    // Java dereferences the code field throughout; a graph
-    // without code yields an empty switch (documented).
-    let Some(code) = graph.code.clone() else {
-        return (
-            Stmt::Switch {
-                scrutinee: switched_object,
-                cases: Vec::new(),
-                label: None,
-                loop_id: 0,
-                additional_default_position: -1,
-                additional_default_values: Vec::new(),
-            },
-            None,
-            None,
-        );
-    };
+) -> Option<SwitchSetup> {
+    let code = graph.code.clone()?;
     let local_line_start = cx.local_data.borrow().line_start_instruction();
     let mut case_body_parts = case_body_parts_in.to_vec();
     let mut case_values_map: Vec<ExprRef> = case_values_map.to_vec();
     let mut all_case_bodies = case_body_parts.clone();
     all_case_bodies.push(default_part.clone());
-
     let mut terminal_cases = cx.throw_states.is_empty();
     if terminal_cases {
         for case_part in &all_case_bodies {
@@ -112,7 +97,6 @@ pub fn handle_switch(
     let mut has_default = case_values_map
         .iter()
         .any(|value| matches!(value.kind, ExprKind::Default));
-
     if !has_default {
         for i in (0..case_body_parts.len()).rev() {
             if Rc::ptr_eq(&case_body_parts[i], default_part) {
@@ -165,7 +149,59 @@ pub fn handle_switch(
         case_values_map.push(Expr::new(ExprKind::Default));
         case_body_parts.push(default_part.clone());
     }
+    Some(SwitchSetup {
+        code,
+        local_line_start,
+        case_body_parts,
+        case_values_map,
+        independent_cases,
+        independent_case_tail,
+        terminal_cases,
+    })
+}
 
+#[expect(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
+pub fn handle_switch(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    switched_object: ExprRef,
+    stack: &mut TranslateStack,
+    stop_part: &[GraphPartRef],
+    stop_part_kind: &[StopPartKind],
+    case_values_map: &[ExprRef],
+    default_part: &GraphPartRef,
+    case_body_parts_in: &[GraphPartRef],
+    recursion_level: i32,
+) -> (Stmt, Option<GraphPartRef>, Option<Stmt>) {
+    let Some(setup) =
+        phase_switch_setup(graph, cx, case_body_parts_in, case_values_map, default_part)
+    else {
+        return (
+            Stmt::Switch {
+                scrutinee: switched_object,
+                cases: Vec::new(),
+                label: None,
+                loop_id: 0,
+                additional_default_position: -1,
+                additional_default_values: Vec::new(),
+            },
+            None,
+            None,
+        );
+    };
+    let SwitchSetup {
+        code,
+        local_line_start,
+        case_body_parts,
+        case_values_map,
+        independent_cases,
+        independent_case_tail,
+        terminal_cases,
+    } = setup;
     let case_entries = unique_parts(&case_body_parts);
     let mut break_part = if let Some(tail) = &independent_case_tail {
         Some(tail.clone())
@@ -201,9 +237,7 @@ pub fn handle_switch(
             break_part = Some(shared_tail);
         }
     }
-
     let next = break_part.clone();
-
     let current_loop = Loop::new(
         i64::try_from(cx.loops.len()).unwrap_or(i64::MAX),
         None,
@@ -211,7 +245,6 @@ pub fn handle_switch(
     );
     current_loop.borrow_mut().phase = 1;
     cx.loops.push(current_loop.clone());
-
     let mut case_bodies = unique_parts(&case_body_parts);
     let mut cases_reaching_tail: Option<Vec<GraphPartRef>> = None;
     if !independent_cases
@@ -247,7 +280,6 @@ pub fn handle_switch(
         }
         cases_reaching_tail = Some(reaching);
     }
-
     sort_switch_case_bodies(
         graph,
         cx,
@@ -264,7 +296,6 @@ pub fn handle_switch(
             .unwrap_or(0);
         values_mapping.push(i32::try_from(mapped).unwrap_or(i32::MAX));
     }
-
     let mut case_commands = print_switch_case_commands(
         graph,
         cx,
@@ -279,7 +310,6 @@ pub fn handle_switch(
         local_line_start.as_ref(),
     );
     merge_single_break_case_runs(&mut case_commands, current_loop.borrow().id);
-
     let switch_cases: Vec<GraphPartRef> = values_mapping
         .iter()
         .filter_map(|index| {
@@ -293,7 +323,6 @@ pub fn handle_switch(
         local_borrowed.add_switch_case(switch_cases);
         local_borrowed.add_switch_break(break_part.clone());
     }
-
     current_loop.borrow_mut().phase = 2;
     let ti = next.as_ref().and_then(|next_part| {
         check_loop(
@@ -305,7 +334,6 @@ pub fn handle_switch(
             &*cx.throw_states,
         )
     });
-
     let loop_id = current_loop.borrow().id;
     let mut cases: Vec<SwitchCase> = case_commands
         .into_iter()
