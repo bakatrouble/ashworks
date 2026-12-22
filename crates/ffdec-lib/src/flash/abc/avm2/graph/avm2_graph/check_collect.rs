@@ -58,11 +58,6 @@ pub(super) struct CollectCaseBodiesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
 
 impl Avm2Graph {
     /// Java `check` collect loop.
-    #[expect(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
     #[must_use]
     pub(super) fn collect_case_bodies(
         &self,
@@ -74,23 +69,16 @@ impl Avm2Graph {
             code,
             stack,
             part,
-            branch_num,
-            case_body_parts,
+            mut branch_num,
+            mut case_body_parts,
             index_switch_part,
-            index_bodies_linear,
-            case_values_left,
-            case_values_right,
-            outs,
-            cnt,
+            mut index_bodies_linear,
+            mut case_values_left,
+            mut case_values_right,
+            mut outs,
+            mut cnt,
         } = args;
         let mut part = part.clone();
-        let mut branch_num = branch_num;
-        let mut case_body_parts = case_body_parts;
-        let mut index_bodies_linear = index_bodies_linear;
-        let mut case_values_left = case_values_left;
-        let mut case_values_right = case_values_right;
-        let mut outs = outs;
-        let mut cnt = cnt;
         let mut branch_count: usize = 2;
         let mut ignored_parts: Vec<GraphPartRef> = Vec::new();
         for el in cx.loops.iter() {
@@ -106,68 +94,23 @@ impl Avm2Graph {
             let next_parts = part.borrow().next_parts.clone();
             if next_parts.len() == branch_count {
                 let possible_next = next_parts[branch_num].clone();
-                let mut reached_from_case_body = false;
-                let linear_case = index_bodies_linear
-                    && possible_next.borrow().next_parts.len() == 2
-                    && matches!(
-                        self.last_chain_opcode(&possible_next),
-                        Some(avm2_instructions::IfStrictEq | avm2_instructions::IfStrictNe)
-                    );
-                if linear_case {
-                    let borrowed = cx.local_data.borrow();
-                    reached_from_case_body = leads_to(LeadsToArgs {
-                        local_data: &*borrowed,
-                        gr: graph,
-                        code: code.as_ref(),
-                        from: crate::helpers::expect_some(index_switch_part, "linear implies some"),
-                        part: &possible_next,
-                        loops: cx.loops,
-                        throw_states: cx.throw_states,
-                        first_can_be_loop_continue: false,
-                    });
-                } else {
-                    for case_body_part in &case_body_parts {
-                        if part_eq(case_body_part, &possible_next) {
-                            reached_from_case_body = true;
-                            break;
-                        }
-                        let borrowed = cx.local_data.borrow();
-                        if leads_to(LeadsToArgs {
-                            local_data: &*borrowed,
-                            gr: graph,
-                            code: code.as_ref(),
-                            from: case_body_part,
-                            part: &possible_next,
-                            loops: cx.loops,
-                            throw_states: cx.throw_states,
-                            first_can_be_loop_continue: false,
-                        }) {
-                            reached_from_case_body = true;
-                            break;
-                        }
-                    }
-                }
-                if reached_from_case_body {
+                let reached = self.reached_from_case_body(CaseReachedArgs {
+                    graph: &mut *graph,
+                    cx: &mut *cx,
+                    code,
+                    index_switch_part,
+                    case_body_parts: &case_body_parts,
+                    possible_next: &possible_next,
+                    index_bodies_linear,
+                });
+                if reached {
                     break;
                 }
             }
 
             // Special: In Flex (not air) there are these
             // blocks sometimes: if(false) { push; break; }
-            let next_start = next_parts.get(branch_num).map(|next| next.borrow().start);
-            let flex_special = next_parts.len() == branch_count
-                && next_parts[branch_num].borrow().get_height() == 2
-                && next_start.is_some_and(|start| {
-                    let code_len = code.size();
-                    let ip = if start >= code_len {
-                        code_len - 1
-                    } else {
-                        start
-                    };
-                    self.opcode_at(ip) == Some(avm2_instructions::Nop)
-                })
-                && self.last_chain_opcode(&next_parts[branch_num]) == Some(avm2_instructions::Jump);
-            if flex_special {
+            if self.flex_special_case(code, &next_parts, branch_num, branch_count) {
                 part = next_parts[branch_num].clone();
                 branch_num = 0;
                 branch_count = 1;
@@ -184,51 +127,14 @@ impl Avm2Graph {
             let dispatch_part = next_parts[branch_num].clone();
             // Java catches GraphPartChangeException and
             // ignores it (falls out of the collect loop).
-            let Ok((top, translated_out)) = translate_part_get_stack_with_output_ir(
-                graph,
-                cx.local_data,
-                &dispatch_part,
-                stack,
-                cx.static_operation,
-            ) else {
+            let Some((out, sides)) = dispatch_strict_sides(graph, cx, stack, &dispatch_part, is_eq)
+            else {
                 break 'collect;
             };
-            let out = translated_out;
-            let (is_strict_eq, sides): (bool, Option<StrictSides>) = match &top {
-                Some(top_expr) => match &top_expr.kind {
-                    ExprKind::Binary {
-                        op: BinOp::StrictEq,
-                        ..
-                    } => (true, strict_sides(top_expr)),
-                    ExprKind::Binary {
-                        op: BinOp::StrictNeq,
-                        ..
-                    } => (false, strict_sides(top_expr)),
-                    _ => (false, None),
-                },
-                None => (false, None),
-            };
-            if (is_eq && !is_strict_eq) || (is_ne && is_strict_eq) || sides.is_none() {
-                break 'collect;
-            }
             cnt += 1;
             part = dispatch_part;
             // Follow single-next/single-ref chain.
-            {
-                let mut guard: Vec<GraphPartRef> = Vec::new();
-                loop {
-                    let next_parts_now = part.borrow().next_parts.clone();
-                    if next_parts_now.len() == 1
-                        && next_parts_now[0].borrow().refs.len() == 1
-                        && !contains_part(&guard, &part)
-                    {
-                        guard.push(part.clone());
-                        part = next_parts_now[0].clone();
-                    } else {
-                        break;
-                    }
-                }
-            }
+            follow_single_chain(&mut part);
             let part_next = part.borrow().next_parts.clone();
             let case_body = if is_eq {
                 part_next[0].clone()
@@ -243,9 +149,7 @@ impl Avm2Graph {
             case_body_parts.push(case_body);
             branch_num = usize::from(is_eq);
             outs.push(out);
-            let Some((left, right)) = sides else {
-                break 'collect;
-            };
+            let (left, right) = sides;
             case_values_left.push(left);
             case_values_right.push(right);
             branch_count = 2;
@@ -260,6 +164,146 @@ impl Avm2Graph {
             case_values_left,
             case_values_right,
             outs,
+        }
+    }
+
+    /// Whether the next part is already reached from a case body.
+    fn reached_from_case_body(&self, args: CaseReachedArgs<'_, '_, '_, '_, '_, '_, '_>) -> bool {
+        let CaseReachedArgs {
+            graph,
+            cx,
+            code,
+            index_switch_part,
+            case_body_parts,
+            possible_next,
+            index_bodies_linear,
+        } = args;
+        let linear_case = index_bodies_linear
+            && possible_next.borrow().next_parts.len() == 2
+            && matches!(
+                self.last_chain_opcode(possible_next),
+                Some(avm2_instructions::IfStrictEq | avm2_instructions::IfStrictNe)
+            );
+        if linear_case {
+            let borrowed = cx.local_data.borrow();
+            return leads_to(LeadsToArgs {
+                local_data: &*borrowed,
+                gr: graph,
+                code: code.as_ref(),
+                from: crate::helpers::expect_some(index_switch_part, "linear implies some"),
+                part: possible_next,
+                loops: cx.loops,
+                throw_states: cx.throw_states,
+                first_can_be_loop_continue: false,
+            });
+        }
+        for case_body_part in case_body_parts {
+            if part_eq(case_body_part, possible_next) {
+                return true;
+            }
+            let borrowed = cx.local_data.borrow();
+            if leads_to(LeadsToArgs {
+                local_data: &*borrowed,
+                gr: graph,
+                code: code.as_ref(),
+                from: case_body_part,
+                part: possible_next,
+                loops: cx.loops,
+                throw_states: cx.throw_states,
+                first_can_be_loop_continue: false,
+            }) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Flex `if(false) { push; break; }` block probe.
+    fn flex_special_case(
+        &self,
+        code: &std::rc::Rc<dyn GraphSource>,
+        next_parts: &[GraphPartRef],
+        branch_num: usize,
+        branch_count: usize,
+    ) -> bool {
+        let next_start = next_parts.get(branch_num).map(|next| next.borrow().start);
+        next_parts.len() == branch_count
+            && next_parts[branch_num].borrow().get_height() == 2
+            && next_start.is_some_and(|start| {
+                let code_len = code.size();
+                let ip = if start >= code_len {
+                    code_len - 1
+                } else {
+                    start
+                };
+                self.opcode_at(ip) == Some(avm2_instructions::Nop)
+            })
+            && self.last_chain_opcode(&next_parts[branch_num]) == Some(avm2_instructions::Jump)
+    }
+}
+
+/// Arguments for `reached_from_case_body`.
+struct CaseReachedArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    graph: &'a1 mut GraphContext,
+    cx: &'a3 mut PrintCx<'a2>,
+    code: &'a4 std::rc::Rc<dyn GraphSource>,
+    index_switch_part: Option<&'a5 GraphPartRef>,
+    case_body_parts: &'a6 [GraphPartRef],
+    possible_next: &'a7 GraphPartRef,
+    index_bodies_linear: bool,
+}
+
+/// Translates the dispatch part and extracts strict sides;
+/// `None` falls out of the collect loop.
+fn dispatch_strict_sides(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stack: &mut TranslateStack,
+    dispatch_part: &GraphPartRef,
+    is_eq: bool,
+) -> Option<(Vec<Stmt>, StrictSides)> {
+    let Ok((top, translated_out)) = translate_part_get_stack_with_output_ir(
+        graph,
+        cx.local_data,
+        dispatch_part,
+        stack,
+        cx.static_operation,
+    ) else {
+        return None;
+    };
+    let (is_strict_eq, sides): (bool, Option<StrictSides>) = match &top {
+        Some(top_expr) => match &top_expr.kind {
+            ExprKind::Binary {
+                op: BinOp::StrictEq,
+                ..
+            } => (true, strict_sides(top_expr)),
+            ExprKind::Binary {
+                op: BinOp::StrictNeq,
+                ..
+            } => (false, strict_sides(top_expr)),
+            _ => (false, None),
+        },
+        None => (false, None),
+    };
+    if (is_eq && !is_strict_eq) || (!is_eq && is_strict_eq) || sides.is_none() {
+        return None;
+    }
+    sides.map(|sides| (translated_out, sides))
+}
+
+/// Follows a single-next/single-ref chain in place.
+fn follow_single_chain(part: &mut GraphPartRef) {
+    let mut guard: Vec<GraphPartRef> = Vec::new();
+    loop {
+        let next_parts_now = part.borrow().next_parts.clone();
+        if next_parts_now.len() == 1
+            && next_parts_now[0].borrow().refs.len() == 1
+            && !contains_part(&guard, part)
+        {
+            guard.push(part.clone());
+            *part = next_parts_now[0].clone();
+        } else {
+            break;
         }
     }
 }
