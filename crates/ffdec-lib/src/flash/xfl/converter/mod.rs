@@ -126,10 +126,6 @@ pub fn convert_swf(
 /// # Errors
 /// [`ConvertError`] for invalid settings or
 /// the FLA-version AS1/2 guard.
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn convert_swf_with_progress(
     swf: &Swf,
     settings: XflExportSettings,
@@ -149,22 +145,7 @@ pub fn convert_swf_with_progress(
     // port treats the config as enabled,
     // documented deviation: no user config).
     if fla_version.supports_library_folders() {
-        let mut grouping = CharacterLibraryNames::new(converter.folders.clone(), &converter.names);
-        let morph_ids = converter.morph_multi_usage.clone();
-        let chars: Vec<(i32, GroupKindTags)> = converter
-            .character_ids()
-            .iter()
-            .map(|id| {
-                let kind = converter
-                    .swf
-                    .get_character(*id)
-                    .map_or(GroupKindTags::Other, character::group_kind);
-                (*id, kind)
-            })
-            .collect();
-        let non_library: Vec<i32> = converter.non_library_shapes.iter().copied().collect();
-        grouping.group_characters(&chars, &mut converter.names, &non_library, &morph_ids);
-        converter.folders = grouping.folders().clone();
+        apply_library_grouping(&mut converter);
     }
     let timestamp: i64 = 0;
     let fonts = font::convert_fonts(&mut converter);
@@ -189,30 +170,7 @@ pub fn convert_swf_with_progress(
 
     let width = f64::from(swf.display_rect.x_max - swf.display_rect.x_min) / 20.0;
     let height = f64::from(swf.display_rect.y_max - swf.display_rect.y_min) / 20.0;
-    let xfl_version = if fla_version.cfb_fla_version().is_some() && fla_version != FlaVersion::Cc {
-        "2.0"
-    } else {
-        fla_version.xfl_version().unwrap_or("2.0")
-    };
-    let mut doc_raw = RawAttrs::new();
-    for (name, value) in [
-        ("xmlns:xsi", "http://www.w3.org/2001/XMLSchema-instance"),
-        ("xmlns", "http://ns.adobe.com/xfl/2008/"),
-        ("currentTimeline", "1"),
-        ("xflVersion", xfl_version),
-        ("creatorInfo", "JPEXS Free Flash Decompiler"),
-        ("platform", "Windows"),
-        ("versionInfo", "Saved by JPEXS Free Flash Decompiler"),
-        ("majorVersion", "1.0"),
-        ("buildNumber", ""),
-        ("nextSceneIdentifier", "2"),
-        ("playOptionsPlayLoop", "false"),
-        ("playOptionsPlayPages", "false"),
-        ("playOptionsPlayFrameActions", "false"),
-        ("autoSaveHasPrompted", "true"),
-    ] {
-        doc_raw.insert(name.to_string(), value.to_string());
-    }
+    let doc_raw = document_raw_attrs(fla_version);
     // Accessibility from the document class
     // script pack needs AbcIndexing (indexing
     // integration point, documented).
@@ -250,6 +208,58 @@ pub fn convert_swf_with_progress(
         publish_settings_xml,
         metadata_xml,
     })
+}
+
+/// Library grouping phase of
+/// [`convert_swf_with_progress`] (Java `convertSWF`
+/// folder grouping).
+fn apply_library_grouping(converter: &mut Converter<'_>) {
+    let mut grouping = CharacterLibraryNames::new(converter.folders.clone(), &converter.names);
+    let morph_ids = converter.morph_multi_usage.clone();
+    let chars: Vec<(i32, GroupKindTags)> = converter
+        .character_ids()
+        .iter()
+        .map(|id| {
+            let kind = converter
+                .swf
+                .get_character(*id)
+                .map_or(GroupKindTags::Other, character::group_kind);
+            (*id, kind)
+        })
+        .collect();
+    let non_library: Vec<i32> = converter.non_library_shapes.iter().copied().collect();
+    grouping.group_characters(&chars, &mut converter.names, &non_library, &morph_ids);
+    converter.folders = grouping.folders().clone();
+}
+
+/// `DomDocument` root attributes of
+/// [`convert_swf_with_progress`].
+fn document_raw_attrs(fla_version: FlaVersion) -> RawAttrs {
+    let xfl_version = if fla_version.cfb_fla_version().is_some() && fla_version != FlaVersion::Cc {
+        "2.0"
+    } else {
+        fla_version.xfl_version().unwrap_or("2.0")
+    };
+    let mut doc_raw = RawAttrs::new();
+    for (name, value) in [
+        ("xmlns:xsi", "http://www.w3.org/2001/XMLSchema-instance"),
+        ("xmlns", "http://ns.adobe.com/xfl/2008/"),
+        ("currentTimeline", "1"),
+        ("xflVersion", xfl_version),
+        ("creatorInfo", "JPEXS Free Flash Decompiler"),
+        ("platform", "Windows"),
+        ("versionInfo", "Saved by JPEXS Free Flash Decompiler"),
+        ("majorVersion", "1.0"),
+        ("buildNumber", ""),
+        ("nextSceneIdentifier", "2"),
+        ("playOptionsPlayLoop", "false"),
+        ("playOptionsPlayPages", "false"),
+        ("playOptionsPlayFrameActions", "false"),
+        ("autoSaveHasPrompted", "true"),
+    ] {
+        doc_raw.insert(name.to_string(), value.to_string());
+    }
+    doc_raw
 }
 
 /// Package extra files: library media, bin dat files,

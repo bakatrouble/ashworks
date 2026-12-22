@@ -6,12 +6,15 @@
 //! Java mutates live lists; here the while item's command
 //! list is taken out, restructured, and put back.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use super::change_breaks::change_continue_to_break_ids;
 use crate::graph::block::{block_subs_ref, is_block_item, with_block_subs_mut};
 use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::clone_id;
 use crate::graph::item_arena::ensure_unit;
-use crate::graph::item_arena::{ItemId, current_arena};
+use crate::graph::item_arena::{ItemArena, ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::exit_item::is_exit_item;
@@ -25,129 +28,131 @@ pub fn restructure_while_true_continue_outer(graph: &mut GraphContext, list: &mu
     restructure_while_true_continue_outer_ids(graph, list);
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn restructure_while_true_continue_outer_ids(graph: &mut GraphContext, list: &mut Vec<ItemId>) {
     let Some(arena) = current_arena() else {
         return;
     };
     let mut i = 0;
     while i < list.len() {
-        let Some(mut plan) = while_restructure_plan(list[i]) else {
-            i += 1;
-            continue;
-        };
-        let outer_loop_id = plan.outer_loop_id;
-        let whi_loop_id = plan.whi_loop_id;
-        if outer_loop_id == whi_loop_id {
-            i += 1;
-            continue;
-        }
-        // The while item must carry commands below; check
-        // by reference first so the trailing split-off
-        // cannot lose items on the skip paths.
-        let has_commands = {
-            let arena = arena.borrow();
-            arena
-                .get(list[i])
-                .as_any()
-                .downcast_ref::<WhileItem>()
-                .and_then(|whi| whi.commands.as_ref())
-                .is_some()
-        };
-        if !has_commands {
-            i += 1;
-            continue;
-        }
-        // Trailing statements after the while (only on the
-        // break path), minus trailing outer continues.
-        // Moved out of the list (the list is truncated to
-        // the while below, as in Java) instead of
-        // deep-cloned: cloning the trailing list per
-        // restructured while multiplied clone work on
-        // nested-loop bodies (gdb-sampled clone storm in
-        // `restructureWhileTrueContinueOuter`).
-        let mut after: Vec<ItemId> = list.split_off(i + 1);
-        while after.last().is_some_and(|last| {
-            arena
-                .borrow()
-                .get(*last)
-                .as_any()
-                .downcast_ref::<ContinueItem>()
-                .is_some_and(|cont| cont.loop_id == outer_loop_id)
-        }) {
-            after.pop();
-        }
-
-        // Mutate the while commands (taken out, restructured,
-        // put back below with the new expression).
-        let mut commands: Vec<ItemId> = {
-            let mut arena = arena.borrow_mut();
-            let Some(whi) = arena
-                .get_mut(list[i])
-                .as_any_mut()
-                .downcast_mut::<WhileItem>()
-            else {
-                i += 1;
-                continue;
-            };
-            let Some(commands) = whi.commands.take() else {
-                i += 1;
-                continue;
-            };
-            commands
-        };
-        if plan.outer_continuation.is_some() {
-            commands = plan.body_from_if.take().unwrap_or_default();
-        } else {
-            if !commands.is_empty() {
-                commands.remove(0);
-            }
-            if let Some(body_from_if) = plan.body_from_if.take() {
-                for (offset, item) in body_from_if.into_iter().enumerate() {
-                    commands.insert(offset, item);
-                }
-            }
-        }
-        change_continue_to_break_ids(&mut commands, outer_loop_id, whi_loop_id, graph);
-        let break_count = count_breaks_of_loop(&commands, whi_loop_id);
-        if !after.is_empty() {
-            if break_count == 1 {
-                insert_before_breaks_of_loop(&mut commands, whi_loop_id, &mut after, false);
-            } else if break_count > 1 {
-                insert_before_breaks_of_loop(&mut commands, whi_loop_id, &mut after, true);
-            }
-            // break_count == 0: unreachable after — dropped (Java).
-        }
-
-        // New condition from the if expression.
-        let expr_id = if plan.invert_cond {
-            let expr_rc = arena.borrow().get_rc(plan.if_expression);
-            let inverted = expr_rc.invert(None, plan.if_expression);
-            let inverted_box = clone_id(inverted);
-            arena.borrow_mut().alloc(inverted_box)
-        } else {
-            plan.if_expression
-        };
-        {
-            let mut arena = arena.borrow_mut();
-            if let Some(whi) = arena
-                .get_mut(list[i])
-                .as_any_mut()
-                .downcast_mut::<WhileItem>()
-            {
-                whi.commands = Some(commands);
-                whi.expression = Some(vec![expr_id]);
-            }
-        }
-
-        list.truncate(i + 1);
-        if let Some(outer_continuation) = plan.outer_continuation.take() {
-            list.extend(outer_continuation);
-        }
+        restructure_one_while(&arena, graph, list, i);
         i += 1;
+    }
+}
+
+/// One `list[i]` of
+/// [`restructure_while_true_continue_outer_ids`].
+fn restructure_one_while(
+    arena: &Rc<RefCell<ItemArena>>,
+    graph: &mut GraphContext,
+    list: &mut Vec<ItemId>,
+    i: usize,
+) {
+    let Some(mut plan) = while_restructure_plan(list[i]) else {
+        return;
+    };
+    let outer_loop_id = plan.outer_loop_id;
+    let whi_loop_id = plan.whi_loop_id;
+    if outer_loop_id == whi_loop_id {
+        return;
+    }
+    // The while item must carry commands below; check
+    // by reference first so the trailing split-off
+    // cannot lose items on the skip paths.
+    let has_commands = {
+        let arena = arena.borrow();
+        arena
+            .get(list[i])
+            .as_any()
+            .downcast_ref::<WhileItem>()
+            .and_then(|whi| whi.commands.as_ref())
+            .is_some()
+    };
+    if !has_commands {
+        return;
+    }
+    // Trailing statements after the while (only on the
+    // break path), minus trailing outer continues.
+    // Moved out of the list (the list is truncated to
+    // the while below, as in Java) instead of
+    // deep-cloned: cloning the trailing list per
+    // restructured while multiplied clone work on
+    // nested-loop bodies (gdb-sampled clone storm in
+    // `restructureWhileTrueContinueOuter`).
+    let mut after: Vec<ItemId> = list.split_off(i + 1);
+    while after.last().is_some_and(|last| {
+        arena
+            .borrow()
+            .get(*last)
+            .as_any()
+            .downcast_ref::<ContinueItem>()
+            .is_some_and(|cont| cont.loop_id == outer_loop_id)
+    }) {
+        after.pop();
+    }
+
+    // Mutate the while commands (taken out, restructured,
+    // put back below with the new expression).
+    let mut commands: Vec<ItemId> = {
+        let mut arena = arena.borrow_mut();
+        let Some(whi) = arena
+            .get_mut(list[i])
+            .as_any_mut()
+            .downcast_mut::<WhileItem>()
+        else {
+            return;
+        };
+        let Some(commands) = whi.commands.take() else {
+            return;
+        };
+        commands
+    };
+    if plan.outer_continuation.is_some() {
+        commands = plan.body_from_if.take().unwrap_or_default();
+    } else {
+        if !commands.is_empty() {
+            commands.remove(0);
+        }
+        if let Some(body_from_if) = plan.body_from_if.take() {
+            for (offset, item) in body_from_if.into_iter().enumerate() {
+                commands.insert(offset, item);
+            }
+        }
+    }
+    change_continue_to_break_ids(&mut commands, outer_loop_id, whi_loop_id, graph);
+    let break_count = count_breaks_of_loop(&commands, whi_loop_id);
+    if !after.is_empty() {
+        if break_count == 1 {
+            insert_before_breaks_of_loop(&mut commands, whi_loop_id, &mut after, false);
+        } else if break_count > 1 {
+            insert_before_breaks_of_loop(&mut commands, whi_loop_id, &mut after, true);
+        }
+        // break_count == 0: unreachable after — dropped (Java).
+    }
+
+    // New condition from the if expression.
+    let expr_id = if plan.invert_cond {
+        let expr_rc = arena.borrow().get_rc(plan.if_expression);
+        let inverted = expr_rc.invert(None, plan.if_expression);
+        let inverted_box = clone_id(inverted);
+        arena.borrow_mut().alloc(inverted_box)
+    } else {
+        plan.if_expression
+    };
+    {
+        let mut arena = arena.borrow_mut();
+        if let Some(whi) = arena
+            .get_mut(list[i])
+            .as_any_mut()
+            .downcast_mut::<WhileItem>()
+        {
+            whi.commands = Some(commands);
+            whi.expression = Some(vec![expr_id]);
+        }
+    }
+
+    list.truncate(i + 1);
+    if let Some(outer_continuation) = plan.outer_continuation.take() {
+        list.extend(outer_continuation);
     }
 }
 
