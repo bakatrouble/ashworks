@@ -34,6 +34,7 @@ pub mod export;
 pub mod export_settings;
 pub mod filter_tween_detector;
 pub mod filter_tween_identity;
+pub mod filter_tween_read;
 pub mod filter_tween_values;
 pub mod fla_version;
 pub mod initializer_analysis;
