@@ -33,11 +33,7 @@ impl SwfInputStream<'_> {
         &mut self,
         is_button2: bool,
     ) -> Result<Option<ButtonRecord>, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB[2] reserved long"
-        )]
-        let reserved = self.read_ub(2)? as i32;
+        let reserved = i32::try_from(self.read_ub(2)?).unwrap_or(0);
         let button_has_blend_mode = self.read_ub(1)? == 1;
         let button_has_filter_list = self.read_ub(1)? == 1;
         let button_state_hit_test = self.read_ub(1)? == 1;
@@ -124,11 +120,7 @@ impl SwfInputStream<'_> {
         let cond_over_up_to_over_down = self.read_ub(1)? == 1;
         let cond_over_up_to_iddle = self.read_ub(1)? == 1;
         let cond_idle_to_over_up = self.read_ub(1)? == 1;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB[7] key-press long (always fits)"
-        )]
-        let cond_key_press = self.read_ub(7)? as i32;
+        let cond_key_press = i32::try_from(self.read_ub(7)?).unwrap_or(0);
         let cond_over_down_to_idle = self.read_ub(1)? == 1;
         let action_len = if cond_action_size <= 0 {
             self.available()

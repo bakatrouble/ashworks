@@ -66,16 +66,8 @@ impl ActionGetURL2 {
     ) -> Result<Self, EndOfStreamException> {
         let load_variables_flag = sis.read_ub(1)? == 1;
         let load_target_flag = sis.read_ub(1)? == 1;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the 4-bit reserved field"
-        )]
-        let reserved = sis.read_ub(4)? as i32;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the 2-bit sendVarsMethod field"
-        )]
-        let send_vars_method = sis.read_ub(2)? as i32;
+        let reserved = i32::try_from(sis.read_ub(4)?).unwrap_or(0);
+        let send_vars_method = i32::try_from(sis.read_ub(2)?).unwrap_or(0);
         Ok(Self {
             base: ActionBase::new(0x9A, action_length, charset),
             send_vars_method,

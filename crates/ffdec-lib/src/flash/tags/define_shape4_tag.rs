@@ -86,11 +86,7 @@ impl DefineShape4Tag {
         let shape_id = sis.read_ui16()?;
         let shape_bounds = sis.read_rect()?;
         let edge_bounds = sis.read_rect()?;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB[5] reserved long"
-        )]
-        let reserved = sis.read_ub(5)? as i32;
+        let reserved = i32::try_from(sis.read_ub(5)?).unwrap_or(0);
         let uses_fill_winding_rule = sis.read_ub(1)? == 1;
         let uses_non_scaling_strokes = sis.read_ub(1)? == 1;
         let uses_scaling_strokes = sis.read_ub(1)? == 1;

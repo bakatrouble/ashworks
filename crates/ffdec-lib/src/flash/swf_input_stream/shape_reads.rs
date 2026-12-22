@@ -44,21 +44,9 @@ impl SwfInputStream<'_> {
 
     /// Reads one GRADIENT (Java `readGRADIENT`).
     pub fn read_gradient(&mut self, shape_num: i32) -> Result<Gradient, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB long (always fits)"
-        )]
-        let spread_mode = self.read_ub(2)? as i32;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB long (always fits)"
-        )]
-        let interpolation_mode = self.read_ub(2)? as i32;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB[4] count (always fits)"
-        )]
-        let num_gradients = self.read_ub(4)? as i32;
+        let spread_mode = i32::try_from(self.read_ub(2)?).unwrap_or(0);
+        let interpolation_mode = i32::try_from(self.read_ub(2)?).unwrap_or(0);
+        let num_gradients = i32::try_from(self.read_ub(4)?).unwrap_or(0);
         let mut gradient_records: Vec<GradRecord> = Vec::new();
         for _ in 0..num_gradients.max(0) {
             gradient_records.push(self.read_grad_record(shape_num)?);

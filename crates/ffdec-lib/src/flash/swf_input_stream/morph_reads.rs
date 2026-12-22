@@ -36,21 +36,9 @@ impl SwfInputStream<'_> {
     fn read_morph_gradient_header(
         &mut self,
     ) -> Result<(i32, i32, Vec<MorphGradRecord>), EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB long (always fits)"
-        )]
-        let spread_mode = self.read_ub(2)? as i32;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB long (always fits)"
-        )]
-        let interpolation_mode = self.read_ub(2)? as i32;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB[4] count (always fits)"
-        )]
-        let num_gradients = self.read_ub(4)? as i32;
+        let spread_mode = i32::try_from(self.read_ub(2)?).unwrap_or(0);
+        let interpolation_mode = i32::try_from(self.read_ub(2)?).unwrap_or(0);
+        let num_gradients = i32::try_from(self.read_ub(4)?).unwrap_or(0);
         let mut gradient_records: Vec<MorphGradRecord> = Vec::new();
         for _ in 0..num_gradients.max(0) {
             gradient_records.push(self.read_morph_grad_record()?);

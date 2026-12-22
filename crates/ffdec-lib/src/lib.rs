@@ -22,3 +22,4 @@ pub mod flash;
 pub mod graph;
 pub mod helpers;
 pub mod ir;
+pub mod numconv;

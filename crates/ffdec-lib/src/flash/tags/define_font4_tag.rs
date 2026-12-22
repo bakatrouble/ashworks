@@ -70,11 +70,7 @@ impl DefineFont4Tag {
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
         let font_id = sis.read_ui16()?;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB[5] reserved long"
-        )]
-        let reserved = sis.read_ub(5)? as i32;
+        let reserved = i32::try_from(sis.read_ub(5)?).unwrap_or(0);
         let font_flags_has_font_data = sis.read_ub(1)? == 1;
         let font_flags_italic = sis.read_ub(1)? == 1;
         let font_flags_bold = sis.read_ub(1)? == 1;

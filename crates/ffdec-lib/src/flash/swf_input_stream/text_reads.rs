@@ -57,11 +57,7 @@ impl SwfInputStream<'_> {
     pub fn read_text_format_record(&mut self) -> Result<TextFormatRecord, EndOfStreamException> {
         let control_flag = self.read_ub(1)?;
         if control_flag == 0 {
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "(int) cast of the 7-bit UB length (always fits)"
-            )]
-            let length = self.read_ub(7)? as i32;
+            let length = i32::try_from(self.read_ub(7)?).unwrap_or(0);
             if length > 0 {
                 let bytes = self.read_bytes(length * 2);
                 let half: Vec<u8> = bytes.iter().step_by(2).copied().collect();
@@ -71,11 +67,7 @@ impl SwfInputStream<'_> {
             }
             return Ok(TextFormatRecord::End(EndTextFormatRecord));
         }
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the 7-bit UB control type (always fits)"
-        )]
-        let control_type = self.read_ub(7)? as i32;
+        let control_type = i32::try_from(self.read_ub(7)?).unwrap_or(0);
         let mut record = ControlTextFormatRecord::new();
         record.record_type = control_type;
         match control_type {

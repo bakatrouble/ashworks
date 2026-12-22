@@ -52,11 +52,7 @@ impl EnableTelemetryTag {
         sis: &mut SwfInputStream<'_>,
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB[16] reserved long"
-        )]
-        let reserved = sis.read_ub(16)? as i32;
+        let reserved = i32::try_from(sis.read_ub(16)?).unwrap_or(0);
         let password_hash = if sis.available() > 0 {
             let bytes = sis.read_bytes_ex(32)?;
             Some(bytes_to_hex(&bytes))

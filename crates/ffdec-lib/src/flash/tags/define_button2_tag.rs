@@ -70,11 +70,7 @@ impl DefineButton2Tag {
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
         let button_id = sis.read_ui16()?;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB[7] reserved long"
-        )]
-        let reserved = sis.read_ub(7)? as i32;
+        let reserved = i32::try_from(sis.read_ub(7)?).unwrap_or(0);
         let track_as_menu = sis.read_ub(1)? == 1;
         let action_offset = sis.read_ui16()?;
         let characters = sis.read_button_record_list(true)?;

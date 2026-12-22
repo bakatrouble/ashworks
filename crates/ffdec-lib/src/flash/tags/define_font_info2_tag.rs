@@ -86,11 +86,7 @@ impl DefineFontInfo2Tag {
     ) -> Result<Self, EndOfStreamException> {
         let font_id = sis.read_ui16()?;
         let font_name = sis.read_net_string()?;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB[2] reserved long"
-        )]
-        let reserved = sis.read_ub(2)? as i32;
+        let reserved = i32::try_from(sis.read_ub(2)?).unwrap_or(0);
         let font_flags_small_text = sis.read_ub(1)? == 1;
         let font_flags_shift_jis = sis.read_ub(1)? == 1;
         let font_flags_ansi = sis.read_ub(1)? == 1;

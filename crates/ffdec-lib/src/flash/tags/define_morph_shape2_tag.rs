@@ -105,11 +105,7 @@ impl DefineMorphShape2Tag {
         let end_bounds = sis.read_rect()?;
         let start_edge_bounds = sis.read_rect()?;
         let end_edge_bounds = sis.read_rect()?;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB[6] reserved long"
-        )]
-        let reserved = sis.read_ub(6)? as i32;
+        let reserved = i32::try_from(sis.read_ub(6)?).unwrap_or(0);
         let uses_non_scaling_strokes = sis.read_ub(1)? == 1;
         let uses_scaling_strokes = sis.read_ub(1)? == 1;
         let offset = sis.read_ui32()?;

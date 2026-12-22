@@ -269,22 +269,14 @@ fn read_record_flags(
 ) -> Result<ClipEventFlags, EndOfStreamException> {
     let mut flags = sis.read_clip_event_flags()?;
     if version >= 6 && sis.available() > 0 {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB5/UB8 fields (always fits)"
-        )]
         {
-            flags.reserved = sis.read_ub(5)? as i32;
+            flags.reserved = i32::try_from(sis.read_ub(5)?).unwrap_or(0);
         }
         flags.set_clip_event_construct(sis.read_ub(1)? == 1);
         flags.set_clip_event_key_press(sis.read_ub(1)? == 1);
         flags.set_clip_event_drag_out(sis.read_ub(1)? == 1);
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB5/UB8 fields (always fits)"
-        )]
         {
-            flags.reserved2 = sis.read_ub(8)? as i32;
+            flags.reserved2 = i32::try_from(sis.read_ub(8)?).unwrap_or(0);
         }
     }
     Ok(flags)

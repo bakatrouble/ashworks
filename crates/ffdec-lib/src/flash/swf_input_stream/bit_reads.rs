@@ -87,11 +87,7 @@ impl SwfInputStream<'_> {
 
     /// Reads one RECT (Java `readRECT`).
     pub fn read_rect(&mut self) -> Result<Rect, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the 5-bit UB value (always fits)"
-        )]
-        let n_bits = self.read_ub(5)? as i32;
+        let n_bits = i32::try_from(self.read_ub(5)?).unwrap_or(0);
         let mut ret = Rect {
             nbits: n_bits,
             ..Rect::default()
@@ -136,11 +132,7 @@ impl SwfInputStream<'_> {
 
     /// Reads one SOUNDINFO (Java `readSOUNDINFO`).
     pub fn read_sound_info(&mut self) -> Result<SoundInfo, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB[2] reserved long"
-        )]
-        let reserved = self.read_ub(2)? as i32;
+        let reserved = i32::try_from(self.read_ub(2)?).unwrap_or(0);
         let sync_stop = self.read_ub(1)? == 1;
         let sync_no_multiple = self.read_ub(1)? == 1;
         let has_envelope = self.read_ub(1)? == 1;
@@ -223,11 +215,7 @@ impl SwfInputStream<'_> {
     pub fn read_cxform_with_alpha(&mut self) -> Result<CxformWithAlpha, EndOfStreamException> {
         let has_add_terms = self.read_ub(1)? == 1;
         let has_mult_terms = self.read_ub(1)? == 1;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the 4-bit Nbits long (always fits)"
-        )]
-        let nbits = self.read_ub(4)? as i32;
+        let nbits = i32::try_from(self.read_ub(4)?).unwrap_or(0);
         let mut ret = CxformWithAlpha::new();
         ret.has_add_terms = has_add_terms;
         ret.has_mult_terms = has_mult_terms;
@@ -252,11 +240,7 @@ impl SwfInputStream<'_> {
     pub fn read_cxform(&mut self) -> Result<Cxform, EndOfStreamException> {
         let has_add_terms = self.read_ub(1)? == 1;
         let has_mult_terms = self.read_ub(1)? == 1;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the 4-bit Nbits long (always fits)"
-        )]
-        let nbits = self.read_ub(4)? as i32;
+        let nbits = i32::try_from(self.read_ub(4)?).unwrap_or(0);
         let mut ret = Cxform {
             has_add_terms,
             has_mult_terms,
@@ -279,12 +263,9 @@ impl SwfInputStream<'_> {
 
     /// Reads one MATRIX (Java `readMatrix`).
     pub fn read_matrix(&mut self) -> Result<Matrix, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the 5-bit UB long (always fits)"
-        )]
-        let read_count =
-            |sis: &mut Self| -> Result<i32, EndOfStreamException> { Ok(sis.read_ub(5)? as i32) };
+        let read_count = |sis: &mut Self| -> Result<i32, EndOfStreamException> {
+            Ok(i32::try_from(sis.read_ub(5)?).unwrap_or(0))
+        };
         let has_scale = self.read_ub(1)? == 1;
         let mut ret = Matrix {
             has_scale,

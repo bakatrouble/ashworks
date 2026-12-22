@@ -149,11 +149,7 @@ impl ActionGotoFrame2 {
         sis: &mut SwfInputStream<'_>,
         action_length: i32,
     ) -> Result<Self, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the 6-bit reserved field"
-        )]
-        let reserved = sis.read_ub(6)? as i32;
+        let reserved = i32::try_from(sis.read_ub(6)?).unwrap_or(0);
         let scene_bias_flag = sis.read_ub(1)? == 1;
         let play_flag = sis.read_ub(1)? == 1;
         let scene_bias = if scene_bias_flag { sis.read_ui16()? } else { 0 };
