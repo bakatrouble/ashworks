@@ -7,7 +7,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "crossing collection tests copied segment coordinates for exact identity at shared scanline bounds"
 )]
 
 use std::rc::Rc;

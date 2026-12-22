@@ -6,7 +6,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "endpoint coordinates copied between curves are compared for exact identity in area queries"
 )]
 
 use super::bezier_area::BezierArea;

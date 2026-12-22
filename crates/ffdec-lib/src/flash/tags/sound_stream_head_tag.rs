@@ -111,28 +111,12 @@ impl SoundStreamHeadFields {
 pub(crate) fn read_head_fields(
     sis: &mut SwfInputStream<'_>,
 ) -> Result<SoundStreamHeadFields, EndOfStreamException> {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) casts of the UB field longs"
-    )]
-    let reserved = sis.read_ub(4)? as i32;
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) cast of the UB field long"
-    )]
-    let play_back_sound_rate = sis.read_ub(2)? as i32;
+    let reserved = i32::try_from(sis.read_ub(4)?).unwrap_or(0);
+    let play_back_sound_rate = i32::try_from(sis.read_ub(2)?).unwrap_or(0);
     let play_back_sound_size = sis.read_ub(1)? == 1;
     let play_back_sound_type = sis.read_ub(1)? == 1;
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) cast of the UB field long"
-    )]
-    let stream_sound_compression = sis.read_ub(4)? as i32;
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) cast of the UB field long"
-    )]
-    let stream_sound_rate = sis.read_ub(2)? as i32;
+    let stream_sound_compression = i32::try_from(sis.read_ub(4)?).unwrap_or(0);
+    let stream_sound_rate = i32::try_from(sis.read_ub(2)?).unwrap_or(0);
     let stream_sound_size = sis.read_ub(1)? == 1;
     let stream_sound_type = sis.read_ub(1)? == 1;
     let stream_sound_sample_count = sis.read_ui16()?;

@@ -116,7 +116,7 @@ pub(super) fn from_goto_frame(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "(int) cast of the lexed long"
+        reason = "wrapping narrowing of the lexed long to the ActionGotoFrame frame number; out-of-range asm lexemes wrap"
     )]
     let frame = lex_long(lexer)? as i32;
     Ok(Box::new(ActionGotoFrame::new(frame, charset)))
@@ -152,13 +152,13 @@ pub(super) fn from_wait_for_frame(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "(int) cast of the lexed long"
+        reason = "wrapping narrowing of the lexed long to the ActionWaitForFrame frame number; out-of-range asm lexemes wrap"
     )]
     let frame = lex_long(lexer)? as i32;
     lex_optional_comma(lexer)?;
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "(int) cast of the lexed long"
+        reason = "wrapping narrowing of the lexed long to the ActionWaitForFrame skip count; out-of-range asm lexemes wrap"
     )]
     let skip_count = lex_long(lexer)? as i32;
     Ok(Box::new(ActionWaitForFrame {
@@ -182,7 +182,7 @@ pub(super) fn from_get_url2(
     lexer.pushback(symb);
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "(int) cast of the lexed long"
+        reason = "wrapping narrowing of the lexed long to the ActionGetURL2 sendVarsMethod in leading position; out-of-range asm lexemes wrap"
     )]
     let mut send_vars_method = if send_vars_method_last {
         0
@@ -199,7 +199,7 @@ pub(super) fn from_get_url2(
         lex_optional_comma(lexer)?;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "(int) cast of the lexed long"
+            reason = "wrapping narrowing of the lexed long to the ActionGetURL2 sendVarsMethod in trailing position; out-of-range asm lexemes wrap"
         )]
         {
             send_vars_method = lex_long(lexer)? as i32;
@@ -227,7 +227,7 @@ pub(super) fn from_goto_frame2(
         lex_optional_comma(lexer)?;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "(int) cast of the lexed long"
+            reason = "wrapping narrowing of the lexed long to the ActionGotoFrame2 scene bias; out-of-range asm lexemes wrap"
         )]
         {
             scene_bias = lex_long(lexer)? as i32;
@@ -272,7 +272,7 @@ pub(super) fn from_wait_for_frame2(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "(int) cast of the lexed long"
+        reason = "wrapping narrowing of the lexed long to the ActionWaitForFrame2 skip count; out-of-range asm lexemes wrap"
     )]
     let skip_count = lex_long(lexer)? as i32;
     Ok(Box::new(ActionWaitForFrame2::new(
@@ -288,7 +288,7 @@ pub(super) fn from_store_register(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "(int) cast of the lexed long"
+        reason = "wrapping narrowing of the lexed long to the ActionStoreRegister register number; out-of-range asm lexemes wrap"
     )]
     let register_number = lex_long(lexer)? as i32;
     Ok(Box::new(ActionStoreRegister::new(register_number, charset)))
@@ -302,7 +302,7 @@ pub(super) fn from_strict_mode(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "(int) cast of the lexed long"
+        reason = "wrapping narrowing of the lexed long to the ActionStrictMode mode; out-of-range asm lexemes wrap"
     )]
     let mode = lex_long(lexer)? as i32;
     Ok(Box::new(ActionStrictMode::new(mode)))
@@ -319,13 +319,13 @@ pub(super) fn from_define_function2(
     lex_optional_comma(lexer)?;
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "(int) cast of the lexed long"
+        reason = "wrapping narrowing of the lexed long to the ActionDefineFunction2 parameter count; out-of-range asm lexemes wrap"
     )]
     let num_params = lex_long(lexer)? as i32;
     lex_optional_comma(lexer)?;
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "(int) cast of the lexed long"
+        reason = "wrapping narrowing of the lexed long to the ActionDefineFunction2 register count; out-of-range asm lexemes wrap"
     )]
     let register_count = lex_long(lexer)? as i32;
     lex_optional_comma(lexer)?;
@@ -352,7 +352,7 @@ pub(super) fn from_define_function2(
         lex_optional_comma(lexer)?;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "(int) cast of the lexed long"
+            reason = "wrapping narrowing of the lexed long to each ActionDefineFunction2 parameter register; out-of-range asm lexemes wrap"
         )]
         let register = lex_long(lexer)? as i32;
         param_registers.push(register);

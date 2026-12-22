@@ -5,7 +5,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "intersection parts test parameters against copied segment endpoints for exact identity at the join"
 )]
 
 use super::curve::Curve;

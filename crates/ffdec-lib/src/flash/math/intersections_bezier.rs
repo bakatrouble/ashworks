@@ -6,7 +6,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "bezier intersection tests compare copied control points and parameters for exact identity"
 )]
 
 use super::intersections::{FLATNESS, Intersections, add, dot, lerp, max_pt, min_pt, multiply};

@@ -6,7 +6,7 @@
 //! dispatch).
 #![expect(
     clippy::float_cmp,
-    reason = "exact comparison by design at these sites"
+    reason = "linear-order area solve branches on the exactly-zero denominator of the degenerate segment"
 )]
 
 use std::rc::Rc;

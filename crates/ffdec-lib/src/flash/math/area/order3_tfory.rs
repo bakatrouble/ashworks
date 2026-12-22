@@ -4,7 +4,7 @@
 //! solving with memo cache).
 #![expect(
     clippy::float_cmp,
-    reason = "exact comparison by design at these sites"
+    reason = "cubic-for-y solve branches on computed coefficients being exactly zero for degree reduction"
 )]
 
 use super::order2::Order2Curve;

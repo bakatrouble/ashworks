@@ -141,7 +141,7 @@ impl GraphTargetItem for LShiftAvm2Item {
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        reason = "casts follow EcmaScript numeric conversion (truncate toward zero, saturate)"
+        reason = "LShiftItem get_result converts operands with EcmaScript ToInt32/ToUint32 (truncate toward zero, saturate) before shifting"
     )]
     fn get_result(&self) -> Option<EcmaValue> {
         let left = with_item(self.binary_base().left_side, |item| item.get_result())

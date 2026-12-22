@@ -7,7 +7,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "line intersection tests parameters against exact 0.0/1.0 endpoints and copied collinear coordinates exactly"
 )]
 
 use super::point2d::{Point2d, Rect2d};

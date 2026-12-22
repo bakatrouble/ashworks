@@ -3,7 +3,7 @@
 //! `curve.rs` (Java `Curve` insertion helpers).
 #![expect(
     clippy::float_cmp,
-    reason = "exact comparison by design at these sites"
+    reason = "insertion endpoint tests compare the copied start coordinate against segment coordinates for exact identity"
 )]
 
 use crate::flash::math::area::order2::Order2InsertArgs;

@@ -9,7 +9,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "adjacent curve endpoint coordinates are copied values compared for exact identity when joining path segments"
 )]
 
 use std::cell::RefCell;

@@ -6,7 +6,7 @@
 //! throws port as panics).
 #![expect(
     clippy::float_cmp,
-    reason = "exact comparison by design at these sites"
+    reason = "shared-endpoint tests compare copied curve coordinates for exact identity; near-equal coordinates are distinct endpoints by construction"
 )]
 
 use std::cell::RefCell;

@@ -104,16 +104,8 @@ impl DefineVideoStreamTag {
         let num_frames = sis.read_ui16()?;
         let width = sis.read_ui16()?;
         let height = sis.read_ui16()?;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) casts of the UB field longs"
-        )]
-        let reserved = sis.read_ub(4)? as i32;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB field long"
-        )]
-        let video_flags_deblocking = sis.read_ub(3)? as i32;
+        let reserved = i32::try_from(sis.read_ub(4)?).unwrap_or(0);
+        let video_flags_deblocking = i32::try_from(sis.read_ub(3)?).unwrap_or(0);
         let video_flags_smoothing = sis.read_ub(1)? == 1;
         let codec_id = sis.read_ui8()?;
         Ok(Self {

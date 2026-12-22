@@ -4,7 +4,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "intersection search tests parameters against copied segment endpoints and the exactly-zero determinant"
 )]
 
 use super::curve::Curve;

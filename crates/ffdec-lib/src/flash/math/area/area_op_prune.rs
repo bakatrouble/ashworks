@@ -6,7 +6,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "prune tests compare copied endpoint coordinates for exact identity before dropping degenerate segments"
 )]
 
 use std::rc::Rc;

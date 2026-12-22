@@ -167,7 +167,7 @@ impl GraphTargetItem for ModuloAvm2Item {
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_precision_loss,
-        reason = "casts follow EcmaScript numeric conversion (truncate toward zero, saturate)"
+        reason = "ModuloItem get_result converts operands with EcmaScript ToNumber (truncate toward zero, saturate) before the remainder"
     )]
     fn get_result(&self) -> Option<EcmaValue> {
         let right = with_item(self.binary_base().right_side, |item| item.get_result())

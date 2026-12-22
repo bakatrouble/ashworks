@@ -3,7 +3,7 @@
 //! from `curve.rs` (Java `Curve`).
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "segment tests use exact zero and integer-valued checks on computed distances and parameters"
 )]
 
 use super::curve::{Curve, DECREASING, INCREASING};

@@ -9,7 +9,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "quartic solves branch on derivatives and parameters being exactly 0.0/1.0 for root isolation"
 )]
 
 use super::polynomial::Polynomial;

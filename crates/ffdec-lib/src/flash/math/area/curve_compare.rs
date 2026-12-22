@@ -13,7 +13,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "curve comparison tests parameters against copied segment endpoints and bounding-box extrema for exact identity"
 )]
 
 use super::curve::Curve;

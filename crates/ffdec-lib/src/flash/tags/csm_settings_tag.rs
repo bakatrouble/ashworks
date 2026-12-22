@@ -60,21 +60,9 @@ impl CsmSettingsTag {
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
         let text_id = sis.read_ui16()?;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) casts of the UB field longs"
-        )]
-        let use_flash_type = sis.read_ub(2)? as i32;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB field long"
-        )]
-        let grid_fit = sis.read_ub(3)? as i32;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB field long"
-        )]
-        let reserved = sis.read_ub(3)? as i32;
+        let use_flash_type = i32::try_from(sis.read_ub(2)?).unwrap_or(0);
+        let grid_fit = i32::try_from(sis.read_ub(3)?).unwrap_or(0);
+        let reserved = i32::try_from(sis.read_ub(3)?).unwrap_or(0);
         let thickness = sis.read_float()?;
         let sharpness = sis.read_float()?;
         let reserved2 = sis.read_ui8()?;

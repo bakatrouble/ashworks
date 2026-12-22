@@ -56,16 +56,8 @@ impl DefineFontAlignZonesTag {
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
         let font_id = sis.read_ui16()?;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) casts of the UB field longs"
-        )]
-        let csm_table_hint = sis.read_ub(2)? as i32;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB field long"
-        )]
-        let reserved = sis.read_ub(6)? as i32;
+        let csm_table_hint = i32::try_from(sis.read_ub(2)?).unwrap_or(0);
+        let reserved = i32::try_from(sis.read_ub(6)?).unwrap_or(0);
         let mut zone_table: Vec<ZoneRecord> = Vec::new();
         while sis.available() > 0 {
             zone_table.push(sis.read_zone_record()?);

@@ -143,7 +143,7 @@ impl GraphTargetItem for URShiftAvm2Item {
         clippy::cast_precision_loss,
         clippy::cast_sign_loss,
         clippy::cast_possible_wrap,
-        reason = "casts follow EcmaScript numeric conversion (truncate toward zero, saturate)"
+        reason = "URShiftItem get_result converts operands with EcmaScript ToInt32/ToUint32 (truncate toward zero, saturate) before logical shifting"
     )]
     fn get_result(&self) -> Option<EcmaValue> {
         let left = with_item(self.binary_base().left_side, |item| item.get_result())

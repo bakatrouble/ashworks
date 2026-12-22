@@ -5,7 +5,7 @@
 //! `refine` split into `order3_tfory`).
 #![expect(
     clippy::cast_sign_loss,
-    reason = "exact comparison by design at these sites"
+    reason = "quadratic root indices come from non-negative loop counters; the usize casts cannot sign-loss"
 )]
 
 use std::cell::Cell;

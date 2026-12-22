@@ -7,7 +7,7 @@
 //! ports as a panic).
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "path crossing tests compare copied endpoint coordinates for exact identity along the path"
 )]
 
 use super::curve::Curve;

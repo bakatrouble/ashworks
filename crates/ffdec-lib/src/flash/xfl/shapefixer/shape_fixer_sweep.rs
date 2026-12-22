@@ -7,7 +7,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "collinearity tests use the exact zero cross product of copied edge vectors"
 )]
 
 use std::cmp::Ordering;

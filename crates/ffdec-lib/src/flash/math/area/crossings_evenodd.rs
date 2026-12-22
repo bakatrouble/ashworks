@@ -4,7 +4,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "even-odd crossing tests compare computed y-range endpoints for exact equality of shared scanline bounds"
 )]
 
 use super::crossings::{Crossings, set_at};

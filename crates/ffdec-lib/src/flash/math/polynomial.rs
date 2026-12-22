@@ -12,7 +12,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "values at these sites are exact doubles; comparison is by exact value"
+    reason = "polynomial solves branch on coefficients being exactly 0.0 or 1.0 for degree reduction"
 )]
 
 use super::polynomial_quartic::quartic_roots;

@@ -4,7 +4,7 @@
 //! from `order3.rs` (Java `Order3`).
 #![expect(
     clippy::cast_sign_loss,
-    reason = "exact comparison by design at these sites"
+    reason = "insertion indices come from non-negative loop counters and curve counts; the usize casts cannot sign-loss"
 )]
 
 use crate::flash::math::area::order3::Order3CurveArgs;
