@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Printing port (split of
 //! `full_multiname_avm2_item`): Java
-//! `FullMultinameAVM2Item.appendTo` overload plus its
+//! `FullMultinameAVM2Item.appendTo`
+//! overload plus its
 //! `getGeneratedNamespace` / unsigned-decimal helpers.
 //! See the parent module for the stand-in list.
 
@@ -25,22 +26,8 @@ use crate::graph::item_arena::with_item;
 use crate::graph::type_item::TypeItem;
 
 impl FullMultinameAvm2Item {
-    /// Appends the full multiname form (Java `appendTo`
-    /// overload). `parent_type` feeds the Java
-    /// `AbcIndexing.isPropertyAmbiguous` check when it
-    /// is a `TypeItem` and the caller set
-    /// `LocalData.abc_index`.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
-    pub fn tokens_full(
-        &self,
-        local_data: &LocalData,
-        after_dot: bool,
-        parent_type: Option<&TypeItem>,
-        _is_static: bool,
-    ) -> ItemTokens {
+    /// Attribute/namespace token prefixes.
+    fn tokens_head(&self, local_data: &LocalData) -> (String, String) {
         let constants = local_data.constants_avm2.as_deref();
         let at_toks: String = (if self.is_runtime_name_attribute(constants) {
             Some("@".to_string())
@@ -56,6 +43,221 @@ impl FullMultinameAvm2Item {
                     .render_as3()
             )
         });
+        (at_toks, ns_toks)
+    }
+
+    /// Local name and custom namespace of an indexed multiname.
+    fn tokens_local_name_pair(
+        &self,
+        local_data: &LocalData,
+        constants: &Avm2ConstantPool,
+        fully_qualified_names: &[DottedChain],
+        is_attribute: bool,
+        after_dot: bool,
+        namespace_suffix: &str,
+    ) -> (String, Option<DottedChain>) {
+        let used_empty: HashSet<String> = HashSet::new();
+        if !is_attribute
+            && after_dot
+            && namespace_suffix.is_empty()
+            && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
+        {
+            constants.multiname_get_name_and_custom_namespace(
+                self.multiname_index,
+                &used_empty,
+                fully_qualified_names,
+                true,
+                true,
+                local_data.script_index,
+            )
+        } else {
+            constants.multiname_get_name_and_custom_namespace(
+                self.multiname_index,
+                &local_data.used_deobfuscations,
+                fully_qualified_names,
+                false,
+                true,
+                local_data.script_index,
+            )
+        }
+    }
+
+    /// Resolves the custom namespace when none is recorded.
+    fn tokens_custom_ns(
+        &self,
+        local_data: &LocalData,
+        constants: &Avm2ConstantPool,
+        custom_ns: Option<DottedChain>,
+    ) -> (Option<DottedChain>, bool) {
+        let mut custom_ns = custom_ns;
+        let mut local_namespace = false;
+        let global_namespace = constants.find_custom_ns_of_multiname(self.multiname_index, -1, -1);
+        if custom_ns.is_none() && global_namespace.as_ref().is_none_or(DottedChain::is_empty) {
+            let mut resolved = constants.find_custom_ns_of_multiname(
+                self.multiname_index,
+                local_data.class_index,
+                -1,
+            );
+            if resolved.as_ref().is_none_or(DottedChain::is_empty) {
+                resolved =
+                    generated_namespace_for_multiname(local_data, constants, self.multiname_index);
+            }
+            if let Some(chain) = resolved.filter(|chain| !chain.is_empty()) {
+                custom_ns = Some(chain);
+                local_namespace = true;
+            }
+        }
+        (custom_ns, local_namespace)
+    }
+
+    /// Ambiguity probe via the ABC index (Java
+    /// `FullMultinameAVM2Item.java:259-264`).
+    fn tokens_is_ambiguous(
+        &self,
+        local_data: &LocalData,
+        constants: &Avm2ConstantPool,
+        fully_qualified_names: &[DottedChain],
+        parent_type: Option<&TypeItem>,
+    ) -> Option<bool> {
+        parent_type.and_then(|parent_item| {
+            let raw_name = constants.multiname_get_name(
+                self.multiname_index,
+                &local_data.used_deobfuscations,
+                fully_qualified_names,
+                true,
+                true,
+            );
+            let parent_name = parent_item.full_type_name.to_string();
+            let abc_index = local_data.abc_index.as_ref()?;
+            let abc_pos = local_data
+                .abc
+                .as_ref()
+                .and_then(|abc| abc_index.abc_pos_of(abc));
+            abc_index.is_property_ambiguous(abc_pos, &raw_name, &parent_name, true, true)
+        })
+    }
+
+    /// Namespace prefix tokens of an indexed multiname.
+    fn tokens_prefix(
+        &self,
+        local_data: &LocalData,
+        constants: &Avm2ConstantPool,
+        custom_ns: Option<&DottedChain>,
+        local_namespace: bool,
+        is_ambiguous: Option<bool>,
+    ) -> String {
+        let mut prefix_toks: String = String::new();
+        if local_namespace || is_ambiguous.is_none() || is_ambiguous == Some(true) {
+            if let Some(custom) = custom_ns {
+                let ns_name = custom.get_last().to_string();
+                // Java FullMultinameAVM2Item.java:274:
+                // printIdentifier(swf, used, true, nsname);
+                // SWF None + cloned used set (FindDef doc).
+                let mut used = local_data.used_deobfuscations.clone();
+                let identifier = print_identifier(None, &mut used, true, &ns_name, &[]);
+                prefix_toks = format!("{identifier}::");
+            } else if is_ambiguous.is_some()
+                && let Some((kind, _)) = constants.multiname_single_namespace(self.multiname_index)
+                && let Some(prefix) = namespace_kind_to_prefix(kind)
+            {
+                prefix_toks = format!("{prefix}::");
+            }
+        }
+        prefix_toks
+    }
+
+    /// Name tokens of an indexed multiname.
+    fn tokens_name(
+        local_name: &str,
+        is_attribute: bool,
+        namespace_suffix: &str,
+        after_dot: bool,
+    ) -> String {
+        if !is_attribute
+            && after_dot
+            && namespace_suffix.is_empty()
+            && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
+        {
+            if is_valid_as3_name(local_name) {
+                ItemTokens::literal_as3(local_name).render_as3()
+            } else if is_unsigned_decimal(local_name) {
+                format!("[{local_name}]")
+            } else {
+                let text = format!("\"{}\"", escape_action_script_string(local_name));
+                format!("[{text}]")
+            }
+        } else {
+            ItemTokens::literal_as3(local_name).render_as3()
+        }
+    }
+
+    /// In-range indexed multiname form.
+    fn tokens_indexed(
+        &self,
+        local_data: &LocalData,
+        constants: &Avm2ConstantPool,
+        fully_qualified_names: &[DottedChain],
+        after_dot: bool,
+        parent_type: Option<&TypeItem>,
+        head: &(String, String),
+    ) -> ItemTokens {
+        let (at_toks, ns_toks) = head;
+        if !after_dot
+            && !self.property
+            && let Some(package_property) =
+                get_lexical_package_property_name(self.multiname_index, local_data)
+        {
+            return ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}{package_property}"));
+        }
+        let used_empty: HashSet<String> = HashSet::new();
+        let simple_name = constants.multiname_get_name(
+            self.multiname_index,
+            &used_empty,
+            fully_qualified_names,
+            true,
+            false,
+        );
+        if simple_name == "*" {
+            return ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}*"));
+        }
+        let is_attribute = constants.multiname_is_attribute(self.multiname_index);
+        let namespace_suffix = constants.multiname_namespace_suffix(self.multiname_index);
+        let (local_name, custom_ns) = self.tokens_local_name_pair(
+            local_data,
+            constants,
+            fully_qualified_names,
+            is_attribute,
+            after_dot,
+            &namespace_suffix,
+        );
+        let (custom_ns, local_namespace) = self.tokens_custom_ns(local_data, constants, custom_ns);
+        let is_ambiguous =
+            self.tokens_is_ambiguous(local_data, constants, fully_qualified_names, parent_type);
+        let prefix_toks = self.tokens_prefix(
+            local_data,
+            constants,
+            custom_ns.as_ref(),
+            local_namespace,
+            is_ambiguous,
+        );
+        let name_toks = Self::tokens_name(&local_name, is_attribute, &namespace_suffix, after_dot);
+        ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}{prefix_toks}{name_toks}"))
+    }
+
+    /// Appends the full multiname form (Java `appendTo`
+    /// overload). `parent_type` feeds the Java
+    /// `AbcIndexing.isPropertyAmbiguous` check when it
+    /// is a `TypeItem` and the caller set
+    /// `LocalData.abc_index`.
+    #[must_use]
+    pub fn tokens_full(
+        &self,
+        local_data: &LocalData,
+        after_dot: bool,
+        parent_type: Option<&TypeItem>,
+        _is_static: bool,
+    ) -> ItemTokens {
+        let (at_toks, ns_toks) = self.tokens_head(local_data);
         if let Some(name) = &self.name {
             // Java has separate IntegerValueAVM2Item /
             // other branches with identical bodies.
@@ -66,6 +268,7 @@ impl FullMultinameAvm2Item {
                     .render_as3()
             ));
         }
+        let constants = local_data.constants_avm2.as_deref();
         let Some(constants) = constants else {
             // Java dereferences constantsAvm2 here (NPE);
             // the port falls back to the out-of-range form.
@@ -80,124 +283,14 @@ impl FullMultinameAvm2Item {
             &local_data.fully_qualified_names
         };
         if self.multiname_index > 0 && self.multiname_index < constants.get_multiname_count() {
-            if !after_dot
-                && !self.property
-                && let Some(package_property) =
-                    get_lexical_package_property_name(self.multiname_index, local_data)
-            {
-                return ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}{package_property}"));
-            }
-            let used_empty: HashSet<String> = HashSet::new();
-            let simple_name = constants.multiname_get_name(
-                self.multiname_index,
-                &used_empty,
+            self.tokens_indexed(
+                local_data,
+                constants,
                 fully_qualified_names,
-                true,
-                false,
-            );
-            if simple_name == "*" {
-                return ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}*"));
-            }
-            let is_attribute = constants.multiname_is_attribute(self.multiname_index);
-            let namespace_suffix = constants.multiname_namespace_suffix(self.multiname_index);
-            let (local_name, mut custom_ns) = if !is_attribute
-                && after_dot
-                && namespace_suffix.is_empty()
-                && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
-            {
-                constants.multiname_get_name_and_custom_namespace(
-                    self.multiname_index,
-                    &used_empty,
-                    fully_qualified_names,
-                    true,
-                    true,
-                    local_data.script_index,
-                )
-            } else {
-                constants.multiname_get_name_and_custom_namespace(
-                    self.multiname_index,
-                    &local_data.used_deobfuscations,
-                    fully_qualified_names,
-                    false,
-                    true,
-                    local_data.script_index,
-                )
-            };
-            let mut local_namespace = false;
-            let global_namespace =
-                constants.find_custom_ns_of_multiname(self.multiname_index, -1, -1);
-            if custom_ns.is_none() && global_namespace.as_ref().is_none_or(DottedChain::is_empty) {
-                let mut resolved = constants.find_custom_ns_of_multiname(
-                    self.multiname_index,
-                    local_data.class_index,
-                    -1,
-                );
-                if resolved.as_ref().is_none_or(DottedChain::is_empty) {
-                    resolved = generated_namespace_for_multiname(
-                        local_data,
-                        constants,
-                        self.multiname_index,
-                    );
-                }
-                if let Some(chain) = resolved.filter(|chain| !chain.is_empty()) {
-                    custom_ns = Some(chain);
-                    local_namespace = true;
-                }
-            }
-            // Java isAmbiguous via AbcIndexing when the
-            // parent type is a TypeItem
-            // (FullMultinameAVM2Item.java:259-264).
-            let is_ambiguous: Option<bool> = parent_type.and_then(|parent_item| {
-                let raw_name = constants.multiname_get_name(
-                    self.multiname_index,
-                    &local_data.used_deobfuscations,
-                    fully_qualified_names,
-                    true,
-                    true,
-                );
-                let parent_name = parent_item.full_type_name.to_string();
-                let abc_index = local_data.abc_index.as_ref()?;
-                let abc_pos = local_data
-                    .abc
-                    .as_ref()
-                    .and_then(|abc| abc_index.abc_pos_of(abc));
-                abc_index.is_property_ambiguous(abc_pos, &raw_name, &parent_name, true, true)
-            });
-            let mut prefix_toks: String = String::new();
-            if local_namespace || is_ambiguous.is_none() || is_ambiguous == Some(true) {
-                if let Some(custom) = &custom_ns {
-                    let ns_name = custom.get_last().to_string();
-                    // Java FullMultinameAVM2Item.java:274:
-                    // printIdentifier(swf, used, true, nsname);
-                    // SWF None + cloned used set (FindDef doc).
-                    let mut used = local_data.used_deobfuscations.clone();
-                    let identifier = print_identifier(None, &mut used, true, &ns_name, &[]);
-                    prefix_toks = format!("{identifier}::");
-                } else if is_ambiguous.is_some()
-                    && let Some((kind, _)) =
-                        constants.multiname_single_namespace(self.multiname_index)
-                    && let Some(prefix) = namespace_kind_to_prefix(kind)
-                {
-                    prefix_toks = format!("{prefix}::");
-                }
-            }
-            let name_toks: String = if !is_attribute
-                && after_dot
-                && namespace_suffix.is_empty()
-                && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
-            {
-                if is_valid_as3_name(&local_name) {
-                    ItemTokens::literal_as3(&local_name).render_as3()
-                } else if is_unsigned_decimal(&local_name) {
-                    format!("[{local_name}]")
-                } else {
-                    let text = format!("\"{}\"", escape_action_script_string(&local_name));
-                    format!("[{text}]")
-                }
-            } else {
-                ItemTokens::literal_as3(&local_name).render_as3()
-            };
-            ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}{prefix_toks}{name_toks}"))
+                after_dot,
+                parent_type,
+                &(at_toks, ns_toks),
+            )
         } else {
             let multiname_index = self.multiname_index.to_string();
             ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}§§multiname({multiname_index})"))
