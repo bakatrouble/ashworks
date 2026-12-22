@@ -176,17 +176,17 @@ pub(crate) struct ParsedConfig {
 
 /// Apply one file's toggles in order: a later file replaces an
 /// earlier file's value for the same rule.
-pub(crate) fn apply_config(opts: &mut crate::lint::LintOptions, cfg: &ParsedConfig) {
+pub(crate) fn apply_config(opts: &mut LintOptions, cfg: &ParsedConfig) {
     for (rule, value) in &cfg.entries {
         match value {
             ConfigValue::Toggle(on) => {
                 if *on {
                     opts.enabled.insert(*rule);
-                    let default = crate::lint::LintOptions::default_int_value(*rule);
+                    let default = LintOptions::default_int_value(*rule);
                     if default.is_some() && opts.int_value(*rule).is_none() {
                         opts.set_int_rule(*rule, default);
                     }
-                    let default = crate::lint::LintOptions::default_enum_value(*rule);
+                    let default = LintOptions::default_enum_value(*rule);
                     if default.is_some() && opts.enum_value(*rule).is_none() {
                         opts.set_enum_rule(*rule, default);
                     }

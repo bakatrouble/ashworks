@@ -42,7 +42,6 @@
 
 use crate::lint::RuleId;
 use crate::lint_ast::{AstLinter, Ctx};
-use crate::lint_checks;
 use crate::lint_checks::push_diag;
 use crate::trivia::{Segment, split_gap};
 use ash_asc_parser::ast::{Expr, FunctionSig, VarDef};
@@ -286,7 +285,7 @@ impl AstLinter<'_> {
         let commented = self.has_comment_between(open.end(), close.offset);
         self.consume_pair(open);
         if flag && !commented {
-            lint_checks::push_diag(
+            push_diag(
                 self.opts,
                 self.out,
                 self.suppressions,
@@ -308,7 +307,7 @@ impl AstLinter<'_> {
         };
         self.brace_cursor += 1;
         if !ctx.exempt && !self.has_comment_between(open.end(), close_offset) {
-            lint_checks::push_diag(
+            push_diag(
                 self.opts,
                 self.out,
                 self.suppressions,
@@ -334,7 +333,7 @@ pub fn semicolon_sites(
 ) -> (Vec<usize>, Vec<usize>) {
     let comments = crate::lint_comments::comments_in(src, toks);
     let suppressions = crate::lint_suppress::Suppressions::from_source(src, toks);
-    let opts = crate::lint::LintOptions::only(&[crate::lint::RuleId::MissingSemicolon]);
+    let opts = crate::lint::LintOptions::only(&[RuleId::MissingSemicolon]);
     let mut missing = Vec::new();
     let mut explicit = Vec::new();
     let mut scratch = Vec::new();
