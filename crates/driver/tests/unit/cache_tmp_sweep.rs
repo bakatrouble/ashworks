@@ -9,10 +9,12 @@ use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
 use ash_driver::{CachePrunePolicy, PersistentCache};
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 fn scratch(tag: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("flex-tmp-sweep-{tag}-{}-{n}", std::process::id()));
     for sub in ["entries", "parsed", "analyzed"] {
         std::fs::create_dir_all(dir.join(sub)).expect("cache subdir");

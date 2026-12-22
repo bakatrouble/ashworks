@@ -14,6 +14,7 @@ use crate::cache_refs::{
     system_font_families,
 };
 use crate::mime;
+use crate::resolve::probe::ProbeTarget;
 use crate::{Source, SourcePath, SymbolTable};
 
 /// Content fingerprint of one unit at `generate` entry: source
@@ -164,7 +165,7 @@ fn frame_probes(
 /// tables, `.as`/`.mxml` folds and scrapes, `.fxg` seeding hits.
 const FRAMED_EXTS: [&str; 4] = ["swc", "as", "mxml", "fxg"];
 
-fn framed_ext(path: &std::path::Path) -> bool {
+fn framed_ext(path: &Path) -> bool {
     path.extension()
         .and_then(|ext| ext.to_str())
         .is_some_and(|ext| {
@@ -218,7 +219,7 @@ pub(crate) fn census_origins_hash(
 /// Content hash of one file: framed bytes, or `None`
 /// when unreadable. Shared by census-origin memoization and
 /// recorded-probe capture/verification.
-pub(crate) fn file_content_hash(path: &std::path::Path) -> Option<u64> {
+pub(crate) fn file_content_hash(path: &Path) -> Option<u64> {
     std::fs::read(path).ok().map(|bytes| {
         let mut hash = Hash64::new("flex-origin-file-v1");
         hash.framed(&bytes);
@@ -231,8 +232,7 @@ pub(crate) fn file_content_hash(path: &std::path::Path) -> Option<u64> {
 /// are snapshot-consistent) and fill hit content hashes (slice
 /// 9/10 capture shared by parse, analyze, and generate payloads).
 pub(crate) fn fill_probe_hashes(probes: &mut Vec<crate::cache_payload::StoredProbe>) {
-    let mut seen: std::collections::HashSet<(crate::resolve::probe::ProbeTarget, u8)> =
-        std::collections::HashSet::new();
+    let mut seen: HashSet<(ProbeTarget, u8)> = HashSet::new();
     probes.retain(|probe| seen.insert((probe.target.clone(), probe.code / 3)));
     for probe in probes.iter_mut() {
         if let Some(path) = &probe.path {
@@ -253,13 +253,11 @@ pub(crate) fn verify_probes(
     stored
         .iter()
         .all(|record| match (&record.target, record.code) {
-            (crate::resolve::probe::ProbeTarget::QName(qname), 0) => {
+            (ProbeTarget::QName(qname), 0) => {
                 matches!(probe.find_file(&qname.to_string()), Ok(None))
             }
-            (crate::resolve::probe::ProbeTarget::QName(qname), 1) => {
-                probe.find_file(&qname.to_string()).is_err()
-            }
-            (crate::resolve::probe::ProbeTarget::QName(qname), 2) => {
+            (ProbeTarget::QName(qname), 1) => probe.find_file(&qname.to_string()).is_err(),
+            (ProbeTarget::QName(qname), 2) => {
                 match (record.path.as_deref(), probe.find_file(&qname.to_string())) {
                     (Some(path), Ok(Some(found))) => {
                         found.to_string_lossy() == path
@@ -268,18 +266,10 @@ pub(crate) fn verify_probes(
                     _ => false,
                 }
             }
-            (crate::resolve::probe::ProbeTarget::QName(qname), 3) => {
-                probe.has_definition(&qname.to_string())
-            }
-            (crate::resolve::probe::ProbeTarget::QName(qname), 4) => {
-                !probe.has_definition(&qname.to_string())
-            }
-            (crate::resolve::probe::ProbeTarget::Package(package), 5) => {
-                probe.has_package(package.as_str())
-            }
-            (crate::resolve::probe::ProbeTarget::Package(package), 6) => {
-                !probe.has_package(package.as_str())
-            }
+            (ProbeTarget::QName(qname), 3) => probe.has_definition(&qname.to_string()),
+            (ProbeTarget::QName(qname), 4) => !probe.has_definition(&qname.to_string()),
+            (ProbeTarget::Package(package), 5) => probe.has_package(package.as_str()),
+            (ProbeTarget::Package(package), 6) => !probe.has_package(package.as_str()),
             (_, 7) => record
                 .path
                 .as_deref()

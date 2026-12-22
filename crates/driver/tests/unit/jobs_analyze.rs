@@ -22,7 +22,7 @@ fn real_compilers(strict: bool) -> (AscAdapter, MxmlAdapter, CssAdapter, SwcAdap
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     let mut referenced: Vec<ash_ids::QName> = unit.deps.referenced.iter().copied().collect();
-    referenced.sort_by_key(std::string::ToString::to_string);
+    referenced.sort_by_key(ToString::to_string);
     let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
     attrs.sort();
     let rs = &unit.resolve_state;

@@ -18,6 +18,7 @@
 pub mod parse;
 pub mod render;
 
+use ash_asc_semantics::semantics::validate::CheckDiagnostic;
 pub use parse::parse_text_diagnostics;
 pub use render::{render, render_json, render_sarif};
 
@@ -176,9 +177,7 @@ impl DiagnosticRecord {
     /// `FileError` shape carries no position. The type carries no
     /// code, so `code` stays `None`.
     #[must_use]
-    pub fn from_check_diagnostic(
-        diagnostic: &ash_asc_semantics::semantics::validate::CheckDiagnostic,
-    ) -> Self {
+    pub fn from_check_diagnostic(diagnostic: &CheckDiagnostic) -> Self {
         use ash_asc_semantics::semantics::validate::DiagKind;
         let (severity, positioned) = match diagnostic.kind {
             DiagKind::Error => (Severity::Error, true),

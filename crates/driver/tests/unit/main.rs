@@ -43,6 +43,7 @@ mod cache_ops;
 mod cache_parse;
 mod cache_parse_more;
 mod cache_peek;
+mod cache_scratch;
 mod cache_store;
 mod cache_swc_digest;
 mod cache_tmp_sweep;

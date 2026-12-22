@@ -125,12 +125,7 @@ struct Contributions {
 
 fn contributions_of(unit: &CompilationUnit) -> Contributions {
     let mut out = Contributions {
-        refs: unit
-            .deps
-            .referenced
-            .iter()
-            .map(ash_ids::QName::local)
-            .collect(),
+        refs: unit.deps.referenced.iter().map(QName::local).collect(),
         ..Contributions::default()
     };
     if let Some(short) = unit

@@ -107,7 +107,7 @@ fn check_resource_bundles_resolves_history_to_bundle_defs() {
         main.assets
             .resource_bundles
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect::<Vec<_>>(),
         vec!["en_US$MyBundle_properties"]
     );

@@ -4,6 +4,7 @@
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
+use super::cache_scratch::scratch_gen;
 use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
 use ash_driver::{Driver, NullBenchmark, SwcAdapter};
 use ash_resolve::{
@@ -87,14 +88,6 @@ fn run(
     }
 }
 
-fn scratch(tag: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let dir = std::env::temp_dir().join(format!("flex-gen-{tag}-{}-{n}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("scratch");
-    dir
-}
-
 fn write(path: &Path, text: &str) {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).expect("fixture dir");
@@ -106,7 +99,7 @@ fn write(path: &Path, text: &str) {
 fn metadata_type_sibling_appears_after_cached_build() {
     // deps_refresh scrapes `[Event(type="Helper")]` from generated
     // code; the edge is kept only when the catalog knows `Helper`.
-    let dir = scratch("meta");
+    let dir = scratch_gen("meta");
     let src = dir.join("src");
     let app = src.join("App.mxml");
     write(
@@ -166,7 +159,7 @@ fn asc_sibling_removal_must_not_hit_analyze() {
     // ASC analyze derives the bare-sibling dep edge through
     // the source-path catalog; removing the sibling after a
     // cached build must miss analyze and error like clean.
-    let dir = scratch("asc");
+    let dir = scratch_gen("asc");
     let src = dir.join("src");
     let main = src.join("Main.as");
     write(
@@ -274,7 +267,7 @@ fn asc_package_function_swc_swap_misses_parse() {
     // swap misses parse directly; analyze re-derivation and
     // `resolveExpression` promotion then converge deps to the
     // clean compile (both forms carry the edge clean).
-    let dir = scratch("pkgfn");
+    let dir = scratch_gen("pkgfn");
     let src = dir.join("src");
     let lib = dir.join("lib");
     std::fs::create_dir_all(&src).expect("src");
@@ -352,7 +345,7 @@ fn asc_package_function_swc_swap_misses_parse() {
 fn jobs4_warm_cache_hits_and_matches_cold() {
     // Merge-union guard: cache-on batch2 restricts to serial
     // `run_stage`; warm jobs=4 hits and matches the cold units.
-    let dir = scratch("jobs");
+    let dir = scratch_gen("jobs");
     let src = dir.join("src");
     let app = src.join("App.mxml");
     write(

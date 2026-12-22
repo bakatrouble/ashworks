@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use ash_ids::{QName, Symbol};
 
+use crate::resolve::probe::ProbeTarget;
 use crate::resolve_state::UnitResolveState;
 use crate::{
     CompilationUnit, Definition, Dependency, Diagnostic, LicensedClassReq, UnitAsset, UnitEmbed,
@@ -61,7 +62,7 @@ impl UnitPayload {
             .collect();
         attrs.sort();
         let mut referenced: Vec<QName> = unit.deps.referenced.iter().copied().collect();
-        referenced.sort_by_key(std::string::ToString::to_string);
+        referenced.sort_by_key(ToString::to_string);
         Some(UnitPayload {
             bytes: unit.generated.bytes()?.to_vec(),
             generated_text: unit.generated.text().map(str::to_string),
@@ -170,11 +171,11 @@ pub(crate) struct ParsedPayload {
     /// MXML component-model harvest (`mxml_components`):
     /// merged views `parse1` collected into the unit. Empty for
     /// adapters that do not harvest.
-    pub(crate) mxml_components: Vec<(ash_ids::QName, ash_mxml::r#gen::ComponentInfo)>,
+    pub(crate) mxml_components: Vec<(QName, ash_mxml::r#gen::ComponentInfo)>,
     /// Definitions `parse1` itself registered into the symbol
     /// table (seeding capture; driver-diffed at
     /// `finish_parse1`), replayed define-if-absent on restore.
-    pub(crate) seeded_symbols: Vec<(ash_ids::QName, ash_ids::Symbol)>,
+    pub(crate) seeded_symbols: Vec<(QName, Symbol)>,
     /// Recorded source-path probes: re-probed at
     /// restore; any outcome/content drift misses live.
     pub(crate) probes: Vec<StoredProbe>,
@@ -190,7 +191,7 @@ pub(crate) struct ParsedPayload {
 /// path + content hash (filled at capture for hits).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct StoredProbe {
-    pub(crate) target: crate::resolve::probe::ProbeTarget,
+    pub(crate) target: ProbeTarget,
     pub(crate) code: u8,
     pub(crate) path: Option<String>,
     pub(crate) content_hash: Option<u64>,
@@ -261,7 +262,7 @@ impl ParsedPayload {
     /// Snapshot `unit` right after a successful `parse1`.
     pub(crate) fn capture(unit: &CompilationUnit) -> Self {
         let mut referenced: Vec<QName> = unit.deps.referenced.iter().copied().collect();
-        referenced.sort_by_key(std::string::ToString::to_string);
+        referenced.sort_by_key(ToString::to_string);
         Self {
             bytes: unit.generated.bytes().map(<[u8]>::to_vec),
             diagnostics: unit.diags.list.clone(),

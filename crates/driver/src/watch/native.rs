@@ -22,6 +22,8 @@ use std::time::{Duration, Instant};
 use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher as _};
 
 use super::{WatchSpec, absolutize_lexical, sleep_sliced};
+use std::sync::mpsc::Sender;
+use std::sync::mpsc::channel;
 
 /// Safety cadence: wake for a verification snapshot at least this
 /// often even with no events (missed-event bound).
@@ -45,7 +47,7 @@ pub(super) fn enabled() -> bool {
 
 pub(super) struct NativeWaiter {
     rx: Receiver<Result<Event, notify::Error>>,
-    tx: std::sync::mpsc::Sender<Result<Event, notify::Error>>,
+    tx: Sender<Result<Event, notify::Error>>,
     watcher: Option<RecommendedWatcher>,
     excl_files: HashSet<PathBuf>,
     excl_dirs: Vec<PathBuf>,
@@ -63,7 +65,7 @@ impl NativeWaiter {
         excl_dirs: &[PathBuf],
         cwd: &Path,
     ) -> Option<Self> {
-        let (tx, rx) = std::sync::mpsc::channel();
+        let (tx, rx) = channel();
         let mut waiter = NativeWaiter {
             rx,
             tx,

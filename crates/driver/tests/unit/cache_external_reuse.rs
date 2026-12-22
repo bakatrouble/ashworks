@@ -13,6 +13,8 @@ use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SourcePath,
     SubCompiler, SymbolTable, mime,
 };
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 /// Fake adapter: `class <qname> members <m>` builds a census row;
 /// `grow` makes `generate` add a graph-relevant census row (only
@@ -168,8 +170,8 @@ fn fake_compile(cache: Option<&Path>, sources: &[(&str, &str)]) -> Outcome {
 }
 
 fn scratch(tag: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!(
         "flex-external-reuse-{tag}-{}-{n}",
         std::process::id()

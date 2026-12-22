@@ -280,7 +280,7 @@ fn extra_sources_registers_bundles_and_marks_units() {
         main.assets
             .resource_bundles
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect::<Vec<_>>(),
         vec!["DEFA".to_string()]
     );

@@ -8,6 +8,8 @@ use ash_driver::{Driver, I18nAdapter, NullBenchmark};
 use ash_resolve::{
     CompilationUnit, CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 #[derive(Debug, PartialEq)]
 struct Projection {
@@ -113,8 +115,8 @@ fn asc_include_edit_never_stale_hits() {
     // Same adapter reused across compiles: editing an included
     // file changes the expanded-text key, so the next compile
     // re-parses and reflects the edit (no stale memo hit).
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("flex-memo-inc-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("scratch");
     let main = dir.join("Main.as");
@@ -209,8 +211,8 @@ fn i18n_parse_cache_hit_and_embed_probe_miss() {
     // Slice 7: i18n parse1 admits cross-run persistence; the
     // Embed existence probe is content-framed, so deleting the
     // embed file misses the parse entry and re-errors live.
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("flex-i18n-cache-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("scratch");
     let props = dir.join("core.properties");

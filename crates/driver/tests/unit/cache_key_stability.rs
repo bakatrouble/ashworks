@@ -10,6 +10,7 @@
 //! generated units through `DependencyPreLink` and conservative
 //! batch1 must hit identically on the first warm round.
 
+use super::cache_scratch::scratch_key;
 use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
 use ash_driver::{CacheStats, Driver, NullBenchmark, SwcAdapter};
 use ash_prelink::prelink::DependencyPreLink;
@@ -61,12 +62,7 @@ struct Fixture {
 
 impl Fixture {
     fn new(tag: &str) -> Fixture {
-        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!(
-            "flex-key-stability-{tag}-{}-{n}",
-            std::process::id()
-        ));
+        let dir = scratch_key(tag);
         let src = dir.join("src");
         // ASC chain: C0 -> C1 -> C2 cross-imports (type + expression
         // promotions at the resolve barriers).

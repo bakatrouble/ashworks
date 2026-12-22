@@ -17,6 +17,9 @@ use ash_driver::{CachePrunePolicy, Driver, NullBenchmark, PersistentCache, SwcAd
 use ash_resolve::{
     CompilationUnit, CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::channel;
 
 #[derive(Debug, PartialEq)]
 struct Projection {
@@ -77,8 +80,8 @@ fn run(cache: Option<&Path>, dirs: &[PathBuf], roots: Vec<Source>, jobs: usize) 
 }
 
 fn scratch(tag: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!(
         "flex-cache-concurrent-{tag}-{}-{n}",
         std::process::id()
@@ -255,7 +258,7 @@ fn prune_waits_for_live_lock_holder() {
     let (_dir, cache, _dirs, _roots) = compiled_cache("wait");
     let lock = cache.join("cache.lock");
     std::fs::write(&lock, "live-holder").expect("plant live lock");
-    let (tx, rx) = std::sync::mpsc::channel();
+    let (tx, rx) = channel();
     let cache_thread = cache.clone();
     let handle = std::thread::spawn(move || {
         let report = PersistentCache::prune(&cache_thread, &zero_cap());

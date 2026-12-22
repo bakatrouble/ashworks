@@ -225,7 +225,7 @@ pub(crate) fn unit_state_hash(
         unit.deps
             .placeholders
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect::<Vec<_>>()
             .iter()
             .map(String::as_str),

@@ -33,7 +33,7 @@ impl SubCompiler for PhaseFake {
         CompilerSlot::Asc
     }
     fn is_supported(&self, mime: &str) -> bool {
-        mime == ash_resolve::mime::AS
+        mime == mime::AS
     }
     fn preprocess(&self, _source: &Source) -> Result<(), CompileError> {
         Ok(())

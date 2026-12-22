@@ -14,6 +14,8 @@ use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SubCompiler,
     SymbolTable, mime,
 };
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 #[derive(Debug, Default)]
 struct Calls {
@@ -137,8 +139,8 @@ impl SubCompiler for Fake {
 }
 
 fn scratch() -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("flex-peek-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("scratch");
     std::fs::write(dir.join("A.as"), "class pkg.a.A\n").expect("A.as");

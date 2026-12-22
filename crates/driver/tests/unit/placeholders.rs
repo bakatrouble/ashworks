@@ -64,7 +64,7 @@ fn text_xml_embed_asset_is_not_a_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect::<Vec<_>>(),
         ["Main_D"]
     );
@@ -80,7 +80,7 @@ fn image_embed_asset_stays_a_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect::<Vec<_>>(),
         ["Main_ImgP"]
     );
@@ -99,7 +99,7 @@ fn mxml_preloader_context_marks_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect::<Vec<_>>(),
         ["com.rsl.MyFactory"]
     );
@@ -153,7 +153,7 @@ fn plain_as3_program_reference_stays_a_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect::<Vec<_>>(),
         ["Acc"]
     );
@@ -175,7 +175,7 @@ fn plain_as_referrer_marks_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect::<Vec<_>>(),
         ["Acc"]
     );
@@ -213,7 +213,7 @@ fn unflagged_companion_reference_stays_a_placeholder() {
     assert_eq!(
         placeholder_holders(&units, 1)
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect::<Vec<_>>(),
         ["Rend"]
     );

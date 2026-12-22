@@ -15,6 +15,8 @@ use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NamespaceManifests, NoPreLink,
     Source, SourcePath, SubCompiler, SymbolTable, UnitAsset, UnitImage, mime,
 };
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 /// Quoted literals after each `key` occurrence (naive test-side
 /// mirror of the real scanners' extraction).
@@ -85,7 +87,7 @@ impl SubCompiler for Fake {
                     mime: "image/png".to_string(),
                     bytes: bytes.clone(),
                     images: vec![UnitImage {
-                        source: std::path::PathBuf::from("img.png"),
+                        source: PathBuf::from("img.png"),
                         bytes,
                     }],
                 });
@@ -190,8 +192,8 @@ struct Fixture {
 
 impl Fixture {
     fn new(name: &str) -> Self {
-        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, Ordering::SeqCst);
         let dir =
             std::env::temp_dir().join(format!("flex-cache-in-{name}-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch");
