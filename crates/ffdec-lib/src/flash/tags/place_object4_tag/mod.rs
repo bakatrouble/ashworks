@@ -115,6 +115,25 @@ pub struct PlaceObject4Tag {
     pub amf_data: Option<Amf3Value>,
 }
 
+/// Conditional fields read by `PlaceObject4Tag::read_place_fields`.
+struct PlaceFields {
+    depth: i32,
+    class_name: Option<String>,
+    character_id: i32,
+    matrix: Option<Matrix>,
+    color_transform: Option<CxformWithAlpha>,
+    ratio: i32,
+    name: Option<String>,
+    clip_depth: i32,
+    surface_filter_list: Option<Vec<Option<Filter>>>,
+    blend_mode: i32,
+    bitmap_cache: i32,
+    bitmap_cache_bug: bool,
+    visible: i32,
+    background_color: Option<Rgba>,
+    clip_actions: Option<ClipActions>,
+}
+
 impl PlaceObject4Tag {
     /// Tag id (Java `ID`).
     pub const ID: i32 = 94;
@@ -165,31 +184,85 @@ impl PlaceObject4Tag {
     /// From parsed bytes (Java `(sis, data)`
     /// constructor; 16 flag bits then conditional
     /// fields in upstream order).
-    #[expect(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "mirrors the upstream readData statement-for-statement"
-    )]
     pub fn from_data(
         sis: &mut SwfInputStream<'_>,
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
-        let place_flag_has_clip_actions = sis.read_ub(1)? == 1;
-        let place_flag_has_clip_depth = sis.read_ub(1)? == 1;
-        let place_flag_has_name = sis.read_ub(1)? == 1;
-        let place_flag_has_ratio = sis.read_ub(1)? == 1;
-        let place_flag_has_color_transform = sis.read_ub(1)? == 1;
-        let place_flag_has_matrix = sis.read_ub(1)? == 1;
-        let place_flag_has_character = sis.read_ub(1)? == 1;
-        let place_flag_move = sis.read_ub(1)? == 1;
-        let reserved = sis.read_ub(1)? == 1;
-        let place_flag_opaque_background = sis.read_ub(1)? == 1;
-        let place_flag_has_visible = sis.read_ub(1)? == 1;
-        let place_flag_has_image = sis.read_ub(1)? == 1;
-        let place_flag_has_class_name = sis.read_ub(1)? == 1;
-        let place_flag_has_cache_as_bitmap = sis.read_ub(1)? == 1;
-        let place_flag_has_blend_mode = sis.read_ub(1)? == 1;
-        let place_flag_has_filter_list = sis.read_ub(1)? == 1;
+        let flags = Self::read_place_flags(sis)?;
+        let fields = Self::read_place_fields(sis, &data, flags)?;
+        let amf_data = Self::read_amf_tail(sis)?;
+        Ok(Self {
+            tag: Tag::new(Self::ID, Self::NAME, Some(data)),
+            place_flag_has_clip_actions: Self::place_flag(flags, 0),
+            place_flag_has_clip_depth: Self::place_flag(flags, 1),
+            place_flag_has_name: Self::place_flag(flags, 2),
+            place_flag_has_ratio: Self::place_flag(flags, 3),
+            place_flag_has_color_transform: Self::place_flag(flags, 4),
+            place_flag_has_matrix: Self::place_flag(flags, 5),
+            place_flag_has_character: Self::place_flag(flags, 6),
+            place_flag_move: Self::place_flag(flags, 7),
+            reserved: Self::place_flag(flags, 8),
+            place_flag_opaque_background: Self::place_flag(flags, 9),
+            place_flag_has_visible: Self::place_flag(flags, 10),
+            place_flag_has_image: Self::place_flag(flags, 11),
+            place_flag_has_class_name: Self::place_flag(flags, 12),
+            place_flag_has_cache_as_bitmap: Self::place_flag(flags, 13),
+            place_flag_has_blend_mode: Self::place_flag(flags, 14),
+            place_flag_has_filter_list: Self::place_flag(flags, 15),
+            depth: fields.depth,
+            class_name: fields.class_name,
+            character_id: fields.character_id,
+            matrix: fields.matrix,
+            color_transform: fields.color_transform,
+            ratio: fields.ratio,
+            name: fields.name,
+            clip_depth: fields.clip_depth,
+            surface_filter_list: fields.surface_filter_list,
+            blend_mode: fields.blend_mode,
+            bitmap_cache: fields.bitmap_cache,
+            bitmap_cache_bug: fields.bitmap_cache_bug,
+            visible: fields.visible,
+            background_color: fields.background_color,
+            clip_actions: fields.clip_actions,
+            amf_data,
+        })
+    }
+
+    /// Reads the 16 place flag bits in upstream order.
+    fn read_place_flags(sis: &mut SwfInputStream<'_>) -> Result<u32, EndOfStreamException> {
+        let mut flags: u32 = 0;
+        for bit_index in 0..16 {
+            if sis.read_ub(1)? == 1 {
+                flags |= 1 << bit_index;
+            }
+        }
+        Ok(flags)
+    }
+
+    /// Whether flag bit `index` is set.
+    fn place_flag(flags: u32, index: u32) -> bool {
+        flags & (1 << index) != 0
+    }
+
+    /// Conditional fields of `from_data` in upstream order.
+    fn read_place_fields(
+        sis: &mut SwfInputStream<'_>,
+        data: &ByteArrayRange,
+        flags: u32,
+    ) -> Result<PlaceFields, EndOfStreamException> {
+        let place_flag_has_clip_actions = Self::place_flag(flags, 0);
+        let place_flag_has_clip_depth = Self::place_flag(flags, 1);
+        let place_flag_has_name = Self::place_flag(flags, 2);
+        let place_flag_has_ratio = Self::place_flag(flags, 3);
+        let place_flag_has_color_transform = Self::place_flag(flags, 4);
+        let place_flag_has_matrix = Self::place_flag(flags, 5);
+        let place_flag_has_character = Self::place_flag(flags, 6);
+        let place_flag_opaque_background = Self::place_flag(flags, 9);
+        let place_flag_has_visible = Self::place_flag(flags, 10);
+        let place_flag_has_class_name = Self::place_flag(flags, 12);
+        let place_flag_has_cache_as_bitmap = Self::place_flag(flags, 13);
+        let place_flag_has_blend_mode = Self::place_flag(flags, 14);
+        let place_flag_has_filter_list = Self::place_flag(flags, 15);
         let depth = sis.read_ui16()?;
         let (class_name, character_id) = if place_flag_has_class_name {
             (Some(sis.read_string()?), 0)
@@ -254,14 +327,34 @@ impl PlaceObject4Tag {
             None
         };
         let clip_actions = if place_flag_has_clip_actions {
-            Some(PlaceObject2Tag::read_clip_actions(sis, &data)?)
+            Some(PlaceObject2Tag::read_clip_actions(sis, data)?)
         } else {
             None
         };
-        // Java readData tail (PlaceObject4Tag.java:382-389):
-        // one AMF3 object when bytes remain; a missing
-        // serializer falls back to the incomplete data.
-        let amf_data = if sis.available() > 0 {
+        Ok(PlaceFields {
+            depth,
+            class_name,
+            character_id,
+            matrix,
+            color_transform,
+            ratio,
+            name,
+            clip_depth,
+            surface_filter_list,
+            blend_mode,
+            bitmap_cache,
+            bitmap_cache_bug,
+            visible,
+            background_color,
+            clip_actions,
+        })
+    }
+
+    /// Trailing AMF3 object of `from_data`.
+    fn read_amf_tail(
+        sis: &mut SwfInputStream<'_>,
+    ) -> Result<Option<Amf3Value>, EndOfStreamException> {
+        Ok(if sis.available() > 0 {
             match sis.read_amf3_object() {
                 Ok(value) => Some(value),
                 Err(error) => {
@@ -284,41 +377,6 @@ impl PlaceObject4Tag {
             }
         } else {
             None
-        };
-        Ok(Self {
-            tag: Tag::new(Self::ID, Self::NAME, Some(data)),
-            place_flag_has_clip_actions,
-            place_flag_has_clip_depth,
-            place_flag_has_name,
-            place_flag_has_ratio,
-            place_flag_has_color_transform,
-            place_flag_has_matrix,
-            place_flag_has_character,
-            place_flag_move,
-            reserved,
-            place_flag_opaque_background,
-            place_flag_has_visible,
-            place_flag_has_image,
-            place_flag_has_class_name,
-            place_flag_has_cache_as_bitmap,
-            place_flag_has_blend_mode,
-            place_flag_has_filter_list,
-            depth,
-            class_name,
-            character_id,
-            matrix,
-            color_transform,
-            ratio,
-            name,
-            clip_depth,
-            surface_filter_list,
-            blend_mode,
-            bitmap_cache,
-            bitmap_cache_bug,
-            visible,
-            background_color,
-            clip_actions,
-            amf_data,
         })
     }
 }
