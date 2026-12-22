@@ -14,6 +14,7 @@
 //! and downstream diagnostics.
 
 use crate::span::Span;
+use ash_ast::as2::ast::TokenSpan;
 use serde::Serialize;
 
 /// One lexed token: kind, source span (byte offsets into the
@@ -41,7 +42,7 @@ impl std::fmt::Display for Token<'_> {
     }
 }
 
-impl ash_ast::as2::ast::TokenSpan for Token<'_> {
+impl TokenSpan for Token<'_> {
     fn token_span(&self) -> Span {
         self.span
     }

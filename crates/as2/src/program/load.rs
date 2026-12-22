@@ -85,10 +85,7 @@ pub(crate) fn load_actionscript<P: SourceProvider>(
 pub(crate) fn call_main_method(class: &str) -> hir::StatementKind {
     let mut path = class.split('.').collect::<Vec<&str>>();
     path.push("main");
-    let path: Vec<String> = path
-        .into_iter()
-        .map(std::borrow::ToOwned::to_owned)
-        .collect();
+    let path: Vec<String> = path.into_iter().map(ToOwned::to_owned).collect();
 
     let mut name = None;
     for part in path {

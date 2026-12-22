@@ -87,7 +87,7 @@ fn resolve_function_member<'m>(
     context: &mut ModuleContext,
     function: &'m ast::Function,
     member: &Spanned<ast::ClassMember>,
-    attributes: &'m std::collections::HashMap<ast::ClassMemberAttribute, Span>,
+    attributes: &'m HashMap<ast::ClassMemberAttribute, Span>,
     class_name_value: &str,
     seen_names: &mut HashSet<String>,
     virtual_properties: &mut IndexMap<String, hir::VirtualProperty>,
@@ -95,7 +95,7 @@ fn resolve_function_member<'m>(
         String,
         (
             &'m ast::Function,
-            &'m std::collections::HashMap<ast::ClassMemberAttribute, Span>,
+            &'m HashMap<ast::ClassMemberAttribute, Span>,
         ),
     >,
     constructor: &mut Option<&'m ast::Function>,
@@ -178,7 +178,7 @@ fn resolve_function_member<'m>(
 fn resolve_field_member(
     context: &mut ModuleContext,
     declaration: &ast::Declaration,
-    attributes: &std::collections::HashMap<ast::ClassMemberAttribute, Span>,
+    attributes: &HashMap<ast::ClassMemberAttribute, Span>,
     seen_names: &mut HashSet<String>,
     fields: &mut IndexMap<String, hir::Field>,
 ) {
@@ -346,7 +346,7 @@ pub(super) fn resolve_intrinsic_class(
     extends: Option<&Spanned<String>>,
     members: &[(
         Spanned<ast::ClassMember>,
-        std::collections::HashMap<ast::ClassMemberAttribute, Span>,
+        HashMap<ast::ClassMemberAttribute, Span>,
     )],
 ) -> hir::Interface {
     let mut signatures = vec![];

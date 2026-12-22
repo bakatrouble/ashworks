@@ -58,12 +58,12 @@ impl Program {
     /// programs are rejected loudly instead of being assembled.
     pub fn compile(mut self) -> Result<CompiledProgram, Error> {
         struct InlinePcodeFinder(bool);
-        impl crate::hir::visitor::MutVisitor for InlinePcodeFinder {
+        impl hir::visitor::MutVisitor for InlinePcodeFinder {
             fn visit_statement(&mut self, statement: &mut hir::StatementKind) {
                 if matches!(statement, hir::StatementKind::InlinePCode(_)) {
                     self.0 = true;
                 }
-                crate::hir::visitor::walk_statement(self, statement);
+                hir::visitor::walk_statement(self, statement);
             }
 
             fn visit_function(&mut self, function: &mut hir::Function) {
@@ -76,7 +76,7 @@ impl Program {
             }
         }
         let mut finder = InlinePcodeFinder(false);
-        crate::hir::visitor::walk_program(&mut finder, &mut self);
+        hir::visitor::walk_program(&mut finder, &mut self);
         if finder.0 {
             return Err(Error::from_diagnostics(vec![crate::diag::Diagnostic {
                 file: None,

@@ -162,7 +162,7 @@ fn rich_to_diagnostic(
 /// Statement separators inside lists/bodies: semicolons and
 /// newlines (upstream loops consume both between items).
 pub(crate) fn seps<'a>() -> BP<'a, ()> {
-    any::<'_, _, crate::parser::Extra<'_>>()
+    any::<'_, _, Extra<'_>>()
         .try_map(|t: Token<'a>, span| {
             if matches!(t.kind, TokenKind::Semicolon | TokenKind::Newline) {
                 Ok(())
@@ -172,7 +172,7 @@ pub(crate) fn seps<'a>() -> BP<'a, ()> {
         })
         .repeated()
         .collect::<Vec<_>>()
-        .ignore_then(empty::<_, crate::parser::Extra<'_>>())
+        .ignore_then(empty::<_, Extra<'_>>())
         .boxed()
 }
 
@@ -192,13 +192,13 @@ pub(crate) fn skip_nl<'a>() -> BP<'a, ()> {
     kind_is(TokenKind::Newline)
         .repeated()
         .collect::<Vec<_>>()
-        .ignore_then(empty::<_, crate::parser::Extra<'_>>())
+        .ignore_then(empty::<_, Extra<'_>>())
         .boxed()
 }
 
 /// Match one token kind, without skipping newlines.
 pub(crate) fn kind_is<'a>(want: TokenKind) -> BP<'a, Token<'a>> {
-    any::<'_, _, crate::parser::Extra<'_>>()
+    any::<'_, _, Extra<'_>>()
         .try_map(move |t: Token<'a>, span| {
             if t.kind == want {
                 Ok(t)
@@ -241,7 +241,7 @@ pub(crate) fn ident_tok<'a>() -> BP<'a, Token<'a>> {
 pub(crate) fn ident_is<'a>(text: &'static str) -> BP<'a, Token<'a>> {
     skip_nl()
         .ignore_then(
-            any::<'_, _, crate::parser::Extra<'_>>().try_map(move |t: Token<'a>, span| {
+            any::<'_, _, Extra<'_>>().try_map(move |t: Token<'a>, span| {
                 if t.kind == TokenKind::Identifier && t.raw == text {
                     Ok(t)
                 } else {
@@ -257,14 +257,12 @@ pub(crate) fn ident_is<'a>(text: &'static str) -> BP<'a, Token<'a>> {
 /// in the expression fold.
 pub(crate) fn any_operator<'a>() -> BP<'a, Token<'a>> {
     skip_nl()
-        .ignore_then(
-            any::<'_, _, crate::parser::Extra<'_>>().try_map(|t: Token<'a>, span| {
-                if matches!(t.kind, TokenKind::Operator(_)) {
-                    Ok(t)
-                } else {
-                    Err(Rich::custom(span, "expected operator"))
-                }
-            }),
-        )
+        .ignore_then(any::<'_, _, Extra<'_>>().try_map(|t: Token<'a>, span| {
+            if matches!(t.kind, TokenKind::Operator(_)) {
+                Ok(t)
+            } else {
+                Err(Rich::custom(span, "expected operator"))
+            }
+        }))
         .boxed()
 }
