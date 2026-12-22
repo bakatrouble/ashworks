@@ -310,3 +310,13 @@ failed as follows (all verified on scratch files):
   Grammar note: `arguments` children include `(`, `)`,
   `,` punctuation kinds — filter them (first version
   filtered only `,` and matched 0).
+- objects_hash_code unwrap (`Some(&**must_rc(X))` ->
+  `Some(X)` inside `objects_hash_code(...)`, 55 sites):
+  same tier-2-proof pattern class as S-G convert-arg
+  unwraps (metavariable `&**must_rc($e)` parses to ERROR
+  node, 0 matches); tier-3 `sg_hashcode.py` walks
+  `call_expression` nodes and descends
+  reference/unary deref chains to the `must_rc` call.
+  Grammar note: `&**x` parses as
+  reference_expression(&) -> unary(*) -> unary(*) ->
+  call (three levels, not two).
