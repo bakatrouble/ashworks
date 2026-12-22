@@ -23,6 +23,8 @@ use std::time::Duration;
 use crate::protocol::ids;
 use crate::protocol::{Message, PayloadWriter};
 use crate::reader::{PartialFrame, spawn_reader};
+use std::sync::mpsc::Receiver;
+use std::sync::mpsc::channel;
 
 /// Handshake/response timeouts (`PlayerSessionManager` defaults).
 #[derive(Debug, Clone, Copy)]
@@ -113,7 +115,7 @@ impl std::error::Error for BindError {}
 /// An established debug session.
 pub struct Session {
     writer: Arc<Mutex<TcpStream>>,
-    events: std::sync::mpsc::Receiver<SessionEvent>,
+    events: Receiver<SessionEvent>,
     pub timeouts: Timeouts,
     pub messages_sent: Arc<AtomicU64>,
     pub messages_received: Arc<AtomicU64>,
@@ -192,7 +194,7 @@ impl Session {
         }
         let _ = writer.set_write_timeout(Some(timeouts.response));
         let shared_writer = Arc::new(Mutex::new(writer));
-        let (tx, rx) = std::sync::mpsc::channel();
+        let (tx, rx) = channel();
         let halted = Arc::new(AtomicBool::new(false));
         let sent = Arc::new(AtomicU64::new(0));
         let received = Arc::new(AtomicU64::new(0));

@@ -19,6 +19,7 @@ use crate::ws_types::{
     EnvelopeKind, ErrorBody, EventEnvelope, EventName, EventPayload, PlayerConnectedPayload,
     PlayerConnectingPayload,
 };
+use std::sync::mpsc::channel;
 
 /// Bounded replay ring: events kept for `?lastSeq` reconnects.
 pub const EVENT_BUFFER_CAPACITY: usize = 512;
@@ -235,7 +236,7 @@ impl Handler {
     }
 
     pub(crate) fn spawn_bind_accept(&mut self, port: u16) {
-        let (tx, rx) = std::sync::mpsc::channel();
+        let (tx, rx) = channel();
         std::thread::spawn(move || {
             let _ = tx.send(Session::accept_on(port, Timeouts::default(), 4));
         });
@@ -243,7 +244,7 @@ impl Handler {
     }
 
     pub(crate) fn spawn_bind_connect(&mut self, port: u16) {
-        let (tx, rx) = std::sync::mpsc::channel();
+        let (tx, rx) = channel();
         std::thread::spawn(move || {
             let _ = tx.send(Session::connect_to(port, Timeouts::default(), 4));
         });

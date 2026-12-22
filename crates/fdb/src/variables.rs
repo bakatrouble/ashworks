@@ -222,7 +222,7 @@ pub fn format_variable(variable: &Variable) -> String {
 /// split by the `$arguments` / `$scopechain` markers.
 pub(crate) fn decode_frame_pub(
     reader: &mut PayloadReader<'_>,
-) -> std::io::Result<(Vec<Variable>, Vec<Variable>)> {
+) -> io::Result<(Vec<Variable>, Vec<Variable>)> {
     let depth = i64::from(reader.dword()?);
     if depth > -1 {
         let count = reader.dword()?;

@@ -23,8 +23,10 @@
 //!   are implemented, richer expressions print the gate line.
 
 use crate::protocol::Message;
+use crate::protocol::ids::OUT_STOP_DEBUG;
 use crate::repl::Repl;
 use crate::session::{ScriptInfo, SessionEvent};
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 pub(crate) const GATE_EXPRESSION: &str = "Command not supported in this context.";
@@ -287,12 +289,8 @@ impl Repl<'_> {
                 Some(session) => {
                     self.println(&format!(
                         "Messages sent: {}, received: {}",
-                        session
-                            .messages_sent
-                            .load(std::sync::atomic::Ordering::SeqCst),
-                        session
-                            .messages_received
-                            .load(std::sync::atomic::Ordering::SeqCst)
+                        session.messages_sent.load(Ordering::SeqCst),
+                        session.messages_received.load(Ordering::SeqCst)
                     ));
                 }
                 None => self.no_session(),
@@ -332,7 +330,7 @@ impl Repl<'_> {
         // Reference `waitTilHalted`: halted-only commands suspend a
         // running player (`OutStopDebug` loop) instead of erroring.
         if let Some(session) = &self.session {
-            let _ = session.send_simple(crate::protocol::ids::OUT_STOP_DEBUG);
+            let _ = session.send_simple(OUT_STOP_DEBUG);
         }
         self.wait_for_halt();
         if self.halted_check() {

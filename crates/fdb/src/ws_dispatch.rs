@@ -44,7 +44,7 @@ impl Handler {
         // the empty object for the all-optional params structs.
         let owned;
         let effective = if value.is_null() {
-            owned = serde_json::Value::Object(serde_json::Map::new());
+            owned = Value::Object(serde_json::Map::new());
             &owned
         } else {
             value

@@ -50,7 +50,7 @@ pub struct Repl<'w> {
     /// `print` result history (`$1`, `$2`, …).
     pub(crate) print_history: Vec<String>,
     /// Fault action bits (`handle`/`info handle`).
-    pub(crate) faults: std::collections::BTreeMap<String, u32>,
+    pub(crate) faults: BTreeMap<String, u32>,
     /// `viewswf` filter (SWF index token), if set.
     pub(crate) view_swf: Option<String>,
     /// Watchpoint transaction tag counter.

@@ -16,6 +16,7 @@ use std::time::Instant;
 use crate::protocol::ids;
 use crate::protocol::{Message, PayloadReader, decode_file, decode_line};
 use crate::session::{FrameInfo, ScriptInfo, SessionEvent};
+use std::sync::mpsc::Sender;
 
 #[expect(
     clippy::too_many_arguments,
@@ -24,7 +25,7 @@ use crate::session::{FrameInfo, ScriptInfo, SessionEvent};
 pub(crate) fn spawn_reader(
     mut reader: TcpStream,
     pending: Vec<Message>,
-    tx: std::sync::mpsc::Sender<SessionEvent>,
+    tx: Sender<SessionEvent>,
     writer: Arc<Mutex<TcpStream>>,
     halted: Arc<AtomicBool>,
     received: Arc<AtomicU64>,
@@ -34,7 +35,7 @@ pub(crate) fn spawn_reader(
 ) {
     let _ = reader.set_read_timeout(None);
     std::thread::spawn(move || {
-        let dispatch = |message: &Message, tx: &std::sync::mpsc::Sender<SessionEvent>| {
+        let dispatch = |message: &Message, tx: &Sender<SessionEvent>| {
             received.fetch_add(1, Ordering::SeqCst);
             let mut input = PayloadReader::new(&message.payload, ptr_size.load(Ordering::SeqCst));
             match message.command {
