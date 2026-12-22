@@ -79,10 +79,6 @@ pub fn process_ifs(list: &mut Vec<Stmt>, do_not_process_ifs: bool) {
 /// `list` currently lacks the if (logically at
 /// index `i`), so Java index `i+1` maps to Rust
 /// index `i`, `i+2` to `i+1`.
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn process_one_if(
     cond: &mut super::ExprRef,
     then_: &mut Vec<Stmt>,
@@ -134,6 +130,17 @@ fn process_one_if(
         }
     }
 
+    process_one_if_tail(cond, then_, els, list, i);
+}
+
+/// Tail rules of [`process_one_if`].
+fn process_one_if_tail(
+    cond: &mut super::ExprRef,
+    then_: &mut Vec<Stmt>,
+    els: &mut Vec<Stmt>,
+    list: &mut Vec<Stmt>,
+    i: usize,
+) {
     // Prefer continue/return/throw/break in onTrue.
     if !els.is_empty()
         && is_exit_or_continue_or_break(&els[els.len() - 1])

@@ -76,23 +76,54 @@ fn cxform_with_alpha_to_color_transform(cxform: &CxformWithAlpha) -> ColorTransf
     ret
 }
 
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-pub(super) fn place_object(
-    frame: &mut Frame,
-    tag: &ResolvedTag,
+/// Field application of [`place_object`].
+fn apply_place_fields(
+    state: &mut DepthState,
     swf: &Swf,
     cyclic: &HashSet<i32>,
     full_depths: &mut HashSet<i32>,
+    fields: &PlaceFields,
 ) {
-    // Field extraction per variant (Java
-    // PlaceObjectTypeTag getters).
+    let (depth, character_id, class_name, .., flag_move, has_image, _, amf_data) = fields;
+    let was_occupied = state.character_id != -1 || state.class_name.is_some();
+    if *flag_move == was_occupied {
+        full_depths.insert(*depth);
+        if *character_id != -1 {
+            state.character_id = *character_id;
+            state.set_has_image(*has_image);
+        }
+        let mut character = swf.get_character(*character_id);
+        if matches!(character, Some(ResolvedTag::DefineSprite(_))) && cyclic.contains(character_id)
+        {
+            state.character_id = -1;
+        }
+        if let Some(class) = class_name {
+            state.class_name = Some(class.clone());
+            character = swf.get_character_by_class(class);
+            if matches!(character, Some(ResolvedTag::DefineSprite(_)))
+                && cyclic.contains(character_id)
+            {
+                state.class_name = None;
+            }
+        }
+        state.set_key(true);
+        if *flag_move {
+            apply_move_fields(state, fields);
+        } else {
+            apply_fresh_fields(state, fields);
+        }
+        if let Some(amf) = amf_data {
+            state.amf_data = Some(amf.clone());
+        }
+    }
+}
+
+/// Move-flag field application of [`place_object`]:
+/// only present fields overwrite the state.
+fn apply_move_fields(state: &mut DepthState, fields: &PlaceFields) {
     let (
-        depth,
-        character_id,
+        _,
+        _,
         class_name,
         matrix,
         instance_name,
@@ -105,11 +136,104 @@ pub(super) fn place_object(
         clip_depth,
         back_ground_color,
         is_visible,
-        flag_move,
-        has_image,
-        place_num,
-        amf_data,
-    ) = extract_place(tag, swf.version);
+        _,
+        _,
+        _,
+        _,
+    ) = fields;
+    if let Some(matrix) = matrix {
+        state.matrix = Some(matrix.clone());
+    }
+    if let Some(name) = instance_name {
+        state.instance_name = Some(name.clone());
+    }
+    if let Some(ct) = color_trans_form {
+        state.color_trans_form = Some(ct.clone());
+    }
+    if let Some(class) = class_name {
+        state.class_name = Some(class.clone());
+    }
+    if let Some(actions) = clip_actions {
+        state.clip_actions = Some(actions.clone());
+    }
+    if *cache_as_bitmap {
+        state.set_cache_as_bitmap_flag(true);
+    }
+    if *blend_mode > 0 {
+        state.blend_mode = *blend_mode;
+    }
+    if let Some(list) = filters {
+        state.filters.clone_from(list);
+    }
+    if *ratio > -1 {
+        state.ratio = *ratio;
+    }
+    if *clip_depth > -1 {
+        state.clip_depth = *clip_depth;
+    }
+    if let Some(bg) = back_ground_color {
+        state.back_ground_color = Some(*bg);
+    }
+    state.set_is_visible(*is_visible);
+}
+
+/// Fresh-placement field application of
+/// [`place_object`]: fields overwrite wholesale.
+fn apply_fresh_fields(state: &mut DepthState, fields: &PlaceFields) {
+    let (
+        _,
+        _,
+        _,
+        matrix,
+        instance_name,
+        color_trans_form,
+        clip_actions,
+        cache_as_bitmap,
+        blend_mode,
+        filters,
+        ratio,
+        clip_depth,
+        back_ground_color,
+        is_visible,
+        _,
+        _,
+        _,
+        _,
+    ) = fields;
+    state.matrix.clone_from(matrix);
+    state.instance_name.clone_from(instance_name);
+    state.color_trans_form.clone_from(color_trans_form);
+    state.set_cache_as_bitmap_flag(*cache_as_bitmap);
+    state.blend_mode = *blend_mode;
+    match filters {
+        Some(list) => state.filters.clone_from(list),
+        None => state.filters.clear(),
+    }
+    state.ratio = *ratio;
+    state.clip_actions.clone_from(clip_actions);
+    if *cache_as_bitmap {
+        state.set_cache_as_bitmap_flag(true);
+    }
+    if *blend_mode > 0 {
+        state.blend_mode = *blend_mode;
+    }
+    state.clip_depth = *clip_depth;
+    state.back_ground_color = *back_ground_color;
+    state.set_is_visible(*is_visible);
+}
+
+pub(super) fn place_object(
+    frame: &mut Frame,
+    tag: &ResolvedTag,
+    swf: &Swf,
+    cyclic: &HashSet<i32>,
+    full_depths: &mut HashSet<i32>,
+) {
+    // Field extraction per variant (Java
+    // PlaceObjectTypeTag getters).
+    let fields = extract_place(tag, swf.version);
+    let depth = fields.0;
+    let place_num = fields.16;
     let state = frame.layers.entry(depth).or_insert_with(|| {
         let mut created = DepthState::new(frame.frame, frame.frame);
         created.depth = depth;
@@ -120,86 +244,7 @@ pub(super) fn place_object(
     state.place_frame = frame.frame;
     state.min_place_object_num = state.min_place_object_num.max(place_num);
 
-    let was_occupied = state.character_id != -1 || state.class_name.is_some();
-    if flag_move == was_occupied {
-        full_depths.insert(depth);
-        if character_id != -1 {
-            state.character_id = character_id;
-            state.set_has_image(has_image);
-        }
-        let mut character = swf.get_character(character_id);
-        if matches!(character, Some(ResolvedTag::DefineSprite(_))) && cyclic.contains(&character_id)
-        {
-            state.character_id = -1;
-        }
-        if let Some(class) = &class_name {
-            state.class_name = Some(class.clone());
-            character = swf.get_character_by_class(class);
-            if matches!(character, Some(ResolvedTag::DefineSprite(_)))
-                && cyclic.contains(&character_id)
-            {
-                state.class_name = None;
-            }
-        }
-        state.set_key(true);
-        if flag_move {
-            if let Some(matrix) = matrix.clone() {
-                state.matrix = Some(matrix);
-            }
-            if let Some(name) = &instance_name {
-                state.instance_name = Some(name.clone());
-            }
-            if let Some(ct) = &color_trans_form {
-                state.color_trans_form = Some(ct.clone());
-            }
-            if let Some(class) = &class_name {
-                state.class_name = Some(class.clone());
-            }
-            if let Some(actions) = &clip_actions {
-                state.clip_actions = Some(actions.clone());
-            }
-            if cache_as_bitmap {
-                state.set_cache_as_bitmap_flag(true);
-            }
-            if blend_mode > 0 {
-                state.blend_mode = blend_mode;
-            }
-            if let Some(list) = &filters {
-                state.filters.clone_from(list);
-            }
-            if ratio > -1 {
-                state.ratio = ratio;
-            }
-            if clip_depth > -1 {
-                state.clip_depth = clip_depth;
-            }
-            if let Some(bg) = &back_ground_color {
-                state.back_ground_color = Some(*bg);
-            }
-            state.set_is_visible(is_visible);
-        } else {
-            state.matrix = matrix;
-            state.instance_name = instance_name;
-            state.color_trans_form = color_trans_form;
-            state.set_cache_as_bitmap_flag(cache_as_bitmap);
-            state.blend_mode = blend_mode;
-            state.filters = filters.unwrap_or_default();
-            state.ratio = ratio;
-            state.clip_actions = clip_actions;
-            if cache_as_bitmap {
-                state.set_cache_as_bitmap_flag(true);
-            }
-            if blend_mode > 0 {
-                state.blend_mode = blend_mode;
-            }
-            state.clip_depth = clip_depth;
-            state.back_ground_color = back_ground_color;
-            state.set_is_visible(is_visible);
-        }
-        if let Some(amf) = amf_data {
-            state.amf_data = Some(amf);
-        }
-    }
+    apply_place_fields(state, swf, cyclic, full_depths, &fields);
 }
 
 /// DepthState AMF bytes (Java `DepthState.amfData`

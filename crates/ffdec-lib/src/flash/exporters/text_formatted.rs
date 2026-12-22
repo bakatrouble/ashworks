@@ -8,10 +8,10 @@
 use std::collections::HashSet;
 use std::fmt::Write as _;
 
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::types::text_record::TextRecord;
 
 use super::text_exporter::StaticText;
+use super::text_formatted_render::{render_glyphs, render_spacing_tables};
 use crate::flash::types::matrix::java_float_to_string;
 
 /// Font surface for formatted rendering (Java
@@ -180,11 +180,6 @@ pub fn get_formatted_text(
     out
 }
 
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn render_record(
     record: &TextRecord,
     text_num: i32,
@@ -238,77 +233,30 @@ fn render_record(
         let _ = write!(out, "Font with id={} was not found.", record.font_id);
         return out;
     };
-    let (simple_spacing, spacing) = compute_spacings(
+    let tables = compute_spacings(
         record,
         &fnt,
         *text_height,
         letter_spacing,
         ignore_letter_spacing,
     );
-    if !any_style && (!simple_spacing.is_empty() || !spacing.is_empty()) {
-        out.push_str("[\nresetspacing\n");
-    }
-    for (c, value) in &simple_spacing {
-        let _ = writeln!(
-            out,
-            "spacing \"{}\" {value}",
-            escape_action_script_string(&c.to_string())
-        );
-    }
-    for (key, value) in &spacing {
-        let mut chars = key.chars();
-        let first = chars.next().unwrap_or_default();
-        let second = chars.next();
-        let _ = write!(
-            out,
-            "spacingpair \"{}\" ",
-            escape_action_script_string(&first.to_string())
-        );
-        match second {
-            Some(second) => {
-                let _ = write!(
-                    out,
-                    "\"{}\" ",
-                    escape_action_script_string(&second.to_string())
-                );
-            }
-            None => out.push_str("\"\" "),
-        }
-        let _ = writeln!(out, "{value}");
-    }
-    if any_style || !simple_spacing.is_empty() || !spacing.is_empty() {
-        out.push(']');
-    }
-    for (i, glyph_entry) in record.glyph_entries.iter().enumerate() {
-        let c = fnt.glyph_to_char(glyph_entry.glyph_index);
-        out.push_str(&c.to_string().replace('[', "\\[").replace(']', "\\]"));
-        if !ignore_letter_spacing {
-            let next_char = record
-                .glyph_entries
-                .get(i + 1)
-                .map(|next| fnt.glyph_to_char(next.glyph_index));
-            let mut key: String = c.to_string();
-            if let Some(next) = next_char {
-                key.push(next);
-            }
-            let in_pairs = spacing.iter().any(|entry| entry.0 == key);
-            let in_simple = simple_spacing.iter().any(|entry| entry.0 == c);
-            if !in_pairs && !in_simple {
-                let advance =
-                    get_advance(&fnt, glyph_entry.glyph_index, *text_height, c, next_char);
-                let delta = glyph_entry.glyph_advance - advance;
-                if delta != letter_spacing {
-                    let _ = write!(out, "[space {}]", delta - letter_spacing);
-                }
-            }
-        }
-    }
+    let (simple_spacing, spacing) = &tables;
+    render_spacing_tables(&mut out, simple_spacing, spacing, any_style);
+    render_glyphs(
+        &mut out,
+        record,
+        &fnt,
+        *text_height,
+        ignore_letter_spacing,
+        letter_spacing,
+        &tables,
+    );
     out
 }
 
 /// Per-record spacing tables (Java :346-420):
 /// simple per-char spacings plus pair-keyed spacings.
-type SpacingTables = (Vec<(char, i32)>, Vec<(String, i32)>);
+pub(crate) type SpacingTables = (Vec<(char, i32)>, Vec<(String, i32)>);
 
 fn compute_spacings(
     record: &TextRecord,

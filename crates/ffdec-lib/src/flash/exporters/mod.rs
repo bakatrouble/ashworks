@@ -20,3 +20,4 @@ pub mod sound_exporter;
 pub mod symbol_class_exporter;
 pub mod text_exporter;
 pub mod text_formatted;
+mod text_formatted_render;

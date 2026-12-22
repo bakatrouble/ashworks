@@ -30,6 +30,26 @@ use crate::flash::action::swf5::register::ActionStoreRegister;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::fast_hash_map;
 
+/// Accumulator sets of the entry scan.
+#[derive(Default)]
+struct JumpScanSets {
+    entries: HashSet<i32>,
+    void_entries: HashSet<i32>,
+    cleanup: HashSet<i32>,
+    exits: HashSet<i32>,
+}
+
+impl JumpScanSets {
+    fn into_scan(self) -> JumpScan {
+        JumpScan {
+            entries: self.entries,
+            void_entries: self.void_entries,
+            cleanup: self.cleanup,
+            exits: self.exits,
+        }
+    }
+}
+
 impl ActionDefineFunctionPushRegistersCleaner {
     /// Jump-separated shape (Java
     /// `cleanJumpSeparatedRegisters`; body range is
@@ -199,21 +219,13 @@ impl ActionDefineFunctionPushRegistersCleaner {
         Some((registers, pushes, prologue))
     }
 
-    #[expect(
-        clippy::cognitive_complexity,
-        clippy::too_many_lines,
-        reason = "entry-scan loop over the shuffled prologue; kept sequential"
-    )]
     fn phase_scan_entries(
         code: &mut ActionList,
         start: i32,
         end: i32,
         registers: &[i32],
     ) -> Option<JumpScan> {
-        let mut entries: HashSet<i32> = HashSet::new();
-        let mut void_entries: HashSet<i32> = HashSet::new();
-        let mut cleanup: HashSet<i32> = HashSet::new();
-        let mut exits: HashSet<i32> = HashSet::new();
+        let mut sets = JumpScanSets::default();
         let mut i = start;
         while i < end {
             let action = code.get(i)?;
@@ -235,94 +247,137 @@ impl ActionDefineFunctionPushRegistersCleaner {
             // and fall through `end` without a
             // result or Return.
             if registers.last() == Some(&result_register) {
-                let mut path: HashSet<i32> = HashSet::new();
-                let mut next = i;
-                let mut last_pop = -1;
-                for r in (0..registers.len()).rev() {
-                    let reg_matches = next >= start
-                        && next < end
-                        && code.get(next).and_then(store_register_number) == Some(registers[r]);
-                    if !reg_matches {
-                        next = -1;
-                        break;
-                    }
-                    path.insert(next);
-                    next = follow_jumps(code, next + 1, start, end, &mut path, false);
-                    if next < 0 || !is_action::<ActionPop>(code.get(next)) {
-                        next = -1;
-                        break;
-                    }
-                    path.insert(next);
-                    last_pop = next;
-                    next = follow_jumps(code, next + 1, start, end, &mut path, true);
-                }
-                if next == end {
-                    entries.insert(i);
-                    void_entries.insert(i);
-                    exits.insert(last_pop);
-                    cleanup.extend(path.iter().copied());
-                }
+                scan_void_store(code, start, end, registers, i, &mut sets);
             }
             if registers.contains(&result_register) {
                 i += 1;
                 continue;
             }
-            let mut path: HashSet<i32> = HashSet::new();
-            path.insert(i);
-            let mut next = follow_jumps(code, i + 1, start, end, &mut path, false);
-            if next >= 0 && is_action::<ActionPop>(code.get(next)) {
-                path.insert(next);
-                for r in (0..registers.len()).rev() {
-                    if next < 0 {
-                        break;
-                    }
-                    next = follow_jumps(code, next + 1, start, end, &mut path, false);
-                    if next < 0
-                        || code.get(next).and_then(store_register_number) != Some(registers[r])
-                    {
-                        next = -1;
-                        break;
-                    }
-                    path.insert(next);
-                    next = follow_jumps(code, next + 1, start, end, &mut path, false);
-                    if next < 0 || !is_action::<ActionPop>(code.get(next)) {
-                        next = -1;
-                        break;
-                    }
-                    path.insert(next);
-                }
-                if next >= 0 {
-                    next = follow_jumps(code, next + 1, start, end, &mut path, false);
-                }
-                if next >= 0
-                    && let Some(result_push) = code
-                        .get(next)
-                        .and_then(|a| a.as_any().downcast_ref::<ActionPush>())
-                    && result_push.values.len() == 1
-                {
-                    let result_matches = matches!(
-                        &result_push.values[0],
-                        PushValue::Register(rn) if rn.number == result_register
-                    );
-                    if result_matches {
-                        path.insert(next);
-                        next = follow_jumps(code, next + 1, start, end, &mut path, false);
-                        if next >= 0 && is_action::<ActionReturn>(code.get(next)) {
-                            path.insert(next);
-                            entries.insert(i);
-                            exits.insert(next);
-                            cleanup.extend(path.iter().copied());
-                        }
-                    }
-                }
-            }
+            scan_result_store(code, start, end, registers, result_register, i, &mut sets);
             i += 1;
         }
-        Some(JumpScan {
-            entries,
-            void_entries,
-            cleanup,
-            exits,
-        })
+        Some(sets.into_scan())
     }
+}
+
+/// Void-store path of the entry scan: walks the
+/// register-restore pops back to `end`.
+fn scan_void_store(
+    code: &ActionList,
+    start: i32,
+    end: i32,
+    registers: &[i32],
+    i: i32,
+    sets: &mut JumpScanSets,
+) {
+    let mut path: HashSet<i32> = HashSet::new();
+    let mut next = i;
+    let mut last_pop = -1;
+    for r in (0..registers.len()).rev() {
+        let reg_matches = next >= start
+            && next < end
+            && code.get(next).and_then(store_register_number) == Some(registers[r]);
+        if !reg_matches {
+            next = -1;
+            break;
+        }
+        path.insert(next);
+        next = follow_jumps(code, next + 1, start, end, &mut path, false);
+        if next < 0 || !is_action::<ActionPop>(code.get(next)) {
+            next = -1;
+            break;
+        }
+        path.insert(next);
+        last_pop = next;
+        next = follow_jumps(code, next + 1, start, end, &mut path, true);
+    }
+    if next == end {
+        sets.entries.insert(i);
+        sets.void_entries.insert(i);
+        sets.exits.insert(last_pop);
+        sets.cleanup.extend(path.iter().copied());
+    }
+}
+
+/// Result-store path of the entry scan: walks the
+/// restore pops to the single-result push and its
+/// return.
+fn scan_result_store(
+    code: &ActionList,
+    start: i32,
+    end: i32,
+    registers: &[i32],
+    result_register: i32,
+    i: i32,
+    sets: &mut JumpScanSets,
+) {
+    let mut path: HashSet<i32> = HashSet::new();
+    path.insert(i);
+    let mut next = follow_jumps(code, i + 1, start, end, &mut path, false);
+    if next >= 0 && is_action::<ActionPop>(code.get(next)) {
+        path.insert(next);
+        next = scan_register_restore(code, start, end, registers, next, &mut path);
+        if next >= 0 {
+            next = follow_jumps(code, next + 1, start, end, &mut path, false);
+        }
+        if result_push_registers(code, next, result_register) {
+            path.insert(next);
+            next = follow_jumps(code, next + 1, start, end, &mut path, false);
+            if next >= 0 && is_action::<ActionReturn>(code.get(next)) {
+                path.insert(next);
+                sets.entries.insert(i);
+                sets.exits.insert(next);
+                sets.cleanup.extend(path.iter().copied());
+            }
+        }
+    }
+}
+
+/// Register-restore walk of [`scan_result_store`]:
+/// pops and re-stores for every saved register.
+fn scan_register_restore(
+    code: &ActionList,
+    start: i32,
+    end: i32,
+    registers: &[i32],
+    mut next: i32,
+    path: &mut HashSet<i32>,
+) -> i32 {
+    for r in (0..registers.len()).rev() {
+        if next < 0 {
+            break;
+        }
+        next = follow_jumps(code, next + 1, start, end, path, false);
+        if next < 0 || code.get(next).and_then(store_register_number) != Some(registers[r]) {
+            next = -1;
+            break;
+        }
+        path.insert(next);
+        next = follow_jumps(code, next + 1, start, end, path, false);
+        if next < 0 || !is_action::<ActionPop>(code.get(next)) {
+            next = -1;
+            break;
+        }
+        path.insert(next);
+    }
+    next
+}
+
+/// Whether `code[next]` is the single-result push
+/// of `result_register`.
+fn result_push_registers(code: &ActionList, next: i32, result_register: i32) -> bool {
+    if next < 0 {
+        return false;
+    }
+    let Some(result_push) = code
+        .get(next)
+        .and_then(|a| a.as_any().downcast_ref::<ActionPush>())
+    else {
+        return false;
+    };
+    result_push.values.len() == 1
+        && matches!(
+            &result_push.values[0],
+            PushValue::Register(rn) if rn.number == result_register
+        )
 }
