@@ -99,34 +99,59 @@ fn frame_key(converter: &Converter<'_>, state: &DepthState) -> FrameKey {
 }
 
 /// Collapse per-frame elements into keyframes (Java `convertFrames` duration logic).
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(super) fn collapse_depth_frames(
     converter: &mut Converter<'_>,
     timeline: &Timeline,
     depth: i32,
     frame_range: std::ops::RangeInclusive<usize>,
 ) -> Vec<XflFrame> {
-    let mut frames: Vec<XflFrame> = Vec::new();
-    let mut instance_starts: std::collections::HashSet<i32> = std::collections::HashSet::new();
-    let mut registration_points: std::collections::HashMap<String, (f64, f64)> =
-        std::collections::HashMap::new();
-    let mut morph_samples: std::collections::BTreeMap<usize, MorphSample> =
-        std::collections::BTreeMap::new();
-    let mut last_tween_instance: Option<i64> = None;
-    let mut last_elements: Vec<TimelineElement> = Vec::new();
-    let mut last_key: Option<FrameKey> = None;
-    let mut bounds_cache: std::collections::HashMap<i32, Option<(i32, i32, i32, i32)>> =
-        std::collections::HashMap::new();
-    let mut last_index: Option<usize> = None;
-    let mut duration = 0_u32;
-    let push_frame = |frames: &mut Vec<XflFrame>,
-                      index: usize,
-                      duration: u32,
-                      elements: Vec<TimelineElement>| {
-        frames.push(XflFrame {
+    let mut walk = DepthCollapseWalk::new(converter, timeline, depth);
+    for offset in frame_range.clone() {
+        walk.step(offset, *frame_range.start());
+    }
+    walk.finish()
+}
+
+/// Per-depth collapse walk state.
+struct DepthCollapseWalk<'a, 'b, 'c> {
+    converter: &'a mut Converter<'b>,
+    timeline: &'c Timeline,
+    depth: i32,
+    frames: Vec<XflFrame>,
+    instance_starts: std::collections::HashSet<i32>,
+    registration_points: std::collections::HashMap<String, (f64, f64)>,
+    morph_samples: std::collections::BTreeMap<usize, MorphSample>,
+    last_tween_instance: Option<i64>,
+    last_elements: Vec<TimelineElement>,
+    last_key: Option<FrameKey>,
+    bounds_cache: std::collections::HashMap<i32, Option<(i32, i32, i32, i32)>>,
+    last_index: Option<usize>,
+    duration: u32,
+}
+
+impl<'a, 'b, 'c> DepthCollapseWalk<'a, 'b, 'c> {
+    /// Creates an empty collapse walk.
+    fn new(converter: &'a mut Converter<'b>, timeline: &'c Timeline, depth: i32) -> Self {
+        Self {
+            converter,
+            timeline,
+            depth,
+            frames: Vec::new(),
+            instance_starts: std::collections::HashSet::new(),
+            registration_points: std::collections::HashMap::new(),
+            morph_samples: std::collections::BTreeMap::new(),
+            last_tween_instance: None,
+            last_elements: Vec::new(),
+            last_key: None,
+            bounds_cache: std::collections::HashMap::new(),
+            last_index: None,
+            duration: 0,
+        }
+    }
+
+    /// Pushes one collapsed keyframe.
+    fn push_frame(&mut self, index: usize, duration: u32, elements: Vec<TimelineElement>) {
+        self.frames.push(XflFrame {
             index,
             duration: duration.max(1),
             tween_type: None,
@@ -140,124 +165,183 @@ pub(super) fn collapse_depth_frames(
             elements,
             raw_attrs: RawAttrs::from([("keyMode".to_string(), KEY_MODE_NORMAL.to_string())]),
         });
-    };
-    for offset in frame_range.clone() {
-        let state_opt = timeline
+    }
+
+    /// Layer state and elements of one frame (memoized on
+    /// an unchanged placement key).
+    fn frame_elements(&mut self, offset: usize) -> (Option<FrameKey>, Vec<TimelineElement>) {
+        let state_opt = self
+            .timeline
             .frames
             .get(offset)
-            .and_then(|frame| frame.layer(depth));
-        let key = state_opt.map(|state| frame_key(converter, state));
+            .and_then(|frame| frame.layer(self.depth));
+        let key = state_opt.map(|state| frame_key(self.converter, state));
         // Memoized conversion: an unchanged placement state
         // reuses the previous frame's elements verbatim
         // (conversion is a pure function of the key).
-        let elements = if key.is_some() && key == last_key {
-            last_elements.clone()
+        let elements = if key.is_some() && key == self.last_key {
+            self.last_elements.clone()
         } else {
-            state_opt.map_or_else(Vec::new, |state| depth_elements(converter, state))
+            state_opt.map_or_else(Vec::new, |state| depth_elements(self.converter, state))
         };
-        // Morph pose sample for shape-tween detection (Java
-        // `MorphShapeTween.sample` in convertFrames); wrapped
-        // morphs convert as library symbols instead.
-        if let Some(state) = timeline
+        (key, elements)
+    }
+
+    /// Morph pose sample for shape-tween detection (Java
+    /// `MorphShapeTween.sample` in convertFrames); wrapped
+    /// morphs convert as library symbols instead.
+    fn record_morph_sample(&mut self, offset: usize, elements: &[TimelineElement]) {
+        if let Some(state) = self
+            .timeline
             .frames
             .get(offset)
-            .and_then(|frame| frame.layer(depth))
+            .and_then(|frame| frame.layer(self.depth))
             && state.character_id > 0
-            && !converter.morph_symbols.contains(state.character_id)
-            && converter
+            && !self.converter.morph_symbols.contains(state.character_id)
+            && self
+                .converter
                 .swf
                 .get_character(state.character_id)
                 .is_some_and(is_morph_shape)
             && let Some(sample) = sample(
-                converter,
+                self.converter,
                 state.character_id,
                 state.ratio,
                 &state.matrix.clone().unwrap_or_default(),
-                &elements,
+                elements,
             )
         {
-            morph_samples.insert(offset, sample);
+            self.morph_samples.insert(offset, sample);
         }
-        let start = is_instance_start(timeline, offset - *frame_range.start(), depth);
-        // Tween instance starts follow Java
-        // `newInstance` (instanceId change), not
-        // every key placement: a move placement
-        // keeps the same instance.
-        let current_instance = timeline
+    }
+
+    /// Registration point of a tween instance start (Java
+    /// `registrationPoints`, XFLConverter.java:770-775):
+    /// (-Xmin/width, -Ymin/height), 0 on a zero extent.
+    fn record_registration_point(&mut self, offset: usize) {
+        if let Some(state) = self
+            .timeline
             .frames
             .get(offset)
-            .and_then(|frame| frame.layer(depth))
-            .map(|state| state.instance_id);
-        if current_instance.is_some() && current_instance != last_tween_instance {
-            instance_starts.insert(i32::try_from(offset).unwrap_or(i32::MAX));
-            last_tween_instance = current_instance;
-            // Registration point for motion fitting (Java
-            // `registrationPoints`, XFLConverter.java:770-775):
-            // (-Xmin/width, -Ymin/height), 0 on a zero extent.
-            if let Some(state) = timeline
-                .frames
-                .get(offset)
-                .and_then(|frame| frame.layer(depth))
-                && state.character_id > 0
-            {
-                let char_id = state.character_id;
-                let name = converter.symbol_name(char_id, "Symbol");
-                let bounds = *bounds_cache.entry(char_id).or_insert_with(|| {
-                    let mut visited = std::collections::HashSet::new();
-                    character_bounds(converter, char_id, &mut visited)
-                });
-                if let Some((x_min, y_min, x_max, y_max)) = bounds {
-                    let width = x_max - x_min;
-                    let height = y_max - y_min;
-                    let point = (
-                        if width == 0 {
-                            0.0
-                        } else {
-                            -f64::from(x_min) / f64::from(width)
-                        },
-                        if height == 0 {
-                            0.0
-                        } else {
-                            -f64::from(y_min) / f64::from(height)
-                        },
-                    );
-                    registration_points.entry(name).or_insert(point);
-                }
+            .and_then(|frame| frame.layer(self.depth))
+            && state.character_id > 0
+        {
+            let char_id = state.character_id;
+            let name = self.converter.symbol_name(char_id, "Symbol");
+            let bounds = *self.bounds_cache.entry(char_id).or_insert_with(|| {
+                let mut visited = std::collections::HashSet::new();
+                character_bounds(self.converter, char_id, &mut visited)
+            });
+            if let Some((x_min, y_min, x_max, y_max)) = bounds {
+                let width = x_max - x_min;
+                let height = y_max - y_min;
+                let point = (
+                    if width == 0 {
+                        0.0
+                    } else {
+                        -f64::from(x_min) / f64::from(width)
+                    },
+                    if height == 0 {
+                        0.0
+                    } else {
+                        -f64::from(y_min) / f64::from(height)
+                    },
+                );
+                self.registration_points.entry(name).or_insert(point);
             }
         }
-        if let Some(prev_index) = last_index {
-            if start || key != last_key || elements != last_elements {
-                push_frame(
-                    &mut frames,
-                    prev_index,
-                    duration,
-                    std::mem::take(&mut last_elements),
-                );
-                last_index = Some(offset);
-                duration = 1;
+    }
+
+    /// Instance-start tracking: tween instance starts follow
+    /// Java `newInstance` (instanceId change), not every key
+    /// placement: a move placement keeps the same instance.
+    fn record_instance_start(&mut self, offset: usize) {
+        let current_instance = self
+            .timeline
+            .frames
+            .get(offset)
+            .and_then(|frame| frame.layer(self.depth))
+            .map(|state| state.instance_id);
+        if current_instance.is_some() && current_instance != self.last_tween_instance {
+            self.instance_starts
+                .insert(i32::try_from(offset).unwrap_or(i32::MAX));
+            self.last_tween_instance = current_instance;
+            self.record_registration_point(offset);
+        }
+    }
+
+    /// Advances the keyframe duration or pushes the
+    /// previous keyframe.
+    fn advance_keyframe(
+        &mut self,
+        offset: usize,
+        start: bool,
+        key: Option<&FrameKey>,
+        elements: &[TimelineElement],
+    ) {
+        if let Some(prev_index) = self.last_index {
+            if start || key != self.last_key.as_ref() || elements != self.last_elements.as_slice() {
+                let duration = self.duration;
+                let taken = std::mem::take(&mut self.last_elements);
+                self.push_frame(prev_index, duration, taken);
+                self.last_index = Some(offset);
+                self.duration = 1;
             } else {
-                duration += 1;
+                self.duration += 1;
             }
         } else {
-            last_index = Some(offset);
-            duration = 1;
+            self.last_index = Some(offset);
+            self.duration = 1;
         }
-        last_elements = elements;
-        last_key = key;
     }
-    if let Some(prev_index) = last_index {
-        push_frame(&mut frames, prev_index, duration, last_elements);
+
+    /// One frame-range offset step.
+    fn step(&mut self, offset: usize, range_start: usize) {
+        let (key, elements) = self.frame_elements(offset);
+        self.record_morph_sample(offset, &elements);
+        let start = is_instance_start(self.timeline, offset - range_start, self.depth);
+        self.record_instance_start(offset);
+        self.advance_keyframe(offset, start, key.as_ref(), &elements);
+        self.last_elements = elements;
+        self.last_key = key;
     }
-    // Shape-tween recovery runs before classic/motion
-    // detection on the same frames (Java order,
-    // XFLConverter.java:3283-3288).
-    let frames = apply_shape_tweens(frames, &morph_samples, &instance_starts);
-    // Classic/motion recovery over the collapsed samples.
-    apply_classic_tweens(
-        frames,
-        &instance_starts,
-        converter.settings.tween_detection_quality,
-        f64::from(converter.swf.frame_rate),
-        &registration_points,
-    )
+
+    /// Flushes the last keyframe and applies tweens.
+    fn finish(self) -> Vec<XflFrame> {
+        let mut frames = self.frames;
+        if let Some(prev_index) = self.last_index {
+            // Inline push (frames moved out of the walk).
+            frames.push(pending_frame(prev_index, self.duration, self.last_elements));
+        }
+        // Shape-tween recovery runs before classic/motion
+        // detection on the same frames (Java order,
+        // XFLConverter.java:3283-3288).
+        let frames = apply_shape_tweens(frames, &self.morph_samples, &self.instance_starts);
+        // Classic/motion recovery over the collapsed samples.
+        apply_classic_tweens(
+            frames,
+            &self.instance_starts,
+            self.converter.settings.tween_detection_quality,
+            f64::from(self.converter.swf.frame_rate),
+            &self.registration_points,
+        )
+    }
+}
+
+/// One collapsed keyframe (see `DepthCollapseWalk::push_frame`).
+fn pending_frame(index: usize, duration: u32, elements: Vec<TimelineElement>) -> XflFrame {
+    XflFrame {
+        index,
+        duration: duration.max(1),
+        tween_type: None,
+        label: None,
+        script: None,
+        sound_envelope: Vec::new(),
+        has_morph_hints: false,
+        morph_hints: Vec::new(),
+        stored_morph: None,
+        motion_object: None,
+        elements,
+        raw_attrs: RawAttrs::from([("keyMode".to_string(), KEY_MODE_NORMAL.to_string())]),
+    }
 }
