@@ -37,27 +37,86 @@ use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
 
+const TYPE_IS_NULL_FLAG: u8 = 1;
+const TYPE_IS_UNDEFINED_FLAG: u8 = 1 << 1;
+const TYPE_IS_NUMERIC_DEFAULT_FLAG: u8 = 1 << 2;
+const SHOW_VALUE_FLAG: u8 = 1 << 3;
+
 /// Declaration item (Java `DeclarationAVM2Item`).
 #[derive(Debug)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
-)]
 pub struct DeclarationAvm2Item {
     pub(super) avm2: Avm2ItemBase,
     /// Assignment (Java `assignment`).
     pub assignment: ItemId,
     /// Declared type (Java `type`; nullable in Java).
     pub type_item: Option<ItemId>,
+    /// Flag bits: type-is-null / type-is-undefined /
+    /// type-is-numeric-default / show-value (see the
+    /// `*_FLAG` consts above).
+    pub(super) flags: u8,
+}
+
+impl DeclarationAvm2Item {
     /// Type-is-null flag (Java `typeIsNull`).
-    pub type_is_null: bool,
+    #[must_use]
+    pub const fn type_is_null(&self) -> bool {
+        self.flags & TYPE_IS_NULL_FLAG != 0
+    }
+
+    /// Sets the type-is-null flag.
+    pub fn set_type_is_null(&mut self, on: bool) {
+        if on {
+            self.flags |= TYPE_IS_NULL_FLAG;
+        } else {
+            self.flags &= !TYPE_IS_NULL_FLAG;
+        }
+    }
+
     /// Type-is-undefined flag (Java `typeIsUndefined`).
-    pub type_is_undefined: bool,
+    #[must_use]
+    pub const fn type_is_undefined(&self) -> bool {
+        self.flags & TYPE_IS_UNDEFINED_FLAG != 0
+    }
+
+    /// Sets the type-is-undefined flag.
+    pub fn set_type_is_undefined(&mut self, on: bool) {
+        if on {
+            self.flags |= TYPE_IS_UNDEFINED_FLAG;
+        } else {
+            self.flags &= !TYPE_IS_UNDEFINED_FLAG;
+        }
+    }
+
     /// Type-is-numeric-default flag (Java
     /// `typeIsNumericDefault`).
-    pub type_is_numeric_default: bool,
+    #[must_use]
+    pub const fn type_is_numeric_default(&self) -> bool {
+        self.flags & TYPE_IS_NUMERIC_DEFAULT_FLAG != 0
+    }
+
+    /// Sets the type-is-numeric-default flag.
+    pub fn set_type_is_numeric_default(&mut self, on: bool) {
+        if on {
+            self.flags |= TYPE_IS_NUMERIC_DEFAULT_FLAG;
+        } else {
+            self.flags &= !TYPE_IS_NUMERIC_DEFAULT_FLAG;
+        }
+    }
+
     /// Show-value flag (Java `showValue`).
-    pub show_value: bool,
+    #[must_use]
+    pub const fn show_value(&self) -> bool {
+        self.flags & SHOW_VALUE_FLAG != 0
+    }
+
+    /// Sets the show-value flag.
+    pub fn set_show_value(&mut self, on: bool) {
+        if on {
+            self.flags |= SHOW_VALUE_FLAG;
+        } else {
+            self.flags &= !SHOW_VALUE_FLAG;
+        }
+    }
 }
 
 impl GraphTargetItem for DeclarationAvm2Item {
@@ -176,7 +235,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 .unwrap_or_default()
                 .render_as3()
             });
-            let value_toks: String = (if self.show_value {
+            let value_toks: String = (if self.show_value() {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
                     let value_toks_inner =
@@ -213,7 +272,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 .unwrap_or_default()
                 .render_as3()
             });
-            let value_toks: String = (if self.show_value {
+            let value_toks: String = (if self.show_value() {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
                     let value_toks_inner =
@@ -267,7 +326,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 .unwrap_or_default()
                 .render_as3()
             });
-            let value_toks: String = (if self.show_value {
+            let value_toks: String = (if self.show_value() {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
                     let value_toks_inner =

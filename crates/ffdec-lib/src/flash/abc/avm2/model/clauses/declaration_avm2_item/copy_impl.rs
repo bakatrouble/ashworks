@@ -23,10 +23,7 @@ impl DeclarationAvm2Item {
             avm2,
             assignment,
             type_item,
-            type_is_null: false,
-            type_is_undefined: false,
-            type_is_numeric_default: false,
-            show_value: true,
+            flags: super::SHOW_VALUE_FLAG,
         }
     }
 
@@ -47,10 +44,7 @@ impl DeclarationAvm2Item {
             avm2: self.avm2.clone(),
             assignment: self.assignment,
             type_item: self.type_item,
-            type_is_null: self.type_is_null,
-            type_is_undefined: self.type_is_undefined,
-            type_is_numeric_default: self.type_is_numeric_default,
-            show_value: self.show_value,
+            flags: self.flags,
         }
     }
 }
@@ -65,10 +59,7 @@ impl DeclarationAvm2Item {
             avm2: self.avm2.clone(),
             assignment: arena.copy_subtree(self.assignment),
             type_item: self.type_item.map(|id| arena.copy_subtree(id)),
-            type_is_null: self.type_is_null,
-            type_is_undefined: self.type_is_undefined,
-            type_is_numeric_default: self.type_is_numeric_default,
-            show_value: self.show_value,
+            flags: self.flags,
         }
     }
 }

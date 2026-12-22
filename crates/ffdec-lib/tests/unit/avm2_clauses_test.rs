@@ -73,7 +73,7 @@ fn declaration_printing_branches() {
         alloc_current(Box::new(set_local2)),
         Some(alloc_current(Box::new(TypeItem::int()))),
     );
-    decl_hidden.show_value = false;
+    decl_hidden.set_show_value(false);
     assert_eq!(render(&decl_hidden, &local_data), "var _loc2_:int");
 
     // Generic fallback branch.
