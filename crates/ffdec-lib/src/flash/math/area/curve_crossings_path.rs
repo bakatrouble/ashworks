@@ -6,15 +6,12 @@
 //! initial-moveto `IllegalPathStateException`
 //! ports as a panic).
 #![expect(
-    clippy::similar_names,
-    reason = "exact comparison by design at these sites"
-)]
-#![expect(
     clippy::float_cmp,
     reason = "values at these sites are exact doubles; comparison is by exact value"
 )]
 
 use super::curve::Curve;
+use crate::flash::math::point2d::Point2d;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
 
 /// Arguments for [`point_crossings_for_cubic`].
@@ -56,46 +53,43 @@ impl Curve {
         let PathSegment::MoveTo(first) = segments[0] else {
             panic!("missing initial moveto in path definition");
         };
-        let (mut movx, mut movy) = (first.x, first.y);
-        let (mut curx, mut cury) = (first.x, first.y);
+        let mut move_to = first;
+        let mut current = first;
+        let probe = Point2d::new(px, py);
         let mut crossings = 0_i32;
         for seg in &segments[1..] {
             match *seg {
                 PathSegment::MoveTo(pt) => {
-                    if cury != movy {
-                        crossings += Self::point_crossings_for_line(px, py, curx, cury, movx, movy);
+                    if current.y != move_to.y {
+                        crossings += Self::point_crossings_for_line(probe, current, move_to);
                     }
-                    movx = pt.x;
-                    curx = pt.x;
-                    movy = pt.y;
-                    cury = pt.y;
+                    move_to = pt;
+                    current = pt;
                 }
                 PathSegment::LineTo(pt) => {
-                    crossings += Self::point_crossings_for_line(px, py, curx, cury, pt.x, pt.y);
-                    curx = pt.x;
-                    cury = pt.y;
+                    crossings += Self::point_crossings_for_line(probe, current, pt);
+                    current = pt;
                 }
                 PathSegment::QuadTo(ctrl, end) => {
                     crossings += Self::point_crossings_for_quad(&PointCrossingsForQuadArgs {
                         px,
                         py,
-                        x0: curx,
-                        y0: cury,
+                        x0: current.x,
+                        y0: current.y,
                         xc_in: ctrl.x,
                         yc_in: ctrl.y,
                         x1: end.x,
                         y1: end.y,
                         level: 0,
                     });
-                    curx = end.x;
-                    cury = end.y;
+                    current = end;
                 }
                 PathSegment::CubicTo(c1, c2, end) => {
                     crossings += Self::point_crossings_for_cubic(&PointCrossingsForCubicArgs {
                         px,
                         py,
-                        x0: curx,
-                        y0: cury,
+                        x0: current.x,
+                        y0: current.y,
                         xc0_in: c1.x,
                         yc0_in: c1.y,
                         xc1_in: c2.x,
@@ -104,20 +98,18 @@ impl Curve {
                         y1: end.y,
                         level: 0,
                     });
-                    curx = end.x;
-                    cury = end.y;
+                    current = end;
                 }
                 PathSegment::Close => {
-                    if cury != movy {
-                        crossings += Self::point_crossings_for_line(px, py, curx, cury, movx, movy);
+                    if current.y != move_to.y {
+                        crossings += Self::point_crossings_for_line(probe, current, move_to);
                     }
-                    curx = movx;
-                    cury = movy;
+                    current = move_to;
                 }
             }
         }
-        if cury != movy {
-            crossings += Self::point_crossings_for_line(px, py, curx, cury, movx, movy);
+        if current.y != move_to.y {
+            crossings += Self::point_crossings_for_line(probe, current, move_to);
         }
         crossings
     }
@@ -125,24 +117,24 @@ impl Curve {
     /// Line point crossings (Java
     /// `pointCrossingsForLine`).
     #[must_use]
-    pub fn point_crossings_for_line(px: f64, py: f64, x0: f64, y0: f64, x1: f64, y1: f64) -> i32 {
-        if py < y0 && py < y1 {
+    pub fn point_crossings_for_line(probe: Point2d, from: Point2d, to: Point2d) -> i32 {
+        if probe.y < from.y && probe.y < to.y {
             return 0;
         }
-        if py >= y0 && py >= y1 {
+        if probe.y >= from.y && probe.y >= to.y {
             return 0;
         }
-        if px >= x0 && px >= x1 {
+        if probe.x >= from.x && probe.x >= to.x {
             return 0;
         }
-        if px < x0 && px < x1 {
-            return if y0 < y1 { 1 } else { -1 };
+        if probe.x < from.x && probe.x < to.x {
+            return if from.y < to.y { 1 } else { -1 };
         }
-        let xintercept = x0 + (py - y0) * (x1 - x0) / (y1 - y0);
-        if px >= xintercept {
+        let xintercept = from.x + (probe.y - from.y) * (to.x - from.x) / (to.y - from.y);
+        if probe.x >= xintercept {
             return 0;
         }
-        if y0 < y1 { 1 } else { -1 }
+        if from.y < to.y { 1 } else { -1 }
     }
 
     /// Quad point crossings (Java
@@ -178,7 +170,11 @@ impl Curve {
             return 0;
         }
         if level > 52 {
-            return Self::point_crossings_for_line(px, py, x0, y0, x1, y1);
+            return Self::point_crossings_for_line(
+                Point2d::new(px, py),
+                Point2d::new(x0, y0),
+                Point2d::new(x1, y1),
+            );
         }
         let x0c = f64::midpoint(x0, xc);
         let y0c = f64::midpoint(y0, yc);
@@ -249,21 +245,24 @@ impl Curve {
             return 0;
         }
         if level > 52 {
-            return Self::point_crossings_for_line(px, py, x0, y0, x1, y1);
+            return Self::point_crossings_for_line(
+                Point2d::new(px, py),
+                Point2d::new(x0, y0),
+                Point2d::new(x1, y1),
+            );
         }
-        let mut xmid = f64::midpoint(xc0, xc1);
-        let mut ymid = f64::midpoint(yc0, yc1);
+        let mut mid = Point2d::new(f64::midpoint(xc0, xc1), f64::midpoint(yc0, yc1));
         xc0 = f64::midpoint(x0, xc0);
         yc0 = f64::midpoint(y0, yc0);
         xc1 = f64::midpoint(xc1, x1);
         yc1 = f64::midpoint(yc1, y1);
-        let xc0m = f64::midpoint(xc0, xmid);
-        let yc0m = f64::midpoint(yc0, ymid);
-        let xmc1 = f64::midpoint(xmid, xc1);
-        let ymc1 = f64::midpoint(ymid, yc1);
-        xmid = f64::midpoint(xc0m, xmc1);
-        ymid = f64::midpoint(yc0m, ymc1);
-        if xmid.is_nan() || ymid.is_nan() {
+        let left_mid = Point2d::new(f64::midpoint(xc0, mid.x), f64::midpoint(yc0, mid.y));
+        let right_mid = Point2d::new(f64::midpoint(mid.x, xc1), f64::midpoint(mid.y, yc1));
+        mid = Point2d::new(
+            f64::midpoint(left_mid.x, right_mid.x),
+            f64::midpoint(left_mid.y, right_mid.y),
+        );
+        if mid.x.is_nan() || mid.y.is_nan() {
             return 0;
         }
         Self::point_crossings_for_cubic(&PointCrossingsForCubicArgs {
@@ -273,18 +272,18 @@ impl Curve {
             y0,
             xc0_in: xc0,
             yc0_in: yc0,
-            xc1_in: xc0m,
-            yc1_in: yc0m,
-            x1: xmid,
-            y1: ymid,
+            xc1_in: left_mid.x,
+            yc1_in: left_mid.y,
+            x1: mid.x,
+            y1: mid.y,
             level: level + 1,
         }) + Self::point_crossings_for_cubic(&PointCrossingsForCubicArgs {
             px,
             py,
-            x0: xmid,
-            y0: ymid,
-            xc0_in: xmc1,
-            yc0_in: ymc1,
+            x0: mid.x,
+            y0: mid.y,
+            xc0_in: right_mid.x,
+            yc0_in: right_mid.y,
             xc1_in: xc1,
             yc1_in: yc1,
             x1,
