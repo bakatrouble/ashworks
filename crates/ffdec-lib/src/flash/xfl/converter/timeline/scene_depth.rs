@@ -67,10 +67,6 @@ struct DepthWork {
     dat_diff: Vec<(String, Vec<u8>)>,
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "deterministic merge loop over per-depth work results; kept sequential for numbering order"
-)]
 pub(super) fn convert_depth_layers(
     converter: &mut Converter<'_>,
     timeline: &Timeline,
@@ -85,88 +81,135 @@ pub(super) fn convert_depth_layers(
     // Deterministic merge in the original loop order:
     // outline colors, uniqueIDs and imported numbering are
     // assigned here exactly as the sequential loop did.
-    let mut cur_mask_index: i32 = -1;
-    let mut span_emitted = false;
+    let mut state = MergeState {
+        cur_mask_index: -1,
+        span_emitted: false,
+    };
     for (item, mut work) in items.into_iter().zip(results) {
-        let uid_map: Vec<String> = (0..work.uids)
-            .map(|k| {
-                if let Some(seq) = &mut converter.uid_sentinel {
-                    let value = format!("uidWS{}", *seq + k);
-                    value
-                } else {
-                    converter.component_instance_counter =
-                        converter.component_instance_counter.saturating_add(1);
-                    converter.component_instance_counter.to_string()
-                }
-            })
-            .collect();
-        if let Some(seq) = &mut converter.uid_sentinel {
-            *seq += work.uids;
-        }
-        let mut imp_map: Vec<(String, String)> = Vec::new();
-        for (seq, (id, kind)) in work.imported.iter().enumerate() {
-            if converter.color_sentinel.is_some() {
-                let parent_seq = converter.imported_events.len();
-                converter.imported_events.push((*id, kind.clone()));
-                imp_map.push((
-                    format!("\u{1}imp{seq}\u{2}"),
-                    format!("\u{1}imp{parent_seq}\u{2}"),
-                ));
+        merge_work_preamble(converter, &mut work);
+        merge_depth_item(converter, item, work, &plans, layers, index, &mut state);
+    }
+}
+
+/// Merge state threaded over depth items.
+struct MergeState {
+    cur_mask_index: i32,
+    span_emitted: bool,
+}
+
+/// Per-depth work merge preamble: uid/import numbering,
+/// names/files replay, and frame rewriting.
+fn merge_work_preamble(converter: &mut Converter<'_>, work: &mut DepthWork) {
+    let uid_map: Vec<String> = (0..work.uids)
+        .map(|k| {
+            if let Some(seq) = &mut converter.uid_sentinel {
+                let value = format!("uidWS{}", *seq + k);
+                value
             } else {
-                converter.imported_counter += 1;
-                let final_name = if kind == "Font" {
-                    format!("imported/Imported Font {}", converter.imported_counter)
-                } else {
-                    format!("imported/{kind} {}", converter.imported_counter)
-                };
-                converter.names.insert(*id, final_name.clone());
-                imp_map.push((format!("\u{1}imp{seq}\u{2}"), final_name));
+                converter.component_instance_counter =
+                    converter.component_instance_counter.saturating_add(1);
+                converter.component_instance_counter.to_string()
             }
+        })
+        .collect();
+    if let Some(seq) = &mut converter.uid_sentinel {
+        *seq += work.uids;
+    }
+    let mut imp_map: Vec<(String, String)> = Vec::new();
+    for (seq, (id, kind)) in work.imported.iter().enumerate() {
+        if converter.color_sentinel.is_some() {
+            let parent_seq = converter.imported_events.len();
+            converter.imported_events.push((*id, kind.clone()));
+            imp_map.push((
+                format!("\u{1}imp{seq}\u{2}"),
+                format!("\u{1}imp{parent_seq}\u{2}"),
+            ));
+        } else {
+            converter.imported_counter += 1;
+            let final_name = if kind == "Font" {
+                format!("imported/Imported Font {}", converter.imported_counter)
+            } else {
+                format!("imported/{kind} {}", converter.imported_counter)
+            };
+            converter.names.insert(*id, final_name.clone());
+            imp_map.push((format!("\u{1}imp{seq}\u{2}"), final_name));
         }
-        for (id, name) in &work.names_inserted {
-            converter.names.entry(*id).or_insert_with(|| name.clone());
-            // in sentinel (worker) mode also
-            // record the insertion upward, so the
-            // symbol-pool merge can replay it instead
-            // of diffing the whole names map per symbol.
-            if converter.color_sentinel.is_some() {
-                converter.names_inserted.push((*id, name.clone()));
+    }
+    for (id, name) in &work.names_inserted {
+        converter.names.entry(*id).or_insert_with(|| name.clone());
+        // in sentinel (worker) mode also
+        // record the insertion upward, so the
+        // symbol-pool merge can replay it instead
+        // of diffing the whole names map per symbol.
+        if converter.color_sentinel.is_some() {
+            converter.names_inserted.push((*id, name.clone()));
+        }
+    }
+    converter.files.extend(std::mem::take(&mut work.files_diff));
+    converter
+        .dat_files
+        .extend(std::mem::take(&mut work.dat_diff));
+    rewrite_frames(&mut work.frames, &uid_map, &imp_map);
+}
+
+/// Emits one merged depth layer.
+fn merge_depth_item(
+    converter: &mut Converter<'_>,
+    item: DepthItem,
+    work: DepthWork,
+    plans: &std::collections::HashMap<i32, DepthPlan>,
+    layers: &mut Vec<Layer>,
+    index: &mut i32,
+    state: &mut MergeState,
+) {
+    match item {
+        DepthItem::Mask { depth, .. } => {
+            let color = converter.next_outline_color();
+            state.cur_mask_index = *index;
+            state.span_emitted = false;
+            let mut raw = RawAttrs::from([
+                ("color".to_string(), color),
+                ("locked".to_string(), "true".to_string()),
+            ]);
+            let _ = &mut raw;
+            layers.push(Layer {
+                name: Some(format!("Layer {}", *index + 1)),
+                layer_type: LayerType::Mask,
+                parent_layer_index: None,
+                frames: work.frames,
+                children: Vec::new(),
+                raw_attrs: raw,
+            });
+            *index += 1;
+            let _ = depth;
+        }
+        DepthItem::Masked { .. } => {
+            let color = converter.next_outline_color();
+            if work.frames.is_empty() || work.frames.iter().all(|f| f.elements.is_empty()) {
+                return;
             }
-        }
-        converter.files.extend(work.files_diff);
-        converter.dat_files.extend(work.dat_diff);
-        rewrite_frames(&mut work.frames, &uid_map, &imp_map);
-        match item {
-            DepthItem::Mask { depth, .. } => {
-                let color = converter.next_outline_color();
-                cur_mask_index = *index;
-                span_emitted = false;
-                let mut raw = RawAttrs::from([
+            layers.push(Layer {
+                name: Some(format!("Layer {}", *index + 1)),
+                layer_type: LayerType::Masked,
+                parent_layer_index: Some(state.cur_mask_index),
+                frames: work.frames,
+                children: Vec::new(),
+                raw_attrs: RawAttrs::from([
                     ("color".to_string(), color),
                     ("locked".to_string(), "true".to_string()),
-                ]);
-                let _ = &mut raw;
-                layers.push(Layer {
-                    name: Some(format!("Layer {}", *index + 1)),
-                    layer_type: LayerType::Mask,
-                    parent_layer_index: None,
-                    frames: work.frames,
-                    children: Vec::new(),
-                    raw_attrs: raw,
-                });
-                *index += 1;
-                let _ = depth;
-            }
-            DepthItem::Masked { .. } => {
+                ]),
+            });
+            *index += 1;
+            state.span_emitted = true;
+        }
+        DepthItem::Fallback { end, .. } => {
+            if !state.span_emitted {
                 let color = converter.next_outline_color();
-                if work.frames.is_empty() || work.frames.iter().all(|f| f.elements.is_empty()) {
-                    continue;
-                }
                 layers.push(Layer {
                     name: Some(format!("Layer {}", *index + 1)),
                     layer_type: LayerType::Masked,
-                    parent_layer_index: Some(cur_mask_index),
-                    frames: work.frames,
+                    parent_layer_index: Some(state.cur_mask_index),
+                    frames: vec![empty_frame(0, u32::try_from(end + 1).unwrap_or(u32::MAX))],
                     children: Vec::new(),
                     raw_attrs: RawAttrs::from([
                         ("color".to_string(), color),
@@ -174,53 +217,35 @@ pub(super) fn convert_depth_layers(
                     ]),
                 });
                 *index += 1;
-                span_emitted = true;
             }
-            DepthItem::Fallback { end, .. } => {
-                if !span_emitted {
-                    let color = converter.next_outline_color();
-                    layers.push(Layer {
-                        name: Some(format!("Layer {}", *index + 1)),
-                        layer_type: LayerType::Masked,
-                        parent_layer_index: Some(cur_mask_index),
-                        frames: vec![empty_frame(0, u32::try_from(end + 1).unwrap_or(u32::MAX))],
-                        children: Vec::new(),
-                        raw_attrs: RawAttrs::from([
-                            ("color".to_string(), color),
-                            ("locked".to_string(), "true".to_string()),
-                        ]),
-                    });
-                    *index += 1;
-                }
+        }
+        DepthItem::Ordinary { depth } => {
+            let plan = plans
+                .get(&depth)
+                .unwrap_or_else(|| panic!("depth plan recorded for {depth}"));
+            if (work.frames.is_empty() || work.frames.iter().all(|f| f.elements.is_empty()))
+                && plan.spans_empty
+            {
+                return;
             }
-            DepthItem::Ordinary { depth } => {
-                let plan = plans
-                    .get(&depth)
-                    .unwrap_or_else(|| panic!("depth plan recorded for {depth}"));
-                if (work.frames.is_empty() || work.frames.iter().all(|f| f.elements.is_empty()))
-                    && plan.spans_empty
-                {
-                    continue;
-                }
-                let color = converter.next_outline_color();
-                let mut raw = RawAttrs::from([("color".to_string(), color)]);
-                if depth == 1 {
-                    raw.insert("current".to_string(), "true".to_string());
-                    raw.insert("isSelected".to_string(), "true".to_string());
-                }
-                if plan.covered_by_mask && !plan.spans_empty {
-                    continue;
-                }
-                layers.push(Layer {
-                    name: Some(format!("Layer {}", *index + 1)),
-                    layer_type: LayerType::Normal,
-                    parent_layer_index: None,
-                    frames: work.frames,
-                    children: Vec::new(),
-                    raw_attrs: raw,
-                });
-                *index += 1;
+            let color = converter.next_outline_color();
+            let mut raw = RawAttrs::from([("color".to_string(), color)]);
+            if depth == 1 {
+                raw.insert("current".to_string(), "true".to_string());
+                raw.insert("isSelected".to_string(), "true".to_string());
             }
+            if plan.covered_by_mask && !plan.spans_empty {
+                return;
+            }
+            layers.push(Layer {
+                name: Some(format!("Layer {}", *index + 1)),
+                layer_type: LayerType::Normal,
+                parent_layer_index: None,
+                frames: work.frames,
+                children: Vec::new(),
+                raw_attrs: raw,
+            });
+            *index += 1;
         }
     }
 }
