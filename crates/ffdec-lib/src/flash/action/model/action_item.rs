@@ -164,12 +164,19 @@ pub fn to_string_no_quotes_text<T: GraphTargetItem + ?Sized>(
 
 /// Appends with a trailing newline when the item
 /// needs one (Java `toStringNL`).
-pub fn append_nl_tokens<T: GraphTargetItem + ?Sized>(
-    target: &T,
+#[must_use]
+pub fn append_nl_tokens(
+    target_id: crate::graph::item_arena::ItemId,
     local_data: &LocalData,
 ) -> crate::graph::item_tokens::ItemTokens {
-    let tokens = target.tokens_try_with(local_data, "", false);
-    if !target.needs_new_line() {
+    let tokens = crate::graph::item_arena::with_item(target_id, |target| {
+        target.tokens_try_with(target_id, local_data, "", false)
+    })
+    .unwrap_or_default();
+    let needs_new_line =
+        crate::graph::item_arena::with_item(target_id, |target| target.needs_new_line())
+            .unwrap_or_default();
+    if !needs_new_line {
         return tokens;
     }
     // Trailing newline is dynamic (needs_new_line gate).

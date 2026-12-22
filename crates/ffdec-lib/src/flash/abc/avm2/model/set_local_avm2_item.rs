@@ -22,6 +22,7 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_ASSIGNMENT, PRECEDENCE_PRIMARY, TargetBase,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -255,7 +256,9 @@ impl GraphTargetItem for SetLocalAvm2Item {
         let tail: String = if let Some(compound_operator) = &self.compound_operator {
             let value_toks: String = self.compound_value.map_or_default(|__value_id| {
                 crate::graph::item_arena::with_item(__value_id, |value| {
-                    value.tokens_try_with(local_data, "", false).render_as3()
+                    value
+                        .tokens_try_with(__value_id, local_data, "", false)
+                        .render_as3()
                 })
                 .unwrap_or_default()
             });
@@ -264,7 +267,14 @@ impl GraphTargetItem for SetLocalAvm2Item {
             let value_toks: String = self.get_value().map_or_default(|value| {
                 crate::graph::item_arena::with_item(
                     handle_set_coerce(value, self.type_item),
-                    |item| item.tokens_try_with(local_data, "", false),
+                    |item| {
+                        item.tokens_try_with(
+                            handle_set_coerce(value, self.type_item),
+                            local_data,
+                            "",
+                            false,
+                        )
+                    },
                 )
                 .map_or_default(|tokens| tokens.render_as3())
             });
@@ -323,18 +333,12 @@ impl GraphTargetItem for SetLocalAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

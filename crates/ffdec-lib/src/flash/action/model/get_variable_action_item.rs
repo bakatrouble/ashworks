@@ -235,9 +235,10 @@ impl GraphTargetItem for GetVariableActionItem {
         } else {
             ItemTokens::literal_as2(&format!(
                 "eval({})",
-                crate::graph::item_arena::with_item(self.name, |item| item
-                    .tokens_try_with(local_data, "", false)
-                    .render_as2())
+                crate::graph::item_arena::with_item(self.name, |item| {
+                    item.tokens_try_with(self.name, local_data, "", false)
+                        .render_as2()
+                })
                 .unwrap_or_default()
             ))
         }

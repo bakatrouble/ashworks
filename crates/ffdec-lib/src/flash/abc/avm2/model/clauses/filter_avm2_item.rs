@@ -105,12 +105,13 @@ impl GraphTargetItem for FilterAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let collection_toks = crate::graph::item_arena::with_item(self.collection, |item| {
-            item.tokens_try_with(local_data, "", false).render_as3()
+            item.tokens_try_with(self.collection, local_data, "", false)
+                .render_as3()
         })
         .unwrap_or_default();
         // Java FilterAVM2Item: expression.toString(.., "Boolean", true).
         let expression_toks = crate::graph::item_arena::with_item(self.expression, |item| {
-            item.tokens_try_with(local_data, "Boolean", true)
+            item.tokens_try_with(self.expression, local_data, "Boolean", true)
                 .render_as3()
         })
         .unwrap_or_default();

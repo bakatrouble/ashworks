@@ -117,12 +117,13 @@ impl GraphTargetItem for FSCommandActionItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let command_toks = crate::graph::item_arena::with_item(self.command, |item| {
-            item.tokens_try_with(local_data, "", false).render_as2()
+            item.tokens_try_with(self.command, local_data, "", false)
+                .render_as2()
         })
         .unwrap_or_default();
         let parameter_toks: String = self.parameter.as_ref().map_or_default(|parameter| {
             let parameter_toks_inner = crate::graph::item_arena::with_item(*parameter, |item| {
-                item.tokens_try_with(local_data, "", false)
+                item.tokens_try_with(*parameter, local_data, "", false)
             })
             .unwrap_or_default()
             .render_as2();

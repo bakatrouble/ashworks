@@ -102,7 +102,9 @@ impl DuplicateSourceItem {
         if self.temp_index == 0 {
             let value_toks: String = self.value().map_or_default(|__value_id| {
                 crate::graph::item_arena::with_item(__value_id, |value| {
-                    value.tokens_try_with(local_data, "", false).into_as3()
+                    value
+                        .tokens_try_with(__value_id, local_data, "", false)
+                        .into_as3()
                 })
                 .unwrap_or_default()
             });

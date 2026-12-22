@@ -158,8 +158,7 @@ clone_box|flash/action/model/type_of_action_item/mod.rs|2
 clone_box|flash/action/model/unresolved_constant_action_item.rs|1
 clone_box|flash/action/model/unsupported_action_item.rs|1
 clone_box|flash/action/parser/script/variable_action_item.rs|1
-clone_box|graph/graph_target_item/defaults.rs|1
-clone_box|graph/graph_target_item/mod.rs|4
+clone_box|graph/graph_target_item/mod.rs|3
 clone_box|graph/mark_item.rs|1
 clone_box|graph/model/any_item.rs|1
 clone_box|graph/model/binary_op_item/mod.rs|1
@@ -459,7 +458,7 @@ dyn-target|graph/model/pop_item.rs|1
 dyn-target|graph/model/push_item.rs|1
 dyn-target|graph/model/script_end_item.rs|1
 dyn-target|graph/model/set_temporary_item.rs|1
-dyn-target|graph/model/shared_item/mod.rs|2
+dyn-target|graph/model/shared_item/mod.rs|3
 dyn-target|graph/model/shared_item/target_impl.rs|1
 dyn-target|graph/model/swap_item.rs|1
 dyn-target|graph/model/switch_item.rs|1

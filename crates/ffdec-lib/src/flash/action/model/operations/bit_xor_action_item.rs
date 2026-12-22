@@ -144,7 +144,8 @@ impl GraphTargetItem for BitXorActionItem {
                 .unwrap_or_default();
             let left_toks =
                 crate::graph::item_arena::with_item(self.binary_base().left_side, |item| {
-                    item.tokens_try_with(local_data, "", false).render_as2()
+                    item.tokens_try_with(self.binary_base().left_side, local_data, "", false)
+                        .render_as2()
                 })
                 .unwrap_or_default();
             let left_toks: String = if left_side_precedence > PRECEDENCE_UNARY {

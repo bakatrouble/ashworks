@@ -226,26 +226,32 @@ impl GraphTargetItem for SharedItem {
 
     fn tokens_try_with(
         &self,
+        self_id: crate::graph::item_arena::ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
     ) -> crate::graph::item_tokens::ItemTokens {
         self.effective()
-            .tokens_try_with(local_data, implicit_coerce, no_parenthesis)
+            .tokens_try_with(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
     fn tokens_try_coerce(
         &self,
+        self_id: crate::graph::item_arena::ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
     ) -> crate::graph::item_tokens::ItemTokens {
         self.effective()
-            .tokens_try_coerce(local_data, implicit_coerce, no_parenthesis)
+            .tokens_try_coerce(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
-    fn tokens_bool(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
-        self.effective().tokens_bool(local_data)
+    fn tokens_bool(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+        local_data: &LocalData,
+    ) -> crate::graph::item_tokens::ItemTokens {
+        self.effective().tokens_bool(self_id, local_data)
     }
 
     fn to_source(
@@ -310,6 +316,7 @@ impl GraphTargetItem for SharedItem {
 
     fn to_source_ignore_return_value(
         &self,
+        self_id: crate::graph::item_arena::ItemId,
         local_data: &mut crate::flash::source_generator_local_data::SourceGeneratorLocalData,
         generator: &mut dyn crate::graph::source_generator::SourceGenerator,
     ) -> Result<
@@ -317,7 +324,7 @@ impl GraphTargetItem for SharedItem {
         crate::graph::compilation_exception::CompilationException,
     > {
         self.effective()
-            .to_source_ignore_return_value(local_data, generator)
+            .to_source_ignore_return_value(self_id, local_data, generator)
     }
 }
 

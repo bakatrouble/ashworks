@@ -178,7 +178,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
                 .is_some()
         {
             return crate::graph::item_arena::with_item(*computed, |item| {
-                item.tokens_try_with(local_data, "", false)
+                item.tokens_try_with(*computed, local_data, "", false)
             })
             .unwrap_or_default();
         }

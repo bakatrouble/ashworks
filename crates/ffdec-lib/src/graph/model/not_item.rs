@@ -211,19 +211,19 @@ impl GraphTargetItem for NotItem {
     /// NOT elision, else the defaults funnel.
     fn tokens_try_with(
         &self,
+        self_id: crate::graph::item_arena::ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
     ) -> crate::graph::item_tokens::ItemTokens {
         if implicit_coerce == "Boolean"
-            && let Some(value) = self
-                .elided_value()
-                .and_then(crate::graph::item_arena::item_rc)
+            && let Some(value_id) = self.elided_value()
+            && let Some(value) = crate::graph::item_arena::item_rc(value_id)
         {
-            return value.tokens_bool(local_data);
+            return value.tokens_bool(value_id, local_data);
         }
         crate::graph::graph_target_item::defaults::try_with_tokens(
-            self,
+            self_id,
             local_data,
             implicit_coerce,
             no_parenthesis,
@@ -232,6 +232,7 @@ impl GraphTargetItem for NotItem {
 
     fn tokens_try_coerce(
         &self,
+        self_id: crate::graph::item_arena::ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
@@ -240,16 +241,15 @@ impl GraphTargetItem for NotItem {
         // NotItem elides (the explicit boolean conversion is
         // implicit) — print the inner value as Boolean.
         if implicit_coerce == "Boolean"
-            && let Some(value) = self
-                .elided_value()
-                .and_then(crate::graph::item_arena::item_rc)
+            && let Some(value_id) = self.elided_value()
+            && let Some(value) = crate::graph::item_arena::item_rc(value_id)
         {
-            return value.tokens_bool(local_data);
+            return value.tokens_bool(value_id, local_data);
         }
         // Trait-default body (no trait-super call exists;
         // delegate to the free fn as other port helpers do).
         crate::graph::graph_target_item::defaults::try_with_tokens(
-            self,
+            self_id,
             local_data,
             implicit_coerce,
             no_parenthesis,

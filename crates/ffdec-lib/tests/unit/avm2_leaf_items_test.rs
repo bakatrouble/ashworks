@@ -302,7 +302,12 @@ fn append_try_coerce_family() {
             ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
         ))),
     );
-    let boolean_text = double_not.tokens_bool(&local_data).render_as3();
+    let boolean_text = double_not
+        .tokens_bool(
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(double_not.arena_copy())),
+            &local_data,
+        )
+        .render_as3();
     assert_eq!(boolean_text, "1");
     assert_eq!(render(&double_not, &local_data), "!!1");
 
@@ -311,12 +316,22 @@ fn append_try_coerce_family() {
     // when localData.abc is set; without an ABC it does not.
     let string_item = StringAvm2Item::new(None, None, "x");
     let coerced = string_item
-        .tokens_try_coerce(&local_data, "int", false)
+        .tokens_try_coerce(
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(string_item.arena_copy())),
+            &local_data,
+            "int",
+            false,
+        )
         .render_as3();
     assert_eq!(coerced, "int(\"x\")");
     let no_abc = LocalData::new();
     let plain = string_item
-        .tokens_try_coerce(&no_abc, "int", false)
+        .tokens_try_coerce(
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(string_item.arena_copy())),
+            &no_abc,
+            "int",
+            false,
+        )
         .render_as3();
     assert_eq!(plain, "\"x\"");
 }

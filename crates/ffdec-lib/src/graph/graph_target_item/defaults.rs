@@ -105,13 +105,12 @@ fn apply_tokens<T: GraphTargetItem + ?Sized>(
 /// Token-tree `appendTry` funnel (mirror of
 /// [`append_try_with`] over [`GraphTargetItem::tokens`]).
 #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
-pub(crate) fn try_with_tokens<T: GraphTargetItem + ?Sized>(
-    target: &T,
+pub(crate) fn try_with_tokens(
+    target_id: crate::graph::item_arena::ItemId,
     local_data: &LocalData,
     implicit_coerce: &str,
     no_parenthesis: bool,
 ) -> crate::graph::item_tokens::ItemTokens {
-    let target_id = crate::graph::item_arena::alloc_current(target.clone_box());
     let wrapped: Option<crate::graph::item_arena::ItemId> =
         if needs_coerce(target_id, local_data, implicit_coerce) {
             Some(crate::graph::item_arena::alloc_current(Box::new(
@@ -155,7 +154,11 @@ pub(crate) fn try_with_tokens<T: GraphTargetItem + ?Sized>(
             no_parenthesis,
         )
     } else {
-        apply_tokens(target, local_data, no_parenthesis)
+        apply_tokens(
+            &**crate::graph::unit_arena::must_rc(target_id),
+            local_data,
+            no_parenthesis,
+        )
     }
 }
 

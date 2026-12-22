@@ -359,9 +359,8 @@ pub fn alloc_current(item: Box<dyn GraphTargetItem>) -> ItemId {
     arena.borrow_mut().alloc(item)
 }
 
-/// Deep copy of the item at `id` as a legacy box
-/// (transitional clone bridge; panics when no unit
-/// arena is installed).
+/// Shallow top-node copy of the item at `id` as a legacy
+/// box (panics when no unit arena is installed).
 #[expect(
     clippy::expect_used,
     reason = "clones resolve in the installed unit arena"

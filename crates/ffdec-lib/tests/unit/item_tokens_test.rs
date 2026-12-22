@@ -53,7 +53,12 @@ fn not_item_boolean_elision_and_filter_coerce() {
     );
 
     let coerced = not
-        .tokens_try_with(&local_data, "Boolean", false)
+        .tokens_try_with(
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(not.arena_copy())),
+            &local_data,
+            "Boolean",
+            false,
+        )
         .render_as3();
     assert!(
         !coerced.starts_with('!'),

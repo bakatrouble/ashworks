@@ -138,13 +138,23 @@ fn append_try_simplify_branch_is_gated() {
 
     set_simplify_expressions(false);
     let writer = add
-        .tokens_try_coerce(&local_data, "int", false)
+        .tokens_try_coerce(
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(add.arena_copy())),
+            &local_data,
+            "int",
+            false,
+        )
         .render_as3();
     assert_eq!(writer.as_str(), "1 + 2");
 
     set_simplify_expressions(true);
     let writer = add
-        .tokens_try_coerce(&local_data, "int", false)
+        .tokens_try_coerce(
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(add.arena_copy())),
+            &local_data,
+            "int",
+            false,
+        )
         .render_as3();
     assert_eq!(writer.as_str(), "3");
     set_simplify_expressions(false);

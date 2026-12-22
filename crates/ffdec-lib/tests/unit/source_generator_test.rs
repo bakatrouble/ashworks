@@ -383,15 +383,17 @@ fn to_source_ignore_return_value_discards_only_when_returning() {
         stub: Some(StubItem::rc(1)),
     };
     let t = TrueItem::new(None, None, None);
+    let t_id = ffdec_lib::graph::item_arena::alloc_current(Box::new(t.arena_copy()));
     let out = t
-        .to_source_ignore_return_value(&mut ld, &mut generator)
+        .to_source_ignore_return_value(t_id, &mut ld, &mut generator)
         .expect("discard");
     assert_eq!(generator.discard_calls, 1);
     assert_eq!(out.len(), 1);
 
     let empty = EmptyCommand::new(None);
+    let empty_id = ffdec_lib::graph::item_arena::alloc_current(Box::new(empty.arena_copy()));
     let out = empty
-        .to_source_ignore_return_value(&mut ld, &mut generator)
+        .to_source_ignore_return_value(empty_id, &mut ld, &mut generator)
         .expect("no return value");
     assert!(out.is_empty());
     assert_eq!(generator.discard_calls, 1);

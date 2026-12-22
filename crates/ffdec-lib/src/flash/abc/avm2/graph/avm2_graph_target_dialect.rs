@@ -131,7 +131,8 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
         value: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_tokens::ItemTokens {
         let value_toks = crate::graph::item_arena::with_item(value, |item| {
-            item.tokens_try_with(local_data, "", false).render_as3()
+            item.tokens_try_with(value, local_data, "", false)
+                .render_as3()
         })
         .unwrap_or_default();
         crate::graph::item_tokens::ItemTokens::literal_as3(&format!(

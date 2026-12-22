@@ -217,7 +217,8 @@ impl GraphTargetItem for SetSuperAvm2Item {
             && !object_is_find_prop
         {
             let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
-                item.tokens_try_with(local_data, "", false).render_as3()
+                item.tokens_try_with(self.object, local_data, "", false)
+                    .render_as3()
             })
             .unwrap_or_default();
             format!("{object_toks}.super.{property_toks}")
@@ -229,7 +230,9 @@ impl GraphTargetItem for SetSuperAvm2Item {
         let tail: String = if let Some(compound_operator) = &self.compound_operator {
             let value_toks: String = self.compound_value.map_or_default(|__value_id| {
                 crate::graph::item_arena::with_item(__value_id, |value| {
-                    value.tokens_try_with(local_data, "", false).render_as3()
+                    value
+                        .tokens_try_with(__value_id, local_data, "", false)
+                        .render_as3()
                 })
                 .unwrap_or_default()
             });

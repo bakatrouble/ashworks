@@ -242,7 +242,10 @@ impl GraphTargetItem for GotoFrameActionItem {
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -369,7 +372,10 @@ impl GraphTargetItem for GetURLActionItem {
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

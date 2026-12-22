@@ -196,7 +196,8 @@ impl GraphTargetItem for InitVectorAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let subtype_toks = crate::graph::item_arena::with_item(self.subtype, |item| {
-            item.tokens_try_with(local_data, "", false).render_as3()
+            item.tokens_try_with(self.subtype, local_data, "", false)
+                .render_as3()
         })
         .unwrap_or_default();
         let args_toks: Vec<String> = self
@@ -204,7 +205,8 @@ impl GraphTargetItem for InitVectorAvm2Item {
             .iter()
             .map(|argument| {
                 crate::graph::item_arena::with_item(*argument, |item| {
-                    item.tokens_try_with(local_data, "", false).render_as3()
+                    item.tokens_try_with(*argument, local_data, "", false)
+                        .render_as3()
                 })
                 .unwrap_or_default()
             })

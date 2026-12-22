@@ -130,7 +130,7 @@ impl GraphTargetItem for HasNextAvm2Item {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let obj_toks: String = if let Some(obj) = &self.obj {
             crate::graph::item_arena::with_item(*obj, |item| {
-                item.tokens_try_with(local_data, "", false)
+                item.tokens_try_with(*obj, local_data, "", false)
             })
             .unwrap_or_default()
             .render_as3()
@@ -139,7 +139,7 @@ impl GraphTargetItem for HasNextAvm2Item {
         };
         let index_toks: String = if let Some(index) = &self.index {
             crate::graph::item_arena::with_item(*index, |item| {
-                item.tokens_try_with(local_data, "", false)
+                item.tokens_try_with(*index, local_data, "", false)
             })
             .unwrap_or_default()
             .render_as3()

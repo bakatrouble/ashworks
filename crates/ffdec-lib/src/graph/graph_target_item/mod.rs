@@ -83,26 +83,32 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// Coerce-aware token funnel (Java `appendTry`, body in `defaults`).
     fn tokens_try_with(
         &self,
+        self_id: crate::graph::item_arena::ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
     ) -> crate::graph::item_tokens::ItemTokens {
-        defaults::try_with_tokens(self, local_data, implicit_coerce, no_parenthesis)
+        defaults::try_with_tokens(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
     /// Coerce-aware token dispatch; default delegates to `tokens_try_with`.
     fn tokens_try_coerce(
         &self,
+        self_id: crate::graph::item_arena::ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
     ) -> crate::graph::item_tokens::ItemTokens {
-        self.tokens_try_with(local_data, implicit_coerce, no_parenthesis)
+        self.tokens_try_with(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
     /// Token tree as Boolean (Java `toStringBoolean`).
-    fn tokens_bool(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
-        self.tokens_try_coerce(local_data, "Boolean", false)
+    fn tokens_bool(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+        local_data: &LocalData,
+    ) -> crate::graph::item_tokens::ItemTokens {
+        self.tokens_try_coerce(self_id, local_data, "Boolean", false)
     }
 
     /// Whether this item has a return value (Java `hasReturnValue`).
@@ -364,14 +370,11 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// `toSourceIgnoreReturnValue` (body in `defaults`).
     fn to_source_ignore_return_value(
         &self,
+        self_id: crate::graph::item_arena::ItemId,
         local_data: &mut SourceGeneratorLocalData,
         generator: &mut dyn SourceGenerator,
     ) -> Result<Vec<crate::graph::item_arena::SourceId>, CompilationException> {
-        defaults::to_source_ignore_return_value(
-            crate::graph::item_arena::alloc_current(self.clone_box()),
-            local_data,
-            generator,
-        )
+        defaults::to_source_ignore_return_value(self_id, local_data, generator)
     }
 
     /// Binary-op source conversion (Java `toSourceBinary`, empty).

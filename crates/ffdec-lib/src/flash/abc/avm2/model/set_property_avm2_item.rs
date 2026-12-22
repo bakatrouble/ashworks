@@ -245,7 +245,9 @@ impl GraphTargetItem for SetPropertyAvm2Item {
         let tail: String = if let Some(compound_operator) = &self.compound_operator {
             let value_toks: String = self.compound_value.map_or_default(|__value_id| {
                 crate::graph::item_arena::with_item(__value_id, |value| {
-                    value.tokens_try_with(local_data, "", false).render_as3()
+                    value
+                        .tokens_try_with(__value_id, local_data, "", false)
+                        .render_as3()
                 })
                 .unwrap_or_default()
             });
@@ -254,7 +256,14 @@ impl GraphTargetItem for SetPropertyAvm2Item {
             let value_toks: String = self.get_value().map_or_default(|value| {
                 crate::graph::item_arena::with_item(
                     handle_set_coerce(value, self.type_item),
-                    |item| item.tokens_try_with(local_data, "", false),
+                    |item| {
+                        item.tokens_try_with(
+                            handle_set_coerce(value, self.type_item),
+                            local_data,
+                            "",
+                            false,
+                        )
+                    },
                 )
                 .map_or_default(|tokens| tokens.render_as3())
             });

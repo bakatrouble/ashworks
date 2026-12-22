@@ -251,7 +251,7 @@ impl GraphTargetItem for VariableActionItem {
         if let Some(boxed) = &self.boxed_value {
             out.push_str(
                 &crate::graph::item_arena::with_item(*boxed, |item| {
-                    item.tokens_try_with(local_data, "", false)
+                    item.tokens_try_with(*boxed, local_data, "", false)
                 })
                 .map_or_default(|tokens| tokens.render_as2()),
             );

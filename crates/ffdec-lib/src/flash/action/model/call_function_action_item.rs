@@ -173,7 +173,8 @@ impl GraphTargetItem for CallFunctionActionItem {
             }
         } else {
             let name_toks = crate::graph::item_arena::with_item(self.function_name, |item| {
-                item.tokens_try_with(local_data, "", false).render_as2()
+                item.tokens_try_with(self.function_name, local_data, "", false)
+                    .render_as2()
             })
             .unwrap_or_default();
             if crate::graph::item_arena::with_item(self.function_name, |item| item.get_precedence())
@@ -188,10 +189,7 @@ impl GraphTargetItem for CallFunctionActionItem {
         let args_toks: Vec<String> = self
             .arguments
             .iter()
-            .map(|arg| {
-                append_nl_tokens(&**crate::graph::unit_arena::must_rc(*arg), local_data)
-                    .render_as2()
-            })
+            .map(|arg| append_nl_tokens(*arg, local_data).render_as2())
             .collect();
         ItemTokens::literal_as2(&format!("{callee}({})", args_toks.join(",")))
     }

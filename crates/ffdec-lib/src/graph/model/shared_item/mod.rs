@@ -9,19 +9,17 @@
 //! downcasts keep working); `clone_box` is shallow.
 //!
 //! Mutation goes copy-on-write, mirroring
-//! `TargetBase::value_mut`: while the `Rc` is unique
-//! the pointee mutates in place; when shared, a
-//! materialized clone (`spare`) takes over mutations
-//! for this carrier only.
-
-use std::rc::Rc;
+//! `TargetBase::value_mut`: the pointee slot is shared,
+//! so the first mutation materializes a mapped deep copy
+//! (`spare`, an owned box) that takes over mutations for
+//! this carrier only.
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
 /// `Rc`-shared item carrier (see module doc).
 pub struct SharedItem {
     inner: crate::graph::item_arena::ItemRc,
-    spare: Option<crate::graph::item_arena::ItemRc>,
+    spare: Option<Box<dyn GraphTargetItem>>,
 }
 
 impl SharedItem {
@@ -48,7 +46,7 @@ impl SharedItem {
     /// The effective item (materialized spare when a
     /// mutation diverged this carrier, else the pointee).
     fn effective(&self) -> &(dyn GraphTargetItem + 'static) {
-        if let Some(spare) = self.spare.as_deref() {
+        if let Some(spare) = &self.spare {
             &**spare
         } else {
             &**self.inner
@@ -56,21 +54,16 @@ impl SharedItem {
     }
 
     /// Mutable effective item (copy-on-write; see module doc).
-    #[expect(
-        clippy::expect_used,
-        reason = "unique Rc or spare present by construction (see above)"
-    )]
+    #[expect(clippy::expect_used, reason = "spare just materialized above")]
     fn effective_mut(&mut self) -> &mut (dyn GraphTargetItem + 'static) {
-        if self.spare.is_none() && Rc::get_mut(&mut self.inner).is_none() {
-            self.spare = Some(Rc::new(self.inner.clone_box()));
+        if self.spare.is_none() {
+            // Shallow top-node copy via clone_box (no arena
+            // borrow taken: callers may already hold the
+            // arena borrow via `with_item_mut` when reaching
+            // `base_mut`).
+            self.spare = Some(self.inner.clone_box());
         }
-        if matches!(&self.spare, Some(spare) if Rc::strong_count(spare) > 1) {
-            self.spare = Some(Rc::new(self.effective().clone_box()));
-        }
-        if let Some(spare) = self.spare.as_mut() {
-            return &mut **Rc::get_mut(spare).expect("unique spare present");
-        }
-        &mut **Rc::get_mut(&mut self.inner).expect("unique or spare present")
+        &mut **self.spare.as_mut().expect("spare just materialized")
     }
 }
 
@@ -78,7 +71,7 @@ impl Clone for SharedItem {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
-            spare: self.spare.clone(),
+            spare: self.spare.as_ref().map(|spare| spare.clone_box()),
         }
     }
 }
