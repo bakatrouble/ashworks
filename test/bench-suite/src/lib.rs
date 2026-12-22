@@ -235,11 +235,11 @@ pub fn sdk_src(rel: &str) -> PathBuf {
 /// so reflink-copied target dirs reuse binaries without stale
 /// checkout paths). Fallback for direct binary execution: nearest
 /// cwd ancestor holding a `Cargo.toml`.
-fn manifest_dir() -> std::path::PathBuf {
+fn manifest_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
-        return std::path::PathBuf::from(dir);
+        return PathBuf::from(dir);
     }
-    let mut dir = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     loop {
         if dir.join("Cargo.toml").is_file() {
             return dir;
