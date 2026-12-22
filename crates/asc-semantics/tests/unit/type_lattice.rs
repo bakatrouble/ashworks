@@ -16,7 +16,7 @@ impl ClassHierarchy for Chain {
             .iter()
             .find(|(n, _)| *n == qname || *n == short)
             .and_then(|(_, b)| *b)
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
     }
     fn is_known(&self, qname: &str) -> bool {
         let short = short_name(qname);

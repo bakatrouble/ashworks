@@ -9,6 +9,7 @@ use crate::typed::ClassCatalog;
 use ash_asc_parser::ast::Program;
 use ash_asc_parser::diag::AscCode;
 use ash_asc_parser::lexer::Span;
+use ash_asc_parser::parser::define_parse::eval_define_values;
 use std::collections::{HashMap, HashSet};
 
 impl Resolver {
@@ -35,8 +36,7 @@ impl Resolver {
     /// with, retained here for the strict-gated coercion check
     /// (`ConstantEvaluator.java:1782-1787`).
     pub fn set_config_defines(&mut self, defines: &[(String, String)]) {
-        self.config_cast_types =
-            ash_asc_parser::parser::define_parse::eval_define_values(defines).const_types;
+        self.config_cast_types = eval_define_values(defines).const_types;
     }
 
     /// Resolve every recorded use and import. Consumes the resolver.
@@ -370,11 +370,11 @@ impl Resolver {
                 .values()
                 .any(|symbols| symbols.interfaces.contains_key(&use_.path));
             if !binds_class && knows_interface {
-                self.diagnostics.push(super::symbols::Diagnostic {
+                self.diagnostics.push(Diagnostic {
                     path: self.files[use_.file].clone(),
                     message: "Interfaces cannot be instantiated with the new operator.".to_string(),
                     span: use_.span,
-                    severity: super::symbols::Severity::Error,
+                    severity: Severity::Error,
                     code: AscCode::Uncoded,
                 });
                 return;

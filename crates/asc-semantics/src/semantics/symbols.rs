@@ -215,14 +215,14 @@ pub struct Resolution {
 
 impl Resolution {
     /// Errors (unresolved imports and bases).
-    pub fn errors(&self) -> impl std::iter::Iterator<Item = &Diagnostic> {
+    pub fn errors(&self) -> impl Iterator<Item = &Diagnostic> {
         self.diagnostics
             .iter()
             .filter(|d| d.severity == Severity::Error)
     }
 
     /// Warnings (bare names that resolve nowhere — open-world suspects).
-    pub fn warnings(&self) -> impl std::iter::Iterator<Item = &Diagnostic> {
+    pub fn warnings(&self) -> impl Iterator<Item = &Diagnostic> {
         self.diagnostics
             .iter()
             .filter(|d| d.severity == Severity::Warning)

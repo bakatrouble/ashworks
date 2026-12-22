@@ -41,7 +41,7 @@ pub(crate) fn normalize_ns_with(
 /// `internal` and the no-attribute default by the package-internal
 /// namespace, and `public` by the empty public namespace.
 pub(crate) fn member_namespace_view(
-    attrs: &ash_asc_parser::ast::Attrs,
+    attrs: &Attrs,
     package: &str,
     colon_qname: &str,
 ) -> NamespaceView {

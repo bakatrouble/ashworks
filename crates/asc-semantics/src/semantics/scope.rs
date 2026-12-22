@@ -75,7 +75,7 @@ impl Resolver {
     ) {
         let printed = match ty {
             Some(t) => t.clone(),
-            None => ash_asc_parser::ast::TypeRef::any(Span::default()),
+            None => TypeRef::any(Span::default()),
         };
         let key = (scope, name);
         if !self.decl_types.contains_key(&key) {
@@ -92,7 +92,7 @@ impl Resolver {
         &mut self,
         scope: ScopeId,
         name: ash_ids::Symbol,
-        inferred: Option<ash_asc_parser::ast::TypeRef>,
+        inferred: Option<TypeRef>,
     ) {
         let Some((bscope, _)) = self.binding_scope_of(scope, name.as_str()) else {
             return;
@@ -102,14 +102,14 @@ impl Resolver {
             .decl_types
             .get(&key)
             .cloned()
-            .unwrap_or_else(|| ash_asc_parser::ast::TypeRef::any(Span::default()));
+            .unwrap_or_else(|| TypeRef::any(Span::default()));
         if !declared.is_any() {
             self.flow_types.insert(key, declared);
             return;
         }
         self.flow_types.insert(
             key,
-            inferred.unwrap_or_else(|| ash_asc_parser::ast::TypeRef::any(Span::default())),
+            inferred.unwrap_or_else(|| TypeRef::any(Span::default())),
         );
     }
 
@@ -241,20 +241,16 @@ impl Resolver {
 
     /// Declared-or-narrowed static type of `name` visible from `scope`
     /// (`*` when absent/dynamic).
-    pub(crate) fn static_type_of(
-        &self,
-        scope: ScopeId,
-        name: ash_ids::Symbol,
-    ) -> ash_asc_parser::ast::TypeRef {
+    pub(crate) fn static_type_of(&self, scope: ScopeId, name: ash_ids::Symbol) -> TypeRef {
         let Some((bscope, _)) = self.binding_scope_of(scope, name.as_str()) else {
-            return ash_asc_parser::ast::TypeRef::any(Span::default());
+            return TypeRef::any(Span::default());
         };
         let key = (bscope, name);
         self.flow_types
             .get(&key)
             .or_else(|| self.decl_types.get(&key))
             .cloned()
-            .unwrap_or_else(|| ash_asc_parser::ast::TypeRef::any(Span::default()))
+            .unwrap_or_else(|| TypeRef::any(Span::default()))
     }
 }
 

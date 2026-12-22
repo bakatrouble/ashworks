@@ -127,7 +127,7 @@ pub(crate) fn open_entries(
 /// answers SET lookups too, reference-verified setter-vs-const).
 pub(crate) fn data_trait_matches(
     provider: &Provider<'_>,
-    d: &crate::typed::MemberDetail,
+    d: &MemberDetail,
     ns: &NamespaceView,
     kind: AccessKind,
 ) -> bool {

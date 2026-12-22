@@ -81,9 +81,7 @@ impl Resolver {
         // Package-level function signatures across the retained
         // programs (bare-call argument expected types).
         let mut top_funcs: HashMap<String, Vec<String>> = HashMap::new();
-        let param_types = |f: &ash_asc_parser::ast::FunctionDef| {
-            super::inherit_provider::sig_param_types(&f.sig.params)
-        };
+        let param_types = |f: &FunctionDef| super::inherit_provider::sig_param_types(&f.sig.params);
         for program in &self.programs {
             for pkg in &program.packages {
                 for item in &pkg.items {
@@ -128,7 +126,7 @@ impl Resolver {
                 file,
                 state,
             };
-            ash_asc_parser::visit::Visit::visit_program(&mut visitor, program);
+            Visit::visit_program(&mut visitor, program);
         }
         self.programs = programs;
     }

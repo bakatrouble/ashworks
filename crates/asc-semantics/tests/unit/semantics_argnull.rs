@@ -9,6 +9,7 @@
 //! `:2026`, `FlowAnalyzer.java:3780-3814`.
 
 use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::validate::check_sources;
 use ash_asc_semantics::semantics::{Resolution, Resolver, Severity};
 
 fn resolve_files(files: &[(&str, &str)]) -> Resolution {
@@ -126,7 +127,7 @@ fn arg_too_few_reports_expected_count() {
 #[test]
 fn validate_too_many_also_reports_literal_coercion() {
     let src = "package { public class Test { public function f(n:Number):void {} public function g():void { f(true, \"x\"); } } }";
-    let diags = ash_asc_semantics::semantics::validate::check_sources(&[("Test.as", src)], true);
+    let diags = check_sources(&[("Test.as", src)], true);
     let bodies: Vec<&str> = diags.iter().map(|d| d.body.as_str()).collect();
     assert_eq!(
         bodies,
@@ -143,7 +144,7 @@ fn validate_too_many_boolean_target_stays_count_only() {
     // Boolean-target mismatches are Lint warnings, and Lint never
     // runs on an errored unit: only the count error surfaces.
     let src = "package { public class Test { public function f(b:Boolean):void {} public function g():void { f(\"x\", 1); } } }";
-    let diags = ash_asc_semantics::semantics::validate::check_sources(&[("Test.as", src)], true);
+    let diags = check_sources(&[("Test.as", src)], true);
     let bodies: Vec<&str> = diags.iter().map(|d| d.body.as_str()).collect();
     assert_eq!(
         bodies,

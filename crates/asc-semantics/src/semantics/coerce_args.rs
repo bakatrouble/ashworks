@@ -16,6 +16,7 @@ use super::inherit_provider::Provider;
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::typed::builtin_calls::ArityViolation;
+use crate::typed::builtin_calls::builtin_call;
 use ash_asc_parser::ast::{Expr, ExprKind, SelectorKind};
 use ash_asc_parser::diag::AscCode;
 
@@ -223,7 +224,7 @@ impl Resolver {
             && !self.imports.iter().any(|imp| {
                 imp.file == file && imp.path.name().is_some_and(|n| n.as_str() == name.as_str())
             })
-            && let Some(row) = crate::typed::builtin_calls::builtin_call(name.as_str())
+            && let Some(row) = builtin_call(name.as_str())
         {
             self.check_builtin_arity(file, callee, args, row);
             return;

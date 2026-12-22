@@ -302,12 +302,7 @@ impl Resolver {
 
     /// Push the assignment-to-defined-function diagnostic at an
     /// explicit span (binding-name declaration sites).
-    pub(crate) fn push_function_assign_at(
-        &mut self,
-        file: usize,
-        span: ash_asc_parser::lexer::Span,
-        name: &str,
-    ) {
+    pub(crate) fn push_function_assign_at(&mut self, file: usize, span: Span, name: &str) {
         self.diagnostics.push(Diagnostic {
             path: self.files[file].clone(),
             message: format!("Illegal assignment to function {name}."),
@@ -331,12 +326,7 @@ impl Resolver {
 
     /// Push the assignment-to-defined-class diagnostic at an
     /// explicit span (binding-name declaration sites).
-    pub(crate) fn push_class_assign_at(
-        &mut self,
-        file: usize,
-        span: ash_asc_parser::lexer::Span,
-        name: &str,
-    ) {
+    pub(crate) fn push_class_assign_at(&mut self, file: usize, span: Span, name: &str) {
         self.diagnostics.push(Diagnostic {
             path: self.files[file].clone(),
             message: format!("Illegal assignment to class {name}."),

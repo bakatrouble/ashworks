@@ -6,6 +6,7 @@ use super::builtin_call::imports_name;
 use super::tables::{ClassInfo, MethodSig, Tables, TopFunc, Vis, simple_name};
 use super::walk::Walker;
 use super::{CheckDiagnostic, DiagKind};
+use crate::typed::builtin_calls::builtin_call;
 
 impl Walker<'_, '_> {
     /// Arity check for bare, static, `this`, and typed-local calls.
@@ -29,7 +30,7 @@ impl Walker<'_, '_> {
                 // (text scan: the walker tables carry no import list).
                 if self.lookup(name).is_none()
                     && !imports_name(self.checks.text, name)
-                    && let Some(row) = crate::typed::builtin_calls::builtin_call(name.as_str())
+                    && let Some(row) = builtin_call(name.as_str())
                 {
                     self.check_builtin_arity(row, callee.span, args);
                 }
@@ -285,7 +286,7 @@ impl Walker<'_, '_> {
         self.walk_selector_kind(&selector.kind);
     }
 
-    fn walk_selector_kind(&mut self, kind: &ash_asc_parser::ast::SelectorKind) {
+    fn walk_selector_kind(&mut self, kind: &SelectorKind) {
         match kind {
             SelectorKind::Computed(e) => self.visit_expr(e),
             SelectorKind::Qualified(q) => {
