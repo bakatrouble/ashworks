@@ -211,7 +211,7 @@ pub fn check_case(
     sdk_src: &Path,
     flex_home: &str,
     exe: &Path,
-    corpus_case: Option<&crate::corpus::Case>,
+    corpus_case: Option<&Case>,
 ) -> CaseTally {
     match compile_blessed_case(case, cases_root, sdk_src, flex_home, exe, corpus_case) {
         CompileOutcome::Missing(suffix) => CaseTally::missing(case, &suffix),

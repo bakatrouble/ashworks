@@ -3,6 +3,7 @@
 //! (public API only).
 
 use golden_harness::corpus::{Case, glob_match, normalize_rel, rel_diff, segment_match};
+use std::os::unix::fs::symlink;
 use std::path::PathBuf;
 
 fn case(src: &'static str, flags: &'static str) -> Case {
@@ -156,7 +157,7 @@ fn staged_files_cyclic_sibling_symlink_terminates_once() {
     }
     // styleTest/loop -> styleTest: the recursive sib enumeration
     // must visit the canonical directory once, not descend forever.
-    std::os::unix::fs::symlink(&style, style.join("loop")).expect("cyclic symlink");
+    symlink(&style, style.join("loop")).expect("cyclic symlink");
 
     let c = case("pkg/views/Main.mxml", "root:pkg,sib:styleTest/*.as");
     let files = c.staged_files(&sdk).expect("staging plan resolves");
