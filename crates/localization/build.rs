@@ -111,7 +111,7 @@ fn parse_locale(
 /// genco's own comment implementations.
 struct LineComment(Vec<String>);
 
-impl genco::tokens::FormatInto<Rust> for LineComment {
+impl FormatInto<Rust> for LineComment {
     fn format_into(self, tokens: &mut rust::Tokens) {
         for line in &self.0 {
             tokens.push();
@@ -125,7 +125,7 @@ impl genco::tokens::FormatInto<Rust> for LineComment {
 /// `///` doc-comment item; see [`LineComment`].
 struct DocComment(Vec<String>);
 
-impl genco::tokens::FormatInto<Rust> for DocComment {
+impl FormatInto<Rust> for DocComment {
     fn format_into(self, tokens: &mut rust::Tokens) {
         for line in &self.0 {
             tokens.push();
