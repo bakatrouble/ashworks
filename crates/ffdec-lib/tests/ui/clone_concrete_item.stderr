@@ -1,0 +1,5 @@
+error[E0599]: no method named `clone` found for struct `PopItem` in the current scope
+ --> tests/ui/clone_concrete_item.rs:9:24
+  |
+9 |     let _cloned = item.clone();
+  |                        ^^^^^ method not found in `PopItem`

@@ -51,6 +51,10 @@ font-types = "0.12"
 [dev-dependencies]
 # Arena migration source scan (syn AST walk + span lines).
 syn = { version = "2", features = ["full", "parsing", "visit"] }
+# Arena completeness (a): type-level no-Clone assertions +
+# trybuild compile-fail cases for item cloning.
+static_assertions = "1"
+trybuild = "1"
 proc-macro2 = { version = "1", features = ["span-locations"] }
 # Font-reader oracle for exporter tests; version
 # matches the lock's skrifa/read-fonts train.

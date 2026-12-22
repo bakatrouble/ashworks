@@ -78,16 +78,6 @@ macro_rules! two_operand {
             }
         }
 
-        impl Clone for $name {
-            fn clone(&self) -> Self {
-                Self {
-                    action_item: self.action_item.clone(),
-                    $first: self.$first,
-                    $second: self.$second,
-                }
-            }
-        }
-
         impl $name {
             /// Constructs the item (Java constructor).
             #[must_use]

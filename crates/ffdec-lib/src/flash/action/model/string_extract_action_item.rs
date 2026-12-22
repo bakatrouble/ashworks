@@ -124,16 +124,6 @@ macro_rules! string_extract_item {
             }
         }
 
-        impl Clone for $name {
-            fn clone(&self) -> Self {
-                Self {
-                    action_item: self.action_item.clone(),
-                    index: self.index,
-                    count: self.count,
-                }
-            }
-        }
-
         impl GraphTargetItem for $name {
             fn as_any(&self) -> &dyn Any {
                 self

@@ -76,15 +76,6 @@ macro_rules! inc_dec_item {
             }
         }
 
-        impl Clone for $name {
-            fn clone(&self) -> Self {
-                Self {
-                    action_item: self.action_item.clone(),
-                    object: self.object,
-                }
-            }
-        }
-
         impl GraphTargetItem for $name {
             fn as_any(&self) -> &dyn Any {
                 self

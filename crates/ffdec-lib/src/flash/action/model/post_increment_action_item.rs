@@ -90,16 +90,6 @@ macro_rules! post_op_item {
             }
         }
 
-        impl Clone for $name {
-            fn clone(&self) -> Self {
-                Self {
-                    action_item: self.action_item.clone(),
-                    object: self.object,
-                    temp_register: self.temp_register,
-                }
-            }
-        }
-
         impl GraphTargetItem for $name {
             fn as_any(&self) -> &dyn Any {
                 self

@@ -74,15 +74,6 @@ macro_rules! single_operand {
             }
         }
 
-        impl Clone for $name {
-            fn clone(&self) -> Self {
-                Self {
-                    action_item: self.action_item.clone(),
-                    $field: self.$field,
-                }
-            }
-        }
-
         impl $name {
             /// Constructs the item (Java constructor).
             #[must_use]

@@ -91,17 +91,6 @@ macro_rules! load_like {
             }
         }
 
-        impl Clone for $name {
-            fn clone(&self) -> Self {
-                Self {
-                    action_item: self.action_item.clone(),
-                    url_string: self.url_string,
-                    $second: self.$second,
-                    method: self.method,
-                }
-            }
-        }
-
         impl $name {
             /// Constructs the item (Java constructor).
             #[must_use]
