@@ -13,6 +13,7 @@ pub mod branch_hooks;
 pub mod catch_walks;
 pub mod check_collect;
 pub mod check_hook;
+pub mod check_hook_finish;
 pub mod check_hook_helpers;
 pub mod check_try;
 pub mod check_try_assembly;

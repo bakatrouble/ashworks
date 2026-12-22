@@ -3,9 +3,10 @@
 //! side extraction and register-side analysis.
 //! Step-7 flip onto IR expressions.
 
+use crate::graph::graph::handle_loop::stmt_cond_expr;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::ir::ops::BinOp;
-use crate::ir::{ExprKind, ExprRef};
+use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 /// Left/right sides of a strict comparison.
 pub(super) type StrictSides = (ExprRef, ExprRef);
@@ -67,4 +68,52 @@ pub(super) fn register_sides(left: &[ExprRef], right: &[ExprRef]) -> (i32, i32) 
         }
     }
     (left_reg, right_reg)
+}
+/// Register-side bundle of [`Avm2Graph::check_impl`].
+pub(super) struct CheckRegisterSides {
+    pub(super) case_values_map: Vec<ExprRef>,
+    pub(super) left_reg: i32,
+    pub(super) right_reg: i32,
+}
+
+/// Register-side/case-map phase of
+/// [`Avm2Graph::check_impl`].
+pub(super) fn check_impl_register_values(
+    case_values_left: &[ExprRef],
+    case_values_right: &[ExprRef],
+    outs: &[Vec<Stmt>],
+    switched_object: &mut Option<ExprRef>,
+) -> CheckRegisterSides {
+    // Determine whether local register is always on the
+    // left or on the right side of === operator.
+    let (left_reg, right_reg) = register_sides(case_values_left, case_values_right);
+    let mut case_values_map: Vec<ExprRef> = case_values_left.to_vec();
+    let local_expr = |reg: i32| {
+        Expr::new(ExprKind::Local {
+            reg,
+            computed: None,
+            ty: None,
+            declared_ty: None,
+        })
+    };
+    if left_reg >= 0 {
+        *switched_object = Some(local_expr(left_reg));
+        case_values_map.clear();
+        case_values_map.extend_from_slice(case_values_right);
+    } else if right_reg >= 0 {
+        *switched_object = Some(local_expr(right_reg));
+    }
+
+    for i in 0..case_values_map.len() {
+        if !outs[i].is_empty() {
+            let mut exprs: Vec<ExprRef> = outs[i].iter().map(stmt_cond_expr).collect();
+            exprs.push(case_values_map[i].clone());
+            case_values_map[i] = Expr::new(ExprKind::Comma(exprs));
+        }
+    }
+    CheckRegisterSides {
+        case_values_map,
+        left_reg,
+        right_reg,
+    }
 }

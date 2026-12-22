@@ -6,6 +6,7 @@ pub mod change_breaks;
 pub mod closure_plumbing;
 pub mod cmd_list;
 pub mod common_part;
+pub mod common_part_helpers;
 pub mod effective_context;
 pub mod eliminate_breaks;
 pub mod final_process;
