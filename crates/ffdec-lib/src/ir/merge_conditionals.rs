@@ -127,11 +127,16 @@ pub fn merge_duplicated_conditionals(list: &mut Vec<Stmt>, root: &[Stmt]) {
 /// One merge attempt at `list[i..i+3]`; returns
 /// true when the pattern matched (Java continues
 /// scanning at the same i after removals).
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-fn merge_one_conditional(list: &mut Vec<Stmt>, root: &[Stmt], i: usize) -> bool {
+/// Pattern matched by [`merge_one_conditional`] at `i`.
+struct MergePattern {
+    saved_temp: i32,
+    saved_value: ExprRef,
+    first_cond: ExprRef,
+    first_negated: bool,
+}
+
+/// Pattern-matching phase of [`merge_one_conditional`].
+fn merge_pattern_at(list: &[Stmt], i: usize) -> Option<MergePattern> {
     // Saved temp declaration/assignment at i.
     let (saved_temp, saved_value) = match &list[i] {
         Stmt::TempAssign {
@@ -139,14 +144,14 @@ fn merge_one_conditional(list: &mut Vec<Stmt>, root: &[Stmt], i: usize) -> bool 
             value: Some(v),
         } => (*index, v.clone()),
         Stmt::TempDecl { index, value, .. } => (*index, value.clone()),
-        _ => return false,
+        _ => return None,
     };
     // Push of a duplicate-source temp at i+1.
     let pushed_expr = match &list[i + 1] {
         Stmt::Push {
             value: Some(value), ..
         } => value.clone(),
-        _ => return false,
+        _ => return None,
     };
     let pushed_temp = match &pushed_expr.kind {
         ExprKind::Temp {
@@ -154,18 +159,18 @@ fn merge_one_conditional(list: &mut Vec<Stmt>, root: &[Stmt], i: usize) -> bool 
             dup_src: true,
             ..
         } => *index,
-        _ => return false,
+        _ => return None,
     };
     // The two ifs at i+2 / i+3.
     let (first_cond, first_els_empty, first_then) = match &list[i + 2] {
         Stmt::If {
             cond, then_, els, ..
         } => (cond.clone(), els.is_empty(), then_.clone()),
-        _ => return false,
+        _ => return None,
     };
     let (second_cond, second_els_empty) = match &list[i + 3] {
         Stmt::If { cond, els, .. } => (cond.clone(), els.is_empty()),
-        _ => return false,
+        _ => return None,
     };
     let (first_condition, first_negated) = unwrap_negated(&first_cond);
     let (second_condition, second_negated) = unwrap_negated(&second_cond);
@@ -177,7 +182,7 @@ fn merge_one_conditional(list: &mut Vec<Stmt>, root: &[Stmt], i: usize) -> bool 
             set: false,
             ..
         } => *index,
-        _ => return false,
+        _ => return None,
     };
     let second_is_unresolved_pop = matches!(second_condition.kind, ExprKind::Pop(None, _));
     if !second_is_unresolved_pop
@@ -186,18 +191,36 @@ fn merge_one_conditional(list: &mut Vec<Stmt>, root: &[Stmt], i: usize) -> bool 
         || !second_els_empty
         || contains_pop(&first_then, &mut HashSet::new())
     {
-        return false;
+        return None;
     }
     if saved_temp != pushed_temp
         || saved_temp != duplicate_temp
         || !same_through_duplicate(&saved_value, &pushed_expr)
         || !same_through_duplicate(&saved_value, &first_condition)
     {
-        return false;
+        return None;
     }
     if first_then.iter().any(contains_push_stmt) {
-        return false;
+        return None;
     }
+    Some(MergePattern {
+        saved_temp,
+        saved_value,
+        first_cond,
+        first_negated,
+    })
+}
+
+fn merge_one_conditional(list: &mut Vec<Stmt>, root: &[Stmt], i: usize) -> bool {
+    let Some(pattern) = merge_pattern_at(list, i) else {
+        return false;
+    };
+    let MergePattern {
+        saved_temp,
+        saved_value,
+        first_cond,
+        first_negated,
+    } = pattern;
 
     let original_condition = first_cond;
     let new_expression = if first_negated {

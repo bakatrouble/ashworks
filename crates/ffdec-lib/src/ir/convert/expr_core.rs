@@ -23,7 +23,6 @@ use crate::ir::{Expr, ExprRef};
 type ConvResult = Option<(&'static str, ExprRef)>;
 
 /// Family dispatch: logical/ternary/comma/temp.
-#[expect(clippy::too_many_lines, reason = "converter dispatch chain")]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
@@ -95,6 +94,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
+    convert_family_rest(ctx, item_id)
+}
+
+/// Second downcast chain of [`convert_family`].
+fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
     if let Some(v) = any.downcast_ref::<DuplicateSourceItem>() {
         let value = v.base().value.map(|x| convert_expr(ctx, x));
         return Some((

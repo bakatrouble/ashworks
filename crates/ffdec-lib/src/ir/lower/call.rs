@@ -73,10 +73,6 @@ impl Lower<'_> {
     }
 
     /// Call/construct/super/pseudo-call family dispatch.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "exhaustive call-family dispatch table kept in one match"
-    )]
     pub(super) fn call_family(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
             ExprKind::Call { callee, args, .. } => ast::Expr::spanless(ast::ExprKind::Call {
@@ -130,6 +126,13 @@ impl Lower<'_> {
                     None => self.raw_expr(expr),
                 }
             }
+            _ => self.call_family_rest(expr),
+        }
+    }
+
+    /// Second dispatch group of [`Self::call_family`].
+    fn call_family_rest(&self, expr: &ExprRef) -> ast::Expr {
+        match &expr.kind {
             ExprKind::SuperConstruct { prefix, args } => {
                 let callee = match prefix {
                     Some(prefix) => ast::Expr::spanless(ast::ExprKind::Member {

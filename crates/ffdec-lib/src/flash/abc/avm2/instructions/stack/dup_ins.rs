@@ -18,6 +18,8 @@ use crate::flash::abc::avm2::instructions::ins_behavior::{
 use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::with_item;
@@ -52,6 +54,57 @@ fn temp_ir(
     )
 }
 
+/// Existing-temp branch of `DupIns::translate`:
+/// bumps the set-temp refcount and pushes the
+/// duplicate item.
+fn dup_existing_temp(
+    ctx: &mut InsTranslateCtx,
+    value: ItemId,
+    value_ir: crate::ir::ExprRef,
+    temp: i32,
+    ins_rc: &Rc<Avm2Instruction>,
+    line_start: Option<SourceId>,
+    dup_line: i32,
+) {
+    // Alias-visible mutation (risk
+    // 1): the refcount bump through the old
+    // output list stays old-side until the
+    // output flip; S4 makes it pass-local.
+    for index in (0..ctx.output.len()).rev() {
+        let matched = {
+            let Some(arena) = current_arena() else {
+                break;
+            };
+            let mut arena = arena.borrow_mut();
+            arena
+                .get_mut(ctx.output[index])
+                .as_any_mut()
+                .downcast_mut::<SetTemporaryItem>()
+                .is_some_and(|set_temp| {
+                    let found = set_temp.temp_index == temp;
+                    if found {
+                        set_temp.ref_count += 1;
+                    }
+                    found
+                })
+        };
+        if matched {
+            break;
+        }
+    }
+    ctx.stack.push_ir(value, value_ir.clone());
+    ctx.stack.push_ir(
+        alloc_current(Box::new(DuplicateItem::new(
+            Some(Avm2GraphTargetDialect::instance()),
+            Some(alloc_source_current(ins_rc.clone())),
+            line_start,
+            value,
+            temp,
+        ))),
+        temp_ir(temp, value_ir, false, true, dup_line),
+    );
+}
+
 impl InsBehavior for DupIns {
     fn definition(&self) -> InstructionDefinition {
         instruction_set_at(Dup)
@@ -59,10 +112,6 @@ impl InsBehavior for DupIns {
             .unwrap_or_else(|| InstructionDefinition::unknown(Dup))
     }
 
-    #[expect(
-        clippy::too_many_lines,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         // S3 dual-carry: the operand's IR is recorded
         // once here and Rc-shared into every push below
@@ -98,43 +147,7 @@ impl InsBehavior for DupIns {
         {
             ctx.stack.push_ir(value, value_ir.clone());
         } else if let Some(temp) = temp_index_of(value) {
-            // Alias-visible mutation (risk
-            // 1): the refcount bump through the old
-            // output list stays old-side until the
-            // output flip; S4 makes it pass-local.
-            for index in (0..ctx.output.len()).rev() {
-                let matched = {
-                    let Some(arena) = current_arena() else {
-                        break;
-                    };
-                    let mut arena = arena.borrow_mut();
-                    arena
-                        .get_mut(ctx.output[index])
-                        .as_any_mut()
-                        .downcast_mut::<SetTemporaryItem>()
-                        .is_some_and(|set_temp| {
-                            let found = set_temp.temp_index == temp;
-                            if found {
-                                set_temp.ref_count += 1;
-                            }
-                            found
-                        })
-                };
-                if matched {
-                    break;
-                }
-            }
-            ctx.stack.push_ir(value, value_ir.clone());
-            ctx.stack.push_ir(
-                alloc_current(Box::new(DuplicateItem::new(
-                    Some(Avm2GraphTargetDialect::instance()),
-                    Some(alloc_source_current(ins_rc.clone())),
-                    line_start,
-                    value,
-                    temp,
-                ))),
-                temp_ir(temp, value_ir, false, true, dup_line),
-            );
+            dup_existing_temp(ctx, value, value_ir, temp, &ins_rc, line_start, dup_line);
             return;
         } else {
             *ctx.max_temp_index += 1;
