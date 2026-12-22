@@ -17,6 +17,7 @@ pub mod form_if;
 pub mod get_loops;
 pub mod get_loops_args;
 mod get_loops_branches;
+pub mod get_loops_try;
 pub mod graph_to_string;
 pub mod graphreach_memo;
 pub mod handle_loop;

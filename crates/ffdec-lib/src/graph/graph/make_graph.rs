@@ -23,7 +23,7 @@
 //! crate (see file map). Null heads from
 //! `search_part` (possible in Java) are dropped.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 
 use super::hooks_dispatch::check_graph;
@@ -112,26 +112,87 @@ pub fn flatten_jumps(
     }
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    clippy::cast_sign_loss,
-    reason = "makeGraph kept whole (single queue pass); ip indexing mirrors boolean[] access"
-)]
 pub fn make_graph(
     graph: &GraphContext,
     code: &Rc<dyn GraphSource>,
     all_blocks: &mut Vec<GraphPartRef>,
     exceptions: &[GraphException],
 ) -> Vec<GraphPartRef> {
+    let MakeGraphSeed {
+        alternate_entries,
+        refs,
+        mut queue,
+        mut visited,
+    } = make_graph_seed(graph, code, exceptions);
+    let mut gret: Vec<GraphPartRef> = Vec::new();
+
+    let mut walk = MakeGraphWalk {
+        graph,
+        code,
+        all_blocks: &mut *all_blocks,
+        refs: &refs,
+        visited: &mut visited,
+        queue: &mut queue,
+    };
+    while let Some(window) = walk.queue.pop_front() {
+        make_graph_window(&mut walk, window);
+    }
+
+    if let Some(head) = search_part(graph, graph.start_ip, all_blocks) {
+        gret.push(head);
+    }
+    for pos in &alternate_entries {
+        if let Some(head) = search_part(graph, *pos, all_blocks) {
+            gret.push(head);
+        }
+    }
+    // Java makeGraph tail runs flattenJumps
+    // under Configuration.autoDeobfuscate;
+    // the port does not invoke it (module doc).
+    check_graph(graph, all_blocks);
+    gret
+}
+
+/// Seed bundle of [`make_graph`].
+struct MakeGraphSeed {
+    alternate_entries: Vec<i32>,
+    refs: HashMap<i32, Vec<i32>>,
+    queue: VecDeque<MakeGraphWindow>,
+    visited: Vec<bool>,
+}
+
+/// Shared state of the make-graph window helpers.
+struct MakeGraphWalk<'a> {
+    graph: &'a GraphContext,
+    code: &'a Rc<dyn GraphSource>,
+    all_blocks: &'a mut Vec<GraphPartRef>,
+    refs: &'a HashMap<i32, Vec<i32>>,
+    visited: &'a mut Vec<bool>,
+    queue: &'a mut VecDeque<MakeGraphWindow>,
+}
+
+/// Visited-index conversion (callers assert ip >= 0).
+#[expect(
+    clippy::cast_sign_loss,
+    reason = "ip indexing mirrors boolean[] access; callers assert ip >= 0"
+)]
+fn visited_index(ip: i32) -> usize {
+    ip as usize
+}
+
+/// Seed phase of [`make_graph`].
+fn make_graph_seed(
+    graph: &GraphContext,
+    code: &Rc<dyn GraphSource>,
+    exceptions: &[GraphException],
+) -> MakeGraphSeed {
     let mut alternate_entries: Vec<i32> = Vec::new();
     for ex in exceptions {
         alternate_entries.push(ex.start);
         alternate_entries.push(ex.target);
     }
     let refs = visit_code(code.as_ref(), &alternate_entries);
-    let mut gret: Vec<GraphPartRef> = Vec::new();
-    let mut visited = vec![false; code.size().max(0) as usize];
+    let visited = vec![false; visited_index(code.size().max(0))];
 
     let mut queue: VecDeque<MakeGraphWindow> = VecDeque::new();
     queue.push_back(MakeGraphWindow {
@@ -150,179 +211,184 @@ pub fn make_graph(
             last_ip: *pos,
         });
     }
+    MakeGraphSeed {
+        alternate_entries,
+        refs,
+        queue,
+        visited,
+    }
+}
 
-    'loopq: while let Some(window) = queue.pop_front() {
-        let MakeGraphWindow {
-            parent,
-            path,
-            start_ip: window_start_ip,
-            last_ip: window_last_ip,
-        } = window;
-        let mut start_ip = window_start_ip;
-        let mut last_ip = window_last_ip;
+/// One queue window of [`make_graph`].
+fn make_graph_window(walk: &mut MakeGraphWalk<'_>, window: MakeGraphWindow) {
+    let MakeGraphWindow {
+        parent,
+        path,
+        start_ip: window_start_ip,
+        last_ip: window_last_ip,
+    } = window;
+    let start_ip = window_start_ip;
+    let last_ip = window_last_ip;
 
-        let mut ip = start_ip;
-        // Negative window starts are invalid
-        // branch/jump/exception targets: the port's
-        // `adr2pos` maps a miss to -1, where Java
-        // `adr2pos` throws ConvertException ("Invalid
-        // jump to ofs...", AVM2Code.java `adr2pos`)
-        // out of `getBranches`/`getExceptionEntries`
-        // before the window queues. Abort the body
-        // with the same typed failure instead of
-        // indexing `visited[ip]` (raw OOB) or silently
-        // skipping the window (which lets garbage
-        // bodies reach translate, where e.g. a bogus
-        // constructprop arg count loops unboundedly).
-        // The batch seams map this panic to a typed
-        // per-body error (category (c)).
-        assert!(
-            ip >= 0,
-            "ConvertException: invalid jump target position {ip}"
-        );
-        if let Some(existing) = search_part(graph, ip, all_blocks) {
-            if let Some(parent_part) = &parent {
-                existing.borrow_mut().refs.push(parent_part.clone());
-                parent_part.borrow_mut().next_parts.push(existing);
-            }
-            continue;
-        }
-        let mut part = GraphPart::new(ip, -1);
-        part.borrow_mut().path = path.clone();
+    let ip = start_ip;
+    // Negative window starts are invalid
+    // branch/jump/exception targets: the port's
+    // `adr2pos` maps a miss to -1, where Java
+    // `adr2pos` throws ConvertException ("Invalid
+    // jump to ofs...", AVM2Code.java `adr2pos`)
+    // out of `getBranches`/`getExceptionEntries`
+    // before the window queues. Abort the body
+    // with the same typed failure instead of
+    // indexing `walk.visited[ip]` (raw OOB) or silently
+    // skipping the window (which lets garbage
+    // bodies reach translate, where e.g. a bogus
+    // constructprop arg count loops unboundedly).
+    // The batch seams map this panic to a typed
+    // per-body error (category (c)).
+    assert!(
+        ip >= 0,
+        "ConvertException: invalid jump target position {ip}"
+    );
+    if let Some(existing) = search_part(walk.graph, ip, walk.all_blocks) {
         if let Some(parent_part) = &parent {
-            part.borrow_mut().refs.push(parent_part.clone());
-            parent_part.borrow_mut().next_parts.push(part.clone());
+            existing.borrow_mut().refs.push(parent_part.clone());
+            parent_part.borrow_mut().next_parts.push(existing);
         }
-        while ip >= 0 && ip < code.size() {
-            let aip = check_ip(graph, ip);
-            if ip >= code.size() {
-                break;
-            }
-            assert!(
-                aip >= 0,
-                "ConvertException: invalid jump target position {aip}"
-            );
-            if aip >= code.size() {
-                ip = aip;
-                break;
-            }
-            let ref_count = refs.get(&ip).map_or(0, Vec::len);
-            if visited[ip as usize] || (ip != start_ip && ref_count > 1) {
-                part.borrow_mut().end = last_ip;
-                let found = search_part(graph, aip, all_blocks);
-                all_blocks.push(part.clone());
-                if let Some(found_part) = found {
-                    part.borrow_mut().next_parts.push(found_part.clone());
-                    found_part.borrow_mut().refs.push(part.clone());
+        return;
+    }
+    let part = GraphPart::new(ip, -1);
+    part.borrow_mut().path = path.clone();
+    if let Some(parent_part) = &parent {
+        part.borrow_mut().refs.push(parent_part.clone());
+        parent_part.borrow_mut().next_parts.push(part.clone());
+    }
+    let (part, ip, _last_ip) = make_graph_window_scan(walk, &path, start_ip, part, ip, last_ip);
+    if part.borrow().end == -1 && ip >= walk.code.size() {
+        if part.borrow().start == walk.code.size() {
+            part.borrow_mut().end = walk.code.size();
+            walk.all_blocks.push(part.clone());
+        } else {
+            part.borrow_mut().end = ip - 1;
+            let snapshot = walk.all_blocks.clone();
+            let mut linked = false;
+            for p in &snapshot {
+                if p.borrow().start == ip {
+                    p.borrow_mut().refs.push(part.clone());
+                    part.borrow_mut().next_parts.push(p.clone());
+                    walk.all_blocks.push(part.clone());
+                    linked = true;
                     break;
                 }
-                let next_part = GraphPart::new(aip, -1);
-                next_part.borrow_mut().path = path.clone();
-                part.borrow_mut().next_parts.push(next_part.clone());
-                next_part.borrow_mut().refs.push(part.clone());
-                part = next_part;
             }
-            visited[ip as usize] = true;
-            ip = aip;
-            last_ip = ip;
-            let ins = code.get(ip);
-            if ins.is_ignored() {
-                ip += 1;
-                continue;
+            if linked {
+                return;
             }
-            if let Some((header_size, sizes)) = ins.container_window() {
-                let mut end_addr = ins.get_address() + header_size;
-                for size in &sizes {
-                    end_addr += size;
-                }
-                ip = code.adr2pos(end_addr);
-                assert!(
-                    ip >= 0,
-                    "ConvertException: invalid jump target position {ip}"
-                );
-                continue;
-            }
-            if ins.is_exit() {
-                part.borrow_mut().end = ip;
-                all_blocks.push(part.clone());
-                break;
-            }
-            if ins.is_jump() {
-                part.borrow_mut().end = ip;
-                all_blocks.push(part.clone());
-                ip = ins
-                    .get_branches(code.as_ref())
-                    .first()
-                    .copied()
-                    .unwrap_or(ip);
-                ip = check_ip(graph, ip);
-                queue.push_back(MakeGraphWindow {
-                    parent: Some(part.clone()),
-                    path: path.clone(),
-                    start_ip: ip,
-                    last_ip,
-                });
-                // Java sets lastIp = -1 here (dead store; the
-                // loop breaks immediately).
-                break;
-            }
-            if ins.is_branch() {
-                part.borrow_mut().end = ip;
-                all_blocks.push(part.clone());
-                let branches = ins.get_branches(code.as_ref());
-                for (i, branch) in branches.iter().enumerate() {
-                    queue.push_back(MakeGraphWindow {
-                        parent: Some(part.clone()),
-                        path: path.sub(i32::try_from(i).unwrap_or(i32::MAX), ip),
-                        start_ip: check_ip(graph, *branch),
-                        last_ip: ip,
-                    });
-                }
-                break;
-            }
-            ip += 1;
+            let gp = GraphPart::new(ip, ip);
+            walk.all_blocks.push(gp.clone());
+            gp.borrow_mut().refs.push(part.clone());
+            part.borrow_mut().next_parts.push(gp);
+            walk.all_blocks.push(part.clone());
         }
-        if part.borrow().end == -1 && ip >= code.size() {
-            if part.borrow().start == code.size() {
-                part.borrow_mut().end = code.size();
-                all_blocks.push(part.clone());
-            } else {
-                part.borrow_mut().end = ip - 1;
-                let snapshot = all_blocks.clone();
-                let mut linked = false;
-                for p in &snapshot {
-                    if p.borrow().start == ip {
-                        p.borrow_mut().refs.push(part.clone());
-                        part.borrow_mut().next_parts.push(p.clone());
-                        all_blocks.push(part.clone());
-                        linked = true;
-                        break;
-                    }
-                }
-                if linked {
-                    continue 'loopq;
-                }
-                let gp = GraphPart::new(ip, ip);
-                all_blocks.push(gp.clone());
-                gp.borrow_mut().refs.push(part.clone());
-                part.borrow_mut().next_parts.push(gp);
-                all_blocks.push(part.clone());
-            }
-        }
-        let _ = &mut start_ip;
     }
+}
 
-    if let Some(head) = search_part(graph, graph.start_ip, all_blocks) {
-        gret.push(head);
-    }
-    for pos in &alternate_entries {
-        if let Some(head) = search_part(graph, *pos, all_blocks) {
-            gret.push(head);
+/// Inner ip scan of [`make_graph_window`].
+fn make_graph_window_scan(
+    walk: &mut MakeGraphWalk<'_>,
+    path: &GraphPath,
+    start_ip: i32,
+    mut part: GraphPartRef,
+    mut ip: i32,
+    mut last_ip: i32,
+) -> (GraphPartRef, i32, i32) {
+    while ip >= 0 && ip < walk.code.size() {
+        let aip = check_ip(walk.graph, ip);
+        if ip >= walk.code.size() {
+            break;
         }
+        assert!(
+            aip >= 0,
+            "ConvertException: invalid jump target position {aip}"
+        );
+        if aip >= walk.code.size() {
+            ip = aip;
+            break;
+        }
+        let ref_count = walk.refs.get(&ip).map_or(0, Vec::len);
+        if walk.visited[visited_index(ip)] || (ip != start_ip && ref_count > 1) {
+            part.borrow_mut().end = last_ip;
+            let found = search_part(walk.graph, aip, walk.all_blocks);
+            walk.all_blocks.push(part.clone());
+            if let Some(found_part) = found {
+                part.borrow_mut().next_parts.push(found_part.clone());
+                found_part.borrow_mut().refs.push(part.clone());
+                break;
+            }
+            let next_part = GraphPart::new(aip, -1);
+            next_part.borrow_mut().path = path.clone();
+            part.borrow_mut().next_parts.push(next_part.clone());
+            next_part.borrow_mut().refs.push(part.clone());
+            part = next_part;
+        }
+        walk.visited[visited_index(ip)] = true;
+        ip = aip;
+        last_ip = ip;
+        let ins = walk.code.get(ip);
+        if ins.is_ignored() {
+            ip += 1;
+            continue;
+        }
+        if let Some((header_size, sizes)) = ins.container_window() {
+            let mut end_addr = ins.get_address() + header_size;
+            for size in &sizes {
+                end_addr += size;
+            }
+            ip = walk.code.adr2pos(end_addr);
+            assert!(
+                ip >= 0,
+                "ConvertException: invalid jump target position {ip}"
+            );
+            continue;
+        }
+        if ins.is_exit() {
+            part.borrow_mut().end = ip;
+            walk.all_blocks.push(part.clone());
+            break;
+        }
+        if ins.is_jump() {
+            part.borrow_mut().end = ip;
+            walk.all_blocks.push(part.clone());
+            ip = ins
+                .get_branches(walk.code.as_ref())
+                .first()
+                .copied()
+                .unwrap_or(ip);
+            ip = check_ip(walk.graph, ip);
+            walk.queue.push_back(MakeGraphWindow {
+                parent: Some(part.clone()),
+                path: path.clone(),
+                start_ip: ip,
+                last_ip,
+            });
+            // Java sets lastIp = -1 here (dead store; the
+            // loop breaks immediately).
+            break;
+        }
+        if ins.is_branch() {
+            part.borrow_mut().end = ip;
+            walk.all_blocks.push(part.clone());
+            let branches = ins.get_branches(walk.code.as_ref());
+            for (i, branch) in branches.iter().enumerate() {
+                walk.queue.push_back(MakeGraphWindow {
+                    parent: Some(part.clone()),
+                    path: path.sub(i32::try_from(i).unwrap_or(i32::MAX), ip),
+                    start_ip: check_ip(walk.graph, *branch),
+                    last_ip: ip,
+                });
+            }
+            break;
+        }
+        ip += 1;
     }
-    // Java makeGraph tail runs flattenJumps
-    // under Configuration.autoDeobfuscate;
-    // the port does not invoke it (module doc).
-    check_graph(graph, all_blocks);
-    gret
+    (part, ip, last_ip)
 }

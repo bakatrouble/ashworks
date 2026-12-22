@@ -13,32 +13,26 @@
 //! list/set membership is `(start, end)` equality.
 
 use crate::graph::graph::finalize::FinalizeLoopArgs;
-use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
 use super::finalize::finalize_loop;
 use super::get_loops_branches::walk_many_branches;
-use super::hooks::can_be_break_candidate;
 use super::hooks::check_get_loops_part;
 use super::hooks::part_is_switch;
 use super::hooks_dispatch::check_part;
 use super::reachability::get_common_part;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::contains_part;
-use crate::graph::graph_part::reachability::leads_to;
-use crate::graph::loop_::{Loop, LoopRef};
 
-fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
+pub(super) fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))
 }
 
 use super::get_loops_args::{GetLoopsWalkArgs, WalkBranchesArgs};
+use super::get_loops_try::{
+    GetLoopsTryArgs, GetLoopsTryOutcome, get_loops_last_p1, get_loops_try_block,
+};
 
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub(crate) fn get_loops_walk(args: GetLoopsWalkArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
     let GetLoopsWalkArgs {
         graph,
@@ -63,125 +57,24 @@ pub(crate) fn get_loops_walk(args: GetLoopsWalkArgs<'_, '_, '_, '_, '_, '_, '_, 
         }
         check_get_loops_part(graph, &part);
 
-        let mut last_p1: Option<LoopRef> = None;
-        for el in loops.iter() {
-            let borrowed = el.borrow();
-            if borrowed.phase == 1 && borrowed.loop_break.is_none() {
-                last_p1 = if opt_ptr_eq(borrowed.loop_continue.as_ref(), &part) {
-                    None
-                } else {
-                    Some(el.clone())
-                };
-            }
-        }
+        let (last_p1, can_be_candidate) = get_loops_last_p1(loops, &part, throw_states);
 
-        let mut can_be_candidate = true;
-        if let Some(last_loop) = &last_p1 {
-            let last_continue = last_loop.borrow().loop_continue.clone();
-            for ts in throw_states.iter() {
-                let cont_in_catch = last_continue
-                    .as_ref()
-                    .is_some_and(|c| contains_part(&ts.catch_parts, c));
-                if !cont_in_catch && contains_part(&ts.catch_parts, &part) {
-                    can_be_candidate = false;
-                    break;
-                }
-            }
-        }
-
-        let mut is_loop = false;
-        let mut current_loop: Option<LoopRef> = None;
-        let mut early_return = false;
-        {
-            // Java try block (finally restores ts.state = 1).
-            if let Some(last_loop) = last_p1.clone()
-                && can_be_candidate
-                && can_be_break_candidate(graph, local_data, &part, throw_states)
-            {
-                if contains_part(&last_loop.borrow().break_candidates, &part) {
-                    let mut borrowed = last_loop.borrow_mut();
-                    borrowed.break_candidates.push(part.clone());
-                    borrowed.break_candidates_levels.push(level);
-                    early_return = true;
-                } else {
-                    let loops2: Vec<LoopRef> = loops
-                        .iter()
-                        .filter(|el| !Rc::ptr_eq(el, &last_loop))
-                        .cloned()
-                        .collect();
-                    for ts in throw_states.iter_mut() {
-                        if contains_part(&ts.throwing_parts, &part) {
-                            ts.state *= -1;
-                        }
-                    }
-                    let last_continue = last_loop.borrow().loop_continue.clone();
-                    let leads = last_continue.as_ref().is_some_and(|target| {
-                        leads_to(LeadsToArgs {
-                            local_data,
-                            gr: graph,
-                            code: code.as_ref(),
-                            from: &part,
-                            part: target,
-                            loops: &loops2,
-                            throw_states: &*throw_states,
-                            first_can_be_loop_continue: false,
-                        })
-                    });
-                    for ts in throw_states.iter_mut() {
-                        if contains_part(&ts.throwing_parts, &part) {
-                            ts.state *= -1;
-                        }
-                    }
-                    if !leads && last_loop.borrow().break_candidates_locked == 0 {
-                        let mut borrowed = last_loop.borrow_mut();
-                        borrowed.break_candidates.push(part.clone());
-                        borrowed.break_candidates_levels.push(level);
-                        early_return = true;
-                    }
-                }
-            }
-
-            if !early_return {
-                for el in loops.iter() {
-                    if opt_ptr_eq(el.borrow().loop_continue.as_ref(), &part) {
-                        early_return = true;
-                        break;
-                    }
-                }
-            }
-            if !early_return {
-                if stop_part.is_some_and(|sp| contains_part(sp, &part)) {
-                    early_return = true;
-                } else {
-                    part.borrow_mut().level = level;
-                    is_loop = leads_to(LeadsToArgs {
-                        local_data,
-                        gr: graph,
-                        code: code.as_ref(),
-                        from: &part,
-                        part: &part.clone(),
-                        loops: loops.as_slice(),
-                        throw_states: &*throw_states,
-                        first_can_be_loop_continue: false,
-                    });
-                    if is_loop {
-                        let created = Loop::new(
-                            i64::try_from(loops.len()).unwrap_or(i64::MAX),
-                            Some(part.clone()),
-                            None,
-                        );
-                        {
-                            let mut borrowed = created.borrow_mut();
-                            borrowed.stop_parts =
-                                stop_part.map_or_else(Vec::new, <[GraphPartRef]>::to_vec);
-                            borrowed.phase = 1;
-                        }
-                        loops.push(created.clone());
-                        current_loop = Some(created);
-                    }
-                }
-            }
-        }
+        let GetLoopsTryOutcome {
+            is_loop,
+            current_loop,
+            early_return,
+        } = get_loops_try_block(GetLoopsTryArgs {
+            graph: &mut *graph,
+            code,
+            local_data,
+            part: &part,
+            loops: &mut *loops,
+            throw_states: &mut *throw_states,
+            stop_part,
+            last_p1: &last_p1,
+            can_be_candidate,
+            level,
+        });
         for ts in throw_states.iter_mut() {
             if contains_part(&ts.throwing_parts, &part) {
                 ts.state = 1;
