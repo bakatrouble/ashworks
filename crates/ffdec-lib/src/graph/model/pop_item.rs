@@ -172,10 +172,6 @@ impl GraphTargetItem for PopItem {
         ))
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn get_result(&self) -> Option<EcmaValue> {
         // Java: resolvedValue?.getResult() else Null.INSTANCE.
         Some(

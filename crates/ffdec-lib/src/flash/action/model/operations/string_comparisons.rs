@@ -28,7 +28,7 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::comparison_macro::comparison_item;
+use super::comparison_macro2::comparison_item_plain;
 use super::inverted::Inverted;
 
 fn string_compare(left: &EcmaValue, right: &EcmaValue) -> std::cmp::Ordering {
@@ -41,7 +41,7 @@ fn string_compare(left: &EcmaValue, right: &EcmaValue) -> std::cmp::Ordering {
     }
 }
 
-comparison_item!(
+comparison_item_plain!(
     StringEqActionItem,
     PRECEDENCE_EQUALITY,
     "eq",
@@ -57,7 +57,7 @@ comparison_item!(
     plain,
     "String equals (Java `StringEqActionItem`)."
 );
-comparison_item!(
+comparison_item_plain!(
     StringNeActionItem,
     PRECEDENCE_EQUALITY,
     "ne",
@@ -76,7 +76,7 @@ comparison_item!(
     plain,
     "String not equals (Java `StringNeActionItem`)."
 );
-comparison_item!(
+comparison_item_plain!(
     StringLtActionItem,
     PRECEDENCE_RELATIONAL,
     "lt",
@@ -92,7 +92,7 @@ comparison_item!(
     plain,
     "String less (Java `StringLtActionItem`)."
 );
-comparison_item!(
+comparison_item_plain!(
     StringLeActionItem,
     PRECEDENCE_RELATIONAL,
     "le",
@@ -113,7 +113,7 @@ comparison_item!(
     plain,
     "String less or equals (Java `StringLeActionItem`)."
 );
-comparison_item!(
+comparison_item_plain!(
     StringGtActionItem,
     PRECEDENCE_RELATIONAL,
     "gt",
@@ -129,7 +129,7 @@ comparison_item!(
     plain,
     "String greater (Java `StringGtActionItem`)."
 );
-comparison_item!(
+comparison_item_plain!(
     StringGeActionItem,
     PRECEDENCE_RELATIONAL,
     "ge",
@@ -150,7 +150,7 @@ comparison_item!(
     plain,
     "String greater or equals (Java `StringGeActionItem`)."
 );
-comparison_item!(
+comparison_item_plain!(
     InActionItem,
     PRECEDENCE_RELATIONAL,
     "in",
@@ -162,7 +162,7 @@ comparison_item!(
     plain,
     "In (Java `InActionItem`)."
 );
-comparison_item!(
+comparison_item_plain!(
     InstanceOfActionItem,
     PRECEDENCE_RELATIONAL,
     "instanceof",

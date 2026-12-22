@@ -214,10 +214,6 @@ impl GraphTargetItem for DefineLocalActionItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<DefineLocalActionItem>() {
             Some(other_item) => {

@@ -250,7 +250,7 @@ fn not_item_invert_and_script_end() {
     let inverted = GraphTargetItem::invert(
         &double_not,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(double_not.clone_box()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(double_not.arena_copy())),
     );
     assert_eq!(
         render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),

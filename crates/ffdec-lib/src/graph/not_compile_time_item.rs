@@ -133,10 +133,6 @@ impl GraphTargetItem for NotCompileTimeItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn get_through_not_compilable<'a>(
         &self,
         _self_id: crate::graph::item_arena::ItemId,

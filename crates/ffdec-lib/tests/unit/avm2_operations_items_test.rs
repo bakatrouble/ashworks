@@ -270,7 +270,7 @@ fn comparison_results_invert_and_if_definitions() {
     assert_eq!(eq.get_if_not_definition(), 0x14);
     let inverted = eq.invert(
         None,
-        ffdec_lib::graph::item_arena::alloc_current(eq.clone_box()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(eq.arena_copy())),
     );
     assert_eq!(
         render(
@@ -334,7 +334,7 @@ fn comparison_results_invert_and_if_definitions() {
     assert_eq!(ge.get_result(), Some(EcmaValue::Bool(false)));
     let ge_inverted = ge.invert(
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ge.clone_box()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(ge.arena_copy())),
     );
     assert_eq!(
         ffdec_lib::graph::item_arena::with_item(ge_inverted, |item| item.get_result())

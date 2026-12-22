@@ -299,10 +299,6 @@ impl GraphTargetItem for BinaryOpItemBase {
         crate::graph::item_arena::alloc_current(crate::graph::type_item::TypeItem::unbounded_boxed())
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn simplify(
         &self,
         implicit_coerce: &str,

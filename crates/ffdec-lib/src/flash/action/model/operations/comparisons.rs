@@ -40,6 +40,7 @@ use crate::graph::type_item::TypeItem;
 use super::inverted::Inverted;
 
 use super::comparison_macro::comparison_item;
+use super::comparison_macro2::comparison_item_plain;
 
 #[expect(
     clippy::unnecessary_wraps,
@@ -106,7 +107,7 @@ comparison_item!(
     v2,
     "Not equals (Java `NeqActionItem`)."
 );
-comparison_item!(
+comparison_item_plain!(
     StrictEqActionItem,
     PRECEDENCE_EQUALITY,
     "===",
@@ -122,7 +123,7 @@ comparison_item!(
     plain,
     "Strict equals (Java `StrictEqActionItem`)."
 );
-comparison_item!(
+comparison_item_plain!(
     StrictNeqActionItem,
     PRECEDENCE_EQUALITY,
     "!==",

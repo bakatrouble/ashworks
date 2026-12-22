@@ -55,15 +55,25 @@ impl GraphTargetItem for SharedItem {
         self.effective().return_type(self_id)
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        if self.spare.is_some() {
-            self.effective().clone_box()
-        } else {
-            Box::new(Self {
-                inner: self.inner.clone(),
-                spare: None,
-            })
-        }
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        self.effective().arena_deep_copy(arena)
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let spare = self.spare.as_ref().map(|spare| {
+            let id = spare.as_ref().arena_shallow_copy(arena);
+            arena.take_box(id)
+        });
+        arena.alloc(Box::new(Self {
+            inner: self.inner.clone(),
+            spare,
+        }))
     }
 
     fn get_through_not_compilable<'a>(

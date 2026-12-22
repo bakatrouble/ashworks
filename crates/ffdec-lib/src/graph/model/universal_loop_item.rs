@@ -180,10 +180,6 @@ impl GraphTargetItem for UniversalLoopItem {
             .unwrap_or(self_id)
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn get_first_part(&self) -> Option<GraphPartRef> {
         self.while_item.get_first_part()
     }

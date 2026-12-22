@@ -255,10 +255,6 @@ impl GraphTargetItem for TypeItem {
         self_id
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         // Java equals: same class, namespace + full name.
         match other.as_any().downcast_ref::<TypeItem>() {

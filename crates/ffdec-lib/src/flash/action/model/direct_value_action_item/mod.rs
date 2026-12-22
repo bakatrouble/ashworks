@@ -332,10 +332,6 @@ impl GraphTargetItem for DirectValueActionItem {
         crate::graph::item_arena::alloc_current(Box::new(Self::new_value(self.value.clone())))
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<Self>() {
             Some(other_item) => {

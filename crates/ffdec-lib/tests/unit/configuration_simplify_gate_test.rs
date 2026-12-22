@@ -97,8 +97,7 @@ fn stack_top_after_add(simplify: bool) -> String {
     let top = params
         .stack
         .peek_rc()
-        .expect("add result stays on the stack")
-        .clone_box();
+        .expect("add result stays on the stack");
     set_simplify_expressions(false);
     if top.as_any().downcast_ref::<AddAvm2Item>().is_some() {
         "add".to_string()

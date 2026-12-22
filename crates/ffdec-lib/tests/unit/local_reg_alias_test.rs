@@ -65,9 +65,10 @@ fn dag_root() -> Box<dyn GraphTargetItem> {
     for level in 1..=LEVELS {
         // One previous-register item, aliased into both
         // operand slots (Java holds the one reference).
-        let prev = reg(level - 1, current.clone_box());
-        let left = prev.clone_box();
-        let right = prev.clone_box();
+        let prev_id = ffdec_lib::graph::item_arena::alloc_current(current);
+        let prev = reg(level - 1, ffdec_lib::graph::item_arena::clone_id(prev_id));
+        let left = ffdec_lib::graph::item_arena::clone_id(prev_id);
+        let right = ffdec_lib::graph::item_arena::clone_id(prev_id);
         current = reg(
             level,
             Box::new(AddAvm2Item::new(
@@ -90,13 +91,14 @@ fn as_reg(item: &dyn GraphTargetItem) -> &LocalRegAvm2Item {
 
 #[test]
 fn dag_alias_clone_shares_computed_value() {
-    let root = dag_root();
-    let root_reg = as_reg(root.as_ref());
+    let root_id = ffdec_lib::graph::item_arena::alloc_current(dag_root());
+    let root_rc = ffdec_lib::graph::unit_arena::must_rc(root_id);
+    let root_reg = as_reg(&**root_rc);
     assert_eq!(root_reg.reg_index, LEVELS);
 
     // Cloning the root shares the computed allocation
     // (Java shallow clone), it does not unfold it.
-    let cloned = root.clone_box();
+    let cloned = ffdec_lib::graph::item_arena::clone_id(root_id);
     let cloned_reg = as_reg(cloned.as_ref());
     let (a, b) = (
         root_reg.computed_value.as_ref().expect("computed"),
@@ -107,7 +109,7 @@ fn dag_alias_clone_shares_computed_value() {
     // One level down, both operands are registers over the
     // same shared computed allocation.
     let through = root_reg.get_through_register(ffdec_lib::graph::item_arena::alloc_current(
-        root_reg.clone_box(),
+        Box::new(root_reg.arena_copy()),
     ));
     let through_rc = ffdec_lib::graph::unit_arena::must_rc(through);
     let add = through_rc
@@ -131,16 +133,18 @@ fn dag_alias_clone_shares_computed_value() {
 
 #[test]
 fn dag_alias_simplify_and_through_paths_complete() {
-    let root = dag_root();
+    let root_id = ffdec_lib::graph::item_arena::alloc_current(dag_root());
+    let root_rc = ffdec_lib::graph::unit_arena::must_rc(root_id);
+    let copy_id = {
+        let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+        arena.borrow_mut().shallow_copy(root_id)
+    };
 
     // Default simplify (Java `simplifySomething(this)`):
     // the register is not compile-time, so the result is
     // the register itself. Pre-fix this deep-cloned the
     // whole unfolded tree.
-    let simplified = root.simplify(
-        "",
-        ffdec_lib::graph::item_arena::alloc_current(root.clone_box()),
-    );
+    let simplified = root_rc.simplify("", copy_id);
     assert_eq!(
         as_reg(&**ffdec_lib::graph::unit_arena::must_rc(simplified)).reg_index,
         LEVELS
@@ -150,18 +154,19 @@ fn dag_alias_simplify_and_through_paths_complete() {
     // plain clone both stay at the root register.
     assert_eq!(
         as_reg(&**ffdec_lib::graph::unit_arena::must_rc(
-            root.get_not_coerced_no_dup(ffdec_lib::graph::item_arena::alloc_current(
-                root.clone_box()
-            ))
+            root_rc.get_not_coerced_no_dup(copy_id)
         ))
         .reg_index,
         LEVELS
     );
-    assert_eq!(as_reg(root.clone_box().as_ref()).reg_index, LEVELS);
+    assert_eq!(
+        as_reg(&**ffdec_lib::graph::unit_arena::must_rc(root_id)).reg_index,
+        LEVELS
+    );
 
     // Printing a register is its name only: the computed
     // tree is never traversed for output.
     let local_data = LocalData::new();
-    let writer = root.tokens(&local_data).render_as3();
+    let writer = root_rc.tokens(&local_data).render_as3();
     assert!(!writer.is_empty());
 }

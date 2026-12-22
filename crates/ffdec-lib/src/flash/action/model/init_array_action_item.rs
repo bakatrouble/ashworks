@@ -151,10 +151,6 @@ impl GraphTargetItem for InitArrayActionItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<InitArrayActionItem>() {
             Some(other_item) => items_list_equals(&self.values, &other_item.values),

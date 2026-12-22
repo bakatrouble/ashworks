@@ -135,10 +135,6 @@ impl GraphTargetItem for DoubleValueAvm2Item {
         true
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     #[expect(
         clippy::float_cmp,
         reason = "Java Double.equals compares by bit value, mirrored here"

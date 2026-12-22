@@ -346,7 +346,7 @@ fn visit_recursively_and_all_sub_items() {
     );
     let mut visitor = TagVisitor { tags: Vec::new() };
     item.visit_recursively(
-        ffdec_lib::graph::item_arena::alloc_current(item.clone_box()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(item.arena_copy())),
         &mut visitor,
     );
     assert_eq!(visitor.tags, vec!["push", "true"]);
@@ -369,7 +369,7 @@ fn visit_recursively_and_all_sub_items() {
     );
     let mut visitor = TagVisitor { tags: Vec::new() };
     dup.visit_recursively(
-        ffdec_lib::graph::item_arena::alloc_current(dup.clone_box()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(dup.arena_copy())),
         &mut visitor,
     );
     assert_eq!(visitor.tags, vec!["dup"]);

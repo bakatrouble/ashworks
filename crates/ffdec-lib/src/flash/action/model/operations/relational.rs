@@ -20,6 +20,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::comparison_macro::comparison_item;
+use super::comparison_macro2::comparison_item_plain;
 use super::inverted::Inverted;
 
 #[expect(
@@ -70,7 +71,7 @@ comparison_item!(
     v2,
     "Less than (Java `LtActionItem`)."
 );
-comparison_item!(
+comparison_item_plain!(
     LeActionItem,
     PRECEDENCE_RELATIONAL,
     "<=",
@@ -95,7 +96,7 @@ comparison_item!(
     plain,
     "Less or equals (Java `LeActionItem`)."
 );
-comparison_item!(
+comparison_item_plain!(
     GtActionItem,
     PRECEDENCE_RELATIONAL,
     ">",

@@ -137,10 +137,6 @@ impl GraphTargetItem for ExtendsActionItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<ExtendsActionItem>() {
             Some(other_item) => {
@@ -302,10 +298,6 @@ impl GraphTargetItem for ImplementsOpActionItem {
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
-    }
-
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -154,10 +154,6 @@ impl GraphTargetItem for Float4ValueAvm2Item {
         crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()))
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()

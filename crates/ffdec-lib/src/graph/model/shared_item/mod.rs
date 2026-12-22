@@ -33,14 +33,24 @@ impl SharedItem {
     /// carrier-of-carrier chains (each wrap would
     /// otherwise add a delegation level).
     #[must_use]
+    #[expect(clippy::expect_used, reason = "creation sites run inside a unit arena")]
     pub fn new(inner: crate::graph::item_arena::ItemRc) -> Self {
-        if let Some(flat) = inner.shared_inner_rc() {
-            return Self {
-                inner: flat,
-                spare: None,
-            };
+        let inner = inner.shared_inner_rc().unwrap_or(inner);
+        // Eager COW spare: shallow top-node copy of the
+        // pointee, materialized here (creation sites do not
+        // hold the arena borrow) so `effective_mut` never
+        // needs an arena borrow.
+        let spare = {
+            let arena = crate::graph::item_arena::current_arena()
+                .expect("unit arena installed for SharedItem spare");
+            let mut arena = arena.borrow_mut();
+            let id = inner.arena_shallow_copy(&mut arena);
+            arena.take_box(id)
+        };
+        Self {
+            inner,
+            spare: Some(spare),
         }
-        Self { inner, spare: None }
     }
 
     /// The effective item (materialized spare when a
@@ -56,22 +66,29 @@ impl SharedItem {
     /// Mutable effective item (copy-on-write; see module doc).
     #[expect(clippy::expect_used, reason = "spare just materialized above")]
     fn effective_mut(&mut self) -> &mut (dyn GraphTargetItem + 'static) {
-        if self.spare.is_none() {
-            // Shallow top-node copy via clone_box (no arena
-            // borrow taken: callers may already hold the
-            // arena borrow via `with_item_mut` when reaching
-            // `base_mut`).
-            self.spare = Some(self.inner.clone_box());
-        }
-        &mut **self.spare.as_mut().expect("spare just materialized")
+        &mut **self
+            .spare
+            .as_mut()
+            .expect("spare materialized eagerly by new()")
     }
 }
 
 impl Clone for SharedItem {
+    #[expect(
+        clippy::expect_used,
+        reason = "clones resolve in the installed unit arena"
+    )]
     fn clone(&self) -> Self {
+        let spare = self.spare.as_ref().map(|spare| {
+            let arena = crate::graph::item_arena::current_arena()
+                .expect("unit arena installed for SharedItem clone");
+            let mut arena = arena.borrow_mut();
+            let id = spare.as_ref().arena_shallow_copy(&mut arena);
+            arena.take_box(id)
+        });
         Self {
             inner: self.inner.clone(),
-            spare: self.spare.as_ref().map(|spare| spare.clone_box()),
+            spare,
         }
     }
 }

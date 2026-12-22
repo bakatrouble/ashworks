@@ -45,6 +45,32 @@ macro_rules! post_op_item {
         }
 
         impl $name {
+            /// Field-wise copy (explicit arena copy primitive).
+            #[must_use]
+            pub fn arena_copy(&self) -> Self {
+                Self {
+                    action_item: self.action_item.clone(),
+                    object: self.object,
+                    temp_register: self.temp_register,
+                }
+            }
+
+            /// Field-wise mapped copy (sub-item ids remapped
+            /// via `ItemArena::copy_subtree`).
+            #[must_use]
+            pub fn arena_copy_mapped(
+                &self,
+                arena: &mut crate::graph::item_arena::ItemArena,
+            ) -> Self {
+                Self {
+                    action_item: self.action_item.clone(),
+                    object: arena.copy_subtree(self.object),
+                    temp_register: self.temp_register,
+                }
+            }
+        }
+
+        impl $name {
             /// Constructs the item (Java constructor).
             #[must_use]
             pub fn new(
@@ -141,8 +167,19 @@ macro_rules! post_op_item {
                 crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
             }
 
-            fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-                Box::new(self.clone())
+            fn arena_deep_copy(
+                &self,
+                arena: &mut crate::graph::item_arena::ItemArena,
+            ) -> crate::graph::item_arena::ItemId {
+                let copied = self.arena_copy_mapped(arena);
+                arena.alloc(Box::new(copied))
+            }
+
+            fn arena_shallow_copy(
+                &self,
+                arena: &mut crate::graph::item_arena::ItemArena,
+            ) -> crate::graph::item_arena::ItemId {
+                arena.alloc(Box::new(self.arena_copy()))
             }
 
             fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

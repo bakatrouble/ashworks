@@ -122,7 +122,7 @@ fn as2_relational_ops_results_and_invert() {
     let inverted = LogicalOpItem::invert(
         &lt,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(lt.clone_box()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(lt.arena_copy())),
     );
     assert_eq!(
         render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),

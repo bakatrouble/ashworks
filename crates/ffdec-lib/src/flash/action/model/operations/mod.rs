@@ -13,6 +13,7 @@ pub mod bit_xor_action_item;
 pub mod bitwise;
 pub mod bitwise_binary_op_action_item;
 pub mod comparison_macro;
+pub mod comparison_macro2;
 pub mod comparisons;
 pub mod inverted;
 pub mod pre_increment_action_item;

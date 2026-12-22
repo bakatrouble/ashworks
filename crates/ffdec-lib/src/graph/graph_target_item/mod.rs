@@ -120,32 +120,30 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId;
 
-    /// Deep copy (Java `clone()`); every item type implements it.
-    fn clone_box(&self) -> Box<dyn GraphTargetItem>;
-
     /// Structural deep copy into `arena` (the explicit-copy
     /// primitive behind `ItemArena::copy_subtree`): sub-item
     /// ids are remapped through `copy_subtree` recursion by
-    /// the generated per-type impls. Default (leaf items
-    /// without generated impls): shallow copy via
-    /// `clone_box` allocation.
+    /// the generated per-type impls. Every item type
+    /// overrides this (generated); the default panics.
     fn arena_deep_copy(
         &self,
         arena: &mut crate::graph::item_arena::ItemArena,
     ) -> crate::graph::item_arena::ItemId {
-        arena.alloc(self.clone_box())
+        let _ = arena;
+        panic!("arena_deep_copy not implemented for this item type")
     }
 
     /// Shallow top-node copy into `arena` (sub-item ids
-    /// shared; the arena-era `clone_box` semantics behind
-    /// `clone_id`/`take_or_clone` and the `get_mut` COW).
-    /// Generated per-type impls delegate to the inherent
-    /// `arena_copy`.
+    /// shared; the semantics behind `clone_id`/
+    /// `take_or_clone` and the `get_mut` COW). Generated
+    /// per-type impls delegate to the inherent `arena_copy`;
+    /// the default panics.
     fn arena_shallow_copy(
         &self,
         arena: &mut crate::graph::item_arena::ItemArena,
     ) -> crate::graph::item_arena::ItemId {
-        arena.alloc(self.clone_box())
+        let _ = arena;
+        panic!("arena_shallow_copy not implemented for this item type")
     }
 
     /// Precedence (Java `getPrecedence()`).

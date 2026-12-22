@@ -133,9 +133,6 @@ impl GraphTargetItem for ParenthesisItem {
         }
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
     // Java equals/hashCode are not overridden (identity).
 
     fn arena_deep_copy(

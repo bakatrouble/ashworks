@@ -188,10 +188,6 @@ impl GraphTargetItem for RegExpAvm2Item {
         crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some("RegExp"))))
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()

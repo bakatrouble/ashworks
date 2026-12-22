@@ -114,10 +114,6 @@ impl GraphTargetItem for GetTimeActionItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other.as_any().downcast_ref::<GetTimeActionItem>().is_some()
     }
@@ -241,10 +237,6 @@ impl GraphTargetItem for GetVersionActionItem {
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
-    }
-
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

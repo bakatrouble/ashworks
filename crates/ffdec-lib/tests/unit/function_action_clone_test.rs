@@ -17,7 +17,7 @@ use ffdec_lib::graph::item_arena::ItemArena;
 /// as `inner_functions_from` does) in `inner_functions`.
 fn level(arena: &mut ItemArena, child: &FunctionActionItem) -> FunctionActionItem {
     let inner = arena.alloc(Box::new(child.arena_copy()));
-    let body_child = arena.alloc(child.clone_box());
+    let body_child = arena.alloc(Box::new(child.arena_copy()));
     FunctionActionItem::new(
         None,
         None,

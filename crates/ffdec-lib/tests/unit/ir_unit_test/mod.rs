@@ -48,10 +48,12 @@ fn render_new(
     item: &dyn GraphTargetItem,
     ld: &LocalData,
 ) -> (String, ffdec_lib::ir::ExprRef) {
-    let converted = convert_expr(
-        ctx,
-        ffdec_lib::graph::item_arena::alloc_current(item.clone_box()),
-    );
+    let item_id = {
+        let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+        let mut arena = arena.borrow_mut();
+        item.arena_shallow_copy(&mut arena)
+    };
+    let converted = convert_expr(ctx, item_id);
     let print_ctx = PrintCtx::from_local_data(ld, Dialect::As3);
     let text = expr_text(&print_ctx, &converted);
     (text, converted)
@@ -72,7 +74,7 @@ fn recorded_ir_survives_graph_item_clone() {
         ir.clone(),
     );
 
-    let cloned = stack.peek_ref_rc().expect("pushed item").clone_box();
+    let cloned = ffdec_lib::graph::item_arena::clone_id(stack.peek_id().expect("pushed item"));
     let recorded = cloned.base().recorded_ir.as_ref().expect("recorded IR");
     assert!(Rc::ptr_eq(recorded, &ir));
 }

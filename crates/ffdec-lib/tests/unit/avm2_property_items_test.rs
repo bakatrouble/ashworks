@@ -161,9 +161,22 @@ fn format_property(
     is_static: bool,
     null_condition: bool,
 ) -> String {
+    let object_id = {
+        let (arena, guard) = ffdec_lib::graph::item_arena::ensure_unit();
+        if let Some(guard) = guard {
+            std::mem::forget(guard);
+        }
+        let mut arena = arena.borrow_mut();
+        object.arena_shallow_copy(&mut arena)
+    };
+    let property_id = {
+        let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+        let mut arena = arena.borrow_mut();
+        property.arena_shallow_copy(&mut arena)
+    };
     format_property_tokens(
-        ffdec_lib::graph::item_arena::alloc_current(object.clone_box()),
-        ffdec_lib::graph::item_arena::alloc_current(property.clone_box()),
+        object_id,
+        property_id,
         local_data,
         is_static,
         null_condition,

@@ -99,10 +99,6 @@ impl GraphTargetItem for SwapItem {
         Some(EcmaValue::Null)
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn has_side_effect(&self) -> bool {
         true
     }

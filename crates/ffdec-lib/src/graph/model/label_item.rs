@@ -115,9 +115,6 @@ impl GraphTargetItem for LabelItem {
     ) -> crate::graph::item_arena::ItemId {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
     // getResult() = Java null (trait default).
 
     fn arena_deep_copy(

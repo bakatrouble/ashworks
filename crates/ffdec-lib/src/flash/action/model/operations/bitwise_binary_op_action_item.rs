@@ -31,6 +31,23 @@ pub struct BitwiseBinaryOpActionItemBase {
 }
 
 impl BitwiseBinaryOpActionItemBase {
+    /// Field-wise copy (explicit arena copy primitive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            bin: self.bin.clone(),
+        }
+    }
+
+    /// Field-wise mapped copy (sub-item ids remapped via
+    /// `ItemArena::copy_subtree`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            bin: self.bin.arena_copy_mapped(arena),
+        }
+    }
+
     /// Constructs the shared state (Java constructor).
     #[expect(
         clippy::too_many_arguments,

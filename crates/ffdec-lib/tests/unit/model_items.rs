@@ -67,7 +67,7 @@ fn true_false_items() {
     let inverted = LogicalOpItem::invert(
         &t,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(t.clone_box()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(t.arena_copy())),
     );
     assert_eq!(
         render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),
@@ -76,7 +76,7 @@ fn true_false_items() {
     let inverted_back = GraphTargetItem::invert(
         &f,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(f.clone_box()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(f.arena_copy())),
     );
     assert_eq!(
         render(&**ffdec_lib::graph::unit_arena::must_rc(inverted_back)),
@@ -264,11 +264,10 @@ fn type_item_basics() {
     assert!(t.type_eq(&TypeItem::from_name(Some("com.example.Foo#1"))));
     assert!(!t.type_eq(&TypeItem::from_name(Some("com.example.Bar#1"))));
     let unbounded = TypeItem::unbounded_boxed();
+    let unbounded_id = ffdec_lib::graph::item_arena::alloc_current(unbounded);
     assert_eq!(
-        unbounded
-            .return_type(ffdec_lib::graph::item_arena::alloc_current(
-                unbounded.clone_box()
-            ))
+        ffdec_lib::graph::unit_arena::must_rc(unbounded_id)
+            .return_type(unbounded_id)
             .to_string_via_append(),
         "*"
     );

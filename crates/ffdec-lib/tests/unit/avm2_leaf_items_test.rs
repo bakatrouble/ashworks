@@ -261,8 +261,8 @@ fn escape_and_null_coalesce_items() {
     // Java cross-class equals: same wrapped value.
     let attr_dyn: &dyn GraphTargetItem = &attr;
     let elem_dyn: &dyn GraphTargetItem = &elem;
-    assert!(attr_dyn.item_equals(&std::rc::Rc::new(elem_dyn.clone_box())));
-    assert!(elem_dyn.item_equals(&std::rc::Rc::new(attr_dyn.clone_box())));
+    assert!(attr_dyn.item_equals(&std::rc::Rc::new(Box::new(elem.arena_copy()))));
+    assert!(elem_dyn.item_equals(&std::rc::Rc::new(Box::new(attr.arena_copy()))));
 
     let coalesce = NullCoalesceAvm2Item::new(
         None,

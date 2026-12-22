@@ -121,10 +121,6 @@ impl GraphTargetItem for ScriptEndItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.arena_copy())
-    }
-
     fn arena_deep_copy(
         &self,
         arena: &mut crate::graph::item_arena::ItemArena,

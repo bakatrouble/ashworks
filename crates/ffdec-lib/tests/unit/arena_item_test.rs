@@ -52,18 +52,28 @@ impl GraphTargetItem for TestItem {
 
     fn return_type(&self, self_id: ItemId) -> ItemId {
         let _ = self_id;
-        ffdec_lib::graph::item_arena::alloc_current(self.clone_box())
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(Self {
+            base: self.base.clone(),
+            value: self.value,
+        }))
     }
 
     fn get_through_not_compilable(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
-    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(Self {
             base: self.base.clone(),
             value: self.value,
-        })
+        }))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(Self {
+            base: self.base.clone(),
+            value: self.value,
+        }))
     }
 }
 
