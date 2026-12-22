@@ -5,6 +5,7 @@
 //! `optimizer_treesshake.rs`.
 
 use ash_abc_core::optimizer::file::optimize_abc_with_roots;
+use ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_LOADER;
 use ash_abc_core::structured::decode_abc;
 use ash_abc_core::verify::verify_abc;
 use ash_abc_core::{OptimizePass, PassSelection};
@@ -76,9 +77,7 @@ fn reported_with_closed_roots_removes_and_records_source() {
 fn reported_not_closed_records_reason_and_keeps_bytes() {
     let input = emit(USED_UNUSED);
     let cfg = ash_abc_core::OptimizeConfig::only(OptimizePass::TreeShaking);
-    let roots = ash_abc_core::TreeShakeRoots::NotClosed(
-        ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_LOADER,
-    );
+    let roots = ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_LOADER);
     let (out, report) = cfg
         .optimize_reported_with_roots(&input, &roots)
         .expect("reported");

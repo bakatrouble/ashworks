@@ -7,6 +7,7 @@
 use super::emitter_helpers::ruffle_abc;
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
+use swf::avm2::types::Op;
 
 fn ctor_body(src: &str, class: &str) -> Vec<u8> {
     let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
@@ -267,7 +268,7 @@ fn pf_loop_tests_coerce_and_ternary_jumps_over_alternate_arm() {
     let mut reader = swf::avm2::read::Reader::new(&code);
     let mut backward = 0usize;
     while let Ok(op) = reader.read_op() {
-        if let swf::avm2::types::Op::IfTrue { offset } = op
+        if let Op::IfTrue { offset } = op
             && offset < 0
         {
             backward += 1;

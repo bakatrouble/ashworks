@@ -13,6 +13,8 @@
 use super::emitter_helpers::ruffle_abc;
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
+use swf::avm2::types::AbcFile;
+use swf::avm2::types::MethodBody;
 use swf::avm2::types::Op as Instruction;
 
 const SRC: &str = r#"package {
@@ -25,7 +27,7 @@ trace(local());
 }
 }"#;
 
-type RuffleAbc = swf::avm2::types::AbcFile;
+type RuffleAbc = AbcFile;
 
 fn emit() -> RuffleAbc {
     let prog = ash_asc_parser::parser::parse(SRC).expect("fixture must parse");
@@ -64,7 +66,7 @@ fn body_strings(file: &RuffleAbc, method: u32) -> Vec<String> {
     out
 }
 
-fn body_of(file: &RuffleAbc, method: u32) -> &swf::avm2::types::MethodBody {
+fn body_of(file: &RuffleAbc, method: u32) -> &MethodBody {
     file.method_bodies
         .iter()
         .find(|b| b.method.0 == method)

@@ -4,6 +4,9 @@
 use super::emitter_helpers::{emit_src, has_op, prop_ops, ruffle_abc};
 use ash_abc_emit::Emitter;
 use std::collections::HashSet;
+use swf::avm2::types::Index;
+use swf::avm2::types::Multiname;
+use swf::avm2::types::Op;
 
 /// Library census stub: `flash.utils.getDefinitionByName` is a
 /// package-level function (script-init trait in playerglobal).
@@ -69,10 +72,8 @@ fn placeholder_self_lookup_forms(name: &str, embed_css: bool) -> Vec<&'static st
         .multinames
         .iter()
         .filter_map(|mn| match mn {
-            swf::avm2::types::Multiname::QName { name, .. } => matches(name.0).then_some("qname"),
-            swf::avm2::types::Multiname::Multiname { name, .. } => {
-                matches(name.0).then_some("multiname")
-            }
+            Multiname::QName { name, .. } => matches(name.0).then_some("qname"),
+            Multiname::Multiname { name, .. } => matches(name.0).then_some("multiname"),
             _ => None,
         })
         .collect();
@@ -117,12 +118,11 @@ fn unscoped_qualified_receiver_uses_scope_set_call() {
     );
     let file = ruffle_abc(&bytes);
     let pool = &file.constant_pool;
-    let names = |idx: swf::avm2::types::Index<swf::avm2::types::Multiname>| {
+    let names = |idx: Index<Multiname>| {
         pool.multinames
             .get(usize::try_from(idx.0.checked_sub(1)?).ok()?)
             .and_then(|mn| match mn {
-                swf::avm2::types::Multiname::Multiname { name, .. }
-                | swf::avm2::types::Multiname::MultinameA { name, .. } => Some(
+                Multiname::Multiname { name, .. } | Multiname::MultinameA { name, .. } => Some(
                     String::from_utf8_lossy(pool.strings.get(name.0 as usize - 1)?).into_owned(),
                 ),
                 _ => None,
@@ -132,7 +132,7 @@ fn unscoped_qualified_receiver_uses_scope_set_call() {
         let mut r = swf::avm2::read::Reader::new(&body.code);
         loop {
             match r.read_op() {
-                Ok(swf::avm2::types::Op::CallProperty { index, .. }) => {
+                Ok(Op::CallProperty { index, .. }) => {
                     if names(index).as_deref() == Some("concat") {
                         return true;
                     }

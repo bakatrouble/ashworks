@@ -4,6 +4,7 @@
 use super::emitter_helpers::{assert_subsequence, emit_f_body, op_sequence, ruffle_abc};
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
+use swf::avm2::types::Index;
 
 /// `if (this.check())` with `check():Boolean` declared: the call result
 /// is typed Boolean, so the test branches without a redundant
@@ -342,10 +343,9 @@ fn imported_top_level_function_call_resolves_declaring_package() {
     let mut found = false;
     let mut wrong = false;
     for raw in 1..=u32::try_from(pool.multinames.len()).unwrap_or(0) {
-        if let Some((kind, uri, local)) = super::emitter_helpers::qname_parts(
-            pool,
-            swf::avm2::types::Index(raw, std::marker::PhantomData),
-        ) && local == "getTimer"
+        if let Some((kind, uri, local)) =
+            super::emitter_helpers::qname_parts(pool, Index(raw, std::marker::PhantomData))
+            && local == "getTimer"
         {
             if kind == "Package" && uri == "flash.utils" {
                 found = true;

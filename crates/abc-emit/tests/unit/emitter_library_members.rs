@@ -5,6 +5,8 @@ use super::emitter_helpers::ruffle_abc;
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
 
+use swf::avm2::types::Multiname;
+use swf::avm2::types::Namespace;
 use swf::avm2::types::Op as Instruction;
 
 struct LibraryStub {
@@ -110,7 +112,7 @@ fn inherited_library_member_bare_store_initializes() {
         .multinames
         .get(init[0] as usize - 1)
         .expect("multiname present");
-    let swf::avm2::types::Multiname::QName { namespace, name } = mn else {
+    let Multiname::QName { namespace, name } = mn else {
         panic!("inherited member must be a QName, got {mn:?}");
     };
     let ns = pool
@@ -118,11 +120,11 @@ fn inherited_library_member_bare_store_initializes() {
         .get(namespace.0 as usize - 1)
         .expect("namespace present");
     assert!(
-        matches!(ns, swf::avm2::types::Namespace::Protected(_)),
+        matches!(ns, Namespace::Protected(_)),
         "protected library member must carry the protected namespace, got {ns:?}"
     );
     let uri = match ns {
-        swf::avm2::types::Namespace::Protected(s) => String::from_utf8_lossy(
+        Namespace::Protected(s) => String::from_utf8_lossy(
             pool.strings
                 .get(s.0 as usize - 1)
                 .expect("namespace uri present"),

@@ -27,6 +27,7 @@
 use swf::avm2::types::DefaultValue;
 
 use super::emitter_helpers::{emit_src, qname_parts, ruffle_abc};
+use swf::avm2::types::TraitKind;
 
 /// `(kind-tag, pool value)` of the `n`th parameter default of method
 /// `name`, resolved through the Ruffle constant pool.
@@ -45,7 +46,7 @@ fn default_of(src: &str, method: &str, param: usize) -> String {
                 return None;
             }
             match t.kind {
-                swf::avm2::types::TraitKind::Method { method, .. } => Some(method.0),
+                TraitKind::Method { method, .. } => Some(method.0),
                 _ => None,
             }
         })

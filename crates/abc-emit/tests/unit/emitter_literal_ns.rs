@@ -9,6 +9,7 @@
 //! must emit `findpropstrict` + `constructprop` on that QName.
 
 use super::emitter_helpers::{emit_src, qname_parts, ruffle_abc};
+use swf::avm2::types::ConstantPool;
 use swf::avm2::types::Op;
 
 fn construct_qname(src: &str) -> (String, String, String) {
@@ -49,7 +50,7 @@ fn literal_qualifier_new_uses_plain_namespace_qname() {
 }
 
 /// Position of `s` in the Ruffle string pool (first occurrence).
-fn pool_string_pos(pool: &swf::avm2::types::ConstantPool, s: &str) -> usize {
+fn pool_string_pos(pool: &ConstantPool, s: &str) -> usize {
     pool.strings
         .iter()
         .position(|b| b.as_slice() == s.as_bytes())

@@ -53,7 +53,7 @@ impl ash_asc_parser::visit::Visit<'_> for Finder {
 fn collect_as_files(dir: &std::path::Path, out: &mut Vec<PathBuf>) {
     let mut entries: Vec<_> = std::fs::read_dir(dir)
         .expect("read fabricated dir")
-        .filter_map(std::result::Result::ok)
+        .filter_map(Result::ok)
         .collect();
     entries.sort_by_key(std::fs::DirEntry::path);
     for e in entries {

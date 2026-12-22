@@ -13,11 +13,7 @@ impl super::Emitter<'_> {
     /// import value, a same-file class, or (root not a local/member) a
     /// multi-segment name ending in an uppercase segment. Strong
     /// evidence folds even over a bound root (see `dotted_ok`).
-    pub(super) fn dotted_class_name(
-        &self,
-        fr: &super::frame::Frame,
-        expr: &A::Expr,
-    ) -> Option<String> {
+    pub(super) fn dotted_class_name(&self, fr: &Frame, expr: &A::Expr) -> Option<String> {
         let mut segments = Vec::new();
         let mut cur = expr;
         loop {
@@ -47,7 +43,7 @@ impl super::Emitter<'_> {
     /// resolution as [`Self::dotted_class_name`] over the full chain.
     pub(super) fn dotted_member_class_name(
         &self,
-        fr: &super::frame::Frame,
+        fr: &Frame,
         base: &A::Expr,
         last: &str,
     ) -> Option<String> {

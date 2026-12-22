@@ -7,6 +7,7 @@
 use std::time::Instant;
 
 use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
+use ash_abc_core::optimizer::file::optimize_abc;
 use ash_abc_core::optimizer::file::optimize_abc_with;
 use ash_abc_core::reader::Writer;
 use ash_abc_core::verify::verify_abc;
@@ -248,7 +249,7 @@ fn unsupported_input_falls_back_with_reason_in_reported_form() {
     assert!(cfg.optimize(&file).is_err());
     assert!(cfg.optimize(&[1, 2, 3]).is_err());
     // `round_trip_abc`/`optimize_abc` file helpers stay loud too.
-    assert!(ash_abc_core::optimizer::file::optimize_abc(&file).is_err());
+    assert!(optimize_abc(&file).is_err());
 }
 
 #[test]

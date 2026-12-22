@@ -283,7 +283,7 @@ impl super::Emitter<'_> {
 
 /// Metadata table encode (mirrors `ByteCodeFactory.MetadataInfo`:
 /// name, count, keys, values).
-pub(super) fn encode_metadata(w: &mut ash_abc_core::reader::Writer, metadata: &[super::MetaRec]) {
+pub(super) fn encode_metadata(w: &mut ash_abc_core::reader::Writer, metadata: &[MetaRec]) {
     w.write_u30(metadata.len() as u32);
     for m in metadata {
         w.write_u30(m.name_idx);

@@ -7,6 +7,7 @@
 
 use super::emitter_helpers::ruffle_abc;
 use ash_abc_emit::Emitter;
+use swf::avm2::types::Index;
 use swf::avm2::types::Multiname;
 
 struct DynamicStub;
@@ -43,7 +44,7 @@ fn emit(src: &str) -> Vec<u8> {
 fn member_kinds(bytes: &[u8]) -> Vec<(String, &'static str)> {
     let file = ruffle_abc(bytes);
     let pool = &file.constant_pool;
-    let local = |idx: swf::avm2::types::Index<String>| -> String {
+    let local = |idx: Index<String>| -> String {
         if idx.0 == 0 {
             String::new()
         } else {

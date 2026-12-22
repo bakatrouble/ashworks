@@ -77,9 +77,7 @@ impl super::Emitter<'_> {
         // index and corrupt the script vtable.
         self.script_iface_alloc = items.iter().any(|s| match &s.kind {
             A::StmtKind::Function(_) | A::StmtKind::Var(_) => true,
-            A::StmtKind::Class(c) => !self
-                .placeholders
-                .contains(&super::namespaces::qualify_pkg(uri, &c.name)),
+            A::StmtKind::Class(c) => !self.placeholders.contains(&qualify_pkg(uri, &c.name)),
             A::StmtKind::NamespaceDef { value, .. } => value.is_some(),
             _ => false,
         });

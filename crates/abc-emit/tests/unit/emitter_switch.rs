@@ -6,6 +6,8 @@
 use super::emitter_helpers::ruffle_abc;
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
+use swf::avm2::types::AbcFile;
+use swf::avm2::types::Op;
 
 /// Synthetic string and int switches with fallthrough labels and both
 /// explicit and implicit defaults.
@@ -27,7 +29,7 @@ trace(r);
 }"#;
 
 /// Code of the method whose debug name is `name`.
-fn body_code_named(file: &swf::avm2::types::AbcFile, name: &str) -> Option<Vec<u8>> {
+fn body_code_named(file: &AbcFile, name: &str) -> Option<Vec<u8>> {
     let pool = &file.constant_pool;
     file.method_bodies
         .iter()
@@ -106,7 +108,7 @@ fn switch_tables(code: &[u8]) -> Vec<usize> {
     let mut r = swf::avm2::read::Reader::new(code);
     let mut tables = Vec::new();
     while let Ok(op) = r.read_op() {
-        if let swf::avm2::types::Op::LookupSwitch(t) = op {
+        if let Op::LookupSwitch(t) = op {
             tables.push(t.case_offsets.len());
         }
     }

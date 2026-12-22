@@ -1,5 +1,8 @@
 //! Byte-level ABC comparison dumps: pool summaries and Ruffle section details.
 
+use swf::avm2::types::AbcFile;
+use swf::avm2::types::Index;
+use swf::avm2::types::Namespace;
 pub fn pool_summary(pool: &ash_abc_core::ConstantPool) -> String {
     format!(
         "int={} uint={} double={} string={} ns={} nsset={} mn={}",
@@ -87,7 +90,7 @@ pub fn ruffle_summary(abc_bytes: &[u8]) -> String {
     summarize_ruffle_sections(&f)
 }
 
-pub fn summarize_ruffle_sections(f: &swf::avm2::types::AbcFile) -> String {
+pub fn summarize_ruffle_sections(f: &AbcFile) -> String {
     use std::fmt::Write as _;
     use swf::avm2::types::{DefaultValue, Multiname};
     let pool = &f.constant_pool;
@@ -102,29 +105,29 @@ pub fn summarize_ruffle_sections(f: &swf::avm2::types::AbcFile) -> String {
             |s| String::from_utf8_lossy(s).into_owned(),
         )
     };
-    let str_at = |i: swf::avm2::types::Index<String>| -> String { at_str(i.0) };
-    let ns_at = |i: swf::avm2::types::Index<swf::avm2::types::Namespace>| -> String {
+    let str_at = |i: Index<String>| -> String { at_str(i.0) };
+    let ns_at = |i: Index<Namespace>| -> String {
         if i.0 == 0 {
             return String::from("(0)");
         }
         pool.namespaces.get(i.0 as usize - 1).map_or_else(
             || format!("#{i:?}"),
             |n| match n {
-                swf::avm2::types::Namespace::Namespace(s) => format!("ns({})", str_at(*s)),
-                swf::avm2::types::Namespace::Package(s) => format!("pkg({})", str_at(*s)),
-                swf::avm2::types::Namespace::Private(s) => format!("priv({})", str_at(*s)),
-                swf::avm2::types::Namespace::Protected(s) => format!("prot({})", str_at(*s)),
-                swf::avm2::types::Namespace::StaticProtected(s) => format!("sprot({})", str_at(*s)),
-                swf::avm2::types::Namespace::PackageInternal(s) => {
+                Namespace::Namespace(s) => format!("ns({})", str_at(*s)),
+                Namespace::Package(s) => format!("pkg({})", str_at(*s)),
+                Namespace::Private(s) => format!("priv({})", str_at(*s)),
+                Namespace::Protected(s) => format!("prot({})", str_at(*s)),
+                Namespace::StaticProtected(s) => format!("sprot({})", str_at(*s)),
+                Namespace::PackageInternal(s) => {
                     format!("pkgint({})", str_at(*s))
                 }
-                swf::avm2::types::Namespace::Explicit(s) => {
+                Namespace::Explicit(s) => {
                     format!("explicit({})", str_at(*s))
                 }
             },
         )
     };
-    let mn_at = |i: swf::avm2::types::Index<Multiname>| -> String {
+    let mn_at = |i: Index<Multiname>| -> String {
         if i.0 == 0 {
             return String::from("(0)");
         }

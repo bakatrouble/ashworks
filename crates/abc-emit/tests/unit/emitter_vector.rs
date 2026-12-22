@@ -2,9 +2,12 @@
 //! per the reference `-optimize=false` pool order).
 
 use super::emitter_helpers::{emit_src, ruffle_abc, ruffle_dotted};
+use swf::avm2::types::AbcFile;
+use swf::avm2::types::ConstantPool;
+use swf::avm2::types::Op;
 
 /// `(kind, uri)` parts of every namespace set in a Ruffle pool.
-fn ns_set_parts(pool: &swf::avm2::types::ConstantPool) -> Vec<Vec<(String, String)>> {
+fn ns_set_parts(pool: &ConstantPool) -> Vec<Vec<(String, String)>> {
     use swf::avm2::types::Namespace;
     let str_at = |raw: u32| -> Option<String> {
         let at = usize::try_from(raw.checked_sub(1)?).ok()?;
@@ -120,10 +123,7 @@ fn vector_literal_constructs_with_length_and_stores_elements() {
 }
 
 /// `(kind, dotted)` of a Ruffle multiname at a raw pool index.
-fn mn_kind_dotted(
-    pool: &swf::avm2::types::ConstantPool,
-    raw: u32,
-) -> Option<(String, Option<String>)> {
+fn mn_kind_dotted(pool: &ConstantPool, raw: u32) -> Option<(String, Option<String>)> {
     use swf::avm2::types::Multiname;
     let mn = pool
         .multinames
@@ -137,7 +137,7 @@ fn mn_kind_dotted(
 }
 
 /// Ops of method `T/run` in a one-class fixture.
-fn run_ops(src: &str) -> (swf::avm2::types::AbcFile, Vec<swf::avm2::types::Op>) {
+fn run_ops(src: &str) -> (AbcFile, Vec<Op>) {
     use swf::avm2::types::Op as Instruction;
     let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = ash_abc_emit::Emitter::new();
@@ -167,10 +167,7 @@ fn run_ops(src: &str) -> (swf::avm2::types::AbcFile, Vec<swf::avm2::types::Op>) 
 /// with `getproperty` on the singleton-namespace multiname, before
 /// `applytype` (`CodeGenerator.java:512-518,1619-1621`). The two
 /// operands differ in kind, so the pair does not fold to `getlex`.
-fn assert_dotted_apply_type_pair(
-    ops: &[swf::avm2::types::Op],
-    pool: &swf::avm2::types::ConstantPool,
-) {
+fn assert_dotted_apply_type_pair(ops: &[Op], pool: &ConstantPool) {
     use swf::avm2::types::Op as Instruction;
     let pair = ops.windows(2).position(|w| {
         matches!(&w[0], Instruction::FindPropStrict { index: f }

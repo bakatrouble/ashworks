@@ -7,7 +7,10 @@
 //! equality asserts were cut by both sides run the
 //! same pool code by construction.)
 
+use ash_abc_core::optimizer::file::decode_abc_ir;
 use ash_abc_core::optimizer::file::optimize_abc_with_root_set_jobs;
+use ash_abc_core::optimizer::reach::SKIP_LOADER;
+use ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT;
 use ash_abc_core::{
     MergeOptions, OptimizeConfig, OptimizePass, PassSelection, TreeShakeRoots, merge_abcs,
 };
@@ -67,8 +70,7 @@ fn optimizer_jobs_pipeline_applies_transforms() {
         .expect("ALL+pool-cleanup");
     // Tree shaking: reachability stays serial; the pipeline it feeds
     // (and the NotClosed shortcut) runs at jobs=8.
-    let not_closed =
-        TreeShakeRoots::NotClosed(ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
+    let not_closed = TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_MULTI_UNIT);
     let _ = cfg(PassSelection::ALL.with(OptimizePass::TreeShaking), 8)
         .optimize_reported_with_roots(&merged, &not_closed)
         .expect("ALL+tree-shaking NotClosed");
@@ -95,8 +97,7 @@ fn optimizer_jobs_pipeline_applies_transforms() {
 /// decode still succeeds.
 fn corrupted_body_fixture() -> Vec<u8> {
     let merged = merged_fixture();
-    let (mut model, _) =
-        ash_abc_core::optimizer::file::decode_abc_ir(&merged).expect("decode fixture");
+    let (mut model, _) = decode_abc_ir(&merged).expect("decode fixture");
     assert!(model.bodies.len() > 2, "fixture needs several bodies");
     model.bodies[1].code = vec![0x33, 1, 0x29, 0x47];
     ash_abc_core::model::encode(&model).expect("encode corrupted")
@@ -201,7 +202,7 @@ fn optimizer_reach_hazard_surface_skips_tree_shaking() {
             s,
             ash_abc_core::OptimizeSkip::PassSkipped { pass, reason }
                 if *pass == "tree-shaking"
-                    && *reason == ash_abc_core::optimizer::reach::SKIP_LOADER
+                    && *reason == SKIP_LOADER
         )),
         "expected loader hazard skip: {:?}",
         parallel.1.skipped

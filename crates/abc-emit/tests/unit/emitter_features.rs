@@ -2,6 +2,7 @@
 //! interfaces and inheritance.
 
 use super::emitter_helpers::{emit_src, has_op, prop_ops, qname_parts, ruffle_abc};
+use swf::avm2::types::Multiname;
 
 #[test]
 fn functions_regex_e4x_vector_namespaces() {
@@ -51,7 +52,7 @@ fn functions_regex_e4x_vector_namespaces() {
         .constant_pool
         .multinames
         .iter()
-        .any(|mn| matches!(mn, swf::avm2::types::Multiname::TypeName { .. }));
+        .any(|mn| matches!(mn, Multiname::TypeName { .. }));
     assert!(has_typename, "Vector.<int> needs a TypeName multiname");
     let _ = (bytes, stats);
 }

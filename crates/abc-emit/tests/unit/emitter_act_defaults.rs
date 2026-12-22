@@ -8,6 +8,9 @@
 
 use super::emitter_helpers::{op_sequence, ruffle_abc};
 use ash_abc_emit::Emitter;
+use swf::avm2::types::Multiname;
+use swf::avm2::types::Namespace;
+use swf::avm2::types::TraitKind;
 
 fn emit_debug(src: &str) -> Vec<u8> {
     let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
@@ -252,15 +255,14 @@ public function Main() {}
         String::from_utf8_lossy(&pool.strings[raw as usize - 1]).to_string()
     };
     let (name_mn, type_mn) = match &body.traits[0].kind {
-        swf::avm2::types::TraitKind::Slot { type_name, .. } => (body.traits[0].name, *type_name),
+        TraitKind::Slot { type_name, .. } => (body.traits[0].name, *type_name),
         other => panic!("rest slot is a slot trait: {other:?}"),
     };
     let qname_parts = |raw: u32| -> (String, String) {
         match &pool.multinames[raw as usize - 1] {
-            swf::avm2::types::Multiname::QName { namespace, name } => {
+            Multiname::QName { namespace, name } => {
                 let uri = match &pool.namespaces[namespace.0 as usize - 1] {
-                    swf::avm2::types::Namespace::Package(i)
-                    | swf::avm2::types::Namespace::PackageInternal(i) => trait_str(i.0),
+                    Namespace::Package(i) | Namespace::PackageInternal(i) => trait_str(i.0),
                     other => format!("{other:?}"),
                 };
                 (uri, trait_str(name.0))

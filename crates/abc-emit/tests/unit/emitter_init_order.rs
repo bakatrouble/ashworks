@@ -9,6 +9,7 @@
 //! interleaving.
 
 use super::emitter_helpers::{emit_src, ruffle_abc, ruffle_dotted};
+use swf::avm2::types::AbcFile;
 use swf::avm2::types::{Multiname, Op, TraitKind};
 
 fn script_class_names(bytes: &[u8]) -> Vec<Vec<String>> {
@@ -124,7 +125,7 @@ fn cinit_emits_static_inits_before_bare_blocks() {
     );
 }
 
-fn pool_class_name(abc: &swf::avm2::types::AbcFile, raw: u32) -> Option<String> {
+fn pool_class_name(abc: &AbcFile, raw: u32) -> Option<String> {
     match abc
         .constant_pool
         .multinames

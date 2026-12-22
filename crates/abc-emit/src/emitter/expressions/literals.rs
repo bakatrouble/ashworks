@@ -3,6 +3,13 @@
 
 use super::super::frame::Frame;
 use super::super::{EmitError, Result};
+use crate::emitter::decimal128::IntForce;
+use crate::emitter::decimal128::decimal_core;
+use crate::emitter::decimal128::forced_int;
+use crate::emitter::decimal128::forced_uint;
+use crate::emitter::decimal128::rep_for;
+use crate::emitter::decimal128::strip_double_suffix;
+use crate::emitter::decimal128::strip_int_suffix;
 use ash_abc_core::constant_pool::Multiname;
 use ash_abc_core::op::{
     OP_APPLYTYPE, OP_POP, OP_PUSHBYTE, OP_PUSHDECIMAL, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHNAN,
@@ -63,18 +70,18 @@ impl super::super::Emitter<'_> {
         let raw = raw.trim();
         // `i`/`u` integer suffix forcing (`ActionBlockEmitter.java
         // :1733-1737` strip + `:1766-1778` coercion).
-        let (r, force) = crate::emitter::decimal128::strip_int_suffix(raw);
+        let (r, force) = strip_int_suffix(raw);
         // Hex integers (`0x…`).
         if let Some(hex) = r.strip_prefix("0x").or_else(|| r.strip_prefix("0X"))
             && let Ok(v) = u32::from_str_radix(hex, 16)
         {
             match force {
-                Some(crate::emitter::decimal128::IntForce::Uint) => {
+                Some(IntForce::Uint) => {
                     let i = self.pool.uint(v);
                     fr.op1(OP_PUSHUINT, i, 1);
                 }
-                Some(crate::emitter::decimal128::IntForce::Int) => {
-                    self.gen_int_value(fr, crate::emitter::decimal128::forced_int(u128::from(v)));
+                Some(IntForce::Int) => {
+                    self.gen_int_value(fr, forced_int(u128::from(v)));
                 }
                 None => {
                     if let Ok(signed) = i32::try_from(v) {
@@ -87,36 +94,34 @@ impl super::super::Emitter<'_> {
             }
             return Ok(());
         }
-        if let Some(core) = crate::emitter::decimal128::decimal_core(r) {
-            let rep = crate::emitter::decimal128::rep_for(core, false).ok_or_else(|| {
-                EmitError::BadNumericLiteral {
-                    raw: raw.to_string(),
-                    span,
-                }
+        if let Some(core) = decimal_core(r) {
+            let rep = rep_for(core, false).ok_or_else(|| EmitError::BadNumericLiteral {
+                raw: raw.to_string(),
+                span,
             })?;
             let i = self.pool.decimal(rep);
             fr.op1(OP_PUSHDECIMAL, i, 1);
             return Ok(());
         }
-        let r = crate::emitter::decimal128::strip_double_suffix(r);
+        let r = strip_double_suffix(r);
         let is_float = r.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'));
         if !is_float {
             match force {
-                Some(crate::emitter::decimal128::IntForce::Uint) => {
+                Some(IntForce::Uint) => {
                     let mag: u128 = r.parse().map_err(|_| EmitError::BadNumericLiteral {
                         raw: raw.to_string(),
                         span,
                     })?;
-                    let i = self.pool.uint(crate::emitter::decimal128::forced_uint(mag));
+                    let i = self.pool.uint(forced_uint(mag));
                     fr.op1(OP_PUSHUINT, i, 1);
                     return Ok(());
                 }
-                Some(crate::emitter::decimal128::IntForce::Int) => {
+                Some(IntForce::Int) => {
                     let mag: u128 = r.parse().map_err(|_| EmitError::BadNumericLiteral {
                         raw: raw.to_string(),
                         span,
                     })?;
-                    self.gen_int_value(fr, crate::emitter::decimal128::forced_int(mag));
+                    self.gen_int_value(fr, forced_int(mag));
                     return Ok(());
                 }
                 None => {
@@ -178,7 +183,7 @@ impl super::super::Emitter<'_> {
         // fold then negates like a plain literal (documented
         // port folding choice, slice 37).
         let raw = raw.trim();
-        let (r, _force) = crate::emitter::decimal128::strip_int_suffix(raw);
+        let (r, _force) = strip_int_suffix(raw);
         if let Some(hex) = r.strip_prefix("0x").or_else(|| r.strip_prefix("0X")) {
             if let Ok(v) = u32::from_str_radix(hex, 16) {
                 let neg = -(i64::from(v));
@@ -192,15 +197,15 @@ impl super::super::Emitter<'_> {
             }
             return false;
         }
-        if let Some(core) = crate::emitter::decimal128::decimal_core(r) {
-            if let Some(rep) = crate::emitter::decimal128::rep_for(core, true) {
+        if let Some(core) = decimal_core(r) {
+            if let Some(rep) = rep_for(core, true) {
                 let i = self.pool.decimal(rep);
                 fr.op1(OP_PUSHDECIMAL, i, 1);
                 return true;
             }
             return false;
         }
-        let r = crate::emitter::decimal128::strip_double_suffix(r);
+        let r = strip_double_suffix(r);
         let is_float = r.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'));
         if !is_float && let Ok(v) = r.parse::<i64>() {
             let neg = v.wrapping_neg();

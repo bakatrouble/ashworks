@@ -11,6 +11,8 @@
 
 use super::{Instr, Result};
 use crate::emitter::EmitError;
+use crate::emitter::decimal128::forced_int;
+use crate::emitter::decimal128::forced_uint;
 use ash_asc_parser::ast as A;
 
 /// Lower one leaf expression. Declines (`UnsupportedInstrLeaf`)
@@ -111,9 +113,7 @@ fn lower_number(raw: &str, span: ash_asc_parser::lexer::Span) -> Result<Vec<Inst
     {
         let instr = match force {
             Some(IntForce::Uint) => Instr::PushUint(v),
-            Some(IntForce::Int) => {
-                Instr::PushInt(crate::emitter::decimal128::forced_int(u128::from(v)))
-            }
+            Some(IntForce::Int) => Instr::PushInt(forced_int(u128::from(v))),
             None => {
                 if let Ok(signed) = i32::try_from(v) {
                     Instr::PushInt(signed)
@@ -134,15 +134,11 @@ fn lower_number(raw: &str, span: ash_asc_parser::lexer::Span) -> Result<Vec<Inst
         match force {
             Some(IntForce::Uint) => {
                 let mag: u128 = r.parse().map_err(|_| bad())?;
-                return Ok(vec![Instr::PushUint(
-                    crate::emitter::decimal128::forced_uint(mag),
-                )]);
+                return Ok(vec![Instr::PushUint(forced_uint(mag))]);
             }
             Some(IntForce::Int) => {
                 let mag: u128 = r.parse().map_err(|_| bad())?;
-                return Ok(vec![Instr::PushInt(
-                    crate::emitter::decimal128::forced_int(mag),
-                )]);
+                return Ok(vec![Instr::PushInt(forced_int(mag))]);
             }
             None => {
                 if let Ok(v) = r.parse::<i32>() {

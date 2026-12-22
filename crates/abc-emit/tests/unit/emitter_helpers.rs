@@ -4,6 +4,10 @@
 
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::{EmitStats, Emitter, emit_program};
+use swf::avm2::types::AbcFile;
+use swf::avm2::types::ConstantPool;
+use swf::avm2::types::Index;
+use swf::avm2::types::Multiname;
 
 pub(crate) fn emit_src(src: &str) -> (Vec<u8>, EmitStats) {
     let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
@@ -16,7 +20,7 @@ pub(crate) fn emit_src(src: &str) -> (Vec<u8>, EmitStats) {
     (bytes, stats)
 }
 
-pub(crate) fn ruffle_abc(bytes: &[u8]) -> swf::avm2::types::AbcFile {
+pub(crate) fn ruffle_abc(bytes: &[u8]) -> AbcFile {
     swf::avm2::read::Reader::new(bytes)
         .read()
         .expect("ruffle read")
@@ -25,12 +29,9 @@ pub(crate) fn ruffle_abc(bytes: &[u8]) -> swf::avm2::types::AbcFile {
 /// Resolve a Ruffle multiname to a dotted QName for assertions
 /// (`pkg.Class`, top-level `Class`). Ruffle pools are 0-based while
 /// indices are raw file indices (`0` = absent).
-pub(crate) fn ruffle_dotted(
-    pool: &swf::avm2::types::ConstantPool,
-    mn: &swf::avm2::types::Multiname,
-) -> Option<String> {
+pub(crate) fn ruffle_dotted(pool: &ConstantPool, mn: &Multiname) -> Option<String> {
     use swf::avm2::types::{Multiname, Namespace};
-    fn str_at(pool: &swf::avm2::types::ConstantPool, raw: u32) -> Option<String> {
+    fn str_at(pool: &ConstantPool, raw: u32) -> Option<String> {
         if raw == 0 {
             return None;
         }
@@ -93,8 +94,8 @@ pub(crate) fn extract_mxml_script(src: &str) -> Option<String> {
 
 /// `(kind, uri, local)` of a QName multiname in a Ruffle pool.
 pub(crate) fn qname_parts(
-    pool: &swf::avm2::types::ConstantPool,
-    idx: swf::avm2::types::Index<swf::avm2::types::Multiname>,
+    pool: &ConstantPool,
+    idx: Index<Multiname>,
 ) -> Option<(String, String, String)> {
     use swf::avm2::types::{Multiname, Namespace};
     let str_at = |raw: u32| -> Option<String> {
@@ -125,7 +126,7 @@ pub(crate) fn qname_parts(
 
 /// `(op, kind, uri, local)` for every property call/load/store in the
 /// emitted bodies.
-pub(crate) fn prop_ops(file: &swf::avm2::types::AbcFile) -> Vec<(String, String, String, String)> {
+pub(crate) fn prop_ops(file: &AbcFile) -> Vec<(String, String, String, String)> {
     use swf::avm2::types::Op as Instruction;
     let pool = &file.constant_pool;
     let mut out = Vec::new();

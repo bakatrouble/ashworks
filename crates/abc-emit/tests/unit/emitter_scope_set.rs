@@ -5,6 +5,9 @@
 
 use super::emitter_helpers::ruffle_abc;
 use ash_abc_emit::Emitter;
+use swf::avm2::types::Index;
+use swf::avm2::types::Multiname;
+use swf::avm2::types::Namespace;
 
 fn emit_debug(src: &str) -> Vec<u8> {
     let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
@@ -19,7 +22,7 @@ fn ns_set_entries(bytes: &[u8]) -> Vec<Vec<(String, String)>> {
     use swf::avm2::types::Namespace;
     let file = ruffle_abc(bytes);
     let pool = &file.constant_pool;
-    let uri_of = |i: &swf::avm2::types::Index<String>| -> String {
+    let uri_of = |i: &Index<String>| -> String {
         let idx = i.0;
         if idx == 0 {
             "<null>".to_string()
@@ -156,7 +159,7 @@ public function Main() {}\n}\n}\n",
     let scope_mn = pool
         .multinames
         .iter()
-        .position(|m| matches!(m, swf::avm2::types::Multiname::Multiname { name, .. } if name.0 == fld_name))
+        .position(|m| matches!(m, Multiname::Multiname { name, .. } if name.0 == fld_name))
         .expect("scope multiname for fld");
     let mn_byte = u8::try_from(scope_mn + 1).expect("small pool");
     let closure_uses = file.method_bodies.iter().any(|b| {
@@ -188,7 +191,7 @@ fn file_private_rank_verbatim() {
         pool.namespaces
             .iter()
             .filter_map(|ns| match ns {
-                swf::avm2::types::Namespace::Private(i) => Some(
+                Namespace::Private(i) => Some(
                     String::from_utf8_lossy(&pool.strings[(i.0 as usize).saturating_sub(1)])
                         .into_owned(),
                 ),
@@ -256,9 +259,9 @@ public function Main() {}\n}\n}\n",
     let fld_mn = pool
         .multinames
         .iter()
-        .position(|m| {
-            matches!(m, swf::avm2::types::Multiname::QName { name, .. } if (name.0 as usize) == fld_name + 1)
-        })
+        .position(
+            |m| matches!(m, Multiname::QName { name, .. } if (name.0 as usize) == fld_name + 1),
+        )
         .expect("fld qname");
     let mn_byte = u8::try_from(fld_mn + 1).expect("small pool");
     let closure_searches = file.method_bodies.iter().any(|b| {
@@ -327,9 +330,9 @@ public function Main() {{}}\n}}\n}}\n"
         let idx = pool
             .multinames
             .iter()
-            .position(|m| {
-                matches!(m, swf::avm2::types::Multiname::QName { name, .. } if (name.0 as usize) == name_pos + 1)
-            })
+            .position(
+                |m| matches!(m, Multiname::QName { name, .. } if (name.0 as usize) == name_pos + 1),
+            )
             .expect("mx_internal qname");
         u32::try_from(idx + 1).expect("small pool")
     };
@@ -364,9 +367,9 @@ public function f():int { return ns::x; }\npublic function Main() {}\n}\n}\n",
     let ns_mn = pool
         .multinames
         .iter()
-        .position(|m| {
-            matches!(m, swf::avm2::types::Multiname::QName { name, .. } if (name.0 as usize) == name_pos + 1)
-        })
+        .position(
+            |m| matches!(m, Multiname::QName { name, .. } if (name.0 as usize) == name_pos + 1),
+        )
         .expect("ns qname");
     let mn_byte = u8::try_from(ns_mn + 1).expect("small pool");
     let has_pair = file.method_bodies.iter().any(|b| {

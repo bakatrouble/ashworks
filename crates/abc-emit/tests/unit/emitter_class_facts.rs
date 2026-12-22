@@ -225,7 +225,7 @@ fn census_from_facts_rows_match_expected() {
     let members = |names: &[&str]| {
         names
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect::<std::collections::HashSet<_>>()
     };
     assert_eq!(

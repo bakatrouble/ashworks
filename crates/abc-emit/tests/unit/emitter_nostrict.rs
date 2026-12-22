@@ -14,6 +14,7 @@
 
 use super::emitter_helpers::ruffle_abc;
 use ash_abc_emit::Emitter;
+use swf::avm2::types::Index;
 use swf::avm2::types::Multiname;
 
 const SRC: &str = "package {\n\
@@ -69,7 +70,7 @@ fn multiname_sets(bytes: &[u8], name: &str) -> Vec<Vec<(String, String)>> {
     use swf::avm2::types::Namespace;
     let file = ruffle_abc(bytes);
     let pool = &file.constant_pool;
-    let uri_of = |i: swf::avm2::types::Index<String>| -> String {
+    let uri_of = |i: Index<String>| -> String {
         if i.0 == 0 {
             "<null>".to_string()
         } else {

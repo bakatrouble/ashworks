@@ -3,6 +3,7 @@
 
 use super::emitter_helpers::ruffle_abc;
 use ash_abc_emit::Emitter;
+use swf::avm2::types::Index;
 
 fn emit_debug(src: &str) -> Vec<u8> {
     let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
@@ -17,7 +18,7 @@ fn ns_set_entries(bytes: &[u8]) -> Vec<Vec<(String, String)>> {
     use swf::avm2::types::Namespace;
     let file = ruffle_abc(bytes);
     let pool = &file.constant_pool;
-    let uri_of = |i: &swf::avm2::types::Index<String>| -> String {
+    let uri_of = |i: &Index<String>| -> String {
         let idx = i.0;
         if idx == 0 {
             "<null>".to_string()

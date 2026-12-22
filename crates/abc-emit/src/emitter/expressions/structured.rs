@@ -160,11 +160,11 @@ impl super::super::Emitter<'_> {
             fr.op0(ash_abc_core::op::OP_PUSHWITH, -1);
             fr.push_scope_extra(1);
             fr.op1(OP_NEWFUNCTION, mi, 1);
-            fr.op0(ash_abc_core::op::OP_DUP, 1);
+            fr.op0(OP_DUP, 1);
             fr.op1(ash_abc_core::op::OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
             fr.op0(ash_abc_core::op::OP_SWAP, 0);
             let mn = self.qname_public(name);
-            fr.op1(ash_abc_core::op::OP_SETPROPERTY, mn, -2);
+            fr.op1(OP_SETPROPERTY, mn, -2);
             fr.op0(ash_abc_core::op::OP_POPSCOPE, 0);
             fr.pop_scope_extra(1);
             return Ok(());
@@ -210,7 +210,7 @@ impl super::super::Emitter<'_> {
             // than the activation object (`getscopeobject act+1;
             // getslot 1`).
             fr.op1(ash_abc_core::op::OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
-            fr.op1(ash_abc_core::op::OP_GETSLOT, 1, 0);
+            fr.op1(OP_GETSLOT, 1, 0);
         } else if let Some(&slot) = fr.act_slot_map.get(name) {
             Self::act_load(fr, slot);
         } else if let Some(&r) = fr.locals.get(name) {

@@ -1,6 +1,10 @@
 //! Basic `abc` emitter shapes: classes, control flow, exceptions.
 
 use super::emitter_helpers::{emit_src, ruffle_abc};
+use swf::avm2::types::Index;
+use swf::avm2::types::Multiname;
+use swf::avm2::types::Namespace;
+use swf::avm2::types::TraitKind;
 
 #[test]
 fn tiny_class_structure() {
@@ -50,7 +54,7 @@ fn iinit_builds_at_ctor_declaration_position() {
         .traits
         .iter()
         .find_map(|t| match t.kind {
-            swf::avm2::types::TraitKind::Method { method, .. } => Some(method.0),
+            TraitKind::Method { method, .. } => Some(method.0),
             _ => None,
         })
         .expect("f trait");
@@ -85,15 +89,15 @@ fn packaged_class_private_ns_uses_colon_form() {
     );
     let r = ruffle_abc(&bytes);
     let pool = &r.constant_pool;
-    let uri_of = |i: &swf::avm2::types::Index<String>| -> String {
+    let uri_of = |i: &Index<String>| -> String {
         String::from_utf8_lossy(&pool.strings[(i.0 as usize).saturating_sub(1)]).into_owned()
     };
     let entries: Vec<(String, String)> = pool
         .namespaces
         .iter()
         .filter_map(|ns| match ns {
-            swf::avm2::types::Namespace::Private(i) => Some(("Private".into(), uri_of(i))),
-            swf::avm2::types::Namespace::Protected(i) => Some(("Protected".into(), uri_of(i))),
+            Namespace::Private(i) => Some(("Private".into(), uri_of(i))),
+            Namespace::Protected(i) => Some(("Protected".into(), uri_of(i))),
             _ => None,
         })
         .collect();
@@ -189,8 +193,8 @@ fn compound_assign_object_first_shapes() {
             .multinames
             .iter()
             .position(|m| {
-                matches!(m, swf::avm2::types::Multiname::QName { name, .. } if (name.0 as usize) == pos + 1)
-                || matches!(m, swf::avm2::types::Multiname::Multiname { name, .. } if (name.0 as usize) == pos + 1)
+                matches!(m, Multiname::QName { name, .. } if (name.0 as usize) == pos + 1)
+                || matches!(m, Multiname::Multiname { name, .. } if (name.0 as usize) == pos + 1)
             })
             .unwrap_or_else(|| panic!("mn for {s}"));
         u8::try_from(idx + 1).expect("small pool")

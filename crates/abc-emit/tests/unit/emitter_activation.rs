@@ -6,8 +6,12 @@
 use super::emitter_helpers::ruffle_abc;
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
+use swf::avm2::types::AbcFile;
+use swf::avm2::types::MethodBody;
+use swf::avm2::types::Multiname;
+use swf::avm2::types::TraitKind;
 
-fn emit_debug(src: &str) -> swf::avm2::types::AbcFile {
+fn emit_debug(src: &str) -> AbcFile {
     let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
@@ -17,10 +21,7 @@ fn emit_debug(src: &str) -> swf::avm2::types::AbcFile {
     ruffle_abc(&bytes)
 }
 
-fn body_by_debug<'a>(
-    file: &'a swf::avm2::types::AbcFile,
-    want: &str,
-) -> &'a swf::avm2::types::MethodBody {
+fn body_by_debug<'a>(file: &'a AbcFile, want: &str) -> &'a MethodBody {
     let pool = &file.constant_pool;
     file.method_bodies
         .iter()
@@ -55,7 +56,7 @@ fn activation_slots_traits_and_param_copy() {
         .traits
         .iter()
         .filter_map(|t| match t.kind {
-            swf::avm2::types::TraitKind::Slot { slot_id, .. } => Some(slot_id),
+            TraitKind::Slot { slot_id, .. } => Some(slot_id),
             _ => None,
         })
         .collect();
@@ -137,7 +138,7 @@ fn e4x_filter_loop_shape() {
     }
     // Late-name store target exists with a multi-namespace set.
     let late = file.constant_pool.multinames.iter().any(|mn| {
-        matches!(mn, swf::avm2::types::Multiname::MultinameL { namespace_set }
+        matches!(mn, Multiname::MultinameL { namespace_set }
             if file.constant_pool.namespace_sets
                 .get((namespace_set.0 as usize).saturating_sub(1))
                 .is_some_and(|s| s.len() > 1))

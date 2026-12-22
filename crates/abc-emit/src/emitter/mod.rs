@@ -394,5 +394,5 @@ pub struct Emitter<'a> {
     active_facts: Option<import_facts::EmitFacts>,
     /// Test-only receiver-lookup trace (dual-run); off by default.
     trace_lookups: std::cell::Cell<bool>,
-    lookup_log: std::cell::RefCell<Vec<receiver::RecvLookup>>,
+    lookup_log: std::cell::RefCell<Vec<RecvLookup>>,
 }
