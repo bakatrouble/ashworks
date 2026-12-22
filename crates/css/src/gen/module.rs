@@ -17,6 +17,9 @@ use super::emit::{
 use super::ir::StyleDefIr;
 use super::module_bodies::{advanced_body, legacy_body};
 use super::scaffold::{embed_vars, module_vars, unload_scaffolding};
+use ash_ast::as3::ast::Attrs;
+use ash_ast::as3::ast::Import;
+use ash_ast::as3::ast::ImportPath;
 
 /// Port of `StyleModule.vm`: `public class {module} extends ModuleBase
 /// implements IStyleModule` with `setStyleDeclarations` (advanced
@@ -46,17 +49,11 @@ pub fn emit_style_module(
         "mx.modules.ModuleBase",
     ]
     .iter()
-    .map(|path| {
-        PackageItem::Import(ash_ast::as3::ast::Import::new(
-            ash_ast::as3::ast::ImportPath::parse(path),
-        ))
-    })
+    .map(|path| PackageItem::Import(Import::new(ImportPath::parse(path))))
     .collect();
     if opts.advanced {
         for path in ["mx.styles.CSSCondition", "mx.styles.CSSSelector"] {
-            items.push(PackageItem::Import(ash_ast::as3::ast::Import::new(
-                ash_ast::as3::ast::ImportPath::parse(path),
-            )));
+            items.push(PackageItem::Import(Import::new(ImportPath::parse(path))));
         }
     }
     for path in [
@@ -65,9 +62,7 @@ pub fn emit_style_module(
         "mx.styles.IStyleManager2",
         "mx.styles.IStyleModule",
     ] {
-        items.push(PackageItem::Import(ash_ast::as3::ast::Import::new(
-            ash_ast::as3::ast::ImportPath::parse(path),
-        )));
+        items.push(PackageItem::Import(Import::new(ImportPath::parse(path))));
     }
     for import in &imports {
         g.mark_import(&mut items, &import.path, import.line);
@@ -91,7 +86,7 @@ pub fn emit_style_module(
     members.extend(unload_scaffolding());
 
     let class = ClassDef::new(Symbol::intern(module_name), members)
-        .with_attrs(ash_ast::as3::ast::Attrs::from_strs(&["public"]))
+        .with_attrs(Attrs::from_strs(&["public"]))
         .with_base(Some(TypeRef::simple_spanless("ModuleBase")))
         .with_interfaces(vec![TypeRef::simple_spanless("IStyleModule")])
         .with_metadata(vec![MetaData::new("ExcludeClass", Vec::new())]);

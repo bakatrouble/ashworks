@@ -11,6 +11,9 @@ use super::emit::{
     assign, block, call_stmt, doc_private, fn_stmt, ident, if_block, if_stmt, line_comment, member,
     ret, var_def, var_stmt,
 };
+use ash_ast::as3::ast::AssignOp;
+use ash_ast::as3::ast::Selector;
+use ash_ast::as3::ast::SelectorKind;
 
 fn bin(op: BinOp, left: Expr, right: Expr) -> Expr {
     Expr::spanless(ExprKind::Binary {
@@ -27,9 +30,7 @@ fn ne_null(expr: Expr) -> Expr {
 fn index(base: Expr, idx: Expr) -> Expr {
     Expr::spanless(ExprKind::Member {
         base: Box::new(base),
-        selector: ash_ast::as3::ast::Selector::spanless(ash_ast::as3::ast::SelectorKind::Computed(
-            Box::new(idx),
-        )),
+        selector: Selector::spanless(SelectorKind::Computed(Box::new(idx))),
     })
 }
 
@@ -141,7 +142,7 @@ pub(crate) fn unload_scaffolding() -> Vec<Stmt> {
 fn clear_override_loop() -> Stmt {
     for_stmt(
         ForInit::Expr(Expr::spanless(ExprKind::Assign {
-            op: ash_ast::as3::ast::AssignOp::Eq,
+            op: AssignOp::Eq,
             target: Box::new(ident("i")),
             value: Box::new(Expr::number("0")),
         })),
@@ -157,7 +158,7 @@ fn clear_override_loop() -> Stmt {
 fn effects_splice_loop() -> Stmt {
     for_stmt(
         ForInit::Expr(Expr::spanless(ExprKind::Assign {
-            op: ash_ast::as3::ast::AssignOp::Eq,
+            op: AssignOp::Eq,
             target: Box::new(ident("i")),
             value: Box::new(Expr::number("0")),
         })),

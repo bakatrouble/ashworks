@@ -55,19 +55,13 @@ impl FlexElement {
 
     #[must_use]
     pub fn with_classes(mut self, classes: &[&str]) -> Self {
-        self.classes = classes
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect();
+        self.classes = classes.iter().map(ToString::to_string).collect();
         self
     }
 
     #[must_use]
     pub fn with_states(mut self, states: &[&str]) -> Self {
-        self.states = states
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect();
+        self.states = states.iter().map(ToString::to_string).collect();
         self
     }
 

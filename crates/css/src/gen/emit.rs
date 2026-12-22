@@ -22,6 +22,13 @@
 //! verbatim as a raw-text leaf.
 
 use ash_ast::as3::Span;
+use ash_ast::as3::ast::BinOp;
+use ash_ast::as3::ast::Import;
+use ash_ast::as3::ast::ImportPath;
+use ash_ast::as3::ast::PackageItem;
+use ash_ast::as3::ast::Program;
+use ash_ast::as3::ast::Selector;
+use ash_ast::as3::ast::SelectorKind;
 use ash_ast::as3::ast::{
     AssignOp, Attrs, Expr, ExprKind, MetaData, Param, Stmt, StmtKind, TypeRef, VarBinding, VarDef,
 };
@@ -102,25 +109,16 @@ impl Gen {
     }
 
     /// Push a mapped package import preceded by its sentinel item.
-    pub(crate) fn mark_import(
-        &mut self,
-        items: &mut Vec<ash_ast::as3::ast::PackageItem>,
-        path: &str,
-        css_line: u32,
-    ) {
+    pub(crate) fn mark_import(&mut self, items: &mut Vec<PackageItem>, path: &str, css_line: u32) {
         if css_line > 0 {
             let text = self.sentinel(css_line);
-            items.push(ash_ast::as3::ast::PackageItem::Stmt(Box::new(
-                comment_stmt(&text),
-            )));
+            items.push(PackageItem::Stmt(Box::new(comment_stmt(&text))));
         }
-        items.push(ash_ast::as3::ast::PackageItem::Import(
-            ash_ast::as3::ast::Import::new(ash_ast::as3::ast::ImportPath::parse(path)),
-        ));
+        items.push(PackageItem::Import(Import::new(ImportPath::parse(path))));
     }
 
     /// Render the program, strip sentinels, resolve line mappings.
-    pub(crate) fn finish(self, program: &ash_ast::as3::ast::Program) -> EmitOutput {
+    pub(crate) fn finish(self, program: &Program) -> EmitOutput {
         let text = print_program(program, &print_options());
         let mut kept: Vec<&str> = Vec::new();
         let mut mappings: Vec<LineMapping> = Vec::new();
@@ -316,7 +314,7 @@ pub(crate) fn fn_stmt(
 
 /// Binary expression.
 #[must_use]
-pub(crate) fn bin_op(op: ash_ast::as3::ast::BinOp, left: Expr, right: Expr) -> Expr {
+pub(crate) fn bin_op(op: BinOp, left: Expr, right: Expr) -> Expr {
     Expr::spanless(ExprKind::Binary {
         op,
         left: Box::new(left),
@@ -338,9 +336,7 @@ pub(crate) fn new_call(callee: Expr, args: Vec<Expr>) -> Expr {
 pub(crate) fn index_expr(base: Expr, idx: Expr) -> Expr {
     Expr::spanless(ExprKind::Member {
         base: Box::new(base),
-        selector: ash_ast::as3::ast::Selector::spanless(ash_ast::as3::ast::SelectorKind::Computed(
-            Box::new(idx),
-        )),
+        selector: Selector::spanless(SelectorKind::Computed(Box::new(idx))),
     })
 }
 

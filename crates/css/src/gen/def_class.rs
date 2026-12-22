@@ -15,6 +15,7 @@ use super::embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, 
 use super::emit::{EmitOutput, Gen, fn_stmt, ident, member, var_stmt};
 use super::ir::StyleDefIr;
 use super::scaffold::embed_vars;
+use ash_ast::as3::ast::Attrs;
 
 /// Port of `StyleDef.vm`: `public class {class_name}` with
 /// `init(fbs:IFlexModuleFactory)`. Flex 4 (`advanced`) emits one
@@ -101,7 +102,7 @@ pub fn emit_style_def_class(
         init_body,
     ));
     let class = ClassDef::new(Symbol::intern(class_name), members)
-        .with_attrs(ash_ast::as3::ast::Attrs::from_strs(&["public"]))
+        .with_attrs(Attrs::from_strs(&["public"]))
         .with_metadata(vec![MetaData::new("ExcludeClass", Vec::new())]);
     items.push(PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Class(
         class,
