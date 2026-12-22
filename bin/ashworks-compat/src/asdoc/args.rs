@@ -18,6 +18,7 @@
 
 /// A parsed invocation: the library config plus the two
 /// argv-presence triggers handled by the adapter's `run`.
+use crate::asdoc::help::HELP_SUFFIX;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParsedArgs {
     /// Typed configuration for `ash_asdoc::generate`.
@@ -122,7 +123,7 @@ pub struct ParseError {
 impl ParseError {
     fn new(body: &str) -> Self {
         Self {
-            line: format!("{body}\n{}", crate::asdoc::help::HELP_SUFFIX),
+            line: format!("{body}\n{HELP_SUFFIX}"),
         }
     }
 }

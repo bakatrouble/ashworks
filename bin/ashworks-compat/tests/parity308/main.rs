@@ -14,11 +14,13 @@
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
-static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static NEXT: AtomicU64 = AtomicU64::new(0);
 
 fn scratch(tag: &str) -> PathBuf {
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("parity308-{tag}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("mkdir");
     dir

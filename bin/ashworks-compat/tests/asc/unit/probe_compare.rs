@@ -43,7 +43,7 @@ fn semantic_tree(root: &Path) -> Vec<String> {
                 format!("{rel} exe magic_ok={magic_ok} has_abc={}", bytes.len() > 16)
             } else if rel.ends_with(".log") || rel.contains("_warnings.txt") {
                 let text = std::fs::read_to_string(&path).unwrap_or_default();
-                format!("{rel} {}", crate::common::normalize_output(&text, root))
+                format!("{rel} {}", normalize_output(&text, root))
             } else {
                 format!("{rel} exists")
             }

@@ -33,6 +33,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use golden_harness::parity_compile::{CaseTally, check_case};
+use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::Ordering;
 
 // SWF parity pins, measured 2026-12-19 on the 277-case compiling
 // corpus (§12,
@@ -91,7 +93,7 @@ fn run_cases(
     corpus_by_name: &HashMap<&str, &golden_harness::corpus::Case>,
 ) -> Vec<CaseTally> {
     let jobs = parity_jobs(cases.len());
-    let next = std::sync::atomic::AtomicUsize::new(0);
+    let next = AtomicUsize::new(0);
     let mut indexed: Vec<(usize, CaseTally)> = Vec::new();
     std::thread::scope(|scope| {
         let mut handles = Vec::with_capacity(jobs);
@@ -100,7 +102,7 @@ fn run_cases(
             handles.push(scope.spawn(move || {
                 let mut local = Vec::new();
                 loop {
-                    let idx = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let idx = next.fetch_add(1, Ordering::Relaxed);
                     let Some(case) = cases.get(idx) else { break };
                     let corpus_case = corpus_by_name.get(case.as_str()).copied();
                     local.push((
@@ -192,10 +194,7 @@ fn print_and_assert(cases: &[String], tallies: Vec<CaseTally>) {
     // fails here first, forcing a deliberate pin+doc update.
     let mut divergent_sorted = divergent_cases.clone();
     divergent_sorted.sort();
-    let mut pin_sorted: Vec<String> = DIVERGENT_PIN
-        .iter()
-        .map(std::string::ToString::to_string)
-        .collect();
+    let mut pin_sorted: Vec<String> = DIVERGENT_PIN.iter().map(ToString::to_string).collect();
     pin_sorted.sort();
     assert_eq!(
         divergent_sorted, pin_sorted,

@@ -6,8 +6,11 @@
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
+use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::Ordering;
 
 const TOOLS: [&str; 8] = [
     "acompc",
@@ -25,8 +28,8 @@ fn exe() -> PathBuf {
 }
 
 fn scratch(name: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!(
         "ashworks-multicall-{name}-{}-{n}",
         std::process::id()
@@ -46,7 +49,7 @@ fn run(exe: &Path, args: &[&str]) -> std::process::Output {
 /// platform allows it unattended, a copy on Windows.
 fn make_link(target: &Path, link: &Path) {
     #[cfg(unix)]
-    std::os::unix::fs::symlink(target, link).expect("create test link");
+    symlink(target, link).expect("create test link");
     #[cfg(not(unix))]
     std::fs::copy(target, link).expect("create test link copy");
 }

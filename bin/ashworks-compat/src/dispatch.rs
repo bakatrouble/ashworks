@@ -20,6 +20,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use ash_cli_kit::Invocation;
+use ash_compiler::mxmlc::cli::run;
+use ash_compiler::mxmlc::cli::run_air;
+use std::os::unix::fs::symlink;
 
 /// The multicall binary's Cargo name (the single constant to
 /// rename under if the provisional name changes).
@@ -175,7 +178,7 @@ pub fn run_named(
         "asc" => crate::asc::run(args, out, err),
         "asdoc" => crate::asdoc::run(args, out, err),
         "acompc" => ash_compiler::compc::run_air(args, out, err),
-        "amxmlc" => ash_compiler::mxmlc::cli::run_air(args, out, err),
+        "amxmlc" => run_air(args, out, err),
         "compc" => ash_compiler::compc::run(args, out, err),
         "copylocale" => {
             let os_args: Vec<OsString> = args.iter().map(OsString::from).collect();
@@ -187,7 +190,7 @@ pub fn run_named(
             let mut lines = std::io::BufRead::lines(locked).map_while(Result::ok);
             crate::fdb::run(args, &mut lines, out, err)
         }
-        "mxmlc" => ash_compiler::mxmlc::cli::run(args, out, err),
+        "mxmlc" => run(args, out, err),
         _ => {
             let _ = writeln!(err, "unknown flex-sdk tool '{name}'");
             write_usage(err);
@@ -312,7 +315,7 @@ fn create_link(exe: &Path, link: &Path, copy: bool) -> std::io::Result<()> {
     }
     #[cfg(unix)]
     {
-        if std::os::unix::fs::symlink(exe, link).is_ok() {
+        if symlink(exe, link).is_ok() {
             return Ok(());
         }
     }

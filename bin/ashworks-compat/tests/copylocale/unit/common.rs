@@ -1,6 +1,7 @@
 //! Shared test helpers: temp fixtures, env-guarded port runs and
 //! semantic SWC summaries (parity is behavioral, not byte-level).
 
+use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 /// Temp directory removed on drop (best-effort chmod first).
@@ -79,8 +80,7 @@ pub fn build_fixture(sdk: &Path, tag: &str) -> TempDir {
             continue;
         }
         #[cfg(unix)]
-        std::os::unix::fs::symlink(entry.path(), frameworks.join(&name))
-            .expect("symlink framework entry");
+        symlink(entry.path(), frameworks.join(&name)).expect("symlink framework entry");
     }
     std::fs::create_dir_all(dir.path.join("frameworks/projects")).expect("projects dir");
     std::fs::create_dir_all(dir.path.join("frameworks/locale")).expect("locale dir");

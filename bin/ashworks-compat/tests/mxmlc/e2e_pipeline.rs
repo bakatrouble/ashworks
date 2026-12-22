@@ -9,6 +9,8 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 fn exe() -> PathBuf {
     golden_harness::corpus::bin_exe("CARGO_BIN_EXE_ashworks-compat")
@@ -23,8 +25,8 @@ fn fixture() -> PathBuf {
 }
 
 fn scratch(name: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("mxmlc-e2e-{name}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create scratch dir");
     dir
@@ -41,7 +43,7 @@ fn compile(dir: &Path, file: &str, extra: &[&str]) -> std::process::Output {
         "--output".into(),
         dir.join("output.swf").to_string_lossy().into_owned(),
     ];
-    args.extend(extra.iter().map(std::string::ToString::to_string));
+    args.extend(extra.iter().map(ToString::to_string));
     args.push(file.to_string());
     Command::new(exe())
         .arg("mxmlc")

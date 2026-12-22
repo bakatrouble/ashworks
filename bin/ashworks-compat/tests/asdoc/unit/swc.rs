@@ -6,10 +6,7 @@ use std::process::ExitCode;
 use ash_swc::write::{CatalogScript, assemble_archive};
 
 fn run_cli(raw_args: &[&str]) -> (ExitCode, String, String) {
-    let owned: Vec<String> = raw_args
-        .iter()
-        .map(std::string::ToString::to_string)
-        .collect();
+    let owned: Vec<String> = raw_args.iter().map(ToString::to_string).collect();
     let mut stdout = String::new();
     let mut stderr = String::new();
     let code = ashworks_compat::asdoc::run(&owned, &mut stdout, &mut stderr);

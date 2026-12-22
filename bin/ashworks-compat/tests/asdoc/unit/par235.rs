@@ -9,12 +9,10 @@ use std::fmt::Write as _;
 use std::process::ExitCode;
 
 use ash_swc::write::{CatalogScript, assemble_archive};
+use ashworks_compat::asdoc::args::parse;
 
 fn run_cli(raw_args: &[&str]) -> (ExitCode, String, String) {
-    let owned: Vec<String> = raw_args
-        .iter()
-        .map(std::string::ToString::to_string)
-        .collect();
+    let owned: Vec<String> = raw_args.iter().map(ToString::to_string).collect();
     let mut stdout = String::new();
     let mut stderr = String::new();
     let code = ashworks_compat::asdoc::run(&owned, &mut stdout, &mut stderr);
@@ -77,7 +75,7 @@ fn parallel_bfs_level_order_matches_serial_sequence() {
     // level-2 Base dedupes to a single entry). Document type
     // order is sorted at absorb time, so BFS sequence itself is
     // probed via error-block order in the next test.
-    let args = ashworks_compat::asdoc::args::parse(&[
+    let args = parse(&[
         "-doc-sources".to_string(),
         src.to_string_lossy().into_owned(),
         "-source-path".to_string(),

@@ -8,6 +8,8 @@
 
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 fn exe() -> PathBuf {
     golden_harness::corpus::bin_exe("CARGO_BIN_EXE_ashworks-compat")
@@ -200,8 +202,8 @@ fn file_spec_reports_missing_target_after_resolution() {
 fn tempfile_dir() -> PathBuf {
     // Unique per test: tests in one process share the pid, so mix in a
     // per-call atomic counter.
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("mxmlc-golden-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create temp dir");
     dir
