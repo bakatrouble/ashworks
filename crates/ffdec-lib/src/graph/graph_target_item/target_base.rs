@@ -98,6 +98,32 @@ thread_local! {
     pub(crate) static PRINT_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
+/// Guard for [`enter_print_session`]; decrements the
+/// print depth on drop.
+pub struct PrintSessionGuard;
+
+impl Drop for PrintSessionGuard {
+    fn drop(&mut self) {
+        PRINT_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+    }
+}
+
+/// Enters a top-level print-budget session (depth-0
+/// counter reset + path-budget sizing), mirroring
+/// `print_graph_inner`'s entry; for tests/fixtures that
+/// drive print/copy paths directly.
+#[must_use]
+pub fn enter_print_session(parts: usize) -> PrintSessionGuard {
+    PRINT_DEPTH.with(|d| {
+        if d.get() == 0 {
+            reset_work_counters();
+            set_path_budget_limit(parts);
+        }
+        d.set(d.get() + 1);
+    });
+    PrintSessionGuard
+}
+
 /// Per-body work budgets for `printGraph`:
 /// Java aliases items (O(1) per level); the owned-box
 /// port deep-clones subtrees and re-walks reachability

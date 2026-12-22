@@ -50,6 +50,8 @@ thread_local! {
     /// Items materialized by item copying on this thread
     /// (delta of the existing clone counter per copy).
     static COPIED_ITEMS: Cell<u64> = const { Cell::new(0) };
+    /// `copy_subtree` (deep mapped copy) calls on this thread.
+    static COPY_SUBTREE_CALLS: Cell<u64> = const { Cell::new(0) };
 }
 
 /// Arena items alive on this thread.
@@ -62,6 +64,12 @@ pub fn live_items() -> u64 {
 #[must_use]
 pub fn copied_items() -> u64 {
     COPIED_ITEMS.with(Cell::get)
+}
+
+/// Deep-copy (`copy_subtree`) calls on this thread.
+#[must_use]
+pub fn copy_subtree_calls() -> u64 {
+    COPY_SUBTREE_CALLS.with(Cell::get)
 }
 
 fn add_live(delta: u64) {
@@ -227,6 +235,7 @@ impl ItemArena {
     /// structural re-insert via `arena_deep_copy` (sub-item
     /// ids remapped through recursion here).
     pub fn copy_subtree(&mut self, id: ItemId) -> ItemId {
+        COPY_SUBTREE_CALLS.with(|c| c.set(c.get().saturating_add(1)));
         let before = cloned_items();
         let rc = self.get_rc(id);
         let copied = rc.arena_deep_copy(self);
