@@ -7,14 +7,19 @@
 use crate::graph::item_tokens::{ItemTokens, braced_text, shared_is_as3};
 use crate::graph::model::local_data::LocalData;
 
-use super::GraphTargetItem;
-
 /// Item text plus `;` when the item needs one (Java
 /// `GraphTargetItem.toStringSemicoloned`).
 #[must_use]
-pub fn semicoloned_tokens(item: &dyn GraphTargetItem, local_data: &LocalData) -> ItemTokens {
-    let tokens = item.tokens(local_data);
-    if !item.needs_semicolon() {
+#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
+pub fn semicoloned_tokens(
+    item: crate::graph::item_arena::ItemId,
+    local_data: &LocalData,
+) -> ItemTokens {
+    let (tokens, needs_semicolon) = crate::graph::item_arena::with_item(item, |item| {
+        (item.tokens(local_data), item.needs_semicolon())
+    })
+    .expect("unit arena installed");
+    if !needs_semicolon {
         return tokens;
     }
     match tokens {
@@ -30,17 +35,25 @@ pub fn semicoloned_tokens(item: &dyn GraphTargetItem, local_data: &LocalData) ->
 #[must_use]
 pub fn commands_tokens(
     local_data: &LocalData,
-    commands: &[&dyn GraphTargetItem],
+    commands: &[crate::graph::item_arena::ItemId],
     as_block: bool,
 ) -> ItemTokens {
     let mut lines: Vec<String> = Vec::new();
     let mut prev_comment = String::new();
     for ti in commands {
-        if ti.is_empty() {
+        let view = crate::graph::item_arena::with_item(*ti, |item| {
+            (
+                item.is_empty(),
+                semicoloned_tokens(*ti, local_data).into_as3(),
+                item.base().comment.clone(),
+            )
+        });
+        let Some((is_empty, tokens, comment)) = view else {
+            continue;
+        };
+        if is_empty {
             continue;
         }
-        let tokens = semicoloned_tokens(*ti, local_data).into_as3();
-        let comment = ti.base().comment.clone();
         let line = if lines.is_empty() {
             tokens
         } else if prev_comment.is_empty() {
@@ -69,8 +82,8 @@ pub fn commands_tokens(
 #[must_use]
 pub fn block_tokens(
     local_data: &LocalData,
-    commands: &[&dyn GraphTargetItem],
-    prev_line_item: Option<&dyn GraphTargetItem>,
+    commands: &[crate::graph::item_arena::ItemId],
+    prev_line_item: Option<crate::graph::item_arena::ItemId>,
 ) -> ItemTokens {
     let _ = prev_line_item;
     commands_tokens(local_data, commands, true)
@@ -81,12 +94,7 @@ pub fn block_tokens(
 pub fn block_tokens_ids(
     local_data: &LocalData,
     commands: &[crate::graph::item_arena::ItemId],
-    prev_line_item: Option<&dyn GraphTargetItem>,
+    prev_line_item: Option<crate::graph::item_arena::ItemId>,
 ) -> ItemTokens {
-    let Some(arena) = crate::graph::item_arena::current_arena() else {
-        return ItemTokens::empty(true);
-    };
-    let arena = arena.borrow();
-    let refs: Vec<&dyn GraphTargetItem> = commands.iter().map(|id| arena.get(*id)).collect();
-    block_tokens(local_data, &refs, prev_line_item)
+    block_tokens(local_data, commands, prev_line_item)
 }

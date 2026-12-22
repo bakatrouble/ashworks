@@ -3,8 +3,9 @@
 //! `graphToString` — renders a translated item tree to
 //! text, skipping a trailing script-end.
 
+use std::fmt::Write as _;
+
 use crate::graph::graph::Graph;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_tokens::{ItemTokens, shared_is_as3};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::script_end_item::ScriptEndItem;
@@ -14,38 +15,53 @@ impl Graph {
     /// `graphToString`): items joined with the
     /// line-state machine's newline pushes.
     #[must_use]
-    pub fn graph_to_tokens(tree: &[&dyn GraphTargetItem], local_data: &LocalData) -> ItemTokens {
-        use std::fmt::Write as _;
+    pub fn graph_to_tokens(
+        tree: &[crate::graph::item_arena::ItemId],
+        local_data: &LocalData,
+    ) -> ItemTokens {
         let mut tree_size = tree.len();
-        if tree
-            .last()
-            .is_some_and(|last| last.as_any().downcast_ref::<ScriptEndItem>().is_some())
-        {
+        if tree.last().is_some_and(|last| {
+            crate::graph::item_arena::with_item(*last, |item| {
+                item.as_any().downcast_ref::<ScriptEndItem>().is_some()
+            })
+            .unwrap_or_default()
+        }) {
             tree_size -= 1;
         }
         let mut parts: Vec<String> = Vec::new();
         let mut last_new_line = true;
         for (i, ti) in tree.iter().take(tree_size).enumerate() {
-            if ti.is_empty() {
+            let view = crate::graph::item_arena::with_item(*ti, |item| {
+                (
+                    item.is_empty(),
+                    item.has_single_new_line_around(),
+                    item.handles_new_line(),
+                    item.base().comment.clone(),
+                )
+            });
+            let Some((is_empty, single_new_line, handles_new_line, comment)) = view else {
+                continue;
+            };
+            if is_empty {
                 continue;
             }
             let mut part = String::new();
-            if ti.has_single_new_line_around() && !last_new_line {
+            if single_new_line && !last_new_line {
                 part.push('\n');
             }
             let semi =
                 crate::graph::graph_target_item::semicoloned_tokens(*ti, local_data).into_as3();
             part.push_str(&semi);
-            if !ti.handles_new_line() {
-                if ti.base().comment.is_empty() {
+            if !handles_new_line {
+                if comment.is_empty() {
                     part.push('\n');
                 } else {
-                    let _ = write!(part, " //{}", ti.base().comment);
+                    let _ = write!(part, " //{comment}");
                     part.push('\n');
                 }
             }
             last_new_line = false;
-            if ti.has_single_new_line_around() && i + 1 < tree_size {
+            if single_new_line && i + 1 < tree_size {
                 part.push('\n');
                 last_new_line = true;
             }

@@ -318,12 +318,7 @@ impl GraphTargetItem for FunctionActionItem {
             .map(|s| s.for_function(self));
         owned.as2_class_member_scope = scoped;
         let body_toks = match current_arena() {
-            Some(arena) => {
-                let arena = arena.borrow();
-                let refs: Vec<&dyn GraphTargetItem> =
-                    self.actions.iter().map(|id| arena.get(*id)).collect();
-                Graph::graph_to_tokens(&refs, &owned).render_as2()
-            }
+            Some(_arena) => Graph::graph_to_tokens(&self.actions, &owned).render_as2(),
             None => String::new(),
         };
         ItemTokens::literal_as2(&format!(

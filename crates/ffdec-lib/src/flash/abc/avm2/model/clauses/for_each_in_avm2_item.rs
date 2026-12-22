@@ -208,12 +208,9 @@ impl GraphTargetItem for ForEachInAvm2Item {
             String::new()
         };
         let commands: &[ItemId] = self.commands.as_deref().unwrap_or(&[]);
-        let body_toks = crate::graph::graph_target_item::block_tokens_ids(
-            local_data,
-            commands,
-            Some(self.expression.as_ref()),
-        )
-        .render_as3();
+        let body_toks =
+            crate::graph::graph_target_item::block_tokens_ids(local_data, commands, None)
+                .render_as3();
         let expr_text = self.expression.tokens(local_data).render_as3();
         let for_toks = format!("for each({expr_text}) {body_toks}");
         if label_toks.is_empty() {

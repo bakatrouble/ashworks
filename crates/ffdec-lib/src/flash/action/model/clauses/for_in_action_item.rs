@@ -204,19 +204,14 @@ impl GraphTargetItem for ForInActionItem {
             enum_toks
         };
         let commands_toks: Vec<String> = match current_arena() {
-            Some(arena) => {
-                let arena = arena.borrow();
-                self.commands
-                    .iter()
-                    .map(|id| {
-                        crate::graph::graph_target_item::semicoloned_tokens(
-                            arena.get(*id),
-                            local_data,
-                        )
+            Some(_arena) => self
+                .commands
+                .iter()
+                .map(|id| {
+                    crate::graph::graph_target_item::semicoloned_tokens(*id, local_data)
                         .render_as2()
-                    })
-                    .collect()
-            }
+                })
+                .collect(),
             None => Vec::new(),
         };
         let body_text = crate::graph::item_tokens::braced_text(&commands_toks.join("\n"));

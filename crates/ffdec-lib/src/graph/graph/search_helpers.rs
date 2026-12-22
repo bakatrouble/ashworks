@@ -6,7 +6,6 @@
 
 use crate::graph::block::{block_subs_mut, block_subs_ref, is_block_item};
 use crate::graph::graph::Graph;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::pop_item::PopItem;
@@ -15,15 +14,16 @@ use crate::ir::{ExprKind, ExprRef, Stmt};
 
 /// Visitor adapter recording the first matching item (Java
 /// anonymous `AbstractGraphTargetVisitor` searches).
-struct SearchFlag<'a, F: Fn(&dyn GraphTargetItem) -> bool> {
+struct SearchFlag<'a, F: Fn(crate::graph::item_arena::ItemId) -> bool> {
     found: &'a mut bool,
     pred: F,
 }
 
-impl<F: Fn(&dyn GraphTargetItem) -> bool> GraphTargetVisitorInterface for SearchFlag<'_, F> {
+impl<F: Fn(crate::graph::item_arena::ItemId) -> bool> GraphTargetVisitorInterface
+    for SearchFlag<'_, F>
+{
     fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool {
-        let item_rc = crate::graph::unit_arena::must_rc(item);
-        if (self.pred)(&**item_rc) {
+        if (self.pred)(item) {
             *self.found = true;
             false
         } else {
@@ -37,11 +37,7 @@ impl Graph {
     /// (Java `containsPopItems`).
     #[must_use]
     pub fn contains_pop_items(list: &[crate::graph::item_arena::ItemId]) -> bool {
-        list.iter().any(|&id| {
-            let rc = crate::graph::unit_arena::must_rc(id);
-            let item_ref: &dyn GraphTargetItem = &**rc;
-            Self::contains_pop_dyn(std::iter::once(item_ref))
-        })
+        Self::contains_pop_id(list.iter().copied())
     }
 
     /// `contains_pop_items` over IR storage nodes (storage flip).
@@ -51,19 +47,23 @@ impl Graph {
             .any(|node| Self::contains_pop_items(&[node.id()]))
     }
 
-    fn contains_pop_dyn<'a>(items: impl Iterator<Item = &'a dyn GraphTargetItem>) -> bool {
-        fn is_unresolved_pop(item: &dyn GraphTargetItem) -> bool {
-            item.as_any()
-                .downcast_ref::<PopItem>()
-                .is_some_and(|pop| pop.resolved_value.is_none())
+    fn contains_pop_id(items: impl Iterator<Item = crate::graph::item_arena::ItemId>) -> bool {
+        fn is_unresolved_pop(item: crate::graph::item_arena::ItemId) -> bool {
+            crate::graph::item_arena::with_item(item, |item| {
+                item.as_any()
+                    .downcast_ref::<PopItem>()
+                    .is_some_and(|pop| pop.resolved_value.is_none())
+            })
+            .unwrap_or_default()
         }
         for item in items {
             if is_unresolved_pop(item) {
                 return true;
             }
             let mut found = false;
+            let item_rc = crate::graph::unit_arena::must_rc(item);
             crate::graph::graph_target_item::helpers::visit_recursively(
-                item,
+                &**item_rc,
                 &mut SearchFlag {
                     found: &mut found,
                     pred: is_unresolved_pop,
@@ -79,21 +79,25 @@ impl Graph {
     /// Whether the expression (recursively) contains stack
     /// operations (Java `containsStackOperations`).
     #[must_use]
-    pub fn contains_stack_operations(expression: &dyn GraphTargetItem) -> bool {
-        fn is_stack_op(item: &dyn GraphTargetItem) -> bool {
-            item.as_any().downcast_ref::<PushItem>().is_some()
-                // BranchStackResistant: no ported implementors yet.
-                || item
-                    .as_any()
-                    .downcast_ref::<PopItem>()
-                    .is_some_and(|pop| pop.resolved_value.is_none())
+    pub fn contains_stack_operations(expression: crate::graph::item_arena::ItemId) -> bool {
+        fn is_stack_op(item: crate::graph::item_arena::ItemId) -> bool {
+            crate::graph::item_arena::with_item(item, |item| {
+                item.as_any().downcast_ref::<PushItem>().is_some()
+                    // BranchStackResistant: no ported implementors yet.
+                    || item
+                        .as_any()
+                        .downcast_ref::<PopItem>()
+                        .is_some_and(|pop| pop.resolved_value.is_none())
+            })
+            .unwrap_or_default()
         }
         if is_stack_op(expression) {
             return true;
         }
         let mut found = false;
+        let expression_rc = crate::graph::unit_arena::must_rc(expression);
         crate::graph::graph_target_item::helpers::visit_recursively(
-            expression,
+            &**expression_rc,
             &mut SearchFlag {
                 found: &mut found,
                 pred: is_stack_op,
@@ -105,16 +109,20 @@ impl Graph {
     /// Whether `item` or any descendant is a push (Java
     /// `getAllSubItemsRecursively` push scan, ref walk).
     #[must_use]
-    pub fn item_tree_contains_push(item: &dyn GraphTargetItem) -> bool {
-        fn is_push(candidate: &dyn GraphTargetItem) -> bool {
-            candidate.as_any().downcast_ref::<PushItem>().is_some()
+    pub fn item_tree_contains_push(item: crate::graph::item_arena::ItemId) -> bool {
+        fn is_push(candidate: crate::graph::item_arena::ItemId) -> bool {
+            crate::graph::item_arena::with_item(candidate, |item| {
+                item.as_any().downcast_ref::<PushItem>().is_some()
+            })
+            .unwrap_or_default()
         }
         if is_push(item) {
             return true;
         }
         let mut found = false;
+        let item_rc = crate::graph::unit_arena::must_rc(item);
         crate::graph::graph_target_item::helpers::visit_recursively(
-            item,
+            &**item_rc,
             &mut SearchFlag {
                 found: &mut found,
                 pred: is_push,

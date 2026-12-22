@@ -114,11 +114,8 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
         })
         .unwrap_or_default();
         let actions_toks = match current_arena() {
-            Some(arena) => {
-                let arena = arena.borrow();
-                let refs: Vec<&dyn GraphTargetItem> =
-                    self.actions.iter().map(|id| arena.get(*id)).collect();
-                crate::graph::graph::Graph::graph_to_tokens(&refs, local_data).render_as2()
+            Some(_arena) => {
+                crate::graph::graph::Graph::graph_to_tokens(&self.actions, local_data).render_as2()
             }
             None => String::new(),
         };
