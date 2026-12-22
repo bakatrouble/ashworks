@@ -79,6 +79,17 @@ pub struct Avm2Deobfuscation {
     usage_types_count: HashMap<String, i32>,
 }
 
+/// Arguments for [`deobfuscate_name`].
+pub struct DeobfuscateNameArgs<'a1, 'a2, 'a3, 'a4> {
+    pub string_usage_types: &'a1 mut HashMap<i32, String>,
+    pub string_usages: &'a2 HashSet<i32>,
+    pub namespace_usages: &'a3 HashSet<i32>,
+    pub names_map: &'a4 mut NamesMap,
+    pub str_index: i32,
+    pub first_uppercase: bool,
+    pub rename_type: RenameType,
+}
+
 impl Avm2Deobfuscation {
     /// Constructs the renamer (Java constructor, :90).
     #[must_use]
@@ -279,20 +290,17 @@ impl Avm2Deobfuscation {
 
     /// Deobfuscates a name (Java `deobfuscateName`,
     /// :302); returns the effective string index.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    pub fn deobfuscate_name(
-        &mut self,
-        string_usage_types: &mut HashMap<i32, String>,
-        string_usages: &HashSet<i32>,
-        namespace_usages: &HashSet<i32>,
-        names_map: &mut NamesMap,
-        mut str_index: i32,
-        first_uppercase: bool,
-        rename_type: RenameType,
-    ) -> i32 {
+    #[must_use]
+    pub fn deobfuscate_name(&mut self, args: DeobfuscateNameArgs<'_, '_, '_, '_>) -> i32 {
+        let DeobfuscateNameArgs {
+            string_usage_types,
+            string_usages,
+            namespace_usages,
+            names_map,
+            mut str_index,
+            first_uppercase,
+            rename_type,
+        } = args;
         if self.is_valid_name(str_index) {
             return str_index;
         }

@@ -29,10 +29,6 @@ use crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER;
 use crate::flash::abc::types::traits::trait_convert::write_imports::ImportBlock;
 use crate::ir::names::PrintCtx;
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 fn packaged_trait_stmt(
     pack: &ScriptPack,
     abc_index: &AbcIndexing,
@@ -147,7 +143,6 @@ fn directive_stmts(block: &ImportBlock) -> Vec<Stmt> {
 
 /// Script statements (Java `ScriptPack.appendTo` core).
 #[allow(
-    clippy::too_many_arguments,
     clippy::implicit_hasher,
     clippy::too_many_lines,
     reason = "appendTo arity is positional for call compatibility; set params are std-hasher sets"
@@ -296,10 +291,6 @@ pub fn script_pack_stmts(
 
 /// Script initializer statement (Java `ScriptPack.appendTo`
 /// script-init tail).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "appendTo arity is positional for call compatibility; set params are std-hasher sets"
-)]
 fn sinit_stmt(
     pack: &ScriptPack,
     abc: &Rc<ash_abc_core::structured::Abc>,

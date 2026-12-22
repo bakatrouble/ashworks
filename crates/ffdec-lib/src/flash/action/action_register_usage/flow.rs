@@ -90,6 +90,8 @@ pub(super) struct Flow {
     unknown: usize,
 }
 
+use super::flow_args::BlockTryArgs;
+
 impl Flow {
     pub(super) fn new(code_size: i32) -> Self {
         let mut flow = Self {
@@ -169,15 +171,15 @@ impl Flow {
                     let normal = self.block(code, boundaries[0], next_ip, sections, after);
                     self.nodes[index].normal_next = Some(normal);
                 } else if let Some(try_action) = any.downcast_ref::<ActionTry>() {
-                    let normal = self.block_try(
+                    let normal = self.block_try(&BlockTryArgs {
                         code,
-                        index,
+                        container_index: index,
                         try_action,
-                        &boundaries,
+                        boundaries: &boundaries,
                         sections,
                         after,
                         next_ip,
-                    );
+                    });
                     self.nodes[index].normal_next = Some(normal);
                 } else {
                     self.nodes[index].normal_next = Some(after);
@@ -209,20 +211,17 @@ impl Flow {
         }
     }
 
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    fn block_try(
-        &mut self,
-        code: &ActionGraphSource,
-        container_index: usize,
-        try_action: &ActionTry,
-        boundaries: &[i32],
-        sections: &[Section],
-        after: usize,
-        next_ip: i32,
-    ) -> usize {
+    #[must_use]
+    fn block_try(&mut self, args: &BlockTryArgs<'_, '_, '_, '_>) -> usize {
+        let BlockTryArgs {
+            code,
+            container_index,
+            try_action,
+            boundaries,
+            sections,
+            after,
+            next_ip,
+        } = *args;
         let region_index = self.regions.len();
         let try_end = boundaries[1];
         let catch_end = if try_action.catch_block_flag {

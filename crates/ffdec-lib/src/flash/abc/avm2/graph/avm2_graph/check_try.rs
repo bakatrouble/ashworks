@@ -8,6 +8,7 @@
 //! each phase (no borrow is held across nested
 //! `printGraph` calls).
 
+use crate::flash::abc::avm2::graph::avm2_graph::check_try_finally_args::CheckTryFinallyPrintArgs;
 use ash_abc_core::structured::Exception;
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
@@ -338,15 +339,15 @@ impl Avm2Graph {
             ex_after_part: ex_after_part.clone(),
         };
         if finally_exception.is_some() {
-            self.check_try_finally_print(
+            self.check_try_finally_print(CheckTryFinallyPrintArgs {
                 graph,
                 cx,
                 stack,
                 part,
                 stop_part,
                 stop_part_kind,
-                &mut finally_ctx,
-            );
+                ctx: &mut finally_ctx,
+            });
         }
         // Restore unconditionally: on the plain-catch
         // path (no finally exception) the context was

@@ -18,6 +18,17 @@ use super::types::{
     type_name_of,
 };
 
+/// Arguments for [`index_traits`].
+struct IndexTraitsArgs<'a1, 'a2, 'a3> {
+    pub abc: &'a1 Rc<Abc>,
+    pub pool: &'a2 Avm2ConstantPool,
+    pub abc_pos: usize,
+    pub name_index: u32,
+    pub traits: &'a3 [Trait],
+    pub kind: TraitMapKind,
+    pub script_index: i32,
+}
+
 impl AbcIndexing {
     /// Adds an ABC to the index (Java
     /// `addAbc`): script traits, classes with
@@ -30,15 +41,15 @@ impl AbcIndexing {
 
         for (script_pos, script) in abc.scripts.iter().enumerate() {
             let script_index = i32::try_from(script_pos).unwrap_or(i32::MAX);
-            self.index_traits(
-                &abc,
-                &pool,
+            self.index_traits(&IndexTraitsArgs {
+                abc: &abc,
+                pool: &pool,
                 abc_pos,
-                0,
-                &script.traits,
-                TraitMapKind::Script,
+                name_index: 0,
+                traits: &script.traits,
+                kind: TraitMapKind::Script,
                 script_index,
-            );
+            });
             for trait_ in &script.traits {
                 if trait_.tag() != 4 {
                     continue;
@@ -72,24 +83,24 @@ impl AbcIndexing {
                     },
                 );
                 added_classes.push(class_pos);
-                self.index_traits(
-                    &abc,
-                    &pool,
+                self.index_traits(&IndexTraitsArgs {
+                    abc: &abc,
+                    pool: &pool,
                     abc_pos,
-                    instance.name,
-                    &instance.traits,
-                    TraitMapKind::Instance,
+                    name_index: instance.name,
+                    traits: &instance.traits,
+                    kind: TraitMapKind::Instance,
                     script_index,
-                );
-                self.index_traits(
-                    &abc,
-                    &pool,
+                });
+                self.index_traits(&IndexTraitsArgs {
+                    abc: &abc,
+                    pool: &pool,
                     abc_pos,
-                    instance.name,
-                    &class.traits,
-                    TraitMapKind::Class,
+                    name_index: instance.name,
+                    traits: &class.traits,
+                    kind: TraitMapKind::Class,
                     script_index,
-                );
+                });
             }
         }
 
@@ -123,20 +134,16 @@ impl AbcIndexing {
         self.selected_pos = Some(abc_pos);
     }
 
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    fn index_traits(
-        &mut self,
-        abc: &Rc<Abc>,
-        pool: &Avm2ConstantPool,
-        abc_pos: usize,
-        name_index: u32,
-        traits: &[Trait],
-        kind: TraitMapKind,
-        script_index: i32,
-    ) {
+    fn index_traits(&mut self, args: &IndexTraitsArgs<'_, '_, '_>) {
+        let IndexTraitsArgs {
+            abc,
+            pool,
+            abc_pos,
+            name_index,
+            traits,
+            kind,
+            script_index,
+        } = *args;
         let parent_name = type_name_of(pool, name_index);
         for trait_ in traits {
             let prop_value = if trait_.tag() == 0 || trait_.tag() == 6 {
@@ -168,35 +175,7 @@ impl AbcIndexing {
             };
 
             // Ambiguous map (Java first block).
-            {
-                let ambiguous = match kind {
-                    TraitMapKind::Script => &mut self.script_ambiguous,
-                    TraitMapKind::Instance => &mut self.instance_ambiguous,
-                    TraitMapKind::Class => &mut self.class_ambiguous,
-                };
-                let key = (plain_name.clone(), parent_name.clone());
-                match ambiguous.get_mut(&key) {
-                    None => {
-                        ambiguous.insert(key, vec![record.clone()]);
-                    }
-                    Some(existing) => {
-                        let only_same = existing.iter().all(|prev| {
-                            let prev_ns_index = pool.multiname_namespace_index(
-                                i32::try_from(prev.trait_.name).unwrap_or(0),
-                            );
-                            let prev_kind = if prev_ns_index == 0 {
-                                -1
-                            } else {
-                                pool.namespace_kind(prev_ns_index)
-                            };
-                            prev_kind == ns_kind
-                        });
-                        if !only_same {
-                            existing.push(record.clone());
-                        }
-                    }
-                }
-            }
+            self.index_trait_ambiguous(kind, pool, &plain_name, &parent_name, ns_kind, &record);
 
             // PropertyDef map (instance/class only upstream).
             if kind != TraitMapKind::Script {
@@ -239,6 +218,44 @@ impl AbcIndexing {
                     TraitMapKind::Class => &mut self.class_ns_properties,
                 };
                 map.entry(ndp).or_insert_with(|| record.clone());
+            }
+        }
+    }
+
+    /// Ambiguous-map phase of [`Self::index_traits`] for one trait.
+    fn index_trait_ambiguous(
+        &mut self,
+        kind: TraitMapKind,
+        pool: &Avm2ConstantPool,
+        plain_name: &str,
+        parent_name: &str,
+        ns_kind: i32,
+        record: &TraitIndexRec,
+    ) {
+        let ambiguous = match kind {
+            TraitMapKind::Script => &mut self.script_ambiguous,
+            TraitMapKind::Instance => &mut self.instance_ambiguous,
+            TraitMapKind::Class => &mut self.class_ambiguous,
+        };
+        let key = (plain_name.to_string(), parent_name.to_string());
+        match ambiguous.get_mut(&key) {
+            None => {
+                ambiguous.insert(key, vec![record.clone()]);
+            }
+            Some(existing) => {
+                let only_same = existing.iter().all(|prev| {
+                    let prev_ns_index = pool
+                        .multiname_namespace_index(i32::try_from(prev.trait_.name).unwrap_or(0));
+                    let prev_kind = if prev_ns_index == 0 {
+                        -1
+                    } else {
+                        pool.namespace_kind(prev_ns_index)
+                    };
+                    prev_kind == ns_kind
+                });
+                if !only_same {
+                    existing.push(record.clone());
+                }
             }
         }
     }

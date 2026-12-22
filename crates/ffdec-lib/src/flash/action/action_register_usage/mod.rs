@@ -24,6 +24,7 @@ use super::swf5::field::ActionDefineFunction;
 use super::swf7::field::ActionDefineFunction2;
 
 pub mod flow;
+pub mod flow_args;
 
 use crate::graph::item_arena::SourceId;
 use crate::graph::unit_arena::must_source_rc;

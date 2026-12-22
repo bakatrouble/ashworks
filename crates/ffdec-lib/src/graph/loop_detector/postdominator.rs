@@ -18,22 +18,33 @@ use std::collections::hash_map::Entry;
 type Key = (i32, i32);
 type Successors = Vec<(GraphPartRef, Vec<GraphPartRef>)>;
 
+/// Arguments for [`find_nearest_common_post_dominator`].
+pub struct FindNearestCommonPostDominatorArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub start_parts: &'a1 [GraphPartRef],
+    pub back_edges: &'a2 [GraphPartEdge],
+    pub stop_parts: &'a3 [GraphPartRef],
+    pub pnw: &'a4 dyn PrevNextWalker,
+    pub ignored_edges: &'a5 [GraphPartEdge],
+    pub excluded_candidates: &'a6 [GraphPartRef],
+    pub direct_out_parts: &'a7 [GraphPartRef],
+}
+
 impl LoopDetector {
     /// Java `findNearestCommonPostDominator`.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
+    #[must_use]
     pub fn find_nearest_common_post_dominator(
         self,
-        start_parts: &[GraphPartRef],
-        back_edges: &[GraphPartEdge],
-        stop_parts: &[GraphPartRef],
-        pnw: &dyn PrevNextWalker,
-        ignored_edges: &[GraphPartEdge],
-        excluded_candidates: &[GraphPartRef],
-        direct_out_parts: &[GraphPartRef],
+        args: &FindNearestCommonPostDominatorArgs<'_, '_, '_, '_, '_, '_, '_>,
     ) -> Option<GraphPartRef> {
+        let FindNearestCommonPostDominatorArgs {
+            start_parts,
+            back_edges,
+            stop_parts,
+            pnw,
+            ignored_edges,
+            excluded_candidates,
+            direct_out_parts,
+        } = *args;
         if start_parts.is_empty() {
             return None;
         }

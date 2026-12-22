@@ -46,6 +46,17 @@ impl Default for LoopDetector {
     }
 }
 
+/// Arguments for [`detect_loops`].
+pub struct DetectLoopsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub heads: &'a1 [GraphPartRef],
+    pub loops: &'a2 mut Vec<LoopRef>,
+    pub throw_states: &'a3 [ThrowState],
+    pub all_parts: &'a4 [GraphPartRef],
+    pub switch_parts: &'a5 [Vec<GraphPartRef>],
+    pub switch_breaks: &'a6 [GraphPartRef],
+    pub detect_breaks: bool,
+}
+
 impl LoopDetector {
     /// Creates a detector without a known instruction limit (Java
     /// no-arg constructor).
@@ -63,20 +74,16 @@ impl LoopDetector {
     }
 
     /// Detects loops (Java `detectLoops`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    pub fn detect_loops(
-        self,
-        heads: &[GraphPartRef],
-        loops: &mut Vec<LoopRef>,
-        throw_states: &[ThrowState],
-        all_parts: &[GraphPartRef],
-        switch_parts: &[Vec<GraphPartRef>],
-        switch_breaks: &[GraphPartRef],
-        detect_breaks: bool,
-    ) {
+    pub fn detect_loops(self, args: DetectLoopsArgs<'_, '_, '_, '_, '_, '_>) {
+        let DetectLoopsArgs {
+            heads,
+            loops,
+            throw_states,
+            all_parts,
+            switch_parts,
+            switch_breaks,
+            detect_breaks,
+        } = args;
         let pnw = ThrowPrevNextWalker::new(throw_states);
 
         let back_edges = Self::get_back_edges(&heads[0], throw_states);

@@ -68,6 +68,17 @@ fn byte_array_to_hex_lines(data: &[u8]) -> Vec<genco_lang_avmasm::Line> {
         .collect()
 }
 
+/// Arguments for [`to_asm_source_into`].
+pub struct ToAsmSourceIntoArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub abc: &'a1 Rc<Abc>,
+    pub constants: &'a2 Avm2ConstantPool,
+    pub info: Option<&'a3 Method>,
+    pub body: Option<&'a4 MethodBody>,
+    pub output_map: &'a5 mut Vec<i32>,
+    pub export_mode: ScriptExportMode,
+    pub out: &'a6 mut genco_lang_avmasm::Tokens,
+}
+
 impl Avm2Code {
     /// Java `toASMSource(abc, constants)` convenience
     /// (PCode into a fresh writer).
@@ -75,35 +86,31 @@ impl Avm2Code {
     pub fn to_asm_source(&self, abc: &Rc<Abc>) -> String {
         let constants = Avm2ConstantPool::new(abc.clone());
         let mut out = genco_lang_avmasm::Tokens::new();
-        self.to_asm_source_into(
+        self.to_asm_source_into(ToAsmSourceIntoArgs {
             abc,
-            &constants,
-            None,
-            None,
-            &mut Vec::new(),
-            ScriptExportMode::Pcode,
-            &mut out,
-        );
+            constants: &constants,
+            info: None,
+            body: None,
+            output_map: &mut Vec::new(),
+            export_mode: ScriptExportMode::Pcode,
+            out: &mut out,
+        });
         genco_lang_avmasm::FormatOptions::default()
             .format_file(&out)
             .unwrap_or_default()
     }
 
     /// Java `toASMSource` writer form.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    pub fn to_asm_source_into(
-        &self,
-        abc: &Rc<Abc>,
-        constants: &Avm2ConstantPool,
-        info: Option<&Method>,
-        body: Option<&MethodBody>,
-        output_map: &mut Vec<i32>,
-        export_mode: ScriptExportMode,
-        out: &mut genco_lang_avmasm::Tokens,
-    ) {
+    pub fn to_asm_source_into(&self, args: ToAsmSourceIntoArgs<'_, '_, '_, '_, '_, '_>) {
+        let ToAsmSourceIntoArgs {
+            abc,
+            constants,
+            info,
+            body,
+            output_map,
+            export_mode,
+            out,
+        } = args;
         let listing = self.method_listing(abc, constants, info, body, output_map, export_mode);
         out.append(listing);
     }

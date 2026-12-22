@@ -10,6 +10,7 @@ use ash_abc_core::constant_pool::ConstantPool;
 use ash_abc_core::structured::Abc;
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::avm2_deobfuscation::Avm2Deobfuscation;
+use ffdec_lib::flash::abc::avm2::avm2_deobfuscation::DeobfuscateNameArgs;
 use ffdec_lib::flash::abc::rename_type::RenameType;
 use ffdec_lib::flash::identifiers_deobfuscation::rename::NamesMap;
 use ffdec_lib::flash::swf::Swf;
@@ -123,40 +124,40 @@ fn deobfuscate_name_in_place_and_cached() {
     let mut usage_types: HashMap<i32, String> = HashMap::new();
     let usages: HashSet<i32> = HashSet::new();
     let mut names_map: NamesMap = HashMap::new();
-    let index = deobfuscation.deobfuscate_name(
-        &mut usage_types,
-        &usages,
-        &usages,
-        &mut names_map,
-        1,
-        false,
-        RenameType::TypeNumber,
-    );
+    let index = deobfuscation.deobfuscate_name(DeobfuscateNameArgs {
+        string_usage_types: &mut usage_types,
+        string_usages: &usages,
+        namespace_usages: &usages,
+        names_map: &mut names_map,
+        str_index: 1,
+        first_uppercase: false,
+        rename_type: RenameType::TypeNumber,
+    });
     assert_eq!(index, 1);
     assert_eq!(pool.get_string(1), "name_1");
     // Now valid: unchanged on the second pass.
-    let again = deobfuscation.deobfuscate_name(
-        &mut usage_types,
-        &usages,
-        &usages,
-        &mut names_map,
-        1,
-        false,
-        RenameType::TypeNumber,
-    );
+    let again = deobfuscation.deobfuscate_name(DeobfuscateNameArgs {
+        string_usage_types: &mut usage_types,
+        string_usages: &usages,
+        namespace_usages: &usages,
+        names_map: &mut names_map,
+        str_index: 1,
+        first_uppercase: false,
+        rename_type: RenameType::TypeNumber,
+    });
     assert_eq!(again, 1);
     assert_eq!(pool.get_string(1), "name_1");
     // A second invalid name under the default
     // usage type increments the counter.
-    let index6 = deobfuscation.deobfuscate_name(
-        &mut usage_types,
-        &usages,
-        &usages,
-        &mut names_map,
-        6,
-        false,
-        RenameType::TypeNumber,
-    );
+    let index6 = deobfuscation.deobfuscate_name(DeobfuscateNameArgs {
+        string_usage_types: &mut usage_types,
+        string_usages: &usages,
+        namespace_usages: &usages,
+        names_map: &mut names_map,
+        str_index: 6,
+        first_uppercase: false,
+        rename_type: RenameType::TypeNumber,
+    });
     assert_eq!(index6, 6);
     assert_eq!(pool.get_string(6), "name_2");
 }
@@ -168,15 +169,15 @@ fn deobfuscate_name_with_string_usage_preserves_original() {
     let string_usages: HashSet<i32> = HashSet::from([1]);
     let namespace_usages: HashSet<i32> = HashSet::new();
     let mut names_map: NamesMap = HashMap::new();
-    let index = deobfuscation.deobfuscate_name(
-        &mut usage_types,
-        &string_usages,
-        &namespace_usages,
-        &mut names_map,
-        1,
-        true,
-        RenameType::TypeNumber,
-    );
+    let index = deobfuscation.deobfuscate_name(DeobfuscateNameArgs {
+        string_usage_types: &mut usage_types,
+        string_usages: &string_usages,
+        namespace_usages: &namespace_usages,
+        names_map: &mut names_map,
+        str_index: 1,
+        first_uppercase: true,
+        rename_type: RenameType::TypeNumber,
+    });
     // Java appends the original string, remaps the
     // usage, and writes the replacement at the new
     // index; the old index keeps the original.

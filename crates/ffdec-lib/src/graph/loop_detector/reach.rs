@@ -9,6 +9,7 @@
 //! `(start, end)` membership, except where Java uses identity
 //! (`==`) — those sites use `Rc::ptr_eq` as noted.
 
+use crate::graph::loop_detector::postdominator::FindNearestCommonPostDominatorArgs;
 use std::collections::VecDeque;
 
 use crate::graph::graph_part;
@@ -81,6 +82,17 @@ pub fn compare_candidates(
         .borrow()
         .closed_time
         .cmp(&b.part.borrow().closed_time)
+}
+
+/// Arguments for [`is_shared_pre_continue_join`].
+pub(crate) struct IsSharedPreContinueJoinArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub target: &'a1 GraphPartRef,
+    pub out_parts: &'a2 [GraphPartRef],
+    pub abrupt_targets: &'a3 [GraphPartRef],
+    pub exception_targets: &'a4 [GraphPartRef],
+    pub back_edges: &'a5 [GraphPartEdge],
+    pub walker: &'a6 dyn PrevNextWalker,
+    pub ignored_edges: &'a7 [GraphPartEdge],
 }
 
 impl LoopDetector {
@@ -231,20 +243,20 @@ impl LoopDetector {
     }
 
     /// Java `isSharedPreContinueJoin`.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
+    #[must_use]
     pub(crate) fn is_shared_pre_continue_join(
         self,
-        target: &GraphPartRef,
-        out_parts: &[GraphPartRef],
-        abrupt_targets: &[GraphPartRef],
-        exception_targets: &[GraphPartRef],
-        back_edges: &[GraphPartEdge],
-        walker: &dyn PrevNextWalker,
-        ignored_edges: &[GraphPartEdge],
+        args: &IsSharedPreContinueJoinArgs<'_, '_, '_, '_, '_, '_, '_>,
     ) -> bool {
+        let IsSharedPreContinueJoinArgs {
+            target,
+            out_parts,
+            abrupt_targets,
+            exception_targets,
+            back_edges,
+            walker,
+            ignored_edges,
+        } = *args;
         let mut boundaries: Vec<GraphPartRef> = abrupt_targets.to_vec();
         for part in exception_targets {
             part_set_insert(&mut boundaries, part.clone());
@@ -273,15 +285,15 @@ impl LoopDetector {
         local_exits.retain(|part| !contains_part(&boundaries, part));
         local_exits.len() > 1
             && self
-                .find_nearest_common_post_dominator(
-                    &local_exits,
+                .find_nearest_common_post_dominator(&FindNearestCommonPostDominatorArgs {
+                    start_parts: &local_exits,
                     back_edges,
-                    &boundaries,
-                    walker,
+                    stop_parts: &boundaries,
+                    pnw: walker,
                     ignored_edges,
-                    &boundaries,
-                    out_parts,
-                )
+                    excluded_candidates: &boundaries,
+                    direct_out_parts: out_parts,
+                })
                 .is_some_and(|found| part_eq(&found, target))
     }
 

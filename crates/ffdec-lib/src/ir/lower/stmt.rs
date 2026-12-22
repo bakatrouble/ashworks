@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Statement lowering dispatch.
 
+use crate::ir::lower::decl::MethodStmtArgs;
 use ash_ast::as3::ast::{self as ast};
 use ash_ids::Symbol;
 
@@ -286,15 +287,15 @@ impl Lower<'_> {
                 return_type,
                 body,
                 metadata,
-            } => self.method_stmt(
+            } => self.method_stmt(&MethodStmtArgs {
                 modifiers,
                 name,
-                *kind,
+                kind: *kind,
                 parameters,
-                return_type.as_deref(),
-                body.as_deref(),
+                return_type: return_type.as_deref(),
+                body: body.as_deref(),
                 metadata,
-            ),
+            }),
             Stmt::TraitSlotConst { .. } => self.trait_slot_const_stmt(stmt),
             // Package groupings (As3Package/Package) assemble
             // at program level (the program-lowering entry

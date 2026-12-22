@@ -5,6 +5,7 @@
 //! layout limit): replicates `java.util.Random(2750)` and the
 //! reference ordered-set algorithm from the Java test.
 
+use ffdec_lib::graph::loop_detector::postdominator::FindNearestCommonPostDominatorArgs;
 use std::collections::{HashMap, VecDeque};
 
 use ffdec_lib::graph::basic_prev_next_walker::BasicPrevNextWalker;
@@ -131,15 +132,16 @@ fn against_ordered_set_algorithm() {
             &excluded,
             &direct,
         );
-        let actual = detector.find_nearest_common_post_dominator(
-            &starts,
-            &back_edges,
-            &stops,
-            &walker,
-            &ignored_edges,
-            &excluded,
-            &direct,
-        );
+        let actual =
+            detector.find_nearest_common_post_dominator(&FindNearestCommonPostDominatorArgs {
+                start_parts: &starts,
+                back_edges: &back_edges,
+                stop_parts: &stops,
+                pnw: &walker,
+                ignored_edges: &ignored_edges,
+                excluded_candidates: &excluded,
+                direct_out_parts: &direct,
+            });
         assert!(
             match (&expected, &actual) {
                 (Some(e), Some(a)) => std::rc::Rc::ptr_eq(e, a),

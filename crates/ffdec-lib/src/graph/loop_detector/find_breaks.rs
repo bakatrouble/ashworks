@@ -11,6 +11,8 @@ use crate::graph::basic_prev_next_walker::BasicPrevNextWalker;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
+use crate::graph::loop_detector::postdominator::FindNearestCommonPostDominatorArgs;
+use crate::graph::loop_detector::reach::IsSharedPreContinueJoinArgs;
 use crate::graph::loop_detector::{LoopDetector, PartKeySet, add_edge_unique, contains_edge};
 use crate::graph::prev_next_walker::PrevNextWalker;
 use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
@@ -269,15 +271,15 @@ impl LoopDetector {
                 local_exits.retain(|part| !boundary_keys.contains(part));
                 if local_exits.len() > 1
                     && self
-                        .find_nearest_common_post_dominator(
-                            &local_exits,
+                        .find_nearest_common_post_dominator(&FindNearestCommonPostDominatorArgs {
+                            start_parts: &local_exits,
                             back_edges,
-                            &boundaries,
-                            walker,
+                            stop_parts: &boundaries,
+                            pnw: walker,
                             ignored_edges,
-                            &boundaries,
-                            out_parts,
-                        )
+                            excluded_candidates: &boundaries,
+                            direct_out_parts: out_parts,
+                        })
                         .is_some_and(|found| part_eq(&found, target))
                 {
                     abrupt_targets.retain(|part| !part_eq(part, target));
@@ -320,7 +322,7 @@ impl LoopDetector {
                     && !parent_break_keys.contains(target)
                     && LoopDetector::is_parent_pre_continue_only(loop_ref, target)
                     && (target.borrow().next_parts.len() > 1
-                        || self.is_shared_pre_continue_join(
+                        || self.is_shared_pre_continue_join(&IsSharedPreContinueJoinArgs {
                             target,
                             out_parts,
                             abrupt_targets,
@@ -328,7 +330,7 @@ impl LoopDetector {
                             back_edges,
                             walker,
                             ignored_edges,
-                        ))
+                        }))
                 {
                     abrupt_targets.retain(|part| !part_eq(part, target));
                     classified_abrupt_targets.retain(|part| !part_eq(part, target));

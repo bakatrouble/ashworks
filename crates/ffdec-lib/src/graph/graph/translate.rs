@@ -8,6 +8,7 @@
 //! A graph without `init()` yields an empty result here
 //! (Java dereferences `heads`).
 
+use crate::graph::loop_detector::DetectLoopsArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -67,15 +68,15 @@ pub fn translate(
             None => (Vec::new(), Vec::new(), false),
         }
     };
-    detector.detect_loops(
-        &heads,
-        &mut loops,
-        &throw_states,
-        &all_parts,
-        &switch_cases,
-        &switch_breaks,
-        second_pass_present,
-    );
+    detector.detect_loops(DetectLoopsArgs {
+        heads: &heads,
+        loops: &mut loops,
+        throw_states: &throw_states,
+        all_parts: &all_parts,
+        switch_parts: &switch_cases,
+        switch_breaks: &switch_breaks,
+        detect_breaks: second_pass_present,
+    });
     after_get_loops(graph, local_data, path, &all_parts);
     graph.do_not_process_ifs = !second_pass_present;
 

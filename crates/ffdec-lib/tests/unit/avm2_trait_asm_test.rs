@@ -4,6 +4,7 @@
 //! function, class) and its wiring into
 //! `AVM2Code.toASMSource` body traits.
 
+use ffdec_lib::flash::abc::avm2::avm2_code::asm_source::ToAsmSourceIntoArgs;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Instance, Metadata, MethodBody, Trait};
@@ -179,15 +180,15 @@ fn asm_source_emits_body_trait_headers() {
         traits: vec![trait_rec(1, 0, 7, 3, 0, 0, None)],
     };
     let mut tokens = genco_lang_avmasm::Tokens::new();
-    code.to_asm_source_into(
-        &abc_rc,
-        &constants,
-        None,
-        Some(&body),
-        &mut Vec::new(),
-        ScriptExportMode::Pcode,
-        &mut tokens,
-    );
+    code.to_asm_source_into(ToAsmSourceIntoArgs {
+        abc: &abc_rc,
+        constants: &constants,
+        info: None,
+        body: Some(&body),
+        output_map: &mut Vec::new(),
+        export_mode: ScriptExportMode::Pcode,
+        out: &mut tokens,
+    });
     let rendered = genco_lang_avmasm::FormatOptions::default()
         .format(&tokens)
         .unwrap_or_default();

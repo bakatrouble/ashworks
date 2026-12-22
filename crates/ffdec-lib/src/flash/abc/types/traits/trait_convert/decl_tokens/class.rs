@@ -43,10 +43,6 @@ pub(super) fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
 /// Slot/const trait statement from the convert-data
 /// assigned snapshot (value-kind constants carry no IR
 /// value; the printer resolves them from the trait).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 fn slot_const_stmt(
     trait_: &Trait,
     convert_data: &ConvertData,

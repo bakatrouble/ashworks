@@ -8,11 +8,9 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::stop_part_kind::StopPartKind;
-use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::sl_take_items;
 use crate::ir::{ExprKind, Lit, Stmt};
 
@@ -134,24 +132,28 @@ fn phase_finally_setup(cx: &PrintCx<'_>, ctx: &mut FinallyCtx) -> FinallySetup {
     }
 }
 
+use super::check_try_finally_args::CheckTryFinallyPrintArgs;
+
 impl Avm2Graph {
     /// Java `checkTry` finally branch.
     #[expect(
-        clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub(super) fn check_try_finally_print(
         &self,
-        graph: &mut GraphContext,
-        cx: &mut PrintCx<'_>,
-        stack: &mut TranslateStack,
-        part: &GraphPartRef,
-        stop_part: &[GraphPartRef],
-        stop_part_kind: &[StopPartKind],
-        ctx: &mut FinallyCtx,
+        args: CheckTryFinallyPrintArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
     ) {
+        let CheckTryFinallyPrintArgs {
+            graph,
+            cx,
+            stack,
+            part,
+            stop_part,
+            stop_part_kind,
+            ctx,
+        } = args;
         let mut try_commands: Vec<Stmt>;
         let FinallySetup {
             finally_index,

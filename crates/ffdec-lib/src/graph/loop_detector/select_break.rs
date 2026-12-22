@@ -9,6 +9,7 @@ use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
 use crate::graph::loop_detector::PartKeySet;
+use crate::graph::loop_detector::postdominator::FindNearestCommonPostDominatorArgs;
 use crate::graph::loop_detector::{
     LoopDetector, part_set_insert, reach::CandidateResult, reach::compare_candidates,
 };
@@ -68,15 +69,17 @@ impl LoopDetector {
             return;
         }
 
-        if let Some(common_exit) = self.find_nearest_common_post_dominator(
-            local_out_parts,
-            back_edges,
-            classified_abrupt_targets,
-            walker,
-            ignored_edges,
-            excluded_targets,
-            out_parts,
-        ) {
+        if let Some(common_exit) =
+            self.find_nearest_common_post_dominator(&FindNearestCommonPostDominatorArgs {
+                start_parts: local_out_parts,
+                back_edges,
+                stop_parts: classified_abrupt_targets,
+                pnw: walker,
+                ignored_edges,
+                excluded_candidates: excluded_targets,
+                direct_out_parts: out_parts,
+            })
+        {
             loop_ref.borrow_mut().loop_break = if LoopDetector::is_switch_fallthrough_exit(
                 loop_ref,
                 &common_exit,
@@ -235,15 +238,15 @@ impl LoopDetector {
         if let Some(completion) = &condition_completion
             && contains_part(local_out_parts, completion)
             && self
-                .find_nearest_common_post_dominator(
-                    local_out_parts,
+                .find_nearest_common_post_dominator(&FindNearestCommonPostDominatorArgs {
+                    start_parts: local_out_parts,
                     back_edges,
-                    classified_abrupt_targets,
-                    walker,
+                    stop_parts: classified_abrupt_targets,
+                    pnw: walker,
                     ignored_edges,
-                    excluded_targets,
-                    out_parts,
-                )
+                    excluded_candidates: excluded_targets,
+                    direct_out_parts: out_parts,
+                })
                 .is_some_and(|found| part_eq(&found, completion))
         {
             loop_ref.borrow_mut().loop_break = Some(completion.clone());

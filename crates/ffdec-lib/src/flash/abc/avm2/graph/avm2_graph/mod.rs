@@ -18,6 +18,7 @@ pub mod check_try;
 pub mod check_try_assembly;
 pub mod check_try_catch;
 pub mod check_try_finally;
+pub mod check_try_finally_args;
 pub mod final_hooks;
 pub mod finally_apply;
 pub mod finally_switch_helpers;

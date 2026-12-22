@@ -85,6 +85,17 @@ fn params_of(parameters: &[As3Param]) -> Vec<ast::Param> {
         .collect()
 }
 
+/// Arguments for [`method_stmt`].
+pub(super) struct MethodStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub modifiers: &'a1 str,
+    pub name: &'a2 str,
+    pub kind: As3MethodKind,
+    pub parameters: &'a3 [As3Param],
+    pub return_type: Option<&'a4 str>,
+    pub body: Option<&'a5 As3MethodBody>,
+    pub metadata: &'a6 [As3Metadata],
+}
+
 impl Lower<'_> {
     /// Naming context for one converted method body (the token
     /// printer's per-body resolution: raw register names
@@ -276,17 +287,17 @@ impl Lower<'_> {
     }
 
     /// Method/getter/setter/function declaration.
-    #[expect(clippy::too_many_arguments, reason = "mirrors the As3Method IR fields")]
-    pub(super) fn method_stmt(
-        &self,
-        modifiers: &str,
-        name: &str,
-        kind: As3MethodKind,
-        parameters: &[As3Param],
-        return_type: Option<&str>,
-        body: Option<&As3MethodBody>,
-        metadata: &[As3Metadata],
-    ) -> ast::Stmt {
+    #[must_use]
+    pub(super) fn method_stmt(&self, args: &MethodStmtArgs<'_, '_, '_, '_, '_, '_>) -> ast::Stmt {
+        let MethodStmtArgs {
+            modifiers,
+            name,
+            kind,
+            parameters,
+            return_type,
+            body,
+            metadata,
+        } = *args;
         let sig = ast::FunctionSig::new(params_of(parameters), return_type.map(names::type_ref));
         let name = (!name.is_empty()).then(|| Symbol::intern(name));
         let mut def = match (kind, name) {

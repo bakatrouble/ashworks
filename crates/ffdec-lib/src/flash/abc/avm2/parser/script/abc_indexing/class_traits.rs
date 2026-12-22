@@ -45,6 +45,17 @@ impl std::ops::BitOr for TraitFilter {
     }
 }
 
+/// Arguments for [`push_trait_def`].
+struct PushTraitDefArgs<'a1, 'a2, 'a3, 'a4> {
+    pub def: &'a1 PropertyDef,
+    pub ci_name: &'a2 str,
+    pub is_static: bool,
+    pub is_object: bool,
+    pub filter: TraitFilter,
+    pub used: &'a3 mut HashSet<(String, bool)>,
+    pub result: &'a4 mut Vec<(PropertyDef, bool)>,
+}
+
 impl AbcIndexing {
     /// Class trait property defs (Java
     /// `getClassTraits` core): instance/class
@@ -90,12 +101,28 @@ impl AbcIndexing {
         let is_object = ci_name == "Object";
         if get_instance {
             for def in self.instance_properties.keys() {
-                self.push_trait_def(def, ci_name, false, is_object, filter, used, result);
+                self.push_trait_def(PushTraitDefArgs {
+                    def,
+                    ci_name,
+                    is_static: false,
+                    is_object,
+                    filter,
+                    used,
+                    result,
+                });
             }
         }
         if get_static {
             for def in self.class_properties.keys() {
-                self.push_trait_def(def, ci_name, true, is_object, filter, used, result);
+                self.push_trait_def(PushTraitDefArgs {
+                    def,
+                    ci_name,
+                    is_static: true,
+                    is_object,
+                    filter,
+                    used,
+                    result,
+                });
             }
         }
         if let Some(parent) = &self.parent {
@@ -147,20 +174,16 @@ impl AbcIndexing {
         Avm2ConstantPool::new(abc.clone()).namespace_kind(def.prop_ns_index)
     }
 
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    fn push_trait_def(
-        &self,
-        def: &PropertyDef,
-        ci_name: &str,
-        is_static: bool,
-        is_object: bool,
-        filter: TraitFilter,
-        used: &mut HashSet<(String, bool)>,
-        result: &mut Vec<(PropertyDef, bool)>,
-    ) {
+    fn push_trait_def(&self, args: PushTraitDefArgs<'_, '_, '_, '_>) {
+        let PushTraitDefArgs {
+            def,
+            ci_name,
+            is_static,
+            is_object,
+            filter,
+            used,
+            result,
+        } = args;
         let get_private = filter.contains(TraitFilter::PRIVATE);
         let get_protected = filter.contains(TraitFilter::PROTECTED);
         if is_object && IGNORED_OBJECT_TRAITS.contains(&def.prop_name.as_str()) {

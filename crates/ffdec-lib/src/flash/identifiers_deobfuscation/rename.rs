@@ -20,24 +20,35 @@ use super::{DEFAULT_FOO_SIZE, IdentifiersDeobfuscation};
 /// `HashMap<DottedChain, DottedChain>`).
 pub type NamesMap = HashMap<DottedChain, DottedChain>;
 
+/// Arguments for [`deobfuscate_name`].
+pub struct DeobfuscateNameArgs<'a1, 'a2, 'a3, 'a4> {
+    pub as3: bool,
+    pub text: &'a1 str,
+    pub first_uppercase: bool,
+    pub usage_type: Option<&'a2 str>,
+    pub names_map: &'a3 mut NamesMap,
+    pub rename_type: RenameType,
+    pub selected: Option<&'a4 NamesMap>,
+}
+
 impl IdentifiersDeobfuscation {
     /// Deobfuscates one name (Java
     /// `deobfuscateName`, :588): `None` when the
     /// name is already valid (Java `null`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
+    #[must_use]
     pub fn deobfuscate_name(
         &mut self,
-        as3: bool,
-        text: &str,
-        first_uppercase: bool,
-        usage_type: Option<&str>,
-        names_map: &mut NamesMap,
-        rename_type: RenameType,
-        selected: Option<&NamesMap>,
+        args: DeobfuscateNameArgs<'_, '_, '_, '_>,
     ) -> Option<String> {
+        let DeobfuscateNameArgs {
+            as3,
+            text,
+            first_uppercase,
+            usage_type,
+            names_map,
+            rename_type,
+            selected,
+        } = args;
         let usage_type = usage_type.unwrap_or("name");
         let chain = DottedChain::parse_no_suffix(Some(text));
         if let Some(selected_map) = selected
@@ -104,15 +115,15 @@ impl IdentifiersDeobfuscation {
         let mut ret: Vec<String> = Vec::with_capacity(pkg.len());
         let mut is_changed = false;
         for part in pkg.parts() {
-            let changed = self.deobfuscate_name(
+            let changed = self.deobfuscate_name(DeobfuscateNameArgs {
                 as3,
-                &part.name,
-                false,
-                Some("package"),
+                text: &part.name,
+                first_uppercase: false,
+                usage_type: Some("package"),
                 names_map,
                 rename_type,
                 selected,
-            );
+            });
             match changed {
                 Some(changed_part) => {
                     ret.push(changed_part);
@@ -152,15 +163,15 @@ impl IdentifiersDeobfuscation {
             changed = true;
             pkg = changed_pkg;
         }
-        if let Some(changed_name) = self.deobfuscate_name(
+        if let Some(changed_name) = self.deobfuscate_name(DeobfuscateNameArgs {
             as3,
-            &class_name,
-            true,
-            Some("class"),
+            text: &class_name,
+            first_uppercase: true,
+            usage_type: Some("class"),
             names_map,
             rename_type,
             selected,
-        ) {
+        }) {
             changed = true;
             class_name = changed_name;
         }
@@ -215,15 +226,15 @@ impl IdentifiersDeobfuscation {
         macro_rules! place_body {
             ($place:expr) => {{
                 if let Some(name) = $place.get_instance_name().map(str::to_string) {
-                    let changed = self.deobfuscate_name(
+                    let changed = self.deobfuscate_name(DeobfuscateNameArgs {
                         as3,
-                        &name,
-                        false,
-                        Some("instance"),
+                        text: &name,
+                        first_uppercase: false,
+                        usage_type: Some("instance"),
                         names_map,
                         rename_type,
                         selected,
-                    );
+                    });
                     if let Some(changed_name) = changed {
                         $place.set_instance_name(Some(changed_name));
                         $place.tag.set_modified(true);
