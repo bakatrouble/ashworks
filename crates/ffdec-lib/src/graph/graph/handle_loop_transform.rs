@@ -15,7 +15,7 @@ use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::loop_::LoopRef;
 use crate::ir::print_arena::{sl_is_empty, sl_take_items};
 use crate::ir::process_ifs::check_continue_at_the_end;
-use crate::ir::{Expr, ExprKind, Stmt, UnOp};
+use crate::ir::{Expr, ExprKind, ExprRef, Stmt, UnOp};
 
 /// Exit-item predicate over IR statements (mirrors
 /// `ir::resolve_pops::is_exit_stmt`).
@@ -32,167 +32,211 @@ fn is_break_or_continue_or_exit(stmt: &Stmt) -> bool {
     matches!(stmt, Stmt::Break { .. } | Stmt::Continue { .. }) || is_exit_stmt(stmt)
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(crate) fn handle_loop_while_transform(
     commands: &mut Vec<Stmt>,
     data: &mut LoopLocalData,
     current_id: i64,
-    current_loop: &LoopRef,
+    _current_loop: &LoopRef,
 ) -> (bool, bool) {
-    let mut loop_type_found = false;
-    let mut commands_consumed = false;
-    if !commands.is_empty() && matches!(commands[0], Stmt::If { .. }) {
-        // Java aliases the If item and only reads its
-        // branches to choose the loop body; deep-cloning
-        // it here cloned both branches plus the
-        // expression just to discard most of the copy
-        //. Read by reference and move the
-        // chosen branch out only when transforming.
-        let mut inverted = false;
-        let mut breakpos2 = false;
-        let mut add_break_item: Option<Stmt> = None;
-        let mut branch_is_true: Option<bool> = None;
+    if commands.is_empty() || !matches!(commands[0], Stmt::If { .. }) {
+        return (false, false);
+    }
+    // Java aliases the If item and only reads its
+    // branches to choose the loop body; deep-cloning
+    // it here cloned both branches plus the
+    // expression just to discard most of the copy.
+    // Read by reference and move the
+    // chosen branch out only when transforming.
+    let Some((branch_is_true, inverted, breakpos2)) = while_branch_choice(commands, current_id)
+    else {
+        return (false, false);
+    };
+    let Some(index) = find_loop_item_index(&data.ret) else {
+        return (false, false);
+    };
+    data.ret.borrow_mut().remove_at(index);
+    let expr = while_cond_expr(commands, inverted);
+    let (mut branch_commands, add_break_item) =
+        take_branch_commands(commands, branch_is_true, inverted, breakpos2, current_id);
+    let final_commands = weave_precontinue(data, &mut branch_commands, current_id);
+    insert_transformed_loop(
+        data,
+        current_id,
+        expr,
+        branch_commands,
+        &final_commands,
+        index,
+        add_break_item,
+    );
+    (true, true)
+}
+
+/// Branch choice of the while transform head if.
+fn while_branch_choice(commands: &[Stmt], current_id: i64) -> Option<(bool, bool, bool)> {
+    let mut inverted = false;
+    let mut breakpos2 = false;
+    let mut branch_is_true: Option<bool> = None;
+    {
+        let Stmt::If {
+            cond: _,
+            then_,
+            els,
+            ..
+        } = &commands[0]
+        else {
+            unreachable!("checked");
+        };
+        if single_break_id(then_) == Some(current_id) {
+            branch_is_true = Some(false);
+            inverted = true;
+        } else if single_break_id(els) == Some(current_id) {
+            branch_is_true = Some(true);
+        } else if commands.len() == 2
+            && matches!(commands[1], Stmt::Break { .. })
+            && els.is_empty()
+            && !then_.is_empty()
         {
-            let Stmt::If {
-                cond: _,
-                then_,
-                els,
-                ..
-            } = &commands[0]
-            else {
-                unreachable!("checked");
-            };
-            if single_break_id(then_) == Some(current_id) {
-                branch_is_true = Some(false);
-                inverted = true;
-            } else if single_break_id(els) == Some(current_id) {
-                branch_is_true = Some(true);
-            } else if commands.len() == 2
-                && matches!(commands[1], Stmt::Break { .. })
-                && els.is_empty()
-                && !then_.is_empty()
-            {
-                breakpos2 = true;
-                branch_is_true = Some(false);
-            }
-        }
-        if let Some(branch_is_true) = branch_is_true
-            && let Some(index) = find_loop_item_index(&data.ret)
-        {
-            data.ret.borrow_mut().remove_at(index);
-            let expr = {
-                let Stmt::If { cond, .. } = &commands[0] else {
-                    unreachable!("checked");
-                };
-                if inverted {
-                    if is_logical_op_expr(cond) {
-                        invert_cond(cond)
-                    } else {
-                        Expr::at(
-                            ExprKind::Unary {
-                                op: UnOp::Not,
-                                operand: cond.clone(),
-                                ty: None,
-                            },
-                            cond.line,
-                        )
-                    }
-                } else {
-                    cond.clone()
-                }
-            };
-            // Move the chosen branch out of the If
-            // (the husk is removed with commands[0] below).
-            let mut branch_commands: Vec<Stmt> = {
-                let Stmt::If { then_, els, .. } = &mut commands[0] else {
-                    unreachable!("checked");
-                };
-                if breakpos2 {
-                    if inverted {
-                        std::mem::take(els)
-                    } else {
-                        std::mem::take(then_)
-                    }
-                } else if branch_is_true {
-                    std::mem::take(then_)
-                } else {
-                    std::mem::take(els)
-                }
-            };
-            if breakpos2 {
-                let bi = commands[1].clone();
-                let bi_id = match &bi {
-                    Stmt::Break { loop_id, .. } => *loop_id,
-                    _ => unreachable!("checked"),
-                };
-                if bi_id != current_id {
-                    add_break_item = Some(bi);
-                } else if !branch_commands
-                    .last()
-                    .is_some_and(is_break_or_continue_or_exit)
-                {
-                    branch_commands.push(bi);
-                }
-            }
-            commands.remove(0);
-            if breakpos2 {
-                commands.remove(0);
-            }
-            branch_commands.append(commands);
-            commands.clear();
-            check_continue_at_the_end(&mut branch_commands, current_id);
-            let mut final_commands: Vec<Stmt> = Vec::new();
-            if !sl_is_empty(&data.precontinue_commands) {
-                let continue_count = count_continues_commands_stmt(&branch_commands, current_id);
-                if continue_count == 0 {
-                    let pre = sl_take_items(&data.precontinue_commands);
-                    branch_commands.extend(pre);
-                } else if continue_count == 1
-                    && branch_commands
-                        .last()
-                        .is_some_and(is_break_or_continue_or_exit)
-                {
-                    let pre = sl_take_items(&data.precontinue_commands);
-                    insert_into_first_continue_list_stmt(&mut branch_commands, current_id, pre);
-                }
-                final_commands.extend(sl_take_items(&data.precontinue_commands));
-            }
-            let _ = current_loop;
-            let expr_line = expr.line;
-            let li_stmt: Stmt = if final_commands.is_empty() {
-                Stmt::While {
-                    cond: vec![expr],
-                    body: branch_commands,
-                    label: None,
-                    line: expr_line,
-                    loop_id: current_id,
-                }
-            } else {
-                Stmt::For {
-                    init: Vec::new(),
-                    cond: expr.clone(),
-                    step: final_commands.iter().map(stmt_cond_expr).collect(),
-                    body: branch_commands,
-                    label: None,
-                    line: expr_line,
-                    loop_id: current_id,
-                }
-            };
-            data.li = Some(li_stmt.clone());
-            data.ret.borrow_mut().add_at(index, li_stmt);
-            if let Some(break_item) = add_break_item {
-                data.ret.borrow_mut().add_at(index + 1, break_item);
-            }
-            loop_type_found = true;
-            commands_consumed = true;
+            breakpos2 = true;
+            branch_is_true = Some(false);
         }
     }
+    branch_is_true.map(|b| (b, inverted, breakpos2))
+}
 
-    (loop_type_found, commands_consumed)
+/// Condition expression of the while transform head if.
+fn while_cond_expr(commands: &[Stmt], inverted: bool) -> ExprRef {
+    let Stmt::If { cond, .. } = &commands[0] else {
+        unreachable!("checked");
+    };
+    if inverted {
+        if is_logical_op_expr(cond) {
+            invert_cond(cond)
+        } else {
+            Expr::at(
+                ExprKind::Unary {
+                    op: UnOp::Not,
+                    operand: cond.clone(),
+                    ty: None,
+                },
+                cond.line,
+            )
+        }
+    } else {
+        cond.clone()
+    }
+}
+
+/// Moves the chosen branch out of the head if.
+fn take_branch_commands(
+    commands: &mut Vec<Stmt>,
+    branch_is_true: bool,
+    inverted: bool,
+    breakpos2: bool,
+    current_id: i64,
+) -> (Vec<Stmt>, Option<Stmt>) {
+    let mut add_break_item: Option<Stmt> = None;
+    let mut branch_commands: Vec<Stmt> = {
+        let Stmt::If { then_, els, .. } = &mut commands[0] else {
+            unreachable!("checked");
+        };
+        if breakpos2 {
+            if inverted {
+                std::mem::take(els)
+            } else {
+                std::mem::take(then_)
+            }
+        } else if branch_is_true {
+            std::mem::take(then_)
+        } else {
+            std::mem::take(els)
+        }
+    };
+    if breakpos2 {
+        let bi = commands[1].clone();
+        let bi_id = match &bi {
+            Stmt::Break { loop_id, .. } => *loop_id,
+            _ => unreachable!("checked"),
+        };
+        if bi_id != current_id {
+            add_break_item = Some(bi);
+        } else if !branch_commands
+            .last()
+            .is_some_and(is_break_or_continue_or_exit)
+        {
+            branch_commands.push(bi);
+        }
+    }
+    commands.remove(0);
+    if breakpos2 {
+        commands.remove(0);
+    }
+    branch_commands.append(commands);
+    commands.clear();
+    check_continue_at_the_end(&mut branch_commands, current_id);
+    (branch_commands, add_break_item)
+}
+
+/// Weaves precontinue commands into the branch;
+/// returns the final (step) commands.
+fn weave_precontinue(
+    data: &mut LoopLocalData,
+    branch_commands: &mut Vec<Stmt>,
+    current_id: i64,
+) -> Vec<Stmt> {
+    let mut final_commands: Vec<Stmt> = Vec::new();
+    if !sl_is_empty(&data.precontinue_commands) {
+        let continue_count = count_continues_commands_stmt(branch_commands, current_id);
+        if continue_count == 0 {
+            let pre = sl_take_items(&data.precontinue_commands);
+            branch_commands.extend(pre);
+        } else if continue_count == 1
+            && branch_commands
+                .last()
+                .is_some_and(is_break_or_continue_or_exit)
+        {
+            let pre = sl_take_items(&data.precontinue_commands);
+            insert_into_first_continue_list_stmt(branch_commands, current_id, pre);
+        }
+        final_commands.extend(sl_take_items(&data.precontinue_commands));
+    }
+    final_commands
+}
+
+/// Builds and inserts the transformed loop statement.
+fn insert_transformed_loop(
+    data: &mut LoopLocalData,
+    current_id: i64,
+    expr: ExprRef,
+    branch_commands: Vec<Stmt>,
+    final_commands: &[Stmt],
+    index: usize,
+    add_break_item: Option<Stmt>,
+) {
+    let expr_line = expr.line;
+    let li_stmt: Stmt = if final_commands.is_empty() {
+        Stmt::While {
+            cond: vec![expr],
+            body: branch_commands,
+            label: None,
+            line: expr_line,
+            loop_id: current_id,
+        }
+    } else {
+        Stmt::For {
+            init: Vec::new(),
+            cond: expr.clone(),
+            step: final_commands.iter().map(stmt_cond_expr).collect(),
+            body: branch_commands,
+            label: None,
+            line: expr_line,
+            loop_id: current_id,
+        }
+    };
+    data.li = Some(li_stmt.clone());
+    data.ret.borrow_mut().add_at(index, li_stmt);
+    if let Some(break_item) = add_break_item {
+        data.ret.borrow_mut().add_at(index + 1, break_item);
+    }
 }
 
 pub(crate) fn handle_loop_dowhile_transform(
