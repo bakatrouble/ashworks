@@ -9,6 +9,7 @@
 use crate::flash::types::fill_style::FillStyle;
 use crate::flash::types::rgba::Rgba;
 
+use super::export_line_style::ExportLineStyle;
 use super::i_edge::IEdge;
 use super::shape_export_data::ShapeExportData;
 use super::svg_helpers::gradient_parts;
@@ -124,11 +125,6 @@ fn export_fill_path(
     }
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "flat dispatch kept together so every case is auditable in one place"
-)]
 fn export_line_path(
     ex: &mut SvgShapeExporter,
     data: &ShapeExportData,
@@ -149,106 +145,8 @@ fn export_line_path(
             line_style_idx = e.line_style_idx();
             pos_x = i32::MAX;
             pos_y = i32::MAX;
-            let idx = usize::try_from(line_style_idx - 1).unwrap_or(usize::MAX);
-            let ls = if line_style_idx >= 1 && idx < data.line_styles.len() {
-                Some(&data.line_styles[idx])
-            } else {
-                None
-            };
-            match ls {
-                Some(ls) => {
-                    let mut scale_mode = "NORMAL";
-                    let mut pixel_hinting = false;
-                    let mut start_cap = LineStyle2::ROUND_CAP;
-                    let mut end_cap = start_cap;
-                    let mut join = LineStyle2::ROUND_JOIN;
-                    let mut miter = 3.0f32;
-                    let mut has_fill = false;
-                    auto_close = true;
-                    if ls.is_line_style2() {
-                        if ls.no_close() {
-                            auto_close = false;
-                        }
-                        if ls.no_h_scale_flag() && ls.no_v_scale_flag() {
-                            scale_mode = "NONE";
-                        } else if ls.no_h_scale_flag() {
-                            scale_mode = "VERTICAL";
-                        } else if ls.no_v_scale_flag() {
-                            scale_mode = "HORIZONTAL";
-                        }
-                        pixel_hinting = ls.pixel_hinting_flag();
-                        start_cap = ls.start_cap_style;
-                        end_cap = ls.end_cap_style;
-                        join = ls.join_style;
-                        miter = ls.miter_limit_factor;
-                        has_fill = ls.has_fill_flag();
-                    }
-                    let _ = (pixel_hinting, end_cap);
-                    let mut line_color = ls.color;
-                    if has_fill
-                        && let Some(ft) = &ls.fill_type
-                        && ft.fill_style_type == FillStyle::SOLID
-                    {
-                        line_color = ft.color;
-                    }
-                    ex.line_style(
-                        f64::from(ls.width),
-                        line_color,
-                        scale_mode,
-                        start_cap,
-                        join,
-                        miter,
-                    );
-                    if has_fill && let Some(ft) = &ls.fill_type {
-                        match ft.fill_style_type {
-                            FillStyle::LINEAR_GRADIENT
-                            | FillStyle::RADIAL_GRADIENT
-                            | FillStyle::FOCAL_RADIAL_GRADIENT => {
-                                let (records, spread, interp, focal) = gradient_parts(ft);
-                                ex.line_gradient_style(
-                                    ft.fill_style_type,
-                                    &records,
-                                    ft.gradient_matrix.as_ref(),
-                                    spread,
-                                    interp,
-                                    focal,
-                                );
-                            }
-                            FillStyle::CLIPPED_BITMAP
-                            | FillStyle::REPEATING_BITMAP
-                            | FillStyle::NON_SMOOTHED_CLIPPED_BITMAP
-                            | FillStyle::NON_SMOOTHED_REPEATING_BITMAP => {
-                                let smooth = matches!(
-                                    ft.fill_style_type,
-                                    FillStyle::REPEATING_BITMAP | FillStyle::CLIPPED_BITMAP
-                                );
-                                ex.line_bitmap_style(
-                                    ft.bitmap_id,
-                                    ft.bitmap_matrix.as_ref(),
-                                    smooth,
-                                    image_resolver,
-                                );
-                            }
-                            _ => {}
-                        }
-                    }
-                }
-                None => {
-                    // Java: "We should never get here" black 1px style.
-                    ex.line_style(
-                        1.0,
-                        Some(Rgba {
-                            red: 0,
-                            green: 0,
-                            blue: 0,
-                            alpha: 255,
-                        }),
-                        "NORMAL",
-                        0,
-                        0,
-                        3.0,
-                    );
-                }
+            if let Some(close) = export_line_style_for(ex, data, line_style_idx, image_resolver) {
+                auto_close = close;
             }
         }
         if pos_x != e.from_x() || pos_y != e.from_y() {
@@ -275,4 +173,124 @@ fn export_line_path(
         pos_y = e.to_y();
     }
     ex.end_lines(auto_close && last_move_x == pos_x && last_move_y == pos_y);
+}
+
+/// Style-change emission of [`export_line_path`];
+/// `Some` carries the new auto-close flag.
+fn export_line_style_for(
+    ex: &mut SvgShapeExporter,
+    data: &ShapeExportData,
+    line_style_idx: i32,
+    image_resolver: &mut dyn FnMut(i32) -> Option<PatternImage>,
+) -> Option<bool> {
+    let idx = usize::try_from(line_style_idx - 1).unwrap_or(usize::MAX);
+    let ls = if line_style_idx >= 1 && idx < data.line_styles.len() {
+        Some(&data.line_styles[idx])
+    } else {
+        None
+    };
+    if let Some(ls) = ls {
+        let mut scale_mode = "NORMAL";
+        let mut pixel_hinting = false;
+        let mut start_cap = LineStyle2::ROUND_CAP;
+        let mut end_cap = start_cap;
+        let mut join = LineStyle2::ROUND_JOIN;
+        let mut miter = 3.0f32;
+        let mut has_fill = false;
+        let mut auto_close = true;
+        if ls.is_line_style2() {
+            if ls.no_close() {
+                auto_close = false;
+            }
+            if ls.no_h_scale_flag() && ls.no_v_scale_flag() {
+                scale_mode = "NONE";
+            } else if ls.no_h_scale_flag() {
+                scale_mode = "VERTICAL";
+            } else if ls.no_v_scale_flag() {
+                scale_mode = "HORIZONTAL";
+            }
+            pixel_hinting = ls.pixel_hinting_flag();
+            start_cap = ls.start_cap_style;
+            end_cap = ls.end_cap_style;
+            join = ls.join_style;
+            miter = ls.miter_limit_factor;
+            has_fill = ls.has_fill_flag();
+        }
+        let _ = (pixel_hinting, end_cap);
+        let mut line_color = ls.color;
+        if has_fill
+            && let Some(ft) = &ls.fill_type
+            && ft.fill_style_type == FillStyle::SOLID
+        {
+            line_color = ft.color;
+        }
+        ex.line_style(
+            f64::from(ls.width),
+            line_color,
+            scale_mode,
+            start_cap,
+            join,
+            miter,
+        );
+        export_line_fill_style(ex, ls, image_resolver);
+        return Some(auto_close);
+    }
+    // Java: "We should never get here" black 1px style.
+    ex.line_style(
+        1.0,
+        Some(Rgba {
+            red: 0,
+            green: 0,
+            blue: 0,
+            alpha: 255,
+        }),
+        "NORMAL",
+        0,
+        0,
+        3.0,
+    );
+    None
+}
+
+/// Gradient/bitmap line-fill emission.
+fn export_line_fill_style(
+    ex: &mut SvgShapeExporter,
+    ls: &ExportLineStyle,
+    image_resolver: &mut dyn FnMut(i32) -> Option<PatternImage>,
+) {
+    if ls.has_fill_flag()
+        && let Some(ft) = &ls.fill_type
+    {
+        match ft.fill_style_type {
+            FillStyle::LINEAR_GRADIENT
+            | FillStyle::RADIAL_GRADIENT
+            | FillStyle::FOCAL_RADIAL_GRADIENT => {
+                let (records, spread, interp, focal) = gradient_parts(ft);
+                ex.line_gradient_style(
+                    ft.fill_style_type,
+                    &records,
+                    ft.gradient_matrix.as_ref(),
+                    spread,
+                    interp,
+                    focal,
+                );
+            }
+            FillStyle::CLIPPED_BITMAP
+            | FillStyle::REPEATING_BITMAP
+            | FillStyle::NON_SMOOTHED_CLIPPED_BITMAP
+            | FillStyle::NON_SMOOTHED_REPEATING_BITMAP => {
+                let smooth = matches!(
+                    ft.fill_style_type,
+                    FillStyle::REPEATING_BITMAP | FillStyle::CLIPPED_BITMAP
+                );
+                ex.line_bitmap_style(
+                    ft.bitmap_id,
+                    ft.bitmap_matrix.as_ref(),
+                    smooth,
+                    image_resolver,
+                );
+            }
+            _ => {}
+        }
+    }
 }

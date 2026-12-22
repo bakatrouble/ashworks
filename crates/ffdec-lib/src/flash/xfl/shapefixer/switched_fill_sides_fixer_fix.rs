@@ -62,11 +62,6 @@ struct FixSidesInLayerArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
     pub global_to_local: &'a5 FastHashMap<i32, i32>,
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn fix_sides_in_layer(args: FixSidesInLayerArgs<'_, '_, '_, '_, '_>) {
     let FixSidesInLayerArgs {
         fill_list,
@@ -84,6 +79,29 @@ fn fix_sides_in_layer(args: FixSidesInLayerArgs<'_, '_, '_, '_, '_>) {
         return;
     }
     let layer_edges = &fill_list[usize::try_from(layer).unwrap_or(0)];
+    let (all_lists, list_fills) = fix_sides_group_edges(layer_edges);
+
+    let polygons = fix_sides_polygons(&all_lists, &list_fills);
+
+    let beziers = fix_sides_beziers(&polygons, &list_fills, global_to_local);
+    let mut be_to_fill0: Vec<(BezierEdge, i32)> = Vec::new();
+    let mut be_to_fill1: Vec<(BezierEdge, i32)> = Vec::new();
+    fix_sides_single_pass(&beziers.fill0_list, &mut be_to_fill0, &mut be_to_fill1);
+    fix_sides_single_pass(&beziers.fill1_list, &mut be_to_fill1, &mut be_to_fill0);
+
+    fix_sides_apply(
+        shapes,
+        fill_styles0,
+        fill_styles1,
+        start_index,
+        end_index,
+        &be_to_fill0,
+        &be_to_fill1,
+    );
+}
+
+/// Edge grouping phase of [`fix_sides_in_layer`].
+fn fix_sides_group_edges(layer_edges: &[IEdge]) -> (Vec<Vec<IEdge>>, Vec<i32>) {
     let mut fill_style_idx = i32::MAX;
     let mut current_list: Vec<IEdge> = Vec::new();
     let mut all_lists: Vec<Vec<IEdge>> = Vec::new();
@@ -112,7 +130,11 @@ fn fix_sides_in_layer(args: FixSidesInLayerArgs<'_, '_, '_, '_, '_>) {
         all_lists.push(current_list);
         list_fills.push(fill_style_idx);
     }
+    (all_lists, list_fills)
+}
 
+/// Polygon/containment phase of [`fix_sides_in_layer`].
+fn fix_sides_polygons(all_lists: &[Vec<IEdge>], list_fills: &[i32]) -> Vec<Polygon> {
     let mut polygons: Vec<Polygon> = Vec::new();
     for (i, list) in all_lists.iter().enumerate() {
         polygons.push(Polygon::new(list.clone(), list_fills[i]));
@@ -133,11 +155,23 @@ fn fix_sides_in_layer(args: FixSidesInLayerArgs<'_, '_, '_, '_, '_>) {
         }
         polygons[poly_index].filled = depth % 2 == 0;
     }
+    polygons
+}
 
+/// Bezier edge lists of [`fix_sides_in_layer`].
+struct FixSidesBeziers {
+    fill0_list: Vec<(BezierEdge, Vec<i32>)>,
+    fill1_list: Vec<(BezierEdge, Vec<i32>)>,
+}
+
+/// Bezier classification phase of [`fix_sides_in_layer`].
+fn fix_sides_beziers(
+    polygons: &[Polygon],
+    list_fills: &[i32],
+    global_to_local: &FastHashMap<i32, i32>,
+) -> FixSidesBeziers {
     let mut be_to_fill0_list: Vec<(BezierEdge, Vec<i32>)> = Vec::new();
     let mut be_to_fill1_list: Vec<(BezierEdge, Vec<i32>)> = Vec::new();
-    let mut be_to_fill0: Vec<(BezierEdge, i32)> = Vec::new();
-    let mut be_to_fill1: Vec<(BezierEdge, i32)> = Vec::new();
     for (i, polygon) in polygons.iter().enumerate() {
         let fill_idx = list_fills[i];
         let clockwise = !polygon.ccw;
@@ -154,42 +188,40 @@ fn fix_sides_in_layer(args: FixSidesInLayerArgs<'_, '_, '_, '_, '_>) {
             }
         }
     }
+    FixSidesBeziers {
+        fill0_list: be_to_fill0_list,
+        fill1_list: be_to_fill1_list,
+    }
+}
 
-    let keys0: Vec<(BezierEdge, Vec<i32>)> = be_to_fill0_list.clone();
-    for (be, list) in &keys0 {
+/// One single-fill dedup pass of [`fix_sides_in_layer`].
+fn fix_sides_single_pass(
+    keys: &[(BezierEdge, Vec<i32>)],
+    main: &mut Vec<(BezierEdge, i32)>,
+    other: &mut Vec<(BezierEdge, i32)>,
+) {
+    for (be, list) in keys {
         let fs = if list.len() == 1 { list[0] } else { -1 };
-        if !single_contains(&be_to_fill0, be)
-            || single_get(&be_to_fill0, be).unwrap_or(0) > 0
-            || fs == -1
-        {
-            single_put(&mut be_to_fill0, be, fs);
+        if !single_contains(main, be) || single_get(main, be).unwrap_or(0) > 0 || fs == -1 {
+            single_put(main, be, fs);
         }
         let rev = be.reverse();
-        if !single_contains(&be_to_fill1, &rev)
-            || single_get(&be_to_fill1, &rev).unwrap_or(0) > 0
-            || fs == -1
-        {
-            single_put(&mut be_to_fill1, &rev, fs);
+        if !single_contains(other, &rev) || single_get(other, &rev).unwrap_or(0) > 0 || fs == -1 {
+            single_put(other, &rev, fs);
         }
     }
-    let keys1: Vec<(BezierEdge, Vec<i32>)> = be_to_fill1_list.clone();
-    for (be, list) in &keys1 {
-        let fs = if list.len() == 1 { list[0] } else { -1 };
-        if !single_contains(&be_to_fill1, be)
-            || single_get(&be_to_fill1, be).unwrap_or(0) > 0
-            || fs == -1
-        {
-            single_put(&mut be_to_fill1, be, fs);
-        }
-        let rev = be.reverse();
-        if !single_contains(&be_to_fill0, &rev)
-            || single_get(&be_to_fill0, &rev).unwrap_or(0) > 0
-            || fs == -1
-        {
-            single_put(&mut be_to_fill0, &rev, fs);
-        }
-    }
+}
 
+/// Write-back phase of [`fix_sides_in_layer`].
+fn fix_sides_apply(
+    shapes: &[Vec<BezierEdge>],
+    fill_styles0: &mut [i32],
+    fill_styles1: &mut [i32],
+    start_index: usize,
+    end_index: usize,
+    be_to_fill0: &[(BezierEdge, i32)],
+    be_to_fill1: &[(BezierEdge, i32)],
+) {
     for i in start_index..end_index {
         for be in shapes[i].clone() {
             if be.is_empty() {
@@ -200,8 +232,8 @@ fn fix_sides_in_layer(args: FixSidesInLayerArgs<'_, '_, '_, '_, '_>) {
             if fs0before == 0 && fs1before == 0 {
                 break;
             }
-            let mut fs0after = single_get(&be_to_fill0, &be).unwrap_or(0);
-            let mut fs1after = single_get(&be_to_fill1, &be).unwrap_or(0);
+            let mut fs0after = single_get(be_to_fill0, &be).unwrap_or(0);
+            let mut fs1after = single_get(be_to_fill1, &be).unwrap_or(0);
             if fs0after == -1 || fs1after == -1 {
                 break;
             }
