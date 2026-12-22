@@ -12,6 +12,7 @@
 
 pub mod copy;
 
+use crate::graph::model::local_data::CreateArgs;
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -275,17 +276,17 @@ impl BaseLocalData for Avm2LocalData {
 
     fn ir_local_data(&self) -> LocalData {
         if let Some(abc) = &self.abc {
-            LocalData::create(
-                self.call_stack.clone(),
+            LocalData::create(CreateArgs {
+                call_stack: self.call_stack.clone(),
                 abc,
-                self.local_reg_names.clone(),
-                self.fully_qualified_names.clone(),
-                self.seen_methods.clone(),
-                self.base.swf_version(),
-                self.base.used_deobfuscations().clone(),
-                self.class_index,
-                self.script_index,
-            )
+                local_reg_names: self.local_reg_names.clone(),
+                fully_qualified_names: self.fully_qualified_names.clone(),
+                seen_methods: self.seen_methods.clone(),
+                swf_version: self.base.swf_version(),
+                used_deobfuscations: self.base.used_deobfuscations().clone(),
+                class_index: self.class_index,
+                script_index: self.script_index,
+            })
         } else {
             let mut ld = LocalData::new();
             ld.used_deobfuscations

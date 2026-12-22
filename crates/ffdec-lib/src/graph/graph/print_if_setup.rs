@@ -4,6 +4,7 @@
 //! if-expression, next parts, common part, and the
 //! shared terminal-exit candidate.
 
+use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
 use super::hooks::get_if_expression;
@@ -86,16 +87,16 @@ pub(super) fn phase_if_setup(
                 let mut common = true;
                 for branch in &nps {
                     if !Rc::ptr_eq(branch, candidate)
-                        && !leads_to(
-                            &*local_borrowed,
-                            graph,
-                            code.as_ref(),
-                            branch,
-                            candidate,
-                            cx.loops.as_slice(),
-                            &*cx.throw_states,
-                            false,
-                        )
+                        && !leads_to(LeadsToArgs {
+                            local_data: &*local_borrowed,
+                            gr: graph,
+                            code: code.as_ref(),
+                            from: branch,
+                            part: candidate,
+                            loops: cx.loops.as_slice(),
+                            throw_states: &*cx.throw_states,
+                            first_can_be_loop_continue: false,
+                        })
                     {
                         common = false;
                         break;

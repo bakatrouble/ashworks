@@ -77,22 +77,32 @@ impl ForItem {
     }
 }
 
+/// Arguments for [`new`].
+pub struct ForItemArgs {
+    pub dialect: Option<Rc<dyn GraphTargetDialect>>,
+    pub src: Option<SourceId>,
+    pub line_start_ins: Option<SourceId>,
+    pub loop_: LoopRef,
+    pub first_commands: Option<Vec<ItemId>>,
+    pub expression: ItemId,
+    pub final_commands: Option<Vec<ItemId>>,
+    pub commands: Option<Vec<ItemId>>,
+}
+
 impl ForItem {
     /// Constructs a for item (Java constructor).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn new(
-        dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<SourceId>,
-        line_start_ins: Option<SourceId>,
-        loop_: LoopRef,
-        first_commands: Option<Vec<ItemId>>,
-        expression: ItemId,
-        final_commands: Option<Vec<ItemId>>,
-        commands: Option<Vec<ItemId>>,
-    ) -> Self {
+    #[must_use]
+    pub fn new(args: ForItemArgs) -> Self {
+        let ForItemArgs {
+            dialect,
+            src,
+            line_start_ins,
+            loop_,
+            first_commands,
+            expression,
+            final_commands,
+            commands,
+        } = args;
         Self {
             loop_base: LoopItemBase::new(dialect, src, line_start_ins, loop_),
             first_commands,

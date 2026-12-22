@@ -12,6 +12,8 @@
 //! `handleSwitch` is 0 (the port bundles it in the
 //! print context and the ported body ignores it).
 
+use crate::graph::graph::handle_switch::HandleSwitchArgs;
+use crate::graph::graph::print_stack_ref::PrintGraphArgs;
 use std::rc::Rc;
 
 use crate::graph::graph::GraphContext;
@@ -236,18 +238,18 @@ pub(super) fn check_impl(
     let mut items = sl_take_items(output);
     make_all_commands_stmt(graph, cx, &mut items, stack);
     sl_extend_plain(output, items);
-    let (mut switch_stmt, next, ti) = handle_switch(
+    let (mut switch_stmt, next, ti) = handle_switch(HandleSwitchArgs {
         graph,
         cx,
         switched_object,
         stack,
         stop_part,
         stop_part_kind,
-        &scan.case_values,
-        &default_part,
-        &scan.case_body_parts,
-        0,
-    );
+        case_values_map: &scan.case_values,
+        default_part: &default_part,
+        case_body_parts_in: &scan.case_body_parts,
+        recursion_level: 0,
+    });
     // Legacy runs fixSwitchEnd a second time here (the
     // first run is inside handleSwitch).
     if let Stmt::Switch { cases, loop_id, .. } = &mut switch_stmt {
@@ -260,17 +262,17 @@ pub(super) fn check_impl(
             ret.push(ti_item);
         } else {
             let cell = stmt_list_from(ret);
-            let printed = print_graph(
+            let printed = print_graph(PrintGraphArgs {
                 graph,
                 cx,
                 stack,
-                None,
-                Some(next_ref),
-                Some(stop_part.to_vec()),
-                Some(stop_part_kind.to_vec()),
-                Some(cell.clone()),
-                0,
-            );
+                parent: None,
+                part: Some(next_ref),
+                stop_part: Some(stop_part.to_vec()),
+                stop_part_kind: Some(stop_part_kind.to_vec()),
+                ret: Some(cell.clone()),
+                recursion_level: 0,
+            });
             let _ = printed;
             ret = sl_take_items(&cell);
         }

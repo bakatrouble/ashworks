@@ -5,6 +5,7 @@
 //! types. Split from `abc_indexing_completion_test` to
 //! keep the file under the layout limit.
 
+use ffdec_lib::graph::model::local_data::CreateArgs;
 use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
@@ -74,17 +75,17 @@ fn lexical_package_property_name_with_index() {
     let abc = lexical_fixture_abc();
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
     let make = |with_index: bool| {
-        let mut local_data = LocalData::create(
-            vec![],
-            &abc,
-            std::collections::HashMap::new(),
-            vec![],
-            std::collections::HashSet::new(),
-            -1,
-            std::collections::HashSet::new(),
-            -1,
-            0,
-        );
+        let mut local_data = LocalData::create(CreateArgs {
+            call_stack: vec![],
+            abc: &abc,
+            local_reg_names: std::collections::HashMap::new(),
+            fully_qualified_names: vec![],
+            seen_methods: std::collections::HashSet::new(),
+            swf_version: -1,
+            used_deobfuscations: std::collections::HashSet::new(),
+            class_index: -1,
+            script_index: 0,
+        });
         if with_index {
             local_data.abc_index = Some(Rc::new(index.clone()));
         }
@@ -179,17 +180,17 @@ fn coerce_downcast_display_with_index() {
     let abc = hierarchy_fixture_abc();
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
     let render = |item: &CoerceAvm2Item, with_index: bool| {
-        let mut local_data = LocalData::create(
-            vec![],
-            &abc,
-            std::collections::HashMap::new(),
-            vec![],
-            std::collections::HashSet::new(),
-            -1,
-            std::collections::HashSet::new(),
-            -1,
-            0,
-        );
+        let mut local_data = LocalData::create(CreateArgs {
+            call_stack: vec![],
+            abc: &abc,
+            local_reg_names: std::collections::HashMap::new(),
+            fully_qualified_names: vec![],
+            seen_methods: std::collections::HashSet::new(),
+            swf_version: -1,
+            used_deobfuscations: std::collections::HashSet::new(),
+            class_index: -1,
+            script_index: 0,
+        });
         if with_index {
             local_data.abc_index = Some(Rc::new(index.clone()));
         }

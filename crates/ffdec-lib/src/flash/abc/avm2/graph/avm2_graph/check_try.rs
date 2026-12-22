@@ -9,6 +9,7 @@
 //! `printGraph` calls).
 
 use crate::flash::abc::avm2::graph::avm2_graph::check_try_finally_args::CheckTryFinallyPrintArgs;
+use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
 use ash_abc_core::structured::Exception;
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
@@ -326,17 +327,17 @@ impl Avm2Graph {
                 }
             }
             let mut try_stack = stack.clone();
-            let ret_cell = print_graph_inner(
+            let ret_cell = print_graph_inner(PrintGraphInnerArgs {
                 graph,
                 cx,
-                &mut try_stack,
-                None,
-                Some(part.clone()),
-                Some(stop_part2),
-                Some(stop_part_kind2),
-                None,
-                0,
-            );
+                stack_in: &mut try_stack,
+                parent_in: None,
+                part_in: Some(part.clone()),
+                stop_part_in: Some(stop_part2),
+                stop_part_kind_in: Some(stop_part_kind2),
+                ret_in: None,
+                recursion_level: 0,
+            });
             try_commands = sl_take_items(&ret_cell);
         }
 

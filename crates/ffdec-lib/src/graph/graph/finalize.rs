@@ -5,6 +5,7 @@
 //! merging, winner selection, phase propagation, and re-walks.
 //! See `get_loops.rs` for the module-level porting notes.
 
+use crate::graph::graph::get_loops_args::GetLoopsWalkArgs;
 use std::rc::Rc;
 
 use super::get_loops::get_loops_walk;
@@ -45,18 +46,18 @@ pub fn get_loops(
         clear_throw_states(throw_states);
         return;
     };
-    get_loops_walk(
+    get_loops_walk(GetLoopsWalkArgs {
         graph,
-        &code,
+        code: &code,
         local_data,
-        first_part,
+        part_in: first_part,
         loops,
         throw_states,
         stop_part,
-        true,
-        &mut Vec::new(),
-        0,
-    );
+        first: true,
+        visited: &mut Vec::new(),
+        level: 0,
+    });
     clear_loops(loops);
     clear_throw_states(throw_states);
 }
@@ -80,21 +81,31 @@ pub(crate) fn find_parts_outside_try(
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "finalization walks nine threaded graph state values; helpers share them via CandidateState"
-)]
-pub(crate) fn finalize_loop(
-    graph: &mut GraphContext,
-    code: &Rc<dyn GraphSource>,
-    local_data: &dyn BaseLocalData,
-    current_loop: &LoopRef,
-    loops: &mut Vec<LoopRef>,
-    throw_states: &mut [ThrowState],
-    stop_part: Option<&[GraphPartRef]>,
-    visited: &mut Vec<GraphPartRef>,
-    level: i32,
-) {
+/// Arguments for [`finalize_loop`].
+pub(crate) struct FinalizeLoopArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub graph: &'a1 mut GraphContext,
+    pub code: &'a2 Rc<dyn GraphSource>,
+    pub local_data: &'a3 dyn BaseLocalData,
+    pub current_loop: &'a4 LoopRef,
+    pub loops: &'a5 mut Vec<LoopRef>,
+    pub throw_states: &'a6 mut [ThrowState],
+    pub stop_part: Option<&'a7 [GraphPartRef]>,
+    pub visited: &'a8 mut Vec<GraphPartRef>,
+    pub level: i32,
+}
+
+pub(crate) fn finalize_loop(args: FinalizeLoopArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+    let FinalizeLoopArgs {
+        graph,
+        code,
+        local_data,
+        current_loop,
+        loops,
+        throw_states,
+        stop_part,
+        visited,
+        level,
+    } = args;
     let mut st = super::finalize_phases::phase_collect_candidates(
         graph,
         local_data,
@@ -133,18 +144,18 @@ pub(crate) fn finalize_loop(
         if contains_part(&removed_visited, &removed_part) {
             continue;
         }
-        get_loops_walk(
+        get_loops_walk(GetLoopsWalkArgs {
             graph,
             code,
             local_data,
-            &removed_part,
+            part_in: &removed_part,
             loops,
             throw_states,
             stop_part,
-            false,
+            first: false,
             visited,
-            removed_level,
-        );
+            level: removed_level,
+        });
         removed_visited.push(removed_part);
     }
     let mut start = false;
@@ -161,17 +172,17 @@ pub(crate) fn finalize_loop(
     // the re-walk below, breaking its `leadsTo` mark reset.
     let loop_break = current_loop.borrow().loop_break.clone();
     if let Some(loop_break) = loop_break {
-        get_loops_walk(
+        get_loops_walk(GetLoopsWalkArgs {
             graph,
             code,
             local_data,
-            &loop_break,
+            part_in: &loop_break,
             loops,
             throw_states,
             stop_part,
-            false,
+            first: false,
             visited,
             level,
-        );
+        });
     }
 }

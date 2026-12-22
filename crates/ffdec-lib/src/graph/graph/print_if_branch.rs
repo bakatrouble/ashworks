@@ -11,6 +11,9 @@
 //! identity); branch-stack-resistant tops have no ported
 //! implementors yet, so the topBsr path is always empty.
 
+use crate::graph::graph::form_if::FormIfOrShortCircuitArgs;
+use crate::graph::graph::print_branches::DetectAlwaysBreakLoopsArgs;
+use crate::graph::graph::print_stack_ref::PrintGraphArgs;
 use std::rc::Rc;
 
 use super::form_if::form_if_or_short_circuit;
@@ -64,24 +67,39 @@ fn expr_contains_pop(expr: &ExprRef, seen: &mut Vec<usize>) -> bool {
             .any(|child| expr_contains_pop(child, seen))
 }
 
+/// Arguments for [`handle_if_branch`].
+pub struct HandleIfBranchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub state: &'a4 mut PrintState,
+    pub stack: &'a5 mut TranslateStack,
+    pub part: &'a6 GraphPartRef,
+    pub stop_part: &'a7 [GraphPartRef],
+    pub stop_part_kind: &'a8 [StopPartKind],
+    pub current_ret: &'a9 mut StmtList,
+    pub ret_local: &'a10 mut StmtList,
+    pub expression_stack_join: &'a11 mut Option<GraphPartRef>,
+    pub recursion_level: i32,
+}
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-pub fn handle_if_branch(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    state: &mut PrintState,
-    stack: &mut TranslateStack,
-    part: &GraphPartRef,
-    stop_part: &[GraphPartRef],
-    stop_part_kind: &[StopPartKind],
-    current_ret: &mut StmtList,
-    ret_local: &mut StmtList,
-    expression_stack_join: &mut Option<GraphPartRef>,
-    recursion_level: i32,
-) {
+pub fn handle_if_branch(args: HandleIfBranchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>) {
+    let HandleIfBranchArgs {
+        graph,
+        cx,
+        state,
+        stack,
+        part,
+        stop_part,
+        stop_part_kind,
+        current_ret,
+        ret_local,
+        expression_stack_join,
+        recursion_level,
+    } = args;
     let Some(setup) = super::print_if_setup::phase_if_setup(graph, cx, stack, part, current_ret)
     else {
         return;
@@ -97,20 +115,20 @@ pub fn handle_if_branch(
     // Always-break loop recovery (Java inline phase).
     let has_second_pass = cx.local_data.borrow().second_pass_data().is_some();
     if has_second_pass && next.is_some() {
-        detect_always_break_loops(
+        detect_always_break_loops(DetectAlwaysBreakLoopsArgs {
             graph,
             cx,
             state,
             part,
-            &nps,
-            &mut next,
-            &shared_exit,
+            nps: &nps,
+            next: &mut next,
+            shared_exit: &shared_exit,
             current_ret,
             ret_local,
             stop_part,
             stop_part_kind,
             recursion_level,
-        );
+        });
     }
     let mut true_stack = stack.clone();
     let mut false_stack = stack.clone();
@@ -157,17 +175,17 @@ pub fn handle_if_branch(
             static_operation: cx.static_operation,
             path: cx.path,
         };
-        on_true = print_graph(
+        on_true = print_graph(PrintGraphArgs {
             graph,
-            &mut branch_cx,
-            &mut true_stack,
-            Some(part.clone()),
-            Some(nps[1].clone()),
-            Some(stop2.clone()),
-            Some(kinds2.clone()),
-            None,
-            recursion_level + 1,
-        );
+            cx: &mut branch_cx,
+            stack: &mut true_stack,
+            parent: Some(part.clone()),
+            part: Some(nps[1].clone()),
+            stop_part: Some(stop2.clone()),
+            stop_part_kind: Some(kinds2.clone()),
+            ret: None,
+            recursion_level: recursion_level + 1,
+        });
     }
     let mut on_false = stmt_list_new();
     if !branches_empty && has_on_false {
@@ -185,17 +203,17 @@ pub fn handle_if_branch(
             static_operation: cx.static_operation,
             path: cx.path,
         };
-        on_false = print_graph(
+        on_false = print_graph(PrintGraphArgs {
             graph,
-            &mut branch_cx,
-            &mut false_stack,
-            Some(part.clone()),
-            Some(nps[0].clone()),
-            Some(stop2),
-            Some(kinds2),
-            None,
-            recursion_level + 1,
-        );
+            cx: &mut branch_cx,
+            stack: &mut false_stack,
+            parent: Some(part.clone()),
+            part: Some(nps[0].clone()),
+            stop_part: Some(stop2),
+            stop_part_kind: Some(kinds2),
+            ret: None,
+            recursion_level: recursion_level + 1,
+        });
     }
     let branches_leave_values = true_stack.size() > 0 && true_stack.size() == false_stack.size();
     make_all_commands_cmd(graph, cx, &on_true, &mut true_stack);
@@ -239,18 +257,18 @@ pub fn handle_if_branch(
         }
     }
     if !made_ternar {
-        form_if_or_short_circuit(
+        form_if_or_short_circuit(FormIfOrShortCircuitArgs {
             graph,
             cx,
             state,
             stack,
             part,
             current_ret,
-            &mut expr,
-            &mut on_true,
-            &mut on_false,
-            &nps,
-        );
+            expr: &mut expr,
+            on_true: &mut on_true,
+            on_false: &mut on_false,
+            nps: &nps,
+        });
     }
     if let Some(after) = add_after_if {
         sl_push(current_ret, after);

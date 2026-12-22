@@ -21,6 +21,7 @@ use crate::graph::graph::reachability_cache::ClosureData;
 use crate::graph::graph::reachability_cache::{
     MAX_CLOSURE_WORDS_PER_CONTEXT, MAX_CLOSURE_WORDS_TOTAL, PartBitSet, identity_addr,
 };
+use crate::graph::graph::reachability_closure::BuildClosureRegionArgs;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
@@ -222,7 +223,7 @@ fn build_closure_for_current(
     first_can_be_loop_continue: bool,
 ) -> Option<ClosureData> {
     let effective = graph.reach.closure_eff_current?;
-    build_closure_for_current_as(
+    build_closure_for_current_as(BuildClosureForCurrentAsArgs {
         graph,
         effective,
         local_data,
@@ -230,24 +231,35 @@ fn build_closure_for_current(
         loops,
         throw_states,
         first_can_be_loop_continue,
-        None,
-    )
+        blocked_override: None,
+    })
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "mirrors the leadsTo argument list; subset build kept whole"
-)]
+/// Arguments for [`build_closure_for_current_as`].
+struct BuildClosureForCurrentAsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub graph: &'a1 mut GraphContext,
+    pub effective: usize,
+    pub local_data: &'a2 dyn BaseLocalData,
+    pub seed: &'a3 GraphPartRef,
+    pub loops: &'a4 [LoopRef],
+    pub throw_states: &'a5 [ThrowState],
+    pub first_can_be_loop_continue: bool,
+    pub blocked_override: Option<&'a6 [usize]>,
+}
+
 fn build_closure_for_current_as(
-    graph: &mut GraphContext,
-    effective: usize,
-    local_data: &dyn BaseLocalData,
-    seed: &GraphPartRef,
-    loops: &[LoopRef],
-    throw_states: &[ThrowState],
-    first_can_be_loop_continue: bool,
-    blocked_override: Option<&[usize]>,
+    args: BuildClosureForCurrentAsArgs<'_, '_, '_, '_, '_, '_>,
 ) -> Option<ClosureData> {
+    let BuildClosureForCurrentAsArgs {
+        graph,
+        effective,
+        local_data,
+        seed,
+        loops,
+        throw_states,
+        first_can_be_loop_continue,
+        blocked_override,
+    } = args;
     if graph.reach.closure_tried.contains(&effective) {
         return None;
     }
@@ -257,16 +269,16 @@ fn build_closure_for_current_as(
     // back with the new layer appended on every path.
     let mut layers = graph.reach.closures.remove(&effective).unwrap_or_default();
     let existing_words: usize = layers.iter().map(|layer| layer.words).sum();
-    let built = build_closure_region(
+    let built = build_closure_region(BuildClosureRegionArgs {
         graph,
         local_data,
         seed,
         loops,
         throw_states,
         first_can_be_loop_continue,
-        &layers,
+        existing: &layers,
         blocked_override,
-    );
+    });
     let Some(mut built) = built else {
         graph.reach.closures.insert(effective, layers);
         graph.reach.closure_tried.insert(effective);

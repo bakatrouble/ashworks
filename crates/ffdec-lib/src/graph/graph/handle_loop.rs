@@ -9,6 +9,7 @@
 //! statement, LIFO handle order making it the innermost
 //! pending loop, as in the legacy port).
 
+use crate::graph::graph::print_stack_ref::PrintGraphArgs;
 use std::rc::Rc;
 
 use super::handle_loop_tail::write_back_commands;
@@ -321,16 +322,16 @@ pub fn handle_loop(
     // directly with no such restriction.
     let loop_break = current_loop.borrow().loop_break.clone();
     if let Some(loop_break) = loop_break {
-        print_graph(
+        let _ = print_graph(PrintGraphArgs {
             graph,
             cx,
-            &mut s_pre_loop,
-            data.part.clone(),
-            Some(loop_break),
-            Some(data.stop_part.clone()),
-            Some(data.stop_part_kind.clone()),
-            Some(data.ret.clone()),
-            recursion_level + 1,
-        );
+            stack: &mut s_pre_loop,
+            parent: data.part.clone(),
+            part: Some(loop_break),
+            stop_part: Some(data.stop_part.clone()),
+            stop_part_kind: Some(data.stop_part_kind.clone()),
+            ret: Some(data.ret.clone()),
+            recursion_level: recursion_level + 1,
+        });
     }
 }

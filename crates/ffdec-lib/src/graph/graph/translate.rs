@@ -8,6 +8,8 @@
 //! A graph without `init()` yields an empty result here
 //! (Java dereferences `heads`).
 
+use crate::graph::graph::print_stack_ref::PrintGraphArgs;
+use crate::graph::graph_part::reachability::LeadsToArgs;
 use crate::graph::loop_detector::DetectLoopsArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -105,17 +107,17 @@ pub fn translate(
             static_operation,
             path,
         };
-        print_graph(
+        let _ = print_graph(PrintGraphArgs {
             graph,
-            &mut cx,
-            &mut stack,
-            None,
-            heads.first().cloned(),
-            None,
-            None,
-            Some(ret_cell.clone()),
-            0,
-        );
+            cx: &mut cx,
+            stack: &mut stack,
+            parent: None,
+            part: heads.first().cloned(),
+            stop_part: None,
+            stop_part_kind: None,
+            ret: Some(ret_cell.clone()),
+            recursion_level: 0,
+        });
     }
     let mut ret = sl_take_items(&ret_cell);
 
@@ -310,16 +312,16 @@ pub fn get_back_edges(
             if skip {
                 continue;
             }
-            if leads_to(
+            if leads_to(LeadsToArgs {
                 local_data,
-                graph,
-                code.as_ref(),
-                &loop_continue,
-                r,
+                gr: graph,
+                code: code.as_ref(),
+                from: &loop_continue,
+                part: r,
                 loops,
                 throw_states,
-                false,
-            ) {
+                first_can_be_loop_continue: false,
+            }) {
                 el.borrow_mut().back_edges.push(r.clone());
             }
         }

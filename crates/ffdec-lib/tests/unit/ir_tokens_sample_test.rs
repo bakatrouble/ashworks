@@ -8,6 +8,7 @@
 //! when the sample SWF is absent.
 
 use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::ToGraphTargetItemsArgs;
+use ffdec_lib::graph::model::local_data::CreateArgs;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -271,17 +272,17 @@ fn ir_tokens_match_old_printer_for_all_sample_bodies() {
                     init_trait_classes: Vec::new(),
                     seen_methods: &mut seen_methods,
                 });
-                let ld = LocalData::create(
-                    vec![Rc::new(body_ref.clone())],
-                    &abc_ref,
-                    local_reg_names.clone(),
-                    Vec::new(),
-                    seen_methods.clone(),
-                    0,
-                    HashSet::new(),
-                    0,
-                    -1,
-                );
+                let ld = LocalData::create(CreateArgs {
+                    call_stack: vec![Rc::new(body_ref.clone())],
+                    abc: &abc_ref,
+                    local_reg_names: local_reg_names.clone(),
+                    fully_qualified_names: Vec::new(),
+                    seen_methods: seen_methods.clone(),
+                    swf_version: 0,
+                    used_deobfuscations: HashSet::new(),
+                    class_index: 0,
+                    script_index: -1,
+                });
                 let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
                 let supported = stmts_supported(&body_ir.stmts);
                 let new_tokens = body_text(&print_ctx, &body_ir);

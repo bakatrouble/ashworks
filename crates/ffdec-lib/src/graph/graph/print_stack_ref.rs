@@ -2,6 +2,7 @@
 //! `printGraph` entry wrapper and stack holder (split
 //! of `Graph.java`).
 
+use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
 use std::rc::Rc;
 
 use super::print_graph::print_graph_inner;
@@ -33,22 +34,22 @@ impl StackRef<'_> {
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn print_graph(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    stack: &mut TranslateStack,
-    parent: Option<GraphPartRef>,
-    part: Option<GraphPartRef>,
-    stop_part: Option<Vec<GraphPartRef>>,
-    stop_part_kind: Option<Vec<StopPartKind>>,
-    ret: Option<StmtList>,
-    recursion_level: i32,
-) -> StmtList {
-    print_graph_inner(
+/// Arguments for [`print_graph`].
+pub struct PrintGraphArgs<'a1, 'a2, 'a3, 'a4> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub stack: &'a4 mut TranslateStack,
+    pub parent: Option<GraphPartRef>,
+    pub part: Option<GraphPartRef>,
+    pub stop_part: Option<Vec<GraphPartRef>>,
+    pub stop_part_kind: Option<Vec<StopPartKind>>,
+    pub ret: Option<StmtList>,
+    pub recursion_level: i32,
+}
+
+#[must_use]
+pub fn print_graph(args: PrintGraphArgs<'_, '_, '_, '_>) -> StmtList {
+    let PrintGraphArgs {
         graph,
         cx,
         stack,
@@ -58,5 +59,16 @@ pub fn print_graph(
         stop_part_kind,
         ret,
         recursion_level,
-    )
+    } = args;
+    print_graph_inner(PrintGraphInnerArgs {
+        graph,
+        cx,
+        stack_in: stack,
+        parent_in: parent,
+        part_in: part,
+        stop_part_in: stop_part,
+        stop_part_kind_in: stop_part_kind,
+        ret_in: ret,
+        recursion_level,
+    })
 }

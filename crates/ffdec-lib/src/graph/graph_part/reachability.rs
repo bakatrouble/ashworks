@@ -90,26 +90,39 @@ pub(crate) fn walk_context(loops: &[LoopRef], throw_states: &[ThrowState]) -> Wa
     }
 }
 
+/// Arguments for [`has_path_to`].
+pub struct HasPathToArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10> {
+    pub local_data: &'a1 dyn BaseLocalData,
+    pub gr: &'a2 mut GraphContext,
+    pub code: &'a3 dyn GraphSource,
+    pub prev: Option<&'a4 GraphPartRef>,
+    pub from: &'a5 GraphPartRef,
+    pub part: Option<&'a6 GraphPartRef>,
+    pub visited: &'a7 mut VisitedGraphParts,
+    pub reachable_parts: Option<&'a8 mut PartBitSet>,
+    pub loops: &'a9 [LoopRef],
+    pub throw_states: &'a10 [ThrowState],
+    pub first_can_be_loop_continue: bool,
+}
+
 /// Whether a path exists from `from` to `part` (or reachable-set
 /// collection when `part` is `None` and `reachable_parts` is
 /// `Some`) — Java `hasPathTo`.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn has_path_to(
-    local_data: &dyn BaseLocalData,
-    gr: &mut GraphContext,
-    _code: &dyn GraphSource,
-    prev: Option<&GraphPartRef>,
-    from: &GraphPartRef,
-    part: Option<&GraphPartRef>,
-    visited: &mut VisitedGraphParts,
-    reachable_parts: Option<&mut PartBitSet>,
-    loops: &[LoopRef],
-    throw_states: &[ThrowState],
-    first_can_be_loop_continue: bool,
-) -> bool {
+#[must_use]
+pub fn has_path_to(args: HasPathToArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_>) -> bool {
+    let HasPathToArgs {
+        local_data,
+        gr,
+        code: _code,
+        prev,
+        from,
+        part,
+        visited,
+        reachable_parts,
+        loops,
+        throw_states,
+        first_can_be_loop_continue,
+    } = args;
     let mut reachable_parts = reachable_parts;
     let mut todo: Vec<GraphPartRef> = vec![from.clone()];
     let mut first = first_can_be_loop_continue; // Java: "big HACK of how to get always-break working"
@@ -199,38 +212,48 @@ pub fn get_reachable_parts(
 ) -> PartBitSet {
     let mut reachable_parts = PartBitSet::new();
     let mut visited = VisitedGraphParts::new(code.size());
-    has_path_to(
+    let _ = has_path_to(HasPathToArgs {
         local_data,
         gr,
         code,
-        None,
+        prev: None,
         from,
-        None,
-        &mut visited,
-        Some(&mut reachable_parts),
+        part: None,
+        visited: &mut visited,
+        reachable_parts: Some(&mut reachable_parts),
         loops,
         throw_states,
         first_can_be_loop_continue,
-    );
+    });
     reachable_parts
+}
+
+/// Arguments for [`leads_to`].
+pub struct LeadsToArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub local_data: &'a1 dyn BaseLocalData,
+    pub gr: &'a2 mut GraphContext,
+    pub code: &'a3 dyn GraphSource,
+    pub from: &'a4 GraphPartRef,
+    pub part: &'a5 GraphPartRef,
+    pub loops: &'a6 [LoopRef],
+    pub throw_states: &'a7 [ThrowState],
+    pub first_can_be_loop_continue: bool,
 }
 
 /// Whether `from` leads to `part` (Java `GraphPart.leadsTo`),
 /// consulting and populating the graph reachability cache.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn leads_to(
-    local_data: &dyn BaseLocalData,
-    gr: &mut GraphContext,
-    code: &dyn GraphSource,
-    from: &GraphPartRef,
-    part: &GraphPartRef,
-    loops: &[LoopRef],
-    throw_states: &[ThrowState],
-    first_can_be_loop_continue: bool,
-) -> bool {
+#[must_use]
+pub fn leads_to(args: LeadsToArgs<'_, '_, '_, '_, '_, '_, '_>) -> bool {
+    let LeadsToArgs {
+        local_data,
+        gr,
+        code,
+        from,
+        part,
+        loops,
+        throw_states,
+        first_can_be_loop_continue,
+    } = args;
     // The port walk tracks visited parts separately
     // (`VisitedGraphParts`) and never reads
     // `leads_to_mark`; reset best-effort so a loop
@@ -298,17 +321,17 @@ pub fn leads_to(
         }
     }
     let mut visited = VisitedGraphParts::new(code.size());
-    has_path_to(
+    has_path_to(HasPathToArgs {
         local_data,
         gr,
         code,
-        None,
+        prev: None,
         from,
-        Some(part),
-        &mut visited,
-        None,
+        part: Some(part),
+        visited: &mut visited,
+        reachable_parts: None,
         loops,
         throw_states,
         first_can_be_loop_continue,
-    )
+    })
 }

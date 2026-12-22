@@ -9,6 +9,7 @@
 //! absent. `FFDEC_SDT_ONLY=3,17` restricts bodies.
 
 use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::ToGraphTargetItemsArgs;
+use ffdec_lib::graph::model::local_data::CreateArgs;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -148,17 +149,17 @@ fn ir_dual_render_sample_bodies() {
                     init_trait_classes: Vec::new(),
                     seen_methods: &mut seen_methods,
                 });
-                let ld = LocalData::create(
-                    vec![Rc::new(body_ref.clone())],
-                    &abc_ref,
+                let ld = LocalData::create(CreateArgs {
+                    call_stack: vec![Rc::new(body_ref.clone())],
+                    abc: &abc_ref,
                     local_reg_names,
-                    Vec::new(),
+                    fully_qualified_names: Vec::new(),
                     seen_methods,
-                    0,
-                    HashSet::new(),
-                    0,
-                    -1,
-                );
+                    swf_version: 0,
+                    used_deobfuscations: HashSet::new(),
+                    class_index: 0,
+                    script_index: -1,
+                });
                 let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
                 body_text(&print_ctx, &body_ir)
             }));

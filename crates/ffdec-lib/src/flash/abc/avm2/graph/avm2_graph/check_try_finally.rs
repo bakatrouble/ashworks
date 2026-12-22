@@ -2,6 +2,7 @@
 //! Finally-printing split of `checkTry` (Java
 //! `finallyException != null` branch).
 
+use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -292,17 +293,17 @@ impl Avm2Graph {
                 try_stop_part_kind.push(StopPartKind::Other);
             }
         }
-        let ret_cell = print_graph_inner(
+        let ret_cell = print_graph_inner(PrintGraphInnerArgs {
             graph,
             cx,
-            stack,
-            None,
-            Some(part.clone()),
-            Some(try_stop_part),
-            Some(try_stop_part_kind),
-            None,
-            0,
-        );
+            stack_in: stack,
+            parent_in: None,
+            part_in: Some(part.clone()),
+            stop_part_in: Some(try_stop_part),
+            stop_part_kind_in: Some(try_stop_part_kind),
+            ret_in: None,
+            recursion_level: 0,
+        });
         try_commands = sl_take_items(&ret_cell);
         make_all_commands_stmt(graph, cx, &mut try_commands, stack);
         process_ifs(&mut try_commands, graph.do_not_process_ifs);
@@ -318,17 +319,17 @@ impl Avm2Graph {
             finally_stop_part_kind.push(StopPartKind::Other);
         }
         if let Some(finally_ref) = &finally_part {
-            let ret_cell = print_graph_inner(
+            let ret_cell = print_graph_inner(PrintGraphInnerArgs {
                 graph,
                 cx,
-                stack,
-                None,
-                Some(finally_ref.clone()),
-                Some(finally_stop_part),
-                Some(finally_stop_part_kind),
-                None,
-                0,
-            );
+                stack_in: stack,
+                parent_in: None,
+                part_in: Some(finally_ref.clone()),
+                stop_part_in: Some(finally_stop_part),
+                stop_part_kind_in: Some(finally_stop_part_kind),
+                ret_in: None,
+                recursion_level: 0,
+            });
             finally_commands = sl_take_items(&ret_cell);
         }
         if let Some(switch_ref) = &switch_part {

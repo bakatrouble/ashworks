@@ -82,6 +82,19 @@ impl Default for LocalData {
     }
 }
 
+/// Arguments for [`create`].
+pub struct CreateArgs<'a1> {
+    pub call_stack: Vec<Rc<MethodBody>>,
+    pub abc: &'a1 Rc<Abc>,
+    pub local_reg_names: HashMap<i32, String>,
+    pub fully_qualified_names: Vec<DottedChain>,
+    pub seen_methods: HashSet<i32>,
+    pub swf_version: i32,
+    pub used_deobfuscations: HashSet<String>,
+    pub class_index: i32,
+    pub script_index: i32,
+}
+
 impl LocalData {
     /// Constructs local data with Java defaults (Java `empty`
     /// singleton shape; Rust returns a fresh value per call instead
@@ -135,21 +148,18 @@ impl LocalData {
     /// fields; the ABC constant pool is wrapped
     /// in `constants_avm2`.
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn create(
-        call_stack: Vec<Rc<MethodBody>>,
-        abc: &Rc<Abc>,
-        local_reg_names: HashMap<i32, String>,
-        fully_qualified_names: Vec<DottedChain>,
-        seen_methods: HashSet<i32>,
-        swf_version: i32,
-        used_deobfuscations: HashSet<String>,
-        class_index: i32,
-        script_index: i32,
-    ) -> Self {
+    pub fn create(args: CreateArgs<'_>) -> Self {
+        let CreateArgs {
+            call_stack,
+            abc,
+            local_reg_names,
+            fully_qualified_names,
+            seen_methods,
+            swf_version,
+            used_deobfuscations,
+            class_index,
+            script_index,
+        } = args;
         Self {
             used_deobfuscations,
             fully_qualified_names,

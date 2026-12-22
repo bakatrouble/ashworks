@@ -2,6 +2,9 @@
 //! Loop-snapshot/label/precontinue helpers of `printGraph`
 //! (split of `Graph.java`; step-7 flip onto `StmtList`).
 
+use crate::graph::graph::loop_local_data::LoopLocalDataArgs;
+use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
+use crate::graph::graph_target_item::target_base::PRINT_DEPTH;
 use std::rc::Rc;
 
 use super::hooks_dispatch::backup_walked_local_data;
@@ -20,6 +23,15 @@ use crate::ir::Stmt;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_take_items};
 use crate::ir::process_ifs::check_continue_at_the_end;
 
+/// RAII decrement of the print-depth counter.
+pub(crate) struct PrintBudgetGuard;
+
+impl Drop for PrintBudgetGuard {
+    fn drop(&mut self) {
+        PRINT_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+    }
+}
+
 pub(crate) fn snapshot_loop_data(
     state: &PrintState,
     part: &GraphPartRef,
@@ -28,21 +40,21 @@ pub(crate) fn snapshot_loop_data(
     ret: &StmtList,
     commands: &StmtList,
 ) -> LoopLocalData {
-    LoopLocalData::new(
-        Some(part.clone()),
-        state.is_loop,
-        state.loop_item.clone(),
-        commands.clone(),
-        state.li.clone(),
-        state.current_loop.clone(),
-        state.loop_type_found,
-        state.do_while_candidate,
-        state.precontinue_commands.clone(),
-        stop_part.to_vec(),
-        stop_part_kind.to_vec(),
-        ret.clone(),
-        state.s_pre_loop.clone(),
-    )
+    LoopLocalData::new(LoopLocalDataArgs {
+        part: Some(part.clone()),
+        is_loop: state.is_loop,
+        loop_item: state.loop_item.clone(),
+        commands: commands.clone(),
+        li: state.li.clone(),
+        current_loop: state.current_loop.clone(),
+        loop_type_found: state.loop_type_found,
+        do_while_candidate: state.do_while_candidate,
+        precontinue_commands: state.precontinue_commands.clone(),
+        stop_part: stop_part.to_vec(),
+        stop_part_kind: stop_part_kind.to_vec(),
+        ret: ret.clone(),
+        s_pre_loop: state.s_pre_loop.clone(),
+    })
 }
 
 pub(crate) fn ensure_part_label(
@@ -144,17 +156,17 @@ pub(crate) fn walk_precontinue(
             path: cx.path,
         };
         let mut fresh_stack = create_translate_stack(graph, cx.path);
-        print_graph_inner(
+        print_graph_inner(PrintGraphInnerArgs {
             graph,
-            &mut sub_cx,
-            &mut fresh_stack,
-            None,
-            Some(backup.clone()),
-            Some(stop2),
-            Some(kinds2),
-            None,
-            recursion_level + 1,
-        )
+            cx: &mut sub_cx,
+            stack_in: &mut fresh_stack,
+            parent_in: None,
+            part_in: Some(backup.clone()),
+            stop_part_in: Some(stop2),
+            stop_part_kind_in: Some(kinds2),
+            ret_in: None,
+            recursion_level: recursion_level + 1,
+        })
     };
     current.borrow_mut().loop_pre_continue = Some(backup);
     let current_id = current.borrow().id;

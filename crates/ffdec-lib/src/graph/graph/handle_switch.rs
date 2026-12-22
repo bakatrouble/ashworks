@@ -9,6 +9,8 @@
 //! Java; a null break part is not appended to
 //! `switchBreaks` (Rust list holds non-null parts).
 
+use crate::graph::graph::handle_switch_cases::PrintSwitchCaseCommandsArgs;
+use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
 use super::common_part::get_most_common_part_inner;
@@ -109,16 +111,16 @@ fn phase_switch_setup(
     }
     if !has_default && !independent_cases {
         for i in (0..case_body_parts.len()).rev() {
-            if leads_to(
-                &*cx.local_data.borrow(),
-                graph,
-                code.as_ref(),
-                &case_body_parts[i],
-                default_part,
-                cx.loops.as_slice(),
-                &*cx.throw_states,
-                false,
-            ) {
+            if leads_to(LeadsToArgs {
+                local_data: &*cx.local_data.borrow(),
+                gr: graph,
+                code: code.as_ref(),
+                from: &case_body_parts[i],
+                part: default_part,
+                loops: cx.loops.as_slice(),
+                throw_states: &*cx.throw_states,
+                first_can_be_loop_continue: false,
+            }) {
                 case_values_map.insert(i + 1, Expr::new(ExprKind::Default));
                 case_body_parts.insert(i + 1, default_part.clone());
                 has_default = true;
@@ -128,16 +130,16 @@ fn phase_switch_setup(
     }
     if !has_default && !independent_cases {
         for i in 0..case_body_parts.len() {
-            if leads_to(
-                &*cx.local_data.borrow(),
-                graph,
-                code.as_ref(),
-                default_part,
-                &case_body_parts[i],
-                cx.loops.as_slice(),
-                &*cx.throw_states,
-                false,
-            ) {
+            if leads_to(LeadsToArgs {
+                local_data: &*cx.local_data.borrow(),
+                gr: graph,
+                code: code.as_ref(),
+                from: default_part,
+                part: &case_body_parts[i],
+                loops: cx.loops.as_slice(),
+                throw_states: &*cx.throw_states,
+                first_can_be_loop_continue: false,
+            }) {
                 case_values_map.insert(i, Expr::new(ExprKind::Default));
                 case_body_parts.insert(i, default_part.clone());
                 has_default = true;
@@ -160,23 +162,40 @@ fn phase_switch_setup(
     })
 }
 
+/// Arguments for [`handle_switch`].
+pub struct HandleSwitchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub switched_object: ExprRef,
+    pub stack: &'a4 mut TranslateStack,
+    pub stop_part: &'a5 [GraphPartRef],
+    pub stop_part_kind: &'a6 [StopPartKind],
+    pub case_values_map: &'a7 [ExprRef],
+    pub default_part: &'a8 GraphPartRef,
+    pub case_body_parts_in: &'a9 [GraphPartRef],
+    pub recursion_level: i32,
+}
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
+#[must_use]
 pub fn handle_switch(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    switched_object: ExprRef,
-    stack: &mut TranslateStack,
-    stop_part: &[GraphPartRef],
-    stop_part_kind: &[StopPartKind],
-    case_values_map: &[ExprRef],
-    default_part: &GraphPartRef,
-    case_body_parts_in: &[GraphPartRef],
-    recursion_level: i32,
+    args: HandleSwitchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> (Stmt, Option<GraphPartRef>, Option<Stmt>) {
+    let HandleSwitchArgs {
+        graph,
+        cx,
+        switched_object,
+        stack,
+        stop_part,
+        stop_part_kind,
+        case_values_map,
+        default_part,
+        case_body_parts_in,
+        recursion_level,
+    } = args;
     let Some(setup) =
         phase_switch_setup(graph, cx, case_body_parts_in, case_values_map, default_part)
     else {
@@ -263,16 +282,16 @@ pub fn handle_switch(
         {
             for entry in &case_bodies {
                 if !Rc::ptr_eq(entry, break_part_ref)
-                    && leads_to(
-                        &*cx.local_data.borrow(),
-                        graph,
-                        code.as_ref(),
-                        entry,
-                        break_part_ref,
-                        cx.loops.as_slice(),
-                        &*cx.throw_states,
-                        false,
-                    )
+                    && leads_to(LeadsToArgs {
+                        local_data: &*cx.local_data.borrow(),
+                        gr: graph,
+                        code: code.as_ref(),
+                        from: entry,
+                        part: break_part_ref,
+                        loops: cx.loops.as_slice(),
+                        throw_states: &*cx.throw_states,
+                        first_can_be_loop_continue: false,
+                    })
                 {
                     reaching.push(entry.clone());
                 }
@@ -296,19 +315,19 @@ pub fn handle_switch(
             .unwrap_or(0);
         values_mapping.push(i32::try_from(mapped).unwrap_or(i32::MAX));
     }
-    let mut case_commands = print_switch_case_commands(
+    let mut case_commands = print_switch_case_commands(PrintSwitchCaseCommandsArgs {
         graph,
         cx,
-        &case_bodies,
-        break_part.as_ref(),
-        cases_reaching_tail.as_ref(),
+        case_bodies: &case_bodies,
+        break_part: break_part.as_ref(),
+        cases_reaching_tail: cases_reaching_tail.as_ref(),
         independent_cases,
         stop_part,
         stop_part_kind,
         stack,
-        &current_loop,
-        local_line_start.as_ref(),
-    );
+        current_loop: &current_loop,
+        local_line_start: local_line_start.as_ref(),
+    });
     merge_single_break_case_runs(&mut case_commands, current_loop.borrow().id);
     let switch_cases: Vec<GraphPartRef> = values_mapping
         .iter()

@@ -12,6 +12,8 @@
 //! Java `==` identity checks on parts are `Rc::ptr_eq`;
 //! list/set membership is `(start, end)` equality.
 
+use crate::graph::graph::finalize::FinalizeLoopArgs;
+use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
 use super::common_part::get_most_common_part;
@@ -21,37 +23,35 @@ use super::hooks::check_get_loops_part;
 use super::hooks::part_is_switch;
 use super::hooks_dispatch::check_part;
 use super::reachability::get_common_part;
-use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::contains_part;
 use crate::graph::graph_part::reachability::leads_to;
-use crate::graph::graph_source::GraphSource;
 use crate::graph::loop_::{Loop, LoopRef};
-use crate::graph::throw_state::ThrowState;
 
 fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))
 }
 
+use super::get_loops_args::{GetLoopsWalkArgs, WalkBranchesArgs};
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-pub(crate) fn get_loops_walk(
-    graph: &mut GraphContext,
-    code: &Rc<dyn GraphSource>,
-    local_data: &dyn BaseLocalData,
-    part_in: &GraphPartRef,
-    loops: &mut Vec<LoopRef>,
-    throw_states: &mut [ThrowState],
-    stop_part: Option<&[GraphPartRef]>,
-    _first: bool,
-    visited: &mut Vec<GraphPartRef>,
-    level: i32,
-) {
+pub(crate) fn get_loops_walk(args: GetLoopsWalkArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+    let GetLoopsWalkArgs {
+        graph,
+        code,
+        local_data,
+        part_in,
+        loops,
+        throw_states,
+        stop_part,
+        first: _first,
+        visited,
+        level,
+    } = args;
     let mut part = part_in.clone();
     'loopwalk: loop {
         let Some(checked) = check_part(graph, local_data, None, &part) else {
@@ -116,16 +116,16 @@ pub(crate) fn get_loops_walk(
                     }
                     let last_continue = last_loop.borrow().loop_continue.clone();
                     let leads = last_continue.as_ref().is_some_and(|target| {
-                        leads_to(
+                        leads_to(LeadsToArgs {
                             local_data,
-                            graph,
-                            code.as_ref(),
-                            &part,
-                            target,
-                            &loops2,
-                            &*throw_states,
-                            false,
-                        )
+                            gr: graph,
+                            code: code.as_ref(),
+                            from: &part,
+                            part: target,
+                            loops: &loops2,
+                            throw_states: &*throw_states,
+                            first_can_be_loop_continue: false,
+                        })
                     });
                     for ts in throw_states.iter_mut() {
                         if contains_part(&ts.throwing_parts, &part) {
@@ -154,16 +154,16 @@ pub(crate) fn get_loops_walk(
                     early_return = true;
                 } else {
                     part.borrow_mut().level = level;
-                    is_loop = leads_to(
+                    is_loop = leads_to(LeadsToArgs {
                         local_data,
-                        graph,
-                        code.as_ref(),
-                        &part,
-                        &part.clone(),
-                        loops.as_slice(),
-                        &*throw_states,
-                        false,
-                    );
+                        gr: graph,
+                        code: code.as_ref(),
+                        from: &part,
+                        part: &part.clone(),
+                        loops: loops.as_slice(),
+                        throw_states: &*throw_states,
+                        first_can_be_loop_continue: false,
+                    });
                     if is_loop {
                         let created = Loop::new(
                             i64::try_from(loops.len()).unwrap_or(i64::MAX),
@@ -198,77 +198,74 @@ pub(crate) fn get_loops_walk(
             .collect();
         for target in throw_targets {
             if !contains_part(visited, &target) {
-                get_loops_walk(
+                get_loops_walk(GetLoopsWalkArgs {
                     graph,
                     code,
                     local_data,
-                    &target,
+                    part_in: &target,
                     loops,
                     throw_states,
                     stop_part,
-                    false,
+                    first: false,
                     visited,
                     level,
-                );
+                });
             }
         }
 
-        if let Some(tail) = walk_branches(
+        if let Some(tail) = walk_branches(WalkBranchesArgs {
             graph,
             code,
             local_data,
-            &part,
+            part: &part,
             loops,
             throw_states,
             stop_part,
             visited,
             level,
             is_loop,
-            current_loop.is_some(),
-        ) {
+            has_current_loop: current_loop.is_some(),
+        }) {
             // Java also sets its (never-read) `first` flag.
             part = tail;
             continue 'loopwalk;
         }
 
         if is_loop && let Some(current) = current_loop.clone() {
-            finalize_loop(
+            finalize_loop(FinalizeLoopArgs {
                 graph,
                 code,
                 local_data,
-                &current,
+                current_loop: &current,
                 loops,
                 throw_states,
                 stop_part,
                 visited,
                 level,
-            );
+            });
         }
         break;
     }
 }
 
 #[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-#[expect(
     clippy::too_many_lines,
     reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
-fn walk_branches(
-    graph: &mut GraphContext,
-    code: &Rc<dyn GraphSource>,
-    local_data: &dyn BaseLocalData,
-    part: &GraphPartRef,
-    loops: &mut Vec<LoopRef>,
-    throw_states: &mut [ThrowState],
-    stop_part: Option<&[GraphPartRef]>,
-    visited: &mut Vec<GraphPartRef>,
-    level: i32,
-    is_loop: bool,
-    has_current_loop: bool,
-) -> Option<GraphPartRef> {
+fn walk_branches(args: WalkBranchesArgs<'_, '_, '_, '_, '_, '_, '_, '_>) -> Option<GraphPartRef> {
+    let WalkBranchesArgs {
+        graph,
+        code,
+        local_data,
+        part,
+        loops,
+        throw_states,
+        stop_part,
+        visited,
+        level,
+        is_loop,
+        has_current_loop,
+    } = args;
     let next_parts = part.borrow().next_parts.clone();
     if next_parts.len() == 2 && !part_is_switch(graph, part) {
         let next = get_common_part(
@@ -284,46 +281,46 @@ fn walk_branches(
             stop2.push(n.clone());
         }
         if next.as_ref().is_none_or(|n| !Rc::ptr_eq(n, &next_parts[0])) {
-            get_loops_walk(
+            get_loops_walk(GetLoopsWalkArgs {
                 graph,
                 code,
                 local_data,
-                &next_parts[0],
+                part_in: &next_parts[0],
                 loops,
                 throw_states,
-                Some(&stop2),
-                false,
+                stop_part: Some(&stop2),
+                first: false,
                 visited,
-                level + 1,
-            );
+                level: level + 1,
+            });
         }
         if next.as_ref().is_none_or(|n| !Rc::ptr_eq(n, &next_parts[1])) {
-            get_loops_walk(
+            get_loops_walk(GetLoopsWalkArgs {
                 graph,
                 code,
                 local_data,
-                &next_parts[1],
+                part_in: &next_parts[1],
                 loops,
                 throw_states,
-                Some(&stop2),
-                false,
+                stop_part: Some(&stop2),
+                first: false,
                 visited,
-                level + 1,
-            );
+                level: level + 1,
+            });
         }
         if let Some(n) = next {
-            get_loops_walk(
+            get_loops_walk(GetLoopsWalkArgs {
                 graph,
                 code,
                 local_data,
-                &n,
+                part_in: &n,
                 loops,
                 throw_states,
                 stop_part,
-                false,
+                first: false,
                 visited,
                 level,
-            );
+            });
         }
     } else if next_parts.len() > 2 || part_is_switch(graph, part) {
         let next = get_most_common_part(
@@ -345,51 +342,51 @@ fn walk_branches(
                 }
             }
             if next.as_ref().is_none_or(|n| !Rc::ptr_eq(n, p)) {
-                get_loops_walk(
+                get_loops_walk(GetLoopsWalkArgs {
                     graph,
                     code,
                     local_data,
-                    p,
+                    part_in: p,
                     loops,
                     throw_states,
-                    Some(&stop2),
-                    false,
+                    stop_part: Some(&stop2),
+                    first: false,
                     visited,
-                    level + 1,
-                );
+                    level: level + 1,
+                });
             }
         }
         if let Some(n) = next {
-            get_loops_walk(
+            get_loops_walk(GetLoopsWalkArgs {
                 graph,
                 code,
                 local_data,
-                &n,
+                part_in: &n,
                 loops,
                 throw_states,
                 stop_part,
-                false,
+                first: false,
                 visited,
                 level,
-            );
+            });
         }
     } else if next_parts.len() == 1 {
         if !is_loop || !has_current_loop {
             // Java also sets its (never-read) `first` flag.
             return Some(next_parts[0].clone());
         }
-        get_loops_walk(
+        get_loops_walk(GetLoopsWalkArgs {
             graph,
             code,
             local_data,
-            &next_parts[0],
+            part_in: &next_parts[0],
             loops,
             throw_states,
             stop_part,
-            false,
+            first: false,
             visited,
             level,
-        );
+        });
     }
     None
 }

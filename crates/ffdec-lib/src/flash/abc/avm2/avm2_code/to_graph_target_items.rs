@@ -7,6 +7,7 @@
 use crate::flash::abc::avm2::avm2_code::to_graph_ir_finish::FinishTraitListIrArgs;
 use crate::flash::abc::avm2::avm2_code::to_graph_ir_promote_loop::PromoteTraitInitializersIrArgs;
 use crate::flash::abc::avm2::graph::avm2_graph::TranslateViaGraphArgs;
+use crate::graph::model::local_data::CreateArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -165,17 +166,17 @@ impl Avm2Code {
                 fqn2.retain(|existing| *existing != chain);
             }
         }
-        let mut local_data = LocalData::create(
-            call_stack.clone(),
-            &abc,
-            local_reg_names.clone(),
-            fqn2,
-            seen_methods.clone(),
+        let mut local_data = LocalData::create(CreateArgs {
+            call_stack: call_stack.clone(),
+            abc: &abc,
+            local_reg_names: local_reg_names.clone(),
+            fully_qualified_names: fqn2,
+            seen_methods: seen_methods.clone(),
             swf_version,
-            used_deobfuscations.clone(),
+            used_deobfuscations: used_deobfuscations.clone(),
             class_index,
             script_index,
-        );
+        });
         local_data.heuristic_local_names = convert_data.heuristic_local_names;
         local_data.deobfuscation_mode = convert_data.deobfuscation_mode;
         let mut ctx = crate::ir::convert::ConvertCtx::new(&local_data, Dialect::As3);

@@ -280,58 +280,99 @@ pub fn stack_restore_connected(_graph: &GraphContext, stack: &mut TranslateStack
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "dispatch contract arity shared by every implementor and caller"
-)]
+/// Arguments for [`base_check`].
+pub struct BaseCheckArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12> {
+    pub graph: &'a1 GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub current_ret: &'a4 StmtList,
+    pub code: &'a5 Rc<dyn GraphSource>,
+    pub stack: &'a6 mut TranslateStack,
+    pub parent: Option<&'a7 GraphPartRef>,
+    pub part: &'a8 GraphPartRef,
+    pub stop_part: &'a9 [GraphPartRef],
+    pub stop_part_kind: &'a10 [StopPartKind],
+    pub output: &'a11 StmtList,
+    pub current_loop: Option<&'a12 LoopRef>,
+}
+
+#[must_use]
 pub fn base_check(
-    _graph: &GraphContext,
-    _cx: &mut PrintCx<'_>,
-    _current_ret: &StmtList,
-    _code: &Rc<dyn GraphSource>,
-    _stack: &mut TranslateStack,
-    _parent: Option<&GraphPartRef>,
-    _part: &GraphPartRef,
-    _stop_part: &[GraphPartRef],
-    _stop_part_kind: &[StopPartKind],
-    _output: &StmtList,
-    _current_loop: Option<&LoopRef>,
+    args: BaseCheckArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> Option<Vec<Stmt>> {
+    let BaseCheckArgs {
+        graph: _graph,
+        cx: _cx,
+        current_ret: _current_ret,
+        code: _code,
+        stack: _stack,
+        parent: _parent,
+        part: _part,
+        stop_part: _stop_part,
+        stop_part_kind: _stop_part_kind,
+        output: _output,
+        current_loop: _current_loop,
+    } = args;
     None
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "dispatch contract arity shared by every implementor and caller"
-)]
+/// Arguments for [`base_check_part_output`].
+pub struct BaseCheckPartOutputArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10> {
+    pub graph: &'a1 GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub current_ret: &'a4 StmtList,
+    pub stack: &'a5 mut TranslateStack,
+    pub parent: Option<&'a6 GraphPartRef>,
+    pub part: &'a7 GraphPartRef,
+    pub stop_part: &'a8 [GraphPartRef],
+    pub stop_part_kind: &'a9 [StopPartKind],
+    pub current_loop: Option<&'a10 LoopRef>,
+    pub recursion_level: i32,
+}
+
+#[must_use]
 pub fn base_check_part_output(
-    _graph: &GraphContext,
-    _cx: &mut PrintCx<'_>,
-    _current_ret: &StmtList,
-    _stack: &mut TranslateStack,
-    _parent: Option<&GraphPartRef>,
-    _part: &GraphPartRef,
-    _stop_part: &[GraphPartRef],
-    _stop_part_kind: &[StopPartKind],
-    _current_loop: Option<&LoopRef>,
-    _recursion_level: i32,
+    args: BaseCheckPartOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> bool {
+    let BaseCheckPartOutputArgs {
+        graph: _graph,
+        cx: _cx,
+        current_ret: _current_ret,
+        stack: _stack,
+        parent: _parent,
+        part: _part,
+        stop_part: _stop_part,
+        stop_part_kind: _stop_part_kind,
+        current_loop: _current_loop,
+        recursion_level: _recursion_level,
+    } = args;
     false
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`base_check_part_with_output`].
+pub struct BaseCheckPartWithOutputArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
+    pub graph: &'a1 GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub output: &'a4 StmtList,
+    pub stack: &'a5 mut TranslateStack,
+    pub local_data: &'a6 Rc<RefCell<dyn BaseLocalData>>,
+    pub prev: Option<&'a7 GraphPartRef>,
+    pub part: &'a8 GraphPartRef,
+    pub all_parts: &'a9 [GraphPartRef],
+}
+
+#[must_use]
 pub fn base_check_part_with_output(
-    graph: &GraphContext,
-    _cx: &mut PrintCx<'_>,
-    _output: &StmtList,
-    _stack: &mut TranslateStack,
-    local_data: &Rc<RefCell<dyn BaseLocalData>>,
-    prev: Option<&GraphPartRef>,
-    part: &GraphPartRef,
-    _all_parts: &[GraphPartRef],
+    args: BaseCheckPartWithOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> Option<GraphPartRef> {
+    let BaseCheckPartWithOutputArgs {
+        graph,
+        cx: _cx,
+        output: _output,
+        stack: _stack,
+        local_data,
+        prev,
+        part,
+        all_parts: _all_parts,
+    } = args;
     check_part(graph, &*local_data.borrow(), prev, part)
 }

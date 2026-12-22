@@ -17,7 +17,7 @@ use ffdec_lib::graph::graph::populate::{deep_copy, populate_parts, reset_graph};
 use ffdec_lib::graph::graph::reachability::get_common_part;
 use ffdec_lib::graph::graph_part::GraphPart;
 use ffdec_lib::graph::graph_part::GraphPartRef;
-use ffdec_lib::graph::graph_part::reachability::leads_to;
+use ffdec_lib::graph::graph_part::reachability::{LeadsToArgs, leads_to};
 use ffdec_lib::graph::graph_part::visited::VisitedGraphParts;
 use ffdec_lib::graph::graph_part_change_exception::GraphPartChangeException;
 use ffdec_lib::graph::graph_source::GraphSource;
@@ -301,36 +301,36 @@ fn leads_to_and_common_parts() {
     link(&p1, std::slice::from_ref(&p3));
     link(&p2, std::slice::from_ref(&p3));
 
-    assert!(leads_to(
-        &ld,
-        &mut graph,
-        code.as_ref(),
-        &p0,
-        &p3,
-        &[],
-        &[],
-        true
-    ));
-    assert!(!leads_to(
-        &ld,
-        &mut graph,
-        code.as_ref(),
-        &p3,
-        &p0,
-        &[],
-        &[],
-        true
-    ));
-    assert!(!leads_to(
-        &ld,
-        &mut graph,
-        code.as_ref(),
-        &p1,
-        &p2,
-        &[],
-        &[],
-        true
-    ));
+    assert!(leads_to(LeadsToArgs {
+        local_data: &ld,
+        gr: &mut graph,
+        code: code.as_ref(),
+        from: &p0,
+        part: &p3,
+        loops: &[],
+        throw_states: &[],
+        first_can_be_loop_continue: true,
+    }));
+    assert!(!leads_to(LeadsToArgs {
+        local_data: &ld,
+        gr: &mut graph,
+        code: code.as_ref(),
+        from: &p3,
+        part: &p0,
+        loops: &[],
+        throw_states: &[],
+        first_can_be_loop_continue: true,
+    }));
+    assert!(!leads_to(LeadsToArgs {
+        local_data: &ld,
+        gr: &mut graph,
+        code: code.as_ref(),
+        from: &p1,
+        part: &p2,
+        loops: &[],
+        throw_states: &[],
+        first_can_be_loop_continue: true,
+    }));
 
     let common = get_common_part(&mut graph, &ld, None, &[p1.clone(), p2.clone()], &[], &[]);
     assert!(common.is_some_and(|part| Rc::ptr_eq(&part, &p3)));

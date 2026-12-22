@@ -9,6 +9,7 @@
 //! identity checks on parts are `Rc::ptr_eq`. Java debug-flag
 //! `System.err` prints are dropped (flags are constants false).
 
+use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
 use super::closure_plumbing::closure_reachable_bits;
@@ -222,16 +223,16 @@ fn get_common_part_compute(
             });
             let reachable = entry.as_ref().map(|bits| bits.get(p_index));
             let reachable = reachable.unwrap_or_else(|| {
-                leads_to(
+                leads_to(LeadsToArgs {
                     local_data,
-                    graph,
-                    code.as_ref(),
-                    q,
-                    p,
+                    gr: graph,
+                    code: code.as_ref(),
+                    from: q,
+                    part: p,
                     loops,
                     throw_states,
-                    false,
-                )
+                    first_can_be_loop_continue: false,
+                })
             });
             if !reachable {
                 common = false;

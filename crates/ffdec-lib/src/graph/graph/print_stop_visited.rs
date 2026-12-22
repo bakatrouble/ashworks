@@ -19,22 +19,35 @@ use crate::ir::Stmt;
 use crate::ir::print_arena::sl_extend_plain;
 use crate::ir::print_arena::{StmtList, sl_last, sl_len, sl_push};
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`check_stop_and_visited`].
+pub(crate) struct CheckStopAndVisitedArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub state: &'a4 mut PrintState,
+    pub stop_part: &'a5 [GraphPartRef],
+    pub stop_part_kind: &'a6 [StopPartKind],
+    pub ret_local: &'a7 StmtList,
+    pub part: &'a8 GraphPartRef,
+    pub code: &'a9 Rc<dyn GraphSource>,
+    pub local_line_start: Option<&'a10 SourceId>,
+    pub stack: &'a11 mut TranslateStack,
+}
+
 pub(crate) fn check_stop_and_visited(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    state: &mut PrintState,
-    stop_part: &[GraphPartRef],
-    stop_part_kind: &[StopPartKind],
-    ret_local: &StmtList,
-    part: &GraphPartRef,
-    code: &Rc<dyn GraphSource>,
-    local_line_start: Option<&SourceId>,
-    stack: &mut TranslateStack,
+    args: CheckStopAndVisitedArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> bool {
+    let CheckStopAndVisitedArgs {
+        graph,
+        cx,
+        state,
+        stop_part,
+        stop_part_kind,
+        ret_local,
+        part,
+        code,
+        local_line_start,
+        stack,
+    } = args;
     if contains_part(stop_part, part) {
         let mut is_real_stop_part = false;
         for idx in (0..stop_part_kind.len()).rev() {

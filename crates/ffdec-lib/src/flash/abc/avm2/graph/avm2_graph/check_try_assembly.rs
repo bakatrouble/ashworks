@@ -4,6 +4,7 @@
 //! continue merging, and the after-part print.
 //! Step-7 flip onto IR statements.
 
+use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
 use std::collections::HashMap;
 
 use ash_abc_core::structured::Exception;
@@ -289,17 +290,17 @@ impl Avm2Graph {
                 stack.push(alloc_current(Box::new(AnyItem::new())));
             }
             let after_clone = after.clone();
-            print_graph_inner(
+            print_graph_inner(PrintGraphInnerArgs {
                 graph,
                 cx,
-                stack,
-                None,
-                Some(after_clone),
-                Some(stop_part.to_vec()),
-                Some(stop_part_kind.to_vec()),
-                Some(current_ret.clone()),
+                stack_in: stack,
+                parent_in: None,
+                part_in: Some(after_clone),
+                stop_part_in: Some(stop_part.to_vec()),
+                stop_part_kind_in: Some(stop_part_kind.to_vec()),
+                ret_in: Some(current_ret.clone()),
                 recursion_level,
-            );
+            });
         }
         true
     }

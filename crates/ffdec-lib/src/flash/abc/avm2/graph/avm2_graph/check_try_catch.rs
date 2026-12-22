@@ -4,6 +4,7 @@
 //! 1537-1755).
 
 use crate::flash::abc::avm2::graph::avm2_graph::check_try_assembly::AssembleTryItemArgs;
+use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -145,17 +146,17 @@ impl Avm2Graph {
                 static_operation: cx.static_operation,
                 path: cx.path,
             };
-            let ret_cell = print_graph_inner(
+            let ret_cell = print_graph_inner(PrintGraphInnerArgs {
                 graph,
-                &mut catch_cx,
-                &mut st2,
-                None,
-                catch_part,
-                Some(stop_part2),
-                Some(stop_part_kind2),
-                None,
-                0,
-            );
+                cx: &mut catch_cx,
+                stack_in: &mut st2,
+                parent_in: None,
+                part_in: catch_part,
+                stop_part_in: Some(stop_part2),
+                stop_part_kind_in: Some(stop_part_kind2),
+                ret_in: None,
+                recursion_level: 0,
+            });
             let mut current_catch_commands = sl_take_items(&ret_cell);
 
             // An unconditional exit in finally makes its

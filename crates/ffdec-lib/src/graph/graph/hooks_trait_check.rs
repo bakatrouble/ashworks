@@ -2,6 +2,9 @@
 //! `check`-family split of `GraphHooks` (super-trait;
 //! see `hooks_trait` module doc).
 
+use crate::graph::graph::print_helpers::BaseCheckArgs;
+use crate::graph::graph::print_helpers::BaseCheckPartOutputArgs;
+use crate::graph::graph::print_helpers::BaseCheckPartWithOutputArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -43,7 +46,7 @@ pub trait GraphHooksCheck {
         current_loop: Option<&LoopRef>,
         recursion_level: i32,
     ) -> bool {
-        base_check_part_output(
+        base_check_part_output(BaseCheckPartOutputArgs {
             graph,
             cx,
             current_ret,
@@ -54,7 +57,7 @@ pub trait GraphHooksCheck {
             stop_part_kind,
             current_loop,
             recursion_level,
-        )
+        })
     }
 
     /// Java `check`.
@@ -76,7 +79,7 @@ pub trait GraphHooksCheck {
         output: &StmtList,
         current_loop: Option<&LoopRef>,
     ) -> Option<Vec<crate::ir::Stmt>> {
-        base_check(
+        base_check(BaseCheckArgs {
             graph,
             cx,
             current_ret,
@@ -88,7 +91,7 @@ pub trait GraphHooksCheck {
             stop_part_kind,
             output,
             current_loop,
-        )
+        })
     }
 
     /// Java `checkPartWithOutput`.
@@ -107,7 +110,16 @@ pub trait GraphHooksCheck {
         part: &GraphPartRef,
         all_parts: &[GraphPartRef],
     ) -> Option<GraphPartRef> {
-        base_check_part_with_output(graph, cx, output, stack, local_data, prev, part, all_parts)
+        base_check_part_with_output(BaseCheckPartWithOutputArgs {
+            graph,
+            cx,
+            output,
+            stack,
+            local_data,
+            prev,
+            part,
+            all_parts,
+        })
     }
 
     /// Java `checkLoop` (port-adapted signature).

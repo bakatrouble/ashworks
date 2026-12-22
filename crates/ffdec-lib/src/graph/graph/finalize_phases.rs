@@ -4,6 +4,7 @@
 //! collection, stop-part filtering, merging, and
 //! winner selection over shared `CandidateState`.
 
+use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
 use super::hooks::can_be_break_candidate;
@@ -126,16 +127,16 @@ pub(super) fn phase_stop_winners(
         let mut left: Vec<usize> = Vec::new();
         for (idx, cand) in st.cands.iter().enumerate() {
             if Rc::ptr_eq(cand, &sp)
-                || leads_to(
+                || leads_to(LeadsToArgs {
                     local_data,
-                    graph,
-                    code.as_ref(),
-                    cand,
-                    &sp,
-                    &[],
+                    gr: graph,
+                    code: code.as_ref(),
+                    from: cand,
+                    part: &sp,
+                    loops: &[],
                     throw_states,
-                    false,
-                )
+                    first_can_be_loop_continue: false,
+                })
             {
                 left.push(idx);
             }
@@ -171,16 +172,16 @@ pub(super) fn phase_merge_candidates(
                 if Rc::ptr_eq(&left_cand, &right_cand) {
                     continue;
                 }
-                if leads_to(
+                if leads_to(LeadsToArgs {
                     local_data,
-                    graph,
-                    code.as_ref(),
-                    &left_cand,
-                    &right_cand,
+                    gr: graph,
+                    code: code.as_ref(),
+                    from: &left_cand,
+                    part: &right_cand,
                     loops,
                     throw_states,
-                    false,
-                ) {
+                    first_can_be_loop_continue: false,
+                }) {
                     let cur_lev2 = st.levels.get(c2).copied().unwrap_or(0);
                     let (mut lev1, mut lev2) = (i32::MAX, i32::MAX);
                     for (idx, candidate) in st.cands.iter().enumerate() {

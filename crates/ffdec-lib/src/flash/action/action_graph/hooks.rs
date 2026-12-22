@@ -9,6 +9,7 @@
 //! live in `final_process`/`for_in`; the switch
 //! `check` hook lives in `check_hook`.
 
+use crate::graph::graph::print_helpers::BaseCheckPartWithOutputArgs;
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -102,7 +103,16 @@ impl GraphHooksCheck for ActionGraph {
             return None;
         }
         let _ = (prev, all_parts);
-        base_check_part_with_output(graph, cx, output, stack, local_data, prev, part, all_parts)
+        base_check_part_with_output(BaseCheckPartWithOutputArgs {
+            graph,
+            cx,
+            output,
+            stack,
+            local_data,
+            prev,
+            part,
+            all_parts,
+        })
     }
 }
 

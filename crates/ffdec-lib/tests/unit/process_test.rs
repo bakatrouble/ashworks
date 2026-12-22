@@ -25,6 +25,7 @@ use ffdec_lib::graph::model::if_item::IfItem;
 use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
 use ffdec_lib::graph::model::push_item::PushItem;
 use ffdec_lib::graph::model::switch_item::SwitchItem;
+use ffdec_lib::graph::model::switch_item::SwitchItemArgs;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::unit_arena::must_rc;
 
@@ -168,16 +169,16 @@ fn check_continue_at_the_end_removes_trailing_match() {
 fn process_switches_turns_case_continue_into_break() {
     let mut graph = new_graph_context(None, None, Vec::new(), 0);
     let switch_loop = Loop::new(3, None, None);
-    let switch = SwitchItem::new(
-        None,
-        None,
-        None,
-        switch_loop.clone(),
-        id(boxed(IntegerValueItem::new(None, None, None, 0))),
-        ids(vec![boxed(IntegerValueItem::new(None, None, None, 1))]),
-        vec![ids(vec![cont(42)])],
-        vec![0],
-    );
+    let switch = SwitchItem::new(SwitchItemArgs {
+        dialect: None,
+        instruction: None,
+        line_start_ins: None,
+        loop_: switch_loop.clone(),
+        switched_object: id(boxed(IntegerValueItem::new(None, None, None, 0))),
+        case_values: ids(vec![boxed(IntegerValueItem::new(None, None, None, 1))]),
+        case_commands: vec![ids(vec![cont(42)])],
+        values_mapping: vec![0],
+    });
     let mut list = ids(vec![boxed(switch)]);
     process_switches_with_loop(&mut graph, &mut list, 42);
     let list0_rc = must_rc(list[0]);
@@ -194,16 +195,16 @@ fn process_switches_turns_case_continue_into_break() {
 fn fix_switch_end_drops_trailing_break() {
     let mut graph = new_graph_context(None, None, Vec::new(), 0);
     let switch_loop = Loop::new(3, None, None);
-    let mut switch = SwitchItem::new(
-        None,
-        None,
-        None,
-        switch_loop,
-        id(boxed(IntegerValueItem::new(None, None, None, 0))),
-        ids(vec![boxed(IntegerValueItem::new(None, None, None, 1))]),
-        vec![ids(vec![boxed(TrueItem::new(None, None, None)), brk(3)])],
-        vec![0],
-    );
+    let mut switch = SwitchItem::new(SwitchItemArgs {
+        dialect: None,
+        instruction: None,
+        line_start_ins: None,
+        loop_: switch_loop,
+        switched_object: id(boxed(IntegerValueItem::new(None, None, None, 0))),
+        case_values: ids(vec![boxed(IntegerValueItem::new(None, None, None, 1))]),
+        case_commands: vec![ids(vec![boxed(TrueItem::new(None, None, None)), brk(3)])],
+        values_mapping: vec![0],
+    });
     fix_switch_end(&mut graph, &mut switch);
     assert_eq!(switch.case_commands[0].len(), 1);
     let arena = current_arena().expect("unit arena");

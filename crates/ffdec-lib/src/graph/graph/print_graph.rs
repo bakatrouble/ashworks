@@ -19,6 +19,13 @@
 //! finalization in `handle_loop.rs`, switch handling in
 //! `handle_switch.rs`.
 
+use crate::graph::graph::hooks_dispatch::CheckArgs;
+use crate::graph::graph::hooks_dispatch::CheckPartOutputArgs;
+use crate::graph::graph::hooks_dispatch::CheckPartWithOutputArgs;
+use crate::graph::graph::print_branches::HandlePartBranchesArgs;
+use crate::graph::graph::print_loop_boundary::CheckLoopBoundariesArgs;
+use crate::graph::graph::print_stop_visited::CheckStopAndVisitedArgs;
+use crate::graph::graph::print_translate::TranslateIntoOutputArgs;
 use std::rc::Rc;
 
 use super::handle_loop::handle_loop;
@@ -36,46 +43,39 @@ use super::print_stmt_connected::stack_restore_connected_stmt;
 use super::print_stmt_connected::stack_set_connected_stmt;
 use super::print_stop_visited::check_stop_and_visited;
 use super::print_translate::translate_into_output;
-use crate::graph::graph::GraphContext;
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_stack_ref::StackRef;
-use crate::graph::graph::print_state::{PrintCx, PrintState};
+use crate::graph::graph::print_state::PrintState;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_item::target_base::reset_work_counters;
 use crate::graph::graph_target_item::target_base::set_path_budget_limit;
 use crate::graph::graph_target_item::target_base::{PRINT_DEPTH, check_print_budget};
 use crate::graph::stop_part_kind::StopPartKind;
-use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{
     StmtList, sl_extend_plain, sl_len, sl_push, sl_snapshot, stmt_list_new,
 };
 use crate::ir::{Expr, ExprKind, Lit, Stmt};
 
-struct PrintBudgetGuard;
-
-impl Drop for PrintBudgetGuard {
-    fn drop(&mut self) {
-        PRINT_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
-    }
-}
+use super::print_graph_args::PrintGraphInnerArgs;
+use super::print_graph_tail::PrintBudgetGuard;
 
 #[expect(
-    clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-pub(crate) fn print_graph_inner(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    stack_in: &mut TranslateStack,
-    parent_in: Option<GraphPartRef>,
-    part_in: Option<GraphPartRef>,
-    stop_part_in: Option<Vec<GraphPartRef>>,
-    stop_part_kind_in: Option<Vec<StopPartKind>>,
-    ret_in: Option<StmtList>,
-    recursion_level: i32,
-) -> StmtList {
+pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs<'_, '_, '_, '_>) -> StmtList {
+    let PrintGraphInnerArgs {
+        graph,
+        cx,
+        stack_in,
+        parent_in,
+        part_in,
+        stop_part_in,
+        stop_part_kind_in,
+        ret_in,
+        recursion_level,
+    } = args;
     PRINT_DEPTH.with(|d| {
         if d.get() == 0 {
             reset_work_counters();
@@ -124,48 +124,50 @@ pub(crate) fn print_graph_inner(
         let Some(current_part) = part_in_loop.clone() else {
             break 'loop_print_graph;
         };
-        let Some(checked) = check_part_with_output(
+        let local_data_ref = cx.local_data;
+        let all_parts_ref = cx.all_parts;
+        let Some(checked) = check_part_with_output(CheckPartWithOutputArgs {
             graph,
             cx,
-            &ret_local,
-            stack_ref.as_mut(),
-            cx.local_data,
-            parent.as_ref(),
-            &current_part,
-            cx.all_parts,
-        ) else {
+            output: &ret_local,
+            stack: stack_ref.as_mut(),
+            local_data: local_data_ref,
+            prev: parent.as_ref(),
+            part: &current_part,
+            all_parts: all_parts_ref,
+        }) else {
             break 'loop_print_graph;
         };
         let part = checked;
         state.precontinue_commands = stmt_list_new();
 
         let local_line_start = cx.local_data.borrow().line_start_instruction();
-        let broke_out = check_loop_boundaries(
+        let broke_out = check_loop_boundaries(CheckLoopBoundariesArgs {
             graph,
             cx,
-            &mut state,
-            stack_ref.as_mut(),
-            &ret_local,
-            &part,
-            &code,
-            local_line_start.as_ref(),
-        );
+            state: &mut state,
+            stack: stack_ref.as_mut(),
+            ret_local: &ret_local,
+            part: &part,
+            code: &code,
+            local_line_start: local_line_start.as_ref(),
+        });
         if broke_out {
             break 'loop_print_graph;
         }
 
-        if check_stop_and_visited(
+        if check_stop_and_visited(CheckStopAndVisitedArgs {
             graph,
             cx,
-            &mut state,
-            &stop_part,
-            &stop_part_kind,
-            &ret_local,
-            &part,
-            &code,
-            local_line_start.as_ref(),
-            stack_ref.as_mut(),
-        ) {
+            state: &mut state,
+            stop_part: &stop_part,
+            stop_part_kind: &stop_part_kind,
+            ret_local: &ret_local,
+            part: &part,
+            code: &code,
+            local_line_start: local_line_start.as_ref(),
+            stack: stack_ref.as_mut(),
+        }) {
             break 'loop_print_graph;
         }
         // Java aliases currentRet = ret here.
@@ -267,48 +269,48 @@ pub(crate) fn print_graph_inner(
             output.borrow().start_parts(&marks_snapshot);
         }
         stack_set_connected_stmt(graph, stack_ref.as_mut(), &current_ret, 0);
-        let stop = check_part_output(
+        let stop = check_part_output(CheckPartOutputArgs {
             graph,
             cx,
-            &current_ret,
-            stack_ref.as_mut(),
-            parent.as_ref(),
-            &part,
-            &stop_part,
-            &stop_part_kind,
-            state.current_loop.as_ref(),
+            current_ret: &current_ret,
+            stack: stack_ref.as_mut(),
+            parent: parent.as_ref(),
+            part: &part,
+            stop_part: &stop_part,
+            stop_part_kind: &stop_part_kind,
+            current_loop: state.current_loop.as_ref(),
             recursion_level,
-        );
+        });
         if stop {
             parse_next = false;
-        } else if let Some(restart) = translate_into_output(
+        } else if let Some(restart) = translate_into_output(TranslateIntoOutputArgs {
             graph,
             cx,
-            stack_ref.as_mut(),
-            &part,
-            &current_ret,
-            &output,
-            &code,
+            stack: stack_ref.as_mut(),
+            part: &part,
+            current_ret: &current_ret,
+            output: &output,
+            code: &code,
             linear_output_start,
-        ) {
+        }) {
             part_in_loop = Some(restart);
             continue 'loop_print_graph;
         }
 
         if parse_next {
-            let ret_check = check(
+            let ret_check = check(CheckArgs {
                 graph,
                 cx,
-                &current_ret,
-                &code,
-                stack_ref.as_mut(),
-                parent.as_ref(),
-                &part,
-                &stop_part,
-                &stop_part_kind,
-                &output,
-                state.current_loop.as_ref(),
-            );
+                current_ret: &current_ret,
+                code: &code,
+                stack: stack_ref.as_mut(),
+                parent: parent.as_ref(),
+                part: &part,
+                stop_part: &stop_part,
+                stop_part_kind: &stop_part_kind,
+                output: &output,
+                current_loop: state.current_loop.as_ref(),
+            });
             if let Some(check_items) = ret_check {
                 if !check_items.is_empty() {
                     sl_extend_plain(&current_ret, check_items);
@@ -323,20 +325,20 @@ pub(crate) fn print_graph_inner(
 
         if parse_next {
             stack_set_connected_stmt(graph, stack_ref.as_mut(), &current_ret, 0);
-            handle_part_branches(
+            handle_part_branches(HandlePartBranchesArgs {
                 graph,
                 cx,
-                &mut state,
-                stack_ref.as_mut(),
-                &part,
-                &parent,
-                &mut stop_part,
-                &mut stop_part_kind,
-                &mut current_ret,
-                &mut ret_local,
-                &mut expression_stack_join,
+                state: &mut state,
+                stack: stack_ref.as_mut(),
+                part: &part,
+                parent: &parent,
+                stop_part: &mut stop_part,
+                stop_part_kind: &mut stop_part_kind,
+                current_ret: &mut current_ret,
+                ret_local: &mut ret_local,
+                expression_stack_join: &mut expression_stack_join,
                 recursion_level,
-            );
+            });
             if state.next_one_part.is_none()
                 && get_next_parts(graph, &*cx.local_data.borrow(), &part).len() == 1
             {

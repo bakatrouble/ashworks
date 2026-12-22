@@ -11,6 +11,7 @@
 //! true/false chain unwinding; the case-expression maps
 //! stay empty and case values are the positional integers.
 
+use crate::graph::graph::handle_switch::HandleSwitchArgs;
 use std::rc::Rc;
 
 use super::handle_switch::handle_switch;
@@ -62,24 +63,75 @@ fn int_expr(value: i32, line: i32) -> ExprRef {
     )
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`handle_switch_branch`].
+pub struct HandleSwitchBranchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub state: &'a4 mut PrintState,
+    pub stack: &'a5 mut TranslateStack,
+    pub part: &'a6 GraphPartRef,
+    pub next_parts: &'a7 [GraphPartRef],
+    pub stop_part: &'a8 mut [GraphPartRef],
+    pub stop_part_kind: &'a9 mut [StopPartKind],
+    pub current_ret: &'a10 StmtList,
+    pub ret_local: &'a11 mut StmtList,
+    pub recursion_level: i32,
+}
+
+/// True/false chain unwinding phase of
+/// [`handle_switch_branch`].
+fn unwind_switch_it(mut it: SwitchIt) -> SwitchIt {
+    loop {
+        match &it {
+            SwitchIt::If { cond, then_, els } => {
+                if is_lit_bool(cond, false) && !els.is_empty() {
+                    match stmt_to_it(crate::helpers::expect_last(els)) {
+                        Some(next) => it = next,
+                        None => break,
+                    }
+                } else if is_lit_bool(cond, true) && !then_.is_empty() {
+                    match stmt_to_it(crate::helpers::expect_last(then_)) {
+                        Some(next) => it = next,
+                        None => break,
+                    }
+                } else {
+                    break;
+                }
+            }
+            SwitchIt::Expr(expr) => {
+                if let ExprKind::Conditional { cond, then_, else_ } = &expr.kind {
+                    if is_lit_bool(cond, false) {
+                        it = SwitchIt::Expr(else_.clone());
+                    } else if is_lit_bool(cond, true) {
+                        it = SwitchIt::Expr(then_.clone());
+                    } else {
+                        break;
+                    }
+                } else {
+                    break;
+                }
+            }
+        }
+    }
+    it
+}
+
 pub fn handle_switch_branch(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    state: &mut PrintState,
-    stack: &mut TranslateStack,
-    _part: &GraphPartRef,
-    next_parts: &[GraphPartRef],
-    stop_part: &mut [GraphPartRef],
-    stop_part_kind: &mut [StopPartKind],
-    current_ret: &StmtList,
-    ret_local: &mut StmtList,
-    recursion_level: i32,
+    args: HandleSwitchBranchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) {
+    let HandleSwitchBranchArgs {
+        graph,
+        cx,
+        state,
+        stack,
+        part: _part,
+        next_parts,
+        stop_part,
+        stop_part_kind,
+        current_ret,
+        ret_local,
+        recursion_level,
+    } = args;
     let line_start = cx.local_data.borrow().line_start_instruction();
     let line = line_start
         .as_ref()
@@ -103,38 +155,7 @@ pub fn handle_switch_branch(
     // True/false chain unwinding (the equality arms
     // are dead until EqualsType items exist; see the
     // module doc).
-    loop {
-        match it {
-            SwitchIt::If { cond, then_, els } => {
-                if is_lit_bool(&cond, false) && !els.is_empty() {
-                    match stmt_to_it(crate::helpers::expect_last(&els)) {
-                        Some(next) => it = next,
-                        None => break,
-                    }
-                } else if is_lit_bool(&cond, true) && !then_.is_empty() {
-                    match stmt_to_it(crate::helpers::expect_last(&then_)) {
-                        Some(next) => it = next,
-                        None => break,
-                    }
-                } else {
-                    break;
-                }
-            }
-            SwitchIt::Expr(expr) => {
-                if let ExprKind::Conditional { cond, then_, else_ } = &expr.kind {
-                    if is_lit_bool(cond, false) {
-                        it = SwitchIt::Expr(else_.clone());
-                    } else if is_lit_bool(cond, true) {
-                        it = SwitchIt::Expr(then_.clone());
-                    } else {
-                        break;
-                    }
-                } else {
-                    break;
-                }
-            }
-        }
-    }
+    let _it = unwind_switch_it(it);
 
     let default_part = next_parts[0].clone();
     let mut case_values: Vec<ExprRef> = Vec::new();
@@ -154,18 +175,18 @@ pub fn handle_switch_branch(
         pos += 1;
     }
     make_all_commands_cmd(graph, cx, current_ret, stack);
-    let (mut switch_stmt, next, ti) = handle_switch(
+    let (mut switch_stmt, next, ti) = handle_switch(HandleSwitchArgs {
         graph,
         cx,
-        original_switched,
+        switched_object: original_switched,
         stack,
         stop_part,
         stop_part_kind,
-        &case_values,
-        &default_part,
-        &case_body_parts,
+        case_values_map: &case_values,
+        default_part: &default_part,
+        case_body_parts_in: &case_body_parts,
         recursion_level,
-    );
+    });
     if let Stmt::Switch {
         additional_default_position: pos_field,
         additional_default_values: values_field,

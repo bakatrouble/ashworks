@@ -15,31 +15,126 @@ use crate::graph::loop_detector::{
 };
 use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 
+/// Arguments for [`try_condition_completion`].
+struct TryConditionCompletionArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub loop_ref: &'a1 LoopRef,
+    pub walker: &'a2 ThrowPrevNextWalker,
+    pub back_edges: &'a3 [GraphPartEdge],
+    pub ignored_edges: &'a4 [GraphPartEdge],
+    pub local_out_parts: &'a5 [GraphPartRef],
+    pub classified_abrupt_targets: &'a6 [GraphPartRef],
+    pub excluded_targets: &'a7 [GraphPartRef],
+    pub out_parts: &'a8 [GraphPartRef],
+}
+
+/// Arguments for [`collect_reachable_outs`].
+struct CollectReachableOutsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
+    pub loop_ref: &'a1 LoopRef,
+    pub walker: &'a2 ThrowPrevNextWalker,
+    pub back_edges: &'a3 [GraphPartEdge],
+    pub ignored_edges: &'a4 [GraphPartEdge],
+    pub parent_continues: &'a5 [GraphPartRef],
+    pub parent_breaks: &'a6 [GraphPartRef],
+    pub exception_targets: &'a7 [GraphPartRef],
+    pub excluded_targets: &'a8 mut Vec<GraphPartRef>,
+    pub local_out_parts: &'a9 mut Vec<GraphPartRef>,
+    pub natural_out_parts: &'a10 [GraphPartRef],
+    pub considered_outside_edges: &'a11 [GraphPartEdge],
+}
+
+/// Arguments for [`select_loop_break`].
+pub(crate) struct SelectLoopBreakArgs<
+    'a1,
+    'a2,
+    'a3,
+    'a4,
+    'a5,
+    'a6,
+    'a7,
+    'a8,
+    'a9,
+    'a10,
+    'a11,
+    'a12,
+    'a13,
+    'a14,
+> {
+    pub loop_ref: &'a1 LoopRef,
+    pub walker: &'a2 ThrowPrevNextWalker,
+    pub back_edges: &'a3 [GraphPartEdge],
+    pub ignored_edges: &'a4 [GraphPartEdge],
+    pub switch_parts: &'a5 [Vec<GraphPartRef>],
+    pub parent_continues: &'a6 [GraphPartRef],
+    pub parent_breaks: &'a7 [GraphPartRef],
+    pub exception_targets: &'a8 [GraphPartRef],
+    pub excluded_targets: &'a9 mut Vec<GraphPartRef>,
+    pub local_out_parts: &'a10 mut Vec<GraphPartRef>,
+    pub out_parts: &'a11 [GraphPartRef],
+    pub natural_out_parts: &'a12 [GraphPartRef],
+    pub classified_abrupt_targets: &'a13 [GraphPartRef],
+    pub considered_outside_edges: &'a14 [GraphPartEdge],
+}
+
+/// Candidate ranking phase of [`LoopDetector::select_loop_break`]:
+/// counts reachable branches per candidate and sorts best-first.
+fn rank_break_candidates(
+    all_out_reachable: &[GraphPartRef],
+    all_reachable: &[Vec<GraphPartRef>],
+    out_parts: &[GraphPartRef],
+    parent_breaks: &[GraphPartRef],
+) -> Vec<CandidateResult> {
+    // Java `reachable` sets are hash-backed; key sets
+    // built once keep branch counting O(1) per set
+    // instead of a linear scan per candidate.
+    let reachable_keys: Vec<std::collections::HashSet<(i32, i32)>> = all_reachable
+        .iter()
+        .map(|reachable| reachable.iter().map(part_key).collect())
+        .collect();
+    let mut candidate_list: Vec<CandidateResult> = Vec::new();
+    for part in all_out_reachable {
+        let part_key = part_key(part);
+        let num_branches = i32::try_from(
+            reachable_keys
+                .iter()
+                .filter(|keys| keys.contains(&part_key))
+                .count(),
+        )
+        .unwrap_or(i32::MAX);
+        candidate_list.push(CandidateResult {
+            part: part.clone(),
+            num_branches,
+            in_out_parts: contains_part(out_parts, part),
+            in_breaks: contains_part(parent_breaks, part),
+        });
+    }
+    candidate_list.sort_by(|a, b| compare_candidates(a, b, out_parts, parent_breaks));
+    candidate_list
+}
+
 impl LoopDetector {
     /// Phase C of the per-loop break search (Java inline phases of
     /// `findBreaks`): assigns `loopBreak` or leaves it unset.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
     pub(crate) fn select_loop_break(
         self,
-        loop_ref: &LoopRef,
-        walker: &ThrowPrevNextWalker,
-        back_edges: &[GraphPartEdge],
-        ignored_edges: &[GraphPartEdge],
-        switch_parts: &[Vec<GraphPartRef>],
-        parent_continues: &[GraphPartRef],
-        parent_breaks: &[GraphPartRef],
-        exception_targets: &[GraphPartRef],
-        excluded_targets: &mut Vec<GraphPartRef>,
-        local_out_parts: &mut Vec<GraphPartRef>,
-        out_parts: &[GraphPartRef],
-        natural_out_parts: &[GraphPartRef],
-        classified_abrupt_targets: &[GraphPartRef],
-        considered_outside_edges: &[GraphPartEdge],
+        args: SelectLoopBreakArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
     ) {
-        if self.try_condition_completion(
+        let SelectLoopBreakArgs {
+            loop_ref,
+            walker,
+            back_edges,
+            ignored_edges,
+            switch_parts,
+            parent_continues,
+            parent_breaks,
+            exception_targets,
+            excluded_targets,
+            local_out_parts,
+            out_parts,
+            natural_out_parts,
+            classified_abrupt_targets,
+            considered_outside_edges,
+        } = args;
+        if self.try_condition_completion(&TryConditionCompletionArgs {
             loop_ref,
             walker,
             back_edges,
@@ -48,23 +143,24 @@ impl LoopDetector {
             classified_abrupt_targets,
             excluded_targets,
             out_parts,
-        ) {
+        }) {
             return;
         }
 
-        let (all_out_reachable, all_reachable) = self.collect_reachable_outs(
-            loop_ref,
-            walker,
-            back_edges,
-            ignored_edges,
-            parent_continues,
-            parent_breaks,
-            exception_targets,
-            excluded_targets,
-            local_out_parts,
-            natural_out_parts,
-            considered_outside_edges,
-        );
+        let (all_out_reachable, all_reachable) =
+            self.collect_reachable_outs(CollectReachableOutsArgs {
+                loop_ref,
+                walker,
+                back_edges,
+                ignored_edges,
+                parent_continues,
+                parent_breaks,
+                exception_targets,
+                excluded_targets,
+                local_out_parts,
+                natural_out_parts,
+                considered_outside_edges,
+            });
         if all_out_reachable.is_empty() {
             return;
         }
@@ -94,31 +190,8 @@ impl LoopDetector {
             return;
         }
 
-        // Java `reachable` sets are hash-backed; key sets
-        // built once keep branch counting O(1) per set
-        // instead of a linear scan per candidate.
-        let reachable_keys: Vec<std::collections::HashSet<(i32, i32)>> = all_reachable
-            .iter()
-            .map(|reachable| reachable.iter().map(part_key).collect())
-            .collect();
-        let mut candidate_list: Vec<CandidateResult> = Vec::new();
-        for part in &all_out_reachable {
-            let part_key = part_key(part);
-            let num_branches = i32::try_from(
-                reachable_keys
-                    .iter()
-                    .filter(|keys| keys.contains(&part_key))
-                    .count(),
-            )
-            .unwrap_or(i32::MAX);
-            candidate_list.push(CandidateResult {
-                part: part.clone(),
-                num_branches,
-                in_out_parts: contains_part(out_parts, part),
-                in_breaks: contains_part(parent_breaks, part),
-            });
-        }
-        candidate_list.sort_by(|a, b| compare_candidates(a, b, out_parts, parent_breaks));
+        let candidate_list =
+            rank_break_candidates(&all_out_reachable, &all_reachable, out_parts, parent_breaks);
         if let Some(candidate) = candidate_list.first() {
             let chosen = candidate.part.clone();
             loop_ref.borrow_mut().loop_break = if LoopDetector::is_switch_fallthrough_exit(
@@ -139,24 +212,23 @@ impl LoopDetector {
     /// inline phases of `findBreaks`): mutates `local_out_parts`
     /// and `excluded_targets`, returns the reachable outs and
     /// their per-edge reachable sets.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
     fn collect_reachable_outs(
         self,
-        loop_ref: &LoopRef,
-        walker: &ThrowPrevNextWalker,
-        back_edges: &[GraphPartEdge],
-        ignored_edges: &[GraphPartEdge],
-        parent_continues: &[GraphPartRef],
-        parent_breaks: &[GraphPartRef],
-        exception_targets: &[GraphPartRef],
-        excluded_targets: &mut Vec<GraphPartRef>,
-        local_out_parts: &mut Vec<GraphPartRef>,
-        natural_out_parts: &[GraphPartRef],
-        considered_outside_edges: &[GraphPartEdge],
+        args: CollectReachableOutsArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
     ) -> (Vec<GraphPartRef>, Vec<Vec<GraphPartRef>>) {
+        let CollectReachableOutsArgs {
+            loop_ref,
+            walker,
+            back_edges,
+            ignored_edges,
+            parent_continues,
+            parent_breaks,
+            exception_targets,
+            excluded_targets,
+            local_out_parts,
+            natural_out_parts,
+            considered_outside_edges,
+        } = args;
         let mut dead_end_out_parts: Vec<GraphPartRef> = Vec::new();
         for out_part in local_out_parts.iter() {
             if self.is_dead_end(loop_ref, out_part, back_edges, walker, ignored_edges) {
@@ -212,21 +284,20 @@ impl LoopDetector {
     /// Condition-completion exit (Java inline phase of
     /// `findBreaks`): assigns `loopBreak` when the condition can
     /// finish the script at a shared terminating tail.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
     fn try_condition_completion(
         self,
-        loop_ref: &LoopRef,
-        walker: &ThrowPrevNextWalker,
-        back_edges: &[GraphPartEdge],
-        ignored_edges: &[GraphPartEdge],
-        local_out_parts: &[GraphPartRef],
-        classified_abrupt_targets: &[GraphPartRef],
-        excluded_targets: &[GraphPartRef],
-        out_parts: &[GraphPartRef],
+        args: &TryConditionCompletionArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
     ) -> bool {
+        let TryConditionCompletionArgs {
+            loop_ref,
+            walker,
+            back_edges,
+            ignored_edges,
+            local_out_parts,
+            classified_abrupt_targets,
+            excluded_targets,
+            out_parts,
+        } = *args;
         let condition_completion = if local_out_parts
             .iter()
             .any(|part| part.borrow().start >= self.code_size)

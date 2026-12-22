@@ -2,6 +2,8 @@
 //! Switch case ordering and per-case printing of
 //! `handleSwitch` (split of `Graph.java`).
 
+use crate::graph::graph::print_stack_ref::PrintGraphArgs;
+use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
 use super::hooks_dispatch::check_part;
@@ -37,26 +39,26 @@ pub(crate) fn sort_switch_case_bodies(
             'inner: for j in (i + 1)..case_bodies.len() {
                 let b = case_bodies[i].clone();
                 let b2 = case_bodies[j].clone();
-                if switch_case_leads_to(
+                if switch_case_leads_to(SwitchCaseLeadsToArgs {
                     graph,
-                    &*cx.local_data.borrow(),
-                    &b2,
-                    &b,
-                    break_part,
-                    cases_reaching_tail.map(Vec::as_slice),
-                    cx.loops.as_slice(),
-                    &*cx.throw_states,
-                ) {
-                    if switch_case_leads_to(
+                    local_data: &*cx.local_data.borrow(),
+                    from: &b2,
+                    to: &b,
+                    shared_tail: break_part,
+                    cases_reaching_tail: cases_reaching_tail.map(Vec::as_slice),
+                    loops: cx.loops.as_slice(),
+                    throw_states: &*cx.throw_states,
+                }) {
+                    if switch_case_leads_to(SwitchCaseLeadsToArgs {
                         graph,
-                        &*cx.local_data.borrow(),
-                        &b,
-                        &b2,
-                        break_part,
-                        cases_reaching_tail.map(Vec::as_slice),
-                        cx.loops.as_slice(),
-                        &*cx.throw_states,
-                    ) {
+                        local_data: &*cx.local_data.borrow(),
+                        from: &b,
+                        to: &b2,
+                        shared_tail: break_part,
+                        cases_reaching_tail: cases_reaching_tail.map(Vec::as_slice),
+                        loops: cx.loops.as_slice(),
+                        throw_states: &*cx.throw_states,
+                    }) {
                         continue;
                     }
                     case_bodies.remove(j);
@@ -64,16 +66,16 @@ pub(crate) fn sort_switch_case_bodies(
                     advance = false;
                     break 'inner;
                 } else if j > i + 1
-                    && switch_case_leads_to(
+                    && switch_case_leads_to(SwitchCaseLeadsToArgs {
                         graph,
-                        &*cx.local_data.borrow(),
-                        &b,
-                        &b2,
-                        break_part,
-                        cases_reaching_tail.map(Vec::as_slice),
-                        cx.loops.as_slice(),
-                        &*cx.throw_states,
-                    )
+                        local_data: &*cx.local_data.borrow(),
+                        from: &b,
+                        to: &b2,
+                        shared_tail: break_part,
+                        cases_reaching_tail: cases_reaching_tail.map(Vec::as_slice),
+                        loops: cx.loops.as_slice(),
+                        throw_states: &*cx.throw_states,
+                    })
                 {
                     case_bodies.remove(j);
                     case_bodies.insert(i + 1, b2);
@@ -87,39 +89,65 @@ pub(crate) fn sort_switch_case_bodies(
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`print_switch_case_commands`].
+pub(crate) struct PrintSwitchCaseCommandsArgs<
+    'a1,
+    'a2,
+    'a3,
+    'a4,
+    'a5,
+    'a6,
+    'a7,
+    'a8,
+    'a9,
+    'a10,
+    'a11,
+> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub case_bodies: &'a4 [GraphPartRef],
+    pub break_part: Option<&'a5 GraphPartRef>,
+    pub cases_reaching_tail: Option<&'a6 Vec<GraphPartRef>>,
+    pub independent_cases: bool,
+    pub stop_part: &'a7 [GraphPartRef],
+    pub stop_part_kind: &'a8 [StopPartKind],
+    pub stack: &'a9 mut TranslateStack,
+    pub current_loop: &'a10 LoopRef,
+    pub local_line_start: Option<&'a11 SourceId>,
+}
+
 pub(crate) fn print_switch_case_commands(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    case_bodies: &[GraphPartRef],
-    break_part: Option<&GraphPartRef>,
-    cases_reaching_tail: Option<&Vec<GraphPartRef>>,
-    independent_cases: bool,
-    stop_part: &[GraphPartRef],
-    stop_part_kind: &[StopPartKind],
-    stack: &mut TranslateStack,
-    current_loop: &LoopRef,
-    local_line_start: Option<&SourceId>,
+    args: PrintSwitchCaseCommandsArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> Vec<Vec<Stmt>> {
+    let PrintSwitchCaseCommandsArgs {
+        graph,
+        cx,
+        case_bodies,
+        break_part,
+        cases_reaching_tail,
+        independent_cases,
+        stop_part,
+        stop_part_kind,
+        stack,
+        current_loop,
+        local_line_start,
+    } = args;
     let _ = local_line_start;
     let mut case_commands: Vec<Vec<Stmt>> = Vec::new();
     for i in 0..case_bodies.len() {
         let mut will_have_break = false;
         if i + 1 < case_bodies.len()
             && (independent_cases
-                || !switch_case_leads_to(
+                || !switch_case_leads_to(SwitchCaseLeadsToArgs {
                     graph,
-                    &*cx.local_data.borrow(),
-                    &case_bodies[i].clone(),
-                    &case_bodies[i + 1].clone(),
-                    break_part,
-                    cases_reaching_tail.map(Vec::as_slice),
-                    cx.loops.as_slice(),
-                    &*cx.throw_states,
-                ))
+                    local_data: &*cx.local_data.borrow(),
+                    from: &case_bodies[i].clone(),
+                    to: &case_bodies[i + 1].clone(),
+                    shared_tail: break_part,
+                    cases_reaching_tail: cases_reaching_tail.map(Vec::as_slice),
+                    loops: cx.loops.as_slice(),
+                    throw_states: &*cx.throw_states,
+                }))
         {
             will_have_break = true;
         }
@@ -156,17 +184,17 @@ pub(crate) fn print_switch_case_commands(
             static_operation: cx.static_operation,
             path: cx.path,
         };
-        let commands_cell = print_graph(
+        let commands_cell = print_graph(PrintGraphArgs {
             graph,
-            &mut branch_cx,
-            &mut sub_stack,
-            None,
-            Some(case_bodies[i].clone()),
-            Some(stop2x),
-            Some(kinds2x),
-            None,
-            0,
-        );
+            cx: &mut branch_cx,
+            stack: &mut sub_stack,
+            parent: None,
+            part: Some(case_bodies[i].clone()),
+            stop_part: Some(stop2x),
+            stop_part_kind: Some(kinds2x),
+            ret: None,
+            recursion_level: 0,
+        });
         let mut items = sl_take_items(&commands_cell);
         // Java `handleSwitch`: `printGraph` has already
         // drained leftover stack values into the case
@@ -262,20 +290,31 @@ pub(crate) fn have_independent_switch_cases(
     true
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`switch_case_leads_to`].
+pub(crate) struct SwitchCaseLeadsToArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub graph: &'a1 mut GraphContext,
+    pub local_data: &'a2 dyn BaseLocalData,
+    pub from: &'a3 GraphPartRef,
+    pub to: &'a4 GraphPartRef,
+    pub shared_tail: Option<&'a5 GraphPartRef>,
+    pub cases_reaching_tail: Option<&'a6 [GraphPartRef]>,
+    pub loops: &'a7 [LoopRef],
+    pub throw_states: &'a8 [ThrowState],
+}
+
 pub(crate) fn switch_case_leads_to(
-    graph: &mut GraphContext,
-    local_data: &dyn BaseLocalData,
-    from: &GraphPartRef,
-    to: &GraphPartRef,
-    shared_tail: Option<&GraphPartRef>,
-    cases_reaching_tail: Option<&[GraphPartRef]>,
-    loops: &[LoopRef],
-    throw_states: &[ThrowState],
+    args: SwitchCaseLeadsToArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> bool {
+    let SwitchCaseLeadsToArgs {
+        graph,
+        local_data,
+        from,
+        to,
+        shared_tail,
+        cases_reaching_tail,
+        loops,
+        throw_states,
+    } = args;
     if let Some(reaching) = cases_reaching_tail {
         return shared_tail.is_some_and(|shared| Rc::ptr_eq(to, shared))
             && contains_part(reaching, from);
@@ -283,14 +322,14 @@ pub(crate) fn switch_case_leads_to(
     let Some(code) = graph.code.clone() else {
         return false;
     };
-    leads_to(
+    leads_to(LeadsToArgs {
         local_data,
-        graph,
-        code.as_ref(),
+        gr: graph,
+        code: code.as_ref(),
         from,
-        to,
+        part: to,
         loops,
         throw_states,
-        false,
-    )
+        first_can_be_loop_continue: false,
+    })
 }

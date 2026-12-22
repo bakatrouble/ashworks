@@ -88,24 +88,41 @@ fn sub_blk_block(stmt: &Stmt) -> bool {
     all_sub_push && at_least_one
 }
 
+/// Arguments for [`form_if_or_short_circuit`].
+pub(crate) struct FormIfOrShortCircuitArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11>
+{
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub state: &'a4 mut PrintState,
+    pub stack: &'a5 mut TranslateStack,
+    pub part: &'a6 GraphPartRef,
+    pub current_ret: &'a7 StmtList,
+    pub expr: &'a8 mut ExprRef,
+    pub on_true: &'a9 mut StmtList,
+    pub on_false: &'a10 mut StmtList,
+    pub nps: &'a11 [GraphPartRef],
+}
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn form_if_or_short_circuit(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    _state: &mut PrintState,
-    stack: &mut TranslateStack,
-    part: &GraphPartRef,
-    current_ret: &StmtList,
-    expr: &mut ExprRef,
-    on_true: &mut StmtList,
-    on_false: &mut StmtList,
-    nps: &[GraphPartRef],
+    args: FormIfOrShortCircuitArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) {
+    let FormIfOrShortCircuitArgs {
+        graph,
+        cx,
+        state: _state,
+        stack,
+        part,
+        current_ret,
+        expr,
+        on_true,
+        on_false,
+        nps,
+    } = args;
     let line_start = cx.local_data.borrow().line_start_instruction();
     let mut is_if = true;
     if sl_is_empty(on_true) && !sl_is_empty(on_false) {

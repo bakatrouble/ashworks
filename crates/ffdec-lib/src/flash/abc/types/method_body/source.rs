@@ -4,6 +4,7 @@
 //! naming-context construction, printing converted bodies
 //! through IR->AST lowering.
 
+use crate::graph::model::local_data::CreateArgs;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -61,17 +62,17 @@ pub(super) fn method_print_ctx(args: MethodPrintCtxArgs<'_, '_, '_, '_, '_>) -> 
         let chain = DottedChain::parse_with_suffix(Some(&name));
         fqn2.retain(|existing| *existing != chain);
     }
-    let local_data = LocalData::create(
+    let local_data = LocalData::create(CreateArgs {
         call_stack,
         abc,
         local_reg_names,
-        fqn2,
-        seen_methods.clone(),
+        fully_qualified_names: fqn2,
+        seen_methods: seen_methods.clone(),
         swf_version,
-        used_deobfuscations.clone(),
+        used_deobfuscations: used_deobfuscations.clone(),
         class_index,
         script_index,
-    );
+    });
     PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3)
 }
 

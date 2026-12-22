@@ -27,20 +27,31 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::node::Node;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_len, sl_snapshot};
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`translate_into_output`].
+pub(crate) struct TranslateIntoOutputArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub stack: &'a4 mut TranslateStack,
+    pub part: &'a5 GraphPartRef,
+    pub current_ret: &'a6 StmtList,
+    pub output: &'a7 StmtList,
+    pub code: &'a8 Rc<dyn GraphSource>,
+    pub linear_output_start: usize,
+}
+
 pub(crate) fn translate_into_output(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    stack: &mut TranslateStack,
-    part: &GraphPartRef,
-    current_ret: &StmtList,
-    output: &StmtList,
-    code: &Rc<dyn GraphSource>,
-    linear_output_start: usize,
+    args: TranslateIntoOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> Option<GraphPartRef> {
+    let TranslateIntoOutputArgs {
+        graph,
+        cx,
+        stack,
+        part,
+        current_ret,
+        output,
+        code,
+        linear_output_start,
+    } = args;
     let _ = linear_output_start;
     let code_ref = code.clone();
     let mut ip_start = part.borrow().start;

@@ -4,6 +4,10 @@
 //! selection, plus always-break loop recovery used by the
 //! two-way section (see `print_if_branch.rs`).
 
+use crate::graph::graph::loop_local_data::LoopLocalDataArgs;
+use crate::graph::graph::print_if_branch::HandleIfBranchArgs;
+use crate::graph::graph::print_switch_branch::HandleSwitchBranchArgs;
+use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
 use crate::graph::graph::GraphContext;
@@ -45,42 +49,57 @@ pub fn base_make_all_branch_commands_cmd(
     make_all_commands_cmd(graph, cx, list, stack);
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`handle_part_branches`].
+pub struct HandlePartBranchesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub state: &'a4 mut PrintState,
+    pub stack: &'a5 mut TranslateStack,
+    pub part: &'a6 GraphPartRef,
+    pub parent: &'a7 Option<GraphPartRef>,
+    pub stop_part: &'a8 mut [GraphPartRef],
+    pub stop_part_kind: &'a9 mut [StopPartKind],
+    pub current_ret: &'a10 mut StmtList,
+    pub ret_local: &'a11 mut StmtList,
+    pub expression_stack_join: &'a12 mut Option<GraphPartRef>,
+    pub recursion_level: i32,
+}
+
 pub fn handle_part_branches(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    state: &mut PrintState,
-    stack: &mut TranslateStack,
-    part: &GraphPartRef,
-    _parent: &Option<GraphPartRef>,
-    stop_part: &mut [GraphPartRef],
-    stop_part_kind: &mut [StopPartKind],
-    current_ret: &mut StmtList,
-    ret_local: &mut StmtList,
-    expression_stack_join: &mut Option<GraphPartRef>,
-    recursion_level: i32,
+    args: HandlePartBranchesArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) {
+    let HandlePartBranchesArgs {
+        graph,
+        cx,
+        state,
+        stack,
+        part,
+        parent: _parent,
+        stop_part,
+        stop_part_kind,
+        current_ret,
+        ret_local,
+        expression_stack_join,
+        recursion_level,
+    } = args;
     let next_parts = get_next_parts(graph, &*cx.local_data.borrow(), part);
     if next_parts.len() > 2 || part_is_switch(graph, part) {
-        handle_switch_branch(
+        handle_switch_branch(HandleSwitchBranchArgs {
             graph,
             cx,
             state,
             stack,
             part,
-            &next_parts,
+            next_parts: &next_parts,
             stop_part,
             stop_part_kind,
             current_ret,
             ret_local,
             recursion_level,
-        );
+        });
     }
     if state.next_one_part.is_none() && next_parts.len() == 2 && !part_is_switch(graph, part) {
-        handle_if_branch(
+        handle_if_branch(HandleIfBranchArgs {
             graph,
             cx,
             state,
@@ -92,30 +111,49 @@ pub fn handle_part_branches(
             ret_local,
             expression_stack_join,
             recursion_level,
-        );
+        });
     }
 }
 
+/// Arguments for [`detect_always_break_loops`].
+pub struct DetectAlwaysBreakLoopsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12>
+{
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub state: &'a4 mut PrintState,
+    pub part: &'a5 GraphPartRef,
+    pub nps: &'a6 [GraphPartRef],
+    pub next: &'a7 mut Option<GraphPartRef>,
+    pub shared_exit: &'a8 Option<GraphPartRef>,
+    pub current_ret: &'a9 mut StmtList,
+    pub ret_local: &'a10 mut StmtList,
+    pub stop_part: &'a11 [GraphPartRef],
+    pub stop_part_kind: &'a12 [StopPartKind],
+    pub recursion_level: i32,
+}
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn detect_always_break_loops(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    state: &mut PrintState,
-    part: &GraphPartRef,
-    nps: &[GraphPartRef],
-    next: &mut Option<GraphPartRef>,
-    shared_exit: &Option<GraphPartRef>,
-    current_ret: &mut StmtList,
-    ret_local: &mut StmtList,
-    stop_part: &[GraphPartRef],
-    stop_part_kind: &[StopPartKind],
-    recursion_level: i32,
+    args: DetectAlwaysBreakLoopsArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) {
+    let DetectAlwaysBreakLoopsArgs {
+        graph,
+        cx,
+        state,
+        part,
+        nps,
+        next,
+        shared_exit,
+        current_ret,
+        ret_local,
+        stop_part,
+        stop_part_kind,
+        recursion_level,
+    } = args;
     let Some(code) = graph.code.clone() else {
         return;
     };
@@ -203,16 +241,16 @@ pub fn detect_always_break_loops(
                 if visited.contains(&part_key(n)) {
                     continue;
                 }
-                if !leads_to(
-                    &*cx.local_data.borrow(),
-                    graph,
-                    code.as_ref(),
-                    n,
-                    &next_part,
-                    cx.loops.as_slice(),
-                    &*cx.throw_states,
-                    true,
-                ) {
+                if !leads_to(LeadsToArgs {
+                    local_data: &*cx.local_data.borrow(),
+                    gr: graph,
+                    code: code.as_ref(),
+                    from: n,
+                    part: &next_part,
+                    loops: cx.loops.as_slice(),
+                    throw_states: &*cx.throw_states,
+                    first_can_be_loop_continue: true,
+                }) {
                     let mut n2 = get_common_part(
                         graph,
                         &*cx.local_data.borrow(),
@@ -244,16 +282,16 @@ pub fn detect_always_break_loops(
                     if n2.is_none()
                         && let Some(shared) = shared_exit
                         && !ig.contains(&part_key(shared))
-                        && leads_to(
-                            &*cx.local_data.borrow(),
-                            graph,
-                            code.as_ref(),
-                            n,
-                            shared,
-                            cx.loops.as_slice(),
-                            &*cx.throw_states,
-                            true,
-                        )
+                        && leads_to(LeadsToArgs {
+                            local_data: &*cx.local_data.borrow(),
+                            gr: graph,
+                            code: code.as_ref(),
+                            from: n,
+                            part: shared,
+                            loops: cx.loops.as_slice(),
+                            throw_states: &*cx.throw_states,
+                            first_can_be_loop_continue: true,
+                        })
                     {
                         n2 = Some(shared.clone());
                     }
@@ -279,21 +317,21 @@ pub fn detect_always_break_loops(
                         };
                         sl_push(current_ret, new_loop_stmt.clone());
                         if let Some(current) = &state.current_loop {
-                            let loop_data = LoopLocalData::new(
-                                None,
-                                state.is_loop,
-                                state.loop_item.clone(),
-                                current_ret.clone(),
-                                state.li.clone(),
-                                Some(current.clone()),
-                                state.loop_type_found,
-                                state.do_while_candidate,
-                                state.precontinue_commands.clone(),
-                                stop_part.to_vec(),
-                                stop_part_kind.to_vec(),
-                                ret_local.clone(),
-                                state.s_pre_loop.clone(),
-                            );
+                            let loop_data = LoopLocalData::new(LoopLocalDataArgs {
+                                part: None,
+                                is_loop: state.is_loop,
+                                loop_item: state.loop_item.clone(),
+                                commands: current_ret.clone(),
+                                li: state.li.clone(),
+                                current_loop: Some(current.clone()),
+                                loop_type_found: state.loop_type_found,
+                                do_while_candidate: state.do_while_candidate,
+                                precontinue_commands: state.precontinue_commands.clone(),
+                                stop_part: stop_part.to_vec(),
+                                stop_part_kind: stop_part_kind.to_vec(),
+                                ret: ret_local.clone(),
+                                s_pre_loop: state.s_pre_loop.clone(),
+                            });
                             handle_loop(graph, cx, loop_data, recursion_level);
                             current.borrow_mut().phase = 1;
                         }

@@ -85,21 +85,22 @@ pub(crate) fn expand_part(
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`build_closure_region`].
+pub(crate) struct BuildClosureRegionArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub graph: &'a1 mut GraphContext,
+    pub local_data: &'a2 dyn BaseLocalData,
+    pub seed: &'a3 GraphPartRef,
+    pub loops: &'a4 [LoopRef],
+    pub throw_states: &'a5 [ThrowState],
+    pub first_can_be_loop_continue: bool,
+    pub existing: &'a6 [ClosureData],
+    pub blocked_override: Option<&'a7 [usize]>,
+}
+
 pub(crate) fn build_closure_region(
-    graph: &mut GraphContext,
-    local_data: &dyn BaseLocalData,
-    seed: &GraphPartRef,
-    loops: &[LoopRef],
-    throw_states: &[ThrowState],
-    first_can_be_loop_continue: bool,
-    existing: &[ClosureData],
-    blocked_override: Option<&[usize]>,
+    args: BuildClosureRegionArgs<'_, '_, '_, '_, '_, '_, '_>,
 ) -> Option<ClosureData> {
-    build_closure_region_capped(
+    let BuildClosureRegionArgs {
         graph,
         local_data,
         seed,
@@ -108,27 +109,52 @@ pub(crate) fn build_closure_region(
         first_can_be_loop_continue,
         existing,
         blocked_override,
-        MAX_CLOSURE_NODES,
-    )
+    } = args;
+    build_closure_region_capped(BuildClosureRegionCappedArgs {
+        graph,
+        local_data,
+        seed,
+        loops,
+        throw_states,
+        first_can_be_loop_continue,
+        existing,
+        blocked_override,
+        node_cap: MAX_CLOSURE_NODES,
+    })
     .ok()
 }
 
+/// Arguments for [`build_closure_region_capped`].
+struct BuildClosureRegionCappedArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub graph: &'a1 mut GraphContext,
+    pub local_data: &'a2 dyn BaseLocalData,
+    pub seed: &'a3 GraphPartRef,
+    pub loops: &'a4 [LoopRef],
+    pub throw_states: &'a5 [ThrowState],
+    pub first_can_be_loop_continue: bool,
+    pub existing: &'a6 [ClosureData],
+    pub blocked_override: Option<&'a7 [usize]>,
+    pub node_cap: usize,
+}
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn build_closure_region_capped(
-    graph: &mut GraphContext,
-    local_data: &dyn BaseLocalData,
-    seed: &GraphPartRef,
-    loops: &[LoopRef],
-    throw_states: &[ThrowState],
-    first_can_be_loop_continue: bool,
-    existing: &[ClosureData],
-    blocked_override: Option<&[usize]>,
-    node_cap: usize,
+    args: BuildClosureRegionCappedArgs<'_, '_, '_, '_, '_, '_, '_>,
 ) -> Result<ClosureData, BuildAbort> {
+    let BuildClosureRegionCappedArgs {
+        graph,
+        local_data,
+        seed,
+        loops,
+        throw_states,
+        first_can_be_loop_continue,
+        existing,
+        blocked_override,
+        node_cap,
+    } = args;
     let walk_ctx = walk_context(loops, throw_states);
     // `blocked_override` builds under a subset context
     // (see `closure_build_or_extend`): throw targets

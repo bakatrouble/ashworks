@@ -3,6 +3,9 @@
 //! (split of `hooks.rs`): subclass hooks first,
 //! `base_*` bodies otherwise.
 
+use crate::graph::graph::print_helpers::BaseCheckArgs;
+use crate::graph::graph::print_helpers::BaseCheckPartOutputArgs;
+use crate::graph::graph::print_helpers::BaseCheckPartWithOutputArgs;
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -181,23 +184,38 @@ pub fn get_short_circuit_right_side(
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "dispatch contract arity shared by every implementor and caller"
-)]
+/// Arguments for [`check`].
+pub struct CheckArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub current_ret: &'a4 StmtList,
+    pub code: &'a5 Rc<dyn GraphSource>,
+    pub stack: &'a6 mut TranslateStack,
+    pub parent: Option<&'a7 GraphPartRef>,
+    pub part: &'a8 GraphPartRef,
+    pub stop_part: &'a9 [GraphPartRef],
+    pub stop_part_kind: &'a10 [StopPartKind],
+    pub output: &'a11 StmtList,
+    pub current_loop: Option<&'a12 LoopRef>,
+}
+
+#[must_use]
 pub fn check(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    current_ret: &StmtList,
-    code: &Rc<dyn GraphSource>,
-    stack: &mut TranslateStack,
-    parent: Option<&GraphPartRef>,
-    part: &GraphPartRef,
-    stop_part: &[GraphPartRef],
-    stop_part_kind: &[StopPartKind],
-    output: &StmtList,
-    current_loop: Option<&LoopRef>,
+    args: CheckArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> Option<Vec<crate::ir::Stmt>> {
+    let CheckArgs {
+        graph,
+        cx,
+        current_ret,
+        code,
+        stack,
+        parent,
+        part,
+        stop_part,
+        stop_part_kind,
+        output,
+        current_loop,
+    } = args;
     if let Some(hooks) = graph.hooks.clone() {
         return hooks.check(
             graph,
@@ -213,7 +231,7 @@ pub fn check(
             current_loop,
         );
     }
-    base_check(
+    base_check(BaseCheckArgs {
         graph,
         cx,
         current_ret,
@@ -225,25 +243,39 @@ pub fn check(
         stop_part_kind,
         output,
         current_loop,
-    )
+    })
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "dispatch contract arity shared by every implementor and caller"
-)]
+/// Arguments for [`check_part_output`].
+pub struct CheckPartOutputArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub current_ret: &'a4 StmtList,
+    pub stack: &'a5 mut TranslateStack,
+    pub parent: Option<&'a6 GraphPartRef>,
+    pub part: &'a7 GraphPartRef,
+    pub stop_part: &'a8 [GraphPartRef],
+    pub stop_part_kind: &'a9 [StopPartKind],
+    pub current_loop: Option<&'a10 LoopRef>,
+    pub recursion_level: i32,
+}
+
+#[must_use]
 pub fn check_part_output(
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    current_ret: &StmtList,
-    stack: &mut TranslateStack,
-    parent: Option<&GraphPartRef>,
-    part: &GraphPartRef,
-    stop_part: &[GraphPartRef],
-    stop_part_kind: &[StopPartKind],
-    current_loop: Option<&LoopRef>,
-    recursion_level: i32,
+    args: CheckPartOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> bool {
+    let CheckPartOutputArgs {
+        graph,
+        cx,
+        current_ret,
+        stack,
+        parent,
+        part,
+        stop_part,
+        stop_part_kind,
+        current_loop,
+        recursion_level,
+    } = args;
     if let Some(hooks) = graph.hooks.clone() {
         hooks.check_part_output(
             graph,
@@ -258,7 +290,7 @@ pub fn check_part_output(
             recursion_level,
         )
     } else {
-        base_check_part_output(
+        base_check_part_output(BaseCheckPartOutputArgs {
             graph,
             cx,
             current_ret,
@@ -269,30 +301,49 @@ pub fn check_part_output(
             stop_part_kind,
             current_loop,
             recursion_level,
-        )
+        })
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`check_part_with_output`].
+pub struct CheckPartWithOutputArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
+    pub graph: &'a1 GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub output: &'a4 StmtList,
+    pub stack: &'a5 mut TranslateStack,
+    pub local_data: &'a6 Rc<RefCell<dyn BaseLocalData>>,
+    pub prev: Option<&'a7 GraphPartRef>,
+    pub part: &'a8 GraphPartRef,
+    pub all_parts: &'a9 [GraphPartRef],
+}
+
+#[must_use]
 pub fn check_part_with_output(
-    graph: &GraphContext,
-    cx: &mut PrintCx<'_>,
-    output: &StmtList,
-    stack: &mut TranslateStack,
-    local_data: &Rc<RefCell<dyn BaseLocalData>>,
-    prev: Option<&GraphPartRef>,
-    part: &GraphPartRef,
-    all_parts: &[GraphPartRef],
+    args: CheckPartWithOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> Option<GraphPartRef> {
+    let CheckPartWithOutputArgs {
+        graph,
+        cx,
+        output,
+        stack,
+        local_data,
+        prev,
+        part,
+        all_parts,
+    } = args;
     match &graph.hooks {
         Some(hooks) => hooks
             .check_part_with_output(graph, cx, output, stack, local_data, prev, part, all_parts),
-        None => {
-            base_check_part_with_output(graph, cx, output, stack, local_data, prev, part, all_parts)
-        }
+        None => base_check_part_with_output(BaseCheckPartWithOutputArgs {
+            graph,
+            cx,
+            output,
+            stack,
+            local_data,
+            prev,
+            part,
+            all_parts,
+        }),
     }
 }
 

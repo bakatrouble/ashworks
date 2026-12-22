@@ -5,6 +5,9 @@
 //! stub source in `graph_test` (split for the <400-line layout
 //! gate).
 
+use ffdec_lib::graph::graph::handle_switch::HandleSwitchArgs;
+use ffdec_lib::graph::graph::loop_local_data::LoopLocalDataArgs;
+use ffdec_lib::graph::graph::print_stack_ref::PrintGraphArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -93,17 +96,17 @@ fn print_graph_linear_appends_script_end() {
 
     let ret = {
         let mut cx = storage.cx(&local_data, &all_parts);
-        print_graph(
-            &mut graph,
-            &mut cx,
-            &mut stack,
-            None,
-            Some(p0.clone()),
-            None,
-            None,
-            None,
-            0,
-        )
+        print_graph(PrintGraphArgs {
+            graph: &mut graph,
+            cx: &mut cx,
+            stack: &mut stack,
+            parent: None,
+            part: Some(p0.clone()),
+            stop_part: None,
+            stop_part_kind: None,
+            ret: None,
+            recursion_level: 0,
+        })
     };
     let items = sl_snapshot(&ret);
     assert!(
@@ -138,17 +141,17 @@ fn print_graph_self_loop_wraps_body_in_loop_item() {
     let mut stack = TranslateStack::new(None);
     let ret = {
         let mut cx = storage.cx(&local_data, &all_parts);
-        print_graph(
-            &mut graph,
-            &mut cx,
-            &mut stack,
-            None,
-            Some(p0.clone()),
-            None,
-            None,
-            None,
-            0,
-        )
+        print_graph(PrintGraphArgs {
+            graph: &mut graph,
+            cx: &mut cx,
+            stack: &mut stack,
+            parent: None,
+            part: Some(p0.clone()),
+            stop_part: None,
+            stop_part_kind: None,
+            ret: None,
+            recursion_level: 0,
+        })
     };
     let items = sl_snapshot(&ret);
     let loop_item = items
@@ -241,21 +244,21 @@ fn handle_loop_break_walk_nested_precontinue_restore() {
         line: 0,
     };
     sl_push(&ret, universal.clone());
-    let data = LoopLocalData::new(
-        Some(b_part),
-        true,
-        Some(universal.clone()),
-        stmt_list_new(),
-        None,
-        Some(outer.clone()),
-        false,
-        false,
-        stmt_list_new(),
-        Vec::new(),
-        Vec::new(),
+    let data = LoopLocalData::new(LoopLocalDataArgs {
+        part: Some(b_part),
+        is_loop: true,
+        loop_item: Some(universal.clone()),
+        commands: stmt_list_new(),
+        li: None,
+        current_loop: Some(outer.clone()),
+        loop_type_found: false,
+        do_while_candidate: false,
+        precontinue_commands: stmt_list_new(),
+        stop_part: Vec::new(),
+        stop_part_kind: Vec::new(),
         ret,
-        None,
-    );
+        s_pre_loop: None,
+    });
     let local_data = local_data_cell();
     let mut storage = CxStorage::new();
     storage.loops = vec![outer.clone(), inner.clone()];
@@ -286,18 +289,18 @@ fn handle_switch_independent_terminal_cases() {
 
     let (switch_stmt, _next, _ti) = {
         let mut cx = storage.cx(&local_data, &all_parts);
-        handle_switch(
-            &mut graph,
-            &mut cx,
-            true_expr,
-            &mut stack,
-            &[],
-            &[],
-            &case_values_map,
-            &default_part,
-            &[case1.clone(), case2.clone(), default_part.clone()],
-            0,
-        )
+        handle_switch(HandleSwitchArgs {
+            graph: &mut graph,
+            cx: &mut cx,
+            switched_object: true_expr,
+            stack: &mut stack,
+            stop_part: &[],
+            stop_part_kind: &[],
+            case_values_map: &case_values_map,
+            default_part: &default_part,
+            case_body_parts_in: &[case1.clone(), case2.clone(), default_part.clone()],
+            recursion_level: 0,
+        })
     };
     // fixSwitchEnd drops the empty default clause (Java).
     let Stmt::Switch { cases, .. } = &switch_stmt else {

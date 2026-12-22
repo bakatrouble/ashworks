@@ -9,25 +9,37 @@ use crate::graph::loop_::LoopRef;
 use crate::graph::loop_detector::{LoopDetector, PartKeySet, contains_edge, part_set_insert};
 use crate::graph::prev_next_walker::PrevNextWalker;
 
+/// Arguments for [`collect_parent_context`].
+pub(crate) struct CollectParentContextArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
+    pub loop_ref: &'a1 LoopRef,
+    pub loop_body: &'a2 [GraphPartRef],
+    pub loop_continue: Option<&'a3 GraphPartRef>,
+    pub edges_outside: &'a4 [GraphPartEdge],
+    pub ignored_edges: &'a5 [GraphPartEdge],
+    pub back_edges: &'a6 [GraphPartEdge],
+    pub switch_parts: &'a7 [Vec<GraphPartRef>],
+    pub switch_breaks: &'a8 [GraphPartRef],
+    pub basic_walker: &'a9 dyn PrevNextWalker,
+}
+
 impl LoopDetector {
     /// Phase A of `find_loop_break`: parent continue/break sets
     /// plus the natural-parent-continue removal and switch-break
     /// dispatch (Java inline phases of `findBreaks`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
     pub(crate) fn collect_parent_context(
-        loop_ref: &LoopRef,
-        loop_body: &[GraphPartRef],
-        loop_continue: Option<&GraphPartRef>,
-        edges_outside: &[GraphPartEdge],
-        ignored_edges: &[GraphPartEdge],
-        back_edges: &[GraphPartEdge],
-        switch_parts: &[Vec<GraphPartRef>],
-        switch_breaks: &[GraphPartRef],
-        basic_walker: &dyn PrevNextWalker,
+        args: &CollectParentContextArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
     ) -> (Vec<GraphPartRef>, Vec<GraphPartRef>, Vec<GraphPartRef>) {
+        let CollectParentContextArgs {
+            loop_ref,
+            loop_body,
+            loop_continue,
+            edges_outside,
+            ignored_edges,
+            back_edges,
+            switch_parts,
+            switch_breaks,
+            basic_walker,
+        } = *args;
         let mut parent_continues: Vec<GraphPartRef> = Vec::new();
         let mut parent_breaks: Vec<GraphPartRef> = Vec::new();
         let mut parent = loop_ref.borrow().parent_loop.clone();

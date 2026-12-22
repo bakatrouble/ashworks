@@ -17,6 +17,7 @@
 //!   always empty (Java's only caller passes
 //!   an empty list; preserved as written).
 
+use crate::graph::model::local_data::CreateArgs;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -120,17 +121,17 @@ fn execute_instructions(args: ExecuteInstructionsArgs<'_, '_, '_, '_>) {
         code_rc,
     } = args;
     let end_idx = code.code.len().saturating_sub(1);
-    let mut local_data = LocalData::create(
-        vec![Rc::new(body.clone())],
+    let mut local_data = LocalData::create(CreateArgs {
+        call_stack: vec![Rc::new(body.clone())],
         abc,
-        HashMap::new(),
-        Vec::new(),
-        HashSet::new(),
-        -1,
-        HashSet::new(),
+        local_reg_names: HashMap::new(),
+        fully_qualified_names: Vec::new(),
+        seen_methods: HashSet::new(),
+        swf_version: -1,
+        used_deobfuscations: HashSet::new(),
         class_index,
         script_index,
-    );
+    });
     let reserved = local_reserved_count(abc, body);
     let max_regs = i32::try_from(body.max_locals).unwrap_or(0);
     let mut local_regs: FastHashMap<i32, ItemId> = fast_hash_map();

@@ -12,7 +12,10 @@ use crate::flash::abc::avm2::graph::avm2_graph::check_collect::CollectCaseBodies
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::stmt_cond_expr;
+use crate::graph::graph::handle_switch::HandleSwitchArgs;
+use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
 use crate::graph::graph::print_state::PrintCx;
+use crate::graph::graph_part::reachability::LeadsToArgs;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::stop_part_kind::StopPartKind;
@@ -224,16 +227,16 @@ impl Avm2Graph {
             for reference in part.borrow().refs.clone() {
                 if !part_eq(&reference, &orig_part) {
                     let borrowed = cx.local_data.borrow();
-                    if !leads_to(
-                        &*borrowed,
-                        graph,
-                        code.as_ref(),
-                        &orig_part,
-                        &reference,
-                        cx.loops,
-                        cx.throw_states,
-                        false,
-                    ) {
+                    if !leads_to(LeadsToArgs {
+                        local_data: &*borrowed,
+                        gr: graph,
+                        code: code.as_ref(),
+                        from: &orig_part,
+                        part: &reference,
+                        loops: cx.loops,
+                        throw_states: cx.throw_states,
+                        first_can_be_loop_continue: false,
+                    }) {
                         is_if = true;
                         break;
                     }
@@ -243,16 +246,16 @@ impl Avm2Graph {
                 for reference in case_body_parts[1].borrow().refs.clone() {
                     if !part_eq(&reference, &orig_part) {
                         let borrowed = cx.local_data.borrow();
-                        if !leads_to(
-                            &*borrowed,
-                            graph,
-                            code.as_ref(),
-                            &orig_part,
-                            &reference,
-                            cx.loops,
-                            cx.throw_states,
-                            false,
-                        ) {
+                        if !leads_to(LeadsToArgs {
+                            local_data: &*borrowed,
+                            gr: graph,
+                            code: code.as_ref(),
+                            from: &orig_part,
+                            part: &reference,
+                            loops: cx.loops,
+                            throw_states: cx.throw_states,
+                            first_can_be_loop_continue: false,
+                        }) {
                             is_if = true;
                             break;
                         }
@@ -324,10 +327,10 @@ impl Avm2Graph {
             make_all_commands_stmt(graph, cx, &mut items, stack);
             sl_extend_plain(output, items);
         }
-        let (switch_stmt, next_ref, ti_ref) = handle_switch(
+        let (switch_stmt, next_ref, ti_ref) = handle_switch(HandleSwitchArgs {
             graph,
             cx,
-            switched_object.unwrap_or_else(|| {
+            switched_object: switched_object.unwrap_or_else(|| {
                 Expr::new(ExprKind::Opaque {
                     name: std::rc::Rc::from("AnyItem"),
                     rendered: std::rc::Rc::from(""),
@@ -337,28 +340,28 @@ impl Avm2Graph {
             stack,
             stop_part,
             stop_part_kind,
-            &case_values_map,
-            &default_part,
-            &case_body_parts,
-            0,
-        );
+            case_values_map: &case_values_map,
+            default_part: &default_part,
+            case_body_parts_in: &case_body_parts,
+            recursion_level: 0,
+        });
         let mut ret_items: Vec<Stmt> = sl_snapshot(output);
         ret_items.push(switch_stmt);
         if let Some(next_part) = next_ref {
             if let Some(ti_item) = ti_ref {
                 ret_items.push(ti_item);
             } else {
-                let ret_cell = print_graph_inner(
+                let ret_cell = print_graph_inner(PrintGraphInnerArgs {
                     graph,
                     cx,
-                    stack,
-                    None,
-                    Some(next_part),
-                    Some(stop_part.to_vec()),
-                    Some(stop_part_kind.to_vec()),
-                    None,
-                    0,
-                );
+                    stack_in: stack,
+                    parent_in: None,
+                    part_in: Some(next_part),
+                    stop_part_in: Some(stop_part.to_vec()),
+                    stop_part_kind_in: Some(stop_part_kind.to_vec()),
+                    ret_in: None,
+                    recursion_level: 0,
+                });
                 ret_items.extend(sl_take_items(&ret_cell));
             }
         }

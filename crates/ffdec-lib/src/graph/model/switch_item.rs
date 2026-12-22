@@ -92,22 +92,32 @@ impl SwitchItem {
     }
 }
 
+/// Arguments for [`new`].
+pub struct SwitchItemArgs {
+    pub dialect: Option<Rc<dyn GraphTargetDialect>>,
+    pub instruction: Option<SourceId>,
+    pub line_start_ins: Option<SourceId>,
+    pub loop_: LoopRef,
+    pub switched_object: ItemId,
+    pub case_values: Vec<ItemId>,
+    pub case_commands: Vec<Vec<ItemId>>,
+    pub values_mapping: Vec<i32>,
+}
+
 impl SwitchItem {
     /// Constructs a switch item (Java constructor).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn new(
-        dialect: Option<Rc<dyn GraphTargetDialect>>,
-        instruction: Option<SourceId>,
-        line_start_ins: Option<SourceId>,
-        loop_: LoopRef,
-        switched_object: ItemId,
-        case_values: Vec<ItemId>,
-        case_commands: Vec<Vec<ItemId>>,
-        values_mapping: Vec<i32>,
-    ) -> Self {
+    #[must_use]
+    pub fn new(args: SwitchItemArgs) -> Self {
+        let SwitchItemArgs {
+            dialect,
+            instruction,
+            line_start_ins,
+            loop_,
+            switched_object,
+            case_values,
+            case_commands,
+            values_mapping,
+        } = args;
         Self {
             loop_base: LoopItemBase::new(dialect, instruction, line_start_ins, loop_),
             switched_object,

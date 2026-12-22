@@ -3,6 +3,7 @@
 //! `getMostCommonPart` and the `PartCommon` candidate type.
 //! See `reachability.rs` for the module-level porting notes.
 
+use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
 use super::closure_plumbing::closure_reachable_bits;
@@ -159,16 +160,16 @@ pub(crate) fn get_most_common_part_inner(
                     if contains_part(&visited, n) {
                         continue;
                     }
-                    if !leads_to(
+                    if !leads_to(LeadsToArgs {
                         local_data,
-                        graph,
-                        code.as_ref(),
-                        n,
-                        r,
+                        gr: graph,
+                        code: code.as_ref(),
+                        from: n,
+                        part: r,
                         loops,
                         throw_states,
-                        false,
-                    ) {
+                        first_can_be_loop_continue: false,
+                    }) {
                         common = false;
                         break 'loopprocess;
                     }
@@ -220,16 +221,16 @@ pub(crate) fn get_most_common_part_inner(
         if let (Some(Some(bits)), Some(&idx)) = (bits_map.get(&from_ptr), index_map.get(&to_ptr)) {
             return bits.get(idx);
         }
-        leads_to(
+        leads_to(LeadsToArgs {
             local_data,
             gr,
-            code.as_ref(),
+            code: code.as_ref(),
             from,
-            to,
+            part: to,
             loops,
             throw_states,
-            false,
-        )
+            first_can_be_loop_continue: false,
+        })
     };
     let gr: &mut GraphContext = graph;
     let mut compare = |a: &PartCommon, b: &PartCommon| {

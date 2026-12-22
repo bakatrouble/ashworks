@@ -6,6 +6,7 @@
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
+use crate::graph::graph_part::reachability::LeadsToArgs;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::translate_stack::TranslateStack;
@@ -114,16 +115,16 @@ impl Avm2Graph {
                     );
                 if linear_case {
                     let borrowed = cx.local_data.borrow();
-                    reached_from_case_body = leads_to(
-                        &*borrowed,
-                        graph,
-                        code.as_ref(),
-                        crate::helpers::expect_some(index_switch_part, "linear implies some"),
-                        &possible_next,
-                        cx.loops,
-                        cx.throw_states,
-                        false,
-                    );
+                    reached_from_case_body = leads_to(LeadsToArgs {
+                        local_data: &*borrowed,
+                        gr: graph,
+                        code: code.as_ref(),
+                        from: crate::helpers::expect_some(index_switch_part, "linear implies some"),
+                        part: &possible_next,
+                        loops: cx.loops,
+                        throw_states: cx.throw_states,
+                        first_can_be_loop_continue: false,
+                    });
                 } else {
                     for case_body_part in &case_body_parts {
                         if part_eq(case_body_part, &possible_next) {
@@ -131,16 +132,16 @@ impl Avm2Graph {
                             break;
                         }
                         let borrowed = cx.local_data.borrow();
-                        if leads_to(
-                            &*borrowed,
-                            graph,
-                            code.as_ref(),
-                            case_body_part,
-                            &possible_next,
-                            cx.loops,
-                            cx.throw_states,
-                            false,
-                        ) {
+                        if leads_to(LeadsToArgs {
+                            local_data: &*borrowed,
+                            gr: graph,
+                            code: code.as_ref(),
+                            from: case_body_part,
+                            part: &possible_next,
+                            loops: cx.loops,
+                            throw_states: cx.throw_states,
+                            first_can_be_loop_continue: false,
+                        }) {
                             reached_from_case_body = true;
                             break;
                         }

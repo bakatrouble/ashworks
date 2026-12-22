@@ -3,6 +3,7 @@
 //! Java `BitSet` behavior behind the postdominator fixed
 //! point and reachability cache.
 
+use ffdec_lib::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
@@ -113,16 +114,16 @@ fn closure_answers_match_walks_on_blocked_and_throw_graph() {
                 // miss, closure hit afterwards; both must
                 // equal the walk bit set.
                 for _ in 0..2 {
-                    let got = leads_to(
-                        &closure_ld,
-                        &mut closure_graph,
-                        closure_code.as_ref(),
-                        &closure_parts[from],
-                        &closure_parts[to],
-                        &closure_loops,
-                        &closure_throws,
-                        first,
-                    );
+                    let got = leads_to(LeadsToArgs {
+                        local_data: &closure_ld,
+                        gr: &mut closure_graph,
+                        code: closure_code.as_ref(),
+                        from: &closure_parts[from],
+                        part: &closure_parts[to],
+                        loops: &closure_loops,
+                        throw_states: &closure_throws,
+                        first_can_be_loop_continue: first,
+                    });
                     assert_eq!(got, expected, "from {from} to {to} first={first}");
                 }
             }
@@ -131,36 +132,36 @@ fn closure_answers_match_walks_on_blocked_and_throw_graph() {
     // Blocked-entry semantics spot checks (closure path):
     // a blocked part still counts as a direct successor,
     // but is not expanded unless first-can-be-continue.
-    assert!(leads_to(
-        &closure_ld,
-        &mut closure_graph,
-        closure_code.as_ref(),
-        &closure_parts[0],
-        &closure_parts[3],
-        &closure_loops,
-        &closure_throws,
-        false,
-    ));
-    assert!(!leads_to(
-        &closure_ld,
-        &mut closure_graph,
-        closure_code.as_ref(),
-        &closure_parts[0],
-        &closure_parts[4],
-        &closure_loops,
-        &closure_throws,
-        false,
-    ));
-    assert!(leads_to(
-        &closure_ld,
-        &mut closure_graph,
-        closure_code.as_ref(),
-        &closure_parts[3],
-        &closure_parts[4],
-        &closure_loops,
-        &closure_throws,
-        true,
-    ));
+    assert!(leads_to(LeadsToArgs {
+        local_data: &closure_ld,
+        gr: &mut closure_graph,
+        code: closure_code.as_ref(),
+        from: &closure_parts[0],
+        part: &closure_parts[3],
+        loops: &closure_loops,
+        throw_states: &closure_throws,
+        first_can_be_loop_continue: false,
+    }));
+    assert!(!leads_to(LeadsToArgs {
+        local_data: &closure_ld,
+        gr: &mut closure_graph,
+        code: closure_code.as_ref(),
+        from: &closure_parts[0],
+        part: &closure_parts[4],
+        loops: &closure_loops,
+        throw_states: &closure_throws,
+        first_can_be_loop_continue: false,
+    }));
+    assert!(leads_to(LeadsToArgs {
+        local_data: &closure_ld,
+        gr: &mut closure_graph,
+        code: closure_code.as_ref(),
+        from: &closure_parts[3],
+        part: &closure_parts[4],
+        loops: &closure_loops,
+        throw_states: &closure_throws,
+        first_can_be_loop_continue: true,
+    }));
 }
 
 #[test]
@@ -223,16 +224,16 @@ fn closure_truncated_chain_matches_walks() {
                 &walk_parts[to],
             ));
             for _ in 0..2 {
-                let got = leads_to(
-                    &closure_ld,
-                    &mut closure_graph,
-                    closure_code.as_ref(),
-                    &closure_parts[from],
-                    &closure_parts[to],
-                    &[],
-                    &[],
-                    false,
-                );
+                let got = leads_to(LeadsToArgs {
+                    local_data: &closure_ld,
+                    gr: &mut closure_graph,
+                    code: closure_code.as_ref(),
+                    from: &closure_parts[from],
+                    part: &closure_parts[to],
+                    loops: &[],
+                    throw_states: &[],
+                    first_can_be_loop_continue: false,
+                });
                 assert_eq!(got, expected, "chain from {from} to {to}");
             }
         }

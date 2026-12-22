@@ -26,6 +26,7 @@ pub(super) mod substitution_guard;
 pub use driver::remove_obfuscation_ifs;
 
 use crate::flash::abc::avm2::deobfuscation::simple_old::driver::RemoveObfuscationIfsArgs;
+use crate::graph::model::local_data::CreateArgs;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -250,17 +251,17 @@ pub fn new_local_data(
     script_index: i32,
     class_index: i32,
 ) -> LocalData {
-    LocalData::create(
-        vec![Rc::new(body.clone())],
+    LocalData::create(CreateArgs {
+        call_stack: vec![Rc::new(body.clone())],
         abc,
-        HashMap::new(),
-        Vec::new(),
-        HashSet::new(),
-        -1,
-        HashSet::new(),
+        local_reg_names: HashMap::new(),
+        fully_qualified_names: Vec::new(),
+        seen_methods: HashSet::new(),
+        swf_version: -1,
+        used_deobfuscations: HashSet::new(),
         class_index,
         script_index,
-    )
+    })
 }
 
 /// Local reserved count (Java
