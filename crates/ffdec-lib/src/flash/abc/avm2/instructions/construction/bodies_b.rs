@@ -22,6 +22,7 @@ pub mod construct_prop_ins {
     use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
     use crate::flash::abc::avm2::model::construct_prop_avm2_item::ConstructPropAvm2Item;
     use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
+    use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
     use crate::flash::abc::avm2::model::reg_exp_avm2_item::RegExpAvm2Item;
     use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
     use crate::flash::abc::avm2::model::xml_avm2_item::XmlAvm2Item;
@@ -29,6 +30,66 @@ pub mod construct_prop_ins {
     use crate::graph::item_arena::alloc_current;
     use crate::graph::item_arena::with_item;
     use crate::graph::unit_arena::must_rc;
+
+    /// RegExp-construct phase of
+    /// `ConstructPropIns::translate`.
+    fn try_regexp_construct(
+        ctx: &mut InsTranslateCtx,
+        multiname: &FullMultinameAvm2Item,
+        args: &[ItemId],
+    ) -> bool {
+        let is_reg_exp = ctx.local_data.abc.as_ref().is_some_and(|abc| {
+            multiname.is_top_level(
+                "RegExp",
+                abc,
+                &ctx.local_data.local_reg_names,
+                &ctx.local_data.fully_qualified_names,
+                &ctx.local_data.seen_methods,
+            )
+        });
+        if !(is_reg_exp
+            && !args.is_empty()
+            && with_item(args[0], |i| {
+                i.as_any().downcast_ref::<StringAvm2Item>().is_some()
+            })
+            .unwrap_or_default()
+            && (args.len() == 1
+                || (args.len() == 2
+                    && with_item(args[1], |i| {
+                        i.as_any().downcast_ref::<StringAvm2Item>().is_some()
+                    })
+                    .unwrap_or_default())))
+        {
+            return false;
+        }
+        let pattern = with_item(args[0], |i| {
+            i.as_any()
+                .downcast_ref::<StringAvm2Item>()
+                .map_or_else(String::new, |item| item.value.clone())
+        })
+        .unwrap_or_default();
+        let modifiers = if args.len() == 2 {
+            with_item(args[1], |i| {
+                i.as_any()
+                    .downcast_ref::<StringAvm2Item>()
+                    .map_or_else(String::new, |item| item.value.clone())
+            })
+            .unwrap_or_default()
+        } else {
+            String::new()
+        };
+        ctx.stack.push_auto(
+            alloc_current(Box::new(RegExpAvm2Item::new(
+                pattern,
+                modifiers,
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+            ))),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
+        true
+    }
 
     /// ConstructProp instruction behavior (Java
     /// `ConstructPropIns`).
@@ -44,10 +105,6 @@ pub mod construct_prop_ins {
         // Java execute body is commented out upstream and
         // returns false (trait default ports it).
 
-        #[expect(
-            clippy::too_many_lines,
-            reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-        )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
@@ -84,54 +141,7 @@ pub mod construct_prop_ins {
                     return;
                 }
             }
-            let is_reg_exp = ctx.local_data.abc.as_ref().is_some_and(|abc| {
-                multiname.is_top_level(
-                    "RegExp",
-                    abc,
-                    &ctx.local_data.local_reg_names,
-                    &ctx.local_data.fully_qualified_names,
-                    &ctx.local_data.seen_methods,
-                )
-            });
-            if is_reg_exp
-                && !args.is_empty()
-                && with_item(args[0], |i| {
-                    i.as_any().downcast_ref::<StringAvm2Item>().is_some()
-                })
-                .unwrap_or_default()
-                && (args.len() == 1
-                    || (args.len() == 2
-                        && with_item(args[1], |i| {
-                            i.as_any().downcast_ref::<StringAvm2Item>().is_some()
-                        })
-                        .unwrap_or_default()))
-            {
-                let pattern = with_item(args[0], |i| {
-                    i.as_any()
-                        .downcast_ref::<StringAvm2Item>()
-                        .map_or_else(String::new, |item| item.value.clone())
-                })
-                .unwrap_or_default();
-                let modifiers = if args.len() == 2 {
-                    with_item(args[1], |i| {
-                        i.as_any()
-                            .downcast_ref::<StringAvm2Item>()
-                            .map_or_else(String::new, |item| item.value.clone())
-                    })
-                    .unwrap_or_default()
-                } else {
-                    String::new()
-                };
-                ctx.stack.push_auto(
-                    alloc_current(Box::new(RegExpAvm2Item::new(
-                        pattern,
-                        modifiers,
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                    ))),
-                    ctx.local_data,
-                    crate::ir::Dialect::As3,
-                );
+            if try_regexp_construct(ctx, &multiname, &args) {
                 return;
             }
 

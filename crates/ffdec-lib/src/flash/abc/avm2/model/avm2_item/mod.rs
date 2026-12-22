@@ -31,6 +31,7 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, Trait};
 
 pub mod format_property;
+mod format_property_parts;
 pub mod get_definition;
 pub mod identity;
 pub(crate) mod objects_hash_code_module;

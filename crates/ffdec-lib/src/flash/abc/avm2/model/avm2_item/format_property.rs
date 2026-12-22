@@ -32,11 +32,14 @@ use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Ite
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY};
+use crate::graph::item_arena::ItemRc;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::type_item::TypeItem;
 
 pub(crate) use super::identity::{through_duplicate_id, unwrap_local_reg_chain_id};
+
+use super::format_property_parts::empty_property_tokens;
 
 use super::{
     AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS, find_method_class, has_trait_named,
@@ -93,7 +96,10 @@ pub fn get_lexical_package_property_name(
 /// Shadowed-trait qualifier (Java
 /// `getShadowedTraitQualifier`): `"this"`, the class
 /// name, or `None` when no qualification is needed.
-fn get_shadowed_trait_qualifier(local_data: &LocalData, property_name: ItemId) -> Option<String> {
+pub(super) fn get_shadowed_trait_qualifier(
+    local_data: &LocalData,
+    property_name: ItemId,
+) -> Option<String> {
     with_item(property_name, |property_name| {
         get_shadowed_trait_qualifier_inner(local_data, property_name)
     })
@@ -168,11 +174,7 @@ fn get_shadowed_trait_qualifier_inner<T: GraphTargetItem + ?Sized>(
 /// The Java `HighlightData` payload and `allowWrapHere`
 /// calls are dropped by the plain-core writer (see
 /// module doc).
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
+#[must_use]
 pub fn format_property_tokens(
     object: ItemId,
     property_name: ItemId,
@@ -239,142 +241,132 @@ pub fn format_property_tokens(
     }
 
     if empty {
-        let mut parent_type: Option<TypeItem> = None;
-        if local_data.class_index > -1
-            && let (Some(abc), Some(constants)) = (&local_data.abc, &local_data.constants_avm2)
-            && let Some(instance) = usize::try_from(local_data.class_index)
-                .ok()
-                .and_then(|idx| abc.instances.get(idx))
-        {
-            let instance_name_index = i32::try_from(instance.name).unwrap_or(i32::MAX);
-            let chain = constants.multiname_get_name_with_namespace(
-                instance_name_index,
-                &local_data.used_deobfuscations,
-                false,
-            );
-            parent_type = Some(TypeItem::from_chain(chain));
-        }
-        let qualifier_toks: String = get_shadowed_trait_qualifier(local_data, effective_name)
-            .map_or_else(String::new, |qualifier| format!("{qualifier}."));
-        // Java casts here for the name; unreachable when
-        // `empty` came from a findproperty chain. Defensive
-        // plain printing where Java would throw.
-        let name_toks: String = if let Some(full) = effective_rc
-            .as_any()
-            .downcast_ref::<FullMultinameAvm2Item>()
-        {
-            full.tokens_full(local_data, false, parent_type.as_ref(), is_static)
-                .render_as3()
-        } else {
-            effective_rc.tokens(local_data).render_as3()
-        };
-        return ItemTokens::literal_as3(&format!("{qualifier_toks}{name_toks}"));
+        return empty_property_tokens(local_data, &effective_rc, effective_name, is_static);
     }
 
-    if let Some(full) = effective_rc
+    full_multiname_property_tokens(
+        object,
+        head,
+        local_data,
+        is_static,
+        null_condition,
+        &effective_rc,
+    )
+}
+
+/// FullMultiname branch of [`format_property_tokens`].
+fn full_multiname_property_tokens(
+    object: ItemId,
+    head: Option<String>,
+    local_data: &LocalData,
+    is_static: bool,
+    null_condition: bool,
+    effective_rc: &ItemRc,
+) -> ItemTokens {
+    let object_rc = must_rc(object);
+    let Some(full) = effective_rc
         .as_any()
         .downcast_ref::<FullMultinameAvm2Item>()
+    else {
+        return ItemTokens::literal_as3(&format!(
+            "{}[{}]",
+            head.unwrap_or_default(),
+            effective_rc.tokens(local_data).render_as3()
+        ));
+    };
+    let return_type = object_rc.return_type(object);
+    let operator = if null_condition { "?." } else { "." };
+    let multiname_index = full.multiname_index;
+    let constants = local_data.constants_avm2.as_deref();
+    let mut is_attribute = false;
+    let mut is_valid_name = false;
+    if let Some(constants) = constants
+        && multiname_index >= 0
+        && multiname_index < constants.get_multiname_count()
     {
-        let return_type = object_rc.return_type(object);
-        let operator = if null_condition { "?." } else { "." };
-        let multiname_index = full.multiname_index;
-        let constants = local_data.constants_avm2.as_deref();
-        let mut is_attribute = false;
-        let mut is_valid_name = false;
-        if let Some(constants) = constants
-            && multiname_index >= 0
-            && multiname_index < constants.get_multiname_count()
+        is_attribute = constants.multiname_is_attribute(multiname_index);
+        let (local_name, _) = constants.multiname_get_name_and_custom_namespace(
+            multiname_index,
+            &HashSet::new(),
+            &[],
+            true,
+            true,
+            local_data.script_index,
+        );
+        if local_name == "*" {
+            is_valid_name = true;
+        }
+        if is_attribute {
+            is_valid_name = true;
+        }
+        if !constants
+            .multiname_namespace_suffix(multiname_index)
+            .is_empty()
         {
-            is_attribute = constants.multiname_is_attribute(multiname_index);
-            let (local_name, _) = constants.multiname_get_name_and_custom_namespace(
-                multiname_index,
-                &HashSet::new(),
-                &[],
-                true,
-                true,
-                local_data.script_index,
-            );
-            if local_name == "*" {
-                is_valid_name = true;
-            }
-            if is_attribute {
-                is_valid_name = true;
-            }
-            if !constants
-                .multiname_namespace_suffix(multiname_index)
-                .is_empty()
-            {
-                is_valid_name = true;
-            }
-            if is_valid_as3_name(&local_name) {
-                is_valid_name = true;
-            }
-        } else {
-            // Java dereferences constantsAvm2; the port
-            // keeps the out-of-range valid-name outcome.
             is_valid_name = true;
         }
-        if !AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS {
+        if is_valid_as3_name(&local_name) {
             is_valid_name = true;
         }
-
-        if is_attribute && let Some(namespace) = &full.namespace {
-            // E4X namespace qualifiers cannot contain
-            // property expressions such as
-            // this.xmlNamespace. A QName keeps the runtime
-            // namespace and also works for attribute
-            // assignment and deletion.
-            let name_toks: String = if let Some(name_item) = &full.name {
-                with_item(*name_item, |item| item.tokens(local_data))
-                    .unwrap_or_default()
-                    .render_as3()
-            } else {
-                let name_index =
-                    constants.map_or(-1, |pool| pool.multiname_name_index(multiname_index));
-                let text = match name_index.cmp(&0) {
-                    std::cmp::Ordering::Greater => {
-                        constants.map_or_else(String::new, |pool| pool.get_string(name_index))
-                    }
-                    std::cmp::Ordering::Equal => "*".to_string(),
-                    std::cmp::Ordering::Less => String::new(),
-                };
-                StringAvm2Item::new(None, None, text)
-                    .tokens(local_data)
-                    .render_as3()
-            };
-            let head: String = head.unwrap_or_default();
-            return ItemTokens::literal_as3(&format!(
-                "{head}{operator}@[new QName({},{name_toks})]",
-                with_item(*namespace, |item| item.tokens(local_data))
-                    .unwrap_or_default()
-                    .render_as3()
-            ));
-        }
-
-        // x[name] needs no dot, but x.ns::[name] and
-        // x.@[name] do.
-        let operator_toks: String =
-            if is_valid_name && (full.name.is_none() || full.namespace.is_some() || is_attribute) {
-                operator.to_string()
-            } else {
-                String::new()
-            };
-        let return_type_rc = must_rc(return_type);
-        let full_toks = full
-            .tokens_full(
-                local_data,
-                true,
-                return_type_rc.as_any().downcast_ref::<TypeItem>(),
-                is_static,
-            )
-            .render_as3();
-        let head: String = head.unwrap_or_default();
-        return ItemTokens::literal_as3(&format!("{head}{operator_toks}{full_toks}"));
+    } else {
+        // Java dereferences constantsAvm2; the port
+        // keeps the out-of-range valid-name outcome.
+        is_valid_name = true;
+    }
+    if !AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS {
+        is_valid_name = true;
     }
 
-    ItemTokens::literal_as3(&format!(
-        "{}[{}]",
-        head.unwrap_or_default(),
-        effective_rc.tokens(local_data).render_as3()
-    ))
+    if is_attribute && let Some(namespace) = &full.namespace {
+        // E4X namespace qualifiers cannot contain
+        // property expressions such as
+        // this.xmlNamespace. A QName keeps the runtime
+        // namespace and also works for attribute
+        // assignment and deletion.
+        let name_toks: String = if let Some(name_item) = &full.name {
+            with_item(*name_item, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
+        } else {
+            let name_index =
+                constants.map_or(-1, |pool| pool.multiname_name_index(multiname_index));
+            let text = match name_index.cmp(&0) {
+                std::cmp::Ordering::Greater => {
+                    constants.map_or_else(String::new, |pool| pool.get_string(name_index))
+                }
+                std::cmp::Ordering::Equal => "*".to_string(),
+                std::cmp::Ordering::Less => String::new(),
+            };
+            StringAvm2Item::new(None, None, text)
+                .tokens(local_data)
+                .render_as3()
+        };
+        let head: String = head.unwrap_or_default();
+        return ItemTokens::literal_as3(&format!(
+            "{head}{operator}@[new QName({},{name_toks})]",
+            with_item(*namespace, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
+        ));
+    }
+
+    // x[name] needs no dot, but x.ns::[name] and
+    // x.@[name] do.
+    let operator_toks: String =
+        if is_valid_name && (full.name.is_none() || full.namespace.is_some() || is_attribute) {
+            operator.to_string()
+        } else {
+            String::new()
+        };
+    let return_type_rc = must_rc(return_type);
+    let full_toks = full
+        .tokens_full(
+            local_data,
+            true,
+            return_type_rc.as_any().downcast_ref::<TypeItem>(),
+            is_static,
+        )
+        .render_as3();
+    let head: String = head.unwrap_or_default();
+    ItemTokens::literal_as3(&format!("{head}{operator_toks}{full_toks}"))
 }
