@@ -28,6 +28,7 @@ use std::collections::HashSet;
 use std::fmt::Write as _;
 use swf::WINDOWS_1252;
 use swf::avm1::read::Reader;
+use swf::avm1::types::Try;
 use swf::avm1::types::{Action, CatchVar, Value};
 use swf::extensions::ReadSwfExt as _;
 
@@ -313,7 +314,7 @@ fn render_stream(
     }
 }
 
-fn catch_len(t: &swf::avm1::types::Try<'_>) -> usize {
+fn catch_len(t: &Try<'_>) -> usize {
     t.catch_body.as_ref().map_or(0, |(_, body)| body.len())
 }
 

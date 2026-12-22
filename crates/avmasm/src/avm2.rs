@@ -13,6 +13,8 @@ use crate::pool_text::{
 };
 use genco_lang_avmasm::{InstructionItem, Operand};
 use std::collections::HashSet;
+use swf::avm2::types::ConstantPool;
+use swf::avm2::types::Index;
 use swf::avm2::types::{AbcFile, Multiname, Op};
 use swf::error::AbcParseError;
 use swf::extensions::ReadSwfExt as _;
@@ -163,7 +165,7 @@ fn branch_item(
     Some(item)
 }
 
-fn push_item(pool: &swf::avm2::types::ConstantPool, op: &Op) -> Option<InstructionItem> {
+fn push_item(pool: &ConstantPool, op: &Op) -> Option<InstructionItem> {
     let item = match op {
         Op::PushByte { value } => {
             InstructionItem::new("pushbyte", vec![Operand::Integer(i64::from(*value))])
@@ -198,9 +200,7 @@ fn push_item(pool: &swf::avm2::types::ConstantPool, op: &Op) -> Option<Instructi
 
 fn multiname_item(abc: &AbcFile, op: &Op) -> Option<InstructionItem> {
     let pool = &abc.constant_pool;
-    let mn = |index: swf::avm2::types::Index<Multiname>| {
-        Operand::Raw(multiname_text(pool, index.as_u30()))
-    };
+    let mn = |index: Index<Multiname>| Operand::Raw(multiname_text(pool, index.as_u30()));
     let item = match op {
         Op::GetSuper { index }
         | Op::SetSuper { index }

@@ -25,6 +25,8 @@
 
 use crate::avm2::Insn;
 use std::collections::{HashMap, HashSet};
+use swf::avm2::types::ConstantPool;
+use swf::avm2::types::Multiname;
 use swf::avm2::types::{MethodBody, Op};
 
 /// Statistics recorded for one instruction.
@@ -67,7 +69,7 @@ fn argc_delta(op: &Op) -> Option<i32> {
 /// Whether a multiname operand pops its (computed) name from
 /// the stack: the `…L` kinds carry no static name, so property
 /// operations on them consume one extra stack value.
-fn multiname_is_dynamic(pool: &swf::avm2::types::ConstantPool, wire: u32) -> bool {
+fn multiname_is_dynamic(pool: &ConstantPool, wire: u32) -> bool {
     let Some(mn) = usize::try_from(wire)
         .ok()
         .filter(|&i| i > 0)
@@ -77,16 +79,16 @@ fn multiname_is_dynamic(pool: &swf::avm2::types::ConstantPool, wire: u32) -> boo
     };
     matches!(
         mn,
-        swf::avm2::types::Multiname::MultinameL { .. }
-            | swf::avm2::types::Multiname::MultinameLA { .. }
-            | swf::avm2::types::Multiname::RTQName { .. }
-            | swf::avm2::types::Multiname::RTQNameA { .. }
-            | swf::avm2::types::Multiname::RTQNameL
-            | swf::avm2::types::Multiname::RTQNameLA
+        Multiname::MultinameL { .. }
+            | Multiname::MultinameLA { .. }
+            | Multiname::RTQName { .. }
+            | Multiname::RTQNameA { .. }
+            | Multiname::RTQNameL
+            | Multiname::RTQNameLA
     )
 }
 
-fn dynamic_name_adjust(pool: &swf::avm2::types::ConstantPool, op: &Op) -> i32 {
+fn dynamic_name_adjust(pool: &ConstantPool, op: &Op) -> i32 {
     let wire = match op {
         Op::GetProperty { index }
         | Op::SetProperty { index }
@@ -115,7 +117,7 @@ fn dynamic_name_adjust(pool: &swf::avm2::types::ConstantPool, op: &Op) -> i32 {
 
 /// Stack delta of one decoded instruction (`None` op = 0).
 #[must_use]
-pub(crate) fn stack_delta(pool: &swf::avm2::types::ConstantPool, op: Option<&Op>) -> i32 {
+pub(crate) fn stack_delta(pool: &ConstantPool, op: Option<&Op>) -> i32 {
     let Some(op) = op else { return 0 };
     let adjust = dynamic_name_adjust(pool, op);
     if let Some(delta) = argc_delta(op) {
@@ -278,7 +280,7 @@ fn run(
     mut scope: i32,
     insns: &[Insn],
     pos_of: &HashMap<usize, usize>,
-    pool: &swf::avm2::types::ConstantPool,
+    pool: &ConstantPool,
     state: &mut [Option<(i32, i32)>],
 ) {
     let mut work = vec![(start, stack, scope)];
@@ -299,11 +301,7 @@ fn run(
 /// Walk a decoded body and record per-instruction stats.
 /// Unreached instructions keep `(0, 0)` with their table delta.
 #[must_use]
-pub(crate) fn walk(
-    insns: &[Insn],
-    body: &MethodBody,
-    pool: &swf::avm2::types::ConstantPool,
-) -> Vec<InsnStats> {
+pub(crate) fn walk(insns: &[Insn], body: &MethodBody, pool: &ConstantPool) -> Vec<InsnStats> {
     let pos_of: HashMap<usize, usize> = insns
         .iter()
         .enumerate()
