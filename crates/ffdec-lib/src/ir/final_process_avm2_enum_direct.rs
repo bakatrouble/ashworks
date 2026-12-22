@@ -116,12 +116,12 @@ pub(super) fn direct_next_parts(
 }
 
 /// Arguments for [`rewrite_direct_for_in`].
-pub(super) struct DirectRewriteArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub list: &'a1 mut Vec<Stmt>,
-    pub loop_index: &'a2 mut usize,
-    pub hn_obj: &'a3 ExprRef,
-    pub hn_index: &'a4 ExprRef,
-    pub ctx: &'a6 mut Avm2FinalCtx<'a5>,
+pub(super) struct DirectRewriteArgs<'a, 'b> {
+    pub list: &'a mut Vec<Stmt>,
+    pub loop_index: &'a mut usize,
+    pub hn_obj: &'a ExprRef,
+    pub hn_index: &'a ExprRef,
+    pub ctx: &'a mut Avm2FinalCtx<'b>,
     pub label: Option<i64>,
     pub loop_id: i64,
     pub hn_addr: i32,
@@ -130,7 +130,7 @@ pub(super) struct DirectRewriteArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
 }
 
 /// Rewrites a direct enumeration loop as for-in.
-pub(super) fn rewrite_direct_for_in(args: DirectRewriteArgs<'_, '_, '_, '_, '_, '_>) {
+pub(super) fn rewrite_direct_for_in(args: DirectRewriteArgs) {
     let DirectRewriteArgs {
         list,
         loop_index,

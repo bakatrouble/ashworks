@@ -73,19 +73,19 @@ impl Lower<'_> {
 }
 
 /// Arguments for [`store_kind`].
-pub(super) struct StoreKindArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub lower: &'a2 Lower<'a1>,
-    pub whole: &'a3 ExprRef,
-    pub name: &'a4 str,
+pub(super) struct StoreKindArgs<'a> {
+    pub lower: &'a Lower<'a>,
+    pub whole: &'a ExprRef,
+    pub name: &'a str,
     pub define: bool,
     pub temporary: bool,
     pub hide_value: bool,
-    pub value: Option<&'a5 ExprRef>,
-    pub compound: Option<&'a6 str>,
-    pub compound_value: Option<&'a7 ExprRef>,
+    pub value: Option<&'a ExprRef>,
+    pub compound: Option<&'a str>,
+    pub compound_value: Option<&'a ExprRef>,
 }
 
-pub(super) fn store_kind(args: &StoreKindArgs<'_, '_, '_, '_, '_, '_, '_>) -> ast::Expr {
+pub(super) fn store_kind(args: &StoreKindArgs) -> ast::Expr {
     let StoreKindArgs {
         lower,
         whole,

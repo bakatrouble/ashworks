@@ -86,14 +86,14 @@ fn params_of(parameters: &[As3Param]) -> Vec<ast::Param> {
 }
 
 /// Arguments for [`method_stmt`].
-pub(super) struct MethodStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub modifiers: &'a1 str,
-    pub name: &'a2 str,
+pub(super) struct MethodStmtArgs<'a> {
+    pub modifiers: &'a str,
+    pub name: &'a str,
     pub kind: As3MethodKind,
-    pub parameters: &'a3 [As3Param],
-    pub return_type: Option<&'a4 str>,
-    pub body: Option<&'a5 As3MethodBody>,
-    pub metadata: &'a6 [As3Metadata],
+    pub parameters: &'a [As3Param],
+    pub return_type: Option<&'a str>,
+    pub body: Option<&'a As3MethodBody>,
+    pub metadata: &'a [As3Metadata],
 }
 
 impl Lower<'_> {
@@ -288,7 +288,7 @@ impl Lower<'_> {
 
     /// Method/getter/setter/function declaration.
     #[must_use]
-    pub(super) fn method_stmt(&self, args: &MethodStmtArgs<'_, '_, '_, '_, '_, '_>) -> ast::Stmt {
+    pub(super) fn method_stmt(&self, args: &MethodStmtArgs) -> ast::Stmt {
         let MethodStmtArgs {
             modifiers,
             name,

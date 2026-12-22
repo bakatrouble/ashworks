@@ -27,15 +27,15 @@ use crate::ir::names::PrintCtx;
 use crate::ir::{ExprKind, Stmt};
 
 /// Arguments for [`slot_const_stmt`].
-struct SlotConstStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub whole: &'a1 Stmt,
-    pub abc: &'a2 Rc<Abc>,
-    pub trait_: &'a3 Trait,
-    pub value: Option<&'a4 crate::ir::ExprRef>,
+struct SlotConstStmtArgs<'a> {
+    pub whole: &'a Stmt,
+    pub abc: &'a Rc<Abc>,
+    pub trait_: &'a Trait,
+    pub value: Option<&'a crate::ir::ExprRef>,
     pub is_static: bool,
     pub script_index: i32,
     pub class_index: i32,
-    pub fqn: &'a5 [DottedChain],
+    pub fqn: &'a [DottedChain],
 }
 
 impl Lower<'_> {
@@ -75,7 +75,7 @@ impl Lower<'_> {
         })
     }
 
-    fn slot_const_stmt(&self, args: &SlotConstStmtArgs<'_, '_, '_, '_, '_>) -> ast::Stmt {
+    fn slot_const_stmt(&self, args: &SlotConstStmtArgs) -> ast::Stmt {
         let SlotConstStmtArgs {
             whole,
             abc,

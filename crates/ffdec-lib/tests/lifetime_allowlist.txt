@@ -251,8 +251,3 @@ lifetime|graph/loop_detector/parent_context.rs|1|pending lifetime merge in graph
 lifetime|graph/loop_detector/postdominator.rs|1|pending lifetime merge in graph/loop_detector/postdominator.rs
 lifetime|graph/loop_detector/reach.rs|1|pending lifetime merge in graph/loop_detector/reach.rs
 lifetime|graph/loop_detector/select_break.rs|3|pending lifetime merge in graph/loop_detector/select_break.rs
-lifetime|ir/final_process_avm2_enum.rs|1|pending lifetime merge in ir/final_process_avm2_enum.rs
-lifetime|ir/final_process_avm2_enum_direct.rs|1|pending lifetime merge in ir/final_process_avm2_enum_direct.rs
-lifetime|ir/lower/decl.rs|1|pending lifetime merge in ir/lower/decl.rs
-lifetime|ir/lower/trait_decl.rs|1|pending lifetime merge in ir/lower/trait_decl.rs
-lifetime|ir/lower_as2/declare.rs|1|pending lifetime merge in ir/lower_as2/declare.rs

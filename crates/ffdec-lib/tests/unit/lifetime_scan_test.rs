@@ -32,7 +32,7 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 /// Lifetime-parameter offenders permitted now.
-const EXPECTED_LIFETIME: usize = 192;
+const EXPECTED_LIFETIME: usize = 187;
 
 /// Big-bundle-struct offenders permitted now.
 const EXPECTED_BIGSTRUCT: usize = 160;
