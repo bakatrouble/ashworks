@@ -24,6 +24,8 @@ use super::typed_src_of;
 use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
 use crate::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item;
 use crate::graph::graph_target_item::helpers::not_coerced_no_dup_id;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
 use crate::graph::item_arena::current_arena;
@@ -34,48 +36,65 @@ use crate::graph::unit_arena::must_rc;
 
 /// Java chained-assignment segment (active part before
 /// the commented-out tail).
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
+    let Some(set_local_clone) = chained_set_local(ctx, reg_id) else {
+        return false;
+    };
+    if try_pre_incdec_splice(ctx, &set_local_clone) {
+        return true;
+    }
     let Some(set_type_pos) = ctx.output.iter().rposition(|id| is_set_type_item(*id)) else {
         return false;
     };
-    if set_type_pos != ctx.output.len() - 1 {
+    let Some(mut set_item_box) =
+        current_arena().map(|arena| arena.borrow_mut().take_or_clone(ctx.output[set_type_pos]))
+    else {
         return false;
+    };
+    transplant_set_local_value(&mut *set_item_box, &set_local_clone);
+    ctx.output.pop();
+    ctx.stack.move_to_stack(ctx.output);
+    ctx.stack.push(alloc_current(set_item_box));
+    true
+}
+
+/// Locates the chained setlocal behind the set item.
+fn chained_set_local(ctx: &InsTranslateCtx, reg_id: i32) -> Option<SetLocalAvm2Item> {
+    let set_type_pos = ctx.output.iter().rposition(|id| is_set_type_item(*id))?;
+    if set_type_pos != ctx.output.len() - 1 {
+        return None;
     }
+    let set_item_box =
+        current_arena().map(|arena| arena.borrow_mut().take_or_clone(ctx.output[set_type_pos]))?;
+    let set_value = set_item_box.base().value?;
+    let not_coerced = not_coerced_no_dup_id(set_value);
+    let not_coerced_rc = must_rc(not_coerced);
+    let set_local = not_coerced_rc.as_any().downcast_ref::<SetLocalAvm2Item>()?;
+    if set_local.reg_index != reg_id {
+        return None;
+    }
+    let set_local_clone = set_local.arena_copy();
+    let set_local_src = typed_src_of(&set_local_clone)?;
+    let code = ctx.code.clone()?;
+    let set_local_ip = code.adr2pos(set_local_src.get_address()).ok()?;
+    if usages_of(ctx, set_local_ip).len() != 1 {
+        return None;
+    }
+
+    Some(set_local_clone)
+}
+
+/// TestIncDec5-with-result splice (SetProperty form);
+/// `true` when spliced.
+fn try_pre_incdec_splice(ctx: &mut InsTranslateCtx, set_local_clone: &SetLocalAvm2Item) -> bool {
+    let Some(set_type_pos) = ctx.output.iter().rposition(|id| is_set_type_item(*id)) else {
+        return false;
+    };
     let Some(set_item_box) =
         current_arena().map(|arena| arena.borrow_mut().take_or_clone(ctx.output[set_type_pos]))
     else {
         return false;
     };
-    let Some(set_value) = set_item_box.base().value else {
-        return false;
-    };
-    let not_coerced = not_coerced_no_dup_id(set_value);
-    let not_coerced_rc = must_rc(not_coerced);
-    let Some(set_local) = not_coerced_rc.as_any().downcast_ref::<SetLocalAvm2Item>() else {
-        return false;
-    };
-    if set_local.reg_index != reg_id {
-        return false;
-    }
-    let set_local_clone = set_local.arena_copy();
-    let Some(set_local_src) = typed_src_of(&set_local_clone) else {
-        return false;
-    };
-    let Some(code) = ctx.code.clone() else {
-        return false;
-    };
-    let Ok(set_local_ip) = code.adr2pos(set_local_src.get_address()) else {
-        return false;
-    };
-    if usages_of(ctx, set_local_ip).len() != 1 {
-        return false;
-    }
-
-    // TestIncDec5 with result (SetProperty form).
     if let Some(set_prop) = set_item_box.as_any().downcast_ref::<SetPropertyAvm2Item>()
         && let Some(set_local_value) = set_local_clone.get_value().and_then(item_rc)
     {
@@ -98,7 +117,7 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                         .map(GetPropertyAvm2Item::arena_copy)
                 })
         {
-            let mut get_prop_clone = get_prop;
+            let get_prop_clone = get_prop;
             let dup_temp = must_rc(get_prop_clone.object)
                 .as_any()
                 .downcast_ref::<DuplicateItem>()
@@ -130,54 +149,77 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                     }
                 }
             {
-                get_prop_clone.object = alloc_current(temp_value);
-                let inc_src = typed_src_of(&**set_local_value);
-                let inc_line = set_local_value
-                    .as_any()
-                    .downcast_ref::<IncrementAvm2Item>()
-                    .map_or_else(
-                        || {
-                            set_local_value
-                                .as_any()
-                                .downcast_ref::<DecrementAvm2Item>()
-                                .and_then(Avm2Item::typed_line_start)
-                        },
-                        Avm2Item::typed_line_start,
-                    );
-                ctx.output.pop();
-                ctx.output.pop();
-                ctx.stack.move_to_stack(ctx.output);
-                let get_prop_box = Box::new(get_prop_clone);
-                if is_inc {
-                    ctx.stack.push_auto(
-                        alloc_current(Box::new(PreIncrementAvm2Item::new(
-                            inc_src,
-                            inc_line,
-                            alloc_current(get_prop_box),
-                            Some(alloc_current(Box::new(TypeItem::number()))),
-                        ))),
-                        ctx.local_data,
-                        crate::ir::Dialect::As3,
-                    );
-                } else {
-                    ctx.stack.push_auto(
-                        alloc_current(Box::new(PreDecrementAvm2Item::new(
-                            inc_src,
-                            inc_line,
-                            alloc_current(get_prop_box),
-                            Some(alloc_current(Box::new(TypeItem::number()))),
-                        ))),
-                        ctx.local_data,
-                        crate::ir::Dialect::As3,
-                    );
-                }
+                push_pre_incdec(
+                    ctx,
+                    get_prop_clone,
+                    &set_local_value,
+                    is_inc,
+                    alloc_current(temp_value),
+                );
                 return true;
             }
         }
     }
 
-    // Transplant the setlocal's value into the set item.
-    let mut set_item_box = set_item_box;
+    false
+}
+
+/// Pushes the pre-increment/decrement replacement.
+fn push_pre_incdec(
+    ctx: &mut InsTranslateCtx,
+    mut get_prop_clone: GetPropertyAvm2Item,
+    set_local_value: &ItemRc,
+    is_inc: bool,
+    temp_object: ItemId,
+) {
+    get_prop_clone.object = temp_object;
+    let inc_src = typed_src_of(&***set_local_value);
+    let inc_line = set_local_value
+        .as_any()
+        .downcast_ref::<IncrementAvm2Item>()
+        .map_or_else(
+            || {
+                set_local_value
+                    .as_any()
+                    .downcast_ref::<DecrementAvm2Item>()
+                    .and_then(Avm2Item::typed_line_start)
+            },
+            Avm2Item::typed_line_start,
+        );
+    ctx.output.pop();
+    ctx.output.pop();
+    ctx.stack.move_to_stack(ctx.output);
+    let get_prop_box = Box::new(get_prop_clone);
+    if is_inc {
+        ctx.stack.push_auto(
+            alloc_current(Box::new(PreIncrementAvm2Item::new(
+                inc_src,
+                inc_line,
+                alloc_current(get_prop_box),
+                Some(alloc_current(Box::new(TypeItem::number()))),
+            ))),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
+    } else {
+        ctx.stack.push_auto(
+            alloc_current(Box::new(PreDecrementAvm2Item::new(
+                inc_src,
+                inc_line,
+                alloc_current(get_prop_box),
+                Some(alloc_current(Box::new(TypeItem::number()))),
+            ))),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
+    }
+}
+
+/// Transplant the setlocal's value into the set item.
+fn transplant_set_local_value<T: GraphTargetItem + ?Sized>(
+    set_item_box: &mut T,
+    set_local_clone: &SetLocalAvm2Item,
+) {
     let transplant = set_local_clone.get_value().map(clone_id);
     if let Some(transplant) = transplant {
         let transplant_id = alloc_current(transplant);
@@ -196,8 +238,4 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
             set_item_box.base_mut().value = Some(transplant_id);
         }
     }
-    ctx.output.pop();
-    ctx.stack.move_to_stack(ctx.output);
-    ctx.stack.push(alloc_current(set_item_box));
-    true
 }
