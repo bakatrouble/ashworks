@@ -147,10 +147,6 @@ pub fn final_process_self_assignments(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalC
 }
 
 /// Java `finalProcess` With/SetLocal cleanup segment.
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn final_process_cleanup(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'_>) {
     let mut i = 0;
     while i < list.len() {
@@ -158,76 +154,88 @@ pub fn final_process_cleanup(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'_>) {
         cleanup_with_scope(list, i, ctx);
 
         // SetLocal folds.
-        if let Some((reg_index, set_local_value, addr)) = set_local_parts(&list[i], ctx) {
-            let set_local_ip = ctx.adr2pos(addr);
-            let usages = ctx.usages_of(set_local_ip);
-            let is_finally_exception = set_local_value
-                .as_ref()
-                .is_some_and(is_finally_exception_value);
-            if is_finally_exception {
-                list.remove(i);
-                ctx.data.temporary_registers.insert(reg_index);
-                continue;
-            }
-            if let Some(value) = set_local_value {
-                let mut consumed = false;
-                if i + 1 < list.len() && exit_local_reg(&list[i + 1]) == Some(reg_index) {
-                    set_exit_value(&mut list[i + 1], value.clone());
-                    list.remove(i);
-                    consumed = true;
-                }
-                if consumed {
-                    continue;
-                }
-                // Integer pushes before return/throw.
-                let mut num_pushes = 0usize;
-                while i + 1 + num_pushes < list.len() && is_integer_stmt(&list[i + 1 + num_pushes])
-                {
-                    num_pushes += 1;
-                }
-                if num_pushes > 0 {
-                    if i + 1 + num_pushes < list.len() {
-                        let target_index = i + 1 + num_pushes;
-                        if exit_local_reg(&list[target_index]) == Some(reg_index) {
-                            set_exit_value(&mut list[target_index], value.clone());
-                            for _ in 0..num_pushes {
-                                list.remove(i + 1);
-                            }
-                            list.remove(i);
-                            continue;
-                        }
-                    } else if usages.is_empty() {
-                        for _ in 0..num_pushes {
-                            list.remove(i + 1);
-                        }
-                        list.remove(i);
-                        continue;
-                    }
-                }
-            }
+        if cleanup_set_local_fold(list, i, ctx) {
+            continue;
         }
-
-        // Integer pushes before continue/break/returnvoid.
-        let is_exit_step = matches!(
-            &list[i],
-            Stmt::Continue { .. } | Stmt::Break { .. } | Stmt::Return(None)
-        );
-        if is_exit_step {
-            let mut j = i;
-            while j > 0 {
-                j -= 1;
-                if is_integer_stmt(&list[j]) {
-                    list.remove(j);
-                    i -= 1;
-                } else {
-                    break;
-                }
-            }
-        }
+        cleanup_integer_pushes_before_exit(list, &mut i);
         i += 1;
     }
 }
 
+/// SetLocal fold of [`final_process_cleanup`]; `true` when
+/// the current statement was consumed.
+fn cleanup_set_local_fold(list: &mut Vec<Stmt>, i: usize, ctx: &mut Avm2FinalCtx<'_>) -> bool {
+    if let Some((reg_index, set_local_value, addr)) = set_local_parts(&list[i], ctx) {
+        let set_local_ip = ctx.adr2pos(addr);
+        let usages = ctx.usages_of(set_local_ip);
+        let is_finally_exception = set_local_value
+            .as_ref()
+            .is_some_and(is_finally_exception_value);
+        if is_finally_exception {
+            list.remove(i);
+            ctx.data.temporary_registers.insert(reg_index);
+            return true;
+        }
+        if let Some(value) = set_local_value {
+            let mut consumed = false;
+            if i + 1 < list.len() && exit_local_reg(&list[i + 1]) == Some(reg_index) {
+                set_exit_value(&mut list[i + 1], value.clone());
+                list.remove(i);
+                consumed = true;
+            }
+            if consumed {
+                return true;
+            }
+            // Integer pushes before return/throw.
+            let mut num_pushes = 0usize;
+            while i + 1 + num_pushes < list.len() && is_integer_stmt(&list[i + 1 + num_pushes]) {
+                num_pushes += 1;
+            }
+            if num_pushes > 0 {
+                if i + 1 + num_pushes < list.len() {
+                    let target_index = i + 1 + num_pushes;
+                    if exit_local_reg(&list[target_index]) == Some(reg_index) {
+                        set_exit_value(&mut list[target_index], value.clone());
+                        for _ in 0..num_pushes {
+                            list.remove(i + 1);
+                        }
+                        list.remove(i);
+                        return true;
+                    }
+                } else if usages.is_empty() {
+                    for _ in 0..num_pushes {
+                        list.remove(i + 1);
+                    }
+                    list.remove(i);
+                    return true;
+                }
+            }
+        }
+    }
+
+    false
+}
+
+/// Integer pushes before continue/break/returnvoid
+/// (Java segment of [`final_process_cleanup`]).
+fn cleanup_integer_pushes_before_exit(list: &mut Vec<Stmt>, i: &mut usize) {
+    let is_exit_step = matches!(
+        &list[*i],
+        Stmt::Continue { .. } | Stmt::Break { .. } | Stmt::Return(None)
+    );
+    if is_exit_step {
+        let mut j = *i;
+        while j > 0 {
+            j -= 1;
+            if is_integer_stmt(&list[j]) {
+                list.remove(j);
+                *i -= 1;
+            } else {
+                break;
+            }
+        }
+    }
+}
 /// Integer literal statement (Java
 /// `IntegerValueAvm2Item` push form; the PushItem branch
 /// is commented out upstream).
