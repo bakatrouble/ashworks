@@ -90,11 +90,13 @@ impl Avm2Graph {
             // Snapshot the mark before hiding its value:
             // the queued conversion must see pre-hide state.
             let cloned_id = stack.mark_id("firstSetLocal").map(|id| stack.copy_id(id));
-            stack.with_mark_mut("firstSetLocal", |mark| {
-                if let Some(set_local) =
-                    mark.and_then(|m| m.as_any_mut().downcast_mut::<SetLocalAvm2Item>())
-                {
-                    set_local.hide_value = true;
+            stack.with_mark_mut("firstSetLocal", |mark_id| {
+                if let Some(id) = mark_id {
+                    crate::graph::item_arena::with_item_mut(id, |m| {
+                        if let Some(set_local) = m.as_any_mut().downcast_mut::<SetLocalAvm2Item>() {
+                            set_local.hide_value = true;
+                        }
+                    });
                 }
             });
             if let Some(cloned_id) = cloned_id {

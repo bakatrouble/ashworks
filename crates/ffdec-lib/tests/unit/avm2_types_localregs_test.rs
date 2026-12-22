@@ -286,14 +286,16 @@ fn getlocal_inc_local_tail_splices_to_preincrement() {
     fx.local_regs
         .insert(1, ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
     fx.output
-        .push(fx.stack.alloc_item(Box::new(IncLocalAvm2Item::new(
-            None,
-            None,
-            1,
-            Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-                TypeItem::number(),
-            ))),
-        ))));
+        .push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            IncLocalAvm2Item::new(
+                None,
+                None,
+                1,
+                Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+                    TypeItem::number(),
+                ))),
+            ),
+        )));
     fx.translate(avm2_instructions::GetLocal1, Vec::new());
     let popped = fx.stack.pop().expect("getlocal pushes value");
     assert!(

@@ -245,7 +245,7 @@ fn allow_swap_swaps_temp_value() {
 #[test]
 fn marks_roundtrip() {
     let mut stack = TranslateStack::new(None);
-    stack.set_mark("m", int(7));
+    stack.set_mark("m", ffdec_lib::graph::item_arena::alloc_current(int(7)));
     let mark = stack.mark_rc("m").expect("mark present");
     assert_eq!(kind(&**mark), "int");
     assert!(stack.mark_rc("missing").is_none());

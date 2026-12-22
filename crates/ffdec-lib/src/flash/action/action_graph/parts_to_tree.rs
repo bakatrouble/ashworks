@@ -114,9 +114,9 @@ pub fn actions_part_to_tree(
         }
         let actions_len = i32::try_from(source_actions.borrow().len()).unwrap_or(i32::MAX);
         if ip >= actions_len {
-            output.push(stack.alloc_item(Box::new(ScriptEndItem::new(Some(
-                ActionGraphTargetDialect::instance(),
-            )))));
+            output.push(crate::graph::item_arena::alloc_current(Box::new(
+                ScriptEndItem::new(Some(ActionGraphTargetDialect::instance())),
+            )));
             break;
         }
         // Java Action.java:1379:
@@ -138,12 +138,14 @@ pub fn actions_part_to_tree(
         {
             graph.make_all_commands(output, stack);
             let line_start = inner_cell.borrow().line_start_instruction();
-            output.push(stack.alloc_item(Box::new(LabelItem::new(
-                Some(ActionGraphTargetDialect::instance()),
-                Some(action_rc),
-                line_start,
-                label,
-            ))));
+            output.push(crate::graph::item_arena::alloc_current(Box::new(
+                LabelItem::new(
+                    Some(ActionGraphTargetDialect::instance()),
+                    Some(action_rc),
+                    line_start,
+                    label,
+                ),
+            )));
         }
         if action_rc.is_ignored() {
             ip += 1;

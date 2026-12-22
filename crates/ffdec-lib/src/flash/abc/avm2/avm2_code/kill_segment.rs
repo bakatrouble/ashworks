@@ -196,15 +196,19 @@ pub(super) fn kill_action(
                     }
                 } else if increment {
                     {
-                        params.output.push(params.stack.alloc_item(Box::new(
-                            PostIncrementAvm2Item::new(src, line, inside, Some(type_item)),
-                        )));
+                        params
+                            .output
+                            .push(crate::graph::item_arena::alloc_current(Box::new(
+                                PostIncrementAvm2Item::new(src, line, inside, Some(type_item)),
+                            )));
                     };
                 } else {
                     {
-                        params.output.push(params.stack.alloc_item(Box::new(
-                            PostDecrementAvm2Item::new(src, line, inside, Some(type_item)),
-                        )));
+                        params
+                            .output
+                            .push(crate::graph::item_arena::alloc_current(Box::new(
+                                PostDecrementAvm2Item::new(src, line, inside, Some(type_item)),
+                            )));
                     };
                 }
                 return Ok(KillAction::HandledSkip1);

@@ -159,13 +159,13 @@ impl Action for ActionStrictMode {
     fn action_translate(
         &self,
         local_data: &mut dyn BaseLocalData,
-        stack: &mut TranslateStack,
+        _stack: &mut TranslateStack,
         output: &mut Vec<ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {
         if self.mode == 1 {
-            output.push(stack.alloc_item(Box::new(
+            output.push(crate::graph::item_arena::alloc_current(Box::new(
                 crate::flash::action::model::StrictModeActionItem::new(
                     crate::flash::action::swf5::translate::src_of(self),
                     crate::flash::action::swf5::translate::line_of(local_data),

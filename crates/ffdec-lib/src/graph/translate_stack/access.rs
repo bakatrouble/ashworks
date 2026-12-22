@@ -5,7 +5,6 @@
 //! access goes through closures (arena borrows cannot
 //! escape as references).
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::{ItemId, ItemRc};
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::translate_stack::TranslateStack;
@@ -38,18 +37,8 @@ impl TranslateStack {
 
     /// Mutable item at bottom-based index, via closure
     /// (the arena borrow cannot escape as a reference).
-    pub fn with_at_mut<R>(
-        &mut self,
-        index: usize,
-        f: impl FnOnce(Option<&mut dyn GraphTargetItem>) -> R,
-    ) -> R {
-        match self.items.get(index).copied() {
-            Some(id) => {
-                let mut arena = self.arena.borrow_mut();
-                f(Some(arena.get_mut(id)))
-            }
-            None => f(None),
-        }
+    pub fn with_at_mut<R>(&mut self, index: usize, f: impl FnOnce(Option<ItemId>) -> R) -> R {
+        f(self.items.get(index).copied())
     }
 
     /// Top item (Java `peek()`); empty with a path set returns the
@@ -63,14 +52,8 @@ impl TranslateStack {
     }
 
     /// Mutable top item, via closure (see `with_at_mut`).
-    pub fn with_top_mut<R>(&mut self, f: impl FnOnce(Option<&mut dyn GraphTargetItem>) -> R) -> R {
-        match self.items.last().copied() {
-            Some(id) => {
-                let mut arena = self.arena.borrow_mut();
-                f(Some(arena.get_mut(id)))
-            }
-            None => f(None),
-        }
+    pub fn with_top_mut<R>(&mut self, f: impl FnOnce(Option<ItemId>) -> R) -> R {
+        f(self.items.last().copied())
     }
 
     /// Item `index` from the top as Java `peek(int)` computes it:
@@ -111,10 +94,9 @@ impl TranslateStack {
 
     /// Top item by id, resolved without holding the
     /// arena borrow across `f` (arena form of `peek()`).
-    pub fn with_peek<R>(&mut self, f: impl FnOnce(&dyn GraphTargetItem, ItemId) -> R) -> Option<R> {
+    pub fn with_peek<R>(&mut self, f: impl FnOnce(ItemId) -> R) -> Option<R> {
         let id = self.peek_id_or_alloc()?;
-        let rc = self.arena.borrow().get_rc(id);
-        Some(f(&**rc, id))
+        Some(f(id))
     }
 
     /// Item `index` from the top as an id (see
@@ -146,9 +128,8 @@ impl TranslateStack {
     }
 
     /// Sets a mark (Java `setMark`).
-    pub fn set_mark(&mut self, name: impl Into<String>, value: Box<dyn GraphTargetItem>) {
-        let id = self.arena.borrow_mut().alloc(value);
-        self.marks.insert(name.into(), id);
+    pub fn set_mark(&mut self, name: impl Into<String>, value: ItemId) {
+        self.marks.insert(name.into(), value);
     }
 
     /// Marked item id (arena form of [`Self::mark_rc`]).
@@ -168,28 +149,13 @@ impl TranslateStack {
     /// Mutable marked item, via closure (Java `getMark`
     /// returns the live item; overrides mutate it, e.g.
     /// hiding a dup-caused setlocal value).
-    pub fn with_mark_mut<R>(
-        &mut self,
-        name: &str,
-        f: impl FnOnce(Option<&mut dyn GraphTargetItem>) -> R,
-    ) -> R {
-        match self.marks.get(name).copied() {
-            Some(id) => {
-                let mut arena = self.arena.borrow_mut();
-                f(Some(arena.get_mut(id)))
-            }
-            None => f(None),
-        }
+    pub fn with_mark_mut<R>(&mut self, name: &str, f: impl FnOnce(Option<ItemId>) -> R) -> R {
+        let id = self.marks.get(name).copied();
+        f(id)
     }
 }
 
 impl TranslateStack {
-    /// Allocates a box into the unit arena, returning its
-    /// id (for `Vec<ItemId>` output lists).
-    pub fn alloc_item(&mut self, item: Box<dyn GraphTargetItem>) -> ItemId {
-        self.arena.borrow_mut().alloc(item)
-    }
-
     /// Deep-copies an item subtree in this stack's arena
     /// (Java clone semantics, arena explicit copy).
     pub fn copy_id(&mut self, id: ItemId) -> ItemId {

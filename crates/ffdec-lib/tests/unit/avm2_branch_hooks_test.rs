@@ -135,7 +135,10 @@ fn get_if_expression_dup_setlocal() {
         None,
     );
     set_local.directly_caused_by_dup = true;
-    stack.set_mark("firstSetLocal", Box::new(set_local));
+    stack.set_mark(
+        "firstSetLocal",
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(set_local)),
+    );
     let mut output: Vec<Stmt> = Vec::new();
     let result = graph.get_if_expression(&BaseLocalDataBase::new(), &mut stack, &mut output);
     let result_reg = result.map(|expr| match &expr.kind {

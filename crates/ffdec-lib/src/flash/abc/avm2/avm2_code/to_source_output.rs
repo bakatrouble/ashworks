@@ -246,11 +246,15 @@ impl Avm2Code {
             if ins.definition.code == avm2_instructions::NewFunction {
                 let (mut function_name, skip_to) = new_function_name_segment(self, params, ip);
                 translate_one(self, &code_rc, &mut local_data, params, &ins, ip);
-                params.stack.with_top_mut(|top| {
-                    if let Some(function) =
-                        top.and_then(|item| item.as_any_mut().downcast_mut::<NewFunctionAvm2Item>())
-                    {
-                        function.function_name = std::mem::take(&mut function_name);
+                params.stack.with_top_mut(|top_id| {
+                    if let Some(id) = top_id {
+                        crate::graph::item_arena::with_item_mut(id, |item| {
+                            if let Some(function) =
+                                item.as_any_mut().downcast_mut::<NewFunctionAvm2Item>()
+                            {
+                                function.function_name = std::mem::take(&mut function_name);
+                            }
+                        });
                     }
                 });
                 ip = skip_to.unwrap_or(ip);
@@ -315,7 +319,9 @@ fn translate_one(
         );
         params.stack.finish_block(params.output);
         params.stack.clear();
-        params.output.push(params.stack.alloc_item(Box::new(item)));
+        params
+            .output
+            .push(crate::graph::item_arena::alloc_current(Box::new(item)));
         return;
     }
     let Some(behavior) = behavior_for(ins.definition.code) else {

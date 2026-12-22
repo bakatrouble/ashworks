@@ -86,10 +86,13 @@ pub(super) fn fold_inc_dec_slot(
     let number_type = get_number_type(value);
     ctx.stack.move_to_stack(ctx.output);
     if !ctx.stack.is_empty() {
-        let top = ctx.stack.with_peek(|peek, peek_id| {
-            let nc = peek.get_not_coerced(peek_id);
-            crate::graph::item_arena::with_item(nc, |item| item.get_through_duplicate(nc))
-                .expect("unit arena installed")
+        let top = ctx.stack.with_peek(|peek_id| {
+            crate::graph::item_arena::with_item(peek_id, |peek| {
+                let nc = peek.get_not_coerced(peek_id);
+                crate::graph::item_arena::with_item(nc, |item| item.get_through_duplicate(nc))
+                    .expect("unit arena installed")
+            })
+            .expect("unit arena installed")
         });
         if let Some(top) = top {
             if objects_value_equals(top, inside) {

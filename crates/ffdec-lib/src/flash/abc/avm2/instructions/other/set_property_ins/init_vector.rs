@@ -97,17 +97,20 @@ fn dup_stack_tail(
     }
     let peek_is_dup_source = ctx
         .stack
-        .with_peek(|peek, peek_id| {
-            peek.as_any()
-                .downcast_ref::<DuplicateSourceItem>()
-                .is_some()
-                && objects_value_equals(
-                    peek.get_through_duplicate(peek_id),
-                    crate::graph::item_arena::with_item(obj, |item| {
-                        item.get_through_duplicate(obj)
-                    })
-                    .expect("unit arena installed"),
-                )
+        .with_peek(|peek_id| {
+            crate::graph::item_arena::with_item(peek_id, |peek| {
+                peek.as_any()
+                    .downcast_ref::<DuplicateSourceItem>()
+                    .is_some()
+                    && objects_value_equals(
+                        peek.get_through_duplicate(peek_id),
+                        crate::graph::item_arena::with_item(obj, |item| {
+                            item.get_through_duplicate(obj)
+                        })
+                        .expect("unit arena installed"),
+                    )
+            })
+            .expect("unit arena installed")
         })
         .unwrap_or_default();
     if !peek_is_dup_source {
