@@ -26,6 +26,18 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::ir::names::PrintCtx;
 use crate::ir::{ExprKind, Stmt};
 
+/// Arguments for [`slot_const_stmt`].
+struct SlotConstStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub whole: &'a1 Stmt,
+    pub abc: &'a2 Rc<Abc>,
+    pub trait_: &'a3 Trait,
+    pub value: Option<&'a4 crate::ir::ExprRef>,
+    pub is_static: bool,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub fqn: &'a5 [DottedChain],
+}
+
 impl Lower<'_> {
     /// Trait slot/const statement (`var`/`const`/`namespace`
     /// declaration), mirroring `slot_const_stmt_tokens`.
@@ -51,33 +63,29 @@ impl Lower<'_> {
             .map_or(self.ctx().fully_qualified_names.as_slice(), |s| {
                 s.as_slice()
             });
-        self.slot_const_stmt(
+        self.slot_const_stmt(&SlotConstStmtArgs {
             whole,
-            &abc,
+            abc: &abc,
             trait_,
-            value.as_ref(),
-            *is_static,
-            *script_index,
-            *class_index,
+            value: value.as_ref(),
+            is_static: *is_static,
+            script_index: *script_index,
+            class_index: *class_index,
             fqn,
-        )
+        })
     }
 
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "mirrors slot_const_stmt_tokens arity"
-    )]
-    fn slot_const_stmt(
-        &self,
-        whole: &Stmt,
-        abc: &Rc<Abc>,
-        trait_: &Trait,
-        value: Option<&crate::ir::ExprRef>,
-        is_static: bool,
-        script_index: i32,
-        class_index: i32,
-        fqn: &[DottedChain],
-    ) -> ast::Stmt {
+    fn slot_const_stmt(&self, args: &SlotConstStmtArgs<'_, '_, '_, '_, '_>) -> ast::Stmt {
+        let SlotConstStmtArgs {
+            whole,
+            abc,
+            trait_,
+            value,
+            is_static,
+            script_index,
+            class_index,
+            fqn,
+        } = *args;
         let pool = Avm2ConstantPool::new(abc.clone());
         let name_index = i32::try_from(trait_.name).unwrap_or(0);
         let hide_skin_parts = is_static

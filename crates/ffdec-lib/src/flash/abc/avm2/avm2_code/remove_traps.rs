@@ -6,6 +6,7 @@
 //! see `super::super::deobfuscation` module
 //! doc).
 
+use crate::flash::helpers::swf_decompiler_plugin::FireAvm2CodeRemoveTrapsArgs;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody, Trait};
@@ -43,7 +44,7 @@ impl Avm2Code {
             is_static,
             path,
         } = args;
-        fire_avm2_code_remove_traps(
+        let _ = fire_avm2_code_remove_traps(FireAvm2CodeRemoveTrapsArgs {
             path,
             class_index,
             is_static,
@@ -52,7 +53,7 @@ impl Avm2Code {
             trait_,
             method_info,
             body,
-        );
+        });
         get_set::avm2_code_remove_traps(self, body, abc, script_index, class_index, is_static);
         simple_old::avm2_code_remove_traps(self, body, abc, script_index, class_index, is_static);
         registers_old::avm2_code_remove_traps(

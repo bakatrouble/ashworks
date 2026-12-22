@@ -12,6 +12,7 @@ use ffdec_lib::flash::tags::base::remove_tag::escape_exportname;
 use ffdec_lib::flash::tags::import_assets_tag::ImportAssetsTag;
 use ffdec_lib::flash::tags::import_assets2_tag::ImportAssets2Tag;
 use ffdec_lib::flash::tags::place_object_tag::PlaceObjectTag;
+use ffdec_lib::flash::tags::place_object3_tag::NewWithPartsArgs;
 use ffdec_lib::flash::tags::place_object3_tag::PlaceObject3Tag;
 use ffdec_lib::flash::tags::place_object4_tag::PlaceObject4Tag;
 use ffdec_lib::flash::tags::remove_object_tag::RemoveObjectTag;
@@ -219,24 +220,24 @@ fn place_object_typed_accessors() {
 /// PlaceObject3Tag.java:265-303) + RGBA hex parse.
 #[test]
 fn place_object3_parts_ctor_and_rgba_hex() {
-    let tag = PlaceObject3Tag::new_with_parts(
-        true,
-        4,
-        Some("Cls".to_string()),
-        12,
-        None,
-        None,
-        -1,
-        None,
-        -1,
-        None,
-        -1,
-        None,
-        -1,
-        None,
-        None,
-        true,
-    );
+    let tag = PlaceObject3Tag::new_with_parts(NewWithPartsArgs {
+        place_flag_move: true,
+        depth: 4,
+        class_name: Some("Cls".to_string()),
+        character_id: 12,
+        matrix: None,
+        color_transform: None,
+        ratio: -1,
+        name: None,
+        clip_depth: -1,
+        surface_filter_list: None,
+        blend_mode: -1,
+        bitmap_cache: None,
+        visible: -1,
+        background_color: None,
+        clip_actions: None,
+        place_flag_has_image: true,
+    });
     assert!(tag.place_flag_move);
     assert!(tag.place_flag_has_class_name);
     assert!(tag.place_flag_has_character);

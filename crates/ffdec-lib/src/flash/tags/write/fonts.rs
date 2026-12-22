@@ -114,26 +114,60 @@ fn effective_wide_flags(
     (wide_offsets, wide_codes)
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-fn write_font23_body(
-    font_id: i32,
-    flags: Font23Flags,
-    language_code: LangCode,
-    font_name: &str,
+/// Arguments for [`write_font23_body`].
+struct WriteFont23BodyArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub font_id: i32,
+    pub flags: Font23Flags,
+    pub language_code: LangCode,
+    pub font_name: &'a1 str,
+    pub glyphs: &'a2 [Shape],
+    pub codes: &'a3 [i32],
+    pub ascent: i32,
+    pub descent: i32,
+    pub leading: i32,
+    pub advances: &'a4 [i32],
+    pub bounds_table: &'a5 [Rect],
+    pub kerning: &'a6 [KerningRecord],
+    pub sos: &'a7 mut SwfOutputStream,
+}
+
+/// Glyph-staging phase of [`write_font23_body`]: renders
+/// each glyph into a scratch stream and records offsets.
+fn stage_glyph_data(
+    version: i32,
+    charset: &str,
     glyphs: &[Shape],
-    codes: &[i32],
-    ascent: i32,
-    descent: i32,
-    leading: i32,
-    advances: &[i32],
-    bounds_table: &[Rect],
-    kerning: &[KerningRecord],
-    sos: &mut SwfOutputStream,
-) -> SwfOutputResult<()> {
+    stripped: bool,
+) -> SwfOutputResult<(Vec<u8>, Vec<i64>)> {
+    let mut glyph_data: Vec<u8> = Vec::new();
+    let mut offsets: Vec<i64> = Vec::new();
+    if !stripped {
+        let mut scratch = SwfOutputStream::new(version, charset);
+        for glyph in glyphs {
+            offsets.push(scratch.get_pos());
+            scratch.write_shape(glyph, 1)?;
+        }
+        glyph_data = scratch.finish();
+    }
+    Ok((glyph_data, offsets))
+}
+
+fn write_font23_body(args: WriteFont23BodyArgs<'_, '_, '_, '_, '_, '_, '_>) -> SwfOutputResult<()> {
+    let WriteFont23BodyArgs {
+        font_id,
+        flags,
+        language_code,
+        font_name,
+        glyphs,
+        codes,
+        ascent,
+        descent,
+        leading,
+        advances,
+        bounds_table,
+        kerning,
+        sos,
+    } = args;
     // DefineFont2Tag.getData (:281) /
     // DefineFont3Tag.getData (:270), shared body.
     let has_layout = flags.contains(Font23Flags::HAS_LAYOUT);
@@ -153,16 +187,8 @@ fn write_font23_body(
         sos.get_version(),
         sos.get_charset(),
     );
-    let mut glyph_data: Vec<u8> = Vec::new();
-    let mut offsets: Vec<i64> = Vec::new();
-    if !stripped {
-        let mut scratch = SwfOutputStream::new(sos.get_version(), sos.get_charset());
-        for glyph in glyphs {
-            offsets.push(scratch.get_pos());
-            scratch.write_shape(glyph, 1)?;
-        }
-        glyph_data = scratch.finish();
-    }
+    let (glyph_data, offsets) =
+        stage_glyph_data(sos.get_version(), sos.get_charset(), glyphs, stripped)?;
     sos.write_ui16(font_id)?;
     sos.write_ub(1, i32::from(has_layout).into())?;
     sos.write_ub(1, i32::from(shift_jis).into())?;
@@ -232,9 +258,9 @@ fn write_font23_body(
 
 /// DefineFont2Tag.getData (:281).
 pub fn write_define_font2(tag: &DefineFont2Tag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
-    write_font23_body(
-        tag.font_id,
-        Font23Flags::bit(tag.font_flags_has_layout, Font23Flags::HAS_LAYOUT)
+    write_font23_body(WriteFont23BodyArgs {
+        font_id: tag.font_id,
+        flags: Font23Flags::bit(tag.font_flags_has_layout, Font23Flags::HAS_LAYOUT)
             | Font23Flags::bit(tag.font_flags_shift_jis, Font23Flags::SHIFT_JIS)
             | Font23Flags::bit(tag.font_flags_small_text, Font23Flags::SMALL_TEXT)
             | Font23Flags::bit(tag.font_flags_ansi, Font23Flags::ANSI)
@@ -243,25 +269,25 @@ pub fn write_define_font2(tag: &DefineFont2Tag, sos: &mut SwfOutputStream) -> Sw
             | Font23Flags::bit(tag.font_flags_italic, Font23Flags::ITALIC)
             | Font23Flags::bit(tag.font_flags_bold, Font23Flags::BOLD)
             | Font23Flags::bit(tag.stripped_shapes, Font23Flags::STRIPPED),
-        tag.language_code,
-        &tag.font_name,
-        &tag.glyph_shape_table,
-        &tag.code_table,
-        tag.font_ascent,
-        tag.font_descent,
-        tag.font_leading,
-        &tag.font_advance_table,
-        &tag.font_bounds_table,
-        &tag.font_kerning_table,
+        language_code: tag.language_code,
+        font_name: &tag.font_name,
+        glyphs: &tag.glyph_shape_table,
+        codes: &tag.code_table,
+        ascent: tag.font_ascent,
+        descent: tag.font_descent,
+        leading: tag.font_leading,
+        advances: &tag.font_advance_table,
+        bounds_table: &tag.font_bounds_table,
+        kerning: &tag.font_kerning_table,
         sos,
-    )
+    })
 }
 
 /// DefineFont3Tag.getData (:270).
 pub fn write_define_font3(tag: &DefineFont3Tag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
-    write_font23_body(
-        tag.font_id,
-        Font23Flags::bit(tag.font_flags_has_layout, Font23Flags::HAS_LAYOUT)
+    write_font23_body(WriteFont23BodyArgs {
+        font_id: tag.font_id,
+        flags: Font23Flags::bit(tag.font_flags_has_layout, Font23Flags::HAS_LAYOUT)
             | Font23Flags::bit(tag.font_flags_shift_jis, Font23Flags::SHIFT_JIS)
             | Font23Flags::bit(tag.font_flags_small_text, Font23Flags::SMALL_TEXT)
             | Font23Flags::bit(tag.font_flags_ansi, Font23Flags::ANSI)
@@ -270,18 +296,18 @@ pub fn write_define_font3(tag: &DefineFont3Tag, sos: &mut SwfOutputStream) -> Sw
             | Font23Flags::bit(tag.font_flags_italic, Font23Flags::ITALIC)
             | Font23Flags::bit(tag.font_flags_bold, Font23Flags::BOLD)
             | Font23Flags::bit(tag.stripped_shapes, Font23Flags::STRIPPED),
-        tag.language_code,
-        &tag.font_name,
-        &tag.glyph_shape_table,
-        &tag.code_table,
-        tag.font_ascent,
-        tag.font_descent,
-        tag.font_leading,
-        &tag.font_advance_table,
-        &tag.font_bounds_table,
-        &tag.font_kerning_table,
+        language_code: tag.language_code,
+        font_name: &tag.font_name,
+        glyphs: &tag.glyph_shape_table,
+        codes: &tag.code_table,
+        ascent: tag.font_ascent,
+        descent: tag.font_descent,
+        leading: tag.font_leading,
+        advances: &tag.font_advance_table,
+        bounds_table: &tag.font_bounds_table,
+        kerning: &tag.font_kerning_table,
         sos,
-    )
+    })
 }
 
 /// DefineFont4Tag.getData (:94).

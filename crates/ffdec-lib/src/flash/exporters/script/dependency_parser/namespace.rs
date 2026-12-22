@@ -166,27 +166,43 @@ fn pool_namespace_id(abc: &Abc, kind: i32, name: &str) -> i32 {
     0
 }
 
+/// Arguments for [`parse_dependencies_from_ns`].
+pub(super) struct ParseDependenciesFromNsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub abc_index: &'a1 AbcIndexing,
+    pub abc: &'a2 Rc<Abc>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub namespace_index: i32,
+    pub ignore_package: Option<&'a4 DottedChain>,
+    pub name: &'a5 str,
+    pub namespace_suffix: &'a6 str,
+    pub dependency_type: DependencyType,
+    pub uses: &'a7 mut NamespaceUses,
+    pub open_namespace: bool,
+    pub member_access: bool,
+}
+
 /// Dependencies from one namespace (Java
 /// `parseDependenciesFromNS`).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub(super) fn parse_dependencies_from_ns(
-    abc_index: &AbcIndexing,
-    abc: &Rc<Abc>,
-    script_index: i32,
-    class_index: i32,
-    dependencies: &mut Vec<Dependency>,
-    namespace_index: i32,
-    ignore_package: Option<&DottedChain>,
-    name: &str,
-    namespace_suffix: &str,
-    dependency_type: DependencyType,
-    uses: &mut NamespaceUses,
-    open_namespace: bool,
-    member_access: bool,
+    args: ParseDependenciesFromNsArgs<'_, '_, '_, '_, '_, '_, '_>,
 ) {
+    let ParseDependenciesFromNsArgs {
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        dependencies,
+        namespace_index,
+        ignore_package,
+        name,
+        namespace_suffix,
+        dependency_type,
+        uses,
+        open_namespace,
+        member_access,
+    } = args;
     let pool = Avm2ConstantPool::new(abc.clone());
     let kind = pool.namespace_kind(namespace_index);
     if kind == KIND_NAMESPACE || kind == KIND_PACKAGE_INTERNAL {

@@ -22,26 +22,36 @@ pub fn cut(value: f64) -> i32 {
     rounded.clamp(0, 255)
 }
 
+/// Arguments for [`color_effect`].
+pub struct ColorEffectArgs {
+    pub rgb: i32,
+    pub red_add: i32,
+    pub green_add: i32,
+    pub blue_add: i32,
+    pub alpha_add: i32,
+    pub red_mult: i32,
+    pub green_mult: i32,
+    pub blue_mult: i32,
+    pub alpha_mult: i32,
+}
+
 /// Port of `Filtering.colorEffect(int, ...)`
 /// (Filtering.java:634-646): per-channel
 /// `cut(((channel * mult) / 256) + add)` with
 /// Java truncating int division, repacked ARGB.
 #[must_use]
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn color_effect(
-    rgb: i32,
-    red_add: i32,
-    green_add: i32,
-    blue_add: i32,
-    alpha_add: i32,
-    red_mult: i32,
-    green_mult: i32,
-    blue_mult: i32,
-    alpha_mult: i32,
-) -> i32 {
+pub fn color_effect(args: &ColorEffectArgs) -> i32 {
+    let ColorEffectArgs {
+        rgb,
+        red_add,
+        green_add,
+        blue_add,
+        alpha_add,
+        red_mult,
+        green_mult,
+        blue_mult,
+        alpha_mult,
+    } = *args;
     let alpha = (rgb >> 24) & 0xff;
     let red = (rgb >> 16) & 0xff;
     let green = (rgb >> 8) & 0xff;

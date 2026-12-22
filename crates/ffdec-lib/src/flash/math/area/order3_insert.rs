@@ -11,35 +11,72 @@
     reason = "exact comparison by design at these sites"
 )]
 
+use crate::flash::math::area::order3::Order3CurveArgs;
 use std::rc::Rc;
 
 use super::curve::{Curve, DECREASING};
 use super::order3::Order3Curve;
 use super::quadratic_equation::QuadraticEquation;
 
+/// Arguments for [`add_instance`].
+pub struct AddInstanceArgs<'a1> {
+    pub curves: &'a1 mut Vec<Rc<Curve>>,
+    pub x0: f64,
+    pub y0: f64,
+    pub cx0: f64,
+    pub cy0: f64,
+    pub cx1: f64,
+    pub cy1: f64,
+    pub x1: f64,
+    pub y1: f64,
+    pub direction: i32,
+}
+
+/// Arguments for [`insert`].
+pub struct InsertArgs<'a1> {
+    pub curves: &'a1 mut Vec<Rc<Curve>>,
+    pub x0: f64,
+    pub y0: f64,
+    pub cx0: f64,
+    pub cy0: f64,
+    pub cx1: f64,
+    pub cy1: f64,
+    pub x1: f64,
+    pub y1: f64,
+    pub direction: i32,
+}
+
 impl Order3Curve {
     /// Inserts a cubic into `curves` (Java
     /// `Order3.insert` + `addInstance`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    pub fn insert(
-        curves: &mut Vec<Rc<Curve>>,
-        x0: f64,
-        y0: f64,
-        cx0: f64,
-        cy0: f64,
-        cx1: f64,
-        cy1: f64,
-        x1: f64,
-        y1: f64,
-        direction: i32,
-    ) {
+    pub fn insert(args: InsertArgs<'_>) {
+        let InsertArgs {
+            curves,
+            x0,
+            y0,
+            cx0,
+            cy0,
+            cx1,
+            cy1,
+            x1,
+            y1,
+            direction,
+        } = args;
         let mut tmp = [0.0_f64; 24];
         let mut numparams = Self::get_horizontal_params(y0, cy0, cy1, y1, &mut tmp);
         if numparams == 0 {
-            Self::add_instance(curves, x0, y0, cx0, cy0, cx1, cy1, x1, y1, direction);
+            Self::add_instance(AddInstanceArgs {
+                curves,
+                x0,
+                y0,
+                cx0,
+                cy0,
+                cx1,
+                cy1,
+                x1,
+                y1,
+                direction,
+            });
             return;
         }
         tmp[3] = x0;
@@ -71,18 +108,18 @@ impl Order3Curve {
                 reason = "index is non-negative by construction"
             )]
             let idx = index as usize;
-            Self::add_instance(
+            Self::add_instance(AddInstanceArgs {
                 curves,
-                tmp[idx],
-                tmp[idx + 1],
-                tmp[idx + 2],
-                tmp[idx + 3],
-                tmp[idx + 4],
-                tmp[idx + 5],
-                tmp[idx + 6],
-                tmp[idx + 7],
+                x0: tmp[idx],
+                y0: tmp[idx + 1],
+                cx0: tmp[idx + 2],
+                cy0: tmp[idx + 3],
+                cx1: tmp[idx + 4],
+                cy1: tmp[idx + 5],
+                x1: tmp[idx + 6],
+                y1: tmp[idx + 7],
                 direction,
-            );
+            });
             numparams -= 1;
             if direction == super::curve::INCREASING {
                 index += 6;
@@ -94,30 +131,43 @@ impl Order3Curve {
 
     /// Adds one monotonic instance (Java
     /// `addInstance`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    pub fn add_instance(
-        curves: &mut Vec<Rc<Curve>>,
-        x0: f64,
-        y0: f64,
-        cx0: f64,
-        cy0: f64,
-        cx1: f64,
-        cy1: f64,
-        x1: f64,
-        y1: f64,
-        direction: i32,
-    ) {
+    pub fn add_instance(args: AddInstanceArgs<'_>) {
+        let AddInstanceArgs {
+            curves,
+            x0,
+            y0,
+            cx0,
+            cy0,
+            cx1,
+            cy1,
+            x1,
+            y1,
+            direction,
+        } = args;
         if y0 > y1 {
-            curves.push(Rc::new(Curve::Order3(Order3Curve::new(
-                x1, y1, cx1, cy1, cx0, cy0, x0, y0, -direction,
-            ))));
+            curves.push(Rc::new(Curve::Order3(Order3Curve::new(&Order3CurveArgs {
+                x0: x1,
+                y0: y1,
+                cx0: cx1,
+                cy0_in: cy1,
+                cx1: cx0,
+                cy1_in: cy0,
+                x1: x0,
+                y1: y0,
+                direction: -direction,
+            }))));
         } else if y1 > y0 {
-            curves.push(Rc::new(Curve::Order3(Order3Curve::new(
-                x0, y0, cx0, cy0, cx1, cy1, x1, y1, direction,
-            ))));
+            curves.push(Rc::new(Curve::Order3(Order3Curve::new(&Order3CurveArgs {
+                x0,
+                y0,
+                cx0,
+                cy0_in: cy0,
+                cx1,
+                cy1_in: cy1,
+                x1,
+                y1,
+                direction,
+            }))));
         }
     }
 

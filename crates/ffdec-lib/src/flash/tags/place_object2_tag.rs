@@ -71,6 +71,20 @@ pub struct PlaceObject2Tag {
     pub clip_actions: Option<ClipActions>,
 }
 
+/// Arguments for [`with_parts`].
+pub struct WithPartsArgs {
+    pub tag: Tag,
+    pub place_flag_move: bool,
+    pub depth: i32,
+    pub character_id: i32,
+    pub matrix: Option<Matrix>,
+    pub color_transform: Option<CxformWithAlpha>,
+    pub ratio: i32,
+    pub name: Option<String>,
+    pub clip_depth: i32,
+    pub clip_actions: Option<ClipActions>,
+}
+
 impl PlaceObject2Tag {
     /// Tag id (Java `ID`).
     pub const ID: i32 = 26;
@@ -107,22 +121,19 @@ impl PlaceObject2Tag {
     /// name, clipDepth, clipActions)`; flags derived
     /// upstream: presence / `>= 0` tests).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn with_parts(
-        tag: Tag,
-        place_flag_move: bool,
-        depth: i32,
-        character_id: i32,
-        matrix: Option<Matrix>,
-        color_transform: Option<CxformWithAlpha>,
-        ratio: i32,
-        name: Option<String>,
-        clip_depth: i32,
-        clip_actions: Option<ClipActions>,
-    ) -> Self {
+    pub fn with_parts(args: WithPartsArgs) -> Self {
+        let WithPartsArgs {
+            tag,
+            place_flag_move,
+            depth,
+            character_id,
+            matrix,
+            color_transform,
+            ratio,
+            name,
+            clip_depth,
+            clip_actions,
+        } = args;
         Self {
             place_flag_has_clip_actions: clip_actions.is_some(),
             place_flag_has_clip_depth: clip_depth >= 0,

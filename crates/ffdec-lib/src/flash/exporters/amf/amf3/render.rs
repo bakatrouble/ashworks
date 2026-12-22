@@ -7,6 +7,7 @@
 //! keys bounded by the serialized size
 //! (`Amf3Exporter.java:190-215`).
 
+use crate::flash::exporters::amf::amf3::render_args::{RenderVectorArgs, RenderVectorTypedArgs};
 use crate::flash::exporters::amf::amf3::render_containers_args::RenderArrayArgs;
 use crate::flash::exporters::amf::amf3::render_containers_args::RenderDictionaryArgs;
 use crate::flash::exporters::amf::amf3::render_containers_args::RenderObjectArgs;
@@ -93,57 +94,57 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
     };
 
     match value {
-        Amf3Value::VectorInt(vector) => render_vector(
+        Amf3Value::VectorInt(vector) => render_vector(RenderVectorArgs {
             indent_str,
             new_line,
             processed,
             level,
-            vector.borrow().is_fixed(),
-            "int",
-            &vector
+            fixed: vector.borrow().is_fixed(),
+            type_name: "int",
+            values: &vector
                 .borrow()
                 .get_values()
                 .iter()
                 .map(|item| Amf3Value::Int(*item))
                 .collect::<Vec<_>>(),
-            &add_id,
+            add_id: &add_id,
             reference_count,
             object_alias,
-        ),
-        Amf3Value::VectorUInt(vector) => render_vector(
+        }),
+        Amf3Value::VectorUInt(vector) => render_vector(RenderVectorArgs {
             indent_str,
             new_line,
             processed,
             level,
-            vector.borrow().is_fixed(),
-            "uint",
-            &vector
+            fixed: vector.borrow().is_fixed(),
+            type_name: "uint",
+            values: &vector
                 .borrow()
                 .get_values()
                 .iter()
                 .map(|item| Amf3Value::Int(*item))
                 .collect::<Vec<_>>(),
-            &add_id,
+            add_id: &add_id,
             reference_count,
             object_alias,
-        ),
-        Amf3Value::VectorDouble(vector) => render_vector(
+        }),
+        Amf3Value::VectorDouble(vector) => render_vector(RenderVectorArgs {
             indent_str,
             new_line,
             processed,
             level,
-            vector.borrow().is_fixed(),
-            "Number",
-            &vector
+            fixed: vector.borrow().is_fixed(),
+            type_name: "Number",
+            values: &vector
                 .borrow()
                 .get_values()
                 .iter()
                 .map(|item| Amf3Value::Double(*item))
                 .collect::<Vec<_>>(),
-            &add_id,
+            add_id: &add_id,
             reference_count,
             object_alias,
-        ),
+        }),
         Amf3Value::VectorObject(vector) => {
             let (fixed, type_name, values) = {
                 let borrowed = vector.borrow();
@@ -153,18 +154,18 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
                     borrowed.get_values().to_vec(),
                 )
             };
-            render_vector_typed(
+            render_vector_typed(RenderVectorTypedArgs {
                 indent_str,
                 new_line,
                 processed,
                 level,
                 fixed,
-                &type_name,
-                &values,
-                &add_id,
+                type_name: &type_name,
+                values: &values,
+                add_id: &add_id,
                 reference_count,
                 object_alias,
-            )
+            })
         }
         Amf3Value::Object(object) => super::render_containers::render_object(RenderObjectArgs {
             indent_str,
@@ -282,23 +283,10 @@ fn render_byte_array(new_line: &str, level: i32, add_id: &str, data: &[u8]) -> S
     ret
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 fn render_vector<S1: BuildHasher, S2: BuildHasher>(
-    indent_str: &str,
-    new_line: &str,
-    processed: &mut Vec<Amf3Value>,
-    level: i32,
-    fixed: bool,
-    type_name: &str,
-    values: &[Amf3Value],
-    add_id: &str,
-    reference_count: &HashMap<usize, i32, S1>,
-    object_alias: &HashMap<usize, String, S2>,
+    args: RenderVectorArgs<'_, '_, '_, '_, '_, '_, '_, '_, S1, S2>,
 ) -> String {
-    render_vector_typed(
+    let RenderVectorArgs {
         indent_str,
         new_line,
         processed,
@@ -309,25 +297,36 @@ fn render_vector<S1: BuildHasher, S2: BuildHasher>(
         add_id,
         reference_count,
         object_alias,
-    )
+    } = args;
+    render_vector_typed(RenderVectorTypedArgs {
+        indent_str,
+        new_line,
+        processed,
+        level,
+        fixed,
+        type_name,
+        values,
+        add_id,
+        reference_count,
+        object_alias,
+    })
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 fn render_vector_typed<S1: BuildHasher, S2: BuildHasher>(
-    indent_str: &str,
-    new_line: &str,
-    processed: &mut Vec<Amf3Value>,
-    level: i32,
-    fixed: bool,
-    type_name: &str,
-    values: &[Amf3Value],
-    add_id: &str,
-    reference_count: &HashMap<usize, i32, S1>,
-    object_alias: &HashMap<usize, String, S2>,
+    args: RenderVectorTypedArgs<'_, '_, '_, '_, '_, '_, '_, '_, S1, S2>,
 ) -> String {
+    let RenderVectorTypedArgs {
+        indent_str,
+        new_line,
+        processed,
+        level,
+        fixed,
+        type_name,
+        values,
+        add_id,
+        reference_count,
+        object_alias,
+    } = args;
     let mut ret = String::from("{");
     ret.push_str(new_line);
     ret.push_str(&indent(level + 1));

@@ -72,18 +72,31 @@ impl Lower<'_> {
     }
 }
 
-#[expect(clippy::too_many_arguments, reason = "mirrors the As2Store IR fields")]
-pub(super) fn store_kind(
-    lower: &Lower<'_>,
-    whole: &ExprRef,
-    name: &str,
-    define: bool,
-    temporary: bool,
-    hide_value: bool,
-    value: Option<&ExprRef>,
-    compound: Option<&str>,
-    compound_value: Option<&ExprRef>,
-) -> ast::Expr {
+/// Arguments for [`store_kind`].
+pub(super) struct StoreKindArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub lower: &'a2 Lower<'a1>,
+    pub whole: &'a3 ExprRef,
+    pub name: &'a4 str,
+    pub define: bool,
+    pub temporary: bool,
+    pub hide_value: bool,
+    pub value: Option<&'a5 ExprRef>,
+    pub compound: Option<&'a6 str>,
+    pub compound_value: Option<&'a7 ExprRef>,
+}
+
+pub(super) fn store_kind(args: &StoreKindArgs<'_, '_, '_, '_, '_, '_, '_>) -> ast::Expr {
+    let StoreKindArgs {
+        lower,
+        whole,
+        name,
+        define,
+        temporary,
+        hide_value,
+        value,
+        compound,
+        compound_value,
+    } = *args;
     if temporary {
         return value.map_or_else(|| ast::Expr::raw_text(String::new()), |v| lower.expr(v));
     }

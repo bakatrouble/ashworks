@@ -16,6 +16,7 @@
 //!   `Multiname` objects resolve through the
 //!   `Avm2ConstantPool` adapter).
 
+use crate::flash::exporters::script::dependency_parser::namespace::ParseDependenciesFromNsArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -43,26 +44,27 @@ use namespace::parse_dependencies_from_ns;
 
 const KIND_NAMESPACE: i32 = 8;
 
+/// Arguments for [`parse_dependencies_from_multiname`].
+pub struct ParseDependenciesFromMultinameArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub abc_index: &'a1 AbcIndexing,
+    pub abc: &'a2 Rc<Abc>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub multiname_index: i32,
+    pub ignore_package: Option<&'a4 DottedChain>,
+    pub dependency_type: DependencyType,
+    pub uses: &'a5 mut NamespaceUses,
+}
+
 /// Dependencies from a multiname (Java
 /// `parseDependenciesFromMultiname` core;
 /// `ignored_custom` is unused upstream in
 /// this overload and dropped here).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub fn parse_dependencies_from_multiname(
-    abc_index: &AbcIndexing,
-    abc: &Rc<Abc>,
-    script_index: i32,
-    class_index: i32,
-    dependencies: &mut Vec<Dependency>,
-    multiname_index: i32,
-    ignore_package: Option<&DottedChain>,
-    dependency_type: DependencyType,
-    uses: &mut NamespaceUses,
+    args: ParseDependenciesFromMultinameArgs<'_, '_, '_, '_, '_>,
 ) {
-    parse_from_multiname_inner(
+    let ParseDependenciesFromMultinameArgs {
         abc_index,
         abc,
         script_index,
@@ -72,30 +74,42 @@ pub fn parse_dependencies_from_multiname(
         ignore_package,
         dependency_type,
         uses,
-        false,
-    );
+    } = args;
+    parse_from_multiname_inner(ParseFromMultinameInnerArgs {
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        dependencies,
+        multiname_index,
+        ignore_package,
+        dependency_type,
+        uses,
+        member_access: false,
+    });
+}
+
+/// Arguments for [`parse_dependencies_from_multiname_member`].
+pub struct ParseDependenciesFromMultinameMemberArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub abc_index: &'a1 AbcIndexing,
+    pub abc: &'a2 Rc<Abc>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub multiname_index: i32,
+    pub ignore_package: Option<&'a4 DottedChain>,
+    pub dependency_type: DependencyType,
+    pub uses: &'a5 mut NamespaceUses,
+    pub member_access: bool,
 }
 
 /// Multiname dependencies with member-access
 /// namespace handling (Java private overload
 /// with `memberAccess = true`).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub fn parse_dependencies_from_multiname_member(
-    abc_index: &AbcIndexing,
-    abc: &Rc<Abc>,
-    script_index: i32,
-    class_index: i32,
-    dependencies: &mut Vec<Dependency>,
-    multiname_index: i32,
-    ignore_package: Option<&DottedChain>,
-    dependency_type: DependencyType,
-    uses: &mut NamespaceUses,
-    member_access: bool,
+    args: ParseDependenciesFromMultinameMemberArgs<'_, '_, '_, '_, '_>,
 ) {
-    parse_from_multiname_inner(
+    let ParseDependenciesFromMultinameMemberArgs {
         abc_index,
         abc,
         script_index,
@@ -106,25 +120,48 @@ pub fn parse_dependencies_from_multiname_member(
         dependency_type,
         uses,
         member_access,
-    );
+    } = args;
+    parse_from_multiname_inner(ParseFromMultinameInnerArgs {
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        dependencies,
+        multiname_index,
+        ignore_package,
+        dependency_type,
+        uses,
+        member_access,
+    });
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-fn parse_from_multiname_inner(
-    abc_index: &AbcIndexing,
-    abc: &Rc<Abc>,
-    script_index: i32,
-    class_index: i32,
-    dependencies: &mut Vec<Dependency>,
-    multiname_index: i32,
-    ignore_package: Option<&DottedChain>,
-    dependency_type: DependencyType,
-    uses: &mut NamespaceUses,
-    member_access: bool,
-) {
+/// Arguments for [`parse_from_multiname_inner`].
+struct ParseFromMultinameInnerArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub abc_index: &'a1 AbcIndexing,
+    pub abc: &'a2 Rc<Abc>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub multiname_index: i32,
+    pub ignore_package: Option<&'a4 DottedChain>,
+    pub dependency_type: DependencyType,
+    pub uses: &'a5 mut NamespaceUses,
+    pub member_access: bool,
+}
+
+fn parse_from_multiname_inner(args: ParseFromMultinameInnerArgs<'_, '_, '_, '_, '_>) {
+    let ParseFromMultinameInnerArgs {
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        dependencies,
+        multiname_index,
+        ignore_package,
+        dependency_type,
+        uses,
+        member_access,
+    } = args;
     let pool = Avm2ConstantPool::new(abc.clone());
     let Some(multiname) = pool.get_multiname(multiname_index) else {
         return;
@@ -132,33 +169,33 @@ fn parse_from_multiname_inner(
     if let PoolMultiname::TypeName { name, params } = multiname {
         let (qname_index, params) = (*name, params.clone());
         if qname_index != 0 {
-            parse_from_multiname_inner(
+            parse_from_multiname_inner(ParseFromMultinameInnerArgs {
                 abc_index,
                 abc,
                 script_index,
                 class_index,
                 dependencies,
-                i32::try_from(qname_index).unwrap_or(0),
+                multiname_index: i32::try_from(qname_index).unwrap_or(0),
                 ignore_package,
                 dependency_type,
                 uses,
                 member_access,
-            );
+            });
         }
         for param in params {
             if param != 0 {
-                parse_from_multiname_inner(
+                parse_from_multiname_inner(ParseFromMultinameInnerArgs {
                     abc_index,
                     abc,
                     script_index,
                     class_index,
                     dependencies,
-                    i32::try_from(param).unwrap_or(0),
+                    multiname_index: i32::try_from(param).unwrap_or(0),
                     ignore_package,
                     dependency_type,
                     uses,
                     member_access,
-                );
+                });
             }
         }
         return;
@@ -175,42 +212,42 @@ fn parse_from_multiname_inner(
     {
         // Index 0 (any-namespace / no namespace)
         // parses as a no-op in `parse_dependencies_from_ns`.
-        parse_dependencies_from_ns(
+        parse_dependencies_from_ns(ParseDependenciesFromNsArgs {
             abc_index,
             abc,
             script_index,
             class_index,
             dependencies,
-            ns_index,
+            namespace_index: ns_index,
             ignore_package,
-            &name,
-            &namespace_suffix,
+            name: &name,
+            namespace_suffix: &namespace_suffix,
             dependency_type,
             uses,
-            false,
+            open_namespace: false,
             member_access,
-        );
+        });
     }
     let set_index = pool.multiname_namespace_set_index(multiname_index);
     if set_index > 0 {
         let set: Vec<u32> = pool.namespace_set(set_index).to_vec();
         let wildcard = set.len() > 1;
         for entry in set {
-            parse_dependencies_from_ns(
+            parse_dependencies_from_ns(ParseDependenciesFromNsArgs {
                 abc_index,
                 abc,
                 script_index,
                 class_index,
                 dependencies,
-                i32::try_from(entry).unwrap_or(0),
+                namespace_index: i32::try_from(entry).unwrap_or(0),
                 ignore_package,
-                if wildcard { "*" } else { &name },
-                if wildcard { "" } else { &namespace_suffix },
+                name: if wildcard { "*" } else { &name },
+                namespace_suffix: if wildcard { "" } else { &namespace_suffix },
                 dependency_type,
                 uses,
-                wildcard || pool.multiname_needs_name(multiname_index),
-                false,
-            );
+                open_namespace: wildcard || pool.multiname_needs_name(multiname_index),
+                member_access: false,
+            });
         }
     }
 }

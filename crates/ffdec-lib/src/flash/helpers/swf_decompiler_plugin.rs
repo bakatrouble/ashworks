@@ -161,23 +161,33 @@ pub fn fire_method_body_parsed(abc: &Rc<Abc>, body: &mut MethodBody, swf: &Swf) 
     has_listeners
 }
 
+/// Arguments for [`fire_avm2_code_remove_traps`].
+pub struct FireAvm2CodeRemoveTrapsArgs<'a1, 'a2, 'a3, 'a4> {
+    pub path: &'a1 str,
+    pub class_index: i32,
+    pub is_static: bool,
+    pub script_index: i32,
+    pub abc: &'a2 Rc<Abc>,
+    pub trait_: Option<&'a3 Trait>,
+    pub method_info: i32,
+    pub body: &'a4 mut MethodBody,
+}
+
 /// Fires `avm2CodeRemoveTraps` on all listeners
 /// (Java `fireAvm2CodeRemoveTraps`); returns
 /// whether any listener exists.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn fire_avm2_code_remove_traps(
-    path: &str,
-    class_index: i32,
-    is_static: bool,
-    script_index: i32,
-    abc: &Rc<Abc>,
-    trait_: Option<&Trait>,
-    method_info: i32,
-    body: &mut MethodBody,
-) -> bool {
+#[must_use]
+pub fn fire_avm2_code_remove_traps(args: FireAvm2CodeRemoveTrapsArgs<'_, '_, '_, '_>) -> bool {
+    let FireAvm2CodeRemoveTrapsArgs {
+        path,
+        class_index,
+        is_static,
+        script_index,
+        abc,
+        trait_,
+        method_info,
+        body,
+    } = args;
     let listeners = snapshot();
     let has_listeners = !listeners.is_empty();
     for listener in &listeners {

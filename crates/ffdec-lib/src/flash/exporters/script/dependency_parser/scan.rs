@@ -4,6 +4,10 @@
 //! (split of `method_info` for the layout
 //! gate; see `super::method_info` module doc).
 
+use crate::flash::exporters::script::dependency_parser::ParseDependenciesFromMultinameMemberArgs;
+use crate::flash::exporters::script::dependency_parser::method_info::ParseDependenciesFromMethodInfoArgs;
+use crate::flash::exporters::script::dependency_parser::namespace::ParseDependenciesFromNsArgs;
+use crate::flash::exporters::script::dependency_parser::scan_types::ParseCallPropertyReturnTypeArgs;
 use std::rc::Rc;
 
 use ash_abc_core::constant_pool::Multiname as PoolMultiname;
@@ -36,28 +40,44 @@ fn is_multiname_l(pool: &Avm2ConstantPool, index: i32) -> bool {
     )
 }
 
+/// Arguments for [`scan_instructions`].
+pub(super) struct ScanInstructionsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub abc_index: &'a1 AbcIndexing,
+    pub abc: &'a2 Rc<Abc>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub is_static: bool,
+    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub ignore_package: Option<&'a4 DottedChain>,
+    pub method_index: i32,
+    pub uses: &'a5 mut NamespaceUses,
+    pub number_context: &'a6 mut Option<i32>,
+    pub visited_methods: &'a7 mut Vec<i32>,
+    pub code: &'a8 Avm2Code,
+}
+
 /// Instruction scan (Java loop body of
 /// `parseDependenciesFromMethodInfo`).
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-pub(super) fn scan_instructions(
-    abc_index: &AbcIndexing,
-    abc: &Rc<Abc>,
-    script_index: i32,
-    class_index: i32,
-    is_static: bool,
-    dependencies: &mut Vec<Dependency>,
-    ignore_package: Option<&DottedChain>,
-    method_index: i32,
-    uses: &mut NamespaceUses,
-    number_context: &mut Option<i32>,
-    visited_methods: &mut Vec<i32>,
-    code: &Avm2Code,
-) {
+pub(super) fn scan_instructions(args: ScanInstructionsArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+    let ScanInstructionsArgs {
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        is_static,
+        dependencies,
+        ignore_package,
+        method_index,
+        uses,
+        number_context,
+        visited_methods,
+        code,
+    } = args;
     let instructions = &code.code;
     let last_new_class = instructions
         .iter()
@@ -96,7 +116,7 @@ pub(super) fn scan_instructions(
         if ins_code == op::NewFunction && next_code != Some(op::Pop) {
             let target = ins.operands.first().copied().unwrap_or(0);
             if target != method_index && !visited_methods.contains(&target) {
-                parse_dependencies_from_method_info(
+                parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
                     abc_index,
                     abc,
                     script_index,
@@ -104,11 +124,11 @@ pub(super) fn scan_instructions(
                     is_static,
                     dependencies,
                     ignore_package,
-                    target,
+                    method_index: target,
                     uses,
                     number_context,
                     visited_methods,
-                );
+                });
             }
         }
         if ins_code == op::ConstructProp {
@@ -141,7 +161,7 @@ pub(super) fn scan_instructions(
         {
             let prev = prev_index.and_then(|pos| instructions.get(pos));
             if let Some(prev) = prev {
-                parse_call_property_return_type(
+                parse_call_property_return_type(ParseCallPropertyReturnTypeArgs {
                     abc_index,
                     abc,
                     script_index,
@@ -149,9 +169,9 @@ pub(super) fn scan_instructions(
                     dependencies,
                     ignore_package,
                     uses,
-                    prev,
-                    ins,
-                );
+                    prev_ins: prev,
+                    call_ins: ins,
+                });
             }
         }
         if class_index > -1 && ins_code == op::GetOuterScope {
@@ -199,16 +219,18 @@ pub(super) fn scan_instructions(
                                 | op::ConstructProp
                         );
                         parse_dependencies_from_multiname_member(
-                            abc_index,
-                            abc,
-                            script_index,
-                            class_index,
-                            dependencies,
-                            operand,
-                            ignore_package,
-                            DependencyType::Expression,
-                            uses,
-                            member_access,
+                            ParseDependenciesFromMultinameMemberArgs {
+                                abc_index,
+                                abc,
+                                script_index,
+                                class_index,
+                                dependencies,
+                                multiname_index: operand,
+                                ignore_package,
+                                dependency_type: DependencyType::Expression,
+                                uses,
+                                member_access,
+                            },
                         );
                     }
                 }
@@ -218,21 +240,21 @@ pub(super) fn scan_instructions(
                 && operand > 0
                 && operand < pool.get_namespace_count()
             {
-                parse_dependencies_from_ns(
+                parse_dependencies_from_ns(ParseDependenciesFromNsArgs {
                     abc_index,
                     abc,
                     script_index,
                     class_index,
                     dependencies,
-                    operand,
+                    namespace_index: operand,
                     ignore_package,
-                    "",
-                    "",
-                    DependencyType::Namespace,
+                    name: "",
+                    namespace_suffix: "",
+                    dependency_type: DependencyType::Namespace,
                     uses,
-                    false,
-                    false,
-                );
+                    open_namespace: false,
+                    member_access: false,
+                });
             }
             if *operand_kind == DAT_NUMBER_CONTEXT {
                 *number_context = Some(operand);

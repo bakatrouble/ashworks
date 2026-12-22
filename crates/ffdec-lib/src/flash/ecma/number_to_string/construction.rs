@@ -11,6 +11,7 @@ use super::{
     EXP_BIAS, EXP_MASK, EXP_ONE, EXP_SHIFT, EcmaNumberToString, FRACT_HOB, FRACT_MASK,
     MAX_SMALL_BIN_EXP, MIN_SMALL_BIN_EXP, POWERS_OF_5, ZEROES, infinity_digits, nan_digits,
 };
+use crate::flash::ecma::number_to_string::big_path::HardBigLoopArgs;
 
 impl EcmaNumberToString {
     /// Java constructor (EcmaNumberToString.java:157-298
@@ -181,9 +182,27 @@ impl EcmaNumberToString {
         let ten_s_bits = s2 + 1 + n_bits_power_of_5(s5 + 1);
 
         let outcome = if b_bits < 64 && ten_s_bits < 64 {
-            hard_long_loop(bits, b5, b2, s5, s2, m5, m2, dec_exponent)
+            hard_long_loop(&HardLongLoopArgs {
+                bits,
+                b5,
+                b2,
+                s5,
+                s2,
+                m5,
+                m2,
+                dec_exponent,
+            })
         } else {
-            hard_big_loop(bits, b5, b2, s5, s2, m5, m2, dec_exponent)
+            hard_big_loop(&HardBigLoopArgs {
+                bits,
+                b5,
+                b2,
+                s5,
+                s2,
+                m5,
+                m2,
+                dec_exponent,
+            })
         };
 
         let mut result = Self {
@@ -215,24 +234,33 @@ impl EcmaNumberToString {
     }
 }
 
+/// Arguments for [`hard_long_loop`].
+struct HardLongLoopArgs {
+    pub bits: u64,
+    pub b5: i32,
+    pub b2: i32,
+    pub s5: i32,
+    pub s2: i32,
+    pub m5: i32,
+    pub m2: i32,
+    pub dec_exponent: i32,
+}
+
 /// Java hard case, long branch (EcmaNumberToString.java:474-505).
 /// Java `long` arithmetic is signed with wraparound; values
 /// ride in i64 to reproduce the signed comparisons.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 #[must_use]
-fn hard_long_loop(
-    bits: u64,
-    b5: i32,
-    b2: i32,
-    s5: i32,
-    s2: i32,
-    m5: i32,
-    m2: i32,
-    mut dec_exponent: i32,
-) -> HardOutcome {
+fn hard_long_loop(args: &HardLongLoopArgs) -> HardOutcome {
+    let HardLongLoopArgs {
+        bits,
+        b5,
+        b2,
+        s5,
+        s2,
+        m5,
+        m2,
+        mut dec_exponent,
+    } = *args;
     #[expect(
         clippy::cast_possible_wrap,
         reason = "long bit patterns are reinterpreted as signed (wrapping)"

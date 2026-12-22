@@ -5,6 +5,7 @@
 
 pub mod amf3_exporter;
 pub mod render;
+pub mod render_args;
 pub mod render_containers;
 pub mod render_containers_args;
 

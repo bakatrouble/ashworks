@@ -121,26 +121,35 @@ pub struct HardOutcome {
     pub low_digit_difference: i64,
 }
 
+/// Arguments for [`hard_big_loop`].
+pub struct HardBigLoopArgs {
+    pub bits: u64,
+    pub b5: i32,
+    pub b2: i32,
+    pub s5: i32,
+    pub s2: i32,
+    pub m5: i32,
+    pub m2: i32,
+    pub dec_exponent: i32,
+}
+
 /// Java hard case, `BigInteger` branch
 /// (EcmaNumberToString.java:507-589). `bits` is the
 /// already-right-shifted fraction bits; `b2`/`s2`/`m2`
 /// have had `common2factor` removed and the `M2 < 0`
 /// rescale applied by the caller (construction).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 #[must_use]
-pub fn hard_big_loop(
-    bits: u64,
-    b5: i32,
-    b2: i32,
-    s5: i32,
-    s2: i32,
-    m5: i32,
-    m2: i32,
-    mut dec_exponent: i32,
-) -> HardOutcome {
+pub fn hard_big_loop(args: &HardBigLoopArgs) -> HardOutcome {
+    let HardBigLoopArgs {
+        bits,
+        b5,
+        b2,
+        s5,
+        s2,
+        m5,
+        m2,
+        mut dec_exponent,
+    } = *args;
     let mut bval = multiply_power_of_5_and_2(&BigUint::from(bits), b5, b2);
     let mut sval = construct_power_of_5_and_2(s5, s2);
     let mut mval = construct_power_of_5_and_2(m5, m2);

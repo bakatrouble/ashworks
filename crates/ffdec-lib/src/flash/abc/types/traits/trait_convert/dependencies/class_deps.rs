@@ -4,6 +4,8 @@
 
 use crate::flash::abc::types::traits::trait_convert::dependencies::BaseDependenciesArgs;
 use crate::flash::abc::types::traits::trait_convert::dependencies::TraitsGetDependenciesArgs;
+use crate::flash::exporters::script::dependency_parser::ParseDependenciesFromMultinameArgs;
+use crate::flash::exporters::script::dependency_parser::method_info::ParseDependenciesFromMethodInfoArgs;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
@@ -75,30 +77,30 @@ pub(super) fn class_dependencies(args: ClassDependenciesArgs<'_, '_, '_, '_, '_,
         .map(|(_, name_idx)| pool.namespace_name(name_idx));
     let class_index = i32::try_from(class_pos).unwrap_or(i32::MAX);
     if instance.super_name > 0 {
-        parse_dependencies_from_multiname(
+        parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
             abc_index,
             abc,
             script_index,
-            outer_class_index,
+            class_index: outer_class_index,
             dependencies,
-            i32::try_from(instance.super_name).unwrap_or(0),
-            package_name.as_ref(),
-            DependencyType::Inheritance,
+            multiname_index: i32::try_from(instance.super_name).unwrap_or(0),
+            ignore_package: package_name.as_ref(),
+            dependency_type: DependencyType::Inheritance,
             uses,
-        );
+        });
     }
     for interface in &instance.interfaces {
-        parse_dependencies_from_multiname(
+        parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
             abc_index,
             abc,
             script_index,
-            outer_class_index,
+            class_index: outer_class_index,
             dependencies,
-            i32::try_from(*interface).unwrap_or(0),
-            package_name.as_ref(),
-            DependencyType::Inheritance,
+            multiname_index: i32::try_from(*interface).unwrap_or(0),
+            ignore_package: package_name.as_ref(),
+            dependency_type: DependencyType::Inheritance,
             uses,
-        );
+        });
     }
     traits_get_dependencies(TraitsGetDependenciesArgs {
         abc,
@@ -198,19 +200,19 @@ fn parse_script_init_static_vars(args: ParseScriptInitStaticVarsArgs<'_, '_, '_,
         && script_initializer_sets_static_var(abc, script.init_method, traits)
     {
         let mut visited: Vec<i32> = Vec::new();
-        parse_dependencies_from_method_info(
+        parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
             abc_index,
             abc,
             script_index,
             class_index,
-            true,
+            is_static: true,
             dependencies,
             ignore_package,
-            i32::try_from(script.init_method).unwrap_or(-1),
+            method_index: i32::try_from(script.init_method).unwrap_or(-1),
             uses,
             number_context,
-            &mut visited,
-        );
+            visited_methods: &mut visited,
+        });
     }
 }
 
@@ -242,7 +244,7 @@ fn parse_initialiser(args: ParseInitialiserArgs<'_, '_, '_, '_, '_, '_>) {
         number_context,
     } = args;
     let mut visited: Vec<i32> = Vec::new();
-    parse_dependencies_from_method_info(
+    parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
         abc_index,
         abc,
         script_index,
@@ -250,11 +252,11 @@ fn parse_initialiser(args: ParseInitialiserArgs<'_, '_, '_, '_, '_, '_>) {
         is_static,
         dependencies,
         ignore_package,
-        i32::try_from(method).unwrap_or(-1),
+        method_index: i32::try_from(method).unwrap_or(-1),
         uses,
         number_context,
-        &mut visited,
-    );
+        visited_methods: &mut visited,
+    });
 }
 
 /// Whether the script initializer writes a

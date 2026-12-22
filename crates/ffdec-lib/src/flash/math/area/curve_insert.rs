@@ -6,6 +6,7 @@
     reason = "exact comparison by design at these sites"
 )]
 
+use crate::flash::math::area::order3_insert::InsertArgs;
 use std::rc::Rc;
 
 use super::curve::{Curve, DECREASING, INCREASING};
@@ -56,17 +57,33 @@ impl Curve {
     pub fn insert_cubic(curves: &mut Vec<Rc<Curve>>, x0: f64, y0: f64, coords: &[f64]) {
         let y1 = coords[5];
         if y0 > y1 {
-            Order3Curve::insert(
-                curves, coords[4], y1, coords[2], coords[3], coords[0], coords[1], x0, y0,
-                DECREASING,
-            );
+            Order3Curve::insert(InsertArgs {
+                curves,
+                x0: coords[4],
+                y0: y1,
+                cx0: coords[2],
+                cy0: coords[3],
+                cx1: coords[0],
+                cy1: coords[1],
+                x1: x0,
+                y1: y0,
+                direction: DECREASING,
+            });
         } else if y0 == y1 && y0 == coords[1] && y0 == coords[3] {
             // Do not add horizontal lines.
         } else {
-            Order3Curve::insert(
-                curves, x0, y0, coords[0], coords[1], coords[2], coords[3], coords[4], y1,
-                INCREASING,
-            );
+            Order3Curve::insert(InsertArgs {
+                curves,
+                x0,
+                y0,
+                cx0: coords[0],
+                cy0: coords[1],
+                cx1: coords[2],
+                cy1: coords[3],
+                x1: coords[4],
+                y1,
+                direction: INCREASING,
+            });
         }
     }
 }

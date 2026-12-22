@@ -105,6 +105,26 @@ pub struct PlaceObject3Tag {
     pub clip_actions: Option<ClipActions>,
 }
 
+/// Arguments for [`new_with_parts`].
+pub struct NewWithPartsArgs {
+    pub place_flag_move: bool,
+    pub depth: i32,
+    pub class_name: Option<String>,
+    pub character_id: i32,
+    pub matrix: Option<Matrix>,
+    pub color_transform: Option<CxformWithAlpha>,
+    pub ratio: i32,
+    pub name: Option<String>,
+    pub clip_depth: i32,
+    pub surface_filter_list: Option<Vec<Option<Filter>>>,
+    pub blend_mode: i32,
+    pub bitmap_cache: Option<i32>,
+    pub visible: i32,
+    pub background_color: Option<Rgba>,
+    pub clip_actions: Option<ClipActions>,
+    pub place_flag_has_image: bool,
+}
+
 impl PlaceObject3Tag {
     /// Tag id (Java `ID`).
     pub const ID: i32 = 70;
@@ -156,28 +176,25 @@ impl PlaceObject3Tag {
     /// derived from nullability/sign of the parts;
     /// the SWF back-ref is not modeled).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn new_with_parts(
-        place_flag_move: bool,
-        depth: i32,
-        class_name: Option<String>,
-        character_id: i32,
-        matrix: Option<Matrix>,
-        color_transform: Option<CxformWithAlpha>,
-        ratio: i32,
-        name: Option<String>,
-        clip_depth: i32,
-        surface_filter_list: Option<Vec<Option<Filter>>>,
-        blend_mode: i32,
-        bitmap_cache: Option<i32>,
-        visible: i32,
-        background_color: Option<Rgba>,
-        clip_actions: Option<ClipActions>,
-        place_flag_has_image: bool,
-    ) -> Self {
+    pub fn new_with_parts(args: NewWithPartsArgs) -> Self {
+        let NewWithPartsArgs {
+            place_flag_move,
+            depth,
+            class_name,
+            character_id,
+            matrix,
+            color_transform,
+            ratio,
+            name,
+            clip_depth,
+            surface_filter_list,
+            blend_mode,
+            bitmap_cache,
+            visible,
+            background_color,
+            clip_actions,
+            place_flag_has_image,
+        } = args;
         Self {
             tag: Tag::new(Self::ID, Self::NAME, None),
             place_flag_has_clip_actions: clip_actions.is_some(),

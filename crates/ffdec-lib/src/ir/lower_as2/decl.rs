@@ -3,6 +3,7 @@
 //! functions, classes, interfaces, strict mode, and the
 //! `for-in` / `ifFrameLoaded` / `tellTarget` statements.
 
+use crate::ir::lower_as2::declare::StoreKindArgs;
 use std::collections::HashMap;
 
 use ash_ast::as2::ast::{
@@ -30,17 +31,17 @@ impl Lower<'_> {
                 value,
                 compound,
                 compound_value,
-            } => super::declare::store_kind(
-                self,
-                expr,
+            } => super::declare::store_kind(&StoreKindArgs {
+                lower: self,
+                whole: expr,
                 name,
-                *define,
-                *temporary,
-                *hide_value,
-                value.as_ref(),
-                compound.as_deref(),
-                compound_value.as_ref(),
-            ),
+                define: *define,
+                temporary: *temporary,
+                hide_value: *hide_value,
+                value: value.as_ref(),
+                compound: compound.as_deref(),
+                compound_value: compound_value.as_ref(),
+            }),
             ExprKind::As2Function {
                 name,
                 getter,
@@ -70,17 +71,17 @@ impl Lower<'_> {
                 compound_value,
             } => {
                 if *temporary {
-                    let inner = super::declare::store_kind(
-                        self,
-                        expr,
+                    let inner = super::declare::store_kind(&StoreKindArgs {
+                        lower: self,
+                        whole: expr,
                         name,
-                        false,
-                        true,
-                        *hide_value,
-                        value.as_ref(),
-                        compound.as_deref(),
-                        compound_value.as_ref(),
-                    );
+                        define: false,
+                        temporary: true,
+                        hide_value: *hide_value,
+                        value: value.as_ref(),
+                        compound: compound.as_deref(),
+                        compound_value: compound_value.as_ref(),
+                    });
                     return Spanned::expr_stmt(inner);
                 }
                 if *define {
@@ -95,17 +96,17 @@ impl Lower<'_> {
                     };
                     return declare_stmt(name.to_string(), None, init);
                 }
-                let inner = super::declare::store_kind(
-                    self,
-                    expr,
+                let inner = super::declare::store_kind(&StoreKindArgs {
+                    lower: self,
+                    whole: expr,
                     name,
-                    false,
-                    false,
-                    *hide_value,
-                    value.as_ref(),
-                    compound.as_deref(),
-                    compound_value.as_ref(),
-                );
+                    define: false,
+                    temporary: false,
+                    hide_value: *hide_value,
+                    value: value.as_ref(),
+                    compound: compound.as_deref(),
+                    compound_value: compound_value.as_ref(),
+                });
                 Spanned::expr_stmt(inner)
             }
             ExprKind::As2VarDecl { name, value } => {

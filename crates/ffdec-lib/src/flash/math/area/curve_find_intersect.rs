@@ -12,35 +12,55 @@ use super::curve::Curve;
 /// Minimum subdivision span (Java `TMIN`).
 pub const TMIN: f64 = 1e-3;
 
+/// Arguments for [`find_intersect`].
+pub struct FindIntersectArgs<'a1, 'a2> {
+    pub that: &'a1 Curve,
+    pub yrange: &'a2 mut [f64; 2],
+    pub ymin: f64,
+    pub slevel: i32,
+    pub tlevel: i32,
+    pub s0: f64,
+    pub xs0: f64,
+    pub ys0: f64,
+    pub s1: f64,
+    pub xs1: f64,
+    pub ys1: f64,
+    pub t0: f64,
+    pub xt0: f64,
+    pub yt0: f64,
+    pub t1: f64,
+    pub xt1: f64,
+    pub yt1: f64,
+}
+
 impl Curve {
     /// Subdivision intersection search (Java
     /// `findIntersect`); no-progress stalls return
     /// false (see module deviation note).
     #[expect(
-        clippy::too_many_arguments,
         clippy::too_many_lines,
         reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
-    pub fn find_intersect(
-        &self,
-        that: &Curve,
-        yrange: &mut [f64; 2],
-        ymin: f64,
-        slevel: i32,
-        tlevel: i32,
-        s0: f64,
-        xs0: f64,
-        ys0: f64,
-        s1: f64,
-        xs1: f64,
-        ys1: f64,
-        t0: f64,
-        xt0: f64,
-        yt0: f64,
-        t1: f64,
-        xt1: f64,
-        yt1: f64,
-    ) -> bool {
+    pub fn find_intersect(&self, args: FindIntersectArgs<'_, '_>) -> bool {
+        let FindIntersectArgs {
+            that,
+            yrange,
+            ymin,
+            slevel,
+            tlevel,
+            s0,
+            xs0,
+            ys0,
+            s1,
+            xs1,
+            ys1,
+            t0,
+            xt0,
+            yt0,
+            t1,
+            xt1,
+            yt1,
+        } = args;
         let _ = (slevel, tlevel, ymin);
         if ys0 > yt1 || yt0 > ys1 {
             return false;
@@ -64,132 +84,132 @@ impl Curve {
                 }
                 if ys >= yt0
                     && yt >= ys0
-                    && self.find_intersect(
+                    && self.find_intersect(FindIntersectArgs {
                         that,
                         yrange,
                         ymin,
-                        slevel + 1,
-                        tlevel + 1,
+                        slevel: slevel + 1,
+                        tlevel: tlevel + 1,
                         s0,
                         xs0,
                         ys0,
-                        s,
-                        xs,
-                        ys,
+                        s1: s,
+                        xs1: xs,
+                        ys1: ys,
                         t0,
                         xt0,
                         yt0,
-                        t,
-                        xt,
-                        yt,
-                    )
+                        t1: t,
+                        xt1: xt,
+                        yt1: yt,
+                    })
                 {
                     return true;
                 }
                 if ys >= yt
-                    && self.find_intersect(
+                    && self.find_intersect(FindIntersectArgs {
                         that,
                         yrange,
                         ymin,
-                        slevel + 1,
-                        tlevel + 1,
+                        slevel: slevel + 1,
+                        tlevel: tlevel + 1,
                         s0,
                         xs0,
                         ys0,
-                        s,
-                        xs,
-                        ys,
-                        t,
-                        xt,
-                        yt,
+                        s1: s,
+                        xs1: xs,
+                        ys1: ys,
+                        t0: t,
+                        xt0: xt,
+                        yt0: yt,
                         t1,
                         xt1,
                         yt1,
-                    )
+                    })
                 {
                     return true;
                 }
                 if yt >= ys
-                    && self.find_intersect(
+                    && self.find_intersect(FindIntersectArgs {
                         that,
                         yrange,
                         ymin,
-                        slevel + 1,
-                        tlevel + 1,
-                        s,
-                        xs,
-                        ys,
+                        slevel: slevel + 1,
+                        tlevel: tlevel + 1,
+                        s0: s,
+                        xs0: xs,
+                        ys0: ys,
                         s1,
                         xs1,
                         ys1,
                         t0,
                         xt0,
                         yt0,
-                        t,
-                        xt,
-                        yt,
-                    )
+                        t1: t,
+                        xt1: xt,
+                        yt1: yt,
+                    })
                 {
                     return true;
                 }
                 if ys1 >= yt
                     && yt1 >= ys
-                    && self.find_intersect(
+                    && self.find_intersect(FindIntersectArgs {
                         that,
                         yrange,
                         ymin,
-                        slevel + 1,
-                        tlevel + 1,
-                        s,
-                        xs,
-                        ys,
+                        slevel: slevel + 1,
+                        tlevel: tlevel + 1,
+                        s0: s,
+                        xs0: xs,
+                        ys0: ys,
                         s1,
                         xs1,
                         ys1,
-                        t,
-                        xt,
-                        yt,
+                        t0: t,
+                        xt0: xt,
+                        yt0: yt,
                         t1,
                         xt1,
                         yt1,
-                    )
+                    })
                 {
                     return true;
                 }
             } else {
                 if ys >= yt0
-                    && self.find_intersect(
+                    && self.find_intersect(FindIntersectArgs {
                         that,
                         yrange,
                         ymin,
-                        slevel + 1,
+                        slevel: slevel + 1,
                         tlevel,
                         s0,
                         xs0,
                         ys0,
-                        s,
-                        xs,
-                        ys,
+                        s1: s,
+                        xs1: xs,
+                        ys1: ys,
                         t0,
                         xt0,
                         yt0,
                         t1,
                         xt1,
                         yt1,
-                    )
+                    })
                 {
                     return true;
                 }
                 if yt1 >= ys
-                    && self.find_intersect(
+                    && self.find_intersect(FindIntersectArgs {
                         that,
                         yrange,
                         ymin,
-                        slevel + 1,
+                        slevel: slevel + 1,
                         tlevel,
-                        s,
-                        xs,
-                        ys,
+                        s0: s,
+                        xs0: xs,
+                        ys0: ys,
                         s1,
                         xs1,
                         ys1,
@@ -199,7 +219,7 @@ impl Curve {
                         t1,
                         xt1,
                         yt1,
-                    )
+                    })
                 {
                     return true;
                 }
@@ -212,12 +232,12 @@ impl Curve {
                 return false;
             }
             if yt >= ys0
-                && self.find_intersect(
+                && self.find_intersect(FindIntersectArgs {
                     that,
                     yrange,
                     ymin,
                     slevel,
-                    tlevel + 1,
+                    tlevel: tlevel + 1,
                     s0,
                     xs0,
                     ys0,
@@ -227,33 +247,33 @@ impl Curve {
                     t0,
                     xt0,
                     yt0,
-                    t,
-                    xt,
-                    yt,
-                )
+                    t1: t,
+                    xt1: xt,
+                    yt1: yt,
+                })
             {
                 return true;
             }
             if ys1 >= yt
-                && self.find_intersect(
+                && self.find_intersect(FindIntersectArgs {
                     that,
                     yrange,
                     ymin,
                     slevel,
-                    tlevel + 1,
+                    tlevel: tlevel + 1,
                     s0,
                     xs0,
                     ys0,
                     s1,
                     xs1,
                     ys1,
-                    t,
-                    xt,
-                    yt,
+                    t0: t,
+                    xt0: xt,
+                    yt0: yt,
                     t1,
                     xt1,
                     yt1,
-                )
+                })
             {
                 return true;
             }

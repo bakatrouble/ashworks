@@ -19,6 +19,7 @@
 //!   base chain.
 
 use crate::flash::abc::types::traits::trait_convert::dependencies::TraitsGetDependenciesArgs;
+use crate::flash::exporters::script::dependency_parser::scan::ScanInstructionsArgs;
 use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
@@ -41,24 +42,37 @@ fn decode(abc: &Rc<Abc>, method_index: u32) -> Option<Avm2Code> {
     Some(Avm2Code::from_code_bytes(&body.code, Some(body)))
 }
 
+/// Arguments for [`parse_dependencies_from_new_functions`].
+pub struct ParseDependenciesFromNewFunctionsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub abc_index: &'a1 AbcIndexing,
+    pub abc: &'a2 Rc<Abc>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub is_static: bool,
+    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub ignore_package: Option<&'a4 DottedChain>,
+    pub method_index: i32,
+    pub uses: &'a5 mut NamespaceUses,
+    pub number_context: &'a6 mut Option<i32>,
+}
+
 /// Dependencies from nested newfunction bodies
 /// (Java `parseDependenciesFromNewFunctionsInMethodInfo`).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub fn parse_dependencies_from_new_functions(
-    abc_index: &AbcIndexing,
-    abc: &Rc<Abc>,
-    script_index: i32,
-    class_index: i32,
-    is_static: bool,
-    dependencies: &mut Vec<Dependency>,
-    ignore_package: Option<&DottedChain>,
-    method_index: i32,
-    uses: &mut NamespaceUses,
-    number_context: &mut Option<i32>,
+    args: ParseDependenciesFromNewFunctionsArgs<'_, '_, '_, '_, '_, '_>,
 ) {
+    let ParseDependenciesFromNewFunctionsArgs {
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        is_static,
+        dependencies,
+        ignore_package,
+        method_index,
+        uses,
+        number_context,
+    } = args;
     if method_index < 0 || usize::try_from(method_index).unwrap_or(usize::MAX) >= abc.methods.len()
     {
         return;
@@ -72,7 +86,7 @@ pub fn parse_dependencies_from_new_functions(
         if ins.definition.code == op::NewFunction {
             let target = ins.operands.first().copied().unwrap_or(0);
             if target != i32::try_from(method_u32).unwrap_or(-1) && !visited.contains(&target) {
-                parse_dependencies_from_method_info(
+                parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
                     abc_index,
                     abc,
                     script_index,
@@ -80,35 +94,49 @@ pub fn parse_dependencies_from_new_functions(
                     is_static,
                     dependencies,
                     ignore_package,
-                    target,
+                    method_index: target,
                     uses,
                     number_context,
-                    &mut visited,
-                );
+                    visited_methods: &mut visited,
+                });
             }
         }
     }
 }
 
+/// Arguments for [`parse_dependencies_from_method_info`].
+pub struct ParseDependenciesFromMethodInfoArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub abc_index: &'a1 AbcIndexing,
+    pub abc: &'a2 Rc<Abc>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub is_static: bool,
+    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub ignore_package: Option<&'a4 DottedChain>,
+    pub method_index: i32,
+    pub uses: &'a5 mut NamespaceUses,
+    pub number_context: &'a6 mut Option<i32>,
+    pub visited_methods: &'a7 mut Vec<i32>,
+}
+
 /// Dependencies from a method signature and
 /// body (Java `parseDependenciesFromMethodInfo`).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub fn parse_dependencies_from_method_info(
-    abc_index: &AbcIndexing,
-    abc: &Rc<Abc>,
-    script_index: i32,
-    class_index: i32,
-    is_static: bool,
-    dependencies: &mut Vec<Dependency>,
-    ignore_package: Option<&DottedChain>,
-    method_index: i32,
-    uses: &mut NamespaceUses,
-    number_context: &mut Option<i32>,
-    visited_methods: &mut Vec<i32>,
+    args: ParseDependenciesFromMethodInfoArgs<'_, '_, '_, '_, '_, '_, '_>,
 ) {
+    let ParseDependenciesFromMethodInfoArgs {
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        is_static,
+        dependencies,
+        ignore_package,
+        method_index,
+        uses,
+        number_context,
+        visited_methods,
+    } = args;
     let Some(method) = abc
         .methods
         .get(usize::try_from(method_index).unwrap_or(usize::MAX))
@@ -118,31 +146,31 @@ pub fn parse_dependencies_from_method_info(
     let method = method.clone();
     visited_methods.push(method_index);
     if method.return_type != 0 {
-        super::parse_dependencies_from_multiname(
+        super::parse_dependencies_from_multiname(super::ParseDependenciesFromMultinameArgs {
             abc_index,
             abc,
             script_index,
             class_index,
             dependencies,
-            i32::try_from(method.return_type).unwrap_or(0),
+            multiname_index: i32::try_from(method.return_type).unwrap_or(0),
             ignore_package,
-            DependencyType::Signature,
+            dependency_type: DependencyType::Signature,
             uses,
-        );
+        });
     }
     for param in &method.params {
         if *param != 0 {
-            super::parse_dependencies_from_multiname(
+            super::parse_dependencies_from_multiname(super::ParseDependenciesFromMultinameArgs {
                 abc_index,
                 abc,
                 script_index,
                 class_index,
                 dependencies,
-                i32::try_from(*param).unwrap_or(0),
+                multiname_index: i32::try_from(*param).unwrap_or(0),
                 ignore_package,
-                DependencyType::Signature,
+                dependency_type: DependencyType::Signature,
                 uses,
-            );
+            });
         }
     }
 
@@ -164,21 +192,21 @@ pub fn parse_dependencies_from_method_info(
         number_context,
     });
     for exception in &body.exceptions {
-        super::parse_dependencies_from_multiname(
+        super::parse_dependencies_from_multiname(super::ParseDependenciesFromMultinameArgs {
             abc_index,
             abc,
             script_index,
             class_index,
             dependencies,
-            i32::try_from(exception.type_name).unwrap_or(0),
+            multiname_index: i32::try_from(exception.type_name).unwrap_or(0),
             ignore_package,
-            DependencyType::Expression,
+            dependency_type: DependencyType::Expression,
             uses,
-        );
+        });
     }
 
     if let Some(code) = decode(abc, method_u32) {
-        super::scan::scan_instructions(
+        super::scan::scan_instructions(ScanInstructionsArgs {
             abc_index,
             abc,
             script_index,
@@ -190,7 +218,7 @@ pub fn parse_dependencies_from_method_info(
             uses,
             number_context,
             visited_methods,
-            &code,
-        );
+            code: &code,
+        });
     }
 }

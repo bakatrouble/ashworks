@@ -191,28 +191,28 @@ fn check_enumeration_loop_ir(
         };
         let mut collection: Option<ExprRef> = Some(hn_obj.clone());
         if let ExprKind::Local { reg, .. } = &hn_obj.kind {
-            scan_dead_setlocals(
+            scan_dead_setlocals(ScanDeadSetlocalsArgs {
                 list,
-                &mut loop_index,
-                *reg,
-                true,
-                &gti,
+                loop_index: &mut loop_index,
+                reg_index: *reg,
+                is_obj_side: true,
+                gti: &gti,
                 hn_addr,
-                &mut collection,
+                collection: &mut collection,
                 ctx,
-            );
+            });
         }
         if let ExprKind::Local { reg, .. } = &hn_index.kind {
-            scan_dead_setlocals(
+            scan_dead_setlocals(ScanDeadSetlocalsArgs {
                 list,
-                &mut loop_index,
-                *reg,
-                false,
-                &gti,
+                loop_index: &mut loop_index,
+                reg_index: *reg,
+                is_obj_side: false,
+                gti: &gti,
                 hn_addr,
-                &mut collection,
+                collection: &mut collection,
                 ctx,
-            );
+            });
         }
         let in_expr = Expr::new(ExprKind::Binary {
             op: super::BinOp::In,
@@ -273,23 +273,32 @@ fn stmt_to_expr_clone(stmt: &Stmt) -> ExprRef {
     }
 }
 
+/// Arguments for [`scan_dead_setlocals`].
+struct ScanDeadSetlocalsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub list: &'a1 mut Vec<Stmt>,
+    pub loop_index: &'a2 mut usize,
+    pub reg_index: i32,
+    pub is_obj_side: bool,
+    pub gti: &'a3 ExprRef,
+    pub hn_addr: i32,
+    pub collection: &'a4 mut Option<ExprRef>,
+    pub ctx: &'a6 mut Avm2FinalCtx<'a5>,
+}
+
 /// Backwards dead-setlocal scan (Java `scanReg`): removes
 /// preceding setlocals for `reg_index` whose usages (minus
 /// the has-next ip and the next item's own use) are empty.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-fn scan_dead_setlocals(
-    list: &mut Vec<Stmt>,
-    loop_index: &mut usize,
-    reg_index: i32,
-    is_obj_side: bool,
-    gti: &ExprRef,
-    hn_addr: i32,
-    collection: &mut Option<ExprRef>,
-    ctx: &mut Avm2FinalCtx<'_>,
-) {
+fn scan_dead_setlocals(args: ScanDeadSetlocalsArgs<'_, '_, '_, '_, '_, '_>) {
+    let ScanDeadSetlocalsArgs {
+        list,
+        loop_index,
+        reg_index,
+        is_obj_side,
+        gti,
+        hn_addr,
+        collection,
+        ctx,
+    } = args;
     let hn_ip = ctx.adr2pos(hn_addr);
     let mut i = *loop_index;
     while i > 0 {

@@ -17,6 +17,7 @@
 )]
 
 use super::curve::Curve;
+use crate::flash::math::area::curve_find_intersect::FindIntersectArgs;
 
 impl Curve {
     /// Ordering sign (Java `orderof`).
@@ -185,9 +186,25 @@ impl Curve {
             let th = that.next_vertical(t0, t1);
             let xth = that.x_for_t(th);
             let yth = that.y_for_t(th);
-            if self.find_intersect(
-                that, yrange, ymin, 0, 0, s0, xs0, ys0, sh, xsh, ysh, t0, xt0, yt0, th, xth, yth,
-            ) {
+            if self.find_intersect(FindIntersectArgs {
+                that,
+                yrange,
+                ymin,
+                slevel: 0,
+                tlevel: 0,
+                s0,
+                xs0,
+                ys0,
+                s1: sh,
+                xs1: xsh,
+                ys1: ysh,
+                t0,
+                xt0,
+                yt0,
+                t1: th,
+                xt1: xth,
+                yt1: yth,
+            }) {
                 break;
             }
             if ysh < yth {

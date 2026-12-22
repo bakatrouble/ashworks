@@ -2,6 +2,8 @@
 //! Helpers for `Trait.writeImports` (split
 //! for the layout limit).
 
+use crate::flash::exporters::script::dependency_parser::method_info::ParseDependenciesFromMethodInfoArgs;
+use crate::flash::exporters::script::dependency_parser::method_info::ParseDependenciesFromNewFunctionsArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -149,7 +151,7 @@ pub(super) fn apply_method_index_filter(
     let deps_from_traits: Vec<DottedChain> =
         dependencies.iter().map(|dep| dep.id().clone()).collect();
     let mut visited: Vec<i32> = Vec::new();
-    parse_dependencies_from_method_info(
+    parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
         abc_index,
         abc,
         script_index,
@@ -160,21 +162,21 @@ pub(super) fn apply_method_index_filter(
         method_index,
         uses,
         number_context,
-        &mut visited,
-    );
+        visited_methods: &mut visited,
+    });
     let mut new_function_dependencies: Vec<Dependency> = Vec::new();
-    parse_dependencies_from_new_functions(
+    parse_dependencies_from_new_functions(ParseDependenciesFromNewFunctionsArgs {
         abc_index,
         abc,
         script_index,
         class_index,
         is_static,
-        &mut new_function_dependencies,
+        dependencies: &mut new_function_dependencies,
         ignore_package,
         method_index,
         uses,
         number_context,
-    );
+    });
     let deps_from_new_functions: Vec<DottedChain> = new_function_dependencies
         .iter()
         .map(|dep| dep.id().clone())

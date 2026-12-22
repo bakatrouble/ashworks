@@ -10,6 +10,8 @@
 //! (see `dependency_parser::method_info`).
 
 use crate::flash::abc::types::traits::trait_convert::dependencies::class_deps::ClassDependenciesArgs;
+use crate::flash::exporters::script::dependency_parser::ParseDependenciesFromMultinameArgs;
+use crate::flash::exporters::script::dependency_parser::method_info::ParseDependenciesFromMethodInfoArgs;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
@@ -60,17 +62,17 @@ pub(super) fn base_dependencies(args: BaseDependenciesArgs<'_, '_, '_, '_, '_, '
         ignore_package,
         uses,
     } = args;
-    parse_dependencies_from_multiname(
+    parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
         abc_index,
         abc,
         script_index,
         class_index,
         dependencies,
-        i32::try_from(trait_.name).unwrap_or(0),
+        multiname_index: i32::try_from(trait_.name).unwrap_or(0),
         ignore_package,
-        DependencyType::Namespace,
+        dependency_type: DependencyType::Namespace,
         uses,
-    );
+    });
 }
 
 /// Arguments for [`method_info_dependencies`].
@@ -101,7 +103,7 @@ fn method_info_dependencies(args: MethodInfoDependenciesArgs<'_, '_, '_, '_, '_,
         number_context,
     } = args;
     let mut visited: Vec<i32> = Vec::new();
-    parse_dependencies_from_method_info(
+    parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
         abc_index,
         abc,
         script_index,
@@ -109,11 +111,11 @@ fn method_info_dependencies(args: MethodInfoDependenciesArgs<'_, '_, '_, '_, '_,
         is_static,
         dependencies,
         ignore_package,
-        i32::try_from(trait_.method_info()).unwrap_or(-1),
+        method_index: i32::try_from(trait_.method_info()).unwrap_or(-1),
         uses,
         number_context,
-        &mut visited,
-    );
+        visited_methods: &mut visited,
+    });
 }
 
 /// Arguments for [`trait_get_dependencies`].
@@ -183,17 +185,17 @@ pub fn trait_get_dependencies(args: TraitGetDependenciesArgs<'_, '_, '_, '_, '_,
             uses,
         });
         match trait_.tag() {
-            0 | 6 => parse_dependencies_from_multiname(
+            0 | 6 => parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
                 abc_index,
                 abc,
                 script_index,
                 class_index,
                 dependencies,
-                i32::try_from(trait_.type_or_target).unwrap_or(0),
-                own_package.as_ref(),
-                DependencyType::Signature,
+                multiname_index: i32::try_from(trait_.type_or_target).unwrap_or(0),
+                ignore_package: own_package.as_ref(),
+                dependency_type: DependencyType::Signature,
                 uses,
-            ),
+            }),
             1..=3 => method_info_dependencies(MethodInfoDependenciesArgs {
                 abc_index,
                 abc,

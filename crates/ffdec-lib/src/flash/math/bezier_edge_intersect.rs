@@ -8,6 +8,18 @@ use super::bezier_utils::BezierUtils;
 use super::intersections::Intersections;
 use super::point2d::Point2d;
 
+/// Arguments for [`intersects_subdiv`].
+struct IntersectsSubdivArgs<'a1, 'a2, 'a3, 'a4> {
+    pub b2: &'a1 BezierEdge,
+    pub start1: f64,
+    pub end1: f64,
+    pub start2: f64,
+    pub end2: f64,
+    pub t1_ref: &'a2 mut Vec<f64>,
+    pub t2_ref: &'a3 mut Vec<f64>,
+    pub inter_points: &'a4 mut Vec<Point2d>,
+}
+
 impl BezierEdge {
     /// Intersection points with `b2` (Java
     /// `getIntersections`).
@@ -95,16 +107,16 @@ impl BezierEdge {
         let mut inter_points: Vec<Point2d> = Vec::new();
         let mut t1_all: Vec<f64> = Vec::new();
         let mut t2_all: Vec<f64> = Vec::new();
-        let ret = self.intersects_subdiv(
+        let ret = self.intersects_subdiv(IntersectsSubdivArgs {
             b2,
-            0.0,
-            1.0,
-            0.0,
-            1.0,
-            &mut t1_all,
-            &mut t2_all,
-            &mut inter_points,
-        );
+            start1: 0.0,
+            end1: 1.0,
+            start2: 0.0,
+            end2: 1.0,
+            t1_ref: &mut t1_all,
+            t2_ref: &mut t2_all,
+            inter_points: &mut inter_points,
+        });
         let mut last = Point2d::new(f64::MAX, f64::MAX);
         let mut num_same = 0_i32;
         let mut sum_t1 = 0.0;
@@ -136,21 +148,17 @@ impl BezierEdge {
         ret
     }
 
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    fn intersects_subdiv(
-        &self,
-        b2: &Self,
-        start1: f64,
-        end1: f64,
-        start2: f64,
-        end2: f64,
-        t1_ref: &mut Vec<f64>,
-        t2_ref: &mut Vec<f64>,
-        inter_points: &mut Vec<Point2d>,
-    ) -> bool {
+    fn intersects_subdiv(&self, args: IntersectsSubdivArgs<'_, '_, '_, '_>) -> bool {
+        let IntersectsSubdivArgs {
+            b2,
+            start1,
+            end1,
+            start2,
+            end2,
+            t1_ref,
+            t2_ref,
+            inter_points,
+        } = args;
         let threshold = Self::MIN_SIZE * 2.0;
         if !Self::rect_intersection(&self.bbox(), &b2.bbox()) {
             return false;
@@ -187,52 +195,52 @@ impl BezierEdge {
         let half1 = start1 + (end1 - start1) / 2.0;
         let half2 = start2 + (end2 - start2) / 2.0;
         let mut ok = false;
-        if first_left.intersects_subdiv(
-            &second_left,
+        if first_left.intersects_subdiv(IntersectsSubdivArgs {
+            b2: &second_left,
             start1,
-            half1,
+            end1: half1,
             start2,
-            half2,
+            end2: half2,
             t1_ref,
             t2_ref,
             inter_points,
-        ) {
+        }) {
             ok = true;
         }
-        if first_left.intersects_subdiv(
-            &second_right,
+        if first_left.intersects_subdiv(IntersectsSubdivArgs {
+            b2: &second_right,
             start1,
-            half1,
-            half2,
+            end1: half1,
+            start2: half2,
             end2,
             t1_ref,
             t2_ref,
             inter_points,
-        ) {
+        }) {
             ok = true;
         }
-        if first_right.intersects_subdiv(
-            &second_left,
-            half1,
+        if first_right.intersects_subdiv(IntersectsSubdivArgs {
+            b2: &second_left,
+            start1: half1,
             end1,
             start2,
-            half2,
+            end2: half2,
             t1_ref,
             t2_ref,
             inter_points,
-        ) {
+        }) {
             ok = true;
         }
-        if first_right.intersects_subdiv(
-            &second_right,
-            half1,
+        if first_right.intersects_subdiv(IntersectsSubdivArgs {
+            b2: &second_right,
+            start1: half1,
             end1,
-            half2,
+            start2: half2,
             end2,
             t1_ref,
             t2_ref,
             inter_points,
-        ) {
+        }) {
             ok = true;
         }
         ok
