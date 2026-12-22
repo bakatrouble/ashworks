@@ -179,6 +179,12 @@ pub fn handle_result(
     if !stack.is_empty() {
         let peek_id = stack.peek_id();
         let peek_matches = peek_id.is_some_and(|pid| {
+            // Java checks the dup against a clone of the
+            // peeked item: `check_dup2`'s identity early-out
+            // must not fire for the shared stack slot
+            // (baseline `peek.clone_box()` allocation).
+            let pid =
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(pid));
             crate::graph::graph_target_item::helpers::check_dup2(
                 not_coerced_value,
                 pid,
