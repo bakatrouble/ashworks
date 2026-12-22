@@ -168,10 +168,6 @@ fn read_byte(sis: &mut GFxInputStream) -> Result<u8, EndOfStreamException> {
 }
 
 /// Bit-unpacking reader (Java `readEdge`).
-#[expect(
-    clippy::too_many_lines,
-    reason = "flat dispatch kept together so every case is auditable in one place"
-)]
 fn read_edge(sis: &mut GFxInputStream) -> Result<Vec<i32>, EndOfStreamException> {
     let first = read_byte(sis)?;
     let raw1 = read_byte(sis)?;
@@ -203,6 +199,21 @@ fn read_edge(sis: &mut GFxInputStream) -> Result<Vec<i32>, EndOfStreamException>
             data[0] = EDGE_V_LINE;
             data[1] = high | (raw1_i << 4) | (s_int8(raw2) << 12);
         }
+        _ => return read_edge_line(sis, high, raw1, raw1_i, first & 0x0f),
+    }
+    Ok(data)
+}
+
+/// Line edges (low nibble 4-7) of [`read_edge`].
+fn read_edge_line(
+    sis: &mut GFxInputStream,
+    high: i32,
+    raw1: u8,
+    raw1_i: i32,
+    kind: u8,
+) -> Result<Vec<i32>, EndOfStreamException> {
+    let mut data = vec![0_i32; 5];
+    match kind {
         4 => {
             // Edge_L6
             data[0] = EDGE_LINE;
@@ -233,6 +244,21 @@ fn read_edge(sis: &mut GFxInputStream) -> Result<Vec<i32>, EndOfStreamException>
             data[1] = high | (raw1_i << 4) | (s_int8(raw2 << 2) << 10);
             data[2] = (raw2 >> 6) | (raw3 << 2) | (s_int8(raw4) << 10);
         }
+        _ => return read_edge_quad(sis, high, raw1, raw1_i, kind),
+    }
+    Ok(data)
+}
+
+/// Quadratic edges (low nibble 8-15) of [`read_edge`].
+fn read_edge_quad(
+    sis: &mut GFxInputStream,
+    high: i32,
+    raw1: u8,
+    raw1_i: i32,
+    kind: u8,
+) -> Result<Vec<i32>, EndOfStreamException> {
+    let mut data = vec![0_i32; 5];
+    match kind {
         8 => {
             // Edge_C5
             let raw2 = i32::from(read_byte(sis)?);
