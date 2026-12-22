@@ -47,158 +47,14 @@ pub mod construct_ins {
             true
         }
 
-        #[expect(
-            clippy::too_many_lines,
-            reason = "flat dispatch kept together so every case is auditable in one place"
-        )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut args: Vec<ItemId> = Vec::new();
-            for _ in 0..arg_count.max(0) {
-                {
-                    let (item, _item_ir) = ctx.pop_entry_required();
-                    args.insert(0, item);
-                }
-            }
-            let (obj, _obj_ir) = ctx.pop_entry_required();
-
-            let mut is_xml = false;
-            if let Some(gpt) = must_rc(obj).as_any().downcast_ref::<GetPropertyAvm2Item>()
-                && let Some(fpt) = must_rc(gpt.object)
-                    .as_any()
-                    .downcast_ref::<FindPropertyAvm2Item>()
-                && let Some(abc) = ctx.local_data.abc.as_ref()
-                && let Some(fpt_mult) = must_rc(fpt.property_name)
-                    .as_any()
-                    .downcast_ref::<FullMultinameAvm2Item>()
-                && let Some(gpt_mult) = must_rc(gpt.property_name)
-                    .as_any()
-                    .downcast_ref::<FullMultinameAvm2Item>()
-            {
-                // Java casts both property names to
-                // FullMultinameAVM2Item; a non-multiname name
-                // ports as not-XML instead of throwing.
-                is_xml = fpt_mult.is_xml(
-                    abc,
-                    &ctx.local_data.local_reg_names,
-                    &ctx.local_data.fully_qualified_names,
-                    &ctx.local_data.seen_methods,
-                ) && gpt_mult.is_xml(
-                    abc,
-                    &ctx.local_data.local_reg_names,
-                    &ctx.local_data.fully_qualified_names,
-                    &ctx.local_data.seen_methods,
-                );
-            }
-            if let Some(glt) = must_rc(obj).as_any().downcast_ref::<GetLexAvm2Item>()
-                && let Some(constants) = &ctx.local_data.constants_avm2
-            {
-                is_xml = constants.multiname_get_name(
-                    glt.multiname_index,
-                    &ctx.local_data.used_deobfuscations,
-                    &ctx.local_data.fully_qualified_names,
-                    true,
-                    true,
-                ) == "XML";
-            }
-
-            if is_xml && args.len() == 1 {
-                let mut xml_lines = Vec::new();
-                if walk_xml(args[0], &mut xml_lines) {
-                    ctx.stack.push_auto(
-                        alloc_current(Box::new(XmlAvm2Item::new(
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                            xml_lines,
-                        ))),
-                        ctx.local_data,
-                        crate::ir::Dialect::As3,
-                    );
-                    return;
-                }
-            }
-
-            let mut is_reg_exp = false;
-            if let Some(gpt) = must_rc(obj).as_any().downcast_ref::<GetPropertyAvm2Item>()
-                && let Some(fpt) = must_rc(gpt.object)
-                    .as_any()
-                    .downcast_ref::<FindPropertyAvm2Item>()
-                && let Some(abc) = ctx.local_data.abc.as_ref()
-                && let Some(fpt_mult) = must_rc(fpt.property_name)
-                    .as_any()
-                    .downcast_ref::<FullMultinameAvm2Item>()
-                && let Some(gpt_mult) = must_rc(gpt.property_name)
-                    .as_any()
-                    .downcast_ref::<FullMultinameAvm2Item>()
-            {
-                is_reg_exp = fpt_mult.is_top_level(
-                    "RegExp",
-                    abc,
-                    &ctx.local_data.local_reg_names,
-                    &ctx.local_data.fully_qualified_names,
-                    &ctx.local_data.seen_methods,
-                ) && gpt_mult.is_top_level(
-                    "RegExp",
-                    abc,
-                    &ctx.local_data.local_reg_names,
-                    &ctx.local_data.fully_qualified_names,
-                    &ctx.local_data.seen_methods,
-                );
-            }
-            if let Some(glt) = must_rc(obj).as_any().downcast_ref::<GetLexAvm2Item>()
-                && let Some(constants) = &ctx.local_data.constants_avm2
-            {
-                is_reg_exp = constants.multiname_get_name(
-                    glt.multiname_index,
-                    &ctx.local_data.used_deobfuscations,
-                    &ctx.local_data.fully_qualified_names,
-                    true,
-                    true,
-                ) == "RegExp";
-            }
-
-            if is_reg_exp
-                && !args.is_empty()
-                && with_item(args[0], |i| {
-                    i.as_any().downcast_ref::<StringAvm2Item>().is_some()
-                })
-                .unwrap_or_default()
-                && (args.len() == 1
-                    || (args.len() == 2
-                        && with_item(args[1], |i| {
-                            i.as_any().downcast_ref::<StringAvm2Item>().is_some()
-                        })
-                        .unwrap_or_default()))
-            {
-                let pattern = with_item(args[0], |i| {
-                    i.as_any()
-                        .downcast_ref::<StringAvm2Item>()
-                        .map_or_else(String::new, |item| item.value.clone())
-                })
-                .unwrap_or_default();
-                let modifiers = if args.len() == 2 {
-                    with_item(args[1], |i| {
-                        i.as_any()
-                            .downcast_ref::<StringAvm2Item>()
-                            .map_or_else(String::new, |item| item.value.clone())
-                    })
-                    .unwrap_or_default()
-                } else {
-                    String::new()
-                };
-                ctx.stack.push_auto(
-                    alloc_current(Box::new(RegExpAvm2Item::new(
-                        pattern,
-                        modifiers,
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                    ))),
-                    ctx.local_data,
-                    crate::ir::Dialect::As3,
-                );
+            let (args, obj) = pop_construct_args(ctx);
+            if try_xml_construct(ctx, obj, &args) {
                 return;
             }
-
+            if try_reg_exp_construct(ctx, obj, &args) {
+                return;
+            }
             ctx.stack.push_auto(
                 alloc_current(Box::new(ConstructAvm2Item::new(
                     Some(ctx.ins_rc()),
@@ -247,6 +103,178 @@ pub mod construct_ins {
         ) -> i32 {
             1
         }
+    }
+
+    /// Pops construct arguments and the object.
+    fn pop_construct_args(ctx: &mut InsTranslateCtx) -> (Vec<ItemId>, ItemId) {
+        let arg_count = ctx.checked_arg_count(ctx.operand(0));
+        let mut args: Vec<ItemId> = Vec::new();
+        for _ in 0..arg_count.max(0) {
+            {
+                let (item, _item_ir) = ctx.pop_entry_required();
+                args.insert(0, item);
+            }
+        }
+        let (obj, _obj_ir) = ctx.pop_entry_required();
+
+        (args, obj)
+    }
+
+    /// Whether the object is the XML constructor.
+    fn is_xml_target(ctx: &InsTranslateCtx, obj: ItemId) -> bool {
+        let mut is_xml = false;
+        if let Some(gpt) = must_rc(obj).as_any().downcast_ref::<GetPropertyAvm2Item>()
+            && let Some(fpt) = must_rc(gpt.object)
+                .as_any()
+                .downcast_ref::<FindPropertyAvm2Item>()
+            && let Some(abc) = ctx.local_data.abc.as_ref()
+            && let Some(fpt_mult) = must_rc(fpt.property_name)
+                .as_any()
+                .downcast_ref::<FullMultinameAvm2Item>()
+            && let Some(gpt_mult) = must_rc(gpt.property_name)
+                .as_any()
+                .downcast_ref::<FullMultinameAvm2Item>()
+        {
+            // Java casts both property names to
+            // FullMultinameAVM2Item; a non-multiname name
+            // ports as not-XML instead of throwing.
+            is_xml = fpt_mult.is_xml(
+                abc,
+                &ctx.local_data.local_reg_names,
+                &ctx.local_data.fully_qualified_names,
+                &ctx.local_data.seen_methods,
+            ) && gpt_mult.is_xml(
+                abc,
+                &ctx.local_data.local_reg_names,
+                &ctx.local_data.fully_qualified_names,
+                &ctx.local_data.seen_methods,
+            );
+        }
+        if let Some(glt) = must_rc(obj).as_any().downcast_ref::<GetLexAvm2Item>()
+            && let Some(constants) = &ctx.local_data.constants_avm2
+        {
+            is_xml = constants.multiname_get_name(
+                glt.multiname_index,
+                &ctx.local_data.used_deobfuscations,
+                &ctx.local_data.fully_qualified_names,
+                true,
+                true,
+            ) == "XML";
+        }
+
+        is_xml
+    }
+
+    /// XML construct form; `true` when pushed.
+    fn try_xml_construct(ctx: &mut InsTranslateCtx, obj: ItemId, args: &[ItemId]) -> bool {
+        if is_xml_target(ctx, obj) && args.len() == 1 {
+            let mut xml_lines = Vec::new();
+            if walk_xml(args[0], &mut xml_lines) {
+                ctx.stack.push_auto(
+                    alloc_current(Box::new(XmlAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        xml_lines,
+                    ))),
+                    ctx.local_data,
+                    crate::ir::Dialect::As3,
+                );
+                return true;
+            }
+        }
+
+        false
+    }
+
+    /// Whether the object is the RegExp constructor.
+    fn is_reg_exp_target(ctx: &InsTranslateCtx, obj: ItemId) -> bool {
+        let mut is_reg_exp = false;
+        if let Some(gpt) = must_rc(obj).as_any().downcast_ref::<GetPropertyAvm2Item>()
+            && let Some(fpt) = must_rc(gpt.object)
+                .as_any()
+                .downcast_ref::<FindPropertyAvm2Item>()
+            && let Some(abc) = ctx.local_data.abc.as_ref()
+            && let Some(fpt_mult) = must_rc(fpt.property_name)
+                .as_any()
+                .downcast_ref::<FullMultinameAvm2Item>()
+            && let Some(gpt_mult) = must_rc(gpt.property_name)
+                .as_any()
+                .downcast_ref::<FullMultinameAvm2Item>()
+        {
+            is_reg_exp = fpt_mult.is_top_level(
+                "RegExp",
+                abc,
+                &ctx.local_data.local_reg_names,
+                &ctx.local_data.fully_qualified_names,
+                &ctx.local_data.seen_methods,
+            ) && gpt_mult.is_top_level(
+                "RegExp",
+                abc,
+                &ctx.local_data.local_reg_names,
+                &ctx.local_data.fully_qualified_names,
+                &ctx.local_data.seen_methods,
+            );
+        }
+        if let Some(glt) = must_rc(obj).as_any().downcast_ref::<GetLexAvm2Item>()
+            && let Some(constants) = &ctx.local_data.constants_avm2
+        {
+            is_reg_exp = constants.multiname_get_name(
+                glt.multiname_index,
+                &ctx.local_data.used_deobfuscations,
+                &ctx.local_data.fully_qualified_names,
+                true,
+                true,
+            ) == "RegExp";
+        }
+
+        is_reg_exp
+    }
+
+    /// RegExp construct form; `true` when pushed.
+    fn try_reg_exp_construct(ctx: &mut InsTranslateCtx, obj: ItemId, args: &[ItemId]) -> bool {
+        if is_reg_exp_target(ctx, obj)
+            && !args.is_empty()
+            && with_item(args[0], |i| {
+                i.as_any().downcast_ref::<StringAvm2Item>().is_some()
+            })
+            .unwrap_or_default()
+            && (args.len() == 1
+                || (args.len() == 2
+                    && with_item(args[1], |i| {
+                        i.as_any().downcast_ref::<StringAvm2Item>().is_some()
+                    })
+                    .unwrap_or_default()))
+        {
+            let pattern = with_item(args[0], |i| {
+                i.as_any()
+                    .downcast_ref::<StringAvm2Item>()
+                    .map_or_else(String::new, |item| item.value.clone())
+            })
+            .unwrap_or_default();
+            let modifiers = if args.len() == 2 {
+                with_item(args[1], |i| {
+                    i.as_any()
+                        .downcast_ref::<StringAvm2Item>()
+                        .map_or_else(String::new, |item| item.value.clone())
+                })
+                .unwrap_or_default()
+            } else {
+                String::new()
+            };
+            ctx.stack.push_auto(
+                alloc_current(Box::new(RegExpAvm2Item::new(
+                    pattern,
+                    modifiers,
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                ))),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
+            return true;
+        }
+
+        false
     }
 
     /// Java `ConstructIns.walkXML`.
