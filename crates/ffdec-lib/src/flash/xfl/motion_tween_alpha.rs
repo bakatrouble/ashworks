@@ -25,12 +25,6 @@ pub struct AlphaCurve {
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    reason = "alpha interval search with exact quantization checks"
-)]
 pub fn fit_alpha(
     samples: &[Sample],
     start: usize,
@@ -66,7 +60,10 @@ pub fn fit_alpha(
         previous = value;
         #[expect(clippy::cast_possible_truncation, reason = "percent in 0..=100")]
         let percent = (value * 100.0).round() as i32;
-        if (f64::from(percent) * 256.0 / 100.0).round() != (value * 256.0).round() {
+        if !same_quantized(
+            (f64::from(percent) * 256.0 / 100.0).round(),
+            (value * 256.0).round(),
+        ) {
             return Ok(None);
         }
         let first_frame = sample.index - first.index;
@@ -83,16 +80,7 @@ pub fn fit_alpha(
         }
     }
     let count = offsets.len();
-    let mut lower: Vec<f64> = Vec::with_capacity(count);
-    let mut upper: Vec<f64> = Vec::with_capacity(count);
-    for percent in &percentages {
-        lower.push(f64::from(*percent));
-        upper.push(if *percent == 100 {
-            100.0
-        } else {
-            f64::from(*percent) + 1.0 - 0.001
-        });
-    }
+    let (lower, upper) = alpha_bounds(&percentages);
     let duration_f = f64::from(duration);
     let mut best: Option<AlphaCurve> = None;
     for strength in -100_i32..=100 {
@@ -103,88 +91,158 @@ pub fn fit_alpha(
             .iter()
             .map(|offset| dual_progress(f64::from(*offset) / duration_f, strength))
             .collect();
-        let mut minimum_slope = f64::NEG_INFINITY;
-        let mut maximum_slope = f64::INFINITY;
-        let mut feasible = true;
-        for i in 0..count {
-            budget.consume(i64::try_from(count).unwrap_or(i64::MAX))?;
-            if !feasible {
-                break;
-            }
-            for j in 0..count {
-                let delta = progress[j] - progress[i];
-                let bound = upper[j] - lower[i];
-                if delta > 1e-12 {
-                    maximum_slope = maximum_slope.min(bound / delta);
-                } else if delta < -1e-12 {
-                    minimum_slope = minimum_slope.max(bound / delta);
-                } else if bound < 0.0 {
-                    feasible = false;
-                    break;
-                }
-                if minimum_slope > maximum_slope + 1e-9 {
-                    feasible = false;
-                    break;
-                }
-            }
-        }
-        if !feasible {
+        let Some((minimum_slope, maximum_slope)) =
+            slope_bounds(&progress, &lower, &upper, count, budget)?
+        else {
             continue;
-        }
-        let count_f = f64::from(u32::try_from(count).unwrap_or(u32::MAX));
-        let (mut horizontal_moment, mut vertical_moment, mut horizontal_square, mut cross_moment) =
-            (0.0, 0.0, 0.0, 0.0);
-        for f in 0..count {
-            let x = progress[f];
-            let y = lower[f].midpoint(upper[f]);
-            horizontal_moment += x;
-            vertical_moment += y;
-            horizontal_square += x * x;
-            cross_moment += x * y;
-        }
-        let slope_ls = (cross_moment - horizontal_moment * vertical_moment / count_f)
-            / (horizontal_square - horizontal_moment * horizontal_moment / count_f);
-        let slope = slope_ls.clamp(minimum_slope, maximum_slope);
-        let mut minimum_intercept = f64::NEG_INFINITY;
-        let mut maximum_intercept = f64::INFINITY;
-        for f in 0..count {
-            minimum_intercept = minimum_intercept.max(lower[f] - slope * progress[f]);
-            maximum_intercept = maximum_intercept.min(upper[f] - slope * progress[f]);
-        }
-        let mut intercept = (vertical_moment - slope * horizontal_moment) / count_f;
-        intercept = intercept.clamp(minimum_intercept, maximum_intercept);
-        // Prefer exact whole-percent endpoints when feasible.
-        let rounded_begin = intercept.round();
-        let rounded_finish = (intercept + slope).round();
-        let whole_fits = (0..count).all(|f| {
-            let value = rounded_begin + (rounded_finish - rounded_begin) * progress[f];
-            value >= lower[f] - 1e-8 && value <= upper[f] + 1e-8
-        });
-        let (mut intercept, mut slope) = (intercept, slope);
-        if whole_fits {
-            intercept = rounded_begin;
-            slope = rounded_finish - rounded_begin;
-        }
-        let mut error = 0.0;
-        for f in 0..count {
-            let value = intercept + slope * progress[f];
-            let multiplier = ((value + 1e-8).floor() * 256.0 / 100.0).round();
-            let expected = (lower[f] * 256.0 / 100.0).round();
-            if multiplier != expected {
-                feasible = false;
-                break;
-            }
-            let residual = value - lower[f].midpoint(upper[f]);
-            error += residual * residual;
-        }
-        if feasible && best.as_ref().is_none_or(|b| error < b.error) {
-            best = Some(AlphaCurve {
-                strength,
-                begin: intercept,
-                finish: intercept + slope,
-                error,
-            });
+        };
+        let Some(candidate) = fit_strength(
+            strength,
+            &progress,
+            &lower,
+            &upper,
+            count,
+            minimum_slope,
+            maximum_slope,
+        ) else {
+            continue;
+        };
+        if best.as_ref().is_none_or(|b| candidate.error < b.error) {
+            best = Some(candidate);
         }
     }
     Ok(best)
+}
+
+/// Percent bounds per offset sample.
+fn alpha_bounds(percentages: &[i32]) -> (Vec<f64>, Vec<f64>) {
+    let mut lower: Vec<f64> = Vec::with_capacity(percentages.len());
+    let mut upper: Vec<f64> = Vec::with_capacity(percentages.len());
+    for percent in percentages {
+        lower.push(f64::from(*percent));
+        upper.push(if *percent == 100 {
+            100.0
+        } else {
+            f64::from(*percent) + 1.0 - 0.001
+        });
+    }
+    (lower, upper)
+}
+
+/// Feasible slope range for one strength's progress
+/// curve; `None` when infeasible.
+fn slope_bounds(
+    progress: &[f64],
+    lower: &[f64],
+    upper: &[f64],
+    count: usize,
+    budget: &mut TweenDetectionBudget,
+) -> Result<Option<(f64, f64)>, BudgetExhausted> {
+    let mut minimum_slope = f64::NEG_INFINITY;
+    let mut maximum_slope = f64::INFINITY;
+    let mut feasible = true;
+    for i in 0..count {
+        budget.consume(i64::try_from(count).unwrap_or(i64::MAX))?;
+        if !feasible {
+            break;
+        }
+        for j in 0..count {
+            let delta = progress[j] - progress[i];
+            let bound = upper[j] - lower[i];
+            if delta > 1e-12 {
+                maximum_slope = maximum_slope.min(bound / delta);
+            } else if delta < -1e-12 {
+                minimum_slope = minimum_slope.max(bound / delta);
+            } else if bound < 0.0 {
+                feasible = false;
+                break;
+            }
+            if minimum_slope > maximum_slope + 1e-9 {
+                feasible = false;
+                break;
+            }
+        }
+    }
+    if !feasible {
+        return Ok(None);
+    }
+    Ok(Some((minimum_slope, maximum_slope)))
+}
+
+/// Exact quantized-value equality (256ths round trip).
+#[expect(
+    clippy::float_cmp,
+    reason = "alpha interval search with exact quantization checks"
+)]
+fn same_quantized(a: f64, b: f64) -> bool {
+    a == b
+}
+
+/// Least-squares alpha fit for one strength;
+/// `None` when the quantized error check fails.
+fn fit_strength(
+    strength: i32,
+    progress: &[f64],
+    lower: &[f64],
+    upper: &[f64],
+    count: usize,
+    minimum_slope: f64,
+    maximum_slope: f64,
+) -> Option<AlphaCurve> {
+    let count_f = f64::from(u32::try_from(count).unwrap_or(u32::MAX));
+    let (mut horizontal_moment, mut vertical_moment, mut horizontal_square, mut cross_moment) =
+        (0.0, 0.0, 0.0, 0.0);
+    for f in 0..count {
+        let x = progress[f];
+        let y = lower[f].midpoint(upper[f]);
+        horizontal_moment += x;
+        vertical_moment += y;
+        horizontal_square += x * x;
+        cross_moment += x * y;
+    }
+    let slope_ls = (cross_moment - horizontal_moment * vertical_moment / count_f)
+        / (horizontal_square - horizontal_moment * horizontal_moment / count_f);
+    let slope = slope_ls.clamp(minimum_slope, maximum_slope);
+    let mut minimum_intercept = f64::NEG_INFINITY;
+    let mut maximum_intercept = f64::INFINITY;
+    for f in 0..count {
+        minimum_intercept = minimum_intercept.max(lower[f] - slope * progress[f]);
+        maximum_intercept = maximum_intercept.min(upper[f] - slope * progress[f]);
+    }
+    let mut intercept = (vertical_moment - slope * horizontal_moment) / count_f;
+    intercept = intercept.clamp(minimum_intercept, maximum_intercept);
+    // Prefer exact whole-percent endpoints when feasible.
+    let rounded_begin = intercept.round();
+    let rounded_finish = (intercept + slope).round();
+    let whole_fits = (0..count).all(|f| {
+        let value = rounded_begin + (rounded_finish - rounded_begin) * progress[f];
+        value >= lower[f] - 1e-8 && value <= upper[f] + 1e-8
+    });
+    let (mut intercept, mut slope) = (intercept, slope);
+    if whole_fits {
+        intercept = rounded_begin;
+        slope = rounded_finish - rounded_begin;
+    }
+    let mut feasible = true;
+    let mut error = 0.0;
+    for f in 0..count {
+        let value = intercept + slope * progress[f];
+        let multiplier = ((value + 1e-8).floor() * 256.0 / 100.0).round();
+        let expected = (lower[f] * 256.0 / 100.0).round();
+        if !same_quantized(multiplier, expected) {
+            feasible = false;
+            break;
+        }
+        let residual = value - lower[f].midpoint(upper[f]);
+        error += residual * residual;
+    }
+    if !feasible {
+        return None;
+    }
+    Some(AlphaCurve {
+        strength,
+        begin: intercept,
+        finish: intercept + slope,
+        error,
+    })
 }
