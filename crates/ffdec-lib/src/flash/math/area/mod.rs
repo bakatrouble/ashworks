@@ -25,6 +25,7 @@ pub mod curve_find_intersect;
 pub mod curve_insert;
 pub mod curve_link;
 pub mod curve_rect_crossings;
+pub mod curve_rect_crossings_cubic;
 pub mod curve_segment;
 pub mod edge;
 pub mod order0;

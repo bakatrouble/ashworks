@@ -10,13 +10,140 @@
     clippy::float_cmp,
     reason = "values at these sites are exact doubles; comparison is by exact value"
 )]
-#![expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 
 use super::curve::{Curve, RECT_INTERSECTS};
+use super::curve_rect_crossings_cubic::RectCrossingsForCubicArgs;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
+
+/// Arguments for [`rect_crossings_for_quad`].
+pub struct RectCrossingsForQuadArgs {
+    pub crossings_in: i32,
+    pub rxmin: f64,
+    pub rymin: f64,
+    pub rxmax: f64,
+    pub rymax: f64,
+    pub x0: f64,
+    pub y0: f64,
+    pub xc_in: f64,
+    pub yc_in: f64,
+    pub x1: f64,
+    pub y1: f64,
+    pub level: i32,
+}
+
+/// Arguments for [`rect_crossings_for_line`].
+pub struct RectCrossingsForLineArgs {
+    pub crossings_in: i32,
+    pub rxmin: f64,
+    pub rymin: f64,
+    pub rxmax: f64,
+    pub rymax: f64,
+    pub x0: f64,
+    pub y0: f64,
+    pub x1: f64,
+    pub y1: f64,
+}
+
+/// Mutable walk state of `rect_crossings_for_path`.
+struct RectWalkState {
+    crossings: i32,
+    rxmin: f64,
+    rymin: f64,
+    rxmax: f64,
+    rymax: f64,
+    movx: f64,
+    movy: f64,
+    curx: f64,
+    cury: f64,
+}
+
+impl RectWalkState {
+    fn close_to_mov(&mut self) {
+        if self.curx != self.movx || self.cury != self.movy {
+            self.crossings = Curve::rect_crossings_for_line(&RectCrossingsForLineArgs {
+                crossings_in: self.crossings,
+                rxmin: self.rxmin,
+                rymin: self.rymin,
+                rxmax: self.rxmax,
+                rymax: self.rymax,
+                x0: self.curx,
+                y0: self.cury,
+                x1: self.movx,
+                y1: self.movy,
+            });
+        }
+    }
+
+    fn advance_segment(&mut self, seg: &PathSegment) {
+        match *seg {
+            PathSegment::MoveTo(pt) => {
+                self.close_to_mov();
+                self.movx = pt.x;
+                self.curx = pt.x;
+                self.movy = pt.y;
+                self.cury = pt.y;
+            }
+            PathSegment::LineTo(pt) => {
+                self.crossings = Curve::rect_crossings_for_line(&RectCrossingsForLineArgs {
+                    crossings_in: self.crossings,
+                    rxmin: self.rxmin,
+                    rymin: self.rymin,
+                    rxmax: self.rxmax,
+                    rymax: self.rymax,
+                    x0: self.curx,
+                    y0: self.cury,
+                    x1: pt.x,
+                    y1: pt.y,
+                });
+                self.curx = pt.x;
+                self.cury = pt.y;
+            }
+            PathSegment::QuadTo(ctrl, end) => {
+                self.crossings = Curve::rect_crossings_for_quad(&RectCrossingsForQuadArgs {
+                    crossings_in: self.crossings,
+                    rxmin: self.rxmin,
+                    rymin: self.rymin,
+                    rxmax: self.rxmax,
+                    rymax: self.rymax,
+                    x0: self.curx,
+                    y0: self.cury,
+                    xc_in: ctrl.x,
+                    yc_in: ctrl.y,
+                    x1: end.x,
+                    y1: end.y,
+                    level: 0,
+                });
+                self.curx = end.x;
+                self.cury = end.y;
+            }
+            PathSegment::CubicTo(c1, c2, end) => {
+                self.crossings = Curve::rect_crossings_for_cubic(&RectCrossingsForCubicArgs {
+                    crossings_in: self.crossings,
+                    rxmin: self.rxmin,
+                    rymin: self.rymin,
+                    rxmax: self.rxmax,
+                    rymax: self.rymax,
+                    x0: self.curx,
+                    y0: self.cury,
+                    xc0_in: c1.x,
+                    yc0_in: c1.y,
+                    xc1_in: c2.x,
+                    yc1_in: c2.y,
+                    x1: end.x,
+                    y1: end.y,
+                    level: 0,
+                });
+                self.curx = end.x;
+                self.cury = end.y;
+            }
+            PathSegment::Close => {
+                self.close_to_mov();
+                self.curx = self.movx;
+                self.cury = self.movy;
+            }
+        }
+    }
+}
 
 impl Curve {
     /// Rect crossings for a path (Java
@@ -38,65 +165,41 @@ impl Curve {
         let PathSegment::MoveTo(first) = segments[0] else {
             panic!("missing initial moveto in path definition");
         };
-        let (mut movx, mut movy) = (first.x, first.y);
-        let (mut curx, mut cury) = (first.x, first.y);
-        let mut crossings = 0_i32;
+        Self::rect_crossings_walk(segments, rxmin, rymin, rxmax, rymax, first.x, first.y)
+    }
+
+    /// Walk phase of [`Self::rect_crossings_for_path`]:
+    /// per-segment dispatch from the first MoveTo point.
+    fn rect_crossings_walk(
+        segments: &[PathSegment],
+        rxmin: f64,
+        rymin: f64,
+        rxmax: f64,
+        rymax: f64,
+        first_x: f64,
+        first_y: f64,
+    ) -> i32 {
+        let mut state = RectWalkState {
+            crossings: 0,
+            rxmin,
+            rymin,
+            rxmax,
+            rymax,
+            movx: first_x,
+            movy: first_y,
+            curx: first_x,
+            cury: first_y,
+        };
         for seg in &segments[1..] {
-            if crossings == RECT_INTERSECTS {
+            if state.crossings == RECT_INTERSECTS {
                 break;
             }
-            match *seg {
-                PathSegment::MoveTo(pt) => {
-                    if curx != movx || cury != movy {
-                        crossings = Self::rect_crossings_for_line(
-                            crossings, rxmin, rymin, rxmax, rymax, curx, cury, movx, movy,
-                        );
-                    }
-                    movx = pt.x;
-                    curx = pt.x;
-                    movy = pt.y;
-                    cury = pt.y;
-                }
-                PathSegment::LineTo(pt) => {
-                    crossings = Self::rect_crossings_for_line(
-                        crossings, rxmin, rymin, rxmax, rymax, curx, cury, pt.x, pt.y,
-                    );
-                    curx = pt.x;
-                    cury = pt.y;
-                }
-                PathSegment::QuadTo(ctrl, end) => {
-                    crossings = Self::rect_crossings_for_quad(
-                        crossings, rxmin, rymin, rxmax, rymax, curx, cury, ctrl.x, ctrl.y, end.x,
-                        end.y, 0,
-                    );
-                    curx = end.x;
-                    cury = end.y;
-                }
-                PathSegment::CubicTo(c1, c2, end) => {
-                    crossings = Self::rect_crossings_for_cubic(
-                        crossings, rxmin, rymin, rxmax, rymax, curx, cury, c1.x, c1.y, c2.x, c2.y,
-                        end.x, end.y, 0,
-                    );
-                    curx = end.x;
-                    cury = end.y;
-                }
-                PathSegment::Close => {
-                    if curx != movx || cury != movy {
-                        crossings = Self::rect_crossings_for_line(
-                            crossings, rxmin, rymin, rxmax, rymax, curx, cury, movx, movy,
-                        );
-                    }
-                    curx = movx;
-                    cury = movy;
-                }
-            }
+            state.advance_segment(seg);
         }
-        if crossings != RECT_INTERSECTS && (curx != movx || cury != movy) {
-            crossings = Self::rect_crossings_for_line(
-                crossings, rxmin, rymin, rxmax, rymax, curx, cury, movx, movy,
-            );
+        if state.crossings != RECT_INTERSECTS {
+            state.close_to_mov();
         }
-        crossings
+        state.crossings
     }
 
     /// Line rect crossings (Java
@@ -106,17 +209,18 @@ impl Curve {
         clippy::cognitive_complexity,
         reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
-    pub fn rect_crossings_for_line(
-        crossings_in: i32,
-        rxmin: f64,
-        rymin: f64,
-        rxmax: f64,
-        rymax: f64,
-        x0: f64,
-        y0: f64,
-        x1: f64,
-        y1: f64,
-    ) -> i32 {
+    pub fn rect_crossings_for_line(args: &RectCrossingsForLineArgs) -> i32 {
+        let RectCrossingsForLineArgs {
+            crossings_in,
+            rxmin,
+            rymin,
+            rxmax,
+            rymax,
+            x0,
+            y0,
+            x1,
+            y1,
+        } = *args;
         let mut crossings = crossings_in;
         if (y0 >= rymax && y1 >= rymax) || (y0 <= rymin && y1 <= rymin) {
             return crossings;
@@ -186,20 +290,21 @@ impl Curve {
     /// Quad rect crossings (Java
     /// `rectCrossingsForQuad`).
     #[must_use]
-    pub fn rect_crossings_for_quad(
-        crossings_in: i32,
-        rxmin: f64,
-        rymin: f64,
-        rxmax: f64,
-        rymax: f64,
-        x0: f64,
-        y0: f64,
-        xc_in: f64,
-        yc_in: f64,
-        x1: f64,
-        y1: f64,
-        level: i32,
-    ) -> i32 {
+    pub fn rect_crossings_for_quad(args: &RectCrossingsForQuadArgs) -> i32 {
+        let RectCrossingsForQuadArgs {
+            crossings_in,
+            rxmin,
+            rymin,
+            rxmax,
+            rymax,
+            x0,
+            y0,
+            xc_in,
+            yc_in,
+            x1,
+            y1,
+            level,
+        } = *args;
         let mut crossings = crossings_in;
         let (mut xc, mut yc) = (xc_in, yc_in);
         if (y0 >= rymax && yc >= rymax && y1 >= rymax)
@@ -234,9 +339,17 @@ impl Curve {
             return RECT_INTERSECTS;
         }
         if level > 52 {
-            return Self::rect_crossings_for_line(
-                crossings, rxmin, rymin, rxmax, rymax, x0, y0, x1, y1,
-            );
+            return Self::rect_crossings_for_line(&RectCrossingsForLineArgs {
+                crossings_in: crossings,
+                rxmin,
+                rymin,
+                rxmax,
+                rymax,
+                x0,
+                y0,
+                x1,
+                y1,
+            });
         }
         let x0c = f64::midpoint(x0, xc);
         let y0c = f64::midpoint(y0, yc);
@@ -247,144 +360,35 @@ impl Curve {
         if xc.is_nan() || yc.is_nan() {
             return 0;
         }
-        crossings = Self::rect_crossings_for_quad(
-            crossings,
+        crossings = Self::rect_crossings_for_quad(&RectCrossingsForQuadArgs {
+            crossings_in: crossings,
             rxmin,
             rymin,
             rxmax,
             rymax,
             x0,
             y0,
-            x0c,
-            y0c,
-            xc,
-            yc,
-            level + 1,
-        );
+            xc_in: x0c,
+            yc_in: y0c,
+            x1: xc,
+            y1: yc,
+            level: level + 1,
+        });
         if crossings != RECT_INTERSECTS {
-            crossings = Self::rect_crossings_for_quad(
-                crossings,
+            crossings = Self::rect_crossings_for_quad(&RectCrossingsForQuadArgs {
+                crossings_in: crossings,
                 rxmin,
                 rymin,
                 rxmax,
                 rymax,
-                xc,
-                yc,
-                xc1,
-                yc1,
+                x0: xc,
+                y0: yc,
+                xc_in: xc1,
+                yc_in: yc1,
                 x1,
                 y1,
-                level + 1,
-            );
-        }
-        crossings
-    }
-
-    /// Cubic rect crossings (Java
-    /// `rectCrossingsForCubic`).
-    #[must_use]
-    pub fn rect_crossings_for_cubic(
-        crossings_in: i32,
-        rxmin: f64,
-        rymin: f64,
-        rxmax: f64,
-        rymax: f64,
-        x0: f64,
-        y0: f64,
-        xc0_in: f64,
-        yc0_in: f64,
-        xc1_in: f64,
-        yc1_in: f64,
-        x1: f64,
-        y1: f64,
-        level: i32,
-    ) -> i32 {
-        let mut crossings = crossings_in;
-        let (mut xc0, mut yc0, mut xc1, mut yc1) = (xc0_in, yc0_in, xc1_in, yc1_in);
-        if (y0 >= rymax && yc0 >= rymax && yc1 >= rymax && y1 >= rymax)
-            || (y0 <= rymin && yc0 <= rymin && yc1 <= rymin && y1 <= rymin)
-        {
-            return crossings;
-        }
-        if x0 <= rxmin && xc0 <= rxmin && xc1 <= rxmin && x1 <= rxmin {
-            return crossings;
-        }
-        if x0 >= rxmax && xc0 >= rxmax && xc1 >= rxmax && x1 >= rxmax {
-            if y0 < y1 {
-                if y0 <= rymin && y1 > rymin {
-                    crossings += 1;
-                }
-                if y0 < rymax && y1 >= rymax {
-                    crossings += 1;
-                }
-            } else if y1 < y0 {
-                if y1 <= rymin && y0 > rymin {
-                    crossings -= 1;
-                }
-                if y1 < rymax && y0 >= rymax {
-                    crossings -= 1;
-                }
-            }
-            return crossings;
-        }
-        if (x0 > rxmin && x0 < rxmax && y0 > rymin && y0 < rymax)
-            || (x1 > rxmin && x1 < rxmax && y1 > rymin && y1 < rymax)
-        {
-            return RECT_INTERSECTS;
-        }
-        if level > 52 {
-            return Self::rect_crossings_for_line(
-                crossings, rxmin, rymin, rxmax, rymax, x0, y0, x1, y1,
-            );
-        }
-        let mut xmid = f64::midpoint(xc0, xc1);
-        let mut ymid = f64::midpoint(yc0, yc1);
-        xc0 = f64::midpoint(x0, xc0);
-        yc0 = f64::midpoint(y0, yc0);
-        xc1 = f64::midpoint(xc1, x1);
-        yc1 = f64::midpoint(yc1, y1);
-        let xc0m = f64::midpoint(xc0, xmid);
-        let yc0m = f64::midpoint(yc0, ymid);
-        let xmc1 = f64::midpoint(xmid, xc1);
-        let ymc1 = f64::midpoint(ymid, yc1);
-        xmid = f64::midpoint(xc0m, xmc1);
-        ymid = f64::midpoint(yc0m, ymc1);
-        if xmid.is_nan() || ymid.is_nan() {
-            return 0;
-        }
-        crossings = Self::rect_crossings_for_cubic(
-            crossings,
-            rxmin,
-            rymin,
-            rxmax,
-            rymax,
-            x0,
-            y0,
-            xc0,
-            yc0,
-            xc0m,
-            yc0m,
-            xmid,
-            ymid,
-            level + 1,
-        );
-        if crossings != RECT_INTERSECTS {
-            crossings = Self::rect_crossings_for_cubic(
-                crossings,
-                rxmin,
-                rymin,
-                rxmax,
-                rymax,
-                xmid,
-                ymid,
-                xmc1,
-                ymc1,
-                xc1,
-                yc1,
-                x1,
-                y1,
-                level + 1,
-            );
+                level: level + 1,
+            });
         }
         crossings
     }

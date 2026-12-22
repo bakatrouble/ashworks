@@ -2,11 +2,6 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.math.area.Order2`
 //! (quadratic curve variant of `Curve`).
-#![expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-
 use std::rc::Rc;
 
 use super::curve::{Curve, INCREASING};
@@ -38,6 +33,31 @@ pub struct Order2Curve {
     ycoeff0: f64,
     ycoeff1: f64,
     ycoeff2: f64,
+}
+
+/// Arguments for [`add_instance`].
+pub struct AddInstanceArgs<'a1> {
+    pub curves: &'a1 mut Vec<Rc<Curve>>,
+    pub x0: f64,
+    pub y0: f64,
+    pub cx0: f64,
+    pub cy0: f64,
+    pub x1: f64,
+    pub y1: f64,
+    pub direction: i32,
+}
+
+/// Arguments for [`insert`].
+pub struct Order2InsertArgs<'a1, 'a2> {
+    pub curves: &'a1 mut Vec<Rc<Curve>>,
+    pub coords_in: &'a2 [f64],
+    pub x0: f64,
+    pub y0: f64,
+    pub cx0: f64,
+    pub cy0: f64,
+    pub x1: f64,
+    pub y1: f64,
+    pub direction: i32,
 }
 
 impl Order2Curve {
@@ -74,21 +94,31 @@ impl Order2Curve {
     /// at horizontal tangents (Java
     /// `Order2.insert` + `addInstance`; `coords`
     /// holds `[cx, cy, x1, y1, ...]` scratch).
-    pub fn insert(
-        curves: &mut Vec<Rc<Curve>>,
-        coords_in: &[f64],
-        x0: f64,
-        y0: f64,
-        cx0: f64,
-        cy0: f64,
-        x1: f64,
-        y1: f64,
-        direction: i32,
-    ) {
+    pub fn insert(args: Order2InsertArgs<'_, '_>) {
+        let Order2InsertArgs {
+            curves,
+            coords_in,
+            x0,
+            y0,
+            cx0,
+            cy0,
+            x1,
+            y1,
+            direction,
+        } = args;
         let mut tmp = [0.0_f64; 10];
         let numparams = Self::get_horizontal_params(y0, cy0, y1, &mut tmp);
         if numparams == 0 {
-            Self::add_instance(curves, x0, y0, cx0, cy0, x1, y1, direction);
+            Self::add_instance(AddInstanceArgs {
+                curves,
+                x0,
+                y0,
+                cx0,
+                cy0,
+                x1,
+                y1,
+                direction,
+            });
             return;
         }
         let t = tmp[0];
@@ -102,40 +132,41 @@ impl Order2Curve {
         Self::split(&mut tmp, 0, t);
         let i0 = if direction == INCREASING { 0 } else { 4 };
         let i1 = 4 - i0;
-        Self::add_instance(
+        Self::add_instance(AddInstanceArgs {
             curves,
-            tmp[i0],
-            tmp[i0 + 1],
-            tmp[i0 + 2],
-            tmp[i0 + 3],
-            tmp[i0 + 4],
-            tmp[i0 + 5],
+            x0: tmp[i0],
+            y0: tmp[i0 + 1],
+            cx0: tmp[i0 + 2],
+            cy0: tmp[i0 + 3],
+            x1: tmp[i0 + 4],
+            y1: tmp[i0 + 5],
             direction,
-        );
-        Self::add_instance(
+        });
+        Self::add_instance(AddInstanceArgs {
             curves,
-            tmp[i1],
-            tmp[i1 + 1],
-            tmp[i1 + 2],
-            tmp[i1 + 3],
-            tmp[i1 + 4],
-            tmp[i1 + 5],
+            x0: tmp[i1],
+            y0: tmp[i1 + 1],
+            cx0: tmp[i1 + 2],
+            cy0: tmp[i1 + 3],
+            x1: tmp[i1 + 4],
+            y1: tmp[i1 + 5],
             direction,
-        );
+        });
     }
 
     /// Adds one monotonic instance (Java
     /// `addInstance`; horizontal pieces dropped).
-    pub fn add_instance(
-        curves: &mut Vec<Rc<Curve>>,
-        x0: f64,
-        y0: f64,
-        cx0: f64,
-        cy0: f64,
-        x1: f64,
-        y1: f64,
-        direction: i32,
-    ) {
+    pub fn add_instance(args: AddInstanceArgs<'_>) {
+        let AddInstanceArgs {
+            curves,
+            x0,
+            y0,
+            cx0,
+            cy0,
+            x1,
+            y1,
+            direction,
+        } = args;
         if y0 > y1 {
             curves.push(Rc::new(Curve::Order2(Order2Curve::new(
                 x1, y1, cx0, cy0, x0, y0, -direction,
