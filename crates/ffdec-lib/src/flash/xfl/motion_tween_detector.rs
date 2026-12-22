@@ -12,26 +12,27 @@
 //! per sample read in the fit loops (//! `consume` convention) plus the alpha
 //! search's per-pair charge.
 
-use crate::flash::xfl::motion_tween_build::BuildMotionObjectArgs;
-use crate::flash::xfl::motion_tween_build::VerifyChannelsArgs;
-use crate::flash::xfl::motion_tween_write::AlphaMotionObjectArgs;
 use ash_xfl::MotionObject;
 
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::motion_tween_alpha::fit_alpha;
+use crate::flash::xfl::motion_tween_build::BuildMotionObjectArgs;
+use crate::flash::xfl::motion_tween_build::VerifyChannelsArgs;
 use crate::flash::xfl::motion_tween_build::build_motion_object;
 use crate::flash::xfl::motion_tween_build::native_strengths;
 use crate::flash::xfl::motion_tween_build::verify_channels;
 use crate::flash::xfl::motion_tween_build::{is_constant, is_linear};
-use crate::flash::xfl::motion_tween_fit::{
-    channel_value, fit_dual_quadratic, fit_quadratic, matches_channel, tolerance,
+use crate::flash::xfl::motion_tween_detector_args::FitInnerArgs;
+use crate::flash::xfl::motion_tween_detector_component::{
+    ComponentFit, ComponentOutcome, FrameSpan, fit_component,
 };
-use crate::flash::xfl::motion_tween_native::{NativeCurve, fit_native_polynomial, fit_native_wave};
-use crate::flash::xfl::motion_tween_segments::{FitCache, Segment, fit_preset, fit_segments};
+use crate::flash::xfl::motion_tween_fit::{channel_value, tolerance};
+use crate::flash::xfl::motion_tween_native::{NativeCurve, fit_native_wave};
+use crate::flash::xfl::motion_tween_segments::{FitCache, Segment};
 use crate::flash::xfl::motion_tween_write::{
-    alpha_motion_object, constant_curve, sampled_transform,
+    AlphaMotionObjectArgs, alpha_motion_object, sampled_transform,
 };
-use crate::flash::xfl::native_time_map::{NativeTimeMap, TimeMapType};
+use crate::flash::xfl::native_time_map::NativeTimeMap;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
 
 pub fn fit(
@@ -55,34 +56,25 @@ pub fn fit(
     })
 }
 
-use crate::flash::xfl::motion_tween_detector_args::FitInnerArgs;
+/// Float inequality of the fit comparisons
+/// (single justified `float_cmp` site).
+#[expect(clippy::float_cmp, reason = "motionTweenDetector.fit orchestration")]
+pub(crate) fn float_differs(a: f64, b: f64) -> bool {
+    a != b
+}
 
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    reason = "motionTweenDetector.fit orchestration"
-)]
-fn fit_inner(args: FitInnerArgs<'_, '_, '_>) -> Result<Option<MotionObject>, BudgetExhausted> {
-    let FitInnerArgs {
-        samples,
-        start,
-        end,
-        frame_rate,
-        registration_point,
-        cache,
-        budget,
-        wave_only,
-    } = args;
-    // Four points always define a cubic; require
-    // additional evidence.
-    if end - start < 5 || !frame_rate.is_finite() || frame_rate <= 0.0 {
-        return Ok(None);
-    }
+/// Held-endpoint wave expansion: retries the fit
+/// over the expanded range and keeps a native
+/// wave result.
+fn held_endpoint_full(
+    samples: &[Sample],
+    start: usize,
+    end: usize,
+    frame_rate: f64,
+    registration_point: (f64, f64),
+    budget: &mut TweenDetectionBudget,
+) -> Result<Option<MotionObject>, BudgetExhausted> {
     let endpoint = &samples[end];
-    if !budget.includes(i64::from(samples[start].index), i64::from(endpoint.index)) {
-        return Ok(None);
-    }
     if endpoint.duration > 1
         && budget.includes(
             i64::from(samples[start].index),
@@ -117,13 +109,22 @@ fn fit_inner(args: FitInnerArgs<'_, '_, '_>) -> Result<Option<MotionObject>, Bud
             return Ok(Some(full));
         }
     }
-    if !native_strengths(samples, start, end) {
-        return Ok(None);
-    }
+    Ok(None)
+}
+
+/// Sampled-transform scan; `None` when a skewed
+/// sample has no sampled transform.
+fn sampled_transform_scan(
+    samples: &[Sample],
+    start: usize,
+    end: usize,
+    budget: &mut TweenDetectionBudget,
+) -> Result<Option<bool>, BudgetExhausted> {
     let mut sampled_transform_flag = false;
     for sample in &samples[start..=end] {
         budget.consume(1)?;
-        sampled_transform_flag |= sample.matrix[1] != 0.0 || sample.matrix[2] != 0.0;
+        sampled_transform_flag |=
+            float_differs(sample.matrix[1], 0.0) || float_differs(sample.matrix[2], 0.0);
     }
     if sampled_transform_flag {
         for sample in &samples[start..=end] {
@@ -132,61 +133,53 @@ fn fit_inner(args: FitInnerArgs<'_, '_, '_>) -> Result<Option<MotionObject>, Bud
             }
         }
     }
-    let alpha = fit_alpha(samples, start, end, budget)?;
-    if let Some(alpha) = alpha
-        && !sampled_transform_flag
-    {
-        return Ok(if wave_only {
-            None
-        } else {
-            Some(alpha_motion_object(&AlphaMotionObjectArgs {
-                samples,
-                start,
-                end,
-                frame_rate,
-                registration_point,
-                alpha_begin: alpha.begin,
-                alpha_finish: alpha.finish,
-                alpha_strength: alpha.strength,
-            }))
-        });
-    }
-    let width = samples[start].values.len();
-    let mut waves: Vec<Option<NativeCurve>> = vec![None; width.min(14)];
-    if wave_only {
-        let mut has_wave = false;
-        for (component, wave) in waves.iter_mut().enumerate() {
-            let begin = channel_value(&samples[start], component);
-            let mut changing = false;
-            for sample in &samples[start + 1..=end] {
-                budget.consume(1)?;
-                changing = channel_value(sample, component) != begin;
-                if changing {
-                    break;
-                }
-            }
+    Ok(Some(sampled_transform_flag))
+}
+
+/// Fills native-wave curves for changing
+/// components (wave-only retry range).
+fn fill_waves(
+    samples: &[Sample],
+    start: usize,
+    end: usize,
+    budget: &mut TweenDetectionBudget,
+    waves: &mut [Option<NativeCurve>],
+) -> Result<bool, BudgetExhausted> {
+    let mut has_wave = false;
+    for (component, wave) in waves.iter_mut().enumerate() {
+        let begin = channel_value(&samples[start], component);
+        let mut changing = false;
+        for sample in &samples[start + 1..=end] {
+            budget.consume(1)?;
+            changing = float_differs(channel_value(sample, component), begin);
             if changing {
-                *wave = fit_native_wave(samples, start, end, component, budget)?;
-                has_wave |= wave.is_some();
+                break;
             }
         }
-        if !has_wave {
-            return Ok(None);
+        if changing {
+            *wave = fit_native_wave(samples, start, end, component, budget)?;
+            has_wave |= wave.is_some();
         }
     }
-    let first_frame = samples[start].index;
-    let frame_count = samples[end].index - first_frame;
-    let mut curves: Vec<[f64; 4]> = vec![[0.0; 4]; width];
-    let mut maps: Vec<Option<NativeTimeMap>> = vec![None; width];
-    let mut pieces: Vec<Option<Vec<Segment>>> = vec![None; width];
-    let mut sampled_colors = [false; 4];
-    let mut largest_change = 0.0_f64;
+    Ok(has_wave)
+}
+
+/// Cheap cubic classification candidates (before
+/// the full least-squares pass).
+fn cubic_candidates(
+    samples: &[Sample],
+    start: usize,
+    end: usize,
+    width: usize,
+    span: FrameSpan,
+    budget: &mut TweenDetectionBudget,
+) -> Result<Vec<bool>, BudgetExhausted> {
     // Cheap cubic classification before the
     // full least-squares pass.
     let left = start + (end - start) / 3;
     let right = start + 2 * (end - start) / 3;
-    let t_left = f64::from(samples[left].index - first_frame) / f64::from(frame_count);
-    let t_right = f64::from(samples[right].index - first_frame) / f64::from(frame_count);
+    let t_left = f64::from(samples[left].index - span.first_frame) / f64::from(span.frame_count);
+    let t_right = f64::from(samples[right].index - span.first_frame) / f64::from(span.frame_count);
     let left_basis = t_left * (1.0 - t_left);
     let left_slope = left_basis * (2.0 * t_left - 1.0);
     let right_basis = t_right * (1.0 - t_right);
@@ -204,11 +197,12 @@ fn fit_inner(args: FitInnerArgs<'_, '_, '_>) -> Result<Option<MotionObject>, Bud
             - delta * t_right;
         let quadratic = (ya * right_slope - yb * left_slope) / det;
         let cubic = (yb * left_basis - ya * right_basis) / det;
-        let span = (end - start - 1).min(4);
-        for offset in 1..=span {
+        let span_samples = (end - start - 1).min(4);
+        for offset in 1..=span_samples {
             for f in [start + offset, end - offset] {
                 budget.consume(1)?;
-                let t = f64::from(samples[f].index - first_frame) / f64::from(frame_count);
+                let t =
+                    f64::from(samples[f].index - span.first_frame) / f64::from(span.frame_count);
                 let expected = channel_value(&samples[start], component)
                     + delta * t
                     + t * (1.0 - t) * (quadratic + cubic * (2.0 * t - 1.0));
@@ -220,158 +214,152 @@ fn fit_inner(args: FitInnerArgs<'_, '_, '_>) -> Result<Option<MotionObject>, Bud
             }
         }
     }
-    for (property, ((curve, map), piece)) in curves
-        .iter_mut()
-        .zip(maps.iter_mut())
-        .zip(pieces.iter_mut())
-        .enumerate()
+    Ok(cubic_candidates)
+}
+
+/// Outcome of the fit prechecks.
+enum Precheck {
+    Proceed(bool),
+    Done(Option<MotionObject>),
+    Reject,
+}
+
+/// Guards, held-endpoint retry, native-strength
+/// check, transform scan, and alpha early-out.
+fn precheck(
+    samples: &[Sample],
+    start: usize,
+    end: usize,
+    frame_rate: f64,
+    registration_point: (f64, f64),
+    wave_only: bool,
+    budget: &mut TweenDetectionBudget,
+) -> Result<Precheck, BudgetExhausted> {
+    // Four points always define a cubic; require
+    // additional evidence.
+    if end - start < 5 || !frame_rate.is_finite() || frame_rate <= 0.0 {
+        return Ok(Precheck::Reject);
+    }
+    let endpoint = &samples[end];
+    if !budget.includes(i64::from(samples[start].index), i64::from(endpoint.index)) {
+        return Ok(Precheck::Reject);
+    }
+    if let Some(full) =
+        held_endpoint_full(samples, start, end, frame_rate, registration_point, budget)?
     {
-        let component = property;
-        let begin = channel_value(&samples[start], component);
-        let finish = channel_value(&samples[end], component);
-        let mut constant = true;
-        for sample in &samples[start..=end] {
-            budget.consume(1)?;
-            let value = channel_value(sample, component);
-            constant &= value == begin;
-            largest_change =
-                largest_change.max((value - begin).abs() / tolerance(component, sample));
-        }
-        if constant {
-            *curve = constant_curve(begin);
-            continue;
-        }
-        if component < 14
-            && let Some(strength) = fit_quadratic(samples, start, end, component, budget)?
-            && strength != 0
-        {
-            *map = Some(NativeTimeMap::new(TimeMapType::Quadratic, strength));
-            *curve = [
-                begin,
-                begin + (finish - begin) / 3.0,
-                begin + 2.0 * (finish - begin) / 3.0,
-                finish,
-            ];
-            continue;
-        }
-        if component < 14 {
-            if let Some(polynomial) = fit_native_polynomial(samples, start, end, component, budget)?
-            {
-                *map = Some(polynomial);
-                *curve = [
-                    begin,
-                    begin + (finish - begin) / 3.0,
-                    begin + 2.0 * (finish - begin) / 3.0,
-                    finish,
-                ];
-                continue;
-            }
-            let native = if wave_only {
-                waves.get(component).copied().flatten()
-            } else {
-                fit_native_wave(samples, start, end, component, budget)?
-            };
-            if let Some(native_curve) = native {
-                *map = Some(native_curve.map);
-                let delta = native_curve.delta;
-                *curve = [
-                    begin,
-                    begin + delta / 3.0,
-                    begin + 2.0 * delta / 3.0,
-                    begin + delta,
-                ];
-                continue;
-            }
-        }
-        if !cubic_candidates[component] {
-            if let Some(strength) = fit_dual_quadratic(samples, start, end, component, budget)? {
-                *map = Some(NativeTimeMap::new(TimeMapType::DualQuadratic, strength));
-            } else {
-                let mut segments = fit_preset(samples, start, end, component, budget)?;
-                if segments.is_none() {
-                    segments = fit_segments(samples, start, end, component, cache, budget)?;
-                }
-                let Some(segments) = segments else {
-                    return Ok(None);
-                };
-                *piece = Some(segments);
-            }
-            *curve = [
-                begin,
-                begin + (finish - begin) / 3.0,
-                begin + 2.0 * (finish - begin) / 3.0,
-                finish,
-            ];
-            continue;
-        }
-        let (
-            mut left_basis_sum,
-            mut right_basis_sum,
-            mut left_slope_sum,
-            mut left_residual_sum,
-            mut right_residual_sum,
-        ) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
-        for sample in &samples[start..end] {
-            budget.consume(1)?;
-            let value = channel_value(sample, component);
-            largest_change =
-                largest_change.max((value - begin).abs() / tolerance(component, sample));
-            for frame in sample.index..sample.index + sample.duration {
-                let t = f64::from(frame - first_frame) / f64::from(frame_count);
-                let a = t * (1.0 - t);
-                let b = a * (2.0 * t - 1.0);
-                let residual = value - begin - (finish - begin) * t;
-                left_basis_sum += a * a;
-                right_basis_sum += b * b;
-                left_slope_sum += a * b;
-                left_residual_sum += a * residual;
-                right_residual_sum += b * residual;
-            }
-        }
-        let determinant = left_basis_sum * right_basis_sum - left_slope_sum * left_slope_sum;
-        let quadratic = (left_residual_sum * right_basis_sum - right_residual_sum * left_slope_sum)
-            / determinant;
-        let cubic = (right_residual_sum * left_basis_sum - left_residual_sum * left_slope_sum)
-            / determinant;
-        *curve = [
-            begin,
-            begin + (finish - begin + quadratic - cubic) / 3.0,
-            finish - (finish - begin - quadratic - cubic) / 3.0,
-            finish,
-        ];
-        if !matches_channel(samples, start, end, component, curve, 0, budget)? {
-            if let Some(strength) = fit_dual_quadratic(samples, start, end, component, budget)? {
-                *map = Some(NativeTimeMap::new(TimeMapType::DualQuadratic, strength));
-            } else {
-                let mut segments = fit_preset(samples, start, end, component, budget)?;
-                if segments.is_none() {
-                    segments = fit_segments(samples, start, end, component, cache, budget)?;
-                }
-                let Some(segments) = segments else {
-                    return Ok(None);
-                };
-                *piece = Some(segments);
-            }
-            *curve = [
-                begin,
-                begin + (finish - begin) / 3.0,
-                begin + 2.0 * (finish - begin) / 3.0,
-                finish,
-            ];
-        }
+        return Ok(Precheck::Done(Some(full)));
     }
-    if largest_change < 4.0 {
-        return Ok(None);
+    if !native_strengths(samples, start, end) {
+        return Ok(Precheck::Reject);
     }
+    let Some(sampled_transform_flag) = sampled_transform_scan(samples, start, end, budget)? else {
+        return Ok(Precheck::Reject);
+    };
+    let alpha = fit_alpha(samples, start, end, budget)?;
+    if let Some(alpha) = alpha
+        && !sampled_transform_flag
+    {
+        return Ok(Precheck::Done(if wave_only {
+            None
+        } else {
+            Some(alpha_motion_object(&AlphaMotionObjectArgs {
+                samples,
+                start,
+                end,
+                frame_rate,
+                registration_point,
+                alpha_begin: alpha.begin,
+                alpha_finish: alpha.finish,
+                alpha_strength: alpha.strength,
+            }))
+        }));
+    }
+    Ok(Precheck::Proceed(sampled_transform_flag))
+}
+
+/// Sampled-position predicate over the fitted
+/// X/Y curves and pieces.
+fn sampled_position_of(curves: &[[f64; 4]], pieces: &[Option<Vec<Segment>>]) -> bool {
     let x_keys = pieces[0].as_ref().map_or(2, |p| p.len() + 1);
     let y_keys = pieces[1].as_ref().map_or(2, |p| p.len() + 1);
-    let sampled_position = x_keys == y_keys
+    x_keys == y_keys
         && !is_constant(&curves[0])
         && !is_constant(&curves[1])
         && (pieces[0].is_some()
             || pieces[1].is_some()
             || !is_linear(&curves[0])
-            || !is_linear(&curves[1]));
+            || !is_linear(&curves[1]))
+}
+
+fn fit_inner(args: FitInnerArgs<'_, '_, '_>) -> Result<Option<MotionObject>, BudgetExhausted> {
+    let FitInnerArgs {
+        samples,
+        start,
+        end,
+        frame_rate,
+        registration_point,
+        cache,
+        budget,
+        wave_only,
+    } = args;
+    let sampled_transform_flag = match precheck(
+        samples,
+        start,
+        end,
+        frame_rate,
+        registration_point,
+        wave_only,
+        budget,
+    )? {
+        Precheck::Proceed(flag) => flag,
+        Precheck::Done(object) => return Ok(object),
+        Precheck::Reject => return Ok(None),
+    };
+    let width = samples[start].values.len();
+    let mut waves: Vec<Option<NativeCurve>> = vec![None; width.min(14)];
+    if wave_only && !fill_waves(samples, start, end, budget, &mut waves)? {
+        return Ok(None);
+    }
+    let span = FrameSpan {
+        first_frame: samples[start].index,
+        frame_count: samples[end].index - samples[start].index,
+    };
+    let cubic = cubic_candidates(samples, start, end, width, span, budget)?;
+    let mut curves: Vec<[f64; 4]> = vec![[0.0; 4]; width];
+    let mut maps: Vec<Option<NativeTimeMap>> = vec![None; width];
+    let mut pieces: Vec<Option<Vec<Segment>>> = vec![None; width];
+    let mut sampled_colors = [false; 4];
+    let mut largest_change = 0.0_f64;
+    for (component, ((curve, map), piece)) in curves
+        .iter_mut()
+        .zip(maps.iter_mut())
+        .zip(pieces.iter_mut())
+        .enumerate()
+    {
+        let wave = if wave_only {
+            waves.get(component).copied().flatten()
+        } else {
+            None
+        };
+        let mut ctx = ComponentFit {
+            samples,
+            start,
+            end,
+            budget: &mut *budget,
+            cache: &mut *cache,
+            wave_only,
+            wave,
+            cubic_candidate: cubic[component],
+        };
+        match fit_component(&mut ctx, component, curve, map, piece, &mut largest_change)? {
+            ComponentOutcome::Fitted => {}
+            ComponentOutcome::Reject => return Ok(None),
+        }
+    }
+    if largest_change < 4.0 {
+        return Ok(None);
+    }
+    let sampled_position = sampled_position_of(&curves, &pieces);
     if !verify_channels(VerifyChannelsArgs {
         samples,
         start,

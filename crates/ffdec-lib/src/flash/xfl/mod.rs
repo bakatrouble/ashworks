@@ -48,6 +48,7 @@ pub mod motion_tween_build;
 pub mod motion_tween_build_props;
 pub mod motion_tween_detector;
 pub mod motion_tween_detector_args;
+pub mod motion_tween_detector_component;
 pub mod motion_tween_filter_write;
 pub mod motion_tween_fit;
 pub mod motion_tween_native;
