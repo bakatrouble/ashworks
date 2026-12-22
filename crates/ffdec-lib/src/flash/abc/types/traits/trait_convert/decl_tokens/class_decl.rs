@@ -21,8 +21,8 @@ use crate::ir::Stmt;
 use super::super::namespaces::GeneratedNamespaces;
 use super::class::{plain_name, traits_stmts};
 use super::class_setup::{
-    cached_initializers, class_header_parts, constructor_stmt, ignored_instance_variable_names,
-    initializer_body,
+    InitializerCaches, cached_initializers, class_header_parts, constructor_stmt,
+    ignored_instance_variable_names, initializer_body,
 };
 use super::common::metadata_entries;
 use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::prefetch_class_methods;
@@ -39,33 +39,31 @@ pub struct ClassTraitStmtArgs<'a> {
     pub generated: &'a mut GeneratedNamespaces,
 }
 
-/// Class/interface trait declaration statement.
-#[allow(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-#[must_use]
-pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
-    let ClassTraitStmtArgs {
-        abc,
-        abc_index,
-        trait_,
-        convert_data,
-        swf_version,
-        script_index,
-        fully_qualified_names,
-        generated,
-    } = args;
+/// Owned class/instance parts resolved by [`class_setup`].
+struct ClassParts {
+    instance: ash_abc_core::structured::Instance,
+    class: ash_abc_core::structured::Class,
+    class_index: i32,
+    is_interface: bool,
+    pool: Avm2ConstantPool,
+    raw_class_name: String,
+    caches: InitializerCaches,
+}
+
+/// Resolves the instance/class pair, prefetches methods,
+/// and converts the initializer caches.
+fn class_setup(
+    abc: &Rc<Abc>,
+    abc_index: &AbcIndexing,
+    trait_: &Trait,
+    convert_data: &mut ConvertData,
+    swf_version: i32,
+    script_index: i32,
+    fully_qualified_names: &[DottedChain],
+) -> Option<ClassParts> {
     let class_pos = usize::try_from(trait_.type_or_target).unwrap_or(usize::MAX);
-    let Some(instance) = abc.instances.get(class_pos) else {
-        return Stmt::Empty;
-    };
-    let instance = instance.clone();
-    let Some(class) = abc.classes.get(class_pos) else {
-        return Stmt::Empty;
-    };
-    let class = class.clone();
+    let instance = abc.instances.get(class_pos)?.clone();
+    let class = abc.classes.get(class_pos)?.clone();
     let class_index = i32::try_from(class_pos).unwrap_or(i32::MAX);
     let is_interface = instance.flags & 0x04 != 0;
     let pool = Avm2ConstantPool::new(abc.clone());
@@ -87,94 +85,77 @@ pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
         swf_version,
         fully_qualified_names,
     });
-    let (cinit_rc, cinit_cached, class_initializer_is_empty, iinit_rc, iinit_cached) =
-        cached_initializers(CachedInitializersArgs {
-            abc,
-            abc_index,
-            class: &class,
-            instance: &instance,
-            is_interface,
-            script_index,
-            class_index,
-            swf_version,
-            fully_qualified_names,
-            convert_data,
-        });
-    let mut members: Vec<Stmt> = Vec::new();
-    members.extend(traits_stmts(TraitsStmtsArgs {
-        traits: &class.traits,
-        filter: &[TraitKindFilter::SlotConst],
+    let caches = cached_initializers(CachedInitializersArgs {
         abc,
         abc_index,
-        convert_data,
-        swf_version,
-        is_static: true,
-        class_index,
+        class: &class,
+        instance: &instance,
+        is_interface,
         script_index,
-        inside_interface: is_interface,
-        ignored_trait_names: &[],
-        fully_qualified_names,
-        generated,
-    }));
-    if !convert_data.prepass
-        && let (Some(body_rc), Some(cached)) = (&cinit_rc, &cinit_cached)
-        && !class_initializer_is_empty
-    {
-        // The cinit cache carries the empty used/seen sets
-        // `cached_initializers` converted with, matching
-        // the token form's print context for this body.
-        let body = initializer_body(abc, body_rc, cached, fully_qualified_names);
-        members.push(Stmt::As3InlineBody(Box::new(body)));
-    }
-    let ignored_vars =
-        ignored_instance_variable_names(abc, &instance, convert_data, &pool, &instance.traits);
-    members.extend(traits_stmts(TraitsStmtsArgs {
-        traits: &instance.traits,
-        filter: &[TraitKindFilter::SlotConst],
-        abc,
-        abc_index,
-        convert_data,
-        swf_version,
-        is_static: false,
         class_index,
-        script_index,
-        inside_interface: is_interface,
-        ignored_trait_names: &ignored_vars,
-        fully_qualified_names,
-        generated,
-    }));
-    if !is_interface && !convert_data.prepass {
-        members.push(constructor_stmt(
-            abc,
-            &pool,
-            &instance,
-            iinit_rc.as_ref(),
-            iinit_cached.as_ref(),
-            convert_data,
-            fully_qualified_names,
-        ));
-    }
-    members.extend(traits_stmts(TraitsStmtsArgs {
-        traits: &class.traits,
-        filter: &[
-            TraitKindFilter::Class,
-            TraitKindFilter::Function,
-            TraitKindFilter::MethodGetterSetter,
-        ],
-        abc,
-        abc_index,
-        convert_data,
         swf_version,
-        is_static: true,
-        class_index,
-        script_index,
-        inside_interface: is_interface,
-        ignored_trait_names: &[],
         fully_qualified_names,
-        generated,
-    }));
-    let mut ignored_instance_names: Vec<String> = Vec::new();
-    for trait_ in &instance.traits {
+        convert_data,
+    });
+    Some(ClassParts {
+        instance,
+        class,
+        class_index,
+        is_interface,
+        pool,
+        raw_class_name,
+        caches,
+    })
+}
+
+/// Shared borrowed state of the member phases.
+struct ClassDeclCtx<'a> {
+    abc: &'a Rc<Abc>,
+    abc_index: &'a AbcIndexing,
+    convert_data: &'a mut ConvertData,
+    swf_version: i32,
+    class_index: i32,
+    script_index: i32,
+    is_interface: bool,
+    fully_qualified_names: &'a [DottedChain],
+    generated: &'a mut GeneratedNamespaces,
+}
+
+/// One `traits_stmts` member group of the class body.
+fn member_stmts(
+    ctx: &mut ClassDeclCtx,
+    traits: &[Trait],
+    filter: &[TraitKindFilter],
+    is_static: bool,
+    ignored: &[String],
+) -> Vec<Stmt> {
+    traits_stmts(TraitsStmtsArgs {
+        traits,
+        filter,
+        abc: ctx.abc,
+        abc_index: ctx.abc_index,
+        convert_data: ctx.convert_data,
+        swf_version: ctx.swf_version,
+        is_static,
+        class_index: ctx.class_index,
+        script_index: ctx.script_index,
+        inside_interface: ctx.is_interface,
+        ignored_trait_names: ignored,
+        fully_qualified_names: ctx.fully_qualified_names,
+        generated: ctx.generated,
+    })
+}
+
+/// Instance trait names ignored in the method group:
+/// deobfuscator-ignored traits/methods plus the
+/// accessibility accessors when the flag is set.
+fn ignored_instance_names(
+    convert_data: &ConvertData,
+    pool: &Avm2ConstantPool,
+    traits: &[Trait],
+) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for trait_ in traits {
         let ignored = convert_data
             .ignored_instance_traits
             .contains(&TraitKey::of(trait_))
@@ -183,47 +164,47 @@ pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
                     .ignored_instance_methods
                     .contains(&trait_.method_info()));
         if ignored {
-            ignored_instance_names.push(plain_name(&pool, trait_));
+            names.push(plain_name(pool, trait_));
         }
     }
     if convert_data.ignore_accessibility {
-        for trait_ in &instance.traits {
-            let trait_name = plain_name(&pool, trait_);
+        for trait_ in traits {
+            let trait_name = plain_name(pool, trait_);
             if trait_name.starts_with("__setAcc_") || trait_name.starts_with("__setTab_") {
-                ignored_instance_names.push(trait_name);
+                names.push(trait_name);
             }
         }
     }
-    members.extend(traits_stmts(TraitsStmtsArgs {
-        traits: &instance.traits,
-        filter: &[
-            TraitKindFilter::Class,
-            TraitKindFilter::Function,
-            TraitKindFilter::MethodGetterSetter,
-        ],
-        abc,
-        abc_index,
-        convert_data,
-        swf_version,
-        is_static: false,
-        class_index,
-        script_index,
-        inside_interface: is_interface,
-        ignored_trait_names: &ignored_instance_names,
-        fully_qualified_names,
-        generated,
-    }));
-    let (modifiers, name, extends, interfaces) =
-        class_header_parts(&pool, &instance, is_interface, fully_qualified_names);
-    let metadata = metadata_entries(abc, &pool, trait_);
+    names
+}
+
+/// Header/metadata/prefix assembly of the final
+/// class or interface statement.
+fn build_class_stmt(
+    ctx: &ClassDeclCtx,
+    parts: &ClassParts,
+    trait_: &Trait,
+    members: Vec<Stmt>,
+) -> Stmt {
+    let (modifiers, name, extends, interfaces) = class_header_parts(
+        &parts.pool,
+        &parts.instance,
+        parts.is_interface,
+        ctx.fully_qualified_names,
+    );
+    let metadata = metadata_entries(ctx.abc, &parts.pool, trait_);
     let mut prefix_lines: Vec<Rc<str>> = Vec::new();
-    if let Some(line) = convert_data.swf_metadata_lines.get(&raw_class_name) {
+    if let Some(line) = ctx
+        .convert_data
+        .swf_metadata_lines
+        .get(&parts.raw_class_name)
+    {
         prefix_lines.push(Rc::from(line.as_str()));
     }
-    if let Some(lines) = convert_data.embed_lines.get(&raw_class_name) {
+    if let Some(lines) = ctx.convert_data.embed_lines.get(&parts.raw_class_name) {
         prefix_lines.extend(lines.iter().map(|line| Rc::from(line.as_str())));
     }
-    if is_interface {
+    if parts.is_interface {
         Stmt::As3Interface {
             modifiers: Rc::from(modifiers.as_str()),
             name: Rc::from(name.as_str()),
@@ -249,4 +230,110 @@ pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
             prefix_lines,
         }
     }
+}
+
+/// Class/interface trait declaration statement.
+#[must_use]
+pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
+    let ClassTraitStmtArgs {
+        abc,
+        abc_index,
+        trait_,
+        convert_data,
+        swf_version,
+        script_index,
+        fully_qualified_names,
+        generated,
+    } = args;
+    let Some(parts) = class_setup(
+        abc,
+        abc_index,
+        trait_,
+        convert_data,
+        swf_version,
+        script_index,
+        fully_qualified_names,
+    ) else {
+        return Stmt::Empty;
+    };
+    let mut ctx = ClassDeclCtx {
+        abc,
+        abc_index,
+        convert_data,
+        swf_version,
+        class_index: parts.class_index,
+        script_index,
+        is_interface: parts.is_interface,
+        fully_qualified_names,
+        generated,
+    };
+    let (cinit_rc, cinit_cached, cinit_empty, iinit_rc, iinit_cached) = &parts.caches;
+    let mut members: Vec<Stmt> = Vec::new();
+    members.extend(member_stmts(
+        &mut ctx,
+        &parts.class.traits,
+        &[TraitKindFilter::SlotConst],
+        true,
+        &[],
+    ));
+    if !ctx.convert_data.prepass
+        && let (Some(body_rc), Some(cached)) = (cinit_rc, cinit_cached)
+        && !*cinit_empty
+    {
+        // The cinit cache carries the empty used/seen sets
+        // `cached_initializers` converted with, matching
+        // the token form's print context for this body.
+        let body = initializer_body(abc, body_rc, cached, fully_qualified_names);
+        members.push(Stmt::As3InlineBody(Box::new(body)));
+    }
+    let ignored_vars = ignored_instance_variable_names(
+        abc,
+        &parts.instance,
+        ctx.convert_data,
+        &parts.pool,
+        &parts.instance.traits,
+    );
+    members.extend(member_stmts(
+        &mut ctx,
+        &parts.instance.traits,
+        &[TraitKindFilter::SlotConst],
+        false,
+        &ignored_vars,
+    ));
+    if !parts.is_interface && !ctx.convert_data.prepass {
+        members.push(constructor_stmt(
+            abc,
+            &parts.pool,
+            &parts.instance,
+            iinit_rc.as_ref(),
+            iinit_cached.as_ref(),
+            ctx.convert_data,
+            fully_qualified_names,
+        ));
+    }
+    members.extend(member_stmts(
+        &mut ctx,
+        &parts.class.traits,
+        &[
+            TraitKindFilter::Class,
+            TraitKindFilter::Function,
+            TraitKindFilter::MethodGetterSetter,
+        ],
+        true,
+        &[],
+    ));
+    let ignored_names =
+        ignored_instance_names(ctx.convert_data, &parts.pool, &parts.instance.traits);
+    members.extend(member_stmts(
+        &mut ctx,
+        &parts.instance.traits,
+        &[
+            TraitKindFilter::Class,
+            TraitKindFilter::Function,
+            TraitKindFilter::MethodGetterSetter,
+        ],
+        false,
+        &ignored_names,
+    ));
+    build_class_stmt(&ctx, &parts, trait_, members)
 }

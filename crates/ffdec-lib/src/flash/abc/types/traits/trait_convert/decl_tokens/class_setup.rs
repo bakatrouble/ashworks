@@ -24,7 +24,7 @@ use super::shadow::{inherited_shadow_names, shadow_reinsert_stmts};
 use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
 use crate::flash::abc::types::method_cache::cached_or_convert;
 
-type InitializerCaches = (
+pub(super) type InitializerCaches = (
     Option<Rc<ash_abc_core::structured::MethodBody>>,
     Option<CachedMethodRef>,
     bool,

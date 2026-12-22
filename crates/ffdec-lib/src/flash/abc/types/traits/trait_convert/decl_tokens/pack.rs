@@ -6,6 +6,7 @@ use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsWith
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDeclStmtArgs;
 use crate::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
 use std::collections::HashSet;
+use std::hash::BuildHasher;
 use std::rc::Rc;
 
 use ash_abc_core::structured::Trait;
@@ -23,7 +24,10 @@ use crate::ir::Stmt;
 use super::super::namespaces::GeneratedNamespaces;
 use super::class::trait_decl_stmt;
 use super::class_setup::initializer_body;
-use crate::flash::abc::types::convert_data::TraitKey;
+use super::pack_phases::{
+    PackStmtsCtx, drain_decl_traits, drain_packaged_traits, finish_remaining_traits,
+    pack_directives,
+};
 use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
 use crate::flash::abc::types::method_cache::CachedMethod;
 use crate::flash::abc::types::method_cache::MethodCacheKey;
@@ -32,7 +36,7 @@ use crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER;
 use crate::flash::abc::types::traits::trait_convert::write_imports::ImportBlock;
 use crate::ir::names::PrintCtx;
 
-fn packaged_trait_stmt(
+pub(super) fn packaged_trait_stmt(
     pack: &ScriptPack,
     abc_index: &AbcIndexing,
     trait_: &Trait,
@@ -130,7 +134,7 @@ fn include_stmts(
 }
 
 /// Top-level import/use directive statements.
-fn directive_stmts(block: &ImportBlock) -> Vec<Stmt> {
+pub(super) fn directive_stmts(block: &ImportBlock) -> Vec<Stmt> {
     let mut out = Vec::new();
     for name in &block.import_names {
         out.push(Stmt::As3Import(Rc::from(name.as_str())));
@@ -145,19 +149,14 @@ fn directive_stmts(block: &ImportBlock) -> Vec<Stmt> {
 }
 
 /// Script statements (Java `ScriptPack.appendTo` core).
-#[allow(
-    clippy::implicit_hasher,
-    clippy::too_many_lines,
-    reason = "appendTo arity is positional for call compatibility; set params are std-hasher sets"
-)]
 #[must_use]
-pub fn script_pack_stmts(
+pub fn script_pack_stmts<S: BuildHasher>(
     pack: &ScriptPack,
     abc_index: &AbcIndexing,
     convert_data: &mut ConvertData,
     swf_version: i32,
     script_initializer_is_empty: bool,
-    used_deobfuscations: &HashSet<String>,
+    used_deobfuscations: &HashSet<String, S>,
     generated: &mut GeneratedNamespaces,
 ) -> Vec<Stmt> {
     let abc = &pack.abc;
@@ -168,123 +167,48 @@ pub fn script_pack_stmts(
     else {
         return Vec::new();
     };
+    let used_std: HashSet<String> = used_deobfuscations.iter().cloned().collect();
+    let mut ctx = PackStmtsCtx {
+        pack,
+        abc,
+        abc_index,
+        pool: &pool,
+        convert_data,
+        swf_version,
+        generated,
+    };
     let mut out: Vec<Stmt> = Vec::new();
     if !pack.is_simple && pack.trait_indices.is_empty() {
-        out.extend(include_stmts(&pool, script, used_deobfuscations));
+        out.extend(include_stmts(&pool, script, &used_std));
     }
     let mut remaining: Vec<Trait> = pack
         .trait_indices
         .iter()
         .filter_map(|index| script.traits.get(*index).cloned())
         .collect();
-    let mut fully_qualified_names: Vec<DottedChain> = Vec::new();
-    let mut index = 0_usize;
-    while index < remaining.len() {
-        if !is_package_kind(simple_kind(&pool, &remaining[index])) {
-            index += 1;
-            continue;
-        }
-        let trait_ = remaining.remove(index);
-        if let Some(stmt) = packaged_trait_stmt(
-            pack,
-            abc_index,
-            &trait_,
-            convert_data,
-            swf_version,
-            &mut fully_qualified_names,
-            generated,
-        ) {
-            out.push(stmt);
-        }
-    }
+    let mut fqn: Vec<DottedChain> = Vec::new();
+    drain_packaged_traits(&mut ctx, &mut remaining, &mut fqn, &mut out);
     let prints_sinit =
         (pack.is_simple || pack.trait_indices.is_empty()) && !script_initializer_is_empty;
-    let needs_sinit_deps = prints_sinit
-        || remaining
-            .iter()
-            .any(|trait_| trait_.tag() == 0 || trait_.tag() == 6);
-    if !remaining.is_empty() || prints_sinit {
-        let method_index = if needs_sinit_deps {
-            i32::try_from(script.init_method).unwrap_or(-1)
-        } else {
-            -1
-        };
-        let block = build_imports(BuildImportsArgs {
-            abc,
-            abc_index,
-            traits: &remaining.clone(),
-            method_index,
-            script_index: pack.script_index,
-            class_index: -1,
-            is_static: true,
-            ignore_package: None,
-            fully_qualified_names: &mut fully_qualified_names,
-            generated,
-        });
-        out.extend(directive_stmts(&block));
-    }
-    let mut index = 0_usize;
-    while index < remaining.len() {
-        if remaining[index].tag() == 0 || remaining[index].tag() == 6 {
-            index += 1;
-            continue;
-        }
-        let trait_ = remaining.remove(index);
-        out.extend(trait_decl_stmt(TraitDeclStmtArgs {
-            abc,
-            abc_index,
-            trait_: &trait_,
-            convert_data,
-            swf_version,
-            is_static: false,
-            class_index: -1,
-            script_index: pack.script_index,
-            inside_interface: false,
-            fully_qualified_names: fully_qualified_names.as_slice(),
-            generated,
-        }));
-    }
-    for trait_ in &remaining {
-        if convert_data.has_assigned_value(&TraitKey::of(trait_)) {
-            continue;
-        }
-        if is_package_kind(simple_kind(&pool, trait_)) {
-            if let Some(stmt) = packaged_trait_stmt(
-                pack,
-                abc_index,
-                trait_,
-                convert_data,
-                swf_version,
-                &mut fully_qualified_names,
-                generated,
-            ) {
-                out.push(stmt);
-            }
-        } else {
-            out.extend(trait_decl_stmt(TraitDeclStmtArgs {
-                abc,
-                abc_index,
-                trait_,
-                convert_data,
-                swf_version,
-                is_static: false,
-                class_index: -1,
-                script_index: pack.script_index,
-                inside_interface: false,
-                fully_qualified_names: fully_qualified_names.as_slice(),
-                generated,
-            }));
-        }
-    }
+    pack_directives(
+        &mut ctx,
+        script,
+        &remaining,
+        prints_sinit,
+        &mut fqn,
+        &mut out,
+    );
+    drain_decl_traits(&mut ctx, &mut remaining, &mut fqn, &mut out);
+    finish_remaining_traits(&mut ctx, &remaining, &mut fqn, &mut out);
     if prints_sinit
         && let Some(stmt) = sinit_stmt(
             pack,
             abc,
             abc_index,
             script,
-            convert_data,
+            ctx.convert_data,
             swf_version,
-            used_deobfuscations,
+            &used_std,
         )
     {
         out.push(stmt);

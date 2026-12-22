@@ -15,6 +15,8 @@ pub mod class_decl;
 
 pub mod pack;
 
+pub mod pack_phases;
+
 pub mod class_setup;
 
 pub mod shadow;
