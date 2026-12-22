@@ -28,7 +28,7 @@ use crate::graph::type_item::TypeItem;
 macro_rules! pre_op_item {
     ($name:ident, $operator:expr, $delta:expr, $doc:expr) => {
         #[doc = $doc]
-        #[derive(Debug, Clone)]
+        #[derive(Debug)]
         pub struct $name {
             unary: UnaryOpItemBase,
         }
@@ -38,7 +38,7 @@ macro_rules! pre_op_item {
             #[must_use]
             pub fn arena_copy(&self) -> Self {
                 Self {
-                    unary: self.unary.clone(),
+                    unary: self.unary.arena_copy(),
                 }
             }
 

@@ -78,7 +78,7 @@ pub(crate) fn urshift_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
 macro_rules! binary_op_item {
     ($name:ident, $prec:expr, $op:expr, $cl:expr, $cr:expr, $result_fn:expr, $ret:expr, $op_action:path, $doc:expr) => {
         #[doc = $doc]
-        #[derive(Debug, Clone)]
+        #[derive(Debug)]
         pub struct $name {
             bin: BinaryOpItemBase,
         }
@@ -88,7 +88,7 @@ macro_rules! binary_op_item {
             #[must_use]
             pub fn arena_copy(&self) -> Self {
                 Self {
-                    bin: self.bin.clone(),
+                    bin: self.bin.arena_copy(),
                 }
             }
 

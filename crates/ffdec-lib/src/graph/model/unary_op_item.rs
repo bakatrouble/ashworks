@@ -21,7 +21,7 @@ use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::simple_value::SimpleValue;
 
 /// Shared unary-operation state (Java `UnaryOpItem` fields).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct UnaryOpItemBase {
     base: TargetBase,
     /// Operator text (Java `operator`).

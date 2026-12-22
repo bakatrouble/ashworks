@@ -38,7 +38,7 @@ pub(crate) fn bit_or_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
 macro_rules! bitwise_op_item {
     ($name:ident, $prec:expr, $op:expr, $result_fn:path, $op_action:path, $doc:expr) => {
         #[doc = $doc]
-        #[derive(Debug, Clone)]
+        #[derive(Debug)]
         pub struct $name {
             base: BitwiseBinaryOpActionItemBase,
         }
@@ -48,7 +48,7 @@ macro_rules! bitwise_op_item {
             #[must_use]
             pub fn arena_copy(&self) -> Self {
                 Self {
-                    base: self.base.clone(),
+                    base: self.base.arena_copy(),
                 }
             }
 

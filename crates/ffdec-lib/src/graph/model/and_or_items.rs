@@ -24,7 +24,7 @@ use crate::graph::type_item::TypeItem;
 macro_rules! logical_item {
     ($name:ident, $precedence:expr, $operator:expr, $doc:expr) => {
         #[doc = $doc]
-        #[derive(Debug, Clone)]
+        #[derive(Debug)]
         pub struct $name {
             bin: BinaryOpItemBase,
         }
@@ -34,7 +34,7 @@ macro_rules! logical_item {
             #[must_use]
             pub fn arena_copy(&self) -> Self {
                 Self {
-                    bin: self.bin.clone(),
+                    bin: self.bin.arena_copy(),
                 }
             }
 

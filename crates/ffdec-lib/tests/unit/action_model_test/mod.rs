@@ -339,7 +339,7 @@ fn as2_bitwise_and_logical_ops() {
     );
     assert_eq!(or_item.get_result(), Some(EcmaValue::Bool(true)));
     let or_type = or_item.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        or_item.clone(),
+        or_item.arena_copy(),
     )));
     assert_eq!(
         render(&**ffdec_lib::graph::unit_arena::must_rc(or_type)),

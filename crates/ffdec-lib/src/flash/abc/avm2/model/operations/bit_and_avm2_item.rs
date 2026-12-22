@@ -30,9 +30,9 @@ impl BitAndAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
         Self {
-            base: self.base.clone(),
+            base: self.base.arena_copy_mapped(arena),
         }
     }
 }
@@ -43,7 +43,7 @@ impl BitAndAvm2Item {
     #[must_use]
     pub fn arena_copy(&self) -> Self {
         Self {
-            base: self.base.clone(),
+            base: self.base.arena_copy(),
         }
     }
 }

@@ -9,7 +9,7 @@
 macro_rules! comparison_item {
     ($name:ident, $prec:expr, $op:expr, $cl:expr, $cr:expr, $result:expr, $ct:expr, $op_actions:expr, v2, $doc:expr) => {
         #[doc = $doc]
-        #[derive(Debug, Clone)]
+        #[derive(Debug)]
         pub struct $name {
             bin: BinaryOpItemBase,
             pub version2: bool,
@@ -20,7 +20,7 @@ macro_rules! comparison_item {
             #[must_use]
             pub fn arena_copy(&self) -> Self {
                 Self {
-                    bin: self.bin.clone(),
+                    bin: self.bin.arena_copy(),
                     version2: self.version2,
                 }
             }

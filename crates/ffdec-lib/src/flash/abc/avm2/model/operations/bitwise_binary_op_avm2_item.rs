@@ -13,13 +13,30 @@ use crate::graph::model::binary_op_item::BinaryOpItemBase;
 
 /// Shared bitwise-binary-operation state (Java
 /// `BitwiseBinaryOpAVM2Item` fields via `BinaryOpItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct BitwiseBinaryOpAvm2ItemBase {
     /// Shared binary-operation state.
     pub bin: BinaryOpItemBase,
 }
 
 impl BitwiseBinaryOpAvm2ItemBase {
+    /// Field-wise copy (explicit arena copy primitive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            bin: self.bin.arena_copy(),
+        }
+    }
+
+    /// Field-wise mapped copy (sub-item ids remapped via
+    /// `ItemArena::copy_subtree`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            bin: self.bin.arena_copy_mapped(arena),
+        }
+    }
+
     /// Constructs the shared state (Java constructor).
     #[expect(clippy::too_many_arguments, reason = "Java constructor arity")]
     #[must_use]

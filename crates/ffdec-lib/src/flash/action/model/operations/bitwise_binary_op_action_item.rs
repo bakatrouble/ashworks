@@ -24,7 +24,7 @@ use super::super::direct_value_action_item::DirectValueActionItem;
 
 /// Shared bitwise-binary-operation state (Java
 /// `BitwiseBinaryOpActionItem` fields via `BinaryOpItem`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct BitwiseBinaryOpActionItemBase {
     /// Shared binary-operation state.
     pub bin: BinaryOpItemBase,
@@ -35,7 +35,7 @@ impl BitwiseBinaryOpActionItemBase {
     #[must_use]
     pub fn arena_copy(&self) -> Self {
         Self {
-            bin: self.bin.clone(),
+            bin: self.bin.arena_copy(),
         }
     }
 

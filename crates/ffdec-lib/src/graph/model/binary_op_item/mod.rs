@@ -43,19 +43,6 @@ pub struct BinaryOpItemBase {
     pub coerce_right: Option<String>,
 }
 
-impl Clone for BinaryOpItemBase {
-    fn clone(&self) -> Self {
-        Self {
-            base: self.base.clone(),
-            left_side: self.left_side,
-            right_side: self.right_side,
-            operator: self.operator.clone(),
-            coerce_left: self.coerce_left.clone(),
-            coerce_right: self.coerce_right.clone(),
-        }
-    }
-}
-
 impl BinaryOpItemBase {
     /// Constructs the shared binary-operation state (Java
     /// `BinaryOpItem` constructor).
@@ -309,7 +296,7 @@ impl GraphTargetItem for BinaryOpItemBase {
         // simplifySomething. Rust ownership cannot return `self`
         // by reference; the clone is behavior-equal except object
         // identity (documented in the file header).
-        let mut cloned = self.clone();
+        let mut cloned = self.arena_copy();
         if let Some(rc) = crate::graph::item_arena::item_rc(self.left_side) {
             cloned.left_side =
                 rc.simplify(self.coerce_left.as_deref().unwrap_or(""), self.left_side);
