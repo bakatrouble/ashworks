@@ -20,6 +20,24 @@ enum NbParent {
     Expr(ExprRef),
 }
 
+/// Parent stack of the no-block walks (grows and
+/// shrinks during the walk).
+struct ParentStack(Vec<NbParent>);
+
+impl std::ops::Deref for ParentStack {
+    type Target = Vec<NbParent>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for ParentStack {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
 /// A no-block-walk node.
 #[derive(Clone, Copy)]
 enum NbNode<'a> {
@@ -32,8 +50,8 @@ enum NbNode<'a> {
 /// only, root on the parent stack bottom).
 fn walk_nb_stmt_children(
     stmt: &Stmt,
-    stack: &mut Vec<NbParent>,
-    visit: &mut dyn FnMut(NbNode<'_>, &mut Vec<NbParent>),
+    stack: &mut ParentStack,
+    visit: &mut dyn FnMut(NbNode<'_>, &mut ParentStack),
 ) {
     for e in stmt.no_block_exprs() {
         walk_nb_expr(&e, stack, visit);
@@ -58,8 +76,8 @@ fn walk_nb_stmt_children(
 /// as children, which are visited as usual.
 fn walk_nb_stmt_root(
     stmt: &Stmt,
-    stack: &mut Vec<NbParent>,
-    visit: &mut dyn FnMut(NbNode<'_>, &mut Vec<NbParent>),
+    stack: &mut ParentStack,
+    visit: &mut dyn FnMut(NbNode<'_>, &mut ParentStack),
 ) {
     if let Stmt::Expr(e) = stmt {
         descend_nb_expr(e, stack, visit);
@@ -73,8 +91,8 @@ fn walk_nb_stmt_root(
 /// the caller keeps the root on the parent stack).
 fn descend_nb_expr(
     expr: &ExprRef,
-    stack: &mut Vec<NbParent>,
-    visit: &mut dyn FnMut(NbNode<'_>, &mut Vec<NbParent>),
+    stack: &mut ParentStack,
+    visit: &mut dyn FnMut(NbNode<'_>, &mut ParentStack),
 ) {
     match &expr.kind {
         ExprKind::Local { .. }
@@ -101,8 +119,8 @@ fn descend_nb_expr(
 
 fn walk_nb_expr(
     expr: &ExprRef,
-    stack: &mut Vec<NbParent>,
-    visit: &mut dyn FnMut(NbNode<'_>, &mut Vec<NbParent>),
+    stack: &mut ParentStack,
+    visit: &mut dyn FnMut(NbNode<'_>, &mut ParentStack),
 ) {
     visit(NbNode::Expr(expr), stack);
     stack.push(NbParent::Expr(expr.clone()));
@@ -128,7 +146,7 @@ fn assign_local_addr(node: NbNode<'_>, ctx: &Avm2FinalCtx<'_>) -> Option<i64> {
 /// inside `item` (Java first visitor pass).
 fn ignored_bottom_addrs(item: &Stmt, bottom: &[usize], ctx: &Avm2FinalCtx<'_>) -> HashSet<i64> {
     let mut ignored: HashSet<i64> = HashSet::new();
-    let mut stack: Vec<NbParent> = vec![NbParent::Stmt(item.clone())];
+    let mut stack = ParentStack(vec![NbParent::Stmt(item.clone())]);
     walk_nb_stmt_root(item, &mut stack, &mut |node, stack| {
         let NbNode::Expr(e) = node else {
             return;
@@ -166,7 +184,7 @@ pub(super) fn final_process_bottom_setlocals(list: &mut Vec<Stmt>, ctx: &mut Avm
         let bottom_snapshot = ctx.data.avm2_bottom_set_locals.clone();
         let ignored = ignored_bottom_addrs(&list[i], &bottom_snapshot, ctx);
         let mut found: Vec<(i64, Stmt)> = Vec::new();
-        let mut stack: Vec<NbParent> = vec![NbParent::Stmt(list[i].clone())];
+        let mut stack = ParentStack(vec![NbParent::Stmt(list[i].clone())]);
         walk_nb_stmt_root(&list[i], &mut stack, &mut |node, stack| {
             hoist_visit(node, stack, &bottom_snapshot, ctx, &mut found);
         });
@@ -191,13 +209,9 @@ pub(super) fn final_process_bottom_setlocals(list: &mut Vec<Stmt>, ctx: &mut Avm
 }
 
 /// Main hoisting visitor (Java second visitor).
-#[expect(
-    clippy::ptr_arg,
-    reason = "parent stack must grow/shrink during the walk"
-)]
 fn hoist_visit(
     node: NbNode<'_>,
-    stack: &mut Vec<NbParent>,
+    stack: &mut ParentStack,
     bottom: &[usize],
     ctx: &Avm2FinalCtx<'_>,
     found: &mut Vec<(i64, Stmt)>,
@@ -281,7 +295,7 @@ pub(super) fn bottom_setlocals_exprs(list: &mut Vec<ExprRef>, ctx: &mut Avm2Fina
         let bottom_snapshot = ctx.data.avm2_bottom_set_locals.clone();
         let ignored = ignored_bottom_addrs_expr(&list[i], &bottom_snapshot, ctx);
         let mut found: Vec<(i64, Stmt)> = Vec::new();
-        let mut stack: Vec<NbParent> = vec![NbParent::Expr(list[i].clone())];
+        let mut stack = ParentStack(vec![NbParent::Expr(list[i].clone())]);
         descend_nb_expr(&list[i], &mut stack, &mut |node, stack| {
             hoist_visit(node, stack, &bottom_snapshot, ctx, &mut found);
         });
@@ -342,7 +356,7 @@ fn ignored_bottom_addrs_expr(
     ctx: &Avm2FinalCtx<'_>,
 ) -> HashSet<i64> {
     let mut ignored: HashSet<i64> = HashSet::new();
-    let mut stack: Vec<NbParent> = vec![NbParent::Expr(item.clone())];
+    let mut stack = ParentStack(vec![NbParent::Expr(item.clone())]);
     descend_nb_expr(item, &mut stack, &mut |node, stack| {
         let NbNode::Expr(e) = node else {
             return;

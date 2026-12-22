@@ -165,10 +165,6 @@ impl Stmt {
     }
 
     /// Second arm group of [`Self::direct_exprs`].
-    #[expect(
-        clippy::match_same_arms,
-        reason = "symmetric optional-child arms (exhaustive table)"
-    )]
     fn direct_exprs_tail(&self, out: &mut Vec<ExprRef>) {
         match self {
             Self::Switch {
@@ -179,15 +175,14 @@ impl Stmt {
                     out.extend(case.values.iter().cloned());
                 }
             }
-            Self::With { target, .. } => out.push(target.clone()),
-            Self::Return(value) => {
-                out.extend(value.iter().cloned());
-            }
-            Self::Throw(value) => out.push(value.clone()),
-            Self::Push { value, .. } => {
-                out.extend(value.iter().cloned());
-            }
-            Self::Pop(value, _) => {
+            Self::With { target, .. }
+            | Self::Throw(target)
+            | Self::As2IfFrameLoaded { frame: target, .. }
+            | Self::As2TellTarget { target, .. } => out.push(target.clone()),
+            Self::Return(value)
+            | Self::Push { value, .. }
+            | Self::Pop(value, _)
+            | Self::TraitSlotConst { value, .. } => {
                 out.extend(value.iter().cloned());
             }
             Self::As2ForIn { variable, obj, .. } => {
@@ -195,11 +190,6 @@ impl Stmt {
                     out.push(v.clone());
                 }
                 out.push(obj.clone());
-            }
-            Self::As2IfFrameLoaded { frame, .. } => out.push(frame.clone()),
-            Self::As2TellTarget { target, .. } => out.push(target.clone()),
-            Self::TraitSlotConst { value, .. } => {
-                out.extend(value.iter().cloned());
             }
             _ => {}
         }

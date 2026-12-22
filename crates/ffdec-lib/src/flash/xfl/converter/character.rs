@@ -127,18 +127,17 @@ pub const fn is_font(tag: &ResolvedTag) -> bool {
 /// Glyph count of a font tag (Java
 /// `FontTag.getCharacterCount()`).
 #[must_use]
-#[expect(
-    clippy::match_same_arms,
-    reason = "per-variant FontTag glyph tables share the count expression"
-)]
 pub fn font_glyph_count(tag: &ResolvedTag) -> usize {
-    match tag {
-        ResolvedTag::DefineFont(t) => t.glyph_shape_table.len(),
-        ResolvedTag::DefineFont2(t) => t.glyph_shape_table.len(),
-        ResolvedTag::DefineFont3(t) => t.glyph_shape_table.len(),
-        ResolvedTag::DefineFont4(_) => 0,
-        _ => 0,
+    if let ResolvedTag::DefineFont(t) = tag {
+        return t.glyph_shape_table.len();
     }
+    if let ResolvedTag::DefineFont2(t) = tag {
+        return t.glyph_shape_table.len();
+    }
+    if let ResolvedTag::DefineFont3(t) = tag {
+        return t.glyph_shape_table.len();
+    }
+    0
 }
 
 /// Naming kind of a character (Java
