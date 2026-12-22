@@ -81,7 +81,7 @@ impl ExternalInfo {
     fn types_of(&self, script: &str) -> Vec<String> {
         self.types
             .get(script)
-            .map_or_else(Vec::new, super::javahash::JavaHashMap::iteration_order)
+            .map_or_else(Vec::new, JavaHashMap::iteration_order)
     }
 }
 
