@@ -11,46 +11,30 @@ use super::{As2ClassMemberKind, Expr, ExprKind, ExprRef};
 
 /// Immediate child expressions in print order.
 #[must_use]
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    clippy::match_same_arms,
-    reason = "exhaustive child table (symmetric optional-child arms)"
-)]
 pub fn children(expr: &Expr) -> Vec<ExprRef> {
     let mut out: Vec<ExprRef> = Vec::new();
-    let mut push = |slot: &ExprRef| out.push(slot.clone());
-    match &expr.kind {
-        ExprKind::Lit(_)
-        | ExprKind::Global
-        | ExprKind::Default
-        | ExprKind::Exception { .. }
-        | ExprKind::Opaque { .. }
-        | ExprKind::Empty
-        | ExprKind::Swap
-        | ExprKind::This { .. }
-        | ExprKind::GetLex { .. }
-        | ExprKind::FunctionRef { .. } => {}
-        ExprKind::Paren(inner) => push(inner),
-        ExprKind::Pop(resolved, _) => {
-            if let Some(r) = resolved {
-                push(r);
-            }
-        }
-        ExprKind::IncAmt { value, .. } => push(value),
-        ExprKind::Local { computed, .. } => {
-            if let Some(c) = computed {
-                push(c);
-            }
-        }
+    collect_children_a(&expr.kind, &mut out);
+    collect_children_b(&expr.kind, &mut out);
+    collect_children_c(&expr.kind, &mut out);
+    out
+}
+
+fn collect_children_a(kind: &ExprKind, out: &mut Vec<ExprRef>) {
+    match kind {
+        ExprKind::Paren(inner) => out.push((inner).clone()),
+        ExprKind::Pop(Some(r), _) => out.push((r).clone()),
+        ExprKind::IncAmt { value, .. } => out.push((value).clone()),
+        ExprKind::Local {
+            computed: Some(c), ..
+        } => out.push((c).clone()),
         ExprKind::Slot {
             scope, slot_object, ..
         } => {
             if let Some(s) = scope {
-                push(s);
+                out.push((s).clone());
             }
             if let Some(o) = slot_object {
-                push(o);
+                out.push((o).clone());
             }
         }
         ExprKind::Member {
@@ -60,18 +44,18 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
             ..
         } => {
             if let Some(b) = base {
-                push(b);
+                out.push((b).clone());
             }
             if let Some(n) = name {
-                push(n);
+                out.push((n).clone());
             }
             if let Some(ns) = namespace {
-                push(ns);
+                out.push((ns).clone());
             }
         }
         ExprKind::Index { base, index } => {
-            push(base);
-            push(index);
+            out.push((base).clone());
+            out.push((index).clone());
         }
         ExprKind::Call {
             callee,
@@ -80,11 +64,11 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
         } => {
             // Legacy visit order: receiver, function, args.
             if let Some(r) = receiver {
-                push(r);
+                out.push((r).clone());
             }
-            push(callee);
+            out.push((callee).clone());
             for arg in args {
-                push(arg);
+                out.push((arg).clone());
             }
         }
         ExprKind::New { callee, args }
@@ -93,55 +77,61 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
             args,
             ..
         } => {
-            push(callee);
+            out.push((callee).clone());
             for arg in args {
-                push(arg);
+                out.push((arg).clone());
             }
         }
-        ExprKind::GetDefByName { name, .. } => push(name),
+        ExprKind::GetDefByName { name, .. } => out.push((name).clone()),
         ExprKind::SuperMember { prefix, name } => {
             if let Some(p) = prefix {
-                push(p);
+                out.push((p).clone());
             }
-            push(name);
+            out.push((name).clone());
         }
+        _ => {}
+    }
+}
+
+fn collect_children_b(kind: &ExprKind, out: &mut Vec<ExprRef>) {
+    match kind {
         ExprKind::SuperCall { prefix, name, args } => {
             if let Some(p) = prefix {
-                push(p);
+                out.push((p).clone());
             }
-            push(name);
+            out.push((name).clone());
             for arg in args {
-                push(arg);
+                out.push((arg).clone());
             }
         }
         ExprKind::SuperConstruct { prefix, args } => {
             if let Some(p) = prefix {
-                push(p);
+                out.push((p).clone());
             }
             for arg in args {
-                push(arg);
+                out.push((arg).clone());
             }
         }
         ExprKind::NameExpr {
             name, namespace, ..
         } => {
             if let Some(n) = name {
-                push(n);
+                out.push((n).clone());
             }
             if let Some(n) = namespace {
-                push(n);
+                out.push((n).clone());
             }
         }
-        ExprKind::FindProperty { name } => push(name),
+        ExprKind::FindProperty { name } => out.push((name).clone()),
         ExprKind::Binary { left, right, .. } => {
-            push(left);
-            push(right);
+            out.push((left).clone());
+            out.push((right).clone());
         }
-        ExprKind::Unary { operand, .. } => push(operand),
+        ExprKind::Unary { operand, .. } => out.push((operand).clone()),
         ExprKind::Assign { target, value, .. } => {
-            push(target);
+            out.push((target).clone());
             if let Some(v) = value {
-                push(v);
+                out.push((v).clone());
             }
         }
         ExprKind::AssignLocal {
@@ -150,74 +140,78 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
             ..
         } => {
             if let Some(v) = value {
-                push(v);
+                out.push((v).clone());
             }
             if let Some(v) = compound_value {
-                push(v);
+                out.push((v).clone());
             }
         }
         ExprKind::Conditional { cond, then_, else_ } => {
-            push(cond);
-            push(then_);
-            push(else_);
+            out.push((cond).clone());
+            out.push((then_).clone());
+            out.push((else_).clone());
         }
         ExprKind::Comma(items) | ExprKind::ArrayLit(items) => {
             for item in items {
-                push(item);
+                out.push((item).clone());
             }
         }
-        ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } => push(value),
+        ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } => {
+            out.push((value).clone());
+        }
         ExprKind::ObjectLit(pairs) => {
             for pair in pairs {
-                push(&pair.name);
-                push(&pair.value);
+                out.push(pair.name.clone());
+                out.push(pair.value.clone());
             }
         }
-        ExprKind::Delete { target } => push(target),
+        ExprKind::Delete { target } => out.push((target).clone()),
         ExprKind::ApplyType { object, params } => {
-            push(object);
+            out.push((object).clone());
             for param in params {
-                push(param);
+                out.push((param).clone());
             }
         }
         ExprKind::Descendants { object, name } => {
-            push(object);
-            push(name);
+            out.push((object).clone());
+            out.push((name).clone());
         }
+        _ => {}
+    }
+}
+
+fn collect_children_c(kind: &ExprKind, out: &mut Vec<ExprRef>) {
+    match kind {
         ExprKind::Next {
             index,
             obj,
             local_reg,
             ..
         } => {
-            push(index);
-            push(obj);
+            out.push((index).clone());
+            out.push((obj).clone());
             if let Some(l) = local_reg {
-                push(l);
+                out.push((l).clone());
             }
         }
         ExprKind::HasNext { obj, index } => {
             if let Some(o) = obj {
-                push(o);
+                out.push((o).clone());
             }
             if let Some(i) = index {
-                push(i);
+                out.push((i).clone());
             }
         }
-        ExprKind::CheckFilter { object } => push(object),
+        ExprKind::CheckFilter { object } => out.push((object).clone()),
         ExprKind::Filter { object, predicate } => {
-            push(object);
-            push(predicate);
+            out.push((object).clone());
+            out.push((predicate).clone());
         }
-        ExprKind::Temp { value, .. } => {
-            if let Some(v) = value {
-                push(v);
-            }
-        }
+        ExprKind::Temp { value: Some(v), .. } => out.push((v).clone()),
         ExprKind::GetVariable { name, computed } => {
-            push(name);
+            out.push((name).clone());
             if let Some(c) = computed {
-                push(c);
+                out.push((c).clone());
             }
         }
         ExprKind::As2Store {
@@ -226,19 +220,18 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
             ..
         } => {
             if let Some(v) = value {
-                push(v);
+                out.push((v).clone());
             }
             if let Some(v) = compound_value {
-                push(v);
+                out.push((v).clone());
             }
         }
         ExprKind::As2VarDecl { name, value } => {
-            push(name);
+            out.push((name).clone());
             if let Some(v) = value {
-                push(v);
+                out.push((v).clone());
             }
         }
-        ExprKind::As2Function { .. } | ExprKind::As2StrictMode { .. } => {}
         ExprKind::As2Class {
             name,
             extends,
@@ -246,27 +239,27 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
             members,
             ..
         } => {
-            push(name);
+            out.push((name).clone());
             if let Some(e) = extends {
-                push(e);
+                out.push((e).clone());
             }
             for i in implements {
-                push(i);
+                out.push((i).clone());
             }
             for member in members {
                 if let As2ClassMemberKind::Function(f) = &member.kind {
-                    push(f);
+                    out.push((f).clone());
                 }
             }
         }
         ExprKind::As2Interface { name, supers } => {
-            push(name);
+            out.push((name).clone());
             for s in supers {
-                push(s);
+                out.push((s).clone());
             }
         }
+        _ => {}
     }
-    out
 }
 
 /// Whether any child (or the node itself) has a side effect
