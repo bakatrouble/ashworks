@@ -30,6 +30,21 @@ pub struct TernarOpItem {
 }
 
 impl TernarOpItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            base: self.base.clone(),
+            expression: arena.copy_subtree(self.expression),
+            on_true: arena.copy_subtree(self.on_true),
+            on_false: arena.copy_subtree(self.on_false),
+        }
+    }
+}
+
+impl TernarOpItem {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -183,6 +198,21 @@ impl GraphTargetItem for TernarOpItem {
             }
             None => false,
         }
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

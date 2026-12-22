@@ -25,6 +25,19 @@ pub struct FloatValueAvm2Item {
 }
 
 impl FloatValueAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            value: self.value,
+        }
+    }
+}
+
+impl FloatValueAvm2Item {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -135,6 +148,21 @@ impl GraphTargetItem for FloatValueAvm2Item {
             .as_any()
             .downcast_ref::<FloatValueAvm2Item>()
             .is_some_and(|other_item| other_item.value.to_bits() == self.value.to_bits())
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

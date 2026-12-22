@@ -15,6 +15,7 @@
 //! implicit-coerce parameter has no effect without
 //! the simplification pass).
 
+mod copy_impl;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -40,22 +41,6 @@ pub struct BinaryOpItemBase {
     pub coerce_left: Option<String>,
     /// Coerce right side to this type (Java `coerceRight`).
     pub coerce_right: Option<String>,
-}
-
-impl BinaryOpItemBase {
-    /// Field-wise copy (explicit arena copy primitive;
-    /// replaces the deleted `Clone` derive).
-    #[must_use]
-    pub fn arena_copy(&self) -> Self {
-        Self {
-            base: self.base.clone(),
-            left_side: self.left_side,
-            right_side: self.right_side,
-            operator: self.operator.clone(),
-            coerce_left: self.coerce_left.clone(),
-            coerce_right: self.coerce_right.clone(),
-        }
-    }
 }
 
 impl Clone for BinaryOpItemBase {
@@ -353,6 +338,21 @@ impl GraphTargetItem for BinaryOpItemBase {
             Some(other_base) => self.base_value_equals(other_base),
             None => false,
         }
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

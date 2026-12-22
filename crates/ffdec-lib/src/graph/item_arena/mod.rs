@@ -129,7 +129,8 @@ impl ItemArena {
     pub fn get_mut(&mut self, id: ItemId) -> &mut dyn GraphTargetItem {
         let index = id.raw() as usize;
         if Rc::strong_count(self.slot(index)) != 1 || Rc::weak_count(self.slot(index)) != 0 {
-            let copied = self.take_or_clone(id);
+            let copied_id = self.shallow_copy(id);
+            let copied = self.take_box(copied_id);
             self.replace_slot(index, copied);
         }
         &mut **Rc::get_mut(self.slot_mut(index)).expect("arena slot uniquified above")
@@ -215,9 +216,26 @@ impl ItemArena {
         id
     }
 
-    /// Explicit subtree copy into a fresh id (counted).
+    /// Explicit subtree copy into a fresh id (counted):
+    /// structural re-insert via `arena_deep_copy` (sub-item
+    /// ids remapped through recursion here).
     pub fn copy_subtree(&mut self, id: ItemId) -> ItemId {
-        self.alloc(self.take_or_clone(id))
+        let before = cloned_items();
+        let rc = self.get_rc(id);
+        let copied = rc.arena_deep_copy(self);
+        count_copied(before);
+        copied
+    }
+
+    /// Shallow top-node copy into a fresh id (counted;
+    /// sub-item ids shared — the `clone_id`/`take_or_clone`
+    /// and `get_mut` COW semantics).
+    pub fn shallow_copy(&mut self, id: ItemId) -> ItemId {
+        let before = cloned_items();
+        let rc = self.get_rc(id);
+        let copied = rc.arena_shallow_copy(self);
+        count_copied(before);
+        copied
     }
 
     /// Takes the item out of its slot; the id must not be reused.
@@ -227,30 +245,28 @@ impl ItemArena {
         reason = "arena ids are valid and never reused after take_box"
     )]
     pub fn take_box(&mut self, id: ItemId) -> Box<dyn GraphTargetItem> {
-        let slot = self.items[id.raw() as usize]
-            .take()
-            .expect("arena slot taken");
+        let index = id.raw() as usize;
+        if Rc::strong_count(self.slot(index)) != 1 || Rc::weak_count(self.slot(index)) != 0 {
+            // Shared slot: shallow-copy, then move the
+            // fresh unique slot out (this id stays).
+            let copied_id = self.shallow_copy(id);
+            return self.take_box(copied_id);
+        }
+        let slot = self.items[index].take().expect("arena slot taken");
         match Rc::try_unwrap(slot) {
             Ok(boxed) => {
                 sub_live(1);
                 boxed
             }
-            Err(rc) => {
-                let before = cloned_items();
-                let copied = (**rc).clone_box();
-                count_copied(before);
-                copied
-            }
+            Err(_) => unreachable!("slot uniquified above"),
         }
     }
 
     /// Owned deep copy for legacy `Box` output lists (counted).
     #[must_use]
-    pub fn take_or_clone(&self, id: ItemId) -> Box<dyn GraphTargetItem> {
-        let before = cloned_items();
-        let copied = self.get(id).clone_box();
-        count_copied(before);
-        copied
+    pub fn take_or_clone(&mut self, id: ItemId) -> Box<dyn GraphTargetItem> {
+        let copied_id = self.shallow_copy(id);
+        self.take_box(copied_id)
     }
 }
 
@@ -352,5 +368,8 @@ pub fn alloc_current(item: Box<dyn GraphTargetItem>) -> ItemId {
 )]
 #[must_use]
 pub fn clone_id(id: ItemId) -> Box<dyn GraphTargetItem> {
-    with_item(id, |item| item.clone_box()).expect("unit arena installed")
+    let arena = current_arena().expect("unit arena installed");
+    let mut arena = arena.borrow_mut();
+    let copied = arena.shallow_copy(id);
+    arena.take_box(copied)
 }

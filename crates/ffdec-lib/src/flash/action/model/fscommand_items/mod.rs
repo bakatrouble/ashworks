@@ -5,6 +5,7 @@
 //! Documented deviations: `spaceBeforeCallParenthesis`
 //! landed (6e-110).
 
+mod copy_impl;
 use std::any::Any;
 
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -47,19 +48,6 @@ pub struct FSCommandActionItem {
     pub command: crate::graph::item_arena::ItemId,
     /// Optional parameter operand (Java `parameter`).
     pub parameter: Option<crate::graph::item_arena::ItemId>,
-}
-
-impl FSCommandActionItem {
-    /// Field-wise copy (explicit arena copy primitive;
-    /// replaces the deleted `Clone` derive).
-    #[must_use]
-    pub fn arena_copy(&self) -> Self {
-        Self {
-            action_item: self.action_item.clone(),
-            command: self.command,
-            parameter: self.parameter,
-        }
-    }
 }
 
 impl FSCommandActionItem {
@@ -197,6 +185,21 @@ impl GraphTargetItem for FSCommandActionItem {
             None => false,
         }
     }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
 }
 
 impl ActionItem for FSCommandActionItem {
@@ -221,18 +224,6 @@ pub struct FSCommand2ActionItem {
     action_item: ActionItemBase,
     /// Arguments (Java `arguments`).
     pub arguments: Vec<crate::graph::item_arena::ItemId>,
-}
-
-impl FSCommand2ActionItem {
-    /// Field-wise copy (explicit arena copy primitive;
-    /// replaces the deleted `Clone` derive).
-    #[must_use]
-    pub fn arena_copy(&self) -> Self {
-        Self {
-            action_item: self.action_item.clone(),
-            arguments: self.arguments.clone(),
-        }
-    }
 }
 
 impl FSCommand2ActionItem {
@@ -338,6 +329,21 @@ impl GraphTargetItem for FSCommand2ActionItem {
             Some(other_item) => items_list_value_equals(&self.arguments, &other_item.arguments),
             None => false,
         }
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

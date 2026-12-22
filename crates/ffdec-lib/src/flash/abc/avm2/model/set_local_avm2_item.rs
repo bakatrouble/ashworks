@@ -58,6 +58,29 @@ pub struct SetLocalAvm2Item {
 }
 
 impl SetLocalAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            reg_index: self.reg_index,
+            declaration: self
+                .declaration
+                .as_ref()
+                .map(|v| Box::new(v.arena_copy_mapped(arena))),
+            compound_value: self.compound_value.map(|id| arena.copy_subtree(id)),
+            compound_operator: self.compound_operator.clone(),
+            type_item: self.type_item.map(|id| arena.copy_subtree(id)),
+            hide_value: self.hide_value,
+            caused_by_dup: self.caused_by_dup,
+            directly_caused_by_dup: self.directly_caused_by_dup,
+        }
+    }
+}
+
+impl SetLocalAvm2Item {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -298,6 +321,21 @@ impl GraphTargetItem for SetLocalAvm2Item {
                         _ => false,
                     }
             })
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

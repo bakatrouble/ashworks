@@ -22,21 +22,24 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
             line,
         );
     };
-    let arena = arena.borrow();
-    let mut static_members: HashSet<String> = HashSet::new();
-    for (index, (key, value)) in v.traits.iter().enumerate() {
-        if v.traits_static.get(index).copied().unwrap_or(false) {
-            let name = no_quotes_text(ctx, *key);
-            static_members.insert(name.clone());
-            if let Some(function) =
-                value.and_then(|id| arena.get(id).as_any().downcast_ref::<FunctionActionItem>())
-                && ((function.is_getter && name.starts_with("__get__"))
-                    || (function.is_setter && name.starts_with("__set__")))
-            {
-                static_members.insert(name[7..].to_string());
+    let static_members: HashSet<String> = {
+        let arena = arena.borrow();
+        let mut static_members: HashSet<String> = HashSet::new();
+        for (index, (key, value)) in v.traits.iter().enumerate() {
+            if v.traits_static.get(index).copied().unwrap_or(false) {
+                let name = no_quotes_text(ctx, *key);
+                static_members.insert(name.clone());
+                if let Some(function) =
+                    value.and_then(|id| arena.get(id).as_any().downcast_ref::<FunctionActionItem>())
+                    && ((function.is_getter && name.starts_with("__get__"))
+                        || (function.is_setter && name.starts_with("__set__")))
+                {
+                    static_members.insert(name[7..].to_string());
+                }
             }
         }
-    }
+        static_members
+    };
     let mut scoped = ctx.ld().clone();
     scoped.as2_class_member_scope = Some(As2ClassMemberScope::new(v.class_name, static_members));
     let previous = ctx.set_scoped_ld(scoped);
@@ -44,7 +47,7 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
     let extends = v.extends_op.map(|e| no_quotes_expr(ctx, e, line));
     let mut implements = Vec::with_capacity(v.implements_op.len());
     for id in &v.implements_op {
-        let copy = crate::graph::item_arena::alloc_current(arena.take_or_clone(*id));
+        let copy = crate::graph::item_arena::alloc_current(arena.borrow_mut().take_or_clone(*id));
         crate::graph::item_arena::with_item_mut(copy, |item| make_print_obfuscated(item));
         let stripped = without_global(copy);
         implements.push(convert_expr(ctx, stripped));
@@ -54,6 +57,7 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
         for (index, (key, value)) in v.traits.iter().enumerate() {
             let is_function = value.is_some_and(|id| {
                 arena
+                    .borrow()
                     .get(id)
                     .as_any()
                     .downcast_ref::<FunctionActionItem>()

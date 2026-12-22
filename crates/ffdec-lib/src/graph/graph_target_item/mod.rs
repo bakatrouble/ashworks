@@ -117,6 +117,31 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// Deep copy (Java `clone()`); every item type implements it.
     fn clone_box(&self) -> Box<dyn GraphTargetItem>;
 
+    /// Structural deep copy into `arena` (the explicit-copy
+    /// primitive behind `ItemArena::copy_subtree`): sub-item
+    /// ids are remapped through `copy_subtree` recursion by
+    /// the generated per-type impls. Default (leaf items
+    /// without generated impls): shallow copy via
+    /// `clone_box` allocation.
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(self.clone_box())
+    }
+
+    /// Shallow top-node copy into `arena` (sub-item ids
+    /// shared; the arena-era `clone_box` semantics behind
+    /// `clone_id`/`take_or_clone` and the `get_mut` COW).
+    /// Generated per-type impls delegate to the inherent
+    /// `arena_copy`.
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(self.clone_box())
+    }
+
     /// Precedence (Java `getPrecedence()`).
     fn get_precedence(&self) -> i32 {
         self.base().precedence

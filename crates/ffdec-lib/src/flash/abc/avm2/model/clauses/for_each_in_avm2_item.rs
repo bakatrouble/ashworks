@@ -38,6 +38,24 @@ pub struct ForEachInAvm2Item {
 }
 
 impl ForEachInAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            loop_base: self.loop_base.clone(),
+            expression: Box::new(self.expression.arena_copy_mapped(arena)),
+            commands: self
+                .commands
+                .as_ref()
+                .map(|v| v.iter().map(|id| arena.copy_subtree(*id)).collect()),
+            label_used: self.label_used.clone(),
+        }
+    }
+}
+
+impl ForEachInAvm2Item {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -256,6 +274,21 @@ impl GraphTargetItem for ForEachInAvm2Item {
                     )),
                 )
             })
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

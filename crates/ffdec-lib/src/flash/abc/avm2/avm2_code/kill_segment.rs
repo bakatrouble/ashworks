@@ -55,8 +55,11 @@ pub(super) fn kill_action(
     // getlocal R, getglobalscope, swap, setslot N, kill R
     let output_len = params.output.len();
     let saved = if output_len >= 2 {
-        crate::graph::item_arena::current_arena()
-            .map(|arena| arena.borrow().take_or_clone(params.output[output_len - 2]))
+        crate::graph::item_arena::current_arena().map(|arena| {
+            arena
+                .borrow_mut()
+                .take_or_clone(params.output[output_len - 2])
+        })
     } else {
         None
     };

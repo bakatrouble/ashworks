@@ -10,6 +10,7 @@
 //! and value/fallback prints go through the span
 //! funnel.)
 
+mod copy_impl;
 use std::any::Any;
 
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
@@ -51,23 +52,6 @@ pub struct DeclarationAvm2Item {
     pub type_is_numeric_default: bool,
     /// Show-value flag (Java `showValue`).
     pub show_value: bool,
-}
-
-impl DeclarationAvm2Item {
-    /// Field-wise copy (explicit arena copy primitive;
-    /// replaces the deleted `Clone` derive).
-    #[must_use]
-    pub fn arena_copy(&self) -> Self {
-        Self {
-            avm2: self.avm2.clone(),
-            assignment: self.assignment,
-            type_item: self.type_item,
-            type_is_null: self.type_is_null,
-            type_is_undefined: self.type_is_undefined,
-            type_is_numeric_default: self.type_is_numeric_default,
-            show_value: self.show_value,
-        }
-    }
 }
 
 impl DeclarationAvm2Item {
@@ -389,5 +373,20 @@ impl GraphTargetItem for DeclarationAvm2Item {
                     _ => false,
                 }
             })
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }

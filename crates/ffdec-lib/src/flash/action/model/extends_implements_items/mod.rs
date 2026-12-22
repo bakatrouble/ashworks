@@ -4,6 +4,7 @@
 //! The two Java files are kept as separate items here
 //! (one module; mapping recorded in the port map).
 
+mod copy_impl;
 use std::any::Any;
 
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -48,19 +49,6 @@ pub struct ExtendsActionItem {
     pub subclass: crate::graph::item_arena::ItemId,
     /// Superclass operand (Java `superclass`).
     pub superclass: crate::graph::item_arena::ItemId,
-}
-
-impl ExtendsActionItem {
-    /// Field-wise copy (explicit arena copy primitive;
-    /// replaces the deleted `Clone` derive).
-    #[must_use]
-    pub fn arena_copy(&self) -> Self {
-        Self {
-            action_item: self.action_item.clone(),
-            subclass: self.subclass,
-            superclass: self.superclass,
-        }
-    }
 }
 
 impl ExtendsActionItem {
@@ -178,6 +166,21 @@ impl GraphTargetItem for ExtendsActionItem {
             None => false,
         }
     }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
 }
 
 impl ActionItem for ExtendsActionItem {
@@ -204,19 +207,6 @@ pub struct ImplementsOpActionItem {
     pub subclass: crate::graph::item_arena::ItemId,
     /// Superclass operands (Java `superclasses`).
     pub superclasses: Vec<crate::graph::item_arena::ItemId>,
-}
-
-impl ImplementsOpActionItem {
-    /// Field-wise copy (explicit arena copy primitive;
-    /// replaces the deleted `Clone` derive).
-    #[must_use]
-    pub fn arena_copy(&self) -> Self {
-        Self {
-            action_item: self.action_item.clone(),
-            subclass: self.subclass,
-            superclasses: self.superclasses.clone(),
-        }
-    }
 }
 
 impl ImplementsOpActionItem {
@@ -339,6 +329,21 @@ impl GraphTargetItem for ImplementsOpActionItem {
             }
             None => false,
         }
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

@@ -42,6 +42,37 @@ pub struct SwitchItem {
 }
 
 impl SwitchItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            loop_base: self.loop_base.clone(),
+            switched_object: arena.copy_subtree(self.switched_object),
+            case_values: self
+                .case_values
+                .iter()
+                .map(|id| arena.copy_subtree(*id))
+                .collect(),
+            case_commands: self
+                .case_commands
+                .iter()
+                .map(|v| v.iter().map(|id| arena.copy_subtree(*id)).collect())
+                .collect(),
+            values_mapping: self.values_mapping.clone(),
+            additional_default_position: self.additional_default_position,
+            additional_default_values: self
+                .additional_default_values
+                .iter()
+                .map(|id| arena.copy_subtree(*id))
+                .collect(),
+            label_used: self.label_used.clone(),
+        }
+    }
+}
+
+impl SwitchItem {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -248,5 +279,20 @@ impl GraphTargetItem for SwitchItem {
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.arena_copy())
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }

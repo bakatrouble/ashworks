@@ -25,6 +25,7 @@
 //!   string first, as Java's conversion of the pooled
 //!   string would. Register values convert to 0.
 
+mod copy_impl;
 use std::any::Any;
 use std::hash::{Hash, Hasher};
 
@@ -32,6 +33,7 @@ use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY};
+use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -44,6 +46,8 @@ use super::constant_pool::ConstantPool;
 pub use hash::push_value_to_ecma;
 
 mod clone_impl;
+
+use clone_impl::printed_register;
 use hash::{is_level_name, java_value_hash, push_value_to_number};
 
 /// Direct literal value (Java `DirectValueActionItem`).
@@ -60,26 +64,6 @@ pub struct DirectValueActionItem {
     /// Value computed through a register once resolved
     /// (Java `computedRegValue`).
     pub computed_reg_value: Option<crate::graph::item_arena::ItemId>,
-}
-
-/// Printed register name (Java
-/// `IdentifiersDeobfuscation.printIdentifier(swf,
-/// used, false, register.translate())`,
-/// DirectValueActionItem.java:149-151/:175/:208;
-/// SWF None + cloned used set — see
-/// FindDefAVM2Item doc, 6e-97).
-fn printed_register(
-    register: &crate::flash::action::swf4::push::RegisterNumber,
-    local_data: &LocalData,
-) -> String {
-    let mut used = local_data.used_deobfuscations.clone();
-    crate::flash::identifiers_deobfuscation::print::print_identifier(
-        None,
-        &mut used,
-        false,
-        &register.translate(),
-        &[],
-    )
 }
 
 impl DirectValueActionItem {
@@ -370,6 +354,15 @@ impl GraphTargetItem for DirectValueActionItem {
             }
             None => false,
         }
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

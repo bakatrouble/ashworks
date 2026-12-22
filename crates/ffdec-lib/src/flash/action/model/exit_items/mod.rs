@@ -8,6 +8,7 @@
 //! dropped (no plain-core writer equivalent); `Return`
 //! accepts an optional value (Java null value slot).
 
+mod copy_impl;
 use std::any::Any;
 
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -47,17 +48,6 @@ fn base_needed_sources(
 #[derive(Debug)]
 pub struct ReturnActionItem {
     action_item: ActionItemBase,
-}
-
-impl ReturnActionItem {
-    /// Field-wise copy (explicit arena copy primitive;
-    /// replaces the deleted `Clone` derive).
-    #[must_use]
-    pub fn arena_copy(&self) -> Self {
-        Self {
-            action_item: self.action_item.clone(),
-        }
-    }
 }
 
 impl ReturnActionItem {
@@ -195,6 +185,21 @@ impl GraphTargetItem for ReturnActionItem {
             None => false,
         }
     }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
 }
 
 impl ActionItem for ReturnActionItem {
@@ -219,17 +224,6 @@ impl SimpleValue for ReturnActionItem {
 #[derive(Debug)]
 pub struct ThrowActionItem {
     action_item: ActionItemBase,
-}
-
-impl ThrowActionItem {
-    /// Field-wise copy (explicit arena copy primitive;
-    /// replaces the deleted `Clone` derive).
-    #[must_use]
-    pub fn arena_copy(&self) -> Self {
-        Self {
-            action_item: self.action_item.clone(),
-        }
-    }
 }
 
 impl ThrowActionItem {
@@ -346,6 +340,21 @@ impl GraphTargetItem for ThrowActionItem {
             },
             None => false,
         }
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

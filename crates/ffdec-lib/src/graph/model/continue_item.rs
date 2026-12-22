@@ -21,6 +21,20 @@ pub struct ContinueItem {
 }
 
 impl ContinueItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            base: self.base.clone(),
+            loop_id: self.loop_id,
+            label_required: self.label_required.clone(),
+        }
+    }
+}
+
+impl ContinueItem {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -100,5 +114,20 @@ impl GraphTargetItem for ContinueItem {
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.arena_copy())
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }

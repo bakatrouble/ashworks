@@ -26,6 +26,18 @@ pub struct BitNotAvm2Item {
 }
 
 impl BitNotAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            unary: self.unary.arena_copy_mapped(arena),
+        }
+    }
+}
+
+impl BitNotAvm2Item {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -180,6 +192,21 @@ impl GraphTargetItem for BitNotAvm2Item {
             .as_any()
             .downcast_ref::<BitNotAvm2Item>()
             .is_some_and(|other_item| self.unary.base_value_equals(&other_item.unary))
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

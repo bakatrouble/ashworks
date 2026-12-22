@@ -78,6 +78,20 @@ pub struct ExceptionAvm2Item {
 }
 
 impl ExceptionAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            exception: self.exception.clone(),
+            catch_all: self.catch_all,
+        }
+    }
+}
+
+impl ExceptionAvm2Item {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -153,6 +167,21 @@ impl GraphTargetItem for ExceptionAvm2Item {
             .is_some_and(|other_item| {
                 other_item.exception == self.exception && other_item.catch_all == self.catch_all
             })
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

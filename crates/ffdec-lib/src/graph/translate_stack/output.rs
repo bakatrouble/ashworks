@@ -244,7 +244,7 @@ impl TranslateStack {
                 continue;
             }
             if not_pop {
-                let item = self.arena.borrow().take_or_clone(id);
+                let item = self.arena.borrow_mut().take_or_clone(id);
                 let wrapped_box = if is_exit {
                     item
                 } else {

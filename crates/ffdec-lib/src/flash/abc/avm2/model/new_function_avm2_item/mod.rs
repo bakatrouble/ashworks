@@ -19,6 +19,7 @@
 //! - Missing method/body records degrade to the empty
 //!   header (Java would throw).
 
+mod copy_impl;
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -92,25 +93,6 @@ pub struct NewFunctionAvm2Item {
     pub method_index: i32,
     /// Scope stack (Java `scopeStack`).
     pub scope_stack: Option<Rc<ScopeStack>>,
-}
-
-impl NewFunctionAvm2Item {
-    /// Field-wise copy (explicit arena copy primitive;
-    /// replaces the deleted `Clone` derive).
-    #[must_use]
-    pub fn arena_copy(&self) -> Self {
-        Self {
-            avm2: self.avm2.clone(),
-            function_name: self.function_name.clone(),
-            path: self.path.clone(),
-            is_static: self.is_static,
-            script_index: self.script_index,
-            class_index: self.class_index,
-            abc: self.abc.clone(),
-            method_index: self.method_index,
-            scope_stack: self.scope_stack.clone(),
-        }
-    }
 }
 
 impl NewFunctionAvm2Item {
@@ -373,6 +355,21 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 self.method_index == other_item.method_index
                     && self.function_name == other_item.function_name
             })
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

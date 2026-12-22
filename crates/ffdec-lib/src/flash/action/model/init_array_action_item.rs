@@ -24,6 +24,23 @@ pub struct InitArrayActionItem {
 }
 
 impl InitArrayActionItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            values: self
+                .values
+                .iter()
+                .map(|id| arena.copy_subtree(*id))
+                .collect(),
+        }
+    }
+}
+
+impl InitArrayActionItem {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -150,6 +167,21 @@ impl GraphTargetItem for InitArrayActionItem {
             Some(other_item) => items_list_value_equals(&self.values, &other_item.values),
             None => false,
         }
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

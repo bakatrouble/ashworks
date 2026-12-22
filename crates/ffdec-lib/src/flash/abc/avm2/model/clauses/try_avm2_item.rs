@@ -50,6 +50,43 @@ pub struct TryAvm2Item {
 }
 
 impl TryAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            try_commands: self
+                .try_commands
+                .as_ref()
+                .map(|v| v.iter().map(|id| arena.copy_subtree(*id)).collect()),
+            catch_exceptions: self.catch_exceptions.clone(),
+            catch_exceptions2: self
+                .catch_exceptions2
+                .iter()
+                .map(|id| arena.copy_subtree(*id))
+                .collect(),
+            catch_commands: self
+                .catch_commands
+                .iter()
+                .map(|v| v.iter().map(|id| arena.copy_subtree(*id)).collect())
+                .collect(),
+            finally_commands: self
+                .finally_commands
+                .as_ref()
+                .map(|v| v.iter().map(|id| arena.copy_subtree(*id)).collect()),
+            catch_variables: self
+                .catch_variables
+                .iter()
+                .map(|v| v.iter().map(|id| arena.copy_subtree(*id)).collect())
+                .collect(),
+            fin_catch_name: self.fin_catch_name.clone(),
+        }
+    }
+}
+
+impl TryAvm2Item {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -326,6 +363,21 @@ impl GraphTargetItem for TryAvm2Item {
                             })
                     })
             })
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

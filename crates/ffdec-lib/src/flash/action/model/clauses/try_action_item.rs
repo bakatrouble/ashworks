@@ -49,6 +49,41 @@ pub struct TryActionItem {
 }
 
 impl TryActionItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            try_commands: self
+                .try_commands
+                .as_ref()
+                .map(|v| v.iter().map(|id| arena.copy_subtree(*id)).collect()),
+            catch_exception_names: self
+                .catch_exception_names
+                .iter()
+                .map(|id| arena.copy_subtree(*id))
+                .collect(),
+            catch_exception_types: self
+                .catch_exception_types
+                .iter()
+                .map(|o| o.map(|id| arena.copy_subtree(id)))
+                .collect(),
+            catch_commands: self
+                .catch_commands
+                .iter()
+                .map(|v| v.iter().map(|id| arena.copy_subtree(*id)).collect())
+                .collect(),
+            finally_commands: self
+                .finally_commands
+                .as_ref()
+                .map(|v| v.iter().map(|id| arena.copy_subtree(*id)).collect()),
+        }
+    }
+}
+
+impl TryActionItem {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -255,6 +290,21 @@ impl GraphTargetItem for TryActionItem {
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.arena_copy())
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

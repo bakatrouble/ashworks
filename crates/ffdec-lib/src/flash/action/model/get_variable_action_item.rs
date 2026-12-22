@@ -57,6 +57,25 @@ pub struct GetVariableActionItem {
 }
 
 impl GetVariableActionItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            name: arena.copy_subtree(self.name),
+            print_obfuscated_name: self.print_obfuscated_name,
+            computed_value: self.computed_value.map(|id| arena.copy_subtree(id)),
+            computed_result: self.computed_result.clone(),
+            computed_compiletime: self.computed_compiletime,
+            computed_variable_computed: self.computed_variable_computed,
+            is_simple: self.is_simple,
+        }
+    }
+}
+
+impl GetVariableActionItem {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -260,6 +279,21 @@ impl GraphTargetItem for GetVariableActionItem {
             .as_any()
             .downcast_ref::<GetVariableActionItem>()
             .is_some_and(|other_item| objects_value_equals(self.name, other_item.name))
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

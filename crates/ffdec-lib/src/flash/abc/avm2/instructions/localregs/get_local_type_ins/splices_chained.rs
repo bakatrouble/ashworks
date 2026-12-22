@@ -48,7 +48,7 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
         return false;
     }
     let Some(set_item_box) = crate::graph::item_arena::current_arena()
-        .map(|arena| arena.borrow().take_or_clone(ctx.output[set_type_pos]))
+        .map(|arena| arena.borrow_mut().take_or_clone(ctx.output[set_type_pos]))
     else {
         return false;
     };

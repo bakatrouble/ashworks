@@ -8,10 +8,12 @@
 //! `escape_action_script_string` (Java
 //! `Helper.escapeActionScriptString`).
 
+mod copy_impl;
 use std::any::Any;
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -158,18 +160,6 @@ pub struct GotoFrameActionItem {
 }
 
 impl GotoFrameActionItem {
-    /// Field-wise copy (explicit arena copy primitive;
-    /// replaces the deleted `Clone` derive).
-    #[must_use]
-    pub fn arena_copy(&self) -> Self {
-        Self {
-            action_item: self.action_item.clone(),
-            frame: self.frame,
-        }
-    }
-}
-
-impl GotoFrameActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
@@ -246,6 +236,15 @@ impl GraphTargetItem for GotoFrameActionItem {
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         self.item_equals(other)
     }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
 }
 
 impl ActionItem for GotoFrameActionItem {
@@ -273,19 +272,6 @@ pub struct GetURLActionItem {
     pub url_string: String,
     /// Target literal (Java `targetString`).
     pub target_string: String,
-}
-
-impl GetURLActionItem {
-    /// Field-wise copy (explicit arena copy primitive;
-    /// replaces the deleted `Clone` derive).
-    #[must_use]
-    pub fn arena_copy(&self) -> Self {
-        Self {
-            action_item: self.action_item.clone(),
-            url_string: self.url_string.clone(),
-            target_string: self.target_string.clone(),
-        }
-    }
 }
 
 impl GetURLActionItem {
@@ -376,6 +362,15 @@ impl GraphTargetItem for GetURLActionItem {
 
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         self.item_equals(other)
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

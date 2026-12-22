@@ -50,6 +50,24 @@ pub struct SetMemberActionItem {
 }
 
 impl SetMemberActionItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            object: arena.copy_subtree(self.object),
+            object_name: arena.copy_subtree(self.object_name),
+            compound_value: self.compound_value.map(|id| arena.copy_subtree(id)),
+            compound_operator: self.compound_operator.clone(),
+            is_setter: self.is_setter,
+            temp_register: self.temp_register,
+        }
+    }
+}
+
+impl SetMemberActionItem {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -281,6 +299,21 @@ impl GraphTargetItem for SetMemberActionItem {
             }
             None => false,
         }
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

@@ -26,6 +26,20 @@ pub struct UnresolvedConstantActionItem {
 }
 
 impl UnresolvedConstantActionItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            computed_reg_value: self.computed_reg_value.map(|id| arena.copy_subtree(id)),
+            index: self.index,
+        }
+    }
+}
+
+impl UnresolvedConstantActionItem {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` derive).
     #[must_use]
@@ -144,6 +158,21 @@ impl GraphTargetItem for UnresolvedConstantActionItem {
 
     fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         self.item_equals(other)
+    }
+
+    fn arena_deep_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(
+        &self,
+        arena: &mut crate::graph::item_arena::ItemArena,
+    ) -> crate::graph::item_arena::ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 
