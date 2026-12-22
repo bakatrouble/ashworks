@@ -194,7 +194,7 @@ impl Action for ActionTry {
         self
     }
 
-    fn action_translate_container(&self, args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {
+    fn action_translate_container(&self, args: TranslateContainerArgs) {
         let TranslateContainerArgs {
             contents: mut content,
             line_start_item: _line_start_item,

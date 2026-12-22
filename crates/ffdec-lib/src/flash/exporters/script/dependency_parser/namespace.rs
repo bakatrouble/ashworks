@@ -167,27 +167,25 @@ fn pool_namespace_id(abc: &Abc, kind: i32, name: &str) -> i32 {
 }
 
 /// Arguments for [`parse_dependencies_from_ns`].
-pub(super) struct ParseDependenciesFromNsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub abc_index: &'a1 AbcIndexing,
-    pub abc: &'a2 Rc<Abc>,
+pub(super) struct ParseDependenciesFromNsArgs<'a> {
+    pub abc_index: &'a AbcIndexing,
+    pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
-    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub dependencies: &'a mut Vec<Dependency>,
     pub namespace_index: i32,
-    pub ignore_package: Option<&'a4 DottedChain>,
-    pub name: &'a5 str,
-    pub namespace_suffix: &'a6 str,
+    pub ignore_package: Option<&'a DottedChain>,
+    pub name: &'a str,
+    pub namespace_suffix: &'a str,
     pub dependency_type: DependencyType,
-    pub uses: &'a7 mut NamespaceUses,
+    pub uses: &'a mut NamespaceUses,
     pub open_namespace: bool,
     pub member_access: bool,
 }
 
 /// Dependencies from one namespace (Java
 /// `parseDependenciesFromNS`).
-pub(super) fn parse_dependencies_from_ns(
-    args: ParseDependenciesFromNsArgs<'_, '_, '_, '_, '_, '_, '_>,
-) {
+pub(super) fn parse_dependencies_from_ns(args: ParseDependenciesFromNsArgs) {
     let ParseDependenciesFromNsArgs {
         abc_index,
         abc,

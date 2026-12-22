@@ -28,7 +28,7 @@ pub(super) fn render_byte_array(new_line: &str, level: i32, add_id: &str, data: 
 }
 
 pub(super) fn render_vector_typed<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderVectorTypedArgs<'_, '_, '_, '_, '_, '_, '_, '_, S1, S2>,
+    args: RenderVectorTypedArgs<S1, S2>,
 ) -> String {
     let RenderVectorTypedArgs {
         indent_str,

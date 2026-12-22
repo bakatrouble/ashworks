@@ -23,7 +23,7 @@ impl MorphShapeFixer {
     /// Hook body (Java `beforeHandle` override,
     /// called from `ShapeFixer::fix` with the
     /// morph hook installed).
-    pub fn before_handle(args: BeforeHandleArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>) {
+    pub fn before_handle(args: BeforeHandleArgs) {
         let BeforeHandleArgs {
             shape_num,
             shapes,
@@ -222,7 +222,7 @@ fn merge_with_same_prefix(
 }
 
 impl ShapeFixerHook for MorphShapeFixer {
-    fn before_handle(&self, args: BeforeHandleArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>) {
+    fn before_handle(&self, args: BeforeHandleArgs) {
         Self::before_handle(args);
     }
 }

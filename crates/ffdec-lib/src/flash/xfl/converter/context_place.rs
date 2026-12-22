@@ -35,19 +35,19 @@ impl std::ops::BitOr for PlaceFlags {
 }
 
 /// Arguments for [`usage_place`].
-pub(super) struct UsagePlaceArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+pub(super) struct UsagePlaceArgs<'a> {
     pub depth: i32,
     pub flags: PlaceFlags,
     pub character_id: i32,
-    pub depth_map: &'a1 mut BTreeMap<i32, i32>,
-    pub depth_name: &'a2 mut BTreeMap<i32, bool>,
-    pub depth_color: &'a3 mut BTreeMap<i32, bool>,
-    pub depth_cache: &'a4 mut BTreeMap<i32, bool>,
-    pub depth_matrix: &'a5 mut BTreeMap<i32, bool>,
-    pub usages: &'a6 mut BTreeMap<i32, i64>,
+    pub depth_map: &'a mut BTreeMap<i32, i32>,
+    pub depth_name: &'a mut BTreeMap<i32, bool>,
+    pub depth_color: &'a mut BTreeMap<i32, bool>,
+    pub depth_cache: &'a mut BTreeMap<i32, bool>,
+    pub depth_matrix: &'a mut BTreeMap<i32, bool>,
+    pub usages: &'a mut BTreeMap<i32, i64>,
 }
 
-pub(super) fn usage_place(args: UsagePlaceArgs<'_, '_, '_, '_, '_, '_>) {
+pub(super) fn usage_place(args: UsagePlaceArgs) {
     let UsagePlaceArgs {
         depth,
         flags,

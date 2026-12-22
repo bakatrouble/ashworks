@@ -85,14 +85,14 @@ pub fn compare_candidates(
 }
 
 /// Arguments for [`is_shared_pre_continue_join`].
-pub(crate) struct IsSharedPreContinueJoinArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub target: &'a1 GraphPartRef,
-    pub out_parts: &'a2 [GraphPartRef],
-    pub abrupt_targets: &'a3 [GraphPartRef],
-    pub exception_targets: &'a4 [GraphPartRef],
-    pub back_edges: &'a5 [GraphPartEdge],
-    pub walker: &'a6 dyn PrevNextWalker,
-    pub ignored_edges: &'a7 [GraphPartEdge],
+pub(crate) struct IsSharedPreContinueJoinArgs<'a> {
+    pub target: &'a GraphPartRef,
+    pub out_parts: &'a [GraphPartRef],
+    pub abrupt_targets: &'a [GraphPartRef],
+    pub exception_targets: &'a [GraphPartRef],
+    pub back_edges: &'a [GraphPartEdge],
+    pub walker: &'a dyn PrevNextWalker,
+    pub ignored_edges: &'a [GraphPartEdge],
 }
 
 impl LoopDetector {
@@ -244,10 +244,7 @@ impl LoopDetector {
 
     /// Java `isSharedPreContinueJoin`.
     #[must_use]
-    pub(crate) fn is_shared_pre_continue_join(
-        self,
-        args: &IsSharedPreContinueJoinArgs<'_, '_, '_, '_, '_, '_, '_>,
-    ) -> bool {
+    pub(crate) fn is_shared_pre_continue_join(self, args: &IsSharedPreContinueJoinArgs) -> bool {
         let IsSharedPreContinueJoinArgs {
             target,
             out_parts,

@@ -80,21 +80,19 @@ pub(super) fn parse_outer_scope(
 }
 
 /// Arguments for [`parse_call_property_return_type`].
-pub(super) struct ParseCallPropertyReturnTypeArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub abc_index: &'a1 AbcIndexing,
-    pub abc: &'a2 Rc<Abc>,
+pub(super) struct ParseCallPropertyReturnTypeArgs<'a> {
+    pub abc_index: &'a AbcIndexing,
+    pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
-    pub dependencies: &'a3 mut Vec<Dependency>,
-    pub ignore_package: Option<&'a4 DottedChain>,
-    pub uses: &'a5 mut NamespaceUses,
-    pub prev_ins: &'a6 Avm2Instruction,
-    pub call_ins: &'a7 Avm2Instruction,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub ignore_package: Option<&'a DottedChain>,
+    pub uses: &'a mut NamespaceUses,
+    pub prev_ins: &'a Avm2Instruction,
+    pub call_ins: &'a Avm2Instruction,
 }
 
-pub(super) fn parse_call_property_return_type(
-    args: ParseCallPropertyReturnTypeArgs<'_, '_, '_, '_, '_, '_, '_>,
-) {
+pub(super) fn parse_call_property_return_type(args: ParseCallPropertyReturnTypeArgs) {
     let ParseCallPropertyReturnTypeArgs {
         abc_index,
         abc,

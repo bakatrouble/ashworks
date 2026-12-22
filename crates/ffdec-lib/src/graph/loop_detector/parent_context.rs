@@ -10,16 +10,16 @@ use crate::graph::loop_detector::{LoopDetector, PartKeySet, contains_edge, part_
 use crate::graph::prev_next_walker::PrevNextWalker;
 
 /// Arguments for [`collect_parent_context`].
-pub(crate) struct CollectParentContextArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
-    pub loop_ref: &'a1 LoopRef,
-    pub loop_body: &'a2 [GraphPartRef],
-    pub loop_continue: Option<&'a3 GraphPartRef>,
-    pub edges_outside: &'a4 [GraphPartEdge],
-    pub ignored_edges: &'a5 [GraphPartEdge],
-    pub back_edges: &'a6 [GraphPartEdge],
-    pub switch_parts: &'a7 [Vec<GraphPartRef>],
-    pub switch_breaks: &'a8 [GraphPartRef],
-    pub basic_walker: &'a9 dyn PrevNextWalker,
+pub(crate) struct CollectParentContextArgs<'a> {
+    pub loop_ref: &'a LoopRef,
+    pub loop_body: &'a [GraphPartRef],
+    pub loop_continue: Option<&'a GraphPartRef>,
+    pub edges_outside: &'a [GraphPartEdge],
+    pub ignored_edges: &'a [GraphPartEdge],
+    pub back_edges: &'a [GraphPartEdge],
+    pub switch_parts: &'a [Vec<GraphPartRef>],
+    pub switch_breaks: &'a [GraphPartRef],
+    pub basic_walker: &'a dyn PrevNextWalker,
 }
 
 impl LoopDetector {
@@ -27,7 +27,7 @@ impl LoopDetector {
     /// plus the natural-parent-continue removal and switch-break
     /// dispatch (Java inline phases of `findBreaks`).
     pub(crate) fn collect_parent_context(
-        args: &CollectParentContextArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
+        args: &CollectParentContextArgs,
     ) -> (Vec<GraphPartRef>, Vec<GraphPartRef>, Vec<GraphPartRef>) {
         let CollectParentContextArgs {
             loop_ref,

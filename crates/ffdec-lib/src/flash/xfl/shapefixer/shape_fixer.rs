@@ -30,24 +30,24 @@ use super::switched_fill_sides_fixer_fix::fix_switched_fills;
 
 /// Arguments for [`ShapeFixerHook::before_handle`] and
 /// the inherent `MorphShapeFixer::before_handle`.
-pub struct BeforeHandleArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
+pub struct BeforeHandleArgs<'a> {
     pub shape_num: i32,
-    pub shapes: &'a1 mut Vec<Vec<BezierEdge>>,
-    pub fill_styles0: &'a2 mut Vec<i32>,
-    pub fill_styles1: &'a3 mut Vec<i32>,
-    pub line_styles: &'a4 mut Vec<i32>,
-    pub layers: &'a5 mut Vec<i32>,
-    pub base_fill_styles: &'a6 FillStyleArray,
-    pub base_line_styles: &'a7 LineStyleArray,
-    pub fill_style_layers: &'a8 mut Vec<Option<FillStyleArray>>,
-    pub line_style_layers: &'a9 mut Vec<Option<LineStyleArray>>,
+    pub shapes: &'a mut Vec<Vec<BezierEdge>>,
+    pub fill_styles0: &'a mut Vec<i32>,
+    pub fill_styles1: &'a mut Vec<i32>,
+    pub line_styles: &'a mut Vec<i32>,
+    pub layers: &'a mut Vec<i32>,
+    pub base_fill_styles: &'a FillStyleArray,
+    pub base_line_styles: &'a LineStyleArray,
+    pub fill_style_layers: &'a mut Vec<Option<FillStyleArray>>,
+    pub line_style_layers: &'a mut Vec<Option<LineStyleArray>>,
 }
 
 /// Pre-processing hook (Java `beforeHandle`
 /// override point; no-op by default).
 pub trait ShapeFixerHook {
     /// Hook body (Java `beforeHandle`).
-    fn before_handle(&self, args: BeforeHandleArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>);
+    fn before_handle(&self, args: BeforeHandleArgs);
 }
 
 /// No-op hook (Java base `ShapeFixer.beforeHandle`).
@@ -55,7 +55,7 @@ pub trait ShapeFixerHook {
 pub struct NoHook;
 
 impl ShapeFixerHook for NoHook {
-    fn before_handle(&self, _args: BeforeHandleArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>) {}
+    fn before_handle(&self, _args: BeforeHandleArgs) {}
 }
 
 /// Shape fixer (Java `ShapeFixer`).
@@ -251,15 +251,15 @@ fn combine_layers(layered: &LayeredShapes) -> Vec<ShapeRecordAdvanced> {
 }
 
 /// Arguments for [`fix_with_options`].
-pub struct FixWithOptionsArgs<'a1, 'a2, 'a3, 'a4> {
-    pub records: &'a1 [ShapeRecord],
+pub struct FixWithOptionsArgs<'a> {
+    pub records: &'a [ShapeRecord],
     pub shape_num: i32,
-    pub base_fill_styles: &'a2 FillStyleArray,
-    pub base_line_styles: &'a3 LineStyleArray,
+    pub base_fill_styles: &'a FillStyleArray,
+    pub base_line_styles: &'a LineStyleArray,
     pub was_small: bool,
     pub tiny_fill_loop_span: f64,
     pub fix_shapes: bool,
-    pub hook: &'a4 dyn ShapeFixerHook,
+    pub hook: &'a dyn ShapeFixerHook,
 }
 
 impl ShapeFixer {
@@ -292,10 +292,7 @@ impl ShapeFixer {
     /// `fix(records, shapeNum, base, base,
     /// wasSmall, tinyFillLoopSpan)`).
     #[must_use]
-    pub fn fix_with_options(
-        &self,
-        args: &FixWithOptionsArgs<'_, '_, '_, '_>,
-    ) -> Vec<ShapeRecordAdvanced> {
+    pub fn fix_with_options(&self, args: &FixWithOptionsArgs) -> Vec<ShapeRecordAdvanced> {
         let FixWithOptionsArgs {
             records,
             shape_num,

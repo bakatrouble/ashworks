@@ -16,7 +16,7 @@ use super::render_object_branches::{
 };
 
 pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderObjectArgs<'_, '_, '_, '_, '_, '_, '_, S1, S2>,
+    args: RenderObjectArgs<S1, S2>,
 ) -> String {
     let RenderObjectArgs {
         indent_str,
@@ -93,7 +93,7 @@ pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
 }
 
 pub(crate) fn render_array<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderArrayArgs<'_, '_, '_, '_, '_, '_, '_, S1, S2>,
+    args: RenderArrayArgs<S1, S2>,
 ) -> String {
     let RenderArrayArgs {
         indent_str,
@@ -182,7 +182,7 @@ pub(crate) fn render_array<S1: BuildHasher, S2: BuildHasher>(
 }
 
 pub(crate) fn render_dictionary<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderDictionaryArgs<'_, '_, '_, '_, '_, '_, '_, S1, S2>,
+    args: RenderDictionaryArgs<S1, S2>,
 ) -> String {
     let RenderDictionaryArgs {
         indent_str,

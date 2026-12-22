@@ -34,16 +34,16 @@ pub enum GraphSourceError {
 }
 
 /// Arguments for [`GraphSource::translate_part`].
-pub struct TranslatePartArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub output: &'a1 mut Vec<ItemId>,
-    pub graph: &'a2 GraphContext,
-    pub part: &'a3 GraphPartRef,
-    pub local_data: &'a4 Rc<RefCell<dyn BaseLocalData>>,
-    pub stack: &'a5 mut TranslateStack,
+pub struct TranslatePartArgs<'a> {
+    pub output: &'a mut Vec<ItemId>,
+    pub graph: &'a GraphContext,
+    pub part: &'a GraphPartRef,
+    pub local_data: &'a Rc<RefCell<dyn BaseLocalData>>,
+    pub stack: &'a mut TranslateStack,
     pub start: i32,
     pub end: i32,
     pub static_operation: i32,
-    pub path: Option<&'a6 str>,
+    pub path: Option<&'a str>,
 }
 
 /// Graph source (Java abstract class `GraphSource`).
@@ -106,10 +106,7 @@ pub trait GraphSource {
     /// pipeline slices; `local_data` is the shared cell also
     /// held by the `TranslateStack` (Java passes one aliased
     /// object).
-    fn translate_part(
-        &self,
-        args: TranslatePartArgs<'_, '_, '_, '_, '_, '_>,
-    ) -> Result<(), GraphPartChangeException>;
+    fn translate_part(&self, args: TranslatePartArgs) -> Result<(), GraphPartChangeException>;
 
     /// Address after the code (Java `getAddressAfterCode()`).
     fn get_address_after_code(&self) -> i64 {

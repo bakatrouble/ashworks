@@ -291,7 +291,7 @@ impl Avm2Deobfuscation {
     /// Deobfuscates a name (Java `deobfuscateName`,
     /// :302); returns the effective string index.
     #[must_use]
-    pub fn deobfuscate_name(&mut self, args: DeobfuscateNameArgs<'_, '_, '_, '_>) -> i32 {
+    pub fn deobfuscate_name(&mut self, args: DeobfuscateNameArgs) -> i32 {
         let DeobfuscateNameArgs {
             string_usage_types,
             string_usages,

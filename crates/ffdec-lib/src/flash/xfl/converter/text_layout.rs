@@ -206,19 +206,19 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
 }
 
 /// Arguments for [`fill_layout`].
-struct FillLayoutArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub info: &'a1 mut FontInfo,
-    pub name: &'a2 str,
+struct FillLayoutArgs<'a> {
+    pub info: &'a mut FontInfo,
+    pub name: &'a str,
     pub flags: FontStyleFlags,
     pub ascent: i32,
     pub descent: i32,
     pub leading: i32,
-    pub advances: &'a3 [i32],
-    pub kerning: &'a4 [KerningRecord],
-    pub codes: &'a5 [i32],
+    pub advances: &'a [i32],
+    pub kerning: &'a [KerningRecord],
+    pub codes: &'a [i32],
 }
 
-fn fill_layout(args: FillLayoutArgs<'_, '_, '_, '_, '_>) {
+fn fill_layout(args: FillLayoutArgs) {
     let FillLayoutArgs {
         info,
         name,

@@ -49,13 +49,13 @@ impl Default for LoopDetector {
 }
 
 /// Arguments for [`detect_loops`].
-pub struct DetectLoopsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub heads: &'a1 [GraphPartRef],
-    pub loops: &'a2 mut Vec<LoopRef>,
-    pub throw_states: &'a3 [ThrowState],
-    pub all_parts: &'a4 [GraphPartRef],
-    pub switch_parts: &'a5 [Vec<GraphPartRef>],
-    pub switch_breaks: &'a6 [GraphPartRef],
+pub struct DetectLoopsArgs<'a> {
+    pub heads: &'a [GraphPartRef],
+    pub loops: &'a mut Vec<LoopRef>,
+    pub throw_states: &'a [ThrowState],
+    pub all_parts: &'a [GraphPartRef],
+    pub switch_parts: &'a [Vec<GraphPartRef>],
+    pub switch_breaks: &'a [GraphPartRef],
     pub detect_breaks: bool,
 }
 
@@ -76,7 +76,7 @@ impl LoopDetector {
     }
 
     /// Detects loops (Java `detectLoops`).
-    pub fn detect_loops(self, args: DetectLoopsArgs<'_, '_, '_, '_, '_, '_>) {
+    pub fn detect_loops(self, args: DetectLoopsArgs) {
         let DetectLoopsArgs {
             heads,
             loops,

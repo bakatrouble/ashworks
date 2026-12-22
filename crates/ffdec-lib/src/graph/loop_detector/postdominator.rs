@@ -19,14 +19,14 @@ type Key = (i32, i32);
 type Successors = Vec<(GraphPartRef, Vec<GraphPartRef>)>;
 
 /// Arguments for [`find_nearest_common_post_dominator`].
-pub struct FindNearestCommonPostDominatorArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub start_parts: &'a1 [GraphPartRef],
-    pub back_edges: &'a2 [GraphPartEdge],
-    pub stop_parts: &'a3 [GraphPartRef],
-    pub pnw: &'a4 dyn PrevNextWalker,
-    pub ignored_edges: &'a5 [GraphPartEdge],
-    pub excluded_candidates: &'a6 [GraphPartRef],
-    pub direct_out_parts: &'a7 [GraphPartRef],
+pub struct FindNearestCommonPostDominatorArgs<'a> {
+    pub start_parts: &'a [GraphPartRef],
+    pub back_edges: &'a [GraphPartEdge],
+    pub stop_parts: &'a [GraphPartRef],
+    pub pnw: &'a dyn PrevNextWalker,
+    pub ignored_edges: &'a [GraphPartEdge],
+    pub excluded_candidates: &'a [GraphPartRef],
+    pub direct_out_parts: &'a [GraphPartRef],
 }
 
 impl LoopDetector {
@@ -34,7 +34,7 @@ impl LoopDetector {
     #[must_use]
     pub fn find_nearest_common_post_dominator(
         self,
-        args: &FindNearestCommonPostDominatorArgs<'_, '_, '_, '_, '_, '_, '_>,
+        args: &FindNearestCommonPostDominatorArgs,
     ) -> Option<GraphPartRef> {
         let FindNearestCommonPostDominatorArgs {
             start_parts,

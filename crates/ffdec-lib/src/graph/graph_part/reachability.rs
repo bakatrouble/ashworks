@@ -91,17 +91,17 @@ pub(crate) fn walk_context(loops: &[LoopRef], throw_states: &[ThrowState]) -> Wa
 }
 
 /// Arguments for [`has_path_to`].
-pub struct HasPathToArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10> {
-    pub local_data: &'a1 dyn BaseLocalData,
-    pub gr: &'a2 mut GraphContext,
-    pub code: &'a3 dyn GraphSource,
-    pub prev: Option<&'a4 GraphPartRef>,
-    pub from: &'a5 GraphPartRef,
-    pub part: Option<&'a6 GraphPartRef>,
-    pub visited: &'a7 mut VisitedGraphParts,
-    pub reachable_parts: Option<&'a8 mut PartBitSet>,
-    pub loops: &'a9 [LoopRef],
-    pub throw_states: &'a10 [ThrowState],
+pub struct HasPathToArgs<'a> {
+    pub local_data: &'a dyn BaseLocalData,
+    pub gr: &'a mut GraphContext,
+    pub code: &'a dyn GraphSource,
+    pub prev: Option<&'a GraphPartRef>,
+    pub from: &'a GraphPartRef,
+    pub part: Option<&'a GraphPartRef>,
+    pub visited: &'a mut VisitedGraphParts,
+    pub reachable_parts: Option<&'a mut PartBitSet>,
+    pub loops: &'a [LoopRef],
+    pub throw_states: &'a [ThrowState],
     pub first_can_be_loop_continue: bool,
 }
 
@@ -109,7 +109,7 @@ pub struct HasPathToArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10> {
 /// collection when `part` is `None` and `reachable_parts` is
 /// `Some`) — Java `hasPathTo`.
 #[must_use]
-pub fn has_path_to(args: HasPathToArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_>) -> bool {
+pub fn has_path_to(args: HasPathToArgs) -> bool {
     let HasPathToArgs {
         local_data,
         gr,
@@ -229,21 +229,21 @@ pub fn get_reachable_parts(
 }
 
 /// Arguments for [`leads_to`].
-pub struct LeadsToArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub local_data: &'a1 dyn BaseLocalData,
-    pub gr: &'a2 mut GraphContext,
-    pub code: &'a3 dyn GraphSource,
-    pub from: &'a4 GraphPartRef,
-    pub part: &'a5 GraphPartRef,
-    pub loops: &'a6 [LoopRef],
-    pub throw_states: &'a7 [ThrowState],
+pub struct LeadsToArgs<'a> {
+    pub local_data: &'a dyn BaseLocalData,
+    pub gr: &'a mut GraphContext,
+    pub code: &'a dyn GraphSource,
+    pub from: &'a GraphPartRef,
+    pub part: &'a GraphPartRef,
+    pub loops: &'a [LoopRef],
+    pub throw_states: &'a [ThrowState],
     pub first_can_be_loop_continue: bool,
 }
 
 /// Whether `from` leads to `part` (Java `GraphPart.leadsTo`),
 /// consulting and populating the graph reachability cache.
 #[must_use]
-pub fn leads_to(args: LeadsToArgs<'_, '_, '_, '_, '_, '_, '_>) -> bool {
+pub fn leads_to(args: LeadsToArgs) -> bool {
     let LeadsToArgs {
         local_data,
         gr,

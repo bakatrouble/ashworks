@@ -192,10 +192,7 @@ impl GraphSource for Avm2GraphSource {
         self.code.borrow().pos2adr(pos)
     }
 
-    fn translate_part(
-        &self,
-        args: TranslatePartArgs<'_, '_, '_, '_, '_, '_>,
-    ) -> Result<(), GraphPartChangeException> {
+    fn translate_part(&self, args: TranslatePartArgs) -> Result<(), GraphPartChangeException> {
         let TranslatePartArgs {
             output,
             graph: _graph,

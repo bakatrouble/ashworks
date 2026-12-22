@@ -202,10 +202,7 @@ impl GraphSource for StubCode {
     fn pos2adr(&self, pos: i32) -> i64 {
         i64::from(pos)
     }
-    fn translate_part(
-        &self,
-        args: TranslatePartArgs<'_, '_, '_, '_, '_, '_>,
-    ) -> Result<(), GraphPartChangeException> {
+    fn translate_part(&self, args: TranslatePartArgs) -> Result<(), GraphPartChangeException> {
         if self.push_true {
             args.stack
                 .push(alloc_current(Box::new(TrueItem::new(None, None, None))));

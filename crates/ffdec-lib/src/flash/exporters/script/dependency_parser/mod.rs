@@ -45,25 +45,23 @@ use namespace::parse_dependencies_from_ns;
 const KIND_NAMESPACE: i32 = 8;
 
 /// Arguments for [`parse_dependencies_from_multiname`].
-pub struct ParseDependenciesFromMultinameArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub abc_index: &'a1 AbcIndexing,
-    pub abc: &'a2 Rc<Abc>,
+pub struct ParseDependenciesFromMultinameArgs<'a> {
+    pub abc_index: &'a AbcIndexing,
+    pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
-    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub dependencies: &'a mut Vec<Dependency>,
     pub multiname_index: i32,
-    pub ignore_package: Option<&'a4 DottedChain>,
+    pub ignore_package: Option<&'a DottedChain>,
     pub dependency_type: DependencyType,
-    pub uses: &'a5 mut NamespaceUses,
+    pub uses: &'a mut NamespaceUses,
 }
 
 /// Dependencies from a multiname (Java
 /// `parseDependenciesFromMultiname` core;
 /// `ignored_custom` is unused upstream in
 /// this overload and dropped here).
-pub fn parse_dependencies_from_multiname(
-    args: ParseDependenciesFromMultinameArgs<'_, '_, '_, '_, '_>,
-) {
+pub fn parse_dependencies_from_multiname(args: ParseDependenciesFromMultinameArgs) {
     let ParseDependenciesFromMultinameArgs {
         abc_index,
         abc,
@@ -90,25 +88,23 @@ pub fn parse_dependencies_from_multiname(
 }
 
 /// Arguments for [`parse_dependencies_from_multiname_member`].
-pub struct ParseDependenciesFromMultinameMemberArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub abc_index: &'a1 AbcIndexing,
-    pub abc: &'a2 Rc<Abc>,
+pub struct ParseDependenciesFromMultinameMemberArgs<'a> {
+    pub abc_index: &'a AbcIndexing,
+    pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
-    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub dependencies: &'a mut Vec<Dependency>,
     pub multiname_index: i32,
-    pub ignore_package: Option<&'a4 DottedChain>,
+    pub ignore_package: Option<&'a DottedChain>,
     pub dependency_type: DependencyType,
-    pub uses: &'a5 mut NamespaceUses,
+    pub uses: &'a mut NamespaceUses,
     pub member_access: bool,
 }
 
 /// Multiname dependencies with member-access
 /// namespace handling (Java private overload
 /// with `memberAccess = true`).
-pub fn parse_dependencies_from_multiname_member(
-    args: ParseDependenciesFromMultinameMemberArgs<'_, '_, '_, '_, '_>,
-) {
+pub fn parse_dependencies_from_multiname_member(args: ParseDependenciesFromMultinameMemberArgs) {
     let ParseDependenciesFromMultinameMemberArgs {
         abc_index,
         abc,
@@ -136,20 +132,20 @@ pub fn parse_dependencies_from_multiname_member(
 }
 
 /// Arguments for [`parse_from_multiname_inner`].
-struct ParseFromMultinameInnerArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub abc_index: &'a1 AbcIndexing,
-    pub abc: &'a2 Rc<Abc>,
+struct ParseFromMultinameInnerArgs<'a> {
+    pub abc_index: &'a AbcIndexing,
+    pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
-    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub dependencies: &'a mut Vec<Dependency>,
     pub multiname_index: i32,
-    pub ignore_package: Option<&'a4 DottedChain>,
+    pub ignore_package: Option<&'a DottedChain>,
     pub dependency_type: DependencyType,
-    pub uses: &'a5 mut NamespaceUses,
+    pub uses: &'a mut NamespaceUses,
     pub member_access: bool,
 }
 
-fn parse_from_multiname_inner(args: ParseFromMultinameInnerArgs<'_, '_, '_, '_, '_>) {
+fn parse_from_multiname_inner(args: ParseFromMultinameInnerArgs) {
     let ParseFromMultinameInnerArgs {
         abc_index,
         abc,

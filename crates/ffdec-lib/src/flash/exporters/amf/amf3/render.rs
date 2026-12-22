@@ -353,9 +353,7 @@ fn render_value_early<S2: BuildHasher>(
     None
 }
 
-fn render_vector<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderVectorArgs<'_, '_, '_, '_, '_, '_, '_, '_, S1, S2>,
-) -> String {
+fn render_vector<S1: BuildHasher, S2: BuildHasher>(args: RenderVectorArgs<S1, S2>) -> String {
     let RenderVectorArgs {
         indent_str,
         new_line,

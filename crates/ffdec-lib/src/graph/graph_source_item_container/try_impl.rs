@@ -106,7 +106,7 @@ impl GraphSourceItemContainer for ActionTry {
         HashMap::new()
     }
 
-    fn translate_container(&self, args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {
+    fn translate_container(&self, args: TranslateContainerArgs) {
         Action::action_translate_container(self, args);
     }
 

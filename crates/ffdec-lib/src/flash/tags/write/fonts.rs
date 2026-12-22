@@ -115,20 +115,20 @@ fn effective_wide_flags(
 }
 
 /// Arguments for [`write_font23_body`].
-struct WriteFont23BodyArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+struct WriteFont23BodyArgs<'a> {
     pub font_id: i32,
     pub flags: Font23Flags,
     pub language_code: LangCode,
-    pub font_name: &'a1 str,
-    pub glyphs: &'a2 [Shape],
-    pub codes: &'a3 [i32],
+    pub font_name: &'a str,
+    pub glyphs: &'a [Shape],
+    pub codes: &'a [i32],
     pub ascent: i32,
     pub descent: i32,
     pub leading: i32,
-    pub advances: &'a4 [i32],
-    pub bounds_table: &'a5 [Rect],
-    pub kerning: &'a6 [KerningRecord],
-    pub sos: &'a7 mut SwfOutputStream,
+    pub advances: &'a [i32],
+    pub bounds_table: &'a [Rect],
+    pub kerning: &'a [KerningRecord],
+    pub sos: &'a mut SwfOutputStream,
 }
 
 /// Glyph-staging phase of [`write_font23_body`]: renders
@@ -152,7 +152,7 @@ fn stage_glyph_data(
     Ok((glyph_data, offsets))
 }
 
-fn write_font23_body(args: WriteFont23BodyArgs<'_, '_, '_, '_, '_, '_, '_>) -> SwfOutputResult<()> {
+fn write_font23_body(args: WriteFont23BodyArgs) -> SwfOutputResult<()> {
     let WriteFont23BodyArgs {
         font_id,
         flags,

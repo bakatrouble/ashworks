@@ -50,14 +50,14 @@ pub(super) mod try_impl;
 /// [`GraphSourceItemContainer::translate_container`] and
 /// `Action::action_translate_container` (identical
 /// working sets; the container trait delegates).
-pub struct TranslateContainerArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+pub struct TranslateContainerArgs<'a> {
     pub contents: Vec<Vec<crate::ir::Stmt>>,
     pub line_start_item: Option<SourceId>,
-    pub stack: &'a1 mut TranslateStack,
-    pub output: &'a2 mut Vec<ItemId>,
-    pub reg_names: &'a3 SharedRegNames,
-    pub variables: &'a4 SharedActionItems,
-    pub functions: &'a5 SharedActionItems,
+    pub stack: &'a mut TranslateStack,
+    pub output: &'a mut Vec<ItemId>,
+    pub reg_names: &'a SharedRegNames,
+    pub variables: &'a SharedActionItems,
+    pub functions: &'a SharedActionItems,
 }
 
 /// Container for source items (Java
@@ -85,7 +85,7 @@ pub trait GraphSourceItemContainer: std::fmt::Debug {
     fn get_reg_names(&self) -> HashMap<i32, String>;
     /// Translates the container (Java `translateContainer`,
     /// `:88`); delegates to `Action::action_translate_container`.
-    fn translate_container(&self, args: TranslateContainerArgs<'_, '_, '_, '_, '_>);
+    fn translate_container(&self, args: TranslateContainerArgs);
     /// Container name (Java `getName`, `:95`); Java `null`
     /// ports as `None`.
     fn get_name(&self) -> Option<String>;
@@ -195,7 +195,7 @@ impl GraphSourceItemContainer for ActionDefineFunction {
         HashMap::new()
     }
 
-    fn translate_container(&self, args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {
+    fn translate_container(&self, args: TranslateContainerArgs) {
         Action::action_translate_container(self, args);
     }
 
@@ -231,7 +231,7 @@ impl GraphSourceItemContainer for ActionWith {
         HashMap::new()
     }
 
-    fn translate_container(&self, args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {
+    fn translate_container(&self, args: TranslateContainerArgs) {
         Action::action_translate_container(self, args);
     }
 
@@ -269,7 +269,7 @@ impl GraphSourceItemContainer for ActionDefineFunction2 {
         ActionDefineFunction2::get_reg_names(self)
     }
 
-    fn translate_container(&self, args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {
+    fn translate_container(&self, args: TranslateContainerArgs) {
         Action::action_translate_container(self, args);
     }
 

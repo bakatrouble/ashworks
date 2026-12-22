@@ -45,10 +45,10 @@ pub(super) struct FrameBodyJob {
 }
 
 /// Arguments for [`render_frame_body`].
-pub(super) struct RenderFrameBodyArgs<'a1, 'a2, 'a3> {
-    pub abc: &'a1 Rc<Abc>,
-    pub indexing: &'a2 AbcIndexing,
-    pub body: &'a3 MethodBody,
+pub(super) struct RenderFrameBodyArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub indexing: &'a AbcIndexing,
+    pub body: &'a MethodBody,
     pub version: i32,
     pub script_index: i32,
     pub class_index: i32,
@@ -62,7 +62,7 @@ pub(super) struct RenderFrameBodyArgs<'a1, 'a2, 'a3> {
 /// drop `__setTab_`/`__setAcc_` calls, render
 /// triple-indented. Shared by the sequential
 /// loop and the parallel workers.
-pub(super) fn render_frame_body(args: &RenderFrameBodyArgs<'_, '_, '_>) -> String {
+pub(super) fn render_frame_body(args: &RenderFrameBodyArgs) -> String {
     let RenderFrameBodyArgs {
         abc,
         indexing,
@@ -153,10 +153,10 @@ fn worker_cache(batch_id: usize, shared: &[Abc], pack_pos: usize) -> Rc<WorkerCa
 }
 
 /// Arguments for [`render_frame_bodies_parallel`].
-pub(super) struct RenderFrameBodiesParallelArgs<'a1, 'a2, 'a3> {
-    pub jobs: &'a1 [FrameBodyJob],
-    pub index_abcs: &'a2 [Rc<Abc>],
-    pub pack_abc: &'a3 Abc,
+pub(super) struct RenderFrameBodiesParallelArgs<'a> {
+    pub jobs: &'a [FrameBodyJob],
+    pub index_abcs: &'a [Rc<Abc>],
+    pub pack_abc: &'a Abc,
     pub version: i32,
     pub script_index: i32,
     pub class_index: i32,
@@ -174,7 +174,7 @@ pub(super) struct RenderFrameBodiesParallelArgs<'a1, 'a2, 'a3> {
 /// from; `pack_abc` positions into it by `Rc`
 /// identity (the pack came from that list).
 pub(super) fn render_frame_bodies_parallel(
-    args: &RenderFrameBodiesParallelArgs<'_, '_, '_>,
+    args: &RenderFrameBodiesParallelArgs,
 ) -> Vec<Option<String>> {
     let RenderFrameBodiesParallelArgs {
         jobs,

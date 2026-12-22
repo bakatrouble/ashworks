@@ -129,10 +129,7 @@ impl GraphSource for ActionGraphSource {
         }
     }
 
-    fn translate_part(
-        &self,
-        args: TranslatePartArgs<'_, '_, '_, '_, '_, '_>,
-    ) -> Result<(), GraphPartChangeException> {
+    fn translate_part(&self, args: TranslatePartArgs) -> Result<(), GraphPartChangeException> {
         let TranslatePartArgs {
             output,
             graph,

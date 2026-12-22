@@ -43,7 +43,7 @@ pub trait SWFDecompilerListener {
 
     /// AVM2 trap-removal hook (Java
     /// `avm2CodeRemoveTraps`).
-    fn avm2_code_remove_traps(&self, _args: FireAvm2CodeRemoveTrapsArgs<'_, '_, '_, '_>) {}
+    fn avm2_code_remove_traps(&self, _args: FireAvm2CodeRemoveTrapsArgs) {}
 
     /// Action-list-parsed hook (Java
     /// `actionListParsed`); cleansers such as the
@@ -147,22 +147,22 @@ pub fn fire_method_body_parsed(abc: &Rc<Abc>, body: &mut MethodBody, swf: &Swf) 
 }
 
 /// Arguments for [`fire_avm2_code_remove_traps`].
-pub struct FireAvm2CodeRemoveTrapsArgs<'a1, 'a2, 'a3, 'a4> {
-    pub path: &'a1 str,
+pub struct FireAvm2CodeRemoveTrapsArgs<'a> {
+    pub path: &'a str,
     pub class_index: i32,
     pub is_static: bool,
     pub script_index: i32,
-    pub abc: &'a2 Rc<Abc>,
-    pub trait_: Option<&'a3 Trait>,
+    pub abc: &'a Rc<Abc>,
+    pub trait_: Option<&'a Trait>,
     pub method_info: i32,
-    pub body: &'a4 mut MethodBody,
+    pub body: &'a mut MethodBody,
 }
 
 /// Fires `avm2CodeRemoveTraps` on all listeners
 /// (Java `fireAvm2CodeRemoveTraps`); returns
 /// whether any listener exists.
 #[must_use]
-pub fn fire_avm2_code_remove_traps(args: FireAvm2CodeRemoveTrapsArgs<'_, '_, '_, '_>) -> bool {
+pub fn fire_avm2_code_remove_traps(args: FireAvm2CodeRemoveTrapsArgs) -> bool {
     let FireAvm2CodeRemoveTrapsArgs {
         path,
         class_index,

@@ -43,24 +43,22 @@ fn decode(abc: &Rc<Abc>, method_index: u32) -> Option<Avm2Code> {
 }
 
 /// Arguments for [`parse_dependencies_from_new_functions`].
-pub struct ParseDependenciesFromNewFunctionsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc_index: &'a1 AbcIndexing,
-    pub abc: &'a2 Rc<Abc>,
+pub struct ParseDependenciesFromNewFunctionsArgs<'a> {
+    pub abc_index: &'a AbcIndexing,
+    pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub dependencies: &'a3 mut Vec<Dependency>,
-    pub ignore_package: Option<&'a4 DottedChain>,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub ignore_package: Option<&'a DottedChain>,
     pub method_index: i32,
-    pub uses: &'a5 mut NamespaceUses,
-    pub number_context: &'a6 mut Option<i32>,
+    pub uses: &'a mut NamespaceUses,
+    pub number_context: &'a mut Option<i32>,
 }
 
 /// Dependencies from nested newfunction bodies
 /// (Java `parseDependenciesFromNewFunctionsInMethodInfo`).
-pub fn parse_dependencies_from_new_functions(
-    args: ParseDependenciesFromNewFunctionsArgs<'_, '_, '_, '_, '_, '_>,
-) {
+pub fn parse_dependencies_from_new_functions(args: ParseDependenciesFromNewFunctionsArgs) {
     let ParseDependenciesFromNewFunctionsArgs {
         abc_index,
         abc,
@@ -105,25 +103,23 @@ pub fn parse_dependencies_from_new_functions(
 }
 
 /// Arguments for [`parse_dependencies_from_method_info`].
-pub struct ParseDependenciesFromMethodInfoArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub abc_index: &'a1 AbcIndexing,
-    pub abc: &'a2 Rc<Abc>,
+pub struct ParseDependenciesFromMethodInfoArgs<'a> {
+    pub abc_index: &'a AbcIndexing,
+    pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub dependencies: &'a3 mut Vec<Dependency>,
-    pub ignore_package: Option<&'a4 DottedChain>,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub ignore_package: Option<&'a DottedChain>,
     pub method_index: i32,
-    pub uses: &'a5 mut NamespaceUses,
-    pub number_context: &'a6 mut Option<i32>,
-    pub visited_methods: &'a7 mut Vec<i32>,
+    pub uses: &'a mut NamespaceUses,
+    pub number_context: &'a mut Option<i32>,
+    pub visited_methods: &'a mut Vec<i32>,
 }
 
 /// Dependencies from a method signature and
 /// body (Java `parseDependenciesFromMethodInfo`).
-pub fn parse_dependencies_from_method_info(
-    args: ParseDependenciesFromMethodInfoArgs<'_, '_, '_, '_, '_, '_, '_>,
-) {
+pub fn parse_dependencies_from_method_info(args: ParseDependenciesFromMethodInfoArgs) {
     let ParseDependenciesFromMethodInfoArgs {
         abc_index,
         abc,

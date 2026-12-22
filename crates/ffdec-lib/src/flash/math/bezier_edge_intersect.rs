@@ -9,15 +9,15 @@ use super::intersections::Intersections;
 use super::point2d::Point2d;
 
 /// Arguments for [`intersects_subdiv`].
-struct IntersectsSubdivArgs<'a1, 'a2, 'a3, 'a4> {
-    pub b2: &'a1 BezierEdge,
+struct IntersectsSubdivArgs<'a> {
+    pub b2: &'a BezierEdge,
     pub start1: f64,
     pub end1: f64,
     pub start2: f64,
     pub end2: f64,
-    pub t1_ref: &'a2 mut Vec<f64>,
-    pub t2_ref: &'a3 mut Vec<f64>,
-    pub inter_points: &'a4 mut Vec<Point2d>,
+    pub t1_ref: &'a mut Vec<f64>,
+    pub t2_ref: &'a mut Vec<f64>,
+    pub inter_points: &'a mut Vec<Point2d>,
 }
 
 impl BezierEdge {
@@ -148,7 +148,7 @@ impl BezierEdge {
         ret
     }
 
-    fn intersects_subdiv(&self, args: IntersectsSubdivArgs<'_, '_, '_, '_>) -> bool {
+    fn intersects_subdiv(&self, args: IntersectsSubdivArgs) -> bool {
         let IntersectsSubdivArgs {
             b2,
             start1,

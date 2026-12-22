@@ -113,9 +113,9 @@ pub(super) fn collapse_depth_frames(
 }
 
 /// Per-depth collapse walk state.
-struct DepthCollapseWalk<'a, 'b, 'c> {
-    converter: &'a mut Converter<'b>,
-    timeline: &'c Timeline,
+struct DepthCollapseWalk<'a, 'b> {
+    converter: &'b mut Converter<'a>,
+    timeline: &'b Timeline,
     depth: i32,
     frames: Vec<XflFrame>,
     instance_starts: std::collections::HashSet<i32>,
@@ -129,9 +129,9 @@ struct DepthCollapseWalk<'a, 'b, 'c> {
     duration: u32,
 }
 
-impl<'a, 'b, 'c> DepthCollapseWalk<'a, 'b, 'c> {
+impl<'a, 'b> DepthCollapseWalk<'a, 'b> {
     /// Creates an empty collapse walk.
-    fn new(converter: &'a mut Converter<'b>, timeline: &'c Timeline, depth: i32) -> Self {
+    fn new(converter: &'b mut Converter<'a>, timeline: &'b Timeline, depth: i32) -> Self {
         Self {
             converter,
             timeline,

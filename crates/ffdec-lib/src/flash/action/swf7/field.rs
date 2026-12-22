@@ -336,7 +336,7 @@ impl Action for ActionDefineFunction2 {
         res
     }
 
-    fn action_translate_container(&self, args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {
+    fn action_translate_container(&self, args: TranslateContainerArgs) {
         let TranslateContainerArgs {
             contents: content,
             line_start_item,

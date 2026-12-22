@@ -23,21 +23,21 @@ fn is_empty_path(path: &[BezierEdge]) -> bool {
 }
 
 /// Arguments for [`merge_similar`].
-pub(super) struct MergeSimilarArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+pub(super) struct MergeSimilarArgs<'a> {
     pub shape_num: i32,
-    pub shapes: &'a1 mut [Vec<BezierEdge>],
-    pub fill_styles0: &'a2 [i32],
-    pub line_styles: &'a3 [i32],
-    pub layers: &'a4 [i32],
-    pub base_fill_styles: &'a5 FillStyleArray,
-    pub base_line_styles: &'a6 LineStyleArray,
-    pub fill_style_layers: &'a7 [Option<FillStyleArray>],
-    pub line_style_layers: &'a8 [Option<LineStyleArray>],
+    pub shapes: &'a mut [Vec<BezierEdge>],
+    pub fill_styles0: &'a [i32],
+    pub line_styles: &'a [i32],
+    pub layers: &'a [i32],
+    pub base_fill_styles: &'a FillStyleArray,
+    pub base_line_styles: &'a LineStyleArray,
+    pub fill_style_layers: &'a [Option<FillStyleArray>],
+    pub line_style_layers: &'a [Option<LineStyleArray>],
 }
 
 /// Merges similar closed paths (Java
 /// `mergeSimilar`; `Distances` threshold 10).
-pub(super) fn merge_similar(args: &mut MergeSimilarArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+pub(super) fn merge_similar(args: &mut MergeSimilarArgs) {
     let (closed_shapes, closed_fill, closed_line, closed_layers) = collect_closed_batches(
         args.shapes,
         args.fill_styles0,
@@ -157,7 +157,7 @@ fn apply_merge_replacements(
 /// Fill/line style compatibility of one shape pair
 /// in [`merge_similar`].
 fn merge_pair_compatible(
-    args: &MergeSimilarArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
+    args: &MergeSimilarArgs,
     closed_fill: &[i32],
     closed_line: &[i32],
     closed_layer: i32,

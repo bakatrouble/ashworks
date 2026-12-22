@@ -21,14 +21,14 @@ use super::{DEFAULT_FOO_SIZE, IdentifiersDeobfuscation};
 pub type NamesMap = HashMap<DottedChain, DottedChain>;
 
 /// Arguments for [`deobfuscate_name`].
-pub struct DeobfuscateNameArgs<'a1, 'a2, 'a3, 'a4> {
+pub struct DeobfuscateNameArgs<'a> {
     pub as3: bool,
-    pub text: &'a1 str,
+    pub text: &'a str,
     pub first_uppercase: bool,
-    pub usage_type: Option<&'a2 str>,
-    pub names_map: &'a3 mut NamesMap,
+    pub usage_type: Option<&'a str>,
+    pub names_map: &'a mut NamesMap,
     pub rename_type: RenameType,
-    pub selected: Option<&'a4 NamesMap>,
+    pub selected: Option<&'a NamesMap>,
 }
 
 impl IdentifiersDeobfuscation {
@@ -36,10 +36,7 @@ impl IdentifiersDeobfuscation {
     /// `deobfuscateName`, :588): `None` when the
     /// name is already valid (Java `null`).
     #[must_use]
-    pub fn deobfuscate_name(
-        &mut self,
-        args: DeobfuscateNameArgs<'_, '_, '_, '_>,
-    ) -> Option<String> {
+    pub fn deobfuscate_name(&mut self, args: DeobfuscateNameArgs) -> Option<String> {
         let DeobfuscateNameArgs {
             as3,
             text,

@@ -148,10 +148,10 @@ fn static_text_raw_attrs(
 }
 
 /// Shared state of the static-text run walk.
-struct StaticRunsWalk<'a, 'b, 'c> {
-    converter: &'a mut Converter<'b>,
-    left_margins: &'c [i32],
-    letter_spacings: &'c [i32],
+struct StaticRunsWalk<'a, 'b> {
+    converter: &'b mut Converter<'a>,
+    left_margins: &'b [i32],
+    letter_spacings: &'b [i32],
     line_spacing: i32,
     text_color: Option<(i32, i32, i32)>,
     text_color_a: Option<(i32, i32, i32, i32)>,
@@ -162,7 +162,7 @@ struct StaticRunsWalk<'a, 'b, 'c> {
     text_height: i32,
 }
 
-impl StaticRunsWalk<'_, '_, '_> {
+impl StaticRunsWalk<'_, '_> {
     /// One record-to-run step.
     fn record_run(&mut self, r: usize, record: &TextRecord) {
         if record.style_flags_has_color {

@@ -41,24 +41,24 @@ fn is_multiname_l(pool: &Avm2ConstantPool, index: i32) -> bool {
 }
 
 /// Arguments for [`scan_instructions`].
-pub(super) struct ScanInstructionsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub abc_index: &'a1 AbcIndexing,
-    pub abc: &'a2 Rc<Abc>,
+pub(super) struct ScanInstructionsArgs<'a> {
+    pub abc_index: &'a AbcIndexing,
+    pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub dependencies: &'a3 mut Vec<Dependency>,
-    pub ignore_package: Option<&'a4 DottedChain>,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub ignore_package: Option<&'a DottedChain>,
     pub method_index: i32,
-    pub uses: &'a5 mut NamespaceUses,
-    pub number_context: &'a6 mut Option<i32>,
-    pub visited_methods: &'a7 mut Vec<i32>,
-    pub code: &'a8 Avm2Code,
+    pub uses: &'a mut NamespaceUses,
+    pub number_context: &'a mut Option<i32>,
+    pub visited_methods: &'a mut Vec<i32>,
+    pub code: &'a Avm2Code,
 }
 
 /// Instruction scan (Java loop body of
 /// `parseDependenciesFromMethodInfo`).
-pub(super) fn scan_instructions(args: ScanInstructionsArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+pub(super) fn scan_instructions(args: ScanInstructionsArgs) {
     let ScanInstructionsArgs {
         abc_index,
         abc,
@@ -106,19 +106,19 @@ pub(super) fn scan_instructions(args: ScanInstructionsArgs<'_, '_, '_, '_, '_, '
 }
 
 /// Shared state of [`scan_instructions`].
-struct ScanWalk<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    abc_index: &'a1 AbcIndexing,
-    abc: &'a2 Rc<Abc>,
+struct ScanWalk<'a> {
+    abc_index: &'a AbcIndexing,
+    abc: &'a Rc<Abc>,
     script_index: i32,
     class_index: i32,
     is_static: bool,
-    dependencies: &'a3 mut Vec<Dependency>,
-    ignore_package: Option<&'a4 DottedChain>,
+    dependencies: &'a mut Vec<Dependency>,
+    ignore_package: Option<&'a DottedChain>,
     method_index: i32,
-    uses: &'a5 mut NamespaceUses,
-    number_context: &'a6 mut Option<i32>,
-    visited_methods: &'a7 mut Vec<i32>,
-    instructions: &'a1 [Avm2Instruction],
+    uses: &'a mut NamespaceUses,
+    number_context: &'a mut Option<i32>,
+    visited_methods: &'a mut Vec<i32>,
+    instructions: &'a [Avm2Instruction],
     last_new_class: i32,
     has_new_class: bool,
     was_new_class: bool,
@@ -127,7 +127,7 @@ struct ScanWalk<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
 
 /// Per-instruction head checks of [`scan_instructions`];
 /// `false` skips the instruction (and its prev update).
-fn scan_instruction_head(walk: &mut ScanWalk<'_, '_, '_, '_, '_, '_, '_>, index: usize) -> bool {
+fn scan_instruction_head(walk: &mut ScanWalk, index: usize) -> bool {
     let ins = &walk.instructions[index];
     let ins_code = ins.definition.code;
     let next_code = walk
@@ -236,7 +236,7 @@ fn scan_instruction_head(walk: &mut ScanWalk<'_, '_, '_, '_, '_, '_, '_>, index:
 }
 
 /// Operand scan of [`scan_instructions`].
-fn scan_operands(walk: &mut ScanWalk<'_, '_, '_, '_, '_, '_, '_>, index: usize) {
+fn scan_operands(walk: &mut ScanWalk, index: usize) {
     let ins = &walk.instructions[index];
     let ins_code = ins.definition.code;
     let pool = Avm2ConstantPool::new(walk.abc.clone());

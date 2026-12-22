@@ -43,20 +43,18 @@ use crate::flash::xfl::filter_tween_detector::strength_percent;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
 
 /// Arguments for [`verify_channels`].
-pub(crate) struct VerifyChannelsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub samples: &'a1 [Sample],
+pub(crate) struct VerifyChannelsArgs<'a> {
+    pub samples: &'a [Sample],
     pub start: usize,
     pub end: usize,
-    pub curves: &'a2 [[f64; 4]],
-    pub maps: &'a3 [Option<NativeTimeMap>],
-    pub pieces: &'a4 [Option<Vec<Segment>>],
-    pub sampled_colors: &'a5 mut [bool; 4],
-    pub budget: &'a6 mut TweenDetectionBudget,
+    pub curves: &'a [[f64; 4]],
+    pub maps: &'a [Option<NativeTimeMap>],
+    pub pieces: &'a [Option<Vec<Segment>>],
+    pub sampled_colors: &'a mut [bool; 4],
+    pub budget: &'a mut TweenDetectionBudget,
 }
 
-pub(crate) fn verify_channels(
-    args: VerifyChannelsArgs<'_, '_, '_, '_, '_, '_>,
-) -> Result<bool, BudgetExhausted> {
+pub(crate) fn verify_channels(args: VerifyChannelsArgs) -> Result<bool, BudgetExhausted> {
     let VerifyChannelsArgs {
         samples,
         start,
@@ -139,21 +137,21 @@ pub(crate) fn verify_channels(
 }
 
 /// Arguments for [`build_motion_object`].
-pub(crate) struct BuildMotionObjectArgs<'a1, 'a2, 'a3, 'a4> {
-    pub samples: &'a1 [Sample],
+pub(crate) struct BuildMotionObjectArgs<'a> {
+    pub samples: &'a [Sample],
     pub start: usize,
     pub end: usize,
     pub frame_rate: f64,
     pub registration_point: (f64, f64),
-    pub curves: &'a2 mut [[f64; 4]],
-    pub maps: &'a3 [Option<NativeTimeMap>],
-    pub pieces: &'a4 mut [Option<Vec<Segment>>],
+    pub curves: &'a mut [[f64; 4]],
+    pub maps: &'a [Option<NativeTimeMap>],
+    pub pieces: &'a mut [Option<Vec<Segment>>],
     pub sampled_colors: [bool; 4],
     pub sampled_position: bool,
     pub sampled_transform_flag: bool,
 }
 
-pub(crate) fn build_motion_object(args: BuildMotionObjectArgs<'_, '_, '_, '_>) -> MotionObject {
+pub(crate) fn build_motion_object(args: BuildMotionObjectArgs) -> MotionObject {
     let BuildMotionObjectArgs {
         samples,
         start,

@@ -16,63 +16,48 @@ use crate::graph::loop_detector::{
 use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 
 /// Arguments for [`try_condition_completion`].
-struct TryConditionCompletionArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub loop_ref: &'a1 LoopRef,
-    pub walker: &'a2 ThrowPrevNextWalker,
-    pub back_edges: &'a3 [GraphPartEdge],
-    pub ignored_edges: &'a4 [GraphPartEdge],
-    pub local_out_parts: &'a5 [GraphPartRef],
-    pub classified_abrupt_targets: &'a6 [GraphPartRef],
-    pub excluded_targets: &'a7 [GraphPartRef],
-    pub out_parts: &'a8 [GraphPartRef],
+struct TryConditionCompletionArgs<'a> {
+    pub loop_ref: &'a LoopRef,
+    pub walker: &'a ThrowPrevNextWalker,
+    pub back_edges: &'a [GraphPartEdge],
+    pub ignored_edges: &'a [GraphPartEdge],
+    pub local_out_parts: &'a [GraphPartRef],
+    pub classified_abrupt_targets: &'a [GraphPartRef],
+    pub excluded_targets: &'a [GraphPartRef],
+    pub out_parts: &'a [GraphPartRef],
 }
 
 /// Arguments for [`collect_reachable_outs`].
-struct CollectReachableOutsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
-    pub loop_ref: &'a1 LoopRef,
-    pub walker: &'a2 ThrowPrevNextWalker,
-    pub back_edges: &'a3 [GraphPartEdge],
-    pub ignored_edges: &'a4 [GraphPartEdge],
-    pub parent_continues: &'a5 [GraphPartRef],
-    pub parent_breaks: &'a6 [GraphPartRef],
-    pub exception_targets: &'a7 [GraphPartRef],
-    pub excluded_targets: &'a8 mut Vec<GraphPartRef>,
-    pub local_out_parts: &'a9 mut Vec<GraphPartRef>,
-    pub natural_out_parts: &'a10 [GraphPartRef],
-    pub considered_outside_edges: &'a11 [GraphPartEdge],
+struct CollectReachableOutsArgs<'a> {
+    pub loop_ref: &'a LoopRef,
+    pub walker: &'a ThrowPrevNextWalker,
+    pub back_edges: &'a [GraphPartEdge],
+    pub ignored_edges: &'a [GraphPartEdge],
+    pub parent_continues: &'a [GraphPartRef],
+    pub parent_breaks: &'a [GraphPartRef],
+    pub exception_targets: &'a [GraphPartRef],
+    pub excluded_targets: &'a mut Vec<GraphPartRef>,
+    pub local_out_parts: &'a mut Vec<GraphPartRef>,
+    pub natural_out_parts: &'a [GraphPartRef],
+    pub considered_outside_edges: &'a [GraphPartEdge],
 }
 
 /// Arguments for [`select_loop_break`].
-pub(crate) struct SelectLoopBreakArgs<
-    'a1,
-    'a2,
-    'a3,
-    'a4,
-    'a5,
-    'a6,
-    'a7,
-    'a8,
-    'a9,
-    'a10,
-    'a11,
-    'a12,
-    'a13,
-    'a14,
-> {
-    pub loop_ref: &'a1 LoopRef,
-    pub walker: &'a2 ThrowPrevNextWalker,
-    pub back_edges: &'a3 [GraphPartEdge],
-    pub ignored_edges: &'a4 [GraphPartEdge],
-    pub switch_parts: &'a5 [Vec<GraphPartRef>],
-    pub parent_continues: &'a6 [GraphPartRef],
-    pub parent_breaks: &'a7 [GraphPartRef],
-    pub exception_targets: &'a8 [GraphPartRef],
-    pub excluded_targets: &'a9 mut Vec<GraphPartRef>,
-    pub local_out_parts: &'a10 mut Vec<GraphPartRef>,
-    pub out_parts: &'a11 [GraphPartRef],
-    pub natural_out_parts: &'a12 [GraphPartRef],
-    pub classified_abrupt_targets: &'a13 [GraphPartRef],
-    pub considered_outside_edges: &'a14 [GraphPartEdge],
+pub(crate) struct SelectLoopBreakArgs<'a> {
+    pub loop_ref: &'a LoopRef,
+    pub walker: &'a ThrowPrevNextWalker,
+    pub back_edges: &'a [GraphPartEdge],
+    pub ignored_edges: &'a [GraphPartEdge],
+    pub switch_parts: &'a [Vec<GraphPartRef>],
+    pub parent_continues: &'a [GraphPartRef],
+    pub parent_breaks: &'a [GraphPartRef],
+    pub exception_targets: &'a [GraphPartRef],
+    pub excluded_targets: &'a mut Vec<GraphPartRef>,
+    pub local_out_parts: &'a mut Vec<GraphPartRef>,
+    pub out_parts: &'a [GraphPartRef],
+    pub natural_out_parts: &'a [GraphPartRef],
+    pub classified_abrupt_targets: &'a [GraphPartRef],
+    pub considered_outside_edges: &'a [GraphPartEdge],
 }
 
 /// Candidate ranking phase of [`LoopDetector::select_loop_break`]:
@@ -114,10 +99,7 @@ fn rank_break_candidates(
 impl LoopDetector {
     /// Phase C of the per-loop break search (Java inline phases of
     /// `findBreaks`): assigns `loopBreak` or leaves it unset.
-    pub(crate) fn select_loop_break(
-        self,
-        args: SelectLoopBreakArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) {
+    pub(crate) fn select_loop_break(self, args: SelectLoopBreakArgs) {
         let SelectLoopBreakArgs {
             loop_ref,
             walker,
@@ -214,7 +196,7 @@ impl LoopDetector {
     /// their per-edge reachable sets.
     fn collect_reachable_outs(
         self,
-        args: CollectReachableOutsArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
+        args: CollectReachableOutsArgs,
     ) -> (Vec<GraphPartRef>, Vec<Vec<GraphPartRef>>) {
         let CollectReachableOutsArgs {
             loop_ref,
@@ -284,10 +266,7 @@ impl LoopDetector {
     /// Condition-completion exit (Java inline phase of
     /// `findBreaks`): assigns `loopBreak` when the condition can
     /// finish the script at a shared terminating tail.
-    fn try_condition_completion(
-        self,
-        args: &TryConditionCompletionArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> bool {
+    fn try_condition_completion(self, args: &TryConditionCompletionArgs) -> bool {
         let TryConditionCompletionArgs {
             loop_ref,
             walker,

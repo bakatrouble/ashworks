@@ -180,7 +180,7 @@ pub trait Action: GraphSourceItem {
 
     /// Container translation (Java `translateContainer`);
     /// default no-op (non-container actions).
-    fn action_translate_container(&self, _args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {}
+    fn action_translate_container(&self, _args: TranslateContainerArgs) {}
 
     /// Execution (Java `execute(LocalDataArea)`,
     /// abstract upstream — every action implements

@@ -291,7 +291,7 @@ fn sampled_position_of(curves: &[[f64; 4]], pieces: &[Option<Vec<Segment>>]) -> 
             || !is_linear(&curves[1]))
 }
 
-fn fit_inner(args: FitInnerArgs<'_, '_, '_>) -> Result<Option<MotionObject>, BudgetExhausted> {
+fn fit_inner(args: FitInnerArgs) -> Result<Option<MotionObject>, BudgetExhausted> {
     let FitInnerArgs {
         samples,
         start,

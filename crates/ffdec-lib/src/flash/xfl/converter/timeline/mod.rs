@@ -138,9 +138,7 @@ fn instance_color_from_cxform(cx: &CxformWithAlpha) -> InstanceColor {
 /// `XFLConverter.java:1738-1934`, script and
 /// matte-color children at integration/model
 /// gaps documented in `super::script`).
-pub fn symbol_instance_element(
-    args: SymbolInstanceElementArgs<'_, '_, '_, '_, '_, '_>,
-) -> TimelineElement {
+pub fn symbol_instance_element(args: SymbolInstanceElementArgs) -> TimelineElement {
     let SymbolInstanceElementArgs {
         converter,
         character_id,

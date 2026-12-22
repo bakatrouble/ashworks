@@ -12,15 +12,15 @@ use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 /// Arguments for [`classify_abrupt`].
 /// Arguments for the natural-outs phase of
 /// `classify_abrupt`.
-pub(super) struct ClassifyAbruptNaturalArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub loop_ref: &'a1 LoopRef,
-    pub walker: &'a2 ThrowPrevNextWalker,
-    pub back_edges: &'a3 [GraphPartEdge],
-    pub ignored_edges: &'a4 [GraphPartEdge],
-    pub parent_continues: &'a5 [GraphPartRef],
-    pub exception_targets: &'a6 [GraphPartRef],
-    pub out_parts: &'a7 [GraphPartRef],
-    pub abrupt_targets: &'a8 mut Vec<GraphPartRef>,
+pub(super) struct ClassifyAbruptNaturalArgs<'a> {
+    pub loop_ref: &'a LoopRef,
+    pub walker: &'a ThrowPrevNextWalker,
+    pub back_edges: &'a [GraphPartEdge],
+    pub ignored_edges: &'a [GraphPartEdge],
+    pub parent_continues: &'a [GraphPartRef],
+    pub exception_targets: &'a [GraphPartRef],
+    pub out_parts: &'a [GraphPartRef],
+    pub abrupt_targets: &'a mut Vec<GraphPartRef>,
 }
 
 impl LoopDetector {
@@ -28,7 +28,7 @@ impl LoopDetector {
         self,
         out_part_keys: &PartKeySet,
         parent_break_keys: &PartKeySet,
-        args: ClassifyAbruptNaturalArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
+        args: ClassifyAbruptNaturalArgs,
     ) {
         let ClassifyAbruptNaturalArgs {
             loop_ref,

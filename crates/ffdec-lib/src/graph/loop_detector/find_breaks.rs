@@ -23,31 +23,31 @@ use crate::graph::prev_next_walker::PrevNextWalker;
 use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 use crate::graph::throw_state::ThrowState;
 
-struct ClassifyAbruptArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
-    pub loop_ref: &'a1 LoopRef,
-    pub walker: &'a2 ThrowPrevNextWalker,
-    pub back_edges: &'a3 [GraphPartEdge],
-    pub ignored_edges: &'a4 [GraphPartEdge],
-    pub parent_continues: &'a5 [GraphPartRef],
-    pub parent_breaks: &'a6 [GraphPartRef],
-    pub exception_targets: &'a7 [GraphPartRef],
-    pub out_parts: &'a8 [GraphPartRef],
-    pub natural_out_parts: &'a9 [GraphPartRef],
-    pub natural_parent_continues: &'a10 [GraphPartRef],
-    pub abrupt_targets: &'a11 mut Vec<GraphPartRef>,
+struct ClassifyAbruptArgs<'a> {
+    pub loop_ref: &'a LoopRef,
+    pub walker: &'a ThrowPrevNextWalker,
+    pub back_edges: &'a [GraphPartEdge],
+    pub ignored_edges: &'a [GraphPartEdge],
+    pub parent_continues: &'a [GraphPartRef],
+    pub parent_breaks: &'a [GraphPartRef],
+    pub exception_targets: &'a [GraphPartRef],
+    pub out_parts: &'a [GraphPartRef],
+    pub natural_out_parts: &'a [GraphPartRef],
+    pub natural_parent_continues: &'a [GraphPartRef],
+    pub abrupt_targets: &'a mut Vec<GraphPartRef>,
 }
 
 /// Arguments for [`find_loop_break`].
-struct FindLoopBreakArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub loop_ref: &'a1 LoopRef,
+struct FindLoopBreakArgs<'a> {
+    pub loop_ref: &'a LoopRef,
     pub loop_index: usize,
-    pub walker: &'a2 ThrowPrevNextWalker,
-    pub sub_throw_states: &'a3 [ThrowState],
-    pub back_edges: &'a4 [GraphPartEdge],
-    pub ignored_edges: &'a5 [GraphPartEdge],
-    pub switch_parts: &'a6 [Vec<GraphPartRef>],
-    pub switch_breaks: &'a7 [GraphPartRef],
-    pub basic_walker: &'a8 dyn PrevNextWalker,
+    pub walker: &'a ThrowPrevNextWalker,
+    pub sub_throw_states: &'a [ThrowState],
+    pub back_edges: &'a [GraphPartEdge],
+    pub ignored_edges: &'a [GraphPartEdge],
+    pub switch_parts: &'a [Vec<GraphPartRef>],
+    pub switch_breaks: &'a [GraphPartRef],
+    pub basic_walker: &'a dyn PrevNextWalker,
 }
 
 impl LoopDetector {
@@ -121,7 +121,7 @@ impl LoopDetector {
         }
     }
 
-    fn find_loop_break(self, args: &FindLoopBreakArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+    fn find_loop_break(self, args: &FindLoopBreakArgs) {
         let FindLoopBreakArgs {
             loop_ref,
             loop_index: _loop_index,
@@ -214,10 +214,7 @@ impl LoopDetector {
 
     /// Phase B of `find_loop_break`: abrupt-target classification
     /// (Java inline phases of `findBreaks`).
-    fn classify_abrupt(
-        self,
-        args: ClassifyAbruptArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> Vec<GraphPartRef> {
+    fn classify_abrupt(self, args: ClassifyAbruptArgs) -> Vec<GraphPartRef> {
         let ClassifyAbruptArgs {
             loop_ref,
             walker,
