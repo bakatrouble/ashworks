@@ -191,166 +191,191 @@ fn check_all_in_method(abc: &Abc, method_info: u32, ret: &mut [Vec<MultinameUsag
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn find_all_in_traits(abc: &Abc, traits: &[Trait], ctx: Ctx, ret: &mut [Vec<MultinameUsage>]) {
     for (t, trait_) in traits.iter().enumerate() {
         match trait_.tag() {
             // TraitClass
             4 => {
+                class_trait_names(abc, trait_, ctx, ret);
                 let class_pos = usize::try_from(trait_.type_or_target).unwrap_or(usize::MAX);
-                let name_index = usize::try_from(trait_.name).unwrap_or(usize::MAX);
-                push_usage(
-                    ret,
-                    name_index,
-                    MultinameUsage::ClassName {
-                        multiname_index: name_index,
-                        class_index: class_pos,
-                        script_index: ctx.script_index,
-                    },
-                );
-                let Some(instance) = abc.instances.get(class_pos) else {
-                    continue;
-                };
-                let Some(class) = abc.classes.get(class_pos) else {
-                    continue;
-                };
-                let instance_name = usize::try_from(instance.name).unwrap_or(usize::MAX);
-                push_usage(
-                    ret,
-                    instance_name,
-                    MultinameUsage::ClassName {
-                        multiname_index: instance_name,
-                        class_index: class_pos,
-                        script_index: ctx.script_index,
-                    },
-                );
-                let super_index = usize::try_from(instance.super_name).unwrap_or(usize::MAX);
-                push_usage(
-                    ret,
-                    super_index,
-                    MultinameUsage::SuperClass {
-                        multiname_index: super_index,
-                        class_index: class_pos,
-                        script_index: ctx.script_index,
-                    },
-                );
-                for interface in &instance.interfaces {
-                    let interface_index = usize::try_from(*interface).unwrap_or(usize::MAX);
-                    push_usage(
-                        ret,
-                        interface_index,
-                        MultinameUsage::SuperInterface {
-                            multiname_index: interface_index,
-                            class_index: class_pos,
-                            script_index: ctx.script_index,
-                        },
-                    );
-                }
-                let base = Ctx {
-                    script_index: -1,
-                    class_index: i32::try_from(class_pos).unwrap_or(i32::MAX),
-                    trait_index: 0,
-                    is_initializer: true,
-                    parent_trait_index: -1,
-                    traits_type: ctx.traits_type,
-                };
-                check_all_in_method(
-                    abc,
-                    instance.init_method,
-                    ret,
-                    Ctx {
-                        traits_type: TRAITS_TYPE_INSTANCE,
-                        ..base
-                    },
-                );
-                check_all_in_method(
-                    abc,
-                    class.init_method,
-                    ret,
-                    Ctx {
-                        traits_type: TRAITS_TYPE_CLASS,
-                        ..base
-                    },
-                );
-                find_all_in_traits(
-                    abc,
-                    &instance.traits,
-                    Ctx {
-                        traits_type: TRAITS_TYPE_INSTANCE,
-                        ..base
-                    },
-                    ret,
-                );
-                find_all_in_traits(
-                    abc,
-                    &class.traits,
-                    Ctx {
-                        traits_type: TRAITS_TYPE_CLASS,
-                        ..base
-                    },
-                    ret,
-                );
+                class_trait_bodies(abc, class_pos, ctx, ret);
             }
             // TraitSlotConst
-            0 | 6 => {
-                let name_index = usize::try_from(trait_.name).unwrap_or(usize::MAX);
-                push_usage(
-                    ret,
-                    name_index,
-                    MultinameUsage::ConstVarName {
-                        multiname_index: name_index,
-                        script_index: ctx.script_index,
-                        class_index: ctx.class_index,
-                        trait_index: t,
-                        traits_type: ctx.traits_type,
-                        parent_trait_index: ctx.parent_trait_index,
-                    },
-                );
-                let type_index = usize::try_from(trait_.type_or_target).unwrap_or(usize::MAX);
-                push_usage(
-                    ret,
-                    type_index,
-                    MultinameUsage::ConstVarType {
-                        multiname_index: type_index,
-                        script_index: ctx.script_index,
-                        class_index: ctx.class_index,
-                        trait_index: t,
-                        traits_type: ctx.traits_type,
-                        parent_trait_index: ctx.parent_trait_index,
-                    },
-                );
-            }
+            0 | 6 => slot_const_usages(trait_, t, ctx, ret),
             // TraitMethodGetterSetter
-            1..=3 => {
-                let name_index = usize::try_from(trait_.name).unwrap_or(usize::MAX);
-                push_usage(
-                    ret,
-                    name_index,
-                    MultinameUsage::MethodName {
-                        multiname_index: name_index,
-                        script_index: ctx.script_index,
-                        class_index: ctx.class_index,
-                        trait_index: t,
-                        traits_type: ctx.traits_type,
-                        parent_trait_index: ctx.parent_trait_index,
-                        trait_kind: trait_.tag(),
-                    },
-                );
-                check_all_in_method(
-                    abc,
-                    trait_.method_info(),
-                    ret,
-                    Ctx {
-                        trait_index: t,
-                        is_initializer: false,
-                        ..ctx
-                    },
-                );
-            }
+            1..=3 => method_trait_usage(abc, trait_, t, ctx, ret),
             _ => {}
         }
     }
+}
+
+/// TraitClass name usages.
+fn class_trait_names(abc: &Abc, trait_: &Trait, ctx: Ctx, ret: &mut [Vec<MultinameUsage>]) {
+    let class_pos = usize::try_from(trait_.type_or_target).unwrap_or(usize::MAX);
+    let name_index = usize::try_from(trait_.name).unwrap_or(usize::MAX);
+    push_usage(
+        ret,
+        name_index,
+        MultinameUsage::ClassName {
+            multiname_index: name_index,
+            class_index: class_pos,
+            script_index: ctx.script_index,
+        },
+    );
+    let Some(instance) = abc.instances.get(class_pos) else {
+        return;
+    };
+    let Some(_class) = abc.classes.get(class_pos) else {
+        return;
+    };
+    let instance_name = usize::try_from(instance.name).unwrap_or(usize::MAX);
+    push_usage(
+        ret,
+        instance_name,
+        MultinameUsage::ClassName {
+            multiname_index: instance_name,
+            class_index: class_pos,
+            script_index: ctx.script_index,
+        },
+    );
+    let super_index = usize::try_from(instance.super_name).unwrap_or(usize::MAX);
+    push_usage(
+        ret,
+        super_index,
+        MultinameUsage::SuperClass {
+            multiname_index: super_index,
+            class_index: class_pos,
+            script_index: ctx.script_index,
+        },
+    );
+    for interface in &instance.interfaces {
+        let interface_index = usize::try_from(*interface).unwrap_or(usize::MAX);
+        push_usage(
+            ret,
+            interface_index,
+            MultinameUsage::SuperInterface {
+                multiname_index: interface_index,
+                class_index: class_pos,
+                script_index: ctx.script_index,
+            },
+        );
+    }
+}
+
+/// TraitClass method/trait recursion.
+fn class_trait_bodies(abc: &Abc, class_pos: usize, ctx: Ctx, ret: &mut [Vec<MultinameUsage>]) {
+    let Some(instance) = abc.instances.get(class_pos) else {
+        return;
+    };
+    let Some(class) = abc.classes.get(class_pos) else {
+        return;
+    };
+    let base = Ctx {
+        script_index: -1,
+        class_index: i32::try_from(class_pos).unwrap_or(i32::MAX),
+        trait_index: 0,
+        is_initializer: true,
+        parent_trait_index: -1,
+        traits_type: ctx.traits_type,
+    };
+    check_all_in_method(
+        abc,
+        instance.init_method,
+        ret,
+        Ctx {
+            traits_type: TRAITS_TYPE_INSTANCE,
+            ..base
+        },
+    );
+    check_all_in_method(
+        abc,
+        class.init_method,
+        ret,
+        Ctx {
+            traits_type: TRAITS_TYPE_CLASS,
+            ..base
+        },
+    );
+    find_all_in_traits(
+        abc,
+        &instance.traits,
+        Ctx {
+            traits_type: TRAITS_TYPE_INSTANCE,
+            ..base
+        },
+        ret,
+    );
+    find_all_in_traits(
+        abc,
+        &class.traits,
+        Ctx {
+            traits_type: TRAITS_TYPE_CLASS,
+            ..base
+        },
+        ret,
+    );
+}
+
+/// TraitSlotConst name/type usages.
+fn slot_const_usages(trait_: &Trait, t: usize, ctx: Ctx, ret: &mut [Vec<MultinameUsage>]) {
+    let name_index = usize::try_from(trait_.name).unwrap_or(usize::MAX);
+    push_usage(
+        ret,
+        name_index,
+        MultinameUsage::ConstVarName {
+            multiname_index: name_index,
+            script_index: ctx.script_index,
+            class_index: ctx.class_index,
+            trait_index: t,
+            traits_type: ctx.traits_type,
+            parent_trait_index: ctx.parent_trait_index,
+        },
+    );
+    let type_index = usize::try_from(trait_.type_or_target).unwrap_or(usize::MAX);
+    push_usage(
+        ret,
+        type_index,
+        MultinameUsage::ConstVarType {
+            multiname_index: type_index,
+            script_index: ctx.script_index,
+            class_index: ctx.class_index,
+            trait_index: t,
+            traits_type: ctx.traits_type,
+            parent_trait_index: ctx.parent_trait_index,
+        },
+    );
+}
+
+/// TraitMethodGetterSetter usage.
+fn method_trait_usage(
+    abc: &Abc,
+    trait_: &Trait,
+    t: usize,
+    ctx: Ctx,
+    ret: &mut [Vec<MultinameUsage>],
+) {
+    let name_index = usize::try_from(trait_.name).unwrap_or(usize::MAX);
+    push_usage(
+        ret,
+        name_index,
+        MultinameUsage::MethodName {
+            multiname_index: name_index,
+            script_index: ctx.script_index,
+            class_index: ctx.class_index,
+            trait_index: t,
+            traits_type: ctx.traits_type,
+            parent_trait_index: ctx.parent_trait_index,
+            trait_kind: trait_.tag(),
+        },
+    );
+    check_all_in_method(
+        abc,
+        trait_.method_info(),
+        ret,
+        Ctx {
+            trait_index: t,
+            is_initializer: false,
+            ..ctx
+        },
+    );
 }
