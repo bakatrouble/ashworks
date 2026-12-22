@@ -42,7 +42,7 @@ use crate::graph::graph::reachability_cache::{ClosureData, PartBitSet};
 use crate::graph::graph::reachability_cache::{MAX_CLOSURE_NODES, MAX_CLOSURE_WORDS_PER_CONTEXT};
 use crate::graph::graph::reachability_closure_dp::assign_slot;
 use crate::graph::graph::reachability_closure_dp::{closure_sets, part_ptr};
-use crate::graph::graph_part::reachability::walk_context;
+use crate::graph::graph_part::reachability::{WalkContext, walk_context};
 use crate::graph::graph_part::{GraphPartRef, part_key};
 use crate::graph::graph_target_item::target_base::add_path_steps;
 use crate::graph::loop_::LoopRef;
@@ -137,10 +137,165 @@ struct BuildClosureRegionCappedArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
     pub node_cap: usize,
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Empty closure result for dead/blocked seeds.
+fn empty_closure(blocked: Vec<usize>) -> ClosureData {
+    ClosureData {
+        by_node: fast_hash_map(),
+        blocked,
+        words: 0,
+        last_used: 0,
+        incomplete: fast_hash_set(),
+        global_to_local: fast_hash_map(),
+        local_to_global: Vec::new(),
+        expand_memo: std::cell::RefCell::new(fast_hash_map()),
+    }
+}
+
+/// Region-collection walk state.
+struct RegionCollect<'a> {
+    graph: &'a mut GraphContext,
+    local_data: &'a dyn BaseLocalData,
+    walk_ctx: &'a WalkContext,
+    blocked: &'a [usize],
+    node_cap: usize,
+    terminal_ptrs: std::collections::HashSet<usize, FastBuildHasher>,
+    nodes: Vec<GraphPartRef>,
+    node_index: HashMap<usize, usize, FastBuildHasher>,
+    direct: Vec<PartBitSet>,
+    adjacency: Vec<Vec<usize>>,
+    external: Vec<Vec<usize>>,
+    frontier: Vec<Vec<usize>>,
+    raw_keys: HashMap<(i32, i32), usize, FastBuildHasher>,
+    expand_cache: HashMap<usize, Option<GraphPartRef>, FastBuildHasher>,
+    slots: (HashMap<usize, usize, FastBuildHasher>, Vec<usize>),
+    stack: Vec<usize>,
+}
+
+impl<'a> RegionCollect<'a> {
+    /// Creates an empty collection walk.
+    fn new(
+        graph: &'a mut GraphContext,
+        local_data: &'a dyn BaseLocalData,
+        walk_ctx: &'a WalkContext,
+        blocked: &'a [usize],
+        existing: &[ClosureData],
+        node_cap: usize,
+    ) -> Self {
+        let mut terminal_ptrs: std::collections::HashSet<usize, FastBuildHasher> = fast_hash_set();
+        for layer in existing {
+            terminal_ptrs.extend(layer.by_node.keys().copied());
+        }
+        Self {
+            graph,
+            local_data,
+            walk_ctx,
+            blocked,
+            node_cap,
+            terminal_ptrs,
+            nodes: Vec::new(),
+            node_index: fast_hash_map(),
+            direct: Vec::new(),
+            adjacency: Vec::new(),
+            external: Vec::new(),
+            frontier: Vec::new(),
+            raw_keys: fast_hash_map(),
+            expand_cache: fast_hash_map(),
+            slots: (fast_hash_map(), Vec::new()),
+            stack: Vec::new(),
+        }
+    }
+
+    /// Collects the effective-node region from the seed.
+    fn collect(&mut self, seed_effective: GraphPartRef) -> Result<(), BuildAbort> {
+        self.nodes = vec![seed_effective];
+        self.node_index.insert(part_ptr(&self.nodes[0]), 0);
+        self.direct = vec![PartBitSet::new()];
+        self.adjacency = vec![Vec::new()];
+        self.external = vec![Vec::new()];
+        self.frontier = vec![Vec::new()];
+        if !register_raw(&mut self.raw_keys, &self.nodes[0]) {
+            return Err(BuildAbort::Structural);
+        }
+        // Expansion cache: `checkPart` per distinct raw
+        // part once per build (successors repeat across
+        // parents); aborted builds still count the nodes
+        // collected so the budget trips on wasted work.
+        self.expand_cache
+            .insert(part_ptr(&self.nodes[0]), Some(self.nodes[0].clone()));
+        self.stack = vec![0];
+        while let Some(index) = self.stack.pop() {
+            let node = self.nodes[index].clone();
+            let mut raw_successors = node.borrow().next_parts.clone();
+            if let Some(targets) = self.walk_ctx.throw_targets.get(&part_key(&node)) {
+                raw_successors.extend(targets.iter().cloned());
+            }
+            for raw in &raw_successors {
+                self.visit(index, raw)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Visits one raw successor of node `index`.
+    fn visit(&mut self, index: usize, raw: &GraphPartRef) -> Result<(), BuildAbort> {
+        if !register_raw(&mut self.raw_keys, raw) {
+            add_path_steps(u64::try_from(self.nodes.len()).unwrap_or(u64::MAX));
+            return Err(BuildAbort::Structural);
+        }
+        let global_index = get_reachability_part_index(self.graph, raw);
+        let slot = assign_slot(&mut self.slots.0, &mut self.slots.1, global_index);
+        self.direct[index].set(slot);
+        let raw_ptr = part_ptr(raw);
+        let cached = self.expand_cache.get(&raw_ptr).cloned();
+        let effective = match cached {
+            Some(Some(effective)) => effective,
+            Some(None) => return Ok(()),
+            None => match expand_part(self.graph, self.local_data, raw) {
+                Expand::Dead => {
+                    self.expand_cache.insert(raw_ptr, None);
+                    return Ok(());
+                }
+                Expand::Substituted => {
+                    add_path_steps(u64::try_from(self.nodes.len()).unwrap_or(u64::MAX));
+                    return Err(BuildAbort::Structural);
+                }
+                Expand::Effective(effective) => {
+                    self.expand_cache.insert(raw_ptr, Some(effective.clone()));
+                    effective
+                }
+            },
+        };
+        let eff_ptr = part_ptr(&effective);
+        if self.blocked.binary_search(&eff_ptr).is_ok() {
+            return Ok(());
+        }
+        if self.terminal_ptrs.contains(&eff_ptr) {
+            self.external[index].push(eff_ptr);
+            return Ok(());
+        }
+        if let Some(&known_index) = self.node_index.get(&eff_ptr) {
+            self.adjacency[index].push(known_index);
+        } else if self.nodes.len() >= self.node_cap {
+            // Truncate: this successor stays a
+            // self.frontier terminal (its self.direct bit is
+            // already set above); dependents become
+            // incomplete instead of aborting.
+            self.frontier[index].push(eff_ptr);
+        } else {
+            let new_index = self.nodes.len();
+            self.node_index.insert(eff_ptr, new_index);
+            self.nodes.push(effective);
+            self.direct.push(PartBitSet::new());
+            self.adjacency.push(Vec::new());
+            self.external.push(Vec::new());
+            self.frontier.push(Vec::new());
+            self.adjacency[index].push(new_index);
+            self.stack.push(new_index);
+        }
+        Ok(())
+    }
+}
+
 fn build_closure_region_capped(
     args: BuildClosureRegionCappedArgs<'_, '_, '_, '_, '_, '_, '_>,
 ) -> Result<ClosureData, BuildAbort> {
@@ -160,131 +315,26 @@ fn build_closure_region_capped(
     // (see `closure_build_or_extend`): throw targets
     // still come from the current throw states (the
     // subset candidate shares them by construction).
-    let blocked = blocked_override.map_or(walk_ctx.blocked, <[usize]>::to_vec);
+    let blocked = blocked_override.map_or(walk_ctx.blocked.clone(), <[usize]>::to_vec);
     let seed_effective = match expand_part(graph, local_data, seed) {
         Expand::Substituted => return Err(BuildAbort::Structural),
-        Expand::Dead => {
-            return Ok(ClosureData {
-                by_node: fast_hash_map(),
-                blocked,
-                words: 0,
-                last_used: 0,
-                incomplete: fast_hash_set(),
-                global_to_local: fast_hash_map(),
-                local_to_global: Vec::new(),
-                expand_memo: std::cell::RefCell::new(fast_hash_map()),
-            });
-        }
+        Expand::Dead => return Ok(empty_closure(blocked)),
         Expand::Effective(effective) => effective,
     };
     if !first_can_be_loop_continue && blocked.binary_search(&part_ptr(&seed_effective)).is_ok() {
-        return Ok(ClosureData {
-            by_node: fast_hash_map(),
-            blocked,
-            words: 0,
-            last_used: 0,
-            incomplete: fast_hash_set(),
-            global_to_local: fast_hash_map(),
-            local_to_global: Vec::new(),
-            expand_memo: std::cell::RefCell::new(fast_hash_map()),
-        });
+        return Ok(empty_closure(blocked));
     }
-    // Terminals already covered by stored layers:
-    // collection stops there and the DP unions their
-    // sets (translated) instead of re-expanding them.
-    let mut terminal_ptrs: std::collections::HashSet<usize, FastBuildHasher> = fast_hash_set();
-    for layer in existing {
-        terminal_ptrs.extend(layer.by_node.keys().copied());
-    }
-    // Region collection over effective nodes.
-    let mut nodes: Vec<GraphPartRef> = vec![seed_effective];
-    let mut node_index: HashMap<usize, usize, FastBuildHasher> = fast_hash_map();
-    node_index.insert(part_ptr(&nodes[0]), 0);
-    let mut direct: Vec<PartBitSet> = vec![PartBitSet::new()];
-    let mut adjacency: Vec<Vec<usize>> = vec![Vec::new()];
-    let mut external: Vec<Vec<usize>> = vec![Vec::new()];
-    let mut frontier: Vec<Vec<usize>> = vec![Vec::new()];
-    let mut raw_keys: HashMap<(i32, i32), usize, FastBuildHasher> = fast_hash_map();
-    if !register_raw(&mut raw_keys, &nodes[0]) {
-        return Err(BuildAbort::Structural);
-    }
-    // Expansion cache: `checkPart` per distinct raw
-    // part once per build (successors repeat across
-    // parents); aborted builds still count the nodes
-    // collected so the budget trips on wasted work.
-    let mut expand_cache: HashMap<usize, Option<GraphPartRef>, FastBuildHasher> = fast_hash_map();
-    expand_cache.insert(part_ptr(&nodes[0]), Some(nodes[0].clone()));
-    // Region-local bit slots (global index -> slot):
-    // DP unions only region-width rows.
-    let mut slots: (HashMap<usize, usize, FastBuildHasher>, Vec<usize>) =
-        (fast_hash_map(), Vec::new());
-    let mut stack: Vec<usize> = vec![0];
-    while let Some(index) = stack.pop() {
-        let node = nodes[index].clone();
-        let successors = node.borrow().next_parts.clone();
-        let mut raw_successors: Vec<GraphPartRef> = successors;
-        if let Some(targets) = walk_ctx.throw_targets.get(&part_key(&node)) {
-            raw_successors.extend(targets.iter().cloned());
-        }
-        for raw in &raw_successors {
-            if !register_raw(&mut raw_keys, raw) {
-                add_path_steps(u64::try_from(nodes.len()).unwrap_or(u64::MAX));
-                return Err(BuildAbort::Structural);
-            }
-            let global_index = get_reachability_part_index(graph, raw);
-            let slot = assign_slot(&mut slots.0, &mut slots.1, global_index);
-            direct[index].set(slot);
-            let raw_ptr = part_ptr(raw);
-            let cached = expand_cache.get(&raw_ptr).cloned();
-            let effective = match cached {
-                Some(Some(effective)) => effective,
-                Some(None) => continue,
-                None => match expand_part(graph, local_data, raw) {
-                    Expand::Dead => {
-                        expand_cache.insert(raw_ptr, None);
-                        continue;
-                    }
-                    Expand::Substituted => {
-                        add_path_steps(u64::try_from(nodes.len()).unwrap_or(u64::MAX));
-                        return Err(BuildAbort::Structural);
-                    }
-                    Expand::Effective(effective) => {
-                        expand_cache.insert(raw_ptr, Some(effective.clone()));
-                        effective
-                    }
-                },
-            };
-            let eff_ptr = part_ptr(&effective);
-            if blocked.binary_search(&eff_ptr).is_ok() {
-                continue;
-            }
-            if terminal_ptrs.contains(&eff_ptr) {
-                external[index].push(eff_ptr);
-                continue;
-            }
-            if let Some(&known_index) = node_index.get(&eff_ptr) {
-                adjacency[index].push(known_index);
-            } else if nodes.len() >= node_cap {
-                // Truncate: this successor stays a
-                // frontier terminal (its direct bit is
-                // already set above); dependents become
-                // incomplete instead of aborting.
-                frontier[index].push(eff_ptr);
-            } else {
-                let new_index = nodes.len();
-                node_index.insert(eff_ptr, new_index);
-                nodes.push(effective);
-                direct.push(PartBitSet::new());
-                adjacency.push(Vec::new());
-                external.push(Vec::new());
-                frontier.push(Vec::new());
-                adjacency[index].push(new_index);
-                stack.push(new_index);
-            }
-        }
-    }
+    let mut collect =
+        RegionCollect::new(graph, local_data, &walk_ctx, &blocked, existing, node_cap);
+    collect.collect(seed_effective)?;
     let (by_node, incomplete, ops) = closure_sets(
-        &direct, &adjacency, &external, &frontier, existing, &mut slots, &nodes,
+        &collect.direct,
+        &collect.adjacency,
+        &collect.external,
+        &collect.frontier,
+        existing,
+        &mut collect.slots,
+        &collect.nodes,
     );
     let words = by_node.values().map(PartBitSet::word_count).sum();
     // Charge the bitset DP work actually done:
@@ -296,10 +346,11 @@ fn build_closure_region_capped(
     // builds burn ~20s inside a ~230-step charge.
     // Aborted builds above charged collected nodes
     // only (region collection, no DP ran).
-    add_path_steps(u64::try_from(nodes.len()).unwrap_or(u64::MAX) + ops);
+    add_path_steps(u64::try_from(collect.nodes.len()).unwrap_or(u64::MAX) + ops);
     if words > MAX_CLOSURE_WORDS_PER_CONTEXT {
         return Err(BuildAbort::WordCap);
     }
+    let slots = collect.slots;
     Ok(ClosureData {
         by_node,
         blocked,
