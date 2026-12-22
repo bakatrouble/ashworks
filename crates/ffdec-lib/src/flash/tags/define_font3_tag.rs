@@ -7,6 +7,7 @@
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
+use crate::flash::tags::define_font2_tag::read_font_offset_table;
 use crate::flash::types::has_character_id::HasCharacterId;
 use crate::flash::types::kerning_record::KerningRecord;
 use crate::flash::types::lang_code::LangCode;
@@ -113,11 +114,6 @@ impl DefineFont3Tag {
     /// constructor; offset-table seeks mirror
     /// upstream, including the stripped-shapes
     /// special case).
-    #[expect(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "mirrors the upstream readData statement-for-statement"
-    )]
     pub fn from_data(
         sis: &mut SwfInputStream<'_>,
         data: ByteArrayRange,
@@ -135,35 +131,12 @@ impl DefineFont3Tag {
         let font_name = sis.read_net_string()?;
         let num_glyphs = sis.read_ui16()?;
         let pos = sis.get_pos();
-        let mut stripped_shapes = false;
-        let mut offset_table: Vec<i64> = Vec::new();
-        if num_glyphs > 0 {
-            let offset0 = if font_flags_wide_offsets {
-                sis.read_ui32()?
-            } else {
-                i64::from(sis.read_ui16()?)
-            };
-            if offset0 == 0 {
-                stripped_shapes = true;
-            } else {
-                offset_table.push(offset0);
-                for _ in 1..num_glyphs {
-                    offset_table.push(if font_flags_wide_offsets {
-                        sis.read_ui32()?
-                    } else {
-                        i64::from(sis.read_ui16()?)
-                    });
-                }
-            }
-        }
-        let mut code_table_offset: i64 = 0;
-        if num_glyphs > 0 || font_flags_has_layout {
-            code_table_offset = if font_flags_wide_offsets {
-                sis.read_ui32()?
-            } else {
-                i64::from(sis.read_ui16()?)
-            };
-        }
+        let (stripped_shapes, offset_table, code_table_offset) = read_font_offset_table(
+            sis,
+            num_glyphs,
+            font_flags_wide_offsets,
+            font_flags_has_layout,
+        )?;
         let mut glyph_shape_table: Vec<Shape> = Vec::new();
         if stripped_shapes {
             for _ in 0..num_glyphs.max(0) {

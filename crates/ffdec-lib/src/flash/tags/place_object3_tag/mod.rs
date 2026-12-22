@@ -16,10 +16,12 @@ use crate::flash::types::filters::filter::Filter;
 use crate::flash::types::matrix::Matrix;
 use crate::flash::types::rgba::Rgba;
 
-use super::place_object2_tag::PlaceObject2Tag;
 use super::tag::Tag;
 
+pub mod flags;
 pub mod setters;
+
+use flags::{PlaceTail, read_place_flags, read_place_tail};
 
 /// PlaceObject3 tag (Java `PlaceObject3Tag`).
 #[expect(
@@ -234,116 +236,71 @@ impl PlaceObject3Tag {
     /// From parsed bytes (Java `(sis, data)`
     /// constructor; 16 flag bits then conditional
     /// fields in upstream order).
-    #[expect(
-        clippy::too_many_lines,
-        reason = "mirrors the upstream readData statement-for-statement"
-    )]
     pub fn from_data(
         sis: &mut SwfInputStream<'_>,
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
-        let place_flag_has_clip_actions = sis.read_ub(1)? == 1;
-        let place_flag_has_clip_depth = sis.read_ub(1)? == 1;
-        let place_flag_has_name = sis.read_ub(1)? == 1;
-        let place_flag_has_ratio = sis.read_ub(1)? == 1;
-        let place_flag_has_color_transform = sis.read_ub(1)? == 1;
-        let place_flag_has_matrix = sis.read_ub(1)? == 1;
-        let place_flag_has_character = sis.read_ub(1)? == 1;
-        let place_flag_move = sis.read_ub(1)? == 1;
-        let reserved = sis.read_ub(1)? == 1;
-        let place_flag_opaque_background = sis.read_ub(1)? == 1;
-        let place_flag_has_visible = sis.read_ub(1)? == 1;
-        let place_flag_has_image = sis.read_ub(1)? == 1;
-        let place_flag_has_class_name = sis.read_ub(1)? == 1;
-        let place_flag_has_cache_as_bitmap = sis.read_ub(1)? == 1;
-        let place_flag_has_blend_mode = sis.read_ub(1)? == 1;
-        let place_flag_has_filter_list = sis.read_ub(1)? == 1;
+        let flags = read_place_flags(sis)?;
         let depth = sis.read_ui16()?;
-        let (class_name, character_id) = if place_flag_has_class_name {
+        let (class_name, character_id) = if flags.place_flag_has_class_name() {
             (Some(sis.read_string()?), 0)
-        } else if place_flag_has_character {
+        } else if flags.place_flag_has_character() {
             (None, sis.read_ui16()?)
         } else {
             (None, 0)
         };
-        let matrix = if place_flag_has_matrix {
+        let matrix = if flags.place_flag_has_matrix() {
             Some(sis.read_matrix()?)
         } else {
             None
         };
-        let color_transform = if place_flag_has_color_transform {
+        let color_transform = if flags.place_flag_has_color_transform() {
             Some(sis.read_cxform_with_alpha()?)
         } else {
             None
         };
-        let ratio = if place_flag_has_ratio {
+        let ratio = if flags.place_flag_has_ratio() {
             sis.read_ui16()?
         } else {
             0
         };
-        let name = if place_flag_has_name {
+        let name = if flags.place_flag_has_name() {
             Some(sis.read_string()?)
         } else {
             None
         };
-        let clip_depth = if place_flag_has_clip_depth {
+        let clip_depth = if flags.place_flag_has_clip_depth() {
             sis.read_ui16()?
         } else {
             0
         };
-        let surface_filter_list = if place_flag_has_filter_list {
-            Some(sis.read_filter_list()?)
-        } else {
-            None
-        };
-        let blend_mode = if place_flag_has_blend_mode {
-            sis.read_ui8()?
-        } else {
-            0
-        };
-        let (bitmap_cache, bitmap_cache_bug) = if place_flag_has_cache_as_bitmap {
-            // Java catches EndOfStreamException:
-            // bug flag set, value 1.
-            match sis.read_ui8() {
-                Ok(v) => (v, false),
-                Err(_) => (1, true),
-            }
-        } else {
-            (0, false)
-        };
-        let visible = if place_flag_has_visible {
-            sis.read_ui8()?
-        } else {
-            0
-        };
-        let background_color = if place_flag_opaque_background {
-            Some(sis.read_rgba()?)
-        } else {
-            None
-        };
-        let clip_actions = if place_flag_has_clip_actions {
-            Some(PlaceObject2Tag::read_clip_actions(sis, &data)?)
-        } else {
-            None
-        };
+        let PlaceTail {
+            surface_filter_list,
+            blend_mode,
+            bitmap_cache,
+            bitmap_cache_bug,
+            visible,
+            background_color,
+            clip_actions,
+        } = read_place_tail(sis, &data, &flags)?;
         Ok(Self {
             tag: Tag::new(Self::ID, Self::NAME, Some(data)),
-            place_flag_has_clip_actions,
-            place_flag_has_clip_depth,
-            place_flag_has_name,
-            place_flag_has_ratio,
-            place_flag_has_color_transform,
-            place_flag_has_matrix,
-            place_flag_has_character,
-            place_flag_move,
-            reserved,
-            place_flag_opaque_background,
-            place_flag_has_visible,
-            place_flag_has_image,
-            place_flag_has_class_name,
-            place_flag_has_cache_as_bitmap,
-            place_flag_has_blend_mode,
-            place_flag_has_filter_list,
+            place_flag_has_clip_actions: flags.place_flag_has_clip_actions(),
+            place_flag_has_clip_depth: flags.place_flag_has_clip_depth(),
+            place_flag_has_name: flags.place_flag_has_name(),
+            place_flag_has_ratio: flags.place_flag_has_ratio(),
+            place_flag_has_color_transform: flags.place_flag_has_color_transform(),
+            place_flag_has_matrix: flags.place_flag_has_matrix(),
+            place_flag_has_character: flags.place_flag_has_character(),
+            place_flag_move: flags.place_flag_move(),
+            reserved: flags.reserved(),
+            place_flag_opaque_background: flags.place_flag_opaque_background(),
+            place_flag_has_visible: flags.place_flag_has_visible(),
+            place_flag_has_image: flags.place_flag_has_image(),
+            place_flag_has_class_name: flags.place_flag_has_class_name(),
+            place_flag_has_cache_as_bitmap: flags.place_flag_has_cache_as_bitmap(),
+            place_flag_has_blend_mode: flags.place_flag_has_blend_mode(),
+            place_flag_has_filter_list: flags.place_flag_has_filter_list(),
             depth,
             class_name,
             character_id,

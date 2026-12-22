@@ -111,17 +111,13 @@ impl PixlImage {
         }
     }
 
-    #[expect(
-        clippy::too_many_lines,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
-    /// From parsed bytes (Java `readData`, lines 102-141).
-    /// The payload window is taken from the stream's
-    /// remaining bytes; `data` is the full tag range.
-    pub fn from_data(
-        sis: &mut SwfInputStream<'_>,
-        data: ByteArrayRange,
-    ) -> Result<Self, EndOfStreamException> {
+    /// Header-scan phase of [`Self::from_data`]: payload
+    /// window, relocation-count check, and the `LIXP`
+    /// header scan.
+    fn scan_header_impl(
+        sis: &SwfInputStream<'_>,
+        data: &ByteArrayRange,
+    ) -> Result<(ByteArrayRange, usize, usize), EndOfStreamException> {
         let available = sis.available();
         // Payload = remaining bytes (Java getSubRange tail).
         let payload_len = usize::try_from(available).unwrap_or(0);
@@ -151,6 +147,17 @@ impl PixlImage {
         let Some(header_offset) = header_offset else {
             return Err(EndOfStreamException::new());
         };
+        Ok((payload, header_offset, footer_len))
+    }
+
+    /// From parsed bytes (Java `readData`, lines 102-141).
+    /// The payload window is taken from the stream's
+    /// remaining bytes; `data` is the full tag range.
+    pub fn from_data(
+        sis: &mut SwfInputStream<'_>,
+        data: ByteArrayRange,
+    ) -> Result<Self, EndOfStreamException> {
+        let (payload, header_offset, footer_len) = Self::scan_header_impl(sis, &data)?;
 
         let character_id = sis.read_ui16()?;
         let reserved = sis.read_ui16()?;
