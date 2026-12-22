@@ -162,13 +162,39 @@ fn stmt_to_expr(stmt: &Stmt) -> Option<ExprRef> {
 }
 
 /// Base `finalProcess` of one list (Java `Graph.
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn base_final_process(list: &mut Vec<Stmt>) {
-    // Flatten constant branches first (Java comment).
+    flatten_true_ifs(list);
+    let mut to_delete = vec![false; list.len()];
+    for i in 0..list.len() {
+        if for_init_fold(list, i, &mut to_delete) {
+            continue;
+        }
+        if !matches!(list[i], Stmt::While { .. }) {
+            continue;
+        }
+        let while_expr_line = stmt_line(&list[i]);
+        if while_expr_line == 0 {
+            continue;
+        }
+        let for_first = while_preceding_items(list, i, while_expr_line, &mut to_delete);
+        let for_final = while_trailing_items(list, i, while_expr_line);
+        if for_first.is_empty() && for_final.is_empty() {
+            continue;
+        }
+        convert_while_to_for(
+            list,
+            i,
+            while_expr_line,
+            &for_first,
+            for_final,
+            &mut to_delete,
+        );
+    }
+    delete_marked(list, &to_delete);
+}
+
+/// Flattens constant-true branches (Java comment).
+fn flatten_true_ifs(list: &mut Vec<Stmt>) {
     let mut i = 0;
     while i < list.len() {
         let is_true_if = matches!(
@@ -192,135 +218,154 @@ pub fn base_final_process(list: &mut Vec<Stmt>) {
         }
         i += 1;
     }
+}
 
-    let mut to_delete = vec![false; list.len()];
-    for i in 0..list.len() {
-        if matches!(list[i], Stmt::For { .. }) {
-            let expr_line = stmt_line(&list[i]);
-            if expr_line > 0 && i > 0 {
-                let prev_line = stmt_line(&list[i - 1]);
-                let prev_is_loop = is_loop_stmt(&list[i - 1]);
-                if prev_line == expr_line
-                    && !prev_is_loop
-                    && let Some(prev_expr) = stmt_to_expr(&list[i - 1])
-                {
-                    to_delete[i - 1] = true;
-                    if let Stmt::For { init, .. } = &mut list[i] {
-                        init.insert(0, prev_expr);
-                    }
+/// Folds a preceding same-line stmt into a for-init;
+/// `true` when the statement is a for.
+fn for_init_fold(list: &mut [Stmt], i: usize, to_delete: &mut [bool]) -> bool {
+    if matches!(list[i], Stmt::For { .. }) {
+        let expr_line = stmt_line(&list[i]);
+        if expr_line > 0 && i > 0 {
+            let prev_line = stmt_line(&list[i - 1]);
+            let prev_is_loop = is_loop_stmt(&list[i - 1]);
+            if prev_line == expr_line
+                && !prev_is_loop
+                && let Some(prev_expr) = stmt_to_expr(&list[i - 1])
+            {
+                to_delete[i - 1] = true;
+                if let Stmt::For { init, .. } = &mut list[i] {
+                    init.insert(0, prev_expr);
                 }
             }
-            continue;
         }
-        if !matches!(list[i], Stmt::While { .. }) {
-            continue;
+        return true;
+    }
+    false
+}
+
+/// Preceding same-line items before a while.
+fn while_preceding_items(
+    list: &[Stmt],
+    i: usize,
+    while_expr_line: i32,
+    to_delete: &mut [bool],
+) -> Vec<Stmt> {
+    let mut for_first: Vec<Stmt> = Vec::new();
+    let mut j = i;
+    while j > 0 {
+        let prev = &list[j - 1];
+        if stmt_line(prev) == while_expr_line && !is_loop_stmt(prev) {
+            for_first.push(prev.clone());
+            to_delete[j - 1] = true;
+            j -= 1;
+        } else {
+            break;
         }
-        let while_expr_line = stmt_line(&list[i]);
-        if while_expr_line == 0 {
-            continue;
-        }
-        // Collect preceding same-line items (Java).
-        let mut for_first: Vec<Stmt> = Vec::new();
-        let mut j = i;
-        while j > 0 {
-            let prev = &list[j - 1];
-            if stmt_line(prev) == while_expr_line && !is_loop_stmt(prev) {
-                for_first.push(prev.clone());
-                to_delete[j - 1] = true;
-                j -= 1;
+    }
+    for_first.reverse();
+    for_first
+}
+
+/// Trailing same-line while commands (taken from the body).
+fn while_trailing_items(list: &mut [Stmt], i: usize, while_expr_line: i32) -> Vec<Stmt> {
+    let mut for_final: Vec<Stmt> = Vec::new();
+    {
+        let Stmt::While { body, .. } = &mut list[i] else {
+            unreachable!("checked above");
+        };
+        let mut k = body.len();
+        while k > 0 {
+            let idx = k - 1;
+            if stmt_line(&body[idx]) == while_expr_line && !is_loop_stmt(&body[idx]) {
+                let taken = body.remove(idx);
+                for_final.insert(0, taken);
+                k -= 1;
             } else {
                 break;
             }
         }
-        for_first.reverse();
-        // Trailing same-line while commands.
-        let mut for_final: Vec<Stmt> = Vec::new();
-        {
-            let Stmt::While { body, .. } = &mut list[i] else {
+    }
+    for_final
+}
+
+/// Converts a while to for, or puts everything back.
+fn convert_while_to_for(
+    list: &mut [Stmt],
+    i: usize,
+    while_expr_line: i32,
+    for_first: &[Stmt],
+    for_final: Vec<Stmt>,
+    to_delete: &mut [bool],
+) {
+    // Expression extraction for the for lists; on any
+    // non-expression item, put everything back (Java
+    // put-back path) and keep the while.
+    let first_exprs: Option<Vec<ExprRef>> = for_first.iter().map(stmt_to_expr).collect();
+    let final_exprs: Option<Vec<ExprRef>> = for_final.iter().map(stmt_to_expr).collect();
+    let (Some(first_exprs), Some(final_exprs)) = (first_exprs, final_exprs) else {
+        for (offset, _) in for_first.iter().enumerate() {
+            if i > offset {
+                to_delete[i - 1 - offset] = false;
+            }
+        }
+        if let Stmt::While { body, .. } = &mut list[i] {
+            body.extend(for_final);
+        }
+        return;
+    };
+    if for_first.len() > 1 || for_final.len() > 1 {
+        // Put back (Java).
+        for (offset, _) in for_first.iter().enumerate() {
+            if i > offset {
+                to_delete[i - 1 - offset] = false;
+            }
+        }
+        if let Stmt::While { body, .. } = &mut list[i] {
+            body.extend(for_final);
+        }
+    } else {
+        let (whi_empty, label, loop_id) = {
+            let Stmt::While {
+                body,
+                label,
+                loop_id,
+                ..
+            } = &list[i]
+            else {
                 unreachable!("checked above");
             };
-            let mut k = body.len();
-            while k > 0 {
-                let idx = k - 1;
-                if stmt_line(&body[idx]) == while_expr_line && !is_loop_stmt(&body[idx]) {
-                    let taken = body.remove(idx);
-                    for_final.insert(0, taken);
-                    k -= 1;
-                } else {
-                    break;
-                }
-            }
-        }
-        if for_first.is_empty() && for_final.is_empty() {
-            continue;
-        }
-        // Expression extraction for the for lists; on any
-        // non-expression item, put everything back (Java
-        // put-back path) and keep the while.
-        let first_exprs: Option<Vec<ExprRef>> = for_first.iter().map(stmt_to_expr).collect();
-        let final_exprs: Option<Vec<ExprRef>> = for_final.iter().map(stmt_to_expr).collect();
-        let (Some(first_exprs), Some(final_exprs)) = (first_exprs, final_exprs) else {
-            for (offset, _) in for_first.iter().enumerate() {
-                if i > offset {
-                    to_delete[i - 1 - offset] = false;
-                }
-            }
-            if let Stmt::While { body, .. } = &mut list[i] {
-                body.extend(for_final);
-            }
-            continue;
+            (body.is_empty(), *label, *loop_id)
         };
-        if for_first.len() > 1 || for_final.len() > 1 {
-            // Put back (Java).
-            for (offset, _) in for_first.iter().enumerate() {
-                if i > offset {
-                    to_delete[i - 1 - offset] = false;
-                }
-            }
+        if whi_empty && for_first.is_empty() {
             if let Stmt::While { body, .. } = &mut list[i] {
                 body.extend(for_final);
             }
         } else {
-            let (whi_empty, label, loop_id) = {
-                let Stmt::While {
-                    body,
-                    label,
-                    loop_id,
-                    ..
-                } = &list[i]
-                else {
-                    unreachable!("checked above");
-                };
-                (body.is_empty(), *label, *loop_id)
+            // Convert while -> for.
+            let Stmt::While { cond, body, .. } = &mut list[i] else {
+                unreachable!("checked above");
             };
-            if whi_empty && for_first.is_empty() {
-                if let Stmt::While { body, .. } = &mut list[i] {
-                    body.extend(for_final);
-                }
-            } else {
-                // Convert while -> for.
-                let Stmt::While { cond, body, .. } = &mut list[i] else {
-                    unreachable!("checked above");
-                };
-                let last_expr = cond
-                    .pop()
-                    .unwrap_or_else(|| Expr::new(ExprKind::Lit(Lit::Bool(true))));
-                let mut first_commands = first_exprs;
-                first_commands.extend(cond.iter().cloned());
-                let taken_body = std::mem::take(body);
-                list[i] = Stmt::For {
-                    init: first_commands,
-                    cond: last_expr,
-                    step: final_exprs,
-                    body: taken_body,
-                    label,
-                    line: while_expr_line,
-                    loop_id,
-                };
-            }
+            let last_expr = cond
+                .pop()
+                .unwrap_or_else(|| Expr::new(ExprKind::Lit(Lit::Bool(true))));
+            let mut first_commands = first_exprs;
+            first_commands.extend(cond.iter().cloned());
+            let taken_body = std::mem::take(body);
+            list[i] = Stmt::For {
+                init: first_commands,
+                cond: last_expr,
+                step: final_exprs,
+                body: taken_body,
+                label,
+                line: while_expr_line,
+                loop_id,
+            };
         }
     }
-    // Delete marked items.
+}
+
+/// Deletes marked items.
+fn delete_marked(list: &mut Vec<Stmt>, to_delete: &[bool]) {
     let mut idx = to_delete.len();
     while idx > 0 {
         idx -= 1;
