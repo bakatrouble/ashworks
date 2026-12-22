@@ -9,7 +9,14 @@ use std::rc::Rc;
 
 use super::cond_tails_check::is_block_stmt;
 use super::final_process_avm2_equal::expr_value_equals;
-use super::{ExprKind, ExprRef, Stmt};
+use super::{Expr, ExprKind, ExprRef, Stmt};
+
+/// Outcome of one arm group of the next-item
+/// search (`Miss` = group does not apply).
+enum NextFind {
+    Miss,
+    Done(Option<bool>),
+}
 
 /// Deep search assigning `local_reg` on the first matching
 /// next item (Java visitor branch). Returns is-value.
@@ -48,17 +55,9 @@ pub(super) fn find_and_mark_next_stmt(
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-fn find_and_mark_next_expr(
-    expr: &mut ExprRef,
-    hn_obj: &ExprRef,
-    hn_index: &ExprRef,
-) -> Option<bool> {
-    let this = Rc::make_mut(expr);
+/// Head arms of the next-item search (`Miss`
+/// when the arm group does not apply).
+fn find_next_head(this: &mut Expr, hn_obj: &ExprRef, hn_index: &ExprRef) -> NextFind {
     match &mut this.kind {
         ExprKind::Next {
             value,
@@ -68,41 +67,50 @@ fn find_and_mark_next_expr(
         } => {
             if expr_value_equals(obj, hn_obj) && expr_value_equals(index, hn_index) {
                 *local_reg = Some(hn_index.clone());
-                Some(*value)
+                NextFind::Done(Some(*value))
             } else {
-                None
+                NextFind::Done(None)
             }
         }
         ExprKind::Comma(items) | ExprKind::ArrayLit(items) => {
             for item in items {
                 if let Some(found) = find_and_mark_next_expr(item, hn_obj, hn_index) {
-                    return Some(found);
+                    return NextFind::Done(Some(found));
                 }
             }
-            None
+            NextFind::Done(None)
         }
         ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } => {
-            find_and_mark_next_expr(value, hn_obj, hn_index)
+            NextFind::Done(find_and_mark_next_expr(value, hn_obj, hn_index))
         }
         ExprKind::Binary { left, right, .. } => {
             if let Some(found) = find_and_mark_next_expr(left, hn_obj, hn_index) {
-                return Some(found);
+                return NextFind::Done(Some(found));
             }
-            find_and_mark_next_expr(right, hn_obj, hn_index)
+            NextFind::Done(find_and_mark_next_expr(right, hn_obj, hn_index))
         }
-        ExprKind::Unary { operand, .. } => find_and_mark_next_expr(operand, hn_obj, hn_index),
+        ExprKind::Unary { operand, .. } => {
+            NextFind::Done(find_and_mark_next_expr(operand, hn_obj, hn_index))
+        }
         ExprKind::AssignLocal { value: Some(v), .. } => {
-            find_and_mark_next_expr(v, hn_obj, hn_index)
+            NextFind::Done(find_and_mark_next_expr(v, hn_obj, hn_index))
         }
         ExprKind::Assign { target, value, .. } => {
             if let Some(found) = find_and_mark_next_expr(target, hn_obj, hn_index) {
-                return Some(found);
+                return NextFind::Done(Some(found));
             }
             match value {
-                Some(v) => find_and_mark_next_expr(v, hn_obj, hn_index),
-                None => None,
+                Some(v) => NextFind::Done(find_and_mark_next_expr(v, hn_obj, hn_index)),
+                None => NextFind::Done(None),
             }
         }
+        _ => NextFind::Miss,
+    }
+}
+
+/// Call/member arms of the next-item search.
+fn find_next_call_family(this: &mut Expr, hn_obj: &ExprRef, hn_index: &ExprRef) -> NextFind {
+    match &mut this.kind {
         ExprKind::Call {
             callee,
             args,
@@ -112,17 +120,17 @@ fn find_and_mark_next_expr(
                 .as_mut()
                 .and_then(|r| find_and_mark_next_expr(r, hn_obj, hn_index))
             {
-                return Some(found);
+                return NextFind::Done(Some(found));
             }
             if let Some(found) = find_and_mark_next_expr(callee, hn_obj, hn_index) {
-                return Some(found);
+                return NextFind::Done(Some(found));
             }
             for arg in args {
                 if let Some(found) = find_and_mark_next_expr(arg, hn_obj, hn_index) {
-                    return Some(found);
+                    return NextFind::Done(Some(found));
                 }
             }
-            None
+            NextFind::Done(None)
         }
         ExprKind::New { callee, args }
         | ExprKind::CallMethod {
@@ -131,14 +139,14 @@ fn find_and_mark_next_expr(
             ..
         } => {
             if let Some(found) = find_and_mark_next_expr(callee, hn_obj, hn_index) {
-                return Some(found);
+                return NextFind::Done(Some(found));
             }
             for arg in args {
                 if let Some(found) = find_and_mark_next_expr(arg, hn_obj, hn_index) {
-                    return Some(found);
+                    return NextFind::Done(Some(found));
                 }
             }
-            None
+            NextFind::Done(None)
         }
         ExprKind::Member {
             base,
@@ -150,60 +158,79 @@ fn find_and_mark_next_expr(
                 .as_mut()
                 .and_then(|b| find_and_mark_next_expr(b, hn_obj, hn_index))
             {
-                return Some(found);
+                return NextFind::Done(Some(found));
             }
             for slot in [name.as_mut(), namespace.as_mut()] {
                 if let Some(slot) = slot
                     && let Some(found) = find_and_mark_next_expr(slot, hn_obj, hn_index)
                 {
-                    return Some(found);
+                    return NextFind::Done(Some(found));
                 }
             }
-            None
+            NextFind::Done(None)
         }
         ExprKind::Index { base, index } => {
             if let Some(found) = find_and_mark_next_expr(base, hn_obj, hn_index) {
-                return Some(found);
+                return NextFind::Done(Some(found));
             }
-            find_and_mark_next_expr(index, hn_obj, hn_index)
+            NextFind::Done(find_and_mark_next_expr(index, hn_obj, hn_index))
         }
         ExprKind::Conditional { cond, then_, else_ } => {
             if let Some(found) = find_and_mark_next_expr(cond, hn_obj, hn_index) {
-                return Some(found);
+                return NextFind::Done(Some(found));
             }
             if let Some(found) = find_and_mark_next_expr(then_, hn_obj, hn_index) {
-                return Some(found);
+                return NextFind::Done(Some(found));
             }
-            find_and_mark_next_expr(else_, hn_obj, hn_index)
+            NextFind::Done(find_and_mark_next_expr(else_, hn_obj, hn_index))
         }
-        ExprKind::Paren(inner) => find_and_mark_next_expr(inner, hn_obj, hn_index),
-        ExprKind::Delete { target } => find_and_mark_next_expr(target, hn_obj, hn_index),
-        ExprKind::IncAmt { value, .. } => find_and_mark_next_expr(value, hn_obj, hn_index),
+        _ => NextFind::Miss,
+    }
+}
+
+/// Wrap/descendant arms of the next-item search.
+fn find_next_wrap_family(this: &mut Expr, hn_obj: &ExprRef, hn_index: &ExprRef) -> NextFind {
+    match &mut this.kind {
+        ExprKind::Paren(inner) => NextFind::Done(find_and_mark_next_expr(inner, hn_obj, hn_index)),
+        ExprKind::Delete { target } => {
+            NextFind::Done(find_and_mark_next_expr(target, hn_obj, hn_index))
+        }
+        ExprKind::IncAmt { value, .. } => {
+            NextFind::Done(find_and_mark_next_expr(value, hn_obj, hn_index))
+        }
         ExprKind::ObjectLit(pairs) => {
             for pair in pairs {
                 if let Some(found) = find_and_mark_next_expr(&mut pair.value, hn_obj, hn_index) {
-                    return Some(found);
+                    return NextFind::Done(Some(found));
                 }
             }
-            None
+            NextFind::Done(None)
         }
         ExprKind::ApplyType { object, params } => {
             if let Some(found) = find_and_mark_next_expr(object, hn_obj, hn_index) {
-                return Some(found);
+                return NextFind::Done(Some(found));
             }
             for param in params {
                 if let Some(found) = find_and_mark_next_expr(param, hn_obj, hn_index) {
-                    return Some(found);
+                    return NextFind::Done(Some(found));
                 }
             }
-            None
+            NextFind::Done(None)
         }
         ExprKind::Descendants { object, name } => {
             if let Some(found) = find_and_mark_next_expr(object, hn_obj, hn_index) {
-                return Some(found);
+                return NextFind::Done(Some(found));
             }
-            find_and_mark_next_expr(name, hn_obj, hn_index)
+            NextFind::Done(find_and_mark_next_expr(name, hn_obj, hn_index))
         }
+        _ => NextFind::Miss,
+    }
+}
+
+/// Super/name arms of the next-item search (with
+/// the catch-all).
+fn find_next_last(this: &mut Expr, hn_obj: &ExprRef, hn_index: &ExprRef) -> Option<bool> {
+    match &mut this.kind {
         ExprKind::SuperCall { name, args, .. } => {
             if let Some(found) = find_and_mark_next_expr(name, hn_obj, hn_index) {
                 return Some(found);
@@ -286,4 +313,22 @@ fn find_and_mark_next_expr(
         }
         _ => None,
     }
+}
+
+fn find_and_mark_next_expr(
+    expr: &mut ExprRef,
+    hn_obj: &ExprRef,
+    hn_index: &ExprRef,
+) -> Option<bool> {
+    let this = Rc::make_mut(expr);
+    if let NextFind::Done(found) = find_next_head(this, hn_obj, hn_index) {
+        return found;
+    }
+    if let NextFind::Done(found) = find_next_call_family(this, hn_obj, hn_index) {
+        return found;
+    }
+    if let NextFind::Done(found) = find_next_wrap_family(this, hn_obj, hn_index) {
+        return found;
+    }
+    find_next_last(this, hn_obj, hn_index)
 }
