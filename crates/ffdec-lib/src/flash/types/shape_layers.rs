@@ -206,10 +206,6 @@ impl ShapeLayers {
     }
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn compact_styles(
     layer: &mut ShapeWithStyle,
     bank_fills: &[FillStyle],
@@ -217,6 +213,38 @@ fn compact_styles(
     lines2: &[LineStyle2],
     shape_num: i32,
 ) {
+    let (used_fills, used_lines) = used_style_indices(layer);
+    let (local_fills, fill_map) = compact_fills(bank_fills, used_fills);
+    let (local_lines, local_lines2, line_map) = compact_lines(lines, lines2, used_lines, shape_num);
+    layer.fill_styles.fill_styles = local_fills;
+    layer.line_styles = if shape_num <= 3 {
+        LineStyleArray::V1(local_lines)
+    } else {
+        LineStyleArray::V2(local_lines2)
+    };
+    for record in &mut layer.shape_records {
+        if let ShapeRecord::StyleChange(change) = record {
+            if change.state_fill_style0
+                && let Some(mapped) = remap_index(&fill_map, change.fill_style0)
+            {
+                change.fill_style0 = mapped;
+            }
+            if change.state_fill_style1
+                && let Some(mapped) = remap_index(&fill_map, change.fill_style1)
+            {
+                change.fill_style1 = mapped;
+            }
+            if change.state_line_style
+                && let Some(mapped) = remap_index(&line_map, change.line_style)
+            {
+                change.line_style = mapped;
+            }
+        }
+    }
+}
+
+/// Used fill/line style indices over the records.
+fn used_style_indices(layer: &ShapeWithStyle) -> (HashSet<i32>, HashSet<i32>) {
     let mut used_fills: HashSet<i32> = HashSet::new();
     let mut used_lines: HashSet<i32> = HashSet::new();
     let (mut cur_fill0, mut cur_fill1, mut line) = (0_i32, 0_i32, 0_i32);
@@ -241,6 +269,11 @@ fn compact_styles(
             ShapeRecord::End(_) => {}
         }
     }
+    (used_fills, used_lines)
+}
+
+/// Compacts used fills into the local bank + remap.
+fn compact_fills(bank_fills: &[FillStyle], used_fills: HashSet<i32>) -> (Vec<FillStyle>, Vec<i32>) {
     let mut fill_map: Vec<i32> = vec![0; bank_fills.len() + 1];
     let mut local_fills: Vec<FillStyle> = Vec::new();
     let mut sorted_fills: Vec<i32> = used_fills.into_iter().filter(|i| *i >= 1).collect();
@@ -252,6 +285,16 @@ fn compact_styles(
                 i32::try_from(local_fills.len()).unwrap_or(i32::MAX);
         }
     }
+    (local_fills, fill_map)
+}
+
+/// Compacts used lines into the local bank + remap.
+fn compact_lines(
+    lines: &[LineStyle],
+    lines2: &[LineStyle2],
+    used_lines: HashSet<i32>,
+    shape_num: i32,
+) -> (Vec<LineStyle>, Vec<LineStyle2>, Vec<i32>) {
     let total_lines = if shape_num <= 3 {
         lines.len()
     } else {
@@ -275,34 +318,13 @@ fn compact_styles(
                 i32::try_from(local_lines2.len()).unwrap_or(i32::MAX);
         }
     }
-    layer.fill_styles.fill_styles = local_fills;
-    layer.line_styles = if shape_num <= 3 {
-        LineStyleArray::V1(local_lines)
-    } else {
-        LineStyleArray::V2(local_lines2)
-    };
-    for record in &mut layer.shape_records {
-        if let ShapeRecord::StyleChange(change) = record {
-            if change.state_fill_style0
-                && let Some(mapped) =
-                    fill_map.get(usize::try_from(change.fill_style0).unwrap_or(usize::MAX))
-            {
-                change.fill_style0 = *mapped;
-            }
-            if change.state_fill_style1
-                && let Some(mapped) =
-                    fill_map.get(usize::try_from(change.fill_style1).unwrap_or(usize::MAX))
-            {
-                change.fill_style1 = *mapped;
-            }
-            if change.state_line_style
-                && let Some(mapped) =
-                    line_map.get(usize::try_from(change.line_style).unwrap_or(usize::MAX))
-            {
-                change.line_style = *mapped;
-            }
-        }
-    }
+    (local_lines, local_lines2, line_map)
+}
+
+/// Remapped style index, if in range.
+fn remap_index(map: &[i32], value: i32) -> Option<i32> {
+    map.get(usize::try_from(value).unwrap_or(usize::MAX))
+        .copied()
 }
 
 fn starts_with_implicit_move(layer: &ShapeWithStyle) -> bool {
