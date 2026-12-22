@@ -288,21 +288,19 @@ fn collect_extra_files(converter: &Converter<'_>, swf: &Swf) -> Vec<(String, Vec
 fn as3_class_scripts(swf: &Swf, settings: &XflExportSettings) -> Vec<(String, Vec<u8>)> {
     use crate::flash::exporters::modes::script_export_mode::ScriptExportMode;
     use crate::flash::exporters::script::as3_script_exporter::export_action_script;
-    use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;
-    let script_settings = ScriptExportSettings {
-        mode: ScriptExportMode::As,
-        single_file: false,
-        ignore_frame_scripts: true,
-        ignore_accessibility: true,
-        export_embed: false,
-        export_embed_fla_mode: true,
-        resample_wav: false,
-        assets_dir: Some("/_assets/".to_string()),
-        include_all_classes: false,
-        threads: settings.threads,
-        heuristic_local_names: settings.heuristic_local_names,
-        deobfuscation_level: settings.deobfuscation_level,
+    use crate::flash::exporters::settings::script_export_settings::{
+        ScriptExportFlags, ScriptExportSettings,
     };
+    let mut script_settings = ScriptExportSettings::new(
+        ScriptExportMode::As,
+        ScriptExportFlags::IGNORE_FRAME_SCRIPTS
+            | ScriptExportFlags::IGNORE_ACCESSIBILITY
+            | ScriptExportFlags::EXPORT_EMBED_FLA_MODE,
+        Some("/_assets/".to_string()),
+    );
+    script_settings.threads = settings.threads;
+    script_settings.set_heuristic_local_names(settings.heuristic_local_names);
+    script_settings.deobfuscation_level = settings.deobfuscation_level;
     export_action_script(swf, None, &script_settings)
         .into_iter()
         .map(|f| (format!("scripts/{}", f.file_name), f.data))

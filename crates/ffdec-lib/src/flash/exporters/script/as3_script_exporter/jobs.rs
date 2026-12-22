@@ -73,7 +73,7 @@ pub(crate) fn collect_export_jobs(
         }
 
         let mut rel_file: Option<String> = None;
-        if !effective_settings.single_file {
+        if !effective_settings.single_file() {
             let mut file_path =
                 item.export_file_name(effective_settings.file_extension(), Some(swf));
             if files.contains(&file_path.to_lowercase()) {

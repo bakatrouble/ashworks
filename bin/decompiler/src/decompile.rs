@@ -24,8 +24,11 @@ use std::path::{Component, Path};
 use std::process::ExitCode;
 
 use ffdec_lib::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
+use ffdec_lib::flash::exporters::modes::script_export_mode::ScriptExportMode;
 use ffdec_lib::flash::exporters::script::as3_script_exporter::export_action_script;
-use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportSettings;
+use ffdec_lib::flash::exporters::settings::script_export_settings::{
+    ScriptExportFlags, ScriptExportSettings,
+};
 use ffdec_lib::flash::identifiers_deobfuscation::swf_rename::{
     IdentifierRenameMode, RenameReport, rename_swf_identifiers,
 };
@@ -283,13 +286,15 @@ pub fn run_export_as3(
         return code;
     }
     crate::warnings::emit_warnings(&crate::warnings::warnings_for_swf(&swf), verbose, stderr);
-    let script_settings = ScriptExportSettings {
-        threads,
-        heuristic_local_names,
-        export_embed,
-        deobfuscation_level: deobfuscate,
-        ..Default::default()
-    };
+    let mut script_settings = ScriptExportSettings::new(
+        ScriptExportMode::As,
+        ScriptExportFlags::INCLUDE_ALL_CLASSES,
+        None,
+    );
+    script_settings.threads = threads;
+    script_settings.set_heuristic_local_names(heuristic_local_names);
+    script_settings.set_export_embed(export_embed);
+    script_settings.deobfuscation_level = deobfuscate;
     let files = match catch_unwind(AssertUnwindSafe(|| {
         export_action_script(&swf, None, &script_settings)
     })) {

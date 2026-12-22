@@ -171,7 +171,7 @@ pub fn export_action_script3(
     // Java :459-462: no sound/image/font classes ->
     // includeAllClasses off for this export.
     if include_classes.is_empty() {
-        effective_settings.include_all_classes = false;
+        effective_settings.set_include_all_classes(false);
     }
 
     // Synthesized [Embed] header lines (Java
@@ -184,7 +184,7 @@ pub fn export_action_script3(
             .assets_dir
             .as_deref()
             .unwrap_or("/_assets/"),
-        effective_settings.export_embed_fla_mode,
+        effective_settings.export_embed_fla_mode(),
     );
 
     let mut ret: Vec<ExportedFile> = Vec::new();
@@ -206,15 +206,15 @@ pub fn export_action_script3(
     // order. A failed outcome falls back to the
     // sequential render (identical panic behavior).
     let batch_settings = BatchPackSettings {
-        ignore_frame_scripts: effective_settings.ignore_frame_scripts,
-        ignore_accessibility: effective_settings.ignore_accessibility,
-        export_embed: effective_settings.export_embed,
-        export_embed_fla_mode: effective_settings.export_embed_fla_mode,
+        ignore_frame_scripts: effective_settings.ignore_frame_scripts(),
+        ignore_accessibility: effective_settings.ignore_accessibility(),
+        export_embed: effective_settings.export_embed(),
+        export_embed_fla_mode: effective_settings.export_embed_fla_mode(),
         assets_dir: effective_settings.assets_dir.clone(),
-        include_all_classes: effective_settings.include_all_classes,
+        include_all_classes: effective_settings.include_all_classes(),
         document_class: document_class.clone(),
         embed_lines: embed_lines.clone(),
-        heuristic_local_names: effective_settings.heuristic_local_names,
+        heuristic_local_names: effective_settings.heuristic_local_names(),
         deobfuscation_level: effective_settings.deobfuscation_level,
     };
     // Indexed entry: SWF-wide index (same
@@ -259,7 +259,7 @@ pub fn export_action_script3(
         }
     }
 
-    if effective_settings.single_file {
+    if effective_settings.single_file() {
         // Java streams every pack through the
         // caller-owned singleFileWriter and returns
         // null files; the port returns the joined
@@ -272,7 +272,7 @@ pub fn export_action_script3(
 
     if document_class.is_some()
         && !include_classes.is_empty()
-        && effective_settings.include_all_classes
+        && effective_settings.include_all_classes()
     {
         include_classes.push_str("   }\r\n}\r\n");
         let pkg = document_pkg.as_deref().unwrap_or("");
@@ -292,7 +292,7 @@ pub fn export_action_script3(
         );
     }
 
-    if effective_settings.export_embed || effective_settings.export_embed_fla_mode {
+    if effective_settings.export_embed() || effective_settings.export_embed_fla_mode() {
         ret.extend(embedded::export_embedded_assets(
             swf,
             &packs,
@@ -317,12 +317,12 @@ fn render_pack(
     embed_lines: &std::collections::HashMap<String, Vec<String>>,
 ) -> String {
     let mut convert_data = ConvertData::new();
-    convert_data.ignore_frame_scripts = settings.ignore_frame_scripts;
-    convert_data.ignore_accessibility = settings.ignore_accessibility;
-    convert_data.export_embed = settings.export_embed;
-    convert_data.export_embed_fla_mode = settings.export_embed_fla_mode;
+    convert_data.ignore_frame_scripts = settings.ignore_frame_scripts();
+    convert_data.ignore_accessibility = settings.ignore_accessibility();
+    convert_data.export_embed = settings.export_embed();
+    convert_data.export_embed_fla_mode = settings.export_embed_fla_mode();
     convert_data.embed_lines.clone_from(embed_lines);
-    convert_data.heuristic_local_names = settings.heuristic_local_names;
+    convert_data.heuristic_local_names = settings.heuristic_local_names();
     convert_data.deobfuscation_mode = settings
         .deobfuscation_level
         .map_or(0, |level| level.level());
@@ -347,7 +347,7 @@ fn render_pack(
     );
 
     // exportAllClasses tail (ScriptPack.java:486-493).
-    if settings.include_all_classes
+    if settings.include_all_classes()
         && document_class.is_some_and(|doc| doc == pack.class_path_raw())
     {
         text.push_str("//Include all classes in the build\r\n");

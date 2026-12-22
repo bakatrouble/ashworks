@@ -66,10 +66,8 @@ fn single_file_export_joins_packs() {
         method_trait(2, 2),
     ])]);
     let swf = swf_with_tags(&[file_attributes_as3(), doabc_tag(&abc)]);
-    let settings = ScriptExportSettings {
-        single_file: true,
-        ..ScriptExportSettings::default()
-    };
+    let mut settings = ScriptExportSettings::default();
+    settings.set_single_file(true);
     let files = export_action_script3(&swf, None, &settings);
     assert_eq!(files.len(), 1, "{files:?}");
     assert_eq!(files[0].file_name, "");

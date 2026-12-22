@@ -139,7 +139,7 @@ pub fn export_embedded_assets(
             binary_tags.push(tag);
         }
         if let Some(image_ref) = image_tag_ref(character) {
-            let skip = settings.export_embed_fla_mode
+            let skip = settings.export_embed_fla_mode()
                 && find_class_by_name(item, &class_name).is_some_and(|class_index| {
                     is_bitmap_data_subclass(indexing, item, class_index)
                 });
@@ -147,7 +147,7 @@ pub fn export_embedded_assets(
                 image_tags.push(image_ref);
             }
         }
-        if !settings.export_embed_fla_mode {
+        if !settings.export_embed_fla_mode() {
             // Java :638-647: sprites and non-MP3
             // sounds ride in assets.swf; MP3
             // sounds export as files.
