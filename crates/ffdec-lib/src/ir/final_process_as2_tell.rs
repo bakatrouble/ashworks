@@ -211,6 +211,66 @@ impl TellScan {
         }
         TellStep::Advance
     }
+
+    /// One second-scan step over `list[t]`; `true` when a bare
+    /// range was wrapped (scan restarts at 0).
+    fn step_second(&mut self, list: &mut Vec<Stmt>, t: usize) -> bool {
+        if let Some(text) = tell_target_string(&list[t]) {
+            if text.is_empty() {
+                if self.target_start.is_some() {
+                    self.target_end = Some(t);
+                } else {
+                    self.target_start = Some(t);
+                    self.target = Some(Expr::at(
+                        ExprKind::Lit(Lit::Str(Rc::from(text.as_str()))),
+                        stmt_line(&list[t]),
+                    ));
+                }
+            } else if self.target_start.is_some() {
+                self.target_end = Some(t);
+            }
+        }
+        if let Some(target_expr) = tell_target_expr(&list[t]) {
+            if is_empty_string_result(&target_expr) {
+                if self.target_start.is_some() {
+                    self.target_end = Some(t);
+                } else {
+                    self.target_start = Some(t);
+                    self.target = Some(target_expr);
+                }
+            } else if self.target_start.is_some() {
+                self.target_end = Some(t);
+            }
+        }
+        if matches!(list[t], Stmt::As2TellTarget { .. }) && self.target_start.is_some() {
+            self.target_end = Some(t);
+        }
+        if let (Some(start), Some(end), Some(target_value)) =
+            (self.target_start, self.target_end, &self.target)
+            && start < end
+            && end <= list.len()
+        {
+            let is_tell = matches!(list[t], Stmt::As2TellTarget { .. });
+            let tell_items: Vec<Stmt> = list[start + 1..end].to_vec();
+            let mut new_list: Vec<Stmt> = list[..start].to_vec();
+            new_list.push(Stmt::As2TellTarget {
+                target: target_value.clone(),
+                body: tell_items,
+            });
+            let suffix_from = if is_tell {
+                end
+            } else {
+                (end + 1).min(list.len())
+            };
+            new_list.extend_from_slice(&list[suffix_from..]);
+            *list = new_list;
+            self.target_start = None;
+            self.target_end = None;
+            self.target = None;
+            return true;
+        }
+        false
+    }
 }
 
 /// Push-unwrap removals of
@@ -238,72 +298,13 @@ fn tell_unwrap_remove(list: &mut [Stmt], t: usize) -> bool {
     false
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn tell_target_scan_second(list: &mut Vec<Stmt>) {
-    let mut target_start: Option<usize> = None;
-    let mut target_end: Option<usize> = None;
-    let mut target: Option<ExprRef> = None;
+    let mut scan = TellScan::default();
     let mut t = 0usize;
     while t < list.len() {
-        let mut wrapped_now = false;
-        if let Some(text) = tell_target_string(&list[t]) {
-            if text.is_empty() {
-                if target_start.is_some() {
-                    target_end = Some(t);
-                } else {
-                    target_start = Some(t);
-                    target = Some(Expr::at(
-                        ExprKind::Lit(Lit::Str(Rc::from(text.as_str()))),
-                        stmt_line(&list[t]),
-                    ));
-                }
-            } else if target_start.is_some() {
-                target_end = Some(t);
-            }
-        }
-        if let Some(target_expr) = tell_target_expr(&list[t]) {
-            if is_empty_string_result(&target_expr) {
-                if target_start.is_some() {
-                    target_end = Some(t);
-                } else {
-                    target_start = Some(t);
-                    target = Some(target_expr);
-                }
-            } else if target_start.is_some() {
-                target_end = Some(t);
-            }
-        }
-        if matches!(list[t], Stmt::As2TellTarget { .. }) && target_start.is_some() {
-            target_end = Some(t);
-        }
-        if let (Some(start), Some(end), Some(target_value)) = (target_start, target_end, &target)
-            && start < end
-            && end <= list.len()
-        {
-            let is_tell = matches!(list[t], Stmt::As2TellTarget { .. });
-            let tell_items: Vec<Stmt> = list[start + 1..end].to_vec();
-            let mut new_list: Vec<Stmt> = list[..start].to_vec();
-            new_list.push(Stmt::As2TellTarget {
-                target: target_value.clone(),
-                body: tell_items,
-            });
-            let suffix_from = if is_tell {
-                end
-            } else {
-                (end + 1).min(list.len())
-            };
-            new_list.extend_from_slice(&list[suffix_from..]);
-            *list = new_list;
-            target_start = None;
-            target_end = None;
-            target = None;
+        if scan.step_second(list, t) {
             t = 0;
-            wrapped_now = true;
-        }
-        if !wrapped_now {
+        } else {
             t += 1;
         }
     }
