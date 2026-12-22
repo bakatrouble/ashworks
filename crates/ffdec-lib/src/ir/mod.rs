@@ -61,6 +61,7 @@ pub mod final_process_avm2_invert;
 pub(crate) mod final_process_avm2_switch;
 pub(crate) mod final_process_avm2_switch_fold;
 pub(crate) mod final_process_breaks;
+pub mod final_process_cleanup_parts;
 pub mod goto_expand;
 pub mod goto_ifs;
 pub mod goto_ifs2;

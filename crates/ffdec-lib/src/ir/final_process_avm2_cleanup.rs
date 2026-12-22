@@ -13,6 +13,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::model::avm2_item::local_reg_name;
 
 use super::final_process_avm2::{Avm2FinalCtx, stmt_assign_value, strip_not_coerced};
+use super::final_process_cleanup_parts::{cleanup_with_scope, is_finally_exception_value};
 use super::{ExprKind, ExprRef, Lit, Stmt};
 
 /// (reg, value, addr) of a set-local stmt/expr form.
@@ -154,45 +155,15 @@ pub fn final_process_cleanup(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'_>) {
     let mut i = 0;
     while i < list.len() {
         // With scope replacement.
-        if matches!(&list[i], Stmt::With { .. })
-            && let ExprKind::AssignLocal { value, .. } = &match &list[i] {
-                Stmt::With { target, .. } => target.kind.clone(),
-                _ => unreachable!("checked above"),
-            }
-        {
-            let target_addr = match &list[i] {
-                Stmt::With { target, .. } => ctx.expr_addr(target),
-                _ => unreachable!("checked above"),
-            };
-            let set_local_ip = ctx.adr2pos(target_addr);
-            if ctx.usages_of(set_local_ip).is_empty()
-                && let Some(scope_value) = value.clone()
-            {
-                // Matching WithEnd scopes have no IR form
-                // (consumed at conversion); only the With
-                // target is rewritten.
-                if let Stmt::With { target, .. } = &mut list[i] {
-                    *target = scope_value;
-                }
-            }
-        }
+        cleanup_with_scope(list, i, ctx);
 
         // SetLocal folds.
         if let Some((reg_index, set_local_value, addr)) = set_local_parts(&list[i], ctx) {
             let set_local_ip = ctx.adr2pos(addr);
             let usages = ctx.usages_of(set_local_ip);
-            let is_finally_exception = set_local_value.as_ref().is_some_and(|value| {
-                let stripped = strip_not_coerced(value);
-                matches!(
-                    &stripped.kind,
-                    ExprKind::Exception {
-                        variable_name: 0,
-                        type_name: 0,
-                        catch_all: false,
-                        ..
-                    }
-                )
-            });
+            let is_finally_exception = set_local_value
+                .as_ref()
+                .is_some_and(is_finally_exception_value);
             if is_finally_exception {
                 list.remove(i);
                 ctx.data.temporary_registers.insert(reg_index);

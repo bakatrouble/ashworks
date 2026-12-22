@@ -16,7 +16,7 @@ use crate::flash::math::distances::Distances;
 use crate::flash::types::fill_style_array::FillStyleArray;
 use crate::flash::types::line_style_array::LineStyleArray;
 
-use super::morph_shape_fixer_holes::collect_closed_batches;
+use super::morph_shape_fixer_holes::{ClosedBatch, collect_closed_batches};
 
 fn is_empty_path(path: &[BezierEdge]) -> bool {
     path.iter().all(BezierEdge::is_empty)
@@ -37,25 +37,13 @@ pub(super) struct MergeSimilarArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
 
 /// Merges similar closed paths (Java
 /// `mergeSimilar`; `Distances` threshold 10).
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub(super) fn merge_similar(args: MergeSimilarArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
-    let MergeSimilarArgs {
-        shape_num,
-        shapes,
-        fill_styles0,
-        line_styles,
-        layers,
-        base_fill_styles,
-        base_line_styles,
-        fill_style_layers,
-        line_style_layers,
-    } = args;
-    let (closed_shapes, closed_fill, closed_line, closed_layers) =
-        collect_closed_batches(shapes, fill_styles0, line_styles, layers);
+pub(super) fn merge_similar(args: &mut MergeSimilarArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+    let (closed_shapes, closed_fill, closed_line, closed_layers) = collect_closed_batches(
+        args.shapes,
+        args.fill_styles0,
+        args.line_styles,
+        args.layers,
+    );
     let mut replacements: HashMap<usize, usize> = HashMap::new();
     let mut removed_shapes: HashSet<usize> = HashSet::new();
 
@@ -70,45 +58,8 @@ pub(super) fn merge_similar(args: MergeSimilarArgs<'_, '_, '_, '_, '_, '_, '_, '
             if closed_layers[i1] != closed_layers[i2] {
                 continue;
             }
-            if closed_fill[i1] > 0 && closed_fill[i2] > 0 && closed_fill[i1] != closed_fill[i2] {
-                let fa = fill_array_for(closed_layers[i1], base_fill_styles, fill_style_layers);
-                let Some(fa) = fa else { continue };
-                let fs1 = fa
-                    .fill_styles
-                    .get(usize::try_from(closed_fill[i1] - 1).unwrap_or(usize::MAX));
-                let fs2 = fa
-                    .fill_styles
-                    .get(usize::try_from(closed_fill[i2] - 1).unwrap_or(usize::MAX));
-                match (fs1, fs2) {
-                    (Some(a), Some(b)) => {
-                        if a != b {
-                            continue;
-                        }
-                    }
-                    _ => continue,
-                }
-            }
-            if closed_line[i1] > 0 && closed_line[i2] > 0 && closed_line[i1] != closed_line[i2] {
-                let lsa = line_array_for(closed_layers[i1], base_line_styles, line_style_layers);
-                let Some(lsa) = lsa else { continue };
-                let equal = if shape_num <= 3 {
-                    let LineStyleArray::V1(list) = lsa else {
-                        continue;
-                    };
-                    let ls1 = list.get(usize::try_from(closed_line[i1] - 1).unwrap_or(usize::MAX));
-                    let ls2 = list.get(usize::try_from(closed_line[i2] - 1).unwrap_or(usize::MAX));
-                    matches!((ls1, ls2), (Some(a), Some(b)) if a == b)
-                } else {
-                    let LineStyleArray::V2(list) = lsa else {
-                        continue;
-                    };
-                    let ls1 = list.get(usize::try_from(closed_line[i1] - 1).unwrap_or(usize::MAX));
-                    let ls2 = list.get(usize::try_from(closed_line[i2] - 1).unwrap_or(usize::MAX));
-                    matches!((ls1, ls2), (Some(a), Some(b)) if a == b)
-                };
-                if !equal {
-                    continue;
-                }
+            if !merge_pair_compatible(args, &closed_fill, &closed_line, closed_layers[i1], i1, i2) {
+                continue;
             }
             if closed_shapes[i1].edges.len() <= 1 || closed_shapes[i2].edges.len() <= 1 {
                 continue;
@@ -128,6 +79,25 @@ pub(super) fn merge_similar(args: MergeSimilarArgs<'_, '_, '_, '_, '_, '_, '_, '
         }
     }
 
+    dedup_replaced_edges(
+        &closed_shapes,
+        &closed_fill,
+        &closed_line,
+        &mut replacements,
+        &mut removed_shapes,
+    );
+
+    apply_merge_replacements(args.shapes, &closed_shapes, &replacements, &removed_shapes);
+}
+
+/// Replacement dedup sweep of [`merge_similar`].
+fn dedup_replaced_edges(
+    closed_shapes: &[ClosedBatch],
+    closed_fill: &[i32],
+    closed_line: &[i32],
+    replacements: &mut HashMap<usize, usize>,
+    removed_shapes: &mut HashSet<usize>,
+) {
     for i in 0..closed_shapes.len() {
         let rep_i = replacements.get(&i).copied().unwrap_or(i);
         let list_i = &closed_shapes[rep_i].edges;
@@ -146,7 +116,15 @@ pub(super) fn merge_similar(args: MergeSimilarArgs<'_, '_, '_, '_, '_, '_, '_, '
             }
         }
     }
+}
 
+/// Replacement application of [`merge_similar`].
+fn apply_merge_replacements(
+    shapes: &mut [Vec<BezierEdge>],
+    closed_shapes: &[ClosedBatch],
+    replacements: &HashMap<usize, usize>,
+    removed_shapes: &HashSet<usize>,
+) {
     for i in (0..closed_shapes.len()).rev() {
         let batch = &closed_shapes[i];
         let to = batch.shape_j + batch.edges.len() - 1;
@@ -174,6 +152,59 @@ pub(super) fn merge_similar(args: MergeSimilarArgs<'_, '_, '_, '_, '_, '_, '_, '
             }
         }
     }
+}
+
+/// Fill/line style compatibility of one shape pair
+/// in [`merge_similar`].
+fn merge_pair_compatible(
+    args: &MergeSimilarArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
+    closed_fill: &[i32],
+    closed_line: &[i32],
+    closed_layer: i32,
+    i1: usize,
+    i2: usize,
+) -> bool {
+    if closed_fill[i1] > 0 && closed_fill[i2] > 0 && closed_fill[i1] != closed_fill[i2] {
+        let fa = fill_array_for(closed_layer, args.base_fill_styles, args.fill_style_layers);
+        let Some(fa) = fa else { return false };
+        let fs1 = fa
+            .fill_styles
+            .get(usize::try_from(closed_fill[i1] - 1).unwrap_or(usize::MAX));
+        let fs2 = fa
+            .fill_styles
+            .get(usize::try_from(closed_fill[i2] - 1).unwrap_or(usize::MAX));
+        match (fs1, fs2) {
+            (Some(a), Some(b)) => {
+                if a != b {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+    if closed_line[i1] > 0 && closed_line[i2] > 0 && closed_line[i1] != closed_line[i2] {
+        let lsa = line_array_for(closed_layer, args.base_line_styles, args.line_style_layers);
+        let Some(lsa) = lsa else { return false };
+        let equal = if args.shape_num <= 3 {
+            let LineStyleArray::V1(list) = lsa else {
+                return false;
+            };
+            let ls1 = list.get(usize::try_from(closed_line[i1] - 1).unwrap_or(usize::MAX));
+            let ls2 = list.get(usize::try_from(closed_line[i2] - 1).unwrap_or(usize::MAX));
+            matches!((ls1, ls2), (Some(a), Some(b)) if a == b)
+        } else {
+            let LineStyleArray::V2(list) = lsa else {
+                return false;
+            };
+            let ls1 = list.get(usize::try_from(closed_line[i1] - 1).unwrap_or(usize::MAX));
+            let ls2 = list.get(usize::try_from(closed_line[i2] - 1).unwrap_or(usize::MAX));
+            matches!((ls1, ls2), (Some(a), Some(b)) if a == b)
+        };
+        if !equal {
+            return false;
+        }
+    }
+    true
 }
 
 fn fill_array_for<'a>(

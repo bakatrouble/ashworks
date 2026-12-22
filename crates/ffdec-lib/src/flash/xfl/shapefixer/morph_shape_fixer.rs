@@ -39,7 +39,7 @@ impl MorphShapeFixer {
         let fill_style_layers: &[Option<FillStyleArray>] = fill_style_layers;
         let line_style_layers: &[Option<LineStyleArray>] = line_style_layers;
         remove_empty_edges(shapes);
-        merge_similar(MergeSimilarArgs {
+        merge_similar(&mut MergeSimilarArgs {
             shape_num,
             shapes,
             fill_styles0,
