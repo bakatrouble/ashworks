@@ -150,12 +150,10 @@ mod part_b;
 mod part_b_late;
 mod part_c;
 
-#[expect(clippy::too_many_lines, reason = "AS2 command dispatch chain")]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
-    let line = item.get_line();
     unary_as2!(
         ctx,
         item,
@@ -244,6 +242,15 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         "random",
         "RandomNumberActionItem"
     );
+    convert_family_rest(ctx, item_id)
+}
+
+/// Family dispatch tail: temps, calls, literals.
+pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
+    let line = item.get_line();
     if let Some(v) = any.downcast_ref::<TemporaryRegister>() {
         return Some((
             "TemporaryRegister",
