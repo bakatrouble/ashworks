@@ -153,7 +153,8 @@ pub mod inc_local_ins {
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.IncLocalIns`.
-    //! Upstream `execute` subtracts 1 for increment —\n//! preserved as written.
+    //! Upstream `execute` subtracts 1 for increment —
+    //! preserved as written.
 
     use crate::flash::EcmaValue;
     use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
