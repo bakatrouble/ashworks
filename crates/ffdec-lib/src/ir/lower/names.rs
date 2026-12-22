@@ -4,6 +4,7 @@
 //! the plain shapes into structured asc nodes and leaves the
 //! rest to raw-text fallbacks at the call site.
 
+use ash_ast::as3::ast::Selector;
 use ash_ast::as3::ast::{Expr, ExprKind, Qualified, SelectorKind, TypeRef};
 use ash_ids::Symbol;
 
@@ -97,9 +98,7 @@ pub fn name_expr(text: &str) -> Option<Expr> {
             for seg in iter {
                 expr = Expr::spanless(ExprKind::Member {
                     base: Box::new(expr),
-                    selector: ash_ast::as3::ast::Selector::spanless(SelectorKind::Name(
-                        Symbol::intern(seg),
-                    )),
+                    selector: Selector::spanless(SelectorKind::Name(Symbol::intern(seg))),
                 });
             }
             Some(expr)

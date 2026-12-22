@@ -8,6 +8,7 @@ use ash_ids::Symbol;
 
 use super::Lower;
 use super::names;
+use crate::flash::ecma::number_to_string;
 use crate::ir::temp_walk::temp_decl_header;
 use crate::ir::tokens::{Printer, set_value_inner};
 use crate::ir::{BinOp, ExprKind, ExprRef, Lit, ObjectPair, Stmt, TypeExpr};
@@ -240,9 +241,7 @@ impl Lower<'_> {
             let key = match &pair.name.kind {
                 ExprKind::Lit(Lit::Str(text)) => ObjectKey::Str(text.to_string()),
                 ExprKind::Lit(Lit::Int(_, display, _)) => ObjectKey::Num(display.to_string()),
-                ExprKind::Lit(Lit::Number(value)) => {
-                    ObjectKey::Num(crate::flash::ecma::number_to_string(*value))
-                }
+                ExprKind::Lit(Lit::Number(value)) => ObjectKey::Num(number_to_string(*value)),
                 ExprKind::NameExpr { text, .. } if names::is_plain_segment(text) => {
                     ObjectKey::Ident(Symbol::intern(text))
                 }

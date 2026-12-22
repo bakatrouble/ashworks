@@ -10,25 +10,29 @@ use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 
 use super::{ConvertCtx, convert_expr, convert_ty_opt, opaque};
+use crate::graph::graph_target_item::objects_value_equals;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::model::duplicate_item::DuplicateItem;
+use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
+use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::must_rc;
 use crate::ir::expr::{ExprKind, TypeExpr};
+use crate::ir::query::canonical_type_key;
 use crate::ir::{Expr, ExprRef};
 
 /// Unwraps duplicate wrappers through the base value slot.
-pub(super) fn unwrap_dup_ref(
-    item: crate::graph::item_arena::ItemId,
-) -> crate::graph::item_arena::ItemRc {
+pub(super) fn unwrap_dup_ref(item: ItemId) -> ItemRc {
     let mut current_id = item;
     loop {
-        let rc = crate::graph::unit_arena::must_rc(current_id);
+        let rc = must_rc(current_id);
         // Only duplicate-family wrappers chain this way in
         // practice; base-value unwrapping matches
         // through_duplicate_ref for the temp wrappers.
-        let is_dup = rc.as_any().type_id()
-            == std::any::TypeId::of::<crate::graph::model::duplicate_item::DuplicateItem>()
-            || rc.as_any().type_id()
-                == std::any::TypeId::of::<
-                    crate::graph::model::duplicate_source_item::DuplicateSourceItem,
-                >();
+        let is_dup = rc.as_any().type_id() == std::any::TypeId::of::<DuplicateItem>()
+            || rc.as_any().type_id() == std::any::TypeId::of::<DuplicateSourceItem>();
         match (is_dup, rc.base().value) {
             (true, Some(next_id)) => current_id = next_id,
             _ => return rc,
@@ -38,7 +42,7 @@ pub(super) fn unwrap_dup_ref(
 
 /// `formatProperty` empty-base detection (findproperty chain).
 #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
-fn base_is_empty_chain(object: crate::graph::item_arena::ItemId) -> bool {
+fn base_is_empty_chain(object: ItemId) -> bool {
     if unwrap_dup_ref(object)
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
@@ -46,14 +50,13 @@ fn base_is_empty_chain(object: crate::graph::item_arena::ItemId) -> bool {
     {
         return true;
     }
-    let object_rc = crate::graph::unit_arena::must_rc(object);
+    let object_rc = must_rc(object);
     if let Some(reg) = object_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
-        && let Some(through) = crate::graph::item_arena::with_item(*computed, |item| {
-            item.get_through_not_compilable(*computed)
-        })
-        .expect("unit arena installed")
-        && crate::graph::unit_arena::must_rc(through)
+        && let Some(through) =
+            with_item(*computed, |item| item.get_through_not_compilable(*computed))
+                .expect("unit arena installed")
+        && must_rc(through)
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()
             .is_some()
@@ -79,25 +82,25 @@ fn name_items(
 #[expect(clippy::too_many_lines, reason = "formatProperty algorithm kept whole")]
 pub(super) fn convert_member_like(
     ctx: &mut ConvertCtx<'_>,
-    whole: crate::graph::item_arena::ItemId,
-    object: crate::graph::item_arena::ItemId,
-    property: crate::graph::item_arena::ItemId,
+    whole: ItemId,
+    object: ItemId,
+    property: ItemId,
     null_cond: bool,
-    type_item: Option<crate::graph::item_arena::ItemId>,
-    call_type: Option<crate::graph::item_arena::ItemId>,
+    type_item: Option<ItemId>,
+    call_type: Option<ItemId>,
 ) -> ExprRef {
     let whole_id = whole;
-    let whole_rc = crate::graph::unit_arena::must_rc(whole);
+    let whole_rc = must_rc(whole);
     let whole = &**whole_rc;
     let object_id = object;
     let property_id = property;
-    let property_rc = crate::graph::unit_arena::must_rc(property);
+    let property_rc = must_rc(property);
     let property = &**property_rc;
     if base_is_empty_chain(object_id) {
         let display = {
             let synthetic =
                 GetPropertyAvm2Item::new(None, None, object_id, property_id, None, None, false);
-            ctx.render_text(crate::graph::item_arena::alloc_current(Box::new(synthetic)))
+            ctx.render_text(alloc_current(Box::new(synthetic)))
         };
         ctx.report.name_captured += 1;
         let (name, namespace) = property
@@ -158,7 +161,7 @@ pub(super) fn convert_member_like(
         let display = {
             let synthetic =
                 GetPropertyAvm2Item::new(None, None, object_id, property_id, None, None, false);
-            ctx.render_text(crate::graph::item_arena::alloc_current(Box::new(synthetic)))
+            ctx.render_text(alloc_current(Box::new(synthetic)))
         };
         ctx.report.name_captured += 1;
         let (name, namespace) = name_items(ctx, full);
@@ -182,19 +185,15 @@ pub(super) fn convert_member_like(
     }
     // Display via tokens_full(after_dot=true) — the
     // formatProperty non-empty context.
-    let parent_type =
-        crate::graph::item_arena::with_item(object_id, |item| item.return_type(object_id))
-            .unwrap_or(object_id);
+    let parent_type = with_item(object_id, |item| item.return_type(object_id)).unwrap_or(object_id);
     let display = {
         let mut ld = ctx.ld().clone();
         ld.generated_namespaces = Some(ctx.gen_ns.clone());
-        let parent_rc = crate::graph::unit_arena::must_rc(parent_type);
+        let parent_rc = must_rc(parent_type);
         full.tokens_full(
             &ld,
             true,
-            parent_rc
-                .as_any()
-                .downcast_ref::<crate::graph::type_item::TypeItem>(),
+            parent_rc.as_any().downcast_ref::<TypeItem>(),
             false,
         )
         .render_as3()
@@ -224,25 +223,22 @@ pub(super) fn convert_member_like(
     )
 }
 
-fn nan_undefined_ty(
-    object: crate::graph::item_arena::ItemId,
-    property: crate::graph::item_arena::ItemId,
-) -> Option<TypeExpr> {
-    let object_rc = crate::graph::unit_arena::must_rc(object);
+fn nan_undefined_ty(object: ItemId, property: ItemId) -> Option<TypeExpr> {
+    let object_rc = must_rc(object);
     let fp = object_rc.as_any().downcast_ref::<FindPropertyAvm2Item>()?;
-    let fm_rc = crate::graph::unit_arena::must_rc(fp.property_name);
+    let fm_rc = must_rc(fp.property_name);
     let fm = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>()?;
-    if !crate::graph::graph_target_item::objects_value_equals(property, fp.property_name) {
+    if !objects_value_equals(property, fp.property_name) {
         return None;
     }
     match fm.resolved_multiname_name.as_deref() {
         Some("NaN") => Some(TypeExpr::type_item(
             "Number",
-            crate::ir::query::canonical_type_key("Number").unwrap_or_default(),
+            canonical_type_key("Number").unwrap_or_default(),
         )),
         Some("undefined") => Some(TypeExpr::type_item(
             "undefined",
-            crate::ir::query::canonical_type_key("undefined").unwrap_or_default(),
+            canonical_type_key("undefined").unwrap_or_default(),
         )),
         _ => None,
     }

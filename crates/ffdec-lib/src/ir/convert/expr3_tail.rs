@@ -16,6 +16,10 @@ use crate::graph::model::swap_item::SwapItem;
 use crate::graph::type_item::TypeItem;
 
 use super::{ConvertCtx, convert_expr};
+use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 use crate::ir::expr::ExprKind;
 use crate::ir::{Expr, ExprRef};
 
@@ -23,11 +27,11 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 
 pub(super) fn convert_family_tail(
     ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
+    item_id: ItemId,
     any: &dyn std::any::Any,
     line: i32,
 ) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item_rc = must_rc(item_id);
     let _item = &**item_rc;
     if let Some(v) = any.downcast_ref::<NewArrayAvm2Item>() {
         let values = v.values.iter().map(|x| convert_expr(ctx, *x)).collect();
@@ -41,15 +45,14 @@ pub(super) fn convert_family_tail(
             .pairs
             .iter()
             .map(|pair| {
-                let pair_rc = crate::graph::unit_arena::must_rc(*pair);
+                let pair_rc = must_rc(*pair);
                 #[expect(
                     clippy::expect_used,
                     reason = "pairs hold NameValuePair items by construction"
                 )]
                 let pair = pair_rc
                     .as_any()
-                    .downcast_ref::<crate::flash::abc::avm2::model::name_value_pair::NameValuePair>(
-                    )
+                    .downcast_ref::<NameValuePair>()
                     .expect("pairs hold NameValuePair items");
                 super::expr_exotic::object_pair(ctx, pair)
             })
@@ -109,14 +112,14 @@ pub(super) fn convert_family_tail(
 
 fn inc_amt(
     ctx: &mut ConvertCtx<'_>,
-    value: Option<crate::graph::item_arena::ItemId>,
+    value: Option<ItemId>,
     increment: bool,
     integer: bool,
     line: i32,
 ) -> ExprRef {
     let value_is_int = value.is_some_and(|__value_id| {
-        crate::graph::item_arena::with_item(__value_id, |x| {
-            crate::graph::unit_arena::must_rc(x.return_type(__value_id))
+        with_item(__value_id, |x| {
+            must_rc(x.return_type(__value_id))
                 .as_any()
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|t| t.type_eq(&TypeItem::int()))

@@ -9,17 +9,16 @@ use super::{
     MBStringExtractActionItem, SetTarget2ActionItem, SetTargetActionItem, StringExtractActionItem,
     args, call_name, convert_expr, int_expr, load_like, str_expr, unary_call,
 };
+use crate::graph::item_arena::ItemId;
+use crate::graph::unit_arena::must_rc;
 
 #[expect(clippy::too_many_lines, reason = "AS2 command dispatch chain")]
 #[expect(
     clippy::expect_used,
     reason = "value set by constructor on these items"
 )]
-pub(super) fn convert_family_c(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();

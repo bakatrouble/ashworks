@@ -21,6 +21,9 @@ use super::temp_walk::{
     collect_nested_temps, collect_nested_temps_in_expr, has_side_effect_memo, temp_decl_header,
 };
 use super::{Dialect, Expr, ExprKind, ExprRef, Stmt};
+use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::fast_hash_map;
 
 /// Drops trailing script-end statements at the top level.
 /// The legacy pipeline order (final passes inside
@@ -152,7 +155,7 @@ pub fn remove_promoted_orphan_temporaries<S: std::hash::BuildHasher>(
             }
         }
     }
-    let mut side_effect_memo = crate::graph::fast_hasher::fast_hash_map();
+    let mut side_effect_memo = fast_hash_map();
     let mut idx = stmts.len();
     while idx > 0 {
         idx -= 1;
@@ -175,7 +178,7 @@ pub fn remove_promoted_orphan_temporaries<S: std::hash::BuildHasher>(
 /// `removeUnreadSetTemporaries`, `Graph.java:1730`).
 pub fn remove_unread_set_temporaries(stmts: &mut Vec<Stmt>) {
     let read = collect_temp_reads_list(stmts);
-    let mut side_effect_memo = crate::graph::fast_hasher::fast_hash_map();
+    let mut side_effect_memo = fast_hash_map();
     remove_unread_with_read(stmts, &read, &mut side_effect_memo);
 }
 
@@ -184,11 +187,7 @@ pub fn remove_unread_set_temporaries(stmts: &mut Vec<Stmt>) {
 fn remove_unread_from_cond_list(
     exprs: &mut Vec<ExprRef>,
     read: &HashSet<i32>,
-    side_effect_memo: &mut std::collections::HashMap<
-        usize,
-        bool,
-        crate::graph::fast_hasher::FastBuildHasher,
-    >,
+    side_effect_memo: &mut std::collections::HashMap<usize, bool, FastBuildHasher>,
 ) {
     let mut idx = exprs.len();
     while idx > 0 {
@@ -211,7 +210,7 @@ fn remove_unread_from_cond_list(
 fn remove_unread_with_read(
     stmts: &mut Vec<Stmt>,
     read: &HashSet<i32>,
-    side_effect_memo: &mut crate::graph::fast_hasher::FastHashMap<usize, bool>,
+    side_effect_memo: &mut FastHashMap<usize, bool>,
 ) {
     let mut idx = stmts.len();
     while idx > 0 {

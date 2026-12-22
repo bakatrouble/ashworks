@@ -16,6 +16,9 @@ use crate::graph::translate_stack::output::is_branch_stack_resistant;
 use super::convert::ConvertCtx;
 use super::resolve_pops::is_exit_stmt;
 use super::{ExprRef, Stmt};
+use crate::flash::final_process_local_data::FinalProcessLocalData;
+use crate::graph::unit_arena::ids_from_nodes;
+use crate::graph::unit_arena::must_rc;
 
 /// One leftover stack item converted for the drain,
 /// with the legacy classifications `finishBlock`
@@ -59,7 +62,7 @@ pub struct ConvertedStack {
 /// the body conversion).
 pub fn convert_snapshot(ctx: &mut ConvertCtx<'_>, snap: StackSnapshot) -> ConvertedStack {
     let queue_last_discards = snap.queue.last().is_some_and(|node| {
-        let item = crate::graph::unit_arena::must_rc(node.id());
+        let item = must_rc(node.id());
         is_exit_item(node.id())
             && !(snap.preserve_stack_on_script_end
                 && item.as_any().downcast_ref::<ScriptEndItem>().is_some())
@@ -68,7 +71,7 @@ pub fn convert_snapshot(ctx: &mut ConvertCtx<'_>, snap: StackSnapshot) -> Conver
         .items
         .iter()
         .map(|&item| {
-            let item_rc = crate::graph::unit_arena::must_rc(item);
+            let item_rc = must_rc(item);
             StackItemIr {
                 expr: super::convert::convert_expr(ctx, item),
                 is_pop: item_rc.as_any().downcast_ref::<PopItem>().is_some(),
@@ -76,7 +79,7 @@ pub fn convert_snapshot(ctx: &mut ConvertCtx<'_>, snap: StackSnapshot) -> Conver
             }
         })
         .collect();
-    let queue_ids = crate::graph::unit_arena::ids_from_nodes(snap.queue);
+    let queue_ids = ids_from_nodes(snap.queue);
     let queue = super::convert::convert_body_ctx(ctx, &queue_ids);
     ConvertedStack {
         items,
@@ -107,7 +110,7 @@ pub fn convert_optional(
 pub fn finish_boundary(
     ctx: &mut ConvertCtx<'_>,
     stmts: &mut Vec<Stmt>,
-    data: &mut Option<crate::flash::final_process_local_data::FinalProcessLocalData>,
+    data: &mut Option<FinalProcessLocalData>,
 ) {
     let skip = data.as_ref().is_some_and(|data| data.do_not_process_ifs);
     let labels = data
@@ -122,7 +125,7 @@ pub fn finish_boundary(
 pub fn finish_boundary_ref(
     ctx: &mut ConvertCtx<'_>,
     stmts: &mut Vec<Stmt>,
-    data: Option<&crate::flash::final_process_local_data::FinalProcessLocalData>,
+    data: Option<&FinalProcessLocalData>,
 ) {
     let snap = data.and_then(|data| data.stack_snapshot.clone());
     let skip = data.is_some_and(|data| data.do_not_process_ifs);

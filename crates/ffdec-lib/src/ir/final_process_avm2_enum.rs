@@ -10,6 +10,7 @@ use super::final_process_avm2::{
 use super::final_process_avm2_equal::expr_value_equals;
 use super::final_process_avm2_find::find_and_mark_next_stmt;
 use super::{Expr, ExprKind, ExprRef, Stmt};
+use crate::graph::fast_hasher::FastHashSet;
 
 /// Enumeration re-check segment (Java `finalProcess`
 /// head): while-hasnext loops whose object chain became
@@ -323,7 +324,7 @@ fn scan_dead_setlocals(
 fn remove_next_usage(
     gti: &ExprRef,
     reg_index: i32,
-    usages: &mut crate::graph::fast_hasher::FastHashSet<i32>,
+    usages: &mut FastHashSet<i32>,
     is_obj_side: bool,
     ctx: &Avm2FinalCtx<'_>,
 ) {

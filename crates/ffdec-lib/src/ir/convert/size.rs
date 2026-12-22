@@ -16,6 +16,8 @@ use std::collections::HashMap;
 
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 
 /// Production cap (unfolded nodes) for converted
 /// `computed_value` trees; larger computed values
@@ -30,7 +32,7 @@ pub const COMPUTED_LIMIT: usize = 1024;
 /// value `> cap` as soon as the unfolded count
 /// exceeds it (exact count at or below the cap).
 #[must_use]
-pub fn unfolded_size_capped(root: crate::graph::item_arena::ItemId, cap: usize) -> usize {
+pub fn unfolded_size_capped(root: ItemId, cap: usize) -> usize {
     let mut counter = Counter {
         cap,
         count: 0,
@@ -47,7 +49,7 @@ struct Counter {
 }
 
 impl Counter {
-    fn add(&mut self, item_id: crate::graph::item_arena::ItemId) {
+    fn add(&mut self, item_id: ItemId) {
         if self.count > self.cap {
             return;
         }
@@ -58,7 +60,7 @@ impl Counter {
         }
         let start = self.count;
         self.count = self.count.saturating_add(1);
-        let computed = crate::graph::item_arena::with_item(item_id, |item| {
+        let computed = with_item(item_id, |item| {
             item.visit_children(self);
             item.as_any()
                 .downcast_ref::<LocalRegAvm2Item>()
@@ -75,7 +77,7 @@ impl Counter {
 }
 
 impl GraphTargetVisitorInterface for Counter {
-    fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool {
+    fn visit(&mut self, item: ItemId) -> bool {
         self.add(item);
         self.count <= self.cap
     }

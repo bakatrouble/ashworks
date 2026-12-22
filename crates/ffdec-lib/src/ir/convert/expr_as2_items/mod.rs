@@ -87,16 +87,11 @@ fn property_name(index: i32) -> &'static str {
         .unwrap_or_default()
 }
 
-fn args(ctx: &mut ConvertCtx<'_>, items: &[crate::graph::item_arena::ItemId]) -> Vec<ExprRef> {
+fn args(ctx: &mut ConvertCtx<'_>, items: &[ItemId]) -> Vec<ExprRef> {
     items.iter().map(|i| convert_expr(ctx, *i)).collect()
 }
 
-fn unary_call(
-    ctx: &mut ConvertCtx<'_>,
-    name: &str,
-    value: crate::graph::item_arena::ItemId,
-    line: i32,
-) -> ExprRef {
+fn unary_call(ctx: &mut ConvertCtx<'_>, name: &str, value: ItemId, line: i32) -> ExprRef {
     call_name(name, vec![convert_expr(ctx, value)], line)
 }
 
@@ -156,6 +151,8 @@ macro_rules! two_operand_as2 {
 }
 
 mod part_a;
+use crate::graph::item_arena::ItemId;
+use crate::graph::unit_arena::must_rc;
 use part_a::{
     convert_delete, convert_init_object, convert_new_method, convert_start_drag, load_like,
 };
@@ -167,11 +164,8 @@ mod part_c;
     clippy::expect_used,
     reason = "value set by constructor on these items"
 )]
-pub(super) fn convert_family(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();

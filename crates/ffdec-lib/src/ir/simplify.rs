@@ -17,6 +17,9 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use super::eval::{self, EvalCtx};
 use super::query;
 use super::{Expr, ExprKind, ExprRef, Lit};
+use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+use crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE;
+use crate::graph::model::local_data::LocalData;
 
 /// Java `valToItem` (AVM2 dialect) as an IR literal.
 #[must_use]
@@ -32,13 +35,10 @@ pub fn lit_from_value(value: &EcmaValue) -> Option<ExprRef> {
             {
                 #[expect(clippy::cast_possible_truncation, reason = "range-checked above")]
                 let int = *number as i32;
-                let int_item = crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item::new(None, None, int);
-                let formatted = int_item
-                    .tokens(&crate::graph::model::local_data::LocalData::new())
-                    .render_as3();
+                let int_item = IntegerValueAvm2Item::new(None, None, int);
+                let formatted = int_item.tokens(&LocalData::new()).render_as3();
                 let multiplicative =
-                    crate::graph::graph_target_item::GraphTargetItem::get_precedence(&int_item)
-                        == crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE;
+                    GraphTargetItem::get_precedence(&int_item) == PRECEDENCE_MULTIPLICATIVE;
                 Some(Expr::new(ExprKind::Lit(Lit::Int(
                     int,
                     Rc::from(formatted.as_str()),

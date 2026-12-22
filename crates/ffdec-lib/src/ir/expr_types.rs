@@ -101,7 +101,7 @@ pub struct As2ClassMember {
 #[derive(Debug, Clone, PartialEq)]
 pub enum As2ClassMemberKind {
     /// Function definition (printed via `As2Function` expr).
-    Function(super::ExprRef),
+    Function(ExprRef),
     /// Bare `var <name>;` trait line.
-    Var(std::rc::Rc<str>),
+    Var(Rc<str>),
 }

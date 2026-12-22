@@ -23,6 +23,18 @@ use super::expr::TypeExpr;
 use super::{Body, Dialect, Expr, ExprKind, ExprRef, Stmt};
 
 mod capture;
+use crate::flash::final_process_local_data::FinalProcessLocalData;
+use crate::graph::item_arena::ItemBox;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
+use crate::ir::cond_tails::structure_shared_conditional_tails;
+use crate::ir::final_passes::handle_set_temporary_declarations;
+use crate::ir::final_passes::remove_unreachable_commands;
+use crate::ir::final_passes::remove_unread_set_temporaries;
+use crate::ir::final_process_as2::run_boundary;
+use crate::ir::resolve_pops::promote_unpopped_pushes;
+use crate::ir::stack_finish::finish_boundary_ref;
 pub use capture::{check_eval, convert_ty, convert_ty_opt, expr_label, has_children, opaque};
 pub mod expr;
 pub mod expr2;
@@ -73,23 +85,17 @@ pub struct ConvertReport {
     /// pointer for local-reg/set-local/has-next items
     /// (final-process register-usage keys; Java
     /// `src.getAddress()`).
-    pub expr_addrs: std::collections::HashMap<usize, i32>,
+    pub expr_addrs: HashMap<usize, i32>,
     /// Source instruction positions by converted-expr
     /// `Rc` pointer for AS2 store-register/direct-value
     /// items (copied-enumeration-key read matching;
     /// Java `getPos()`).
-    pub expr_positions: std::collections::HashMap<usize, i32>,
+    pub expr_positions: HashMap<usize, i32>,
 }
 
 /// Shared Rc-conversion memo (Weak retention both
 /// sides; see `ConvertCtx::memo`).
-pub type ConversionMemo = HashMap<
-    usize,
-    (
-        std::rc::Weak<crate::graph::item_arena::ItemBox>,
-        std::rc::Weak<Expr>,
-    ),
->;
+pub type ConversionMemo = HashMap<usize, (std::rc::Weak<ItemBox>, std::rc::Weak<Expr>)>;
 
 /// Conversion context.
 pub struct ConvertCtx<'a> {
@@ -179,11 +185,10 @@ impl<'a> ConvertCtx<'a> {
 
     /// Renders an old item once (naming capture), carrying
     /// generated-namespace registrations forward.
-    pub fn render_text(&mut self, item_id: crate::graph::item_arena::ItemId) -> String {
+    pub fn render_text(&mut self, item_id: ItemId) -> String {
         let mut ld = self.ld().clone();
         ld.generated_namespaces = Some(self.gen_ns.clone());
-        crate::graph::item_arena::with_item(item_id, |item| item.tokens(&ld).render_as3())
-            .unwrap_or_default()
+        with_item(item_id, |item| item.tokens(&ld).render_as3()).unwrap_or_default()
     }
 }
 
@@ -195,13 +200,13 @@ impl<'a> ConvertCtx<'a> {
 pub fn convert_actions_body(
     mut stmts: Vec<Stmt>,
     local_data: &LocalData,
-    captured_final_data: Option<&crate::flash::final_process_local_data::FinalProcessLocalData>,
+    captured_final_data: Option<&FinalProcessLocalData>,
     version: i32,
 ) -> Body {
     let mut ctx = ConvertCtx::new(local_data, Dialect::As2);
     ctx.budget = Some(BODY_CONVERSION_BUDGET);
     ctx.computed_limit = Some(size::COMPUTED_LIMIT);
-    crate::ir::stack_finish::finish_boundary_ref(&mut ctx, &mut stmts, captured_final_data);
+    finish_boundary_ref(&mut ctx, &mut stmts, captured_final_data);
     let mut conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
     let mut conversion_expr_positions = std::mem::take(&mut ctx.report.expr_positions);
     if let Some(data) = captured_final_data {
@@ -212,8 +217,8 @@ pub fn convert_actions_body(
     drop(ctx);
     // Promote unpopped pushes, then `finalProcessAll` on the IR.
     if let Some(data) = captured_final_data {
-        crate::ir::resolve_pops::promote_unpopped_pushes(&mut stmts, data.as2_shared_operand_stack);
-        crate::ir::final_process_as2::run_boundary(
+        promote_unpopped_pushes(&mut stmts, data.as2_shared_operand_stack);
+        run_boundary(
             &mut stmts,
             data,
             version,
@@ -223,16 +228,11 @@ pub fn convert_actions_body(
     }
     // Tail passes run on the IR tree here (legacy order).
     let root_snapshot = stmts.clone();
-    crate::ir::cond_tails::structure_shared_conditional_tails(
-        &mut stmts,
-        &root_snapshot,
-        Dialect::As2,
-    );
+    structure_shared_conditional_tails(&mut stmts, &root_snapshot, Dialect::As2);
     drop(root_snapshot);
-    crate::ir::final_passes::remove_unreachable_commands(&mut stmts, Dialect::As2);
-    crate::ir::final_passes::remove_unread_set_temporaries(&mut stmts);
-    let temp_declarations =
-        crate::ir::final_passes::handle_set_temporary_declarations(&mut stmts, Dialect::As2);
+    remove_unreachable_commands(&mut stmts, Dialect::As2);
+    remove_unread_set_temporaries(&mut stmts);
+    let temp_declarations = handle_set_temporary_declarations(&mut stmts, Dialect::As2);
     Body {
         stmts,
         dialect: Dialect::As2,
@@ -242,11 +242,7 @@ pub fn convert_actions_body(
 
 /// Converts a top-level item list into a body.
 #[must_use]
-pub fn convert_body(
-    items: &[crate::graph::item_arena::ItemId],
-    ld: &LocalData,
-    dialect: Dialect,
-) -> (Body, ConvertReport) {
+pub fn convert_body(items: &[ItemId], ld: &LocalData, dialect: Dialect) -> (Body, ConvertReport) {
     let mut ctx = ConvertCtx::new(ld, dialect);
     let stmts = stmt::convert_list(&mut ctx, items);
     (
@@ -262,19 +258,16 @@ pub fn convert_body(
 /// Converts with an explicit context (tests enable eval
 /// cross-checks).
 #[must_use]
-pub fn convert_body_ctx(
-    ctx: &mut ConvertCtx<'_>,
-    items: &[crate::graph::item_arena::ItemId],
-) -> Vec<super::Stmt> {
+pub fn convert_body_ctx(ctx: &mut ConvertCtx<'_>, items: &[ItemId]) -> Vec<Stmt> {
     stmt::convert_list(ctx, items)
 }
 
 /// Recorded IR of a Dup-family item (`DuplicateItem` or
 /// `DuplicateSourceItem`), when the stack recorded one.
-fn recorded_dup_ir(item_id: crate::graph::item_arena::ItemId) -> Option<(i32, ExprRef)> {
+fn recorded_dup_ir(item_id: ItemId) -> Option<(i32, ExprRef)> {
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
-    crate::graph::item_arena::with_item(item_id, |item| {
+    with_item(item_id, |item| {
         let any = item.as_any();
         let temp_index = if let Some(dup) = any.downcast_ref::<DuplicateItem>() {
             dup.temp_index
@@ -289,17 +282,14 @@ fn recorded_dup_ir(item_id: crate::graph::item_arena::ItemId) -> Option<(i32, Ex
 /// Converts an old item to an expression, dispatching over
 /// the family modules; unknown nodes fall back to counted
 /// opaque captures.
-pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: crate::graph::item_arena::ItemId) -> ExprRef {
+pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: ItemId) -> ExprRef {
     let converted = convert_expr_inner(ctx, item);
     expr_exotic::record_src_addr(ctx, item, &converted);
     converted
 }
 
-fn convert_expr_inner(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ExprRef {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+fn convert_expr_inner(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ExprRef {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     super::counters::add_conversion();
     // Dup chains: the stack recorded the dup target IR when
@@ -374,10 +364,7 @@ pub const MEMO_CAP: usize = 4096;
 /// computed-value DAGs convert once and Rc-share in IR
 /// (tree-unfolding them per reference is the idx372
 /// blowup this exists to prevent).
-pub fn convert_memoized(
-    ctx: &mut ConvertCtx<'_>,
-    item: crate::graph::item_arena::ItemId,
-) -> ExprRef {
+pub fn convert_memoized(ctx: &mut ConvertCtx<'_>, item: ItemId) -> ExprRef {
     // Id keys carry the top bit so they cannot collide with
     // the pointer keys used by Rc-sourced memo entries.
     let key = (item.0 as usize) | (1usize << 63);
@@ -392,7 +379,7 @@ pub fn convert_memoized(
         if memo.len() >= MEMO_CAP {
             memo.clear();
         }
-        let item_rc = crate::graph::unit_arena::must_rc(item);
+        let item_rc = must_rc(item);
         memo.insert(key, (Rc::downgrade(&item_rc), Rc::downgrade(&converted)));
     }
     converted

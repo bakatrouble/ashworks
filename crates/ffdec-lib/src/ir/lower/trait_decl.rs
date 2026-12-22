@@ -82,13 +82,8 @@ impl Lower<'_> {
         let name_index = i32::try_from(trait_.name).unwrap_or(0);
         let hide_skin_parts = is_static
             && trait_.tag() == 0
-            && pool.multiname_get_name(
-                name_index,
-                &std::collections::HashSet::new(),
-                &[],
-                true,
-                true,
-            ) == "_skinParts"
+            && pool.multiname_get_name(name_index, &HashSet::new(), &[], true, true)
+                == "_skinParts"
             && pool.multiname_simple_namespace_kind(name_index) == 5;
         if hide_skin_parts {
             return ast::Stmt::new(ast::StmtKind::Empty);

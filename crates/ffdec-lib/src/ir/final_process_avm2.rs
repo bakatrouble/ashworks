@@ -20,6 +20,7 @@ use crate::flash::final_process_local_data::FinalProcessLocalData;
 use super::cond_tails_check::is_block_stmt;
 use super::final_process::base_final_process;
 use super::{Expr, ExprKind, ExprRef, Stmt};
+use crate::graph::fast_hasher::FastHashSet;
 
 /// Context threaded through the AVM2 final-process
 /// segments (captured data + boundary services).
@@ -57,7 +58,7 @@ impl Avm2FinalCtx<'_> {
     /// Recorded source address by position in a list item
     /// expression (0 when untracked).
     #[must_use]
-    pub fn usages_of(&self, ip: i32) -> crate::graph::fast_hasher::FastHashSet<i32> {
+    pub fn usages_of(&self, ip: i32) -> FastHashSet<i32> {
         self.data.get_register_usage(ip)
     }
 }

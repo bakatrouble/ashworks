@@ -7,10 +7,13 @@ use super::{
     ExprKind, ExprRef, FunctionActionItem, HashSet, InterfaceActionItem, Rc, convert_expr,
     make_print_obfuscated, no_quotes_expr, no_quotes_text, print_identifier, without_global,
 };
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::current_arena;
+use crate::graph::type_item::TypeItem;
 
 pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line: i32) -> ExprRef {
-    let Some(arena) = crate::graph::item_arena::current_arena() else {
-        let fallback = crate::graph::type_item::TypeItem::unbounded_boxed();
+    let Some(arena) = current_arena() else {
+        let fallback = TypeItem::unbounded_boxed();
         return Expr::at(
             ExprKind::As2Class {
                 name: no_quotes_expr(ctx, fallback, line),
@@ -47,7 +50,7 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
     let extends = v.extends_op.map(|e| no_quotes_expr(ctx, e, line));
     let mut implements = Vec::with_capacity(v.implements_op.len());
     for id in &v.implements_op {
-        let copy = crate::graph::item_arena::alloc_current(arena.borrow_mut().take_or_clone(*id));
+        let copy = alloc_current(arena.borrow_mut().take_or_clone(*id));
         make_print_obfuscated(copy);
         let stripped = without_global(copy);
         implements.push(convert_expr(ctx, stripped));
@@ -100,7 +103,7 @@ pub(super) fn convert_interface(
     line: i32,
 ) -> ExprRef {
     let name = no_quotes_expr(ctx, v.name, line);
-    let supers = match crate::graph::item_arena::current_arena() {
+    let supers = match current_arena() {
         Some(arena) => v
             .super_interfaces
             .iter()

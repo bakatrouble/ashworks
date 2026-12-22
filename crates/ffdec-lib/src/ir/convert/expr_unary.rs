@@ -13,6 +13,8 @@ use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;
 
 use super::{ConvertCtx, convert_expr, convert_ty_opt};
+use crate::graph::item_arena::ItemId;
+use crate::graph::unit_arena::must_rc;
 use crate::ir::expr::ExprKind;
 use crate::ir::ops::UnOp;
 use crate::ir::{Expr, ExprRef};
@@ -41,11 +43,8 @@ macro_rules! unary {
 }
 
 /// Family dispatch: unary operations.
-pub(super) fn convert_family(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     unary!(ctx, item, any, NegAvm2Item, UnOp::Neg, "NegAvm2Item");

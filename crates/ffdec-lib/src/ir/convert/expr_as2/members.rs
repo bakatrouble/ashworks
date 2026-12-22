@@ -7,6 +7,7 @@ use super::{
     SetMemberActionItem, convert_expr, direct_display, is_valid_name, name_expr, print_identifier,
 };
 use crate::flash::action::model::set_type_action_item::SetTypeActionItem as _;
+use crate::graph::unit_arena::must_rc;
 
 pub(super) fn convert_member(
     ctx: &mut ConvertCtx<'_>,
@@ -14,7 +15,7 @@ pub(super) fn convert_member(
     line: i32,
 ) -> ExprRef {
     if As2ClassMemberScope::can_shorten(v.object, v.member_name, ctx.ld()) {
-        let member_rc = crate::graph::unit_arena::must_rc(v.member_name);
+        let member_rc = must_rc(v.member_name);
         let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
         let text = direct
             .and_then(DirectValueActionItem::get_as_string)
@@ -22,7 +23,7 @@ pub(super) fn convert_member(
         return name_expr(&text, line);
     }
     let base = convert_expr(ctx, v.object);
-    let member_rc = crate::graph::unit_arena::must_rc(v.member_name);
+    let member_rc = must_rc(v.member_name);
     let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
     if let Some(d) = direct
         && v.print_obfuscated_member_name
@@ -80,7 +81,7 @@ pub(super) fn convert_set_member(
     line: i32,
 ) -> ExprRef {
     let target = if As2ClassMemberScope::can_shorten(v.object, v.object_name, ctx.ld()) {
-        let text = crate::graph::unit_arena::must_rc(v.object_name)
+        let text = must_rc(v.object_name)
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
             .and_then(DirectValueActionItem::get_as_string)
@@ -88,7 +89,7 @@ pub(super) fn convert_set_member(
         name_expr(&text, line)
     } else {
         let base = convert_expr(ctx, v.object);
-        let object_rc = crate::graph::unit_arena::must_rc(v.object_name);
+        let object_rc = must_rc(v.object_name);
         let direct = object_rc.as_any().downcast_ref::<DirectValueActionItem>();
         let bracket = match direct {
             None => true,
@@ -143,7 +144,7 @@ pub(super) fn convert_call_function(
     v: &CallFunctionActionItem,
     line: i32,
 ) -> ExprRef {
-    let callee = if let Some(d) = crate::graph::unit_arena::must_rc(v.function_name)
+    let callee = if let Some(d) = must_rc(v.function_name)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
     {
@@ -174,7 +175,7 @@ pub(super) fn convert_call_method(
 ) -> ExprRef {
     let receiver = convert_expr(ctx, v.script_object);
     let args: Vec<ExprRef> = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
-    if let Some(d) = crate::graph::unit_arena::must_rc(v.method_name)
+    if let Some(d) = must_rc(v.method_name)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
     {

@@ -9,6 +9,7 @@ use crate::graph::graph_part::GraphPartRef;
 
 use super::as3_decl::{As3Metadata, As3MethodBody, As3MethodKind, As3Param};
 use super::{Catch, ExprRef, SwitchCase, TypeExpr};
+use crate::graph::dotted_chain::DottedChain;
 
 /// Statement kinds.
 #[derive(Debug, Clone, PartialEq)]
@@ -350,7 +351,7 @@ pub enum Stmt {
         /// Fully-qualified-names snapshot for declaration
         /// printing (script-pack conversion; `None` falls
         /// back to the print context).
-        fqn_snapshot: Option<Rc<Vec<crate::graph::dotted_chain::DottedChain>>>,
+        fqn_snapshot: Option<Rc<Vec<DottedChain>>>,
     },
     /// Package grouping block (script finish pass form of
     /// legacy `PackageAvm2Item`).

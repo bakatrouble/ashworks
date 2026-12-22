@@ -19,7 +19,9 @@
 use std::fmt;
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::{ItemId, ItemRc};
+use crate::graph::unit_arena::must_rc;
 use crate::ir::ExprRef;
 
 /// Closed classification of an output command (Java `instanceof`
@@ -96,7 +98,7 @@ impl Node {
     /// Wraps an arena item id directly (no box round-trip).
     #[must_use]
     pub fn from_id(id: ItemId) -> Self {
-        let rc = crate::graph::unit_arena::must_rc(id);
+        let rc = must_rc(id);
         Self {
             kind: classify_legacy(id),
             ir: rc.base().recorded_ir.clone(),
@@ -114,7 +116,7 @@ impl Node {
     /// from the current unit arena).
     #[must_use]
     pub fn slot_rc(&self) -> ItemRc {
-        crate::graph::unit_arena::must_rc(self.id)
+        must_rc(self.id)
     }
 
     /// Unwraps into the arena id (the flip boundary).
@@ -169,8 +171,7 @@ impl fmt::Debug for Node {
 
 /// Classifies a legacy item once at the storage boundary.
 fn classify_legacy(item_id: ItemId) -> NodeKind {
-    crate::graph::item_arena::with_item(item_id, |item| classify_legacy_inner(item))
-        .unwrap_or(NodeKind::Plain)
+    with_item(item_id, |item| classify_legacy_inner(item)).unwrap_or(NodeKind::Plain)
 }
 
 fn classify_legacy_inner<T: GraphTargetItem + ?Sized>(item: &T) -> NodeKind {

@@ -34,14 +34,21 @@ use crate::graph::model::true_item::TrueItem;
 
 use super::member::{convert_member_like, unwrap_dup_ref};
 use super::{ConvertCtx, convert_expr, convert_ty_opt};
+use crate::flash::abc::avm2::model::avm2_item::render_item_empty;
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_text;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
+use crate::ir::counters::add_computed_skip;
 use crate::ir::expr::{ExprKind, Lit, TypeExpr};
 use crate::ir::{Expr, ExprRef};
 
 type ConvResult = Option<(&'static str, ExprRef)>;
 
-pub(super) fn lit(kind: ExprKind, item_id: crate::graph::item_arena::ItemId) -> ExprRef {
-    let line =
-        crate::graph::item_arena::with_item(item_id, |item| item.get_line()).unwrap_or_default();
+pub(super) fn lit(kind: ExprKind, item_id: ItemId) -> ExprRef {
+    let line = with_item(item_id, |item| item.get_line()).unwrap_or_default();
     Expr::at(kind, line)
 }
 
@@ -50,19 +57,12 @@ pub(super) fn lit(kind: ExprKind, item_id: crate::graph::item_arena::ItemId) -> 
     clippy::too_many_lines,
     reason = "converter dispatch chain (one arm per Java item family)"
 )]
-pub(super) fn convert_family(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     if let Some(v) = any.downcast_ref::<ClassAvm2Item>() {
-        let text =
-            crate::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_text(
-                v,
-                ctx.ld(),
-            )?;
+        let text = class_item_text(v, ctx.ld())?;
         return Some((
             "ClassAvm2Item",
             lit(
@@ -83,8 +83,7 @@ pub(super) fn convert_family(
                 ExprKind::Lit(Lit::Int(
                     v.value,
                     Rc::from(formatted.as_str()),
-                    item.get_precedence()
-                        == crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE,
+                    item.get_precedence() == PRECEDENCE_MULTIPLICATIVE,
                 )),
                 item_id,
             ),
@@ -159,8 +158,7 @@ pub(super) fn convert_family(
                 ExprKind::Lit(Lit::Int(
                     v.int_value(),
                     Rc::from(v.int_value().to_string().as_str()),
-                    item.get_precedence()
-                        == crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE,
+                    item.get_precedence() == PRECEDENCE_MULTIPLICATIVE,
                 )),
                 item_id,
             ),
@@ -176,7 +174,7 @@ pub(super) fn convert_family(
                     .computed_limit
                     .is_some_and(|limit| super::size::unfolded_size_capped(*c, limit) > limit)
                 {
-                    crate::ir::counters::add_computed_skip();
+                    add_computed_skip();
                     None
                 } else {
                     Some(super::convert_memoized(ctx, *c))
@@ -269,11 +267,8 @@ pub(super) fn convert_family(
     super::expr_call::convert_family(ctx, item_id)
 }
 /// Super receiver prefix (omitted for `this`/findproperty).
-pub(super) fn super_prefix(
-    ctx: &mut ConvertCtx<'_>,
-    receiver_id: crate::graph::item_arena::ItemId,
-) -> Option<ExprRef> {
-    if crate::flash::abc::avm2::model::avm2_item::render_item_empty(receiver_id) == "this" {
+pub(super) fn super_prefix(ctx: &mut ConvertCtx<'_>, receiver_id: ItemId) -> Option<ExprRef> {
+    if render_item_empty(receiver_id) == "this" {
         return None;
     }
     if unwrap_dup_ref(receiver_id)
@@ -303,11 +298,11 @@ pub(super) fn try_getdef(ctx: &mut ConvertCtx<'_>, fm: &FullMultinameAvm2Item) -
     {
         return None;
     }
-    let qualified = ctx.ld().fully_qualified_names.iter().any(|q| {
-        *q == crate::graph::dotted_chain::DottedChain::parse_no_suffix(Some(
-            "flash.utils.getDefinitionByName",
-        ))
-    });
+    let qualified = ctx
+        .ld()
+        .fully_qualified_names
+        .iter()
+        .any(|q| *q == DottedChain::parse_no_suffix(Some("flash.utils.getDefinitionByName")));
     let ns_prefix = constants
         .multiname_single_namespace(fm.multiname_index)
         .and_then(|(_, name_index)| {

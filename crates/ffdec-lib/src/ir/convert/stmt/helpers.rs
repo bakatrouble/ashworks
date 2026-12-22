@@ -8,36 +8,46 @@ use super::{
     TryActionItem, WithAvm2Item, WithEndAvm2Item, convert_expr, convert_stmt, has_children,
     is_valid_name, print_identifier,
 };
+use crate::flash::action::special::ActionStore;
+use crate::flash::action::swf3::ActionWaitForFrame;
+use crate::flash::action::swf4::wait::ActionWaitForFrame2;
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::model::has_temp_index::temp_index_of;
+use crate::graph::model::ir_only_item::IrOnlyItem;
+use crate::graph::model::set_temporary_item::SetTemporaryItem;
+use crate::graph::unit_arena::must_rc;
+use crate::graph::unit_arena::must_source_rc;
+use crate::ir::convert::expr_as2_clauses::no_quotes_text as expr_as2_clauses_no_quotes_text;
 
 /// Wait-action store size of an if-frame-loaded item
 /// (`ActionWaitForFrame::getStoreSize`; frame-loaded
 /// triple check segment data).
-pub(super) fn frame_loaded_store_size(item: crate::graph::item_arena::ItemId) -> Option<i32> {
-    let src = crate::graph::item_arena::with_item(item, |item| item.base().src).flatten()?;
-    let src_rc = crate::graph::unit_arena::must_source_rc(src);
+pub(super) fn frame_loaded_store_size(item: ItemId) -> Option<i32> {
+    let src = with_item(item, |item| item.base().src).flatten()?;
+    let src_rc = must_source_rc(src);
     let src_any = src_rc.source_as_any();
     src_any
-        .downcast_ref::<crate::flash::action::swf3::ActionWaitForFrame>()
-        .map(crate::flash::action::special::ActionStore::get_store_size)
+        .downcast_ref::<ActionWaitForFrame>()
+        .map(ActionStore::get_store_size)
         .or_else(|| {
             src_any
-                .downcast_ref::<crate::flash::action::swf4::wait::ActionWaitForFrame2>()
-                .map(crate::flash::action::special::ActionStore::get_store_size)
+                .downcast_ref::<ActionWaitForFrame2>()
+                .map(ActionStore::get_store_size)
         })
 }
 
-pub(super) fn strip_quotes_expr(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ExprRef {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn strip_quotes_expr(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ExprRef {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     if let Some(d) = item.as_any().downcast_ref::<DirectValueActionItem>()
         && d.is_string()
     {
         return crate::ir::Expr::at(
             ExprKind::NameExpr {
-                text: std::rc::Rc::from(d.get_as_string().unwrap_or_default().as_str()),
+                text: Rc::from(d.get_as_string().unwrap_or_default().as_str()),
                 name: None,
                 namespace: None,
             },
@@ -47,10 +57,8 @@ pub(super) fn strip_quotes_expr(
     convert_expr(ctx, item_id)
 }
 
-pub(super) fn set_type_object(
-    item_id: crate::graph::item_arena::ItemId,
-) -> Option<crate::graph::item_arena::ItemId> {
-    crate::graph::item_arena::with_item(item_id, |item| {
+pub(super) fn set_type_object(item_id: ItemId) -> Option<ItemId> {
+    with_item(item_id, |item| {
         let any = item.as_any();
         if let Some(v) = any.downcast_ref::<StoreRegisterActionItem>() {
             return Some(v.get_object());
@@ -78,15 +86,12 @@ pub(super) fn set_type_object(
     .flatten()
 }
 
-pub(super) fn no_quotes_text(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> String {
-    crate::ir::convert::expr_as2_clauses::no_quotes_text(ctx, item_id)
+pub(super) fn no_quotes_text(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> String {
+    expr_as2_clauses_no_quotes_text(ctx, item_id)
 }
 
 pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<Stmt> {
-    let Some(arena) = crate::graph::item_arena::current_arena() else {
+    let Some(arena) = current_arena() else {
         return Vec::new();
     };
     let body = v
@@ -146,53 +151,38 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
     }]
 }
 
-pub(super) fn push_comment(
-    ctx: &mut ConvertCtx<'_>,
-    out: &mut Vec<Stmt>,
-    item: crate::graph::item_arena::ItemId,
-) {
+pub(super) fn push_comment(ctx: &mut ConvertCtx<'_>, out: &mut Vec<Stmt>, item: ItemId) {
     let _ = ctx;
     if let Some(comment) =
-        crate::graph::item_arena::with_item(item, |item| item.base().comment.clone())
-            .filter(|comment| !comment.is_empty())
+        with_item(item, |item| item.base().comment.clone()).filter(|comment| !comment.is_empty())
     {
         out.push(Stmt::Comment(Rc::from(comment.as_str())));
     }
 }
 
-pub(super) fn list_ids(
-    ctx: &mut ConvertCtx<'_>,
-    items: Option<&[crate::graph::item_arena::ItemId]>,
-) -> Vec<Stmt> {
+pub(super) fn list_ids(ctx: &mut ConvertCtx<'_>, items: Option<&[ItemId]>) -> Vec<Stmt> {
     let Some(ids) = items else {
         return Vec::new();
     };
-    if crate::graph::item_arena::current_arena().is_none() {
+    if current_arena().is_none() {
         return Vec::new();
     }
     convert_list(ctx, ids)
 }
 
-pub(super) fn opt_exprs_ids(
-    ctx: &mut ConvertCtx<'_>,
-    items: Option<&[crate::graph::item_arena::ItemId]>,
-) -> Vec<ExprRef> {
+pub(super) fn opt_exprs_ids(ctx: &mut ConvertCtx<'_>, items: Option<&[ItemId]>) -> Vec<ExprRef> {
     let Some(ids) = items else {
         return Vec::new();
     };
-    if crate::graph::item_arena::current_arena().is_none() {
+    if current_arena().is_none() {
         return Vec::new();
     }
     ids.iter().map(|id| convert_expr(ctx, *id)).collect()
 }
 
 /// Counted captured-text statement fallback.
-pub(super) fn text_stmt(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-    label: &str,
-) -> Stmt {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn text_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str) -> Stmt {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let rendered = ctx.render_text(item_id);
     ctx.report.fallback_renders += 1;
@@ -213,21 +203,18 @@ pub(super) fn text_stmt(
 /// Converts a command list, collecting `with` bodies from
 /// the item stream (`WithAvm2Item` opens, `WithEndAvm2Item`
 /// closes), and attaching trailing command comments.
-pub(crate) fn convert_list(
-    ctx: &mut ConvertCtx<'_>,
-    items: &[crate::graph::item_arena::ItemId],
-) -> Vec<Stmt> {
+pub(crate) fn convert_list(ctx: &mut ConvertCtx<'_>, items: &[ItemId]) -> Vec<Stmt> {
     let mut out: Vec<Stmt> = Vec::new();
     let mut i = 0;
     while i < items.len() {
-        let item_rc = crate::graph::unit_arena::must_rc(items[i]);
+        let item_rc = must_rc(items[i]);
         let item = &**item_rc;
         if let Some(with_item) = item.as_any().downcast_ref::<WithAvm2Item>() {
-            let mut body: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut body: Vec<ItemId> = Vec::new();
             let mut depth = 1usize;
             let mut j = i + 1;
             while j < items.len() {
-                let next_rc = crate::graph::unit_arena::must_rc(items[j]);
+                let next_rc = must_rc(items[j]);
                 let next = &**next_rc;
                 if next.as_any().downcast_ref::<WithAvm2Item>().is_some() {
                     depth += 1;
@@ -266,13 +253,10 @@ pub(crate) fn convert_list(
 
 /// Converts a list the way `Graph.graphToString` does (trailing
 /// `ScriptEndItem` excluded).
-pub(crate) fn convert_trimmed(
-    ctx: &mut ConvertCtx<'_>,
-    items: &[crate::graph::item_arena::ItemId],
-) -> Vec<Stmt> {
+pub(crate) fn convert_trimmed(ctx: &mut ConvertCtx<'_>, items: &[ItemId]) -> Vec<Stmt> {
     let mut len = items.len();
     if items.last().is_some_and(|last| {
-        crate::graph::unit_arena::must_rc(*last)
+        must_rc(*last)
             .as_any()
             .downcast_ref::<ScriptEndItem>()
             .is_some()
@@ -286,22 +270,17 @@ pub(crate) fn convert_trimmed(
 /// declaration assignment subtree (mirrors the legacy
 /// `collectTempReads` / nested-set-temporary walks over
 /// `visitChildren`).
-pub(in crate::ir::convert) fn collect_captured_temps(
-    item: crate::graph::item_arena::ItemId,
-) -> (Vec<i32>, Vec<i32>) {
+pub(in crate::ir::convert) fn collect_captured_temps(item: ItemId) -> (Vec<i32>, Vec<i32>) {
     struct Collector {
         reads: Vec<i32>,
         defs: Vec<i32>,
     }
-    impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Collector {
-        fn visit(&mut self, visited: crate::graph::item_arena::ItemId) -> bool {
-            let visited_rc = crate::graph::unit_arena::must_rc(visited);
-            let temp_idx = crate::graph::model::has_temp_index::temp_index_of(visited);
+    impl GraphTargetVisitorInterface for Collector {
+        fn visit(&mut self, visited: ItemId) -> bool {
+            let visited_rc = must_rc(visited);
+            let temp_idx = temp_index_of(visited);
             let visited = &**visited_rc;
-            if let Some(st) = visited
-                .as_any()
-                .downcast_ref::<crate::graph::model::set_temporary_item::SetTemporaryItem>(
-            ) {
+            if let Some(st) = visited.as_any().downcast_ref::<SetTemporaryItem>() {
                 if !self.defs.contains(&st.temp_index) {
                     self.defs.push(st.temp_index);
                 }
@@ -323,12 +302,10 @@ pub(in crate::ir::convert) fn collect_captured_temps(
 
 /// Recorded statements of an IR-only carrier item
 /// (step-7 flip bridge; see `convert_stmt`).
-pub(crate) fn carrier_stmts(
-    item: crate::graph::item_arena::ItemId,
-) -> Option<Vec<crate::ir::Stmt>> {
-    crate::graph::item_arena::with_item(item, |item| {
+pub(crate) fn carrier_stmts(item: ItemId) -> Option<Vec<Stmt>> {
+    with_item(item, |item| {
         item.as_any()
-            .downcast_ref::<crate::graph::model::ir_only_item::IrOnlyItem>()
+            .downcast_ref::<IrOnlyItem>()
             .and_then(|carrier| carrier.recorded_stmts.clone())
     })
     .flatten()

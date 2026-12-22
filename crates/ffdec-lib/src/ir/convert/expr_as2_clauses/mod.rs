@@ -27,17 +27,20 @@ use crate::ir::{Expr, ExprRef};
 
 mod class;
 
+use crate::flash::action::model::cast_op_action_item::CastOpActionItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::with_item_mut;
+use crate::graph::unit_arena::must_rc;
 use class::{convert_class, convert_interface};
 
 type ConvResult = Option<(&'static str, ExprRef)>;
 
 /// Unquoted text of an item (Java `toStringNoQuotes` over the
 /// converter's old-item view).
-pub(super) fn no_quotes_text(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> String {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn no_quotes_text(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> String {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     if let Some(d) = item.as_any().downcast_ref::<DirectValueActionItem>() {
         return d.to_string_no_quotes(ctx.ld());
@@ -46,12 +49,8 @@ pub(super) fn no_quotes_text(
 }
 
 /// `append_no_quotes` as an expression (direct values print raw).
-fn no_quotes_expr(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-    line: i32,
-) -> ExprRef {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+fn no_quotes_expr(ctx: &mut ConvertCtx<'_>, item_id: ItemId, line: i32) -> ExprRef {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     if let Some(d) = item.as_any().downcast_ref::<DirectValueActionItem>() {
         return name_expr(&d.to_string_no_quotes(ctx.ld()), line);
@@ -132,7 +131,7 @@ const DEFINE_NAME_EXCEPTIONS: &[&str] = &[
 ];
 
 fn convert_define_local(ctx: &mut ConvertCtx<'_>, v: &DefineLocalActionItem, line: i32) -> ExprRef {
-    let name = if let Some(d) = crate::graph::unit_arena::must_rc(v.name)
+    let name = if let Some(d) = must_rc(v.name)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
     {
@@ -150,7 +149,7 @@ fn convert_define_local(ctx: &mut ConvertCtx<'_>, v: &DefineLocalActionItem, lin
     let value = match v.base().value {
         None => None,
         Some(value_id) => {
-            let undefined = crate::graph::item_arena::with_item(value_id, |item| {
+            let undefined = with_item(value_id, |item| {
                 item.as_any()
                     .downcast_ref::<DirectValueActionItem>()
                     .is_some_and(|d| matches!(d.value, PushValue::Undefined))
@@ -168,7 +167,7 @@ fn convert_define_local(ctx: &mut ConvertCtx<'_>, v: &DefineLocalActionItem, lin
 
 fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32) -> ExprRef {
     let mut fname = match &v.calculated_function_name {
-        Some(id) => crate::graph::item_arena::current_arena().map_or_else(
+        Some(id) => current_arena().map_or_else(
             || v.function_name.clone(),
             |_arena| no_quotes_text(ctx, *id),
         ),
@@ -220,7 +219,7 @@ fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32)
         .as_ref()
         .map(|s| s.for_function(v));
     let previous = ctx.set_scoped_ld(scoped);
-    let body = match crate::graph::item_arena::current_arena() {
+    let body = match current_arena() {
         Some(_) => convert_trimmed(ctx, &v.actions),
         None => Vec::new(),
     };
@@ -237,10 +236,10 @@ fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32)
     )
 }
 
-fn make_print_obfuscated(root: crate::graph::item_arena::ItemId) {
+fn make_print_obfuscated(root: ItemId) {
     let mut stack = vec![root];
     while let Some(id) = stack.pop() {
-        let object_id = crate::graph::item_arena::with_item_mut(id, |current| {
+        let object_id = with_item_mut(id, |current| {
             if let Some(member) = current.as_any_mut().downcast_mut::<GetMemberActionItem>() {
                 member.print_obfuscated_member_name = true;
                 Some(member.object)
@@ -260,11 +259,8 @@ fn make_print_obfuscated(root: crate::graph::item_arena::ItemId) {
     }
 }
 
-pub(super) fn convert_family(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
@@ -274,9 +270,7 @@ pub(super) fn convert_family(
             convert_store_register(ctx, v, line),
         ));
     }
-    if let Some(v) =
-        any.downcast_ref::<crate::flash::action::model::cast_op_action_item::CastOpActionItem>()
-    {
+    if let Some(v) = any.downcast_ref::<CastOpActionItem>() {
         // Step-7 flip: structured conversion (was an
         // opaque text capture) so typed-catch parsing
         // can read cast operands after the print flip.

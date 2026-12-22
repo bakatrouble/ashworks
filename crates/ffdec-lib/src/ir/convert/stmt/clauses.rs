@@ -17,7 +17,10 @@ use crate::ir::{Catch, ExprRef, Stmt, SwitchCase};
 
 use super::helpers::{convert_list, convert_trimmed, set_type_object, strip_quotes_expr};
 use super::{ConvertCtx, convert_expr};
+use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item_mut;
+use crate::graph::unit_arena::must_rc;
 
 /// Switch and AVM2-try arms of `convert_stmt` (in dispatch
 /// order); `None` when neither item type matches.
@@ -94,14 +97,14 @@ pub(super) fn convert_switch_try(
 pub(super) fn convert_with_forin(
     ctx: &mut ConvertCtx<'_>,
     any: &dyn std::any::Any,
-    item_id: crate::graph::item_arena::ItemId,
+    item_id: ItemId,
 ) -> Option<Vec<Stmt>> {
     if let Some(v) = any.downcast_ref::<WithActionItem>() {
         let target = convert_expr(ctx, v.scope);
         let mut scoped = ctx.ld().clone();
         scoped.as2_class_member_scope = None;
         let previous = ctx.set_scoped_ld(scoped);
-        let body = match crate::graph::item_arena::current_arena() {
+        let body = match current_arena() {
             Some(_) => convert_list(ctx, &v.items),
             None => Vec::new(),
         };
@@ -109,12 +112,12 @@ pub(super) fn convert_with_forin(
         return Some(vec![Stmt::With { target, body }]);
     }
     if let Some(v) = any.downcast_ref::<ForInActionItem>() {
-        let define = crate::graph::unit_arena::must_rc(v.variable_name)
+        let define = must_rc(v.variable_name)
             .as_any()
             .downcast_ref::<StoreRegisterActionItem>()
             .is_some_and(|item| item.define);
         let variable = set_type_object(v.variable_name).map(|object_id| {
-            crate::graph::item_arena::with_item_mut(object_id, |object| {
+            with_item_mut(object_id, |object| {
                 if let Some(var) = object.as_any_mut().downcast_mut::<GetVariableActionItem>() {
                     var.print_obfuscated_name = true;
                 }
@@ -122,7 +125,7 @@ pub(super) fn convert_with_forin(
             strip_quotes_expr(ctx, object_id)
         });
         let obj = convert_expr(ctx, v.enum_variable);
-        let body = match crate::graph::item_arena::current_arena() {
+        let body = match current_arena() {
             Some(_) => convert_list(ctx, &v.commands),
             None => Vec::new(),
         };
@@ -137,7 +140,7 @@ pub(super) fn convert_with_forin(
     if let Some(v) = any.downcast_ref::<IfFrameLoadedActionItem>() {
         return Some(vec![Stmt::As2IfFrameLoaded {
             frame: convert_expr(ctx, v.frame_id()),
-            body: match crate::graph::item_arena::current_arena() {
+            body: match current_arena() {
                 Some(_) => convert_trimmed(ctx, v.get_actions()),
                 None => Vec::new(),
             },
@@ -145,7 +148,7 @@ pub(super) fn convert_with_forin(
         }]);
     }
     if let Some(v) = any.downcast_ref::<TellTargetActionItem>() {
-        let (target, body) = match crate::graph::item_arena::current_arena() {
+        let (target, body) = match current_arena() {
             Some(_) => {
                 let target = convert_expr(ctx, v.target);
                 (target, convert_list(ctx, &v.commands))

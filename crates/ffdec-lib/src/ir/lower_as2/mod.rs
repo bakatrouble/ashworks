@@ -37,6 +37,7 @@ use super::names::PrintCtx;
 use super::shape::{self, Prec, WrapSide};
 use super::tokens::Printer;
 use super::{Body, ExprKind, ExprRef, Lit, Stmt, TypeExpr};
+use crate::ir::lower::indent_lines;
 
 /// IR-to-AS2-AST converter over a naming context (the same
 /// context the AS2 token printer resolves names against).
@@ -189,5 +190,5 @@ pub fn body_source(ctx: &PrintCtx, body: &Body) -> String {
 /// line after the first prefixed by `levels` of indent.
 #[must_use]
 pub fn body_source_indented(ctx: &PrintCtx, body: &Body, levels: usize) -> String {
-    crate::ir::lower::indent_lines(&body_source(ctx, body), levels)
+    indent_lines(&body_source(ctx, body), levels)
 }

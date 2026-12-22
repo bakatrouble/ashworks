@@ -7,12 +7,18 @@ use super::{
     StartDragActionItem, args, call_name, convert_expr, direct_value_expr, is_valid_name,
     name_expr, print_identifier, str_expr, to_number_as2,
 };
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::model::false_item::FalseItem;
+use crate::graph::model::true_item::TrueItem;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::unit_arena::must_rc;
 
 pub(super) fn load_like(
     ctx: &mut ConvertCtx<'_>,
     printed: &str,
-    url: crate::graph::item_arena::ItemId,
-    second: crate::graph::item_arena::ItemId,
+    url: ItemId,
+    second: ItemId,
     method: i32,
     line: i32,
 ) -> ExprRef {
@@ -36,11 +42,11 @@ pub(super) fn convert_init_object(
     let mut pairs = Vec::with_capacity(v.values.len());
     for index in (0..v.values.len()).rev() {
         let name_item = &v.names[index];
-        let simple_direct = crate::graph::unit_arena::must_rc(*name_item)
+        let simple_direct = must_rc(*name_item)
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
-            .is_some_and(crate::graph::simple_value::SimpleValue::is_simple_value);
-        let name_rc = crate::graph::unit_arena::must_rc(*name_item);
+            .is_some_and(SimpleValue::is_simple_value);
+        let name_rc = must_rc(*name_item);
         let direct = name_rc
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
@@ -68,7 +74,7 @@ pub(super) fn convert_new_method(
 ) -> ExprRef {
     let receiver = convert_expr(ctx, v.script_object);
     let args = args(ctx, &v.arguments);
-    let method_rc = crate::graph::unit_arena::must_rc(v.method_name);
+    let method_rc = must_rc(v.method_name);
     let direct = method_rc.as_any().downcast_ref::<DirectValueActionItem>();
     let blank = direct.is_some_and(|d| {
         matches!(d.value, PushValue::Undefined)
@@ -123,20 +129,14 @@ pub(super) fn convert_new_method(
     Expr::at(ExprKind::New { callee, args }, line)
 }
 
-pub(super) fn constraining_zero(item_id: crate::graph::item_arena::ItemId) -> bool {
-    crate::graph::item_arena::with_item(item_id, |item| {
+pub(super) fn constraining_zero(item_id: ItemId) -> bool {
+    with_item(item_id, |item| {
         let literal = item
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
             .is_some()
-            || item
-                .as_any()
-                .downcast_ref::<crate::graph::model::true_item::TrueItem>()
-                .is_some()
-            || item
-                .as_any()
-                .downcast_ref::<crate::graph::model::false_item::FalseItem>()
-                .is_some();
+            || item.as_any().downcast_ref::<TrueItem>().is_some()
+            || item.as_any().downcast_ref::<FalseItem>().is_some();
         literal
             && item
                 .get_result()
@@ -168,13 +168,13 @@ pub(super) fn convert_start_drag(
 pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, line: i32) -> ExprRef {
     let target = if let Some(object) = &v.object {
         if As2ClassMemberScope::can_shorten(*object, v.property_name, ctx.ld()) {
-            let text = crate::graph::unit_arena::must_rc(v.property_name)
+            let text = must_rc(v.property_name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_default(|d| d.to_string_no_quotes(ctx.ld()));
             name_expr(&text, line)
         } else {
-            let base = if let Some(d) = crate::graph::unit_arena::must_rc(*object)
+            let base = if let Some(d) = must_rc(*object)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
             {
@@ -182,7 +182,7 @@ pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, lin
             } else {
                 convert_expr(ctx, *object)
             };
-            let prop_rc = crate::graph::unit_arena::must_rc(v.property_name);
+            let prop_rc = must_rc(v.property_name);
             let direct = prop_rc.as_any().downcast_ref::<DirectValueActionItem>();
             let direct_string = direct.is_some_and(DirectValueActionItem::is_string);
             if direct_string
@@ -216,21 +216,19 @@ pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, lin
     } else {
         let name = convert_expr(ctx, v.property_name);
         if is_valid_name(
-            &crate::graph::unit_arena::must_rc(v.property_name)
+            &must_rc(v.property_name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_else(
                     || {
-                        crate::graph::item_arena::with_item(v.property_name, |item| {
-                            item.tokens(ctx.ld()).render_as2()
-                        })
-                        .unwrap_or_default()
+                        with_item(v.property_name, |item| item.tokens(ctx.ld()).render_as2())
+                            .unwrap_or_default()
                     },
                     |d| d.to_string_no_quotes(ctx.ld()),
                 ),
             &[],
         ) {
-            if let Some(d) = crate::graph::unit_arena::must_rc(v.property_name)
+            if let Some(d) = must_rc(v.property_name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
             {

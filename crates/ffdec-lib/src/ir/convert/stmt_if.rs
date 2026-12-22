@@ -7,6 +7,10 @@ use crate::graph::model::not_item::NotItem;
 
 use super::stmt::convert_list;
 use super::{ConvertCtx, convert_expr};
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::type_item::TypeItem;
 use crate::ir::Stmt;
 
 /// Java `IfItem.appendTo` branch selection applied once
@@ -17,14 +21,14 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     // empty-then swaps + inverts; empty-both unwraps Not.
     let swap = v.on_true.is_empty() && !v.on_false.is_empty();
     let unwrap_not = v.on_true.is_empty() && v.on_false.is_empty();
-    let arena_cell = crate::graph::item_arena::current_arena();
-    let inverted: Option<crate::graph::item_arena::ItemId> = if swap {
-        crate::graph::item_arena::with_item(v.expression, |item| item.invert(None, v.expression))
+    let arena_cell = current_arena();
+    let inverted: Option<ItemId> = if swap {
+        with_item(v.expression, |item| item.invert(None, v.expression))
     } else {
         None
     };
-    let original: Option<crate::graph::item_arena::ItemId> = if unwrap_not {
-        crate::graph::item_arena::with_item(v.expression, |item| {
+    let original: Option<ItemId> = if unwrap_not {
+        with_item(v.expression, |item| {
             item.as_any()
                 .downcast_ref::<NotItem>()
                 .and_then(NotItem::get_original)
@@ -41,7 +45,7 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
         let _ = arena;
         convert_expr(ctx, v.expression)
     } else {
-        let fallback = crate::graph::type_item::TypeItem::unbounded_boxed();
+        let fallback = TypeItem::unbounded_boxed();
         convert_expr(ctx, fallback)
     };
     let (then_ids, else_ids) = if swap {
@@ -49,11 +53,10 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     } else {
         (&v.on_true, &v.on_false)
     };
-    let convert_ids =
-        |ctx: &mut ConvertCtx<'_>, ids: &[crate::graph::item_arena::ItemId]| match &arena_cell {
-            Some(_) => convert_list(ctx, ids),
-            None => Vec::new(),
-        };
+    let convert_ids = |ctx: &mut ConvertCtx<'_>, ids: &[ItemId]| match &arena_cell {
+        Some(_) => convert_list(ctx, ids),
+        None => Vec::new(),
+    };
     let then_stmts = convert_ids(ctx, then_ids);
     let else_stmts = convert_ids(ctx, else_ids);
     let (on_true_part, on_false_part) = if swap {

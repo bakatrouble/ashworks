@@ -5,32 +5,35 @@
 use super::{
     ConvertCtx, EcmaValue, Expr, ExprKind, ExprRef, Rc, TypeExpr, UnboundedTypeItem, eval,
 };
+use crate::flash::abc::avm2::model::avm2_item::render_item_empty;
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::must_rc;
+use crate::ir::query::canonical_type_key_from_item;
 
 /// Whether the old item has visited children (opaque
 /// legality: childless pure-text only).
 #[must_use]
-pub fn has_children(item: crate::graph::item_arena::ItemId) -> bool {
+pub fn has_children(item: ItemId) -> bool {
     struct Count(usize);
-    impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Count {
-        fn visit(&mut self, _item: crate::graph::item_arena::ItemId) -> bool {
+    impl GraphTargetVisitorInterface for Count {
+        fn visit(&mut self, _item: ItemId) -> bool {
             self.0 += 1;
             true
         }
     }
     let mut counter = Count(0);
-    let item_rc = crate::graph::unit_arena::must_rc(item);
+    let item_rc = must_rc(item);
     item_rc.visit_children(&mut counter);
     counter.0 > 0
 }
 
 /// Opaque fallback capture (counted in the report).
-pub fn opaque(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-    label: &str,
-) -> ExprRef {
+pub fn opaque(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str) -> ExprRef {
     let rendered = ctx.render_text(item_id);
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     ctx.report.fallback_renders += 1;
     if has_children(item_id) {
@@ -57,22 +60,19 @@ pub fn opaque(
 /// Converts an optional old type item (Java
 /// `TypeItem`/`UnboundedTypeItem` -> IR `TypeExpr`).
 #[must_use]
-pub fn convert_ty(item: crate::graph::item_arena::ItemId) -> Option<TypeExpr> {
-    let item_rc = crate::graph::unit_arena::must_rc(item);
-    let text = crate::flash::abc::avm2::model::avm2_item::render_item_empty(item);
+pub fn convert_ty(item: ItemId) -> Option<TypeExpr> {
+    let item_rc = must_rc(item);
+    let text = render_item_empty(item);
     let item = &**item_rc;
     if item.as_any().downcast_ref::<UnboundedTypeItem>().is_some() {
         return None;
     }
     if text.is_empty() {
         None
-    } else if let Some(type_item) = item
-        .as_any()
-        .downcast_ref::<crate::graph::type_item::TypeItem>()
-    {
+    } else if let Some(type_item) = item.as_any().downcast_ref::<TypeItem>() {
         Some(TypeExpr::type_item(
             &text,
-            crate::ir::query::canonical_type_key_from_item(type_item),
+            canonical_type_key_from_item(type_item),
         ))
     } else {
         Some(TypeExpr::new(&text))
@@ -81,7 +81,7 @@ pub fn convert_ty(item: crate::graph::item_arena::ItemId) -> Option<TypeExpr> {
 
 /// Converts an optional boxed type item.
 #[must_use]
-pub fn convert_ty_opt(item: Option<crate::graph::item_arena::ItemId>) -> Option<TypeExpr> {
+pub fn convert_ty_opt(item: Option<ItemId>) -> Option<TypeExpr> {
     item.and_then(convert_ty)
 }
 
@@ -90,17 +90,12 @@ pub fn convert_ty_opt(item: Option<crate::graph::item_arena::ItemId>) -> Option<
     clippy::float_cmp,
     reason = "NaN-aware Ecma equality (Java == semantics)"
 )]
-pub fn check_eval(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-    label: &str,
-    converted: &ExprRef,
-) {
+pub fn check_eval(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str, converted: &ExprRef) {
     if !ctx.check_eval {
         return;
     }
     ctx.report.eval_checks += 1;
-    let old = crate::graph::item_arena::with_item(item_id, |item| item.get_result()).flatten();
+    let old = with_item(item_id, |item| item.get_result()).flatten();
     let new = eval::eval_const(converted, &mut ctx.eval);
     let equal = match (&old, &new) {
         (Some(EcmaValue::Number(a)), Some(EcmaValue::Number(b))) => {
@@ -136,7 +131,7 @@ pub fn check_eval(
 /// item type name; the first token ends at the first
 /// delimiter, which the struct/tuple headers write early.
 #[must_use]
-pub fn expr_label(item_id: crate::graph::item_arena::ItemId) -> String {
+pub fn expr_label(item_id: ItemId) -> String {
     /// `fmt::Write` sink keeping at most `limit` bytes, then
     /// erroring so the producer stops formatting.
     struct Prefix {
@@ -157,7 +152,7 @@ pub fn expr_label(item_id: crate::graph::item_arena::ItemId) -> String {
         }
     }
 
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let mut sink = Prefix {
         buf: String::new(),

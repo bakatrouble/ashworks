@@ -181,7 +181,7 @@ impl Printer<'_> {
             }
             Stmt::TempDecl { header, value, .. } => {
                 let header: &str = header;
-                if matches!(value.kind, crate::ir::ExprKind::Empty) {
+                if matches!(value.kind, ExprKind::Empty) {
                     // Nested-temp declaration copies carry the
                     // placeholder empty value (Java null): print
                     // the declaration without an initializer

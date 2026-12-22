@@ -4,6 +4,7 @@
 //! converted from the ABC structures by `decl_tokens` and
 //! printed by `ir/tokens/as3.rs`.
 
+use crate::graph::dotted_chain::DottedChain;
 use std::rc::Rc;
 
 /// AS3 declaration kind for [`super::Stmt::As3Method`].
@@ -50,7 +51,7 @@ pub struct As3MethodBody {
     /// Used-deobfuscations base set for name resolution.
     pub used_deobfuscations: std::collections::HashSet<String>,
     /// Fully-qualified names adjusted for this body.
-    pub fully_qualified_names: Vec<crate::graph::dotted_chain::DottedChain>,
+    pub fully_qualified_names: Vec<DottedChain>,
 }
 
 impl Default for As3MethodBody {

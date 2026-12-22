@@ -40,6 +40,12 @@ pub const BUNDLED_FUNCTION_NAMES: [&str; 12] = [
 ];
 
 pub use super::eval_ctx::{CACHE_CAP, EvalCtx};
+use crate::flash::abc::types::float4::Float4;
+use crate::flash::ecma::EcmaType;
+use crate::flash::ecma::array_type::ArrayType;
+use crate::flash::ecma::ecma_script::to_number;
+use crate::flash::ecma::ecma_script::to_primitive;
+use crate::flash::ecma::object_type::ObjectType;
 
 /// Static evaluation (Java `getResult`).
 pub fn eval_const(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
@@ -74,9 +80,7 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
             // S1; Nan/DNan have no getResult upstream.
             Lit::Decimal(_) | Lit::DecimalNaN | Lit::NaN => None,
             Lit::Str(s) => Some(EcmaValue::Str(s.to_string())),
-            Lit::Float4(values) => Some(EcmaValue::Float4(
-                crate::flash::abc::types::float4::Float4 { values: *values },
-            )),
+            Lit::Float4(values) => Some(EcmaValue::Float4(Float4 { values: *values })),
         },
         ExprKind::Local { computed, .. } => computed.as_ref().and_then(|c| eval_const(c, ctx)),
         ExprKind::This {
@@ -86,22 +90,20 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
         } => {
             if *basic_object {
                 let last = class_last.as_deref().unwrap_or("Object");
-                Some(EcmaValue::Object(
-                    crate::flash::ecma::object_type::ObjectType::cached_this_object(last),
-                ))
+                Some(EcmaValue::Object(ObjectType::cached_this_object(last)))
             } else {
                 None
             }
         }
-        ExprKind::Global => Some(EcmaValue::Object(
-            crate::flash::ecma::object_type::ObjectType::cached_empty_display("global"),
-        )),
+        ExprKind::Global => Some(EcmaValue::Object(ObjectType::cached_empty_display(
+            "global",
+        ))),
         ExprKind::Member {
             base, eval_name, ..
         } => {
             let object_result = base.as_ref().and_then(|b| eval_const(b, ctx));
             let ecma_type = ecma_type_of(object_result.as_ref());
-            if ecma_type != crate::flash::ecma::EcmaType::Object
+            if ecma_type != EcmaType::Object
                 && let Some(name) = eval_name
             {
                 return ecma_type.get_property(object_result.as_ref(), name);
@@ -173,9 +175,7 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
             for v in values {
                 out.push(eval_const(v, ctx)?);
             }
-            Some(EcmaValue::Array(Rc::new(
-                crate::flash::ecma::array_type::ArrayType::new(out),
-            )))
+            Some(EcmaValue::Array(Rc::new(ArrayType::new(out))))
         }
         ExprKind::ObjectLit(pairs) => {
             let mut attributes = HashMap::new();
@@ -185,9 +185,7 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
                 let value = eval_const(&pair.value, ctx).unwrap_or(EcmaValue::Null);
                 attributes.insert(key, value);
             }
-            Some(EcmaValue::Object(Rc::new(
-                crate::flash::ecma::object_type::ObjectType::new(attributes),
-            )))
+            Some(EcmaValue::Object(Rc::new(ObjectType::new(attributes))))
         }
         ExprKind::Coerce { value, ty, .. } => {
             let result = eval_const(value, ctx)?;
@@ -289,15 +287,12 @@ fn eval_binary(op: BinOp, left: &ExprRef, right: &ExprRef, ctx: &mut EvalCtx) ->
     let num = |v: &EcmaValue| v.to_number();
     Some(match op {
         BinOp::Add => {
-            let l = crate::flash::ecma::ecma_script::to_primitive(&left_v, "");
-            let r = crate::flash::ecma::ecma_script::to_primitive(&right_v, "");
+            let l = to_primitive(&left_v, "");
+            let r = to_primitive(&right_v, "");
             if matches!(l, EcmaValue::Str(_)) || matches!(r, EcmaValue::Str(_)) {
                 EcmaValue::Str(format!("{}{}", l.to_string_value(), r.to_string_value()))
             } else {
-                EcmaValue::Number(
-                    crate::flash::ecma::ecma_script::to_number(&l)
-                        + crate::flash::ecma::ecma_script::to_number(&r),
-                )
+                EcmaValue::Number(to_number(&l) + to_number(&r))
             }
         }
         BinOp::Sub => EcmaValue::Number(num(&left_v) - num(&right_v)),

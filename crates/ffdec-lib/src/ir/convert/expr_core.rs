@@ -14,6 +14,8 @@ use crate::graph::model::temporary_item::TemporaryItem;
 use crate::graph::model::ternar_op_item::TernarOpItem;
 
 use super::{ConvertCtx, convert_expr};
+use crate::graph::item_arena::ItemId;
+use crate::graph::unit_arena::must_rc;
 use crate::ir::expr::ExprKind;
 use crate::ir::ops::BinOp;
 use crate::ir::{Expr, ExprRef};
@@ -22,11 +24,8 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 
 /// Family dispatch: logical/ternary/comma/temp.
 #[expect(clippy::too_many_lines, reason = "converter dispatch chain")]
-pub(super) fn convert_family(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     if let Some(v) = any.downcast_ref::<AndItem>() {

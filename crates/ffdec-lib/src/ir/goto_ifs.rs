@@ -14,7 +14,7 @@ use super::cond_tails_check::is_block_stmt;
 
 fn goto_label(stmt: &Stmt) -> Option<String> {
     match stmt {
-        Stmt::Goto { label, .. } => label.as_ref().map(std::string::ToString::to_string),
+        Stmt::Goto { label, .. } => label.as_ref().map(ToString::to_string),
         _ => None,
     }
 }

@@ -16,6 +16,8 @@ use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::model::local_data::LocalData;
 
 use super::Dialect;
+use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::graph::dotted_chain::DottedChain;
 
 /// Print-time naming context (immutable during printing).
 #[derive(Debug, Clone)]
@@ -35,10 +37,9 @@ pub struct PrintCtx {
     /// Wrapped ABC (trait-declaration statement printing).
     pub abc: Option<std::rc::Rc<ash_abc_core::structured::Abc>>,
     /// ABC indexing (trait-declaration statement printing).
-    pub abc_index:
-        Option<std::rc::Rc<crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing>>,
+    pub abc_index: Option<std::rc::Rc<AbcIndexing>>,
     /// Fully qualified names.
-    pub fully_qualified_names: Vec<crate::graph::dotted_chain::DottedChain>,
+    pub fully_qualified_names: Vec<DottedChain>,
     /// SWF version.
     pub swf_version: i32,
 }

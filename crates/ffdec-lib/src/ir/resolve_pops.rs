@@ -117,7 +117,7 @@ pub(super) fn temp_index_of_expr(
 /// Unset temp reads keep the Java delegation
 /// (`TemporaryItem.hasSideEffect` forwards to `value`).
 pub(super) fn movable_se_free(
-    expr: &super::ExprRef,
+    expr: &ExprRef,
     temps_before: &HashSet<i32>,
     seen: &mut HashSet<usize>,
 ) -> bool {
@@ -126,36 +126,36 @@ pub(super) fn movable_se_free(
         return true;
     }
     match &expr.kind {
-        super::ExprKind::Temp {
+        ExprKind::Temp {
             index, set: false, ..
         } if temps_before.contains(index) => true,
-        super::ExprKind::As2Store { .. }
-        | super::ExprKind::As2VarDecl { .. }
-        | super::ExprKind::As2Function { .. }
-        | super::ExprKind::As2Class { .. }
-        | super::ExprKind::As2Interface { .. }
-        | super::ExprKind::As2StrictMode { .. }
-        | super::ExprKind::Call { .. }
-        | super::ExprKind::CallMethod { .. }
-        | super::ExprKind::New { .. }
-        | super::ExprKind::SuperCall { .. }
-        | super::ExprKind::SuperConstruct { .. }
-        | super::ExprKind::Assign { .. }
-        | super::ExprKind::AssignLocal { .. }
-        | super::ExprKind::Delete { .. } => false,
-        super::ExprKind::Lit(_)
-        | super::ExprKind::Local { .. }
-        | super::ExprKind::Global
-        | super::ExprKind::GetLex { .. }
-        | super::ExprKind::This { .. }
-        | super::ExprKind::Slot { .. }
-        | super::ExprKind::FunctionRef { .. }
-        | super::ExprKind::Swap
-        | super::ExprKind::Pop(_, _)
-        | super::ExprKind::FindProperty { .. }
-        | super::ExprKind::Default
-        | super::ExprKind::Empty
-        | super::ExprKind::Opaque { .. } => true,
+        ExprKind::As2Store { .. }
+        | ExprKind::As2VarDecl { .. }
+        | ExprKind::As2Function { .. }
+        | ExprKind::As2Class { .. }
+        | ExprKind::As2Interface { .. }
+        | ExprKind::As2StrictMode { .. }
+        | ExprKind::Call { .. }
+        | ExprKind::CallMethod { .. }
+        | ExprKind::New { .. }
+        | ExprKind::SuperCall { .. }
+        | ExprKind::SuperConstruct { .. }
+        | ExprKind::Assign { .. }
+        | ExprKind::AssignLocal { .. }
+        | ExprKind::Delete { .. } => false,
+        ExprKind::Lit(_)
+        | ExprKind::Local { .. }
+        | ExprKind::Global
+        | ExprKind::GetLex { .. }
+        | ExprKind::This { .. }
+        | ExprKind::Slot { .. }
+        | ExprKind::FunctionRef { .. }
+        | ExprKind::Swap
+        | ExprKind::Pop(_, _)
+        | ExprKind::FindProperty { .. }
+        | ExprKind::Default
+        | ExprKind::Empty
+        | ExprKind::Opaque { .. } => true,
         _ => super::query::children(expr)
             .iter()
             .all(|c| movable_se_free(c, temps_before, seen)),

@@ -105,7 +105,7 @@ impl<'a> Lower<'a> {
     /// (raw form when the text does not reparse identically).
     fn declared_type_ref(&self, ty: &TypeExpr) -> TypeRef {
         let text = Printer::new(self.ctx).declared_type_text(ty);
-        names::type_ref(&text)
+        type_ref(&text)
     }
 
     /// Printed type text of an IR expression used in type
@@ -115,9 +115,9 @@ impl<'a> Lower<'a> {
     /// otherwise.
     fn expr_type_ref(&self, expr: &ExprRef) -> TypeRef {
         if let Some(text) = self.chain_text(expr) {
-            return names::type_ref(&text);
+            return type_ref(&text);
         }
-        names::type_ref(&self.expr_text(expr))
+        type_ref(&self.expr_text(expr))
     }
 
     /// Dotted/qualified name-chain text of an IR expression,

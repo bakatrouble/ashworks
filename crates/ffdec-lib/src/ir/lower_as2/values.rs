@@ -6,6 +6,7 @@ use ash_ast::as2::span::Span;
 
 use crate::flash::ecma::number_to_string;
 use crate::ir::Lit;
+use ash_ast::as2::span::Spanned;
 
 /// Float literal text (Java `FloatItem` print: ECMA number text
 /// plus the `f` suffix when finite; mirrors the token printer
@@ -20,7 +21,7 @@ pub fn float_text(value: f64) -> String {
 }
 
 fn constant(kind: ConstantKind) -> Expr {
-    ash_ast::as2::span::Spanned::new(Span::default(), ExprKind::Constant(kind))
+    Spanned::new(Span::default(), ExprKind::Constant(kind))
 }
 
 /// One literal as a spanless AS2 expression. The AS2 AST has no

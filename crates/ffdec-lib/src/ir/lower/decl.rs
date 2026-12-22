@@ -14,6 +14,7 @@ use super::names;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::ir::names::PrintCtx;
 use crate::ir::{As3Metadata, As3MethodBody, As3MethodKind, As3Param, Stmt};
+use ash_asc_parser::lexer::string::decode_string_escapes;
 
 /// Modifier words text to structured attrs (source order kept;
 /// a `§§namespace("…")` word round-trips through the join).
@@ -26,7 +27,7 @@ pub(super) fn attrs_of(modifiers: &str) -> ast::Attrs {
 fn meta_item(arg: &str) -> ast::MetaItem {
     let unquote = |text: &str| -> String {
         match text.strip_prefix('"').and_then(|t| t.strip_suffix('"')) {
-            Some(inner) => ash_asc_parser::lexer::string::decode_string_escapes(inner).into_owned(),
+            Some(inner) => decode_string_escapes(inner).into_owned(),
             None => text.to_string(),
         }
     };
@@ -318,8 +319,7 @@ fn pragma_arg(arg: &str) -> Option<ast::PragmaArg> {
         Some(ast::PragmaArg::Bool(false))
     } else if arg.starts_with('"') && arg.ends_with('"') && arg.len() >= 2 {
         Some(ast::PragmaArg::Str(
-            ash_asc_parser::lexer::string::decode_string_escapes(&arg[1..arg.len() - 1])
-                .into_owned(),
+            decode_string_escapes(&arg[1..arg.len() - 1]).into_owned(),
         ))
     } else if is_number {
         Some(ast::PragmaArg::Number(arg.to_string()))

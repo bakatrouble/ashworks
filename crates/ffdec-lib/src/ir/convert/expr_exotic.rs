@@ -22,6 +22,9 @@ use crate::ir::expr::ObjectPair;
 
 use super::member::convert_member_like;
 use super::{ConvertCtx, convert_expr};
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 use crate::ir::expr::ExprKind;
 use crate::ir::{Expr, ExprRef};
 
@@ -30,9 +33,9 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 fn next_expr(
     ctx: &mut ConvertCtx<'_>,
     value: bool,
-    index: crate::graph::item_arena::ItemId,
-    obj: crate::graph::item_arena::ItemId,
-    local_reg: Option<crate::graph::item_arena::ItemId>,
+    index: ItemId,
+    obj: ItemId,
+    local_reg: Option<ItemId>,
     line: i32,
 ) -> ExprRef {
     Expr::at(
@@ -47,11 +50,8 @@ fn next_expr(
 }
 
 /// Family dispatch: exotic property items.
-pub(super) fn convert_family(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
@@ -123,23 +123,22 @@ pub(super) fn convert_family(
 
 pub(super) fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> ObjectPair {
     let not_coerced =
-        crate::graph::item_arena::with_item(pair.name, |item| item.get_not_coerced(pair.name))
-            .unwrap_or(pair.name);
-    let not_coerced_rc = crate::graph::unit_arena::must_rc(not_coerced);
+        with_item(pair.name, |item| item.get_not_coerced(pair.name)).unwrap_or(pair.name);
+    let not_coerced_rc = must_rc(not_coerced);
     let any = not_coerced_rc.as_any();
     let name_paren = any.downcast_ref::<StringAvm2Item>().is_none()
         && any.downcast_ref::<IntegerValueAvm2Item>().is_none()
         && any.downcast_ref::<DoubleValueAvm2Item>().is_none();
-    let unwrapped = crate::graph::unit_arena::must_rc(pair.name)
+    let unwrapped = must_rc(pair.name)
         .as_any()
         .downcast_ref::<ConvertAvm2Item>()
         .filter(|convert| {
-            crate::graph::unit_arena::must_rc(convert.type_item)
+            must_rc(convert.type_item)
                 .as_any()
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|t| t.type_eq(&TypeItem::string()))
         })
-        .and_then(crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item::get_value);
+        .and_then(ConvertAvm2Item::get_value);
     let name = match unwrapped {
         Some(inner) => convert_expr(ctx, inner),
         None => convert_expr(ctx, pair.name),
@@ -158,11 +157,11 @@ pub(super) fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> Obj
 /// the final-process exception checks).
 fn convert_exception(
     ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
+    item_id: ItemId,
     line: i32,
 ) -> Option<(&'static str, ExprRef)> {
     use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let v = item.as_any().downcast_ref::<ExceptionAvm2Item>()?;
     let display = ctx.render_text(item_id);
@@ -185,11 +184,7 @@ fn convert_exception(
 /// for converted local-reg/set-local/has-next items
 /// (register-usage keys for the IR final-process
 /// segments; Java `src.getAddress()`).
-pub(super) fn record_src_addr(
-    ctx: &mut ConvertCtx<'_>,
-    item: crate::graph::item_arena::ItemId,
-    expr: &ExprRef,
-) {
+pub(super) fn record_src_addr(ctx: &mut ConvertCtx<'_>, item: ItemId, expr: &ExprRef) {
     record_src_addr_to(
         item,
         expr,
@@ -202,12 +197,12 @@ pub(super) fn record_src_addr(
 /// print-time recorded-IR hits record into the stack
 /// harvest with the same key rules).
 pub(crate) fn record_src_addr_to(
-    item_id: crate::graph::item_arena::ItemId,
+    item_id: ItemId,
     expr: &ExprRef,
     expr_addrs: &mut std::collections::HashMap<usize, i32>,
     expr_positions: &mut std::collections::HashMap<usize, i32>,
 ) {
-    crate::graph::item_arena::with_item(item_id, |item| {
+    with_item(item_id, |item| {
         record_src_addr_item(item, expr, expr_addrs, expr_positions);
     });
 }
@@ -238,7 +233,7 @@ fn record_src_addr_item<T: GraphTargetItem + ?Sized>(
         .src
         .as_ref()
         .map_or(-1, |src| i32::try_from(src.get_address()).unwrap_or(-1));
-    let ptr = std::rc::Rc::as_ptr(expr).cast::<()>() as usize;
+    let ptr = Rc::as_ptr(expr).cast::<()>() as usize;
     expr_addrs.insert(ptr, addr);
     if is_as2_key_item {
         expr_positions.insert(ptr, item.get_pos());

@@ -8,6 +8,8 @@ use super::super::shape::{self, Prec, WrapSide};
 use super::super::{Expr, ExprKind, ExprRef, Lit, ObjectPair, TypeExpr};
 pub(super) use super::coerce::{display_convert, needs_coerce};
 use super::printer::Printer;
+use crate::flash::identifiers_deobfuscation::print::print_type_text;
+use crate::graph::dotted_chain::DottedChain;
 
 impl Printer<'_> {
     /// `"..."` AS3 string literal (genco `write_quoted`
@@ -210,14 +212,12 @@ impl Printer<'_> {
     pub(crate) fn declared_type_text(&self, ty: &TypeExpr) -> String {
         // Java `TypeItem.appendTo` (TypeItem.java:168) via
         // the shared `print_type_text` helper.
-        fn shorten(ctx_fqn: &[crate::graph::dotted_chain::DottedChain], name: &str) -> String {
+        fn shorten(ctx_fqn: &[DottedChain], name: &str) -> String {
             let dotted = name.replace("::", ".");
             let dotted = dotted.trim_end_matches('.');
-            let chain = crate::graph::dotted_chain::DottedChain::parse_no_suffix(Some(dotted));
+            let chain = DottedChain::parse_no_suffix(Some(dotted));
             let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
-            crate::flash::identifiers_deobfuscation::print::print_type_text(
-                &mut used, None, true, &chain, ctx_fqn,
-            )
+            print_type_text(&mut used, None, true, &chain, ctx_fqn)
         }
         let name = ty.as_str();
         // UNKNOWN prints unbounded (Java `AVM2Code.java:2309`).

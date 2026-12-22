@@ -14,6 +14,7 @@ use super::Lower;
 use super::flow::ast_expr_source;
 use super::{Body, ExprKind, ExprRef, Stmt};
 use crate::ir::Dialect;
+use crate::ir::lower::indent_lines;
 use crate::ir::shape::{Prec, WrapSide};
 use crate::ir::tokens::{Printer, set_value_inner};
 use crate::ir::{BinOp, TypeExpr};
@@ -48,7 +49,7 @@ impl Lower<'_> {
             temp_declarations: std::collections::HashSet::new(),
         };
         let text = super::body_source(self.ctx(), &body);
-        let indented = crate::ir::lower::indent_lines(&format!("\n{text}"), 1);
+        let indented = indent_lines(&format!("\n{text}"), 1);
         format!("{{{indented}\n}}")
     }
 

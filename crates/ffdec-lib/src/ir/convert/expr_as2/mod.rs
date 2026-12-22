@@ -72,12 +72,11 @@ fn direct_display(v: &DirectValueActionItem, ctx: &ConvertCtx<'_>) -> String {
 
 fn binary_as2(
     ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
+    item_id: ItemId,
     op: BinOp,
     base: &BinaryOpItemBase,
 ) -> ExprRef {
-    let line =
-        crate::graph::item_arena::with_item(item_id, |item| item.get_line()).unwrap_or_default();
+    let line = with_item(item_id, |item| item.get_line()).unwrap_or_default();
     Expr::at(
         ExprKind::Binary {
             op,
@@ -99,7 +98,7 @@ macro_rules! binop_as2 {
 }
 
 fn convert_get_variable(ctx: &mut ConvertCtx<'_>, v: &GetVariableActionItem, line: i32) -> ExprRef {
-    let name_rc = crate::graph::unit_arena::must_rc(v.name);
+    let name_rc = must_rc(v.name);
     let direct = name_rc.as_any().downcast_ref::<DirectValueActionItem>();
     if let Some(d) = direct
         && v.print_obfuscated_name
@@ -137,7 +136,7 @@ fn convert_get_variable(ctx: &mut ConvertCtx<'_>, v: &GetVariableActionItem, lin
 }
 
 fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, line: i32) -> ExprRef {
-    let name_rc = crate::graph::unit_arena::must_rc(v.name);
+    let name_rc = must_rc(v.name);
     let direct = name_rc.as_any().downcast_ref::<DirectValueActionItem>();
     let valid_name = direct.is_some_and(|d| {
         d.is_string() && is_valid_name(&direct_display(d, ctx), &["this", "super"])
@@ -212,6 +211,9 @@ pub(super) fn direct_value_expr(
 }
 
 mod members;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 use members::{convert_call_function, convert_call_method, convert_member, convert_set_member};
 
 /// Family dispatch: AS2 operations/variables/members/calls.
@@ -220,11 +222,8 @@ use members::{convert_call_function, convert_call_method, convert_member, conver
     clippy::cognitive_complexity,
     reason = "converter dispatch chain"
 )]
-pub(super) fn convert_family(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();

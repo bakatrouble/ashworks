@@ -16,6 +16,9 @@ use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
 
 use super::member::convert_member_like;
 use super::{ConvertCtx, convert_expr, convert_ty, convert_ty_opt};
+use crate::flash::abc::avm2::model::coerce_avm2_item::downcast::is_downcast;
+use crate::graph::item_arena::ItemId;
+use crate::graph::unit_arena::must_rc;
 use crate::ir::expr::ExprKind;
 use crate::ir::ops::UnOp;
 use crate::ir::{Expr, ExprRef};
@@ -23,11 +26,8 @@ use crate::ir::{Expr, ExprRef};
 type ConvResult = Option<(&'static str, ExprRef)>;
 
 #[expect(clippy::too_many_lines, reason = "converter dispatch chain")]
-pub(super) fn convert_family(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
@@ -248,8 +248,8 @@ pub(super) fn convert_family(
             .map_or_else(|| Expr::new(ExprKind::Empty), |id| convert_expr(ctx, id));
         let ty = convert_ty(v.type_obj).unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
         let display_downcast = v.get_value().is_some_and(|vid| {
-            let ret = crate::graph::unit_arena::must_rc(vid).return_type(vid);
-            crate::flash::abc::avm2::model::coerce_avm2_item::downcast::is_downcast(
+            let ret = must_rc(vid).return_type(vid);
+            is_downcast(
                 ctx.ld().abc_index.as_deref(),
                 vid,
                 ret,

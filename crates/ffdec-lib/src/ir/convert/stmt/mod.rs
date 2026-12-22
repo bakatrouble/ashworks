@@ -51,6 +51,11 @@ use crate::ir::{Catch, Dialect, ExprRef, Stmt};
 
 mod clauses;
 mod helpers;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::model::has_temp_index::unwrap_temp_chain;
+use crate::graph::unit_arena::must_rc;
+use crate::ir::temp_walk::temp_decl_header;
 use helpers::{collect_captured_temps, convert_try, list_ids, opt_exprs_ids, text_stmt};
 pub(crate) use helpers::{convert_list, convert_trimmed};
 
@@ -63,8 +68,8 @@ pub(crate) use helpers::{convert_list, convert_trimmed};
     clippy::expect_used,
     reason = "value set by constructor on these items"
 )]
-fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: crate::graph::item_arena::ItemId) -> Vec<Stmt> {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     if let Some(stmts) = helpers::carrier_stmts(item_id) {
         return stmts;
@@ -144,10 +149,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: crate::graph::item_arena::Ite
     if let Some(v) = any.downcast_ref::<ForInAvm2Item>() {
         return vec![Stmt::ForIn {
             each: false,
-            expr: convert_expr(
-                ctx,
-                crate::graph::item_arena::alloc_current(Box::new(v.expression.arena_copy())),
-            ),
+            expr: convert_expr(ctx, alloc_current(Box::new(v.expression.arena_copy()))),
             body: list_ids(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
             loop_id: v.loop_base().loop_id(),
@@ -156,10 +158,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: crate::graph::item_arena::Ite
     if let Some(v) = any.downcast_ref::<ForEachInAvm2Item>() {
         return vec![Stmt::ForIn {
             each: true,
-            expr: convert_expr(
-                ctx,
-                crate::graph::item_arena::alloc_current(Box::new(v.expression.arena_copy())),
-            ),
+            expr: convert_expr(ctx, alloc_current(Box::new(v.expression.arena_copy()))),
             body: list_ids(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
             loop_id: v.loop_base().loop_id(),
@@ -251,9 +250,8 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: crate::graph::item_arena::Ite
     if let Some(v) = any.downcast_ref::<SetTemporaryItem>() {
         if let Some(value_id) = v.value() {
             if v.declaration {
-                let unwrapped =
-                    crate::graph::model::has_temp_index::unwrap_temp_chain(value_id, v.temp_index);
-                let header = crate::ir::temp_walk::temp_decl_header(ctx.dialect, v.temp_index);
+                let unwrapped = unwrap_temp_chain(value_id, v.temp_index);
+                let header = temp_decl_header(ctx.dialect, v.temp_index);
                 return vec![Stmt::TempDecl {
                     index: v.temp_index,
                     header,

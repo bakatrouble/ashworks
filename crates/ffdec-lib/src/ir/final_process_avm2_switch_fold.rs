@@ -99,10 +99,7 @@ fn switch_candidate(list: &[Stmt], index: usize) -> Option<(i32, ExprRef)> {
 
 /// Exact read counts of `candidates` over the whole
 /// statement list, memoized per shared subtree.
-fn count_candidate_reads(
-    list: &[Stmt],
-    candidates: &[i32],
-) -> std::collections::HashMap<i32, usize> {
+fn count_candidate_reads(list: &[Stmt], candidates: &[i32]) -> HashMap<i32, usize> {
     let mut memo: HashMap<usize, Vec<usize>> = HashMap::new();
     let mut totals = vec![0usize; candidates.len()];
     walk_stmts(list, candidates, &mut memo, &mut totals);

@@ -32,6 +32,9 @@ use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2It
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 
 use super::{ConvertCtx, convert_expr};
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 use crate::ir::expr::ExprKind;
 use crate::ir::ops::BinOp;
 use crate::ir::{Expr, ExprRef};
@@ -40,12 +43,11 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 
 fn binary(
     ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
+    item_id: ItemId,
     op: BinOp,
     base: &BinaryOpItemBase,
 ) -> ExprRef {
-    let line =
-        crate::graph::item_arena::with_item(item_id, |item| item.get_line()).unwrap_or_default();
+    let line = with_item(item_id, |item| item.get_line()).unwrap_or_default();
     Expr::at(
         ExprKind::Binary {
             op,
@@ -104,11 +106,8 @@ fn op_from_text(text: &str) -> Option<BinOp> {
     clippy::cognitive_complexity,
     reason = "converter dispatch chain"
 )]
-pub(super) fn convert_family(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     binop!(ctx, item_id, any, AddAvm2Item, BinOp::Add, "AddAvm2Item");

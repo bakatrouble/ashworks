@@ -13,6 +13,10 @@ use super::{
     convert_delete, convert_expr, convert_init_object, convert_new_method, convert_start_drag,
     int_expr, is_empty_string, name_expr, print_identifier, property_name, unary_call,
 };
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
+use crate::ir::ops::BinOp;
 
 #[expect(
     clippy::too_many_lines,
@@ -23,11 +27,8 @@ use super::{
     clippy::expect_used,
     reason = "value set by constructor on these items"
 )]
-pub(super) fn convert_family_b(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
@@ -111,15 +112,13 @@ pub(super) fn convert_family_b(
     }
     if let Some(v) = any.downcast_ref::<NewObjectActionItem>() {
         let text = print_identifier(
-            &crate::graph::unit_arena::must_rc(v.object_name)
+            &must_rc(v.object_name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_else(
                     || {
-                        crate::graph::item_arena::with_item(v.object_name, |item| {
-                            item.tokens(ctx.ld()).render_as2()
-                        })
-                        .unwrap_or_default()
+                        with_item(v.object_name, |item| item.tokens(ctx.ld()).render_as2())
+                            .unwrap_or_default()
                     },
                     |d| d.to_string_no_quotes(ctx.ld()),
                 ),
@@ -136,7 +135,7 @@ pub(super) fn convert_family_b(
     }
     if let Some(v) = any.downcast_ref::<GetPropertyActionItem>() {
         let name = property_name(v.property_index);
-        if is_empty_string(&**crate::graph::unit_arena::must_rc(v.target)) {
+        if is_empty_string(&**must_rc(v.target)) {
             return Some(("GetPropertyActionItem", name_expr(name, line)));
         }
         return Some((
@@ -150,7 +149,7 @@ pub(super) fn convert_family_b(
     }
     if let Some(v) = any.downcast_ref::<SetPropertyActionItem>() {
         let name = property_name(v.property_index);
-        if is_empty_string(&**crate::graph::unit_arena::must_rc(v.target)) {
+        if is_empty_string(&**must_rc(v.target)) {
             return Some((
                 "SetPropertyActionItem",
                 Expr::at(
@@ -235,7 +234,7 @@ pub(super) fn convert_family_b(
             "IncrementActionItem",
             Expr::at(
                 ExprKind::Binary {
-                    op: crate::ir::ops::BinOp::Add,
+                    op: BinOp::Add,
                     left: convert_expr(ctx, v.object),
                     right: int_expr(1, line),
                     coerce_left: None,
@@ -250,7 +249,7 @@ pub(super) fn convert_family_b(
             "DecrementActionItem",
             Expr::at(
                 ExprKind::Binary {
-                    op: crate::ir::ops::BinOp::Sub,
+                    op: BinOp::Sub,
                     left: convert_expr(ctx, v.object),
                     right: int_expr(1, line),
                     coerce_left: None,

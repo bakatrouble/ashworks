@@ -22,6 +22,10 @@ use crate::flash::abc::avm2::model::set_super_avm2_item::SetSuperAvm2Item;
 use super::expr::{lit, super_prefix, try_getdef};
 use super::member::convert_member_like;
 use super::{ConvertCtx, convert_expr, convert_ty_opt, opaque};
+use crate::flash::abc::avm2::model::avm2_item::render_item_empty;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 use crate::ir::expr::ExprKind;
 use crate::ir::{Expr, ExprRef};
 
@@ -29,11 +33,8 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 
 /// Family dispatch: calls/constructs/super.
 #[expect(clippy::too_many_lines, reason = "converter dispatch chain")]
-pub(super) fn convert_family(
-    ctx: &mut ConvertCtx<'_>,
-    item_id: crate::graph::item_arena::ItemId,
-) -> ConvResult {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let any = item.as_any();
     if let Some(v) = any.downcast_ref::<CallAvm2Item>() {
@@ -83,14 +84,14 @@ pub(super) fn convert_family(
         ));
     }
     if let Some(v) = any.downcast_ref::<ConstructAvm2Item>() {
-        let callee = match crate::graph::item_arena::with_item(v.object, |item| {
+        let callee = match with_item(v.object, |item| {
             item.as_any()
                 .downcast_ref::<GetPropertyAvm2Item>()
                 .and_then(|gp| {
-                    crate::graph::item_arena::with_item(gp.property_name, |pn| {
+                    with_item(gp.property_name, |pn| {
                         pn.as_any()
                             .downcast_ref::<FullMultinameAvm2Item>()
-                            .map(crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item::arena_copy)
+                            .map(FullMultinameAvm2Item::arena_copy)
                     })
                     .unwrap_or_default()
                 })
@@ -107,7 +108,7 @@ pub(super) fn convert_family(
         ));
     }
     if let Some(v) = any.downcast_ref::<ConstructPropAvm2Item>() {
-        let callee = match crate::graph::unit_arena::must_rc(v.property_name)
+        let callee = match must_rc(v.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
         {
@@ -156,12 +157,11 @@ pub(super) fn convert_family(
         ));
     }
     if let Some(v) = any.downcast_ref::<ConstructSuperAvm2Item>() {
-        let prefix =
-            if crate::flash::abc::avm2::model::avm2_item::render_item_empty(v.object) == "this" {
-                None
-            } else {
-                Some(convert_expr(ctx, v.object))
-            };
+        let prefix = if render_item_empty(v.object) == "this" {
+            None
+        } else {
+            Some(convert_expr(ctx, v.object))
+        };
         let args = v.args.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "ConstructSuperAvm2Item",
