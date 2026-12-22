@@ -40,11 +40,6 @@ pub(super) struct WalkLocalRegsUsageArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
 
 /// Walks register usages from a part (Java
 /// `walkLocalRegsUsage`).
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub(super) fn walk_local_regs_usage(args: WalkLocalRegsUsageArgs<'_, '_, '_, '_, '_, '_, '_>) {
     let WalkLocalRegsUsageArgs {
         code,
@@ -65,7 +60,67 @@ pub(super) fn walk_local_regs_usage(args: WalkLocalRegsUsageArgs<'_, '_, '_, '_,
     // O(1) per node instead of linear scans over visited and
     // every map value. The maps are immutable for
     // the walk's duration.
-    let mut visited_keys: HashSet<(i32, i32)> = visited.iter().map(graph_part::part_key).collect();
+    let WalkKeys {
+        mut visited_keys,
+        finally_keys,
+        ignored_keys,
+        default_keys,
+        throw_targets,
+    } = walk_regs_keys(visited, local_data, throw_states);
+
+    while let Some((window_part, window_ip)) = queue.pop_front() {
+        let part = window_part;
+        let ip = window_ip;
+        let part_key = graph_part::part_key(&part);
+
+        if visited_keys.contains(&part_key) && !part_eq(&part, start_part) {
+            continue;
+        }
+        if finally_keys.contains(&part_key) {
+            visited_keys.insert(part_key);
+            visited.push(part.clone());
+            continue;
+        }
+
+        let end = part.borrow().end;
+        if walk_regs_scan(code, ip, end, search_reg_id, get_local_pos) {
+            continue;
+        }
+
+        if visited_keys.contains(&part_key) {
+            continue;
+        }
+        visited_keys.insert(part_key);
+        visited.push(part.clone());
+
+        walk_regs_enqueue(
+            &mut queue,
+            &part,
+            ip,
+            local_data,
+            &ignored_keys,
+            &default_keys,
+            &throw_targets,
+        );
+    }
+}
+
+/// Part-key sets of [`walk_local_regs_usage`].
+struct WalkKeys {
+    visited_keys: HashSet<(i32, i32)>,
+    finally_keys: HashSet<(i32, i32)>,
+    ignored_keys: HashSet<(i32, i32)>,
+    default_keys: HashSet<(i32, i32)>,
+    throw_targets: HashMap<(i32, i32), Vec<GraphPartRef>>,
+}
+
+/// Key-set build of [`walk_local_regs_usage`].
+fn walk_regs_keys(
+    visited: &[GraphPartRef],
+    local_data: &Avm2LocalData,
+    throw_states: &[ThrowState],
+) -> WalkKeys {
+    let visited_keys: HashSet<(i32, i32)> = visited.iter().map(graph_part::part_key).collect();
     let finally_keys: HashSet<(i32, i32)> = local_data
         .finally_throw_parts
         .values()
@@ -92,97 +147,105 @@ pub(super) fn walk_local_regs_usage(args: WalkLocalRegsUsageArgs<'_, '_, '_, '_,
             }
         }
     }
+    WalkKeys {
+        visited_keys,
+        finally_keys,
+        ignored_keys,
+        default_keys,
+        throw_targets,
+    }
+}
 
-    'loopq: while let Some((window_part, window_ip)) = queue.pop_front() {
-        let part = window_part;
-        let ip = window_ip;
-        let part_key = graph_part::part_key(&part);
-
-        if visited_keys.contains(&part_key) && !part_eq(&part, start_part) {
+/// Instruction scan of one window; `true` aborts the
+/// window (set-local of the searched register).
+fn walk_regs_scan(
+    code: &[Avm2Instruction],
+    ip: i32,
+    end: i32,
+    search_reg_id: i32,
+    get_local_pos: &mut HashSet<i32>,
+) -> bool {
+    for i in ip..=end {
+        let Some(ins) = code.get(usize::try_from(i).unwrap_or(0)) else {
             continue;
+        };
+        if is_set_local_ins(ins) && set_local_register_id(ins) == Some(search_reg_id) {
+            return true;
         }
-        if finally_keys.contains(&part_key) {
-            visited_keys.insert(part_key);
-            visited.push(part.clone());
-            continue;
+        if is_get_local_ins(ins) && get_local_register_id(ins) == Some(search_reg_id) {
+            get_local_pos.insert(i);
         }
-
-        let end = part.borrow().end;
-        for i in ip..=end {
-            let Some(ins) = code.get(usize::try_from(i).unwrap_or(0)) else {
-                continue;
-            };
-            if is_set_local_ins(ins) && set_local_register_id(ins) == Some(search_reg_id) {
-                continue 'loopq;
-            }
-            if is_get_local_ins(ins) && get_local_register_id(ins) == Some(search_reg_id) {
+        let code_op = ins.definition.code;
+        if [
+            avm2_instructions::IncLocal,
+            avm2_instructions::IncLocalI,
+            avm2_instructions::IncLocalP,
+            avm2_instructions::DecLocal,
+            avm2_instructions::DecLocalI,
+            avm2_instructions::DecLocalP,
+        ]
+        .contains(&code_op)
+            && ins.operands.first() == Some(&search_reg_id)
+        {
+            get_local_pos.insert(i);
+        }
+        if (is_opcode(ins, avm2_instructions::IncLocalP)
+            || is_opcode(ins, avm2_instructions::DecLocalP))
+            && ins.operands.get(1) == Some(&search_reg_id)
+        {
+            get_local_pos.insert(i);
+        }
+        if is_opcode(ins, avm2_instructions::HasNext2) {
+            if ins.operands.first() == Some(&search_reg_id) {
                 get_local_pos.insert(i);
             }
-            let code_op = ins.definition.code;
-            if [
-                avm2_instructions::IncLocal,
-                avm2_instructions::IncLocalI,
-                avm2_instructions::IncLocalP,
-                avm2_instructions::DecLocal,
-                avm2_instructions::DecLocalI,
-                avm2_instructions::DecLocalP,
-            ]
-            .contains(&code_op)
-                && ins.operands.first() == Some(&search_reg_id)
-            {
+            if ins.operands.get(1) == Some(&search_reg_id) {
                 get_local_pos.insert(i);
             }
-            if (is_opcode(ins, avm2_instructions::IncLocalP)
-                || is_opcode(ins, avm2_instructions::DecLocalP))
-                && ins.operands.get(1) == Some(&search_reg_id)
-            {
-                get_local_pos.insert(i);
-            }
-            if is_opcode(ins, avm2_instructions::HasNext2) {
-                if ins.operands.first() == Some(&search_reg_id) {
-                    get_local_pos.insert(i);
-                }
-                if ins.operands.get(1) == Some(&search_reg_id) {
-                    get_local_pos.insert(i);
-                }
-            }
         }
+    }
+    false
+}
 
-        if visited_keys.contains(&part_key) {
-            continue;
-        }
-        visited_keys.insert(part_key);
-        visited.push(part.clone());
-
-        // Java try/finally: the finally enqueue runs
-        // on every path through the try block.
-        let mut enqueue_next_parts = true;
-        if ignored_keys.contains(&part_key) {
-            // stop on switch (Java `return` in try)
+/// Next-part enqueue phase of [`walk_local_regs_usage`].
+fn walk_regs_enqueue(
+    queue: &mut VecDeque<(GraphPartRef, i32)>,
+    part: &GraphPartRef,
+    ip: i32,
+    local_data: &Avm2LocalData,
+    ignored_keys: &HashSet<(i32, i32)>,
+    default_keys: &HashSet<(i32, i32)>,
+    throw_targets: &HashMap<(i32, i32), Vec<GraphPartRef>>,
+) {
+    let part_key = graph_part::part_key(part);
+    // Java try/finally: the finally enqueue runs
+    // on every path through the try block.
+    let mut enqueue_next_parts = true;
+    if ignored_keys.contains(&part_key) {
+        // stop on switch (Java `return` in try)
+        enqueue_next_parts = false;
+    } else if let Some(target_part) = local_data.finally_jump_target(part) {
+        if default_keys.contains(&graph_part::part_key(&target_part)) {
+            // okay, proceed to finally block:
+            // fall through to nextParts enqueue
+        } else if target_part.borrow().next_parts.len() == 1 {
+            let next = target_part.borrow().next_parts[0].clone();
+            queue.push_back((next, ip));
             enqueue_next_parts = false;
-        } else if let Some(target_part) = local_data.finally_jump_target(&part) {
-            if default_keys.contains(&graph_part::part_key(&target_part)) {
-                // okay, proceed to finally block:
-                // fall through to nextParts enqueue
-            } else if target_part.borrow().next_parts.len() == 1 {
-                let next = target_part.borrow().next_parts[0].clone();
-                queue.push_back((next, ip));
-                enqueue_next_parts = false;
-            } else {
-                enqueue_next_parts = false;
-            }
+        } else {
+            enqueue_next_parts = false;
         }
-        if enqueue_next_parts {
-            for next in part.borrow().next_parts.clone() {
-                let next_start = next.borrow().start;
-                queue.push_back((next, next_start));
-            }
+    }
+    if enqueue_next_parts {
+        for next in part.borrow().next_parts.clone() {
+            let next_start = next.borrow().start;
+            queue.push_back((next, next_start));
         }
-        if let Some(targets) = throw_targets.get(&part_key) {
-            for target in targets {
-                let target_start = target.borrow().start;
-                queue.push_back((target.clone(), target_start));
-            }
+    }
+    if let Some(targets) = throw_targets.get(&part_key) {
+        for target in targets {
+            let target_start = target.borrow().start;
+            queue.push_back((target.clone(), target_start));
         }
     }
 }

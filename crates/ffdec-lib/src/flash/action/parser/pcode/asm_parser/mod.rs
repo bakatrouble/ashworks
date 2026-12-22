@@ -26,8 +26,8 @@ use std::collections::HashMap;
 
 use crate::flash::action::action::Action;
 use crate::flash::action::action_list::ActionList;
-use crate::flash::action::special::{ActionDeobfuscateJump, ActionEnd, ActionNop};
-use crate::flash::action::swf4::jump_if::{ActionIf, ActionJump};
+use crate::flash::action::special::{ActionEnd, ActionNop};
+use crate::flash::action::swf4::jump_if::ActionIf;
 use crate::flash::action::swf5::field::ActionConstantPool;
 use crate::graph::graph::print_state::format_address;
 use crate::graph::graph_source_item_container::{is_container_action, parse_division_for_action};
@@ -41,6 +41,8 @@ pub mod complex_ctors;
 pub mod dispatch;
 pub mod field_ctors;
 pub mod swf_profile;
+
+use dispatch::{JumpKind, parse_jump_kind, set_parsed_jump_offset};
 
 pub use swf_profile::SwfProfile;
 
@@ -242,11 +244,6 @@ impl ASMParser {
     /// `ASMParser.java:533-631`): two passes (collect the
     /// constant pool, then parse with it), Jump/If label
     /// resolution, trailing `End` appended when missing.
-    #[expect(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     pub fn parse(
         address: i64,
         ignore_nops: bool,
@@ -269,7 +266,7 @@ impl ASMParser {
         let mut lexer = FlasmLexer::with_input(source);
         let mut labels: Vec<Label> = Vec::new();
         let mut line_map: HashMap<usize, i32> = HashMap::new();
-        let mut ret = Self::parse_with_labels(ParseWithLabelsArgs {
+        let ret = Self::parse_with_labels(ParseWithLabelsArgs {
             ignore_nops,
             labels: &mut labels,
             line_map: &mut line_map,
@@ -281,41 +278,24 @@ impl ASMParser {
             profile,
         })?;
 
+        Self::resolve_and_finish(ret, &labels, &line_map, throw_on_error)
+    }
+
+    /// Label resolution plus trailing-`End` phase of
+    /// [`Self::parse`].
+    fn resolve_and_finish(
+        mut ret: ActionList,
+        labels: &[Label],
+        line_map: &HashMap<usize, i32>,
+        throw_on_error: bool,
+    ) -> Result<ActionList, ActionParseException> {
         for index in 0..ret.actions.len() {
             // Java instanceof ActionJump (incl. the
             // DeobfuscateJump subclass) / ActionIf scan.
-            #[derive(PartialEq)]
-            enum JumpKind {
-                Jump,
-                If,
-            }
-            let (kind, identifier, link_address, total_length) = {
-                let action: &dyn Action = &*ret.actions[index];
-                if let Some(jump) = action.as_any().downcast_ref::<ActionJump>() {
-                    (
-                        JumpKind::Jump,
-                        jump.identifier.clone(),
-                        action.get_address(),
-                        action.get_total_action_length(),
-                    )
-                } else if let Some(deobf) = action.as_any().downcast_ref::<ActionDeobfuscateJump>()
-                {
-                    (
-                        JumpKind::Jump,
-                        deobf.jump.identifier.clone(),
-                        action.get_address(),
-                        action.get_total_action_length(),
-                    )
-                } else if let Some(if_action) = action.as_any().downcast_ref::<ActionIf>() {
-                    (
-                        JumpKind::If,
-                        if_action.identifier.clone(),
-                        action.get_address(),
-                        action.get_total_action_length(),
-                    )
-                } else {
-                    continue;
-                }
+            let Some((kind, identifier, link_address, total_length)) =
+                parse_jump_kind(&*ret.actions[index])
+            else {
+                continue;
             };
 
             let line_of = |line_map: &HashMap<usize, i32>| -> i64 {
@@ -323,7 +303,7 @@ impl ASMParser {
             };
             let mut found = false;
             if let Some(identifier_name) = &identifier {
-                for label in &labels {
+                for label in labels {
                     if identifier_name != &label.name {
                         continue;
                     }
@@ -344,23 +324,14 @@ impl ASMParser {
                             label.name
                         );
                         if throw_on_error {
-                            return Err(ActionParseException::new(message, line_of(&line_map)));
+                            return Err(ActionParseException::new(message, line_of(line_map)));
                         }
                         // Java logs SEVERE here when not
                         // throwing (dropped, see module doc).
                     }
                     // setJumpOffset (also when out of range
                     // and not throwing, as upstream).
-                    let action: &mut dyn Action = &mut *ret.actions[index];
-                    if let Some(jump) = action.as_any_mut().downcast_mut::<ActionJump>() {
-                        jump.set_jump_offset(offset);
-                    } else if let Some(deobf) =
-                        action.as_any_mut().downcast_mut::<ActionDeobfuscateJump>()
-                    {
-                        deobf.jump.set_jump_offset(offset);
-                    } else if let Some(if_action) = action.as_any_mut().downcast_mut::<ActionIf>() {
-                        if_action.set_jump_offset(offset);
-                    }
+                    set_parsed_jump_offset(&mut *ret.actions[index], offset);
                     found = true;
                     break;
                 }
@@ -372,7 +343,7 @@ impl ASMParser {
                     format_address(link_address)
                 );
                 if throw_on_error {
-                    return Err(ActionParseException::new(message, line_of(&line_map)));
+                    return Err(ActionParseException::new(message, line_of(line_map)));
                 }
             }
         }

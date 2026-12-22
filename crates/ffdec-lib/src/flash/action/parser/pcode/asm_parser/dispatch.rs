@@ -10,12 +10,15 @@
 
 use crate::flash::action::action::Action;
 use crate::flash::action::flashlite::ActionFSCommand2;
-use crate::flash::action::special::{ActionDeobfuscatePop, ActionEnd, ActionNop};
+use crate::flash::action::special::{
+    ActionDeobfuscateJump, ActionDeobfuscatePop, ActionEnd, ActionNop,
+};
 use crate::flash::action::swf1::{
     ActionNextFrame, ActionPlay, ActionPrevFrame, ActionStop, ActionToggleQuality,
 };
 use crate::flash::action::swf2::ActionStopSounds;
 use crate::flash::action::swf4::field::ActionCall;
+use crate::flash::action::swf4::jump_if::{ActionIf, ActionJump};
 use crate::flash::action::swf4::simple::{
     ActionAdd, ActionAnd, ActionAsciiToChar, ActionCharToAscii, ActionCloneSprite, ActionDivide,
     ActionEndDrag, ActionEquals, ActionGetProperty, ActionGetTime, ActionGetVariable, ActionLess,
@@ -51,10 +54,6 @@ use crate::flash::action::swf4::ActionSetTarget2;
 
 /// Parses one action by instruction name (Java
 /// `ASMParser.parseAction`, private static).
-#[expect(
-    clippy::too_many_lines,
-    reason = "flat dispatch kept together so every case is auditable in one place"
-)]
 pub(super) fn parse_action(
     instruction_name: &str,
     lexer: &mut FlasmLexer,
@@ -77,6 +76,33 @@ pub(super) fn parse_action(
         "stopsounds" => Box::new(ActionStopSounds::new()),
         "togglequality" => Box::new(ActionToggleQuality::new()),
         "waitforframe" => field_ctors::from_wait_for_frame(lexer, charset, version)?,
+        other => parse_action_rest(
+            instruction_name,
+            other,
+            lexer,
+            constant_pool,
+            version,
+            charset,
+            profile,
+        )?,
+    };
+    // Java a.updateLength() (ASMParser.java:378).
+    let content_length = action.content_bytes_length();
+    action.action_base_mut().update_length(content_length);
+    Ok(action)
+}
+
+/// Middle arms of [`parse_action`].
+fn parse_action_rest(
+    instruction_name: &str,
+    lower: &str,
+    lexer: &mut FlasmLexer,
+    constant_pool: &[String],
+    version: i32,
+    charset: &str,
+    profile: Option<&dyn SwfProfile>,
+) -> Result<Box<dyn Action>, ActionParseException> {
+    let action: Box<dyn Action> = match lower {
         "add" => Box::new(ActionAdd::new()),
         "and" => Box::new(ActionAnd::new()),
         "asciitochar" => Box::new(ActionAsciiToChar::new()),
@@ -118,6 +144,32 @@ pub(super) fn parse_action(
         "tointeger" => Box::new(ActionToInteger::new()),
         "trace" => Box::new(ActionTrace::new()),
         "waitforframe2" => field_ctors::from_wait_for_frame2(lexer, charset, version)?,
+        other => {
+            return parse_action_tail(
+                instruction_name,
+                other,
+                lexer,
+                constant_pool,
+                version,
+                charset,
+                profile,
+            );
+        }
+    };
+    Ok(action)
+}
+
+/// Tail arms of [`parse_action`].
+fn parse_action_tail(
+    instruction_name: &str,
+    lower: &str,
+    lexer: &mut FlasmLexer,
+    constant_pool: &[String],
+    version: i32,
+    charset: &str,
+    profile: Option<&dyn SwfProfile>,
+) -> Result<Box<dyn Action>, ActionParseException> {
+    let action: Box<dyn Action> = match lower {
         "add2" => Box::new(ActionAdd2::new()),
         "bitand" => Box::new(ActionBitAnd::new()),
         "bitlshift" => Box::new(ActionBitLShift::new()),
@@ -193,9 +245,6 @@ pub(super) fn parse_action(
             }
         }
     };
-    // Java a.updateLength() (ASMParser.java:378).
-    let content_length = action.content_bytes_length();
-    action.action_base_mut().update_length(content_length);
     Ok(action)
 }
 
@@ -217,4 +266,53 @@ fn unknown_code(instruction_name: &str) -> Option<i32> {
     }
     let suffix: String = chars[8..].iter().collect();
     i32::from_str_radix(&suffix, 16).ok()
+}
+
+/// Jump/If classification of one parsed action.
+#[derive(PartialEq)]
+pub(super) enum JumpKind {
+    Jump,
+    If,
+}
+
+/// `(kind, identifier, link address, total length)`.
+pub(super) type JumpInfo = (JumpKind, Option<String>, i64, i32);
+
+/// Classifies one parsed action for label resolution.
+pub(super) fn parse_jump_kind(action: &dyn Action) -> Option<JumpInfo> {
+    if let Some(jump) = action.as_any().downcast_ref::<ActionJump>() {
+        return Some((
+            JumpKind::Jump,
+            jump.identifier.clone(),
+            action.get_address(),
+            action.get_total_action_length(),
+        ));
+    }
+    if let Some(deobf) = action.as_any().downcast_ref::<ActionDeobfuscateJump>() {
+        return Some((
+            JumpKind::Jump,
+            deobf.jump.identifier.clone(),
+            action.get_address(),
+            action.get_total_action_length(),
+        ));
+    }
+    action.as_any().downcast_ref::<ActionIf>().map(|if_action| {
+        (
+            JumpKind::If,
+            if_action.identifier.clone(),
+            action.get_address(),
+            action.get_total_action_length(),
+        )
+    })
+}
+
+/// `setJumpOffset` dispatch of label resolution.
+pub(super) fn set_parsed_jump_offset(action: &mut dyn Action, offset: i32) {
+    if let Some(jump) = action.as_any_mut().downcast_mut::<ActionJump>() {
+        jump.set_jump_offset(offset);
+    } else if let Some(deobf) = action.as_any_mut().downcast_mut::<ActionDeobfuscateJump>() {
+        deobf.jump.set_jump_offset(offset);
+    } else if let Some(if_action) = action.as_any_mut().downcast_mut::<ActionIf>() {
+        if_action.set_jump_offset(offset);
+    }
 }
