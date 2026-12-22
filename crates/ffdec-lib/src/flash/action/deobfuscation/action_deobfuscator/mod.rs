@@ -28,6 +28,7 @@
 pub mod analysis;
 /// Interpreter (`executeActions`).
 pub mod execute;
+pub mod execute_walk;
 /// Optimization passes.
 pub mod passes;
 /// Constant-pool tracking + fake functions.
