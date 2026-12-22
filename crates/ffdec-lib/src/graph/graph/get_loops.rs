@@ -38,22 +38,21 @@ fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    clippy::needless_pass_by_value,
     reason = "mirrors the 9-argument Java getLoopsWalk, kept whole; stopPart list cloned per branch as in Java"
 )]
 pub(crate) fn get_loops_walk(
     graph: &mut GraphContext,
     code: &Rc<dyn GraphSource>,
     local_data: &dyn BaseLocalData,
-    part_in: GraphPartRef,
+    part_in: &GraphPartRef,
     loops: &mut Vec<LoopRef>,
     throw_states: &mut [ThrowState],
-    stop_part: Option<Vec<GraphPartRef>>,
+    stop_part: Option<&[GraphPartRef]>,
     _first: bool,
     visited: &mut Vec<GraphPartRef>,
     level: i32,
 ) {
-    let mut part = part_in;
+    let mut part = part_in.clone();
     'loopwalk: loop {
         let Some(checked) = check_part(graph, local_data, None, &part) else {
             return;
@@ -151,10 +150,7 @@ pub(crate) fn get_loops_walk(
                 }
             }
             if !early_return {
-                if stop_part
-                    .as_ref()
-                    .is_some_and(|sp| contains_part(sp, &part))
-                {
+                if stop_part.is_some_and(|sp| contains_part(sp, &part)) {
                     early_return = true;
                 } else {
                     part.borrow_mut().level = level;
@@ -176,7 +172,8 @@ pub(crate) fn get_loops_walk(
                         );
                         {
                             let mut borrowed = created.borrow_mut();
-                            borrowed.stop_parts = stop_part.clone().unwrap_or_default();
+                            borrowed.stop_parts =
+                                stop_part.map_or_else(Vec::new, <[GraphPartRef]>::to_vec);
                             borrowed.phase = 1;
                         }
                         loops.push(created.clone());
@@ -205,10 +202,10 @@ pub(crate) fn get_loops_walk(
                     graph,
                     code,
                     local_data,
-                    target,
+                    &target,
                     loops,
                     throw_states,
-                    stop_part.clone(),
+                    stop_part,
                     false,
                     visited,
                     level,
@@ -223,7 +220,7 @@ pub(crate) fn get_loops_walk(
             &part,
             loops,
             throw_states,
-            stop_part.clone(),
+            stop_part,
             visited,
             level,
             is_loop,
@@ -242,7 +239,7 @@ pub(crate) fn get_loops_walk(
                 &current,
                 loops,
                 throw_states,
-                stop_part.clone(),
+                stop_part,
                 visited,
                 level,
             );
@@ -253,7 +250,6 @@ pub(crate) fn get_loops_walk(
 
 #[expect(
     clippy::too_many_arguments,
-    clippy::needless_pass_by_value,
     reason = "Java getLoopsWalk branch working set, split by phase"
 )]
 #[expect(
@@ -267,7 +263,7 @@ fn walk_branches(
     part: &GraphPartRef,
     loops: &mut Vec<LoopRef>,
     throw_states: &mut [ThrowState],
-    stop_part: Option<Vec<GraphPartRef>>,
+    stop_part: Option<&[GraphPartRef]>,
     visited: &mut Vec<GraphPartRef>,
     level: i32,
     is_loop: bool,
@@ -283,7 +279,7 @@ fn walk_branches(
             loops.as_slice(),
             &*throw_states,
         );
-        let mut stop2 = stop_part.clone().unwrap_or_default();
+        let mut stop2 = stop_part.map_or_else(Vec::new, <[GraphPartRef]>::to_vec);
         if let Some(n) = &next {
             stop2.push(n.clone());
         }
@@ -292,10 +288,10 @@ fn walk_branches(
                 graph,
                 code,
                 local_data,
-                next_parts[0].clone(),
+                &next_parts[0],
                 loops,
                 throw_states,
-                Some(stop2.clone()),
+                Some(&stop2),
                 false,
                 visited,
                 level + 1,
@@ -306,10 +302,10 @@ fn walk_branches(
                 graph,
                 code,
                 local_data,
-                next_parts[1].clone(),
+                &next_parts[1],
                 loops,
                 throw_states,
-                Some(stop2),
+                Some(&stop2),
                 false,
                 visited,
                 level + 1,
@@ -320,10 +316,10 @@ fn walk_branches(
                 graph,
                 code,
                 local_data,
-                n,
+                &n,
                 loops,
                 throw_states,
-                stop_part.clone(),
+                stop_part,
                 false,
                 visited,
                 level,
@@ -336,10 +332,10 @@ fn walk_branches(
             &next_parts,
             loops.as_slice(),
             &*throw_states,
-            stop_part.as_deref().unwrap_or(&[]),
+            stop_part.unwrap_or(&[]),
         );
         for p in &next_parts {
-            let mut stop2 = stop_part.clone().unwrap_or_default();
+            let mut stop2 = stop_part.map_or_else(Vec::new, <[GraphPartRef]>::to_vec);
             if let Some(n) = &next {
                 stop2.push(n.clone());
             }
@@ -353,10 +349,10 @@ fn walk_branches(
                     graph,
                     code,
                     local_data,
-                    p.clone(),
+                    p,
                     loops,
                     throw_states,
-                    Some(stop2),
+                    Some(&stop2),
                     false,
                     visited,
                     level + 1,
@@ -368,10 +364,10 @@ fn walk_branches(
                 graph,
                 code,
                 local_data,
-                n,
+                &n,
                 loops,
                 throw_states,
-                stop_part.clone(),
+                stop_part,
                 false,
                 visited,
                 level,
@@ -386,10 +382,10 @@ fn walk_branches(
             graph,
             code,
             local_data,
-            next_parts[0].clone(),
+            &next_parts[0],
             loops,
             throw_states,
-            stop_part.clone(),
+            stop_part,
             false,
             visited,
             level,

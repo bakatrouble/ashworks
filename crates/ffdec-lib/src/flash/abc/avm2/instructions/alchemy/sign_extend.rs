@@ -34,7 +34,7 @@ pub(super) fn sign_extend_sxi1_translate(ctx: &mut InsTranslateCtx) {
 
 #[expect(
     clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
+    reason = "uniform InsBehavior execute signature returns Result"
 )]
 pub(super) fn sign_extend_sxi1_execute(
     lda: &mut LocalDataArea,
@@ -91,7 +91,7 @@ pub(super) fn sign_extend_sxi8_translate(ctx: &mut InsTranslateCtx) {
 )]
 #[expect(
     clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
+    reason = "uniform InsBehavior execute signature returns Result"
 )]
 pub(super) fn sign_extend_sxi8_execute(
     lda: &mut LocalDataArea,
@@ -148,7 +148,7 @@ pub(super) fn sign_extend_sxi16_translate(ctx: &mut InsTranslateCtx) {
 )]
 #[expect(
     clippy::unnecessary_wraps,
-    reason = "ports InsBehavior::execute signature"
+    reason = "uniform InsBehavior execute signature returns Result"
 )]
 pub(super) fn sign_extend_sxi16_execute(
     lda: &mut LocalDataArea,

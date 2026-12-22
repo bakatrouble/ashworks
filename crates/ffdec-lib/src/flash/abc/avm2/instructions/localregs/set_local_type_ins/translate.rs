@@ -125,7 +125,7 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         ctx.stack,
         ctx.output,
         ctx.local_reg_types,
-        ctx.line_start_instruction.clone(),
+        ctx.line_start_instruction.as_ref(),
         alloc_current(Box::new(result)),
         reg_id,
         return_type,

@@ -23,10 +23,6 @@ use super::ActionGraph;
 use crate::graph::graph::common_part::get_most_common_part;
 
 /// Java `prepareSecondPass`.
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "Java prepareSecondPass may return null; hook shape is Option"
-)]
 pub(super) fn prepare_second_pass_impl(
     state: &ActionGraph,
     graph: &mut GraphContext,
@@ -34,7 +30,7 @@ pub(super) fn prepare_second_pass_impl(
     loops: &[LoopRef],
     throw_states: &[ThrowState],
     list: &[Stmt],
-) -> Option<SecondPassData> {
+) -> SecondPassData {
     let mut data = ActionSecondPassData::new();
     let mut processed: Vec<GraphPartRef> = Vec::new();
     check_second_pass_switches(
@@ -47,7 +43,7 @@ pub(super) fn prepare_second_pass_impl(
         &mut processed,
     );
     state.stash_prepared_second_pass(data.clone_payload());
-    Some(data.base)
+    data.base
 }
 
 fn get_first_list_item(list: &[Stmt]) -> Option<Stmt> {

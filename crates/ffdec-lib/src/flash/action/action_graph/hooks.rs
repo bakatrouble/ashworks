@@ -242,14 +242,14 @@ impl GraphHooks for ActionGraph {
         throw_states: &[ThrowState],
         list: &[crate::ir::Stmt],
     ) -> Option<SecondPassData> {
-        super::second_pass::prepare_second_pass_impl(
+        Some(super::second_pass::prepare_second_pass_impl(
             self,
             graph,
             local_data,
             loops,
             throw_states,
             list,
-        )
+        ))
     }
 
     fn get_sub_graphs(&self, _graph: &GraphContext) -> Vec<(String, GraphContext)> {

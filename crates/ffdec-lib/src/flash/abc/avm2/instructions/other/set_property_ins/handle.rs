@@ -188,7 +188,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         ctx.stack,
         ctx.output,
         ctx.local_reg_types,
-        ctx.line_start_instruction.clone(),
+        ctx.line_start_instruction.as_ref(),
         result_id,
         -1,
         resolution.type_item,

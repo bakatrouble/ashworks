@@ -142,7 +142,7 @@ pub fn handle_set_slot(
         ctx.stack,
         ctx.output,
         ctx.local_reg_types,
-        ctx.line_start_instruction.clone(),
+        ctx.line_start_instruction.as_ref(),
         alloc_current(Box::new(result)),
         -1,
         slot_type,

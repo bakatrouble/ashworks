@@ -14,20 +14,16 @@ use super::throw_states::scope_pos_after;
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::graph::graph::reachability_plumbing::invalidate_reachability_cache;
 /// Java `walkCatchPartsReg`.
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "mirrors the Java walkCatchPartsReg signature; the part is consumed by the recursion"
-)]
 pub(super) fn walk_catch_parts_reg(
     code: &Avm2Code,
     register_id: i32,
-    part: GraphPartRef,
+    part: &GraphPartRef,
     start_ip: i32,
     catch_parts: &mut Vec<GraphPartRef>,
     path: &[GraphPartRef],
     visited: &mut Vec<GraphPartRef>,
 ) {
-    if contains_part(visited, &part) {
+    if contains_part(visited, part) {
         return;
     }
     visited.push(part.clone());
@@ -57,7 +53,7 @@ pub(super) fn walk_catch_parts_reg(
         walk_catch_parts_reg(
             code,
             register_id,
-            next,
+            &next,
             next_start,
             catch_parts,
             &new_path,
@@ -69,20 +65,19 @@ pub(super) fn walk_catch_parts_reg(
 /// Java `walkCatchParts` (splits parts at scope drops).
 #[expect(
     clippy::too_many_arguments,
-    clippy::needless_pass_by_value,
     reason = "mirrors the Java walkCatchParts signature; the part is consumed by the recursion"
 )]
 pub(super) fn walk_catch_parts(
     graph: &mut GraphContext,
     stats: &CodeStats,
-    part: GraphPartRef,
+    part: &GraphPartRef,
     start_ip: i32,
     catch_parts: &mut Vec<GraphPartRef>,
     scope_pos: i32,
     all_parts: &mut Vec<GraphPartRef>,
     is_finally: bool,
 ) {
-    if contains_part(catch_parts, &part) {
+    if contains_part(catch_parts, part) {
         return;
     }
     let end = part.borrow().end;
@@ -126,7 +121,7 @@ pub(super) fn walk_catch_parts(
                     if let Some(position) = next_borrowed
                         .refs
                         .iter()
-                        .position(|reference| part_eq(reference, &part))
+                        .position(|reference| part_eq(reference, part))
                     {
                         next_borrowed.refs[position] = second_part.clone();
                     }
@@ -159,7 +154,7 @@ pub(super) fn walk_catch_parts(
         walk_catch_parts(
             graph,
             stats,
-            next,
+            &next,
             next_start,
             catch_parts,
             scope_pos,

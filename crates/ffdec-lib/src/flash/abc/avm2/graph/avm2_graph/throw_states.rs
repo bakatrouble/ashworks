@@ -206,7 +206,7 @@ impl Avm2Graph {
                     super::catch_walks::walk_catch_parts(
                         graph,
                         &stats_borrowed,
-                        part_ref.clone(),
+                        part_ref,
                         ip,
                         &mut catch_parts,
                         scope_pos,
@@ -271,7 +271,7 @@ impl Avm2Graph {
                         super::catch_walks::walk_catch_parts_reg(
                             &self.code.borrow(),
                             local_reg_id,
-                            part_ref.clone(),
+                            part_ref,
                             ip + 1,
                             &mut catch_parts,
                             &[],

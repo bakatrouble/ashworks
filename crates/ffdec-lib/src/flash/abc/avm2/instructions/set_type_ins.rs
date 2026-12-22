@@ -140,7 +140,6 @@ fn set_result_value(result: ItemId, new_value: ItemId, wrap_coerce: bool) {
 #[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    clippy::needless_pass_by_value,
     reason = "mirrors the Java handleResult parameter list and shared-reference value/result handling; unit arena installed by translate entry points"
 )]
 pub fn handle_result<S: std::hash::BuildHasher>(
@@ -148,7 +147,7 @@ pub fn handle_result<S: std::hash::BuildHasher>(
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
     local_reg_types: &FastHashMap<i32, ItemId, S>,
-    line_start: Option<Rc<Avm2Instruction>>,
+    line_start: Option<&Rc<Avm2Instruction>>,
     result: ItemId,
     reg_id: i32,
     _type_item: ItemId,
@@ -282,7 +281,7 @@ pub fn handle_result<S: std::hash::BuildHasher>(
                     });
                     stack.push(alloc_current(Box::new(LocalRegAvm2Item::new_rc(
                         None,
-                        line_start.clone(),
+                        line_start.cloned(),
                         reg_id,
                         Some(current),
                         Some(reg_type),
