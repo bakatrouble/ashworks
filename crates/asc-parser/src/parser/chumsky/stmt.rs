@@ -21,7 +21,7 @@ use chumsky::prelude::*;
 /// normal expression parser; `noin_expr` disables `in` for
 /// `for-in` binding targets; `stmt_b` is this parser's own handle.
 pub(crate) fn stmt_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
-    recursive::<'a, 'a, &'a [Token], Stmt, super::tokens::SpikeExtra, _, _>(|stmt| {
+    recursive::<'a, 'a, &'a [Token], Stmt, SpikeExtra, _, _>(|stmt| {
         let stmt_b: BP<'a, Stmt> = super::tokens::guarded_stmt(stmt.boxed());
         let noin = expr_parser_no_in(ctx, stmt_b.clone());
         super::program::stmt_or_decl(ctx, expr.clone(), noin, stmt_b)
@@ -87,7 +87,7 @@ pub(crate) fn decl_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>)
 /// single token that is not a recovery boundary (mirrors the hand
 /// parser's `synchronize`, minus its first-opener quirk).
 pub(crate) fn skip_element<'a>(ctx: &Ctx) -> BP<'a, ()> {
-    recursive::<'a, 'a, &'a [Token], (), super::tokens::SpikeExtra, _, _>(|group| {
+    recursive::<'a, 'a, &'a [Token], (), SpikeExtra, _, _>(|group| {
         let group_b: BP<'a, ()> = super::tokens::guarded(group.boxed());
         let opener = |open: TokenKind, close: TokenKind| {
             let close_b = close.clone();
@@ -188,9 +188,7 @@ pub(crate) fn recoverable<'a>(ctx: &Ctx, inner: BP<'a, Stmt>) -> BP<'a, Stmt> {
             Ok(value)
         })
         .to(Stmt::new(StmtKind::Error("Syntax error.".to_string())));
-    inner
-        .recover_with(chumsky::recovery::via_parser(recovery))
-        .boxed()
+    inner.recover_with(via_parser(recovery)).boxed()
 }
 
 /// Guarded statement repetition: parse statements (each under

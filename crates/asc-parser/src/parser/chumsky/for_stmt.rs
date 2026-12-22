@@ -245,7 +245,7 @@ pub(crate) fn for_stmt<'a>(
 ) -> BP<'a, Stmt> {
     let each = kind_is(&TokenKind::KwEach)
         .to(true)
-        .or(empty::<_, super::tokens::SpikeExtra>().to(false));
+        .or(empty::<_, SpikeExtra>().to(false));
     let lparen = kind_is(&TokenKind::LParen).or_not().try_map(|got, span| {
         got.ok_or_else(|| {
             SpikeError::text(
@@ -292,10 +292,9 @@ pub(crate) fn for_stmt<'a>(
         .then(lparen)
         .then(rest.map_with(|stmt, extra| (stmt, extra.span().start)))
         .map(
-            |((each_flag, _lparen_tok), (stmt, init_idx)): (
-                (bool, super::tokens::Tok<'_>),
-                (Stmt, usize),
-            )| (each_flag, stmt, init_idx),
+            |((each_flag, _lparen_tok), (stmt, init_idx)): ((bool, Tok<'_>), (Stmt, usize))| {
+                (each_flag, stmt, init_idx)
+            },
         )
         .validate(|parts: (bool, Stmt, usize), _extra, emit| {
             let (each_flag, stmt, init_idx) = parts;

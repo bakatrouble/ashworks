@@ -5,7 +5,9 @@ use super::error::SpikeError;
 use super::stmt::block_body;
 use super::tokens::{BP, Ctx, Tok, expect_insert, kind_is};
 use crate::ast::{Expr, ExprKind, FunctionDef, ObjectKey};
+use crate::lexer::string::decode_string_escapes;
 use crate::lexer::{Token, TokenKind};
+use crate::parser::chumsky::tokens::BlockKind;
 use chumsky::prelude::*;
 
 pub(crate) fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
@@ -37,10 +39,7 @@ pub(crate) fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Ex
                 let key = match super::tokens::peek_map(inp, |t| t.kind.clone()) {
                     Some(TokenKind::Str(span)) => {
                         super::tokens::take_next(inp);
-                        ObjectKey::Str(
-                            crate::lexer::string::decode_string_escapes(span.text(&src))
-                                .into_owned(),
-                        )
+                        ObjectKey::Str(decode_string_escapes(span.text(&src)).into_owned())
                     }
                     Some(TokenKind::Number(span)) => {
                         super::tokens::take_next(inp);
@@ -117,7 +116,7 @@ pub(crate) fn function_expr_parser<'a>(
     let function_expr = kind_is(&TokenKind::KwFunction)
         .then(function_head(ctx, self_expr.clone(), false))
         .then(
-            super::postfix::push_block(crate::parser::chumsky::tokens::BlockKind::Function)
+            super::postfix::push_block(BlockKind::Function)
                 .ignore_then(block_body(ctx, stmt_b.clone())),
         )
         .then_ignore(super::postfix::pop_block())

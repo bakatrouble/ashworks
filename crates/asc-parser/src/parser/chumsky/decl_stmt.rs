@@ -25,10 +25,10 @@ pub(crate) fn function_decl_stmt<'a>(
         .ignore_then(block_body(ctx, stmt_b.clone()))
         .then_ignore(pop_block())
         .map(|(stmts, close)| (Some(stmts), Some(close)));
-    let body_semi = kind_is(&TokenKind::Semi)
-        .ignore_then(empty::<_, super::tokens::SpikeExtra>().to((None, None)));
+    let body_semi =
+        kind_is(&TokenKind::Semi).ignore_then(empty::<_, SpikeExtra>().to((None, None)));
     let body_newline = peek_if("newline", |t| t.newline_before)
-        .ignore_then(empty::<_, super::tokens::SpikeExtra>().to((None, None)));
+        .ignore_then(empty::<_, SpikeExtra>().to((None, None)));
     // At EOF the reference stays silent here (only the enclosing
     // unclosed blocks report rightbrace). The feeding slice excludes
     // the trailing Eof token, so EOF is peek-absence here.
@@ -207,7 +207,7 @@ pub(crate) fn interface_stmt<'a>(
     // chumsky panics. `None` members are filtered out below.
     let skip_rest = skip_element(ctx).repeated().collect::<Vec<_>>();
     let recovery = super::tokens::any_tok().ignored().then(skip_rest).to(None);
-    let member = member.recover_with(chumsky::recovery::via_parser(recovery));
+    let member = member.recover_with(via_parser(recovery));
     let guard = peek_if("member", |t| !matches!(t.kind, TokenKind::RBrace));
     let members = guard
         .ignore_then(member)

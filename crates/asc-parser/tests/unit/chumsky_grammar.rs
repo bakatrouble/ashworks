@@ -3,6 +3,9 @@
 //! AST shapes (spans stripped) and first diagnostics are compared.
 
 use ash_asc_parser::ast::{Expr, StmtKind};
+use ash_asc_parser::parser::chumsky::parse_expr;
+use ash_asc_parser::parser::chumsky::parse_program;
+use ash_asc_parser::parser::chumsky::parse_unit;
 use ash_asc_parser::parser::{parse, parse_all};
 
 #[test]
@@ -11,7 +14,7 @@ fn chumsky_depth_errors_preserve_prior_errors_and_resume() {
         "var bad = ; var deep = {}1; var after = 2;",
         "!".repeat(1100)
     );
-    let (program, errors) = ash_asc_parser::parser::chumsky::parse_program(&src);
+    let (program, errors) = parse_program(&src);
     assert!(
         errors
             .first()
@@ -34,7 +37,7 @@ fn chumsky_depth_errors_preserve_prior_errors_and_resume() {
 #[test]
 fn chumsky_direct_deep_expression_reports_depth() {
     let src = format!("{}1", "!".repeat(1100));
-    let (_, errors) = ash_asc_parser::parser::chumsky::parse_expr(&src);
+    let (_, errors) = parse_expr(&src);
     assert!(
         errors
             .first()
@@ -57,7 +60,7 @@ fn chumsky_depth_first_diagnostics_match_handwritten() {
             format!("package {{ class C {{ function f():void {{ {src} }} }} }}"),
         ] {
             let expected = parse_all(&src).expect_err("handwritten rejects");
-            let (_, actual) = ash_asc_parser::parser::chumsky::parse_unit(&src);
+            let (_, actual) = parse_unit(&src);
             assert_eq!(actual.first(), expected.first(), "{src:.80}");
         }
     }
@@ -93,7 +96,7 @@ fn chumsky_depth_boundaries_match_handwritten_acceptance() {
     }
     for src in cases {
         let expected = parse_all(&src).is_ok();
-        let (_, actual) = ash_asc_parser::parser::chumsky::parse_unit(&src);
+        let (_, actual) = parse_unit(&src);
         assert_eq!(actual.is_empty(), expected, "{src:.80}: {actual:?}");
     }
 }
@@ -110,14 +113,14 @@ fn chumsky_recovery_cascades_match_handwritten() {
     ];
     for src in cases {
         let expected = parse_all(src).expect_err("handwritten rejects");
-        let (_, actual) = ash_asc_parser::parser::chumsky::parse_unit(src);
+        let (_, actual) = parse_unit(src);
         assert_eq!(actual, expected, "{src:?}");
     }
     // Repeated undefined CONFIG names are a cascade-count difference
     // (Scope policy soft metric): the hard gate is the first diagnostic.
     let src = "package { class C { function f():void { CONFIG::DEBUG { trace(1); } CONFIG::RELEASE { trace(2); } } } }";
     let expected = parse_all(src).expect_err("handwritten rejects");
-    let (_, actual) = ash_asc_parser::parser::chumsky::parse_unit(src);
+    let (_, actual) = parse_unit(src);
     assert_eq!(actual.first(), expected.first());
 }
 
@@ -150,7 +153,7 @@ pub(crate) fn prod_expr_shape(src: &str) -> String {
 }
 
 pub(crate) fn chumsky_expr_shape(src: &str) -> String {
-    let (expr, errors) = ash_asc_parser::parser::chumsky::parse_expr(src);
+    let (expr, errors) = parse_expr(src);
     assert!(errors.is_empty(), "chumsky errors for {src:?}: {errors:?}");
     shape(&expr.expect("chumsky expr"))
 }
@@ -198,7 +201,7 @@ pub(crate) fn prod_stmts_shape(src: &str) -> String {
 }
 
 pub(crate) fn chumsky_stmts_shape(src: &str) -> String {
-    let (stmts, errors) = ash_asc_parser::parser::chumsky::parse_program(src);
+    let (stmts, errors) = parse_program(src);
     assert!(errors.is_empty(), "chumsky errors for {src:?}: {errors:?}");
     shape(&stmts.expect("chumsky stmts"))
 }

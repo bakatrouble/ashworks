@@ -53,7 +53,7 @@ pub(crate) fn member_name<'a>(ctx: &Ctx) -> BP<'a, ash_ids::Symbol> {
             TokenKind::Star => ash_ids::Symbol::intern("*"),
             other => ash_ids::Symbol::intern(other.keyword_text().unwrap_or_default()),
         })
-        .recover_with(chumsky::recovery::via_parser(missing))
+        .recover_with(via_parser(missing))
         .boxed()
 }
 
@@ -78,7 +78,7 @@ pub(crate) fn skip_to_match<'a>(
 ) -> Option<Token> {
     let want = discrim(kind);
     loop {
-        let peeked = peek_map(inp, std::clone::Clone::clone);
+        let peeked = peek_map(inp, Clone::clone);
         let tok = peeked?;
         if discrim(&tok.kind) == want {
             take_next(inp);

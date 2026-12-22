@@ -34,6 +34,7 @@ use crate::parser::{ParseError, parse_all};
 use crate::visit::Visit;
 use ash_ids::NodeId;
 
+use crate::lexer::gaps::newline_count;
 pub use ash_ast::as3::trivia::{CommentKind, NodeTrivia, TriviaComment, TriviaTable};
 
 /// One numbered node's match span (pre-order index breaks ties:
@@ -157,7 +158,7 @@ fn split_gap(gap: &Gap, has_prev: bool) -> (Vec<TriviaComment>, Vec<TriviaCommen
     for seg in &gap.segments {
         match seg {
             Segment::Whitespace(text) => {
-                newlines += crate::lexer::gaps::newline_count(text);
+                newlines += newline_count(text);
                 if text.contains(['\n', '\r']) {
                     on_line = false;
                 }

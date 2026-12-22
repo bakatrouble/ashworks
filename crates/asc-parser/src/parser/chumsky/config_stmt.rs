@@ -12,6 +12,9 @@ use super::tokens::{
 };
 use crate::ast::{Stmt, StmtKind};
 use crate::lexer::{Token, TokenKind};
+use crate::parser::define_parse::config_arg_include;
+use crate::parser::define_parse::config_attr_include;
+use crate::parser::define_parse::define_eval::DefineSplice;
 use chumsky::prelude::*;
 
 /// Is `ns` a config namespace in this parse (define-listed,
@@ -47,7 +50,7 @@ pub(crate) fn config_splice(
     state: &SpikeState,
     ns: ash_ids::Symbol,
     name: ash_ids::Symbol,
-) -> Option<crate::parser::define_parse::define_eval::DefineSplice> {
+) -> Option<DefineSplice> {
     state
         .defines
         .splices
@@ -104,11 +107,7 @@ pub(crate) fn config_block_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, S
         .validate(|((ns_tok, name_tok), (body, _close)), extra, emit| {
             let ns = super::tokens::ident_text(&ns_tok);
             let name = super::tokens::ident_text(&name_tok);
-            let include = crate::parser::define_parse::config_attr_include(
-                &extra.state().defines,
-                ns.as_str(),
-                name.as_str(),
-            );
+            let include = config_attr_include(&extra.state().defines, ns.as_str(), name.as_str());
             match include {
                 Some(true) => Stmt::new(StmtKind::Block(body)),
                 Some(false) => Stmt::new(StmtKind::Empty),
@@ -173,9 +172,7 @@ pub(crate) fn config_directive_stmt(stmt_b: BP<'_, Stmt>) -> BP<'_, Stmt> {
         take_next(inp);
         take_next(inp);
         take_next(inp);
-        let include = if let Some(v) =
-            crate::parser::define_parse::config_attr_include(&inp.state().defines, &ns, &name)
-        {
+        let include = if let Some(v) = config_attr_include(&inp.state().defines, &ns, &name) {
             v
         } else {
             inp.state().config_errors.push(access_at(idx + 2, &name));
@@ -216,7 +213,7 @@ pub(crate) fn take_config_arg_prefix<'a>(
     take_next(inp);
     take_next(inp);
     take_next(inp);
-    let verdict = crate::parser::define_parse::config_arg_include(&inp.state().defines, &ns, &name);
+    let verdict = config_arg_include(&inp.state().defines, &ns, &name);
     if index == 0 {
         if verdict.is_none()
             && !inp

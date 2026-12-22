@@ -6,11 +6,14 @@ use crate::ast::{Expr, Program, Stmt, StmtKind};
 use crate::diag::AscCode;
 use crate::lexer::{Token, TokenKind, tokenize_all};
 use crate::parser::ParseError;
+use crate::parser::chumsky::depth::check_ast_depth;
+use crate::parser::define_parse::eval_define_values;
 use chumsky::Parser as _;
 use chumsky::cache::{Cache, Cached};
+use std::sync::mpsc::Sender;
 
 fn first_deep_token(ctx: &Ctx) -> Option<Token> {
-    let limit = i32::try_from(crate::parser::chumsky::tokens::MAX_PARSE_DEPTH).unwrap_or(i32::MAX);
+    let limit = i32::try_from(tokens::MAX_PARSE_DEPTH).unwrap_or(i32::MAX);
     let mut depth: i32 = 0;
     for tok in ctx.iter() {
         match tok.kind {
@@ -80,7 +83,7 @@ fn run<'a, O: Clone + Send>(
     // Evaluate `-define` values once (shared with the hand parser):
     // folded constants, reference-like splices, and the entry
     // diagnostics for non-constant initializers.
-    let define_set = crate::parser::define_parse::eval_define_values(defines);
+    let define_set = eval_define_values(defines);
     let entry_errors = define_set.entry_errors.clone();
     let mut state = tokens::SpikeState {
         ctx: Some(ctx.clone()),
@@ -91,9 +94,7 @@ fn run<'a, O: Clone + Send>(
     // top-level members there are parsed with `Class` block context (the
     // same preloaded block the handwritten `parse_script_body` pushes).
     if seed_class_block {
-        state
-            .blocks
-            .push(crate::parser::chumsky::tokens::BlockKind::Class);
+        state.blocks.push(tokens::BlockKind::Class);
     }
     let result = parser.parse_with_state(feeding, &mut state);
     let pending_front = state.pending.last().cloned();
@@ -145,7 +146,7 @@ fn run<'a, O: Clone + Send>(
 type WorkerJob = Box<dyn FnOnce() + Send>;
 
 struct Worker {
-    jobs: std::sync::mpsc::Sender<WorkerJob>,
+    jobs: Sender<WorkerJob>,
 }
 
 thread_local! {
@@ -166,7 +167,7 @@ pub fn on_worker<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static) ->
     WORKER.with(|slot| {
         let mut slot = slot.borrow_mut();
         if slot.is_none() {
-            let (jobs_tx, jobs_rx): (mpsc::Sender<WorkerJob>, mpsc::Receiver<WorkerJob>) =
+            let (jobs_tx, jobs_rx): (Sender<WorkerJob>, mpsc::Receiver<WorkerJob>) =
                 mpsc::channel();
             std::thread::Builder::new()
                 .name("chumsky".to_string())
@@ -246,8 +247,8 @@ fn merge(mut lex: Vec<ParseError>, parser_errors: Vec<ParseError>) -> Vec<ParseE
 /// Post-parse AST depth check (production `check_ast_depth`,
 /// iterative): on excess depth the program is discarded and the
 /// clean `input nested too deeply` diagnostic is returned.
-fn depth_check(prog: crate::ast::Program) -> (Option<crate::ast::Program>, Option<ParseError>) {
-    match crate::parser::chumsky::depth::check_ast_depth(&prog) {
+fn depth_check(prog: Program) -> (Option<Program>, Option<ParseError>) {
+    match check_ast_depth(&prog) {
         Ok(()) => (Some(prog), None),
         Err(error) => (None, Some(error)),
     }
@@ -261,7 +262,7 @@ fn parse_expr_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Expr>, Vec<ParseE
     let (output, mut errors) = run(parser, &ctx, false, &[]);
     let output = match output {
         Some(expr) => {
-            let prog = crate::ast::Program {
+            let prog = Program {
                 id: crate::ast::UNNUMBERED_NODE,
                 packages: Vec::new(),
                 statements: vec![Stmt::new(StmtKind::Expr(expr))],
@@ -295,7 +296,7 @@ pub(crate) fn parse_unit_inner(
     lex: Vec<ParseError>,
     seed_class_block: bool,
     defines: &[(String, String)],
-) -> (Option<crate::ast::Program>, Vec<ParseError>) {
+) -> (Option<Program>, Vec<ParseError>) {
     let parser = GRAMMARS.with(|grammars| grammars.get().unit.clone());
     let (output, mut errors) = run(parser, &ctx, seed_class_block, defines);
     let output = match output {
@@ -319,7 +320,7 @@ fn parse_program_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Vec<Stmt>>, Ve
     let (output, mut errors) = run(parser, &ctx, false, &[]);
     let output = match output {
         Some(stmts) => {
-            let prog = crate::ast::Program {
+            let prog = Program {
                 id: crate::ast::UNNUMBERED_NODE,
                 packages: Vec::new(),
                 statements: stmts,
@@ -350,7 +351,7 @@ pub fn parse_expr(src: &str) -> (Option<Expr>, Vec<ParseError>) {
 
 /// Parse a whole compilation unit with the chumsky grammar.
 #[must_use]
-pub fn parse_unit(src: &str) -> (Option<crate::ast::Program>, Vec<ParseError>) {
+pub fn parse_unit(src: &str) -> (Option<Program>, Vec<ParseError>) {
     let (ctx, lex) = setup(src);
     on_worker(move || parse_unit_inner(ctx, lex, false, &[]))
 }

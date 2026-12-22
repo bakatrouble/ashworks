@@ -62,7 +62,7 @@ pub(crate) fn type_args<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeRef>> {
 /// knotted with `recursive` because type arguments recurse
 /// (`Vector.<Vector.<int>>`); the mode propagates into arguments.
 pub(crate) fn type_parser<'a>(ctx: &Ctx, allow_nullable: bool) -> BP<'a, TypeRef> {
-    let parser = recursive::<'a, 'a, &'a [Token], TypeRef, super::tokens::SpikeExtra, _, _>(|ty| {
+    let parser = recursive::<'a, 'a, &'a [Token], TypeRef, SpikeExtra, _, _>(|ty| {
         let ty_b: BP<'a, TypeRef> = super::tokens::guarded(ty.boxed());
         type_body(ctx, allow_nullable, ty_b)
     })
@@ -134,10 +134,10 @@ fn type_body<'a>(ctx: &Ctx, allow_nullable: bool, args_ty: BP<'a, TypeRef>) -> B
     let question: BP<'a, bool> = if allow_nullable {
         kind_is(&TokenKind::Question)
             .to(true)
-            .or(empty::<_, super::tokens::SpikeExtra>().to(false))
+            .or(empty::<_, SpikeExtra>().to(false))
             .boxed()
     } else {
-        empty::<_, super::tokens::SpikeExtra>().to(false).boxed()
+        empty::<_, SpikeExtra>().to(false).boxed()
     };
     let dotted = ident_tok().then(segments).then(question).map_with(
         move |((tok, segs), nullable): ((super::tokens::Tok<'_>, Vec<Segment>), bool), extra| {
@@ -195,19 +195,17 @@ pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeRef> {
             TokenKind::Ident(_) | TokenKind::Star | TokenKind::KwVoid
         )
     })
-    .ignore_then(
-        empty::<_, super::tokens::SpikeExtra>().validate(move |(), extra, emit| {
-            let idx = extra.span().end;
-            let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
-            emit.emit(SpikeError::expecting(extra.span(), "identifier"));
-            TypeRef::error(found.span)
-        }),
-    );
+    .ignore_then(empty::<_, SpikeExtra>().validate(move |(), extra, emit| {
+        let idx = extra.span().end;
+        let found = tok_at(state_ctx(extra.state()), idx).clone();
+        emit.emit(SpikeError::expecting(extra.span(), "identifier"));
+        TypeRef::error(found.span)
+    }));
     let parser = type_parser(ctx, true)
-        .recover_with(chumsky::recovery::via_parser(dummy))
+        .recover_with(via_parser(dummy))
         .boxed();
-    custom::<_, &[Token], (TypeRef, Option<usize>), super::tokens::SpikeExtra>(move |inp| {
-        let start = super::tokens::cursor_index(inp);
+    custom::<_, &[Token], (TypeRef, Option<usize>), SpikeExtra>(move |inp| {
+        let start = cursor_index(inp);
         let trips = inp.state().depth_trips;
         let result = inp.parse(parser.clone());
         if inp.state().depth_trips == trips {
@@ -215,7 +213,7 @@ pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeRef> {
         }
         let depth_at = inp.state().depth_trip_at;
         inp.state().depth_aborting = false;
-        while super::tokens::peek_map(inp, |t| {
+        while peek_map(inp, |t| {
             !matches!(
                 t.kind,
                 TokenKind::Semi | TokenKind::RBrace | TokenKind::RParen
@@ -223,9 +221,9 @@ pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeRef> {
         })
         .unwrap_or(false)
         {
-            super::tokens::take_next(inp);
+            take_next(inp);
         }
-        let span = tok_at(super::tokens::state_ctx(inp.state()), start).span;
+        let span = tok_at(state_ctx(inp.state()), start).span;
         Ok((TypeRef::error(span), Some(depth_at)))
     })
     .validate(|(ty, depth), _, emit| {
@@ -262,7 +260,7 @@ pub(crate) fn dotted_name<'a>(_ctx: &Ctx) -> BP<'a, (Vec<ash_ids::Symbol>, Optio
             ),
              extra| {
                 let start_idx = extra.span().start;
-                let ctx = super::tokens::state_ctx(extra.state());
+                let ctx = state_ctx(extra.state());
                 let mut path = vec![head];
                 let mut last_dot = None;
                 for (dot, seg) in &segments {

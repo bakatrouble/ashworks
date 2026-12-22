@@ -8,6 +8,7 @@ use super::tokens::{
 };
 use crate::ast::{Expr, ExprKind, UnOp};
 use crate::lexer::{Token, TokenKind};
+use crate::parser::chumsky::tokens::MAX_PARSE_DEPTH;
 use chumsky::prelude::*;
 
 /// Prefix operators folded over the postfix atom.
@@ -43,7 +44,7 @@ pub(crate) fn unary_parser<'a>(
         custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
             let ctx = super::tokens::state_ctx(inp.state()).clone();
             let mut ops = Vec::new();
-            let remaining = crate::parser::chumsky::tokens::MAX_PARSE_DEPTH
+            let remaining = MAX_PARSE_DEPTH
                 .saturating_sub(inp.state().depth)
                 .saturating_add(1) as usize;
             while ops.len() < remaining {

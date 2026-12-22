@@ -8,6 +8,7 @@
 
 use super::tokens::{Ctx, expecting_message, format_expected_found};
 use crate::diag::AscCode;
+use crate::lexer::string::decode_string_escapes;
 use crate::lexer::{LitSpan, Token, TokenKind};
 use crate::parser::ParseError;
 use ash_ids::Symbol;
@@ -66,9 +67,7 @@ impl FoundText {
             Self::Class(name) => (*name).to_string(),
             Self::Ident(s) => s.to_string(),
             Self::Number(span) => span.text(src).to_string(),
-            Self::Str(span) => {
-                crate::lexer::string::decode_string_escapes(span.text(src)).into_owned()
-            }
+            Self::Str(span) => decode_string_escapes(span.text(src)).into_owned(),
         }
     }
 }

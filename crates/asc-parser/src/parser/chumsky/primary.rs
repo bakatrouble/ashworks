@@ -111,7 +111,7 @@ fn leaf_primary<'a>(_ctx: &Ctx) -> BP<'a, Expr> {
             let src = super::tokens::state_ctx(extra.state()).src.clone();
             leaf_kind(&tok, span, &src).map(|kind| (kind, start))
         })
-        .map_with(|(kind, start): (ExprKind, crate::lexer::Span), extra| {
+        .map_with(|(kind, start): (ExprKind, Span), extra| {
             Expr::new(kind, super::tokens::thru_extra(extra, start))
         })
         .boxed()
@@ -151,18 +151,17 @@ fn primary<'a>(
         let mut items: Vec<Expr> = Vec::new();
         let mut index = 0_usize;
         loop {
-            let at_end = super::tokens::peek_map(inp, |t| {
+            let at_end = peek_map(inp, |t| {
                 matches!(t.kind, TokenKind::RBracket | TokenKind::Eof)
             })
             .unwrap_or(true);
             if at_end {
                 break;
             }
-            let is_elision = super::tokens::peek_map(inp, |t| matches!(t.kind, TokenKind::Comma))
-                .unwrap_or(false);
+            let is_elision = peek_map(inp, |t| matches!(t.kind, TokenKind::Comma)).unwrap_or(false);
             if is_elision {
                 let ctx2 = super::tokens::state_ctx(inp.state()).clone();
-                let span = super::tokens::thru(
+                let span = thru(
                     &ctx2,
                     super::tokens::peek_span(inp),
                     super::tokens::cursor_index(inp),
@@ -182,8 +181,7 @@ fn primary<'a>(
             if include {
                 items.push(item);
             }
-            let comma = super::tokens::peek_map(inp, |t| matches!(t.kind, TokenKind::Comma))
-                .unwrap_or(false);
+            let comma = peek_map(inp, |t| matches!(t.kind, TokenKind::Comma)).unwrap_or(false);
             if !comma {
                 break;
             }
@@ -254,7 +252,7 @@ fn new_or_primary<'a>(
     self_expr: BP<'a, Expr>,
     stmt_b: BP<'a, crate::ast::Stmt>,
 ) -> BP<'a, Expr> {
-    recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|nop| {
+    recursive::<'a, 'a, &'a [Token], Expr, SpikeExtra, _, _>(|nop| {
         let nop_b: BP<'a, Expr> = super::tokens::guarded(nop.boxed());
         let vector = kind_is(&TokenKind::Lt)
             .ignore_then(type_args(ctx))
@@ -268,8 +266,7 @@ fn new_or_primary<'a>(
             .then_ignore(expect_insert(ctx, TokenKind::RBracket))
             .map(|(mut tys, items)| {
                 let ty = if tys.len() == 1 {
-                    tys.pop()
-                        .unwrap_or_else(|| TypeRef::error(crate::lexer::Span::default()))
+                    tys.pop().unwrap_or_else(|| TypeRef::error(Span::default()))
                 } else {
                     let joined = tys
                         .iter()

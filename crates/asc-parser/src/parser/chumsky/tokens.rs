@@ -112,7 +112,7 @@ impl<T: Clone> RollbackStack<T> {
 #[derive(Default)]
 pub(crate) struct SpikeState {
     pub(crate) pending: RollbackStack<Token>,
-    pub(crate) blocks: RollbackStack<crate::parser::chumsky::tokens::BlockKind>,
+    pub(crate) blocks: RollbackStack<BlockKind>,
     pub(crate) depth: u32,
     pub(crate) stmt_depth: u32,
     pub(crate) has_attrs: bool,
@@ -125,7 +125,7 @@ pub(crate) struct SpikeState {
     pub(crate) recovered_error: bool,
     /// Per-parse token stream for span lookups; kept out of cached parsers.
     pub(crate) ctx: Option<Ctx>,
-    pub(crate) defines: crate::parser::define_parse::DefineSet, // evaluated -define values
+    pub(crate) defines: DefineSet, // evaluated -define values
     pub(crate) extra_config_ns: Vec<ash_ids::Symbol>, // in-source `config namespace` names
     pub(crate) config_errors: RollbackStack<SpikeError>, // undefined CONFIG::name reads
 }
@@ -366,3 +366,4 @@ pub(crate) use super::guard::{guarded, guarded_stmt};
 // Statement-level helpers live in `tokens_stmt.rs` and are re-exported
 // here so existing `super::tokens::*` paths keep working.
 pub(crate) use super::tokens_stmt::*;
+use crate::parser::define_parse::DefineSet;

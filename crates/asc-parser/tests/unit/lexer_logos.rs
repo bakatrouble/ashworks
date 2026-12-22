@@ -165,12 +165,7 @@ fn error_positions_and_recovery_streams() {
     );
     assert_eq!(errs.len(), 1);
     assert_eq!((errs[0].line, errs[0].column), (1, 9));
-    assert_eq!(
-        errs[0].code,
-        ash_asc_parser::lexer::tokenize("var s = \"x\n\"")
-            .unwrap_err()
-            .code
-    );
+    assert_eq!(errs[0].code, tokenize("var s = \"x\n\"").unwrap_err().code);
 }
 
 #[test]

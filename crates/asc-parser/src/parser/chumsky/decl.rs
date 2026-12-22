@@ -11,6 +11,7 @@ use super::tokens::{
 
 use super::types::committed_type;
 use crate::ast::{Expr, ExprKind, FunctionSig, Param, PragmaArg, PragmaItem, TypeRef, VarBinding};
+use crate::lexer::string::decode_string_escapes;
 use crate::lexer::{Span, Token, TokenKind};
 use chumsky::prelude::*;
 
@@ -40,9 +41,7 @@ fn accessor_parser<'a>() -> BP<'a, (bool, bool)> {
     choice_bp![
         get.boxed(),
         set.boxed(),
-        empty::<_, super::tokens::SpikeExtra>()
-            .to((false, false))
-            .boxed(),
+        empty::<_, SpikeExtra>().to((false, false)).boxed(),
     ]
 }
 
@@ -55,9 +54,7 @@ fn head_name_parser<'a>() -> BP<'a, (Option<ash_ids::Symbol>, Option<Span>)> {
     choice_bp![
         ident.boxed(),
         kw_name.boxed(),
-        empty::<_, super::tokens::SpikeExtra>()
-            .to((None, None))
-            .boxed(),
+        empty::<_, SpikeExtra>().to((None, None)).boxed(),
     ]
 }
 
@@ -92,17 +89,15 @@ fn param_type<'a>(ctx: &Ctx) -> BP<'a, Option<TypeRef>> {
 /// identifier diagnostic in the `)` one.
 fn dummy_param_name<'a>(_ctx: &Ctx) -> BP<'a, super::tokens::Tok<'a>> {
     peek_if("parameter", |t| !matches!(t.kind, TokenKind::RParen))
-        .ignore_then(
-            empty::<_, super::tokens::SpikeExtra>().map_with(move |(), extra| {
-                let idx = extra.span().end;
-                let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
-                super::tokens::Tok::Owned(Token {
-                    kind: TokenKind::Ident(ash_ids::Symbol::empty()),
-                    span: found.span,
-                    newline_before: false,
-                })
-            }),
-        )
+        .ignore_then(empty::<_, SpikeExtra>().map_with(move |(), extra| {
+            let idx = extra.span().end;
+            let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
+            super::tokens::Tok::Owned(Token {
+                kind: TokenKind::Ident(ash_ids::Symbol::empty()),
+                span: found.span,
+                newline_before: false,
+            })
+        }))
         .boxed()
 }
 
@@ -114,17 +109,14 @@ fn dummy_param_name<'a>(_ctx: &Ctx) -> BP<'a, super::tokens::Tok<'a>> {
 /// failures keep the speculative error (and the caller's `or_not`
 /// rewind), preserving existing recovery behaviour elsewhere.
 pub(crate) fn committed_expr<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Expr> {
-    let dummy = terminator_peek(ctx).ignore_then(empty::<_, super::tokens::SpikeExtra>().map_with(
-        move |(), extra| {
+    let dummy =
+        terminator_peek(ctx).ignore_then(empty::<_, SpikeExtra>().map_with(move |(), extra| {
             let idx = extra.span().end;
             let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
             Expr::new(ExprKind::Ident(ash_ids::Symbol::empty()), found.span)
-        },
-    ));
-    let parser = expr
-        .recover_with(chumsky::recovery::via_parser(dummy))
-        .boxed();
-    custom::<_, &[Token], (Expr, Option<usize>), super::tokens::SpikeExtra>(move |inp| {
+        }));
+    let parser = expr.recover_with(via_parser(dummy)).boxed();
+    custom::<_, &[Token], (Expr, Option<usize>), SpikeExtra>(move |inp| {
         let start = super::tokens::cursor_index(inp);
         let trips = inp.state().depth_trips;
         let result = inp.parse(parser.clone());
@@ -165,7 +157,7 @@ pub(crate) fn committed_expr<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Expr> 
 pub(crate) fn param_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Param> {
     let rest = kind_is(&TokenKind::DotDotDot)
         .to(true)
-        .or(empty::<_, super::tokens::SpikeExtra>().to(false));
+        .or(empty::<_, SpikeExtra>().to(false));
     let ty = kind_is(&TokenKind::Colon)
         .ignore_then(param_type(ctx))
         .or_not()
@@ -173,7 +165,7 @@ pub(crate) fn param_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Param> {
     let default = kind_is(&TokenKind::Assign)
         .ignore_then(committed_expr(ctx, expr))
         .or_not();
-    let name = ident_tok().recover_with(chumsky::recovery::via_parser(dummy_param_name(ctx)));
+    let name = ident_tok().recover_with(via_parser(dummy_param_name(ctx)));
     rest.then(name)
         .then(ty)
         .then(default)
@@ -202,7 +194,7 @@ pub(crate) fn close_paren<'a>() -> BP<'a, ()> {
 }
 
 pub(crate) fn close_delimiter<'a>(closing: TokenKind, name: &'static str) -> BP<'a, ()> {
-    custom::<_, &[Token], Option<usize>, super::tokens::SpikeExtra>(move |inp| {
+    custom::<_, &[Token], Option<usize>, SpikeExtra>(move |inp| {
         let start = super::tokens::cursor_index(inp);
         let mut missing = false;
         loop {
@@ -351,7 +343,7 @@ fn pragma_arg<'a>() -> BP<'a, Option<PragmaArg>> {
             let src = super::tokens::state_ctx(extra.state()).src.clone();
             match &tok.kind {
                 TokenKind::Str(span) => Some(PragmaArg::Str(
-                    crate::lexer::string::decode_string_escapes(span.text(&src)).into_owned(),
+                    decode_string_escapes(span.text(&src)).into_owned(),
                 )),
                 _ => Some(PragmaArg::Ident(ash_ids::Symbol::empty())),
             }
@@ -364,7 +356,7 @@ fn pragma_arg<'a>() -> BP<'a, Option<PragmaArg>> {
         number.boxed(),
         string.boxed(),
         ident.boxed(),
-        empty::<_, super::tokens::SpikeExtra>().to(None).boxed(),
+        empty::<_, SpikeExtra>().to(None).boxed(),
     ]
 }
 

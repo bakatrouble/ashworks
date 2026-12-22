@@ -263,11 +263,7 @@ fn finish_stray_closer<'a>(
 pub(crate) fn expr_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
     let recovery = peek_if("expression", |t| t.kind.keyword_text().is_none())
         .ignore_then(super::postfix::recover_to_ident(expr.clone()));
-    let expr = super::decl::committed_expr(
-        ctx,
-        expr.recover_with(chumsky::recovery::via_parser(recovery))
-            .boxed(),
-    );
+    let expr = super::decl::committed_expr(ctx, expr.recover_with(via_parser(recovery)).boxed());
     let term = terminator(ctx);
     custom::<_, &[Token], (Stmt, Option<(usize, &'static str)>), super::tokens::SpikeExtra>(
         move |inp| {

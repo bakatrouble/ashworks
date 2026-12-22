@@ -4,6 +4,7 @@
 
 use super::chumsky_grammar_more::{chumsky_unit_shape, prod_unit_shape};
 use ash_asc_parser::ast::StmtKind;
+use ash_asc_parser::parser::chumsky::parse_unit;
 use ash_asc_parser::parser::parse_all;
 
 #[test]
@@ -64,7 +65,7 @@ fn chumsky_member_recovery_first_diag_matches_production() {
     ];
     for src in cases {
         let prod_errors = parse_all(src).expect_err("production must reject");
-        let chumsky_errors = ash_asc_parser::parser::chumsky::parse_unit(src).1;
+        let chumsky_errors = parse_unit(src).1;
         assert_eq!(
             (
                 chumsky_errors[0].line,
@@ -80,9 +81,7 @@ fn chumsky_member_recovery_first_diag_matches_production() {
         );
     }
     // Recovery still reaches the good member after a broken one.
-    let (prog, _) = ash_asc_parser::parser::chumsky::parse_unit(
-        "package { public class C { public var x:; public var y:int; } }",
-    );
+    let (prog, _) = parse_unit("package { public class C { public var x:; public var y:int; } }");
     let prog = prog.expect("recovered unit");
     let ash_asc_parser::ast::PackageItem::Stmt(stmt) = &prog.packages[0].items[0] else {
         panic!("expected class stmt");
@@ -97,7 +96,7 @@ fn chumsky_member_recovery_first_diag_matches_production() {
         "good member after broken var must survive: {:?}",
         class.members
     );
-    let (prog, _) = ash_asc_parser::parser::chumsky::parse_unit(
+    let (prog, _) = parse_unit(
         "package { public interface I { function m():void; garbage; function n():void; } }",
     );
     let prog = prog.expect("recovered unit");
@@ -121,6 +120,6 @@ fn chumsky_member_recovery_first_diag_matches_production() {
 fn chumsky_bad_parameter_type_recovers_at_closing_paren() {
     let src = "package { public class C { function add(a:int, b:in[t = 2):int { return 1; } } }";
     let expected = parse_all(src).expect_err("handwritten parser rejects input");
-    let (_, errors) = ash_asc_parser::parser::chumsky::parse_unit(src);
+    let (_, errors) = parse_unit(src);
     assert_eq!(errors, expected);
 }

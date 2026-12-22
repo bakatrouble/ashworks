@@ -390,7 +390,7 @@ fn punctuation_maximal_munch() {
 fn hex_escape_decodes_to_char() {
     // `\x41` is `A` (the `w-strings-00` pool entry).
     let src = "\"A\\x41\\n\"";
-    let tokens = ash_asc_parser::lexer::tokenize(src).expect("lexes");
+    let tokens = tokenize(src).expect("lexes");
     let text = tokens
         .iter()
         .find_map(|t| t.string_text(src).map(std::borrow::Cow::into_owned));

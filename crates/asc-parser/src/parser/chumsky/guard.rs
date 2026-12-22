@@ -3,6 +3,7 @@
 
 use super::error::SpikeError;
 use super::tokens::{BP, SpikeExtra};
+use crate::parser::chumsky::tokens::MAX_PARSE_DEPTH;
 use chumsky::prelude::*;
 
 /// Wrap a recursive parser handle with the live-depth guard: entry
@@ -20,7 +21,7 @@ pub(crate) fn guarded<'a, O: 'a>(inner: BP<'a, O>) -> BP<'a, O> {
             ));
         }
         state.depth += 1;
-        if state.depth > crate::parser::chumsky::tokens::MAX_PARSE_DEPTH {
+        if state.depth > MAX_PARSE_DEPTH {
             state.depth -= 1;
             state.depth_trips += 1;
             state.depth_aborting = true;
@@ -47,9 +48,7 @@ pub(crate) fn guarded_stmt<'a, O: 'a>(inner: BP<'a, O>) -> BP<'a, O> {
     let push = empty::<_, SpikeExtra>().try_map_with(|(), extra| {
         let span = extra.span();
         let state = &mut *extra.state();
-        if state.depth_aborting
-            || state.stmt_depth >= crate::parser::chumsky::tokens::MAX_PARSE_DEPTH
-        {
+        if state.depth_aborting || state.stmt_depth >= MAX_PARSE_DEPTH {
             if !state.depth_aborting {
                 state.depth_trips += 1;
                 state.depth_trip_at = span.start;

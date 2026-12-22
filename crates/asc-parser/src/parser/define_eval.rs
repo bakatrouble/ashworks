@@ -15,6 +15,7 @@ use crate::ast::{Expr, ExprKind, Qualified, UnOp};
 #[path = "define_fold.rs"]
 pub(crate) mod define_fold;
 use crate::diag::AscCode;
+use crate::parser::chumsky::snippet::parse_expr_snippet;
 pub(crate) use define_fold::{ConstVal, parse_number_text};
 use define_fold::{binary_result_type, compute_binary, literal_type_name};
 use std::collections::{HashMap, HashSet};
@@ -170,8 +171,7 @@ fn parse_define_value(text: &str) -> Option<Expr> {
     // `parse_expr` + peek). Config reads stay qualified instead of
     // erroring (permissive): the fold resolves them afterwards, so
     // Access diagnostics are filtered out rather than rejecting.
-    let (expr, parser_errors, lex_errors, ctx, consumed) =
-        crate::parser::chumsky::snippet::parse_expr_snippet(text);
+    let (expr, parser_errors, lex_errors, ctx, consumed) = parse_expr_snippet(text);
     if !lex_errors.is_empty()
         || parser_errors
             .iter()

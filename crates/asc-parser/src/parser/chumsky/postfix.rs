@@ -11,6 +11,8 @@ use super::tokens::{
 use super::types::type_args;
 use crate::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, UnOp};
 use crate::lexer::{Token, TokenKind};
+use crate::parser::chumsky::tokens::BlockKind;
+use crate::parser::chumsky::tokens::MAX_CHAIN_STEPS;
 use chumsky::prelude::*;
 
 /// Argument list contents (after `(`): comma-separated expressions,
@@ -92,8 +94,8 @@ pub(crate) fn apply_steps<'a>(
     custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
         let ctx = super::tokens::state_ctx(inp.state()).clone();
         let mut lhs = inp.parse(atom.clone())?;
-        for step_count in 0..=crate::parser::chumsky::tokens::MAX_CHAIN_STEPS {
-            if step_count == crate::parser::chumsky::tokens::MAX_CHAIN_STEPS {
+        for step_count in 0..=MAX_CHAIN_STEPS {
+            if step_count == MAX_CHAIN_STEPS {
                 return Err(super::tokens::chain_depth_error(inp));
             }
             let starter = peek_map(inp, |t| match t.kind {
@@ -268,11 +270,7 @@ pub(crate) fn postfix_step<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>, full: bool) -
         .boxed();
     let index_recovery = recover_to_ident(self_expr.clone());
     let bracket = kind_is(&TokenKind::LBracket)
-        .then(
-            self_expr
-                .clone()
-                .recover_with(chumsky::recovery::via_parser(index_recovery)),
-        )
+        .then(self_expr.clone().recover_with(via_parser(index_recovery)))
         .then_ignore(super::decl::close_delimiter(
             TokenKind::RBracket,
             "rightbracket",
@@ -334,7 +332,7 @@ pub(crate) fn postfix_step<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>, full: bool) -
 
 /// Push a block kind (mirrors `Parser::push_block`); rolled back
 /// by combinator checkpoints when the enclosing parse rewinds.
-pub(crate) fn push_block<'a>(kind: crate::parser::chumsky::tokens::BlockKind) -> BP<'a, ()> {
+pub(crate) fn push_block<'a>(kind: BlockKind) -> BP<'a, ()> {
     empty::<_, SpikeExtra>()
         .try_map_with(move |(), extra| {
             extra.state().blocks.push(kind);

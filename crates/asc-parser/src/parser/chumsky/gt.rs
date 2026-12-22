@@ -72,7 +72,7 @@ fn take_gt_close<'a>(
         }
         return None;
     }
-    let tok = peek_map(inp, std::clone::Clone::clone)?;
+    let tok = peek_map(inp, Clone::clone)?;
     if is_gt_class(&tok.kind) {
         take_next(inp);
         let state = &mut inp.state().pending;
@@ -90,7 +90,7 @@ fn take_gt_close<'a>(
 /// next gt-class token (consuming it), stopping unconsumed at
 /// `{`/`}`/EOF and consuming a `;`.
 pub(crate) fn gt_close<'a>(_ctx: &Ctx) -> BP<'a, super::tokens::Tok<'a>> {
-    custom::<_, &[Token], super::tokens::Tok<'a>, super::tokens::SpikeExtra>(move |inp| {
+    custom::<_, &[Token], super::tokens::Tok<'a>, SpikeExtra>(move |inp| {
         if inp.state().depth_aborting {
             let idx = inp.state().depth_trip_at;
             return Err(SpikeError::text(
@@ -102,7 +102,7 @@ pub(crate) fn gt_close<'a>(_ctx: &Ctx) -> BP<'a, super::tokens::Tok<'a>> {
             return Ok(super::tokens::Tok::Owned(tok));
         }
         let idx = cursor_index(inp);
-        let found = peek_map(inp, std::clone::Clone::clone)
+        let found = peek_map(inp, Clone::clone)
             .unwrap_or_else(|| tok_at(state_ctx(inp.state()), idx).clone());
         emit_now(
             inp,
