@@ -243,10 +243,10 @@ fn code_formatting_defaults() {
     let fmt = CodeFormatting::new();
     assert_eq!(fmt.new_line_chars, "\r\n");
     assert_eq!(fmt.indent_string, "   ");
-    assert!(fmt.begin_block_on_new_line);
-    assert!(!fmt.space_before_parentheses_if_parentheses);
-    assert!(!fmt.space_around_operators_assignment_operators);
-    assert!(!fmt.space_before_array_access_brackets);
+    assert!(fmt.begin_block_on_new_line());
+    assert!(!fmt.space_before_parentheses_if_parentheses());
+    assert!(!fmt.space_around_operators_assignment_operators());
+    assert!(!fmt.space_before_array_access_brackets());
 }
 
 #[test]
