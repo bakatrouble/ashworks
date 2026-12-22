@@ -16,7 +16,7 @@ use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::throw_state::ThrowState;
 
 use super::Avm2Graph;
-use super::ignored_switches::is_finally_exception;
+use super::finally_apply::is_finally_exception;
 use super::local_regs_usage::calculate_local_regs_usage;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::FastHashSet;

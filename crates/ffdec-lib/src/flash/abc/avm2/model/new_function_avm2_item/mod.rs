@@ -20,6 +20,8 @@
 //!   header (Java would throw).
 
 mod copy_impl;
+use crate::flash::abc::types::method_body::source::MethodBodySourceFullArgs;
+use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -212,23 +214,23 @@ impl NewFunctionAvm2Item {
                 seen.insert(i32::try_from(body.method).unwrap_or(i32::MAX));
                 return cached.clone();
             }
-            let converted = convert_method_body_items(
-                &self.abc,
-                indexing,
+            let converted = convert_method_body_items(ConvertMethodBodyItemsArgs {
+                abc: &self.abc,
+                abc_index: indexing,
                 body,
-                local_data.swf_version,
-                self.script_index,
-                self.class_index,
-                &mut inner_convert_data,
-                call_stack.to_vec(),
+                swf_version: local_data.swf_version,
+                script_index: self.script_index,
+                class_index: self.class_index,
+                convert_data: &mut inner_convert_data,
+                call_stack: call_stack.to_vec(),
                 path,
-                &local_data.fully_qualified_names,
-                self.is_static,
-                0,
-                None,
-                seen,
-                &local_data.used_deobfuscations,
-            );
+                fully_qualified_names: &local_data.fully_qualified_names,
+                is_static: self.is_static,
+                initializer_type: 0,
+                init_traits: None,
+                seen_methods: seen,
+                used_deobfuscations: &local_data.used_deobfuscations,
+            });
             let mut cache = cache.borrow_mut();
             if cache.len() >= NESTED_CONVERT_CACHE_CAP {
                 cache.clear();
@@ -314,20 +316,20 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 self.nested_items(body, indexing, local_data, &mut seen, &call_stack, &path);
             // Java toString classIndex is localData.classIndex
             // (:138), not the item field used by convert above.
-            body_text = method_body_source_full(
-                &self.abc,
+            body_text = method_body_source_full(MethodBodySourceFullArgs {
+                abc: &self.abc,
                 body,
-                &items,
-                local_data.swf_version,
-                self.script_index,
-                local_data.class_index,
+                converted: &items,
+                swf_version: local_data.swf_version,
+                script_index: self.script_index,
+                class_index: local_data.class_index,
                 call_stack,
-                &local_data.fully_qualified_names,
-                &seen,
-                &local_data.used_deobfuscations,
-                local_data.heuristic_local_names,
-                local_data.deobfuscation_mode,
-            );
+                fully_qualified_names: &local_data.fully_qualified_names,
+                seen_methods: &seen,
+                used_deobfuscations: &local_data.used_deobfuscations,
+                heuristic_local_names: local_data.heuristic_local_names,
+                deobfuscation_mode: local_data.deobfuscation_mode,
+            });
         }
         ItemTokens::literal_as3(&format!(
             "function{name_toks}({params_toks}):{return_toks} {}",

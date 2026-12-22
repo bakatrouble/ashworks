@@ -2,6 +2,7 @@
 //! `Avm2GraphSource`,
 //! `Avm2LocalData` copy, `GraphHooks` dispatch.
 
+use ffdec_lib::flash::abc::avm2::graph::avm2_graph_source::Avm2GraphSourceArgs;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -38,18 +39,18 @@ fn source_with_code() -> (Avm2GraphSource, Rc<Avm2LocalData>) {
     code.code
         .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
     code.mark_offsets();
-    let source = Avm2GraphSource::new(
-        Rc::new(RefCell::new(code)),
-        false,
-        0,
-        -1,
-        Rc::new(RefCell::new(fast_hash_map())),
-        Rc::new(make_abc()),
-        None,
-        HashMap::new(),
-        Vec::new(),
-        Rc::new(RefCell::new(fast_hash_map())),
-    );
+    let source = Avm2GraphSource::new(Avm2GraphSourceArgs {
+        code: Rc::new(RefCell::new(code)),
+        is_static: false,
+        script_index: 0,
+        class_index: -1,
+        local_regs: Rc::new(RefCell::new(fast_hash_map())),
+        abc: Rc::new(make_abc()),
+        body: None,
+        local_reg_names: HashMap::new(),
+        fully_qualified_names: Vec::new(),
+        local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+    });
     (source, Rc::new(Avm2LocalData::new()))
 }
 

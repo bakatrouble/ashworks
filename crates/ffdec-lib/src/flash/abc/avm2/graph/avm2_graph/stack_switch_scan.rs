@@ -2,6 +2,7 @@
 //! Stack-based finally-switch scan split of
 //! `getIgnoredSwitches` (the `foundIps` loop).
 
+use crate::flash::abc::avm2::graph::avm2_graph::local_regs_usage::WalkLocalRegsUsageArgs;
 use std::collections::HashSet;
 
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
@@ -17,25 +18,82 @@ use super::finally_switch_helpers::{
 use super::local_regs_usage::walk_local_regs_usage;
 use crate::graph::graph::make_graph::search_part;
 
-/// Scans found pop/setlocal ips for the finally
-/// dispatch switch (Java `loopFound` block).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub(super) fn scan_stack_based_switch(
+/// Arguments for [`scan_stack_based_switch`].
+pub(super) struct ScanStackBasedSwitchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub graph: &'a1 GraphContext,
+    pub code: &'a2 [Avm2Instruction],
+    pub local_data: &'a3 mut Avm2LocalData,
+    pub throw_states: &'a4 [ThrowState],
+    pub all_parts: &'a5 [GraphPartRef],
+    pub e: i32,
+    pub found_ips: &'a6 [i32],
+    pub found_parts: &'a7 [GraphPartRef],
+}
+
+/// Pop-branch phase of [`scan_stack_based_switch`]:
+/// walks back from the pop looking for a lookupswitch,
+/// following single-ref parts.
+fn scan_pop_for_lookup(
     graph: &GraphContext,
     code: &[Avm2Instruction],
-    local_data: &mut Avm2LocalData,
-    throw_states: &[ThrowState],
     all_parts: &[GraphPartRef],
-    e: i32,
-    found_ips: &[i32],
-    found_parts: &[GraphPartRef],
+    mut ip: i32,
+    mut pop_part: GraphPartRef,
+) -> (bool, Option<GraphPartRef>) {
+    'empty: loop {
+        let pop_start = pop_part.borrow().start;
+        let mut j = ip;
+        while j >= pop_start {
+            let (is_lookup, is_label, operand0) = {
+                match code.get(usize::try_from(j).unwrap_or(0)) {
+                    Some(ins) => (
+                        is_opcode(ins, avm2_instructions::LookupSwitch),
+                        is_opcode(ins, avm2_instructions::Label),
+                        ins.operands.first().copied(),
+                    ),
+                    None => (false, false, None),
+                }
+            };
+            let _ = operand0;
+            if is_lookup {
+                return (true, search_part(graph, j, all_parts));
+            } else if !is_label {
+                // Java sets isEmpty=false, then breaks
+                // (assignment is dead upstream).
+                break 'empty;
+            }
+            j -= 1;
+        }
+        let refs = pop_part.borrow().refs.clone();
+        if refs.len() == 1 {
+            pop_part = refs[0].clone();
+            ip = pop_part.borrow().end;
+        } else {
+            break;
+        }
+    }
+    (false, None)
+}
+
+/// Scans found pop/setlocal ips for the finally
+/// dispatch switch (Java `loopFound` block).
+#[must_use]
+pub(super) fn scan_stack_based_switch(
+    args: ScanStackBasedSwitchArgs<'_, '_, '_, '_, '_, '_, '_>,
 ) -> Option<GraphPartRef> {
+    let ScanStackBasedSwitchArgs {
+        graph,
+        code,
+        local_data,
+        throw_states,
+        all_parts,
+        e,
+        found_ips,
+        found_parts,
+    } = args;
     let mut switch_part: Option<GraphPartRef> = None;
     'found: for i in 0..found_ips.len() {
-        let mut ip = found_ips[i];
+        let ip = found_ips[i];
         let ins_is_lookup;
         let ins_is_set_local;
         let ins_is_pop;
@@ -62,17 +120,17 @@ pub(super) fn scan_stack_based_switch(
             let mut usages: HashSet<i32> = HashSet::new();
             {
                 let mut visited: Vec<GraphPartRef> = Vec::new();
-                walk_local_regs_usage(
+                walk_local_regs_usage(WalkLocalRegsUsageArgs {
                     code,
                     throw_states,
                     local_data,
-                    &mut usages,
-                    &save_part,
-                    &save_part,
-                    &mut visited,
-                    ip + 1,
-                    register,
-                );
+                    get_local_pos: &mut usages,
+                    start_part: &save_part,
+                    part: &save_part,
+                    visited: &mut visited,
+                    ip: ip + 1,
+                    search_reg_id: register,
+                });
             }
             if usages.len() == 1 {
                 let usage_ip = usages.iter().next().copied().unwrap_or(-1);
@@ -91,43 +149,15 @@ pub(super) fn scan_stack_based_switch(
         } else if ins_is_pop {
             // In swftools try..finally, there is dup before
             // lookupswitch and pop in its branches.
-            let Some(mut pop_part) = search_part(graph, ip, all_parts) else {
+            let Some(pop_part) = search_part(graph, ip, all_parts) else {
                 continue;
             };
-            ip -= 1;
-            'empty: loop {
-                let pop_start = pop_part.borrow().start;
-                let mut j = ip;
-                while j >= pop_start {
-                    let (is_lookup, is_label, operand0) = {
-                        match code.get(usize::try_from(j).unwrap_or(0)) {
-                            Some(ins) => (
-                                is_opcode(ins, avm2_instructions::LookupSwitch),
-                                is_opcode(ins, avm2_instructions::Label),
-                                ins.operands.first().copied(),
-                            ),
-                            None => (false, false, None),
-                        }
-                    };
-                    let _ = operand0;
-                    if is_lookup {
-                        switch_part = search_part(graph, j, all_parts);
-                        local_data.finally_indices_with_double_push.insert(e);
-                        break 'found;
-                    } else if !is_label {
-                        // Java sets isEmpty=false, then breaks
-                        // (assignment is dead upstream).
-                        break 'empty;
-                    }
-                    j -= 1;
-                }
-                let refs = pop_part.borrow().refs.clone();
-                if refs.len() == 1 {
-                    pop_part = refs[0].clone();
-                    ip = pop_part.borrow().end;
-                } else {
-                    break;
-                }
+            let (found_lookup, found_part) =
+                scan_pop_for_lookup(graph, code, all_parts, ip - 1, pop_part);
+            if found_lookup {
+                switch_part = found_part;
+                local_data.finally_indices_with_double_push.insert(e);
+                break 'found;
             }
         }
     }

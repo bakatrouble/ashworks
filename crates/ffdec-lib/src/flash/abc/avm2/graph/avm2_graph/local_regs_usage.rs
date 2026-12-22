@@ -25,25 +25,38 @@ use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph::make_graph::search_part;
 use crate::graph::graph_part;
 
+/// Arguments for [`walk_local_regs_usage`].
+pub(super) struct WalkLocalRegsUsageArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub code: &'a1 [Avm2Instruction],
+    pub throw_states: &'a2 [ThrowState],
+    pub local_data: &'a3 Avm2LocalData,
+    pub get_local_pos: &'a4 mut HashSet<i32>,
+    pub start_part: &'a5 GraphPartRef,
+    pub part: &'a6 GraphPartRef,
+    pub visited: &'a7 mut Vec<GraphPartRef>,
+    pub ip: i32,
+    pub search_reg_id: i32,
+}
+
 /// Walks register usages from a part (Java
 /// `walkLocalRegsUsage`).
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-pub(super) fn walk_local_regs_usage(
-    code: &[Avm2Instruction],
-    throw_states: &[ThrowState],
-    local_data: &Avm2LocalData,
-    get_local_pos: &mut HashSet<i32>,
-    start_part: &GraphPartRef,
-    part: &GraphPartRef,
-    visited: &mut Vec<GraphPartRef>,
-    ip: i32,
-    search_reg_id: i32,
-) {
+pub(super) fn walk_local_regs_usage(args: WalkLocalRegsUsageArgs<'_, '_, '_, '_, '_, '_, '_>) {
+    let WalkLocalRegsUsageArgs {
+        code,
+        throw_states,
+        local_data,
+        get_local_pos,
+        start_part,
+        part,
+        visited,
+        ip,
+        search_reg_id,
+    } = args;
     let mut queue: VecDeque<(GraphPartRef, i32)> = VecDeque::new();
     queue.push_back((part.clone(), ip));
 
@@ -223,17 +236,17 @@ pub(super) fn calculate_local_regs_usage(
         };
         let mut usages: HashSet<i32> = HashSet::new();
         let mut visited: Vec<GraphPartRef> = Vec::new();
-        walk_local_regs_usage(
+        walk_local_regs_usage(WalkLocalRegsUsageArgs {
             code,
             throw_states,
             local_data,
-            &mut usages,
-            &part,
-            &part,
-            &mut visited,
-            ip + 1,
+            get_local_pos: &mut usages,
+            start_part: &part,
+            part: &part,
+            visited: &mut visited,
+            ip: ip + 1,
             search_reg_id,
-        );
+        });
         if let Some(entry) = set_local_pos_to_get_local_pos.get_mut(&ip) {
             entry.extend(usages);
         }

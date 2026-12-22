@@ -62,21 +62,30 @@ pub(super) fn walk_catch_parts_reg(
     }
 }
 
+/// Arguments for [`walk_catch_parts`].
+pub(super) struct WalkCatchPartsArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub graph: &'a1 mut GraphContext,
+    pub stats: &'a2 CodeStats,
+    pub part: &'a3 GraphPartRef,
+    pub start_ip: i32,
+    pub catch_parts: &'a4 mut Vec<GraphPartRef>,
+    pub scope_pos: i32,
+    pub all_parts: &'a5 mut Vec<GraphPartRef>,
+    pub is_finally: bool,
+}
+
 /// Java `walkCatchParts` (splits parts at scope drops).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub(super) fn walk_catch_parts(
-    graph: &mut GraphContext,
-    stats: &CodeStats,
-    part: &GraphPartRef,
-    start_ip: i32,
-    catch_parts: &mut Vec<GraphPartRef>,
-    scope_pos: i32,
-    all_parts: &mut Vec<GraphPartRef>,
-    is_finally: bool,
-) {
+pub(super) fn walk_catch_parts(args: WalkCatchPartsArgs<'_, '_, '_, '_, '_>) {
+    let WalkCatchPartsArgs {
+        graph,
+        stats,
+        part,
+        start_ip,
+        catch_parts,
+        scope_pos,
+        all_parts,
+        is_finally,
+    } = args;
     if contains_part(catch_parts, part) {
         return;
     }
@@ -151,15 +160,15 @@ pub(super) fn walk_catch_parts(
     catch_parts.push(part.clone());
     for next in part.borrow().next_parts.clone() {
         let next_start = next.borrow().start;
-        walk_catch_parts(
+        walk_catch_parts(WalkCatchPartsArgs {
             graph,
             stats,
-            &next,
-            next_start,
+            part: &next,
+            start_ip: next_start,
             catch_parts,
             scope_pos,
             all_parts,
             is_finally,
-        );
+        });
     }
 }

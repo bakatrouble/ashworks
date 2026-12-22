@@ -9,6 +9,7 @@
 //! under the layout limit (the original build/lookup
 //! tests stay there).
 
+use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::lookup_types::FindPropertyTypeOrCallTypeArgs;
 use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
@@ -215,13 +216,31 @@ fn index_find_property_type_or_call_type() {
     let index = indexing();
     let cls = DottedChain::parse_with_suffix(Some("com.example.Foo"));
     let (ret, call_ret, found_static) =
-        index.find_property_type_or_call_type(&cls, "bar", 2, Some(0), 22, true, true, true);
+        index.find_property_type_or_call_type(&FindPropertyTypeOrCallTypeArgs {
+            cls_chain: &cls,
+            prop_name: "bar",
+            ns_index: 2,
+            abc_pos: Some(0),
+            ns_kind: 22,
+            find_static: true,
+            find_instance: true,
+            find_protected: true,
+        });
     assert_eq!(ret, TypeRef::Multiname(2));
     assert_eq!(call_ret, TypeRef::Unbounded);
     assert_eq!(found_static, Some(false));
 
     let (ret, call_ret, found_static) =
-        index.find_property_type_or_call_type(&cls, "nope", 0, None, -1, true, true, true);
+        index.find_property_type_or_call_type(&FindPropertyTypeOrCallTypeArgs {
+            cls_chain: &cls,
+            prop_name: "nope",
+            ns_index: 0,
+            abc_pos: None,
+            ns_kind: -1,
+            find_static: true,
+            find_instance: true,
+            find_protected: true,
+        });
     assert_eq!(ret, TypeRef::Unknown);
     assert_eq!(call_ret, TypeRef::Unknown);
     assert_eq!(found_static, None);

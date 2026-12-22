@@ -71,26 +71,37 @@ pub struct Avm2GraphSource {
     code_snapshot: Rc<Avm2Code>,
 }
 
+/// Arguments for [`new`].
+pub struct Avm2GraphSourceArgs {
+    pub code: Rc<RefCell<Avm2Code>>,
+    pub is_static: bool,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
+    pub abc: Rc<Abc>,
+    pub body: Option<Rc<MethodBody>>,
+    pub local_reg_names: HashMap<i32, String>,
+    pub fully_qualified_names: Vec<DottedChain>,
+    pub local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
+}
+
 impl Avm2GraphSource {
     /// Constructs the source (Java constructor; runs
     /// `calculateDebugFileLine` on the code).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn new(
-        code: Rc<RefCell<Avm2Code>>,
-        is_static: bool,
-        script_index: i32,
-        class_index: i32,
-        local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
-        abc: Rc<Abc>,
-        body: Option<Rc<MethodBody>>,
-        local_reg_names: HashMap<i32, String>,
-        fully_qualified_names: Vec<DottedChain>,
-        local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
-    ) -> Self {
+    pub fn new(args: Avm2GraphSourceArgs) -> Self {
+        let Avm2GraphSourceArgs {
+            code,
+            is_static,
+            script_index,
+            class_index,
+            local_regs,
+            abc,
+            body,
+            local_reg_names,
+            fully_qualified_names,
+            local_reg_assignment_ips,
+        } = args;
         code.borrow_mut().calculate_debug_file_line(&abc);
         let code_snapshot = Rc::new(code.borrow().dup());
         Self {

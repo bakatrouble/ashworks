@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Simple `AVM2Graph` hook overrides.
 
+use crate::flash::abc::avm2::graph::avm2_graph::check_hook::CheckImplArgs;
+use crate::flash::abc::avm2::graph::avm2_graph::selector_saves::CheckPartOutputHookArgs;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -37,7 +39,7 @@ impl GraphHooksCheck for Avm2Graph {
         _current_loop: Option<&LoopRef>,
         recursion_level: i32,
     ) -> bool {
-        self.check_part_output_hook(
+        self.check_part_output_hook(CheckPartOutputHookArgs {
             graph,
             cx,
             current_ret,
@@ -46,7 +48,7 @@ impl GraphHooksCheck for Avm2Graph {
             stop_part,
             stop_part_kind,
             recursion_level,
-        )
+        })
     }
 
     /// Java `check`.
@@ -64,7 +66,7 @@ impl GraphHooksCheck for Avm2Graph {
         output: &StmtList,
         current_loop: Option<&LoopRef>,
     ) -> Option<Vec<crate::ir::Stmt>> {
-        self.check_impl(
+        self.check_impl(CheckImplArgs {
             graph,
             cx,
             current_ret,
@@ -76,7 +78,7 @@ impl GraphHooksCheck for Avm2Graph {
             stop_part_kind,
             output,
             current_loop,
-        )
+        })
     }
 
     /// Java `checkPartWithOutput`.

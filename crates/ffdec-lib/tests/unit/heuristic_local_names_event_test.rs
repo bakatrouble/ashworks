@@ -3,6 +3,7 @@
 //! collisions, Event parameters, preserved
 //! names, and flag-off byte invariance.
 
+use ffdec_lib::flash::abc::types::method_body::write::ToSourceMethodBodyWithHeuristicArgs;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -294,8 +295,16 @@ fn to_source_flag_off_is_byte_identical() {
         ],
     );
     let off = to_source_method_body(&abc, &index, &body, 10, 0, -1, &[]);
-    let off_explicit =
-        to_source_method_body_with_heuristic(&abc, &index, &body, 10, 0, -1, &[], false);
+    let off_explicit = to_source_method_body_with_heuristic(&ToSourceMethodBodyWithHeuristicArgs {
+        abc: &abc,
+        abc_index: &index,
+        body: &body,
+        swf_version: 10,
+        script_index: 0,
+        class_index: -1,
+        call_stack: &[],
+        heuristic_local_names: false,
+    });
     assert_eq!(off, off_explicit, "flag off must not change output");
     assert!(
         off.contains("_loc2_"),
@@ -303,7 +312,16 @@ fn to_source_flag_off_is_byte_identical() {
     );
     assert!(off.contains("_loc3_"), "off keeps synthetic local: {off:?}");
 
-    let on = to_source_method_body_with_heuristic(&abc, &index, &body, 10, 0, -1, &[], true);
+    let on = to_source_method_body_with_heuristic(&ToSourceMethodBodyWithHeuristicArgs {
+        abc: &abc,
+        abc_index: &index,
+        body: &body,
+        swf_version: 10,
+        script_index: 0,
+        class_index: -1,
+        call_stack: &[],
+        heuristic_local_names: true,
+    });
     assert!(!on.contains("_loc2_"), "on renames counter: {on:?}");
     assert!(
         !on.contains("_loc3_"),

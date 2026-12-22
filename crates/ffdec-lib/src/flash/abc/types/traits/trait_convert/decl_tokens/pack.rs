@@ -2,6 +2,7 @@
 //! Script pack declaration conversion to IR statements
 //! (Java `ScriptPack.appendTo` output).
 
+use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsWithNamesArgs;
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDeclStmtArgs;
 use crate::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
 use std::collections::HashSet;
@@ -312,23 +313,24 @@ fn sinit_stmt(
     };
     let cached = cached_or_convert(convert_data, key, |cd| {
         let mut seen: HashSet<i32> = HashSet::new();
-        let (items, local_reg_names) = convert_method_body_items_with_names(
-            abc,
-            abc_index,
-            &body_rc,
-            swf_version,
-            pack.script_index,
-            -1,
-            cd,
-            vec![body_rc.clone()],
-            "",
-            &[],
-            true,
-            TRAIT_SCRIPT_INITIALIZER,
-            Some(script.traits.clone()),
-            &mut seen,
-            used_deobfuscations,
-        );
+        let (items, local_reg_names) =
+            convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
+                abc,
+                abc_index,
+                body: &body_rc,
+                swf_version,
+                script_index: pack.script_index,
+                class_index: -1,
+                convert_data: cd,
+                call_stack: vec![body_rc.clone()],
+                path: "",
+                fully_qualified_names: &[],
+                is_static: true,
+                initializer_type: TRAIT_SCRIPT_INITIALIZER,
+                init_traits: Some(script.traits.clone()),
+                seen_methods: &mut seen,
+                used_deobfuscations,
+            });
         CachedMethod {
             body: items,
             seen_methods: seen,

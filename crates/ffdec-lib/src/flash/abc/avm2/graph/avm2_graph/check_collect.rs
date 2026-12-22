@@ -38,30 +38,50 @@ pub(super) struct CollectState {
     pub(super) outs: Vec<Vec<Stmt>>,
 }
 
+/// Arguments for [`collect_case_bodies`].
+pub(super) struct CollectCaseBodiesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub code: &'a4 std::rc::Rc<dyn GraphSource>,
+    pub stack: &'a5 mut TranslateStack,
+    pub part: &'a6 GraphPartRef,
+    pub branch_num: usize,
+    pub case_body_parts: Vec<GraphPartRef>,
+    pub index_switch_part: Option<&'a7 GraphPartRef>,
+    pub index_bodies_linear: bool,
+    pub case_values_left: Vec<ExprRef>,
+    pub case_values_right: Vec<ExprRef>,
+    pub outs: Vec<Vec<Stmt>>,
+    pub cnt: i32,
+}
+
 impl Avm2Graph {
     /// Java `check` collect loop.
     #[expect(
-        clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
+    #[must_use]
     pub(super) fn collect_case_bodies(
         &self,
-        graph: &mut GraphContext,
-        cx: &mut PrintCx<'_>,
-        code: &std::rc::Rc<dyn GraphSource>,
-        stack: &mut TranslateStack,
-        part: &GraphPartRef,
-        branch_num: usize,
-        case_body_parts: Vec<GraphPartRef>,
-        index_switch_part: Option<&GraphPartRef>,
-        index_bodies_linear: bool,
-        case_values_left: Vec<ExprRef>,
-        case_values_right: Vec<ExprRef>,
-        outs: Vec<Vec<Stmt>>,
-        cnt: i32,
+        args: CollectCaseBodiesArgs<'_, '_, '_, '_, '_, '_, '_>,
     ) -> CollectState {
+        let CollectCaseBodiesArgs {
+            graph,
+            cx,
+            code,
+            stack,
+            part,
+            branch_num,
+            case_body_parts,
+            index_switch_part,
+            index_bodies_linear,
+            case_values_left,
+            case_values_right,
+            outs,
+            cnt,
+        } = args;
         let mut part = part.clone();
         let mut branch_num = branch_num;
         let mut case_body_parts = case_body_parts;

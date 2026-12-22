@@ -4,6 +4,7 @@
 //! `searchFirstPartOutSideTryCatch`. Out-of-range
 //! accesses Java would throw on are guarded.
 
+use crate::flash::abc::avm2::graph::avm2_graph::catch_walks::WalkCatchPartsArgs;
 use ash_abc_core::structured::Exception;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
@@ -203,16 +204,16 @@ impl Avm2Graph {
                 if let (Some(part_ref), Some(stats)) = (&part, &local_data.code_stats) {
                     let mut all_parts_mut: Vec<GraphPartRef> = all_parts.to_vec();
                     let stats_borrowed = stats.borrow();
-                    super::catch_walks::walk_catch_parts(
+                    super::catch_walks::walk_catch_parts(WalkCatchPartsArgs {
                         graph,
-                        &stats_borrowed,
-                        part_ref,
-                        ip,
-                        &mut catch_parts,
+                        stats: &stats_borrowed,
+                        part: part_ref,
+                        start_ip: ip,
+                        catch_parts: &mut catch_parts,
                         scope_pos,
-                        &mut all_parts_mut,
-                        exception.variable_name == 0 && exception.type_name == 0,
-                    );
+                        all_parts: &mut all_parts_mut,
+                        is_finally: exception.variable_name == 0 && exception.type_name == 0,
+                    });
                 }
             } else {
                 // No newcatch..pushscope found in catch,

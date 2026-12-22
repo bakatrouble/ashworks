@@ -3,6 +3,10 @@
 //! (ABCWalker.java:75-100; split of the `walker`
 //! module for the layout limit).
 
+use crate::flash::abc::usages::simple::walker::optional::OptionalHandleClassArgs;
+use crate::flash::abc::usages::simple::walker::optional::OptionalHandleMethodBodyArgs;
+use crate::flash::abc::usages::simple::walker::optional::OptionalHandleMethodInfoArgs;
+use crate::flash::abc::usages::simple::walker::traits_walk::WalkTraitsArgs;
 use std::collections::HashSet;
 
 use ash_abc_core::structured::Abc;
@@ -22,83 +26,83 @@ pub fn walk_abc(walker: &mut dyn AbcWalker, abc: &Abc, walk_orphan_items: bool) 
     for (script_pos, script) in abc.scripts.iter().enumerate() {
         let script_index = i32::try_from(script_pos).unwrap_or(i32::MAX);
         walker.handle_script(abc, script_index);
-        optional_handle_method_info(
+        optional_handle_method_info(OptionalHandleMethodInfoArgs {
             walker,
             abc,
-            &mut handled_bodies,
-            &mut handled_infos,
-            i32::try_from(script.init_method).unwrap_or(-1),
+            handled_bodies: &mut handled_bodies,
+            handled_infos: &mut handled_infos,
+            index: i32::try_from(script.init_method).unwrap_or(-1),
             script_index,
-            -1,
-            -1,
-            -1,
-            WalkType::Script,
-            true,
-            &mut Vec::new(),
-        );
-        walk_traits(
+            script_trait_index: -1,
+            class_index: -1,
+            trait_index: -1,
+            walk_type: WalkType::Script,
+            initializer: true,
+            call_stack: &mut Vec::new(),
+        });
+        walk_traits(WalkTraitsArgs {
             walker,
             abc,
-            &script.traits,
+            traits: &script.traits,
             script_index,
-            -1,
-            -1,
-            -1,
-            -1,
-            &mut handled_bodies,
-            &mut handled_infos,
-            &handled_classes,
-            WalkType::Script,
-            &mut Vec::new(),
-        );
+            script_trait_index: -1,
+            class_index: -1,
+            trait_index: -1,
+            body_index: -1,
+            handled_bodies: &mut handled_bodies,
+            handled_infos: &mut handled_infos,
+            handled_classes: &handled_classes,
+            walk_type: WalkType::Script,
+            call_stack: &mut Vec::new(),
+        });
     }
 
     if walk_orphan_items {
         for method_pos in 0..abc.methods.len() {
-            optional_handle_method_info(
+            optional_handle_method_info(OptionalHandleMethodInfoArgs {
                 walker,
                 abc,
-                &mut handled_bodies,
-                &mut handled_infos,
-                i32::try_from(method_pos).unwrap_or(i32::MAX),
-                -1,
-                -1,
-                -1,
-                -1,
-                WalkType::Orphan,
-                false,
-                &mut Vec::new(),
-            );
+                handled_bodies: &mut handled_bodies,
+                handled_infos: &mut handled_infos,
+                index: i32::try_from(method_pos).unwrap_or(i32::MAX),
+                script_index: -1,
+                script_trait_index: -1,
+                class_index: -1,
+                trait_index: -1,
+                walk_type: WalkType::Orphan,
+                initializer: false,
+                call_stack: &mut Vec::new(),
+            });
         }
         for body_pos in 0..abc.bodies.len() {
-            optional_handle_method_body(
+            optional_handle_method_body(OptionalHandleMethodBodyArgs {
                 walker,
                 abc,
-                &mut handled_bodies,
-                &mut handled_infos,
-                i32::try_from(body_pos).unwrap_or(i32::MAX),
-                -1,
-                -1,
-                -1,
-                -1,
-                WalkType::Orphan,
-                false,
-                &mut Vec::new(),
-            );
+                handled_bodies: &mut handled_bodies,
+                handled_infos: &mut handled_infos,
+                index: i32::try_from(body_pos).unwrap_or(i32::MAX),
+                script_index: -1,
+                script_trait_index: -1,
+                class_index: -1,
+                trait_index: -1,
+                walk_type: WalkType::Orphan,
+                initializer: false,
+                call_stack: &mut Vec::new(),
+            });
         }
         for class_pos in 0..abc.instances.len() {
-            optional_handle_class(
+            let _ = optional_handle_class(OptionalHandleClassArgs {
                 walker,
                 abc,
-                &handled_classes,
-                &mut handled_bodies,
-                &mut handled_infos,
-                i32::try_from(class_pos).unwrap_or(i32::MAX),
-                -1,
-                -1,
-                -1,
-                WalkType::Orphan,
-            );
+                handled_classes: &handled_classes,
+                handled_bodies: &mut handled_bodies,
+                handled_infos: &mut handled_infos,
+                index: i32::try_from(class_pos).unwrap_or(i32::MAX),
+                script_index: -1,
+                script_trait_index: -1,
+                trait_index: -1,
+                walk_type: WalkType::Orphan,
+            });
         }
     }
 }

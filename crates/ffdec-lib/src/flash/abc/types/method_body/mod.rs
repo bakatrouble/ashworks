@@ -212,22 +212,32 @@ pub fn remove_invalid_exception_handlers(
     warnings
 }
 
+/// Arguments for [`method_body_remove_traps`].
+pub struct MethodBodyRemoveTrapsArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub code: &'a1 mut Avm2Code,
+    pub body: &'a2 mut MethodBody,
+    pub abc: &'a3 Rc<Abc>,
+    pub trait_: Option<&'a4 Trait>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub is_static: bool,
+    pub path: &'a5 str,
+}
+
 /// Trap removal on a body (Java
 /// `MethodBody.removeTraps`).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn method_body_remove_traps(
-    code: &mut Avm2Code,
-    body: &mut MethodBody,
-    abc: &Rc<Abc>,
-    trait_: Option<&Trait>,
-    script_index: i32,
-    class_index: i32,
-    is_static: bool,
-    path: &str,
-) -> i32 {
+#[must_use]
+pub fn method_body_remove_traps(args: MethodBodyRemoveTrapsArgs<'_, '_, '_, '_, '_>) -> i32 {
+    let MethodBodyRemoveTrapsArgs {
+        code,
+        body,
+        abc,
+        trait_,
+        script_index,
+        class_index,
+        is_static,
+        path,
+    } = args;
     let method_info = i32::try_from(body.method).unwrap_or(-1);
     code.remove_traps(RemoveTrapsArgs {
         body,
@@ -241,30 +251,40 @@ pub fn method_body_remove_traps(
     })
 }
 
+/// Arguments for [`method_body_deobfuscate`].
+pub struct MethodBodyDeobfuscateArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub code: &'a1 mut Avm2Code,
+    pub body: &'a2 mut MethodBody,
+    pub abc: &'a3 Rc<Abc>,
+    pub level: DeobfuscationLevel,
+    pub trait_: Option<&'a4 Trait>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub is_static: bool,
+    pub path: &'a5 str,
+}
+
 /// Deobfuscation dispatch (Java
 /// `MethodBody.deobfuscate`; the parent-tag
 /// modified flag has no port counterpart).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn method_body_deobfuscate(
-    code: &mut Avm2Code,
-    body: &mut MethodBody,
-    abc: &Rc<Abc>,
-    level: DeobfuscationLevel,
-    trait_: Option<&Trait>,
-    script_index: i32,
-    class_index: i32,
-    is_static: bool,
-    path: &str,
-) {
+pub fn method_body_deobfuscate(args: MethodBodyDeobfuscateArgs<'_, '_, '_, '_, '_>) {
+    let MethodBodyDeobfuscateArgs {
+        code,
+        body,
+        abc,
+        level,
+        trait_,
+        script_index,
+        class_index,
+        is_static,
+        path,
+    } = args;
     match level {
         DeobfuscationLevel::RemoveDeadCode => {
             code.remove_dead_code(body);
         }
         DeobfuscationLevel::RemoveTraps => {
-            method_body_remove_traps(
+            let _ = method_body_remove_traps(MethodBodyRemoveTrapsArgs {
                 code,
                 body,
                 abc,
@@ -273,9 +293,21 @@ pub fn method_body_deobfuscate(
                 class_index,
                 is_static,
                 path,
-            );
+            });
         }
     }
+}
+
+/// Arguments for [`convert_method_body`].
+pub struct ConvertMethodBodyArgs<'a1, 'a2, 'a3, 'a4> {
+    pub abc: &'a1 Rc<Abc>,
+    pub body: &'a2 MethodBody,
+    pub path: &'a3 str,
+    pub level: Option<DeobfuscationLevel>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub is_static: bool,
+    pub trait_: Option<&'a4 Trait>,
 }
 
 /// Conversion-copy preparation (Java
@@ -303,29 +335,28 @@ pub fn method_body_deobfuscate(
 /// redone on a fresh clone, undeobfuscated
 /// body returned.
 #[must_use]
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub fn convert_method_body(
-    abc: &Rc<Abc>,
-    body: &MethodBody,
-    path: &str,
-    level: Option<DeobfuscationLevel>,
-    script_index: i32,
-    class_index: i32,
-    is_static: bool,
-    trait_: Option<&Trait>,
+    args: &ConvertMethodBodyArgs<'_, '_, '_, '_>,
 ) -> (MethodBody, Avm2Code, Vec<String>) {
+    let ConvertMethodBodyArgs {
+        abc,
+        body,
+        path,
+        level,
+        script_index,
+        class_index,
+        is_static,
+        trait_,
+    } = *args;
     let (mut converted, mut code, warnings) = convert_prelude(abc, body, path);
     let Some(level) = level else {
         push_false_if_false::avm2_code_remove_traps(&mut code, &converted);
         return (converted, code, warnings);
     };
     let attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        method_body_deobfuscate(
-            &mut code,
-            &mut converted,
+        method_body_deobfuscate(MethodBodyDeobfuscateArgs {
+            code: &mut code,
+            body: &mut converted,
             abc,
             level,
             trait_,
@@ -333,7 +364,7 @@ pub fn convert_method_body(
             class_index,
             is_static,
             path,
-        );
+        });
         if level == DeobfuscationLevel::RemoveTraps {
             code.remove_labels_and_debug_line(Some(&mut converted));
         }

@@ -8,6 +8,7 @@
 //! downcast to its definition; documented
 //! equivalent for this source).
 
+use crate::flash::abc::avm2::graph::avm2_graph::check_collect::CollectCaseBodiesArgs;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::stmt_cond_expr;
@@ -27,6 +28,21 @@ use crate::graph::graph::print_graph::print_graph_inner;
 use crate::graph::graph::print_helpers::part_is_loop_cont_bre_pre;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::loop_::LoopRef;
+
+/// Arguments for [`check_impl`].
+pub(super) struct CheckImplArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub current_ret: &'a4 StmtList,
+    pub code: &'a5 std::rc::Rc<dyn GraphSource>,
+    pub stack: &'a6 mut TranslateStack,
+    pub parent: Option<&'a7 GraphPartRef>,
+    pub part: &'a8 GraphPartRef,
+    pub stop_part: &'a9 [GraphPartRef],
+    pub stop_part_kind: &'a10 [StopPartKind],
+    pub output: &'a11 StmtList,
+    pub current_loop: Option<&'a12 LoopRef>,
+}
 
 impl Avm2Graph {
     /// Opcode of the last instruction of a part
@@ -65,25 +81,28 @@ impl Avm2Graph {
 
     /// Java `check`.
     #[expect(
-        clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
+    #[must_use]
     pub(super) fn check_impl(
         &self,
-        graph: &mut GraphContext,
-        cx: &mut PrintCx<'_>,
-        _current_ret: &StmtList,
-        code: &std::rc::Rc<dyn GraphSource>,
-        stack: &mut TranslateStack,
-        _parent: Option<&GraphPartRef>,
-        part: &GraphPartRef,
-        stop_part: &[GraphPartRef],
-        stop_part_kind: &[StopPartKind],
-        output: &StmtList,
-        _current_loop: Option<&LoopRef>,
+        args: CheckImplArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
     ) -> Option<Vec<Stmt>> {
+        let CheckImplArgs {
+            graph,
+            cx,
+            current_ret: _current_ret,
+            code,
+            stack,
+            parent: _parent,
+            part,
+            stop_part,
+            stop_part_kind,
+            output,
+            current_loop: _current_loop,
+        } = args;
         let next_len = part.borrow().next_parts.len();
         if next_len != 2 || stack.is_empty() {
             return None;
@@ -133,21 +152,21 @@ impl Avm2Graph {
         let index_switch_part = self.get_index_lookup_switch_target(&case_body_parts[0]);
         let mut index_bodies_linear = index_switch_part.is_some();
 
-        let collected = self.collect_case_bodies(
+        let collected = self.collect_case_bodies(CollectCaseBodiesArgs {
             graph,
             cx,
             code,
             stack,
-            &part,
+            part: &part,
             branch_num,
-            std::mem::take(&mut case_body_parts),
-            index_switch_part.as_ref(),
+            case_body_parts: std::mem::take(&mut case_body_parts),
+            index_switch_part: index_switch_part.as_ref(),
             index_bodies_linear,
-            std::mem::take(&mut case_values_left),
-            std::mem::take(&mut case_values_right),
-            std::mem::take(&mut outs),
+            case_values_left: std::mem::take(&mut case_values_left),
+            case_values_right: std::mem::take(&mut case_values_right),
+            outs: std::mem::take(&mut outs),
             cnt,
-        );
+        });
         part = collected.part;
         branch_num = collected.branch_num;
         cnt = collected.cnt;

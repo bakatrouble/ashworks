@@ -14,6 +14,8 @@
 //! writer), so outputs are identical to the
 //! sequential loop in `script_as3`.
 
+use crate::flash::abc::types::method_body::source::MethodBodySourceFullArgs;
+use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -67,38 +69,38 @@ pub(super) fn render_frame_body(
     let mut convert_data = ConvertData::new();
     convert_data.heuristic_local_names = heuristic_local_names;
     convert_data.deobfuscation_mode = deobfuscation_level.map_or(0, |level| level.level());
-    let mut items = convert_method_body_items(
+    let mut items = convert_method_body_items(ConvertMethodBodyItemsArgs {
         abc,
-        indexing,
+        abc_index: indexing,
         body,
-        version,
+        swf_version: version,
         script_index,
         class_index,
-        &mut convert_data,
-        vec![Rc::new(body.clone())],
-        "??",
-        &[],
-        false,
-        0,
-        Some(Vec::new()),
-        &mut seen_methods,
-        &used_deobfuscations,
-    );
+        convert_data: &mut convert_data,
+        call_stack: vec![Rc::new(body.clone())],
+        path: "??",
+        fully_qualified_names: &[],
+        is_static: false,
+        initializer_type: 0,
+        init_traits: Some(Vec::new()),
+        seen_methods: &mut seen_methods,
+        used_deobfuscations: &used_deobfuscations,
+    });
     items.stmts.retain(|item| !is_set_tab_call(item));
-    let source = method_body_source_full(
+    let source = method_body_source_full(MethodBodySourceFullArgs {
         abc,
         body,
-        &items,
-        version,
+        converted: &items,
+        swf_version: version,
         script_index,
         class_index,
-        vec![Rc::new(body.clone())],
-        &[],
-        &seen_methods,
-        &used_deobfuscations,
+        call_stack: vec![Rc::new(body.clone())],
+        fully_qualified_names: &[],
+        seen_methods: &seen_methods,
+        used_deobfuscations: &used_deobfuscations,
         heuristic_local_names,
-        convert_data.deobfuscation_mode,
-    );
+        deobfuscation_mode: convert_data.deobfuscation_mode,
+    });
     indent_lines(&source, 3)
 }
 

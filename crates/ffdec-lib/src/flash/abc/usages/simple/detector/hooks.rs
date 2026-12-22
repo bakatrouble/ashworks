@@ -144,8 +144,8 @@ impl AbcWalker for DetectorWalker<'_> {
         trait_index: i32,
         walk_type: WalkType,
     ) {
-        handle_trait_method_base(
-            self.state,
+        handle_trait_method_base(HandleTraitMethodBaseArgs {
+            usages: self.state,
             abc,
             trait_,
             script_index,
@@ -153,7 +153,7 @@ impl AbcWalker for DetectorWalker<'_> {
             class_index,
             trait_index,
             walk_type,
-        );
+        });
     }
 
     /// Java `handleTraitFunction` override
@@ -168,8 +168,8 @@ impl AbcWalker for DetectorWalker<'_> {
         trait_index: i32,
         walk_type: WalkType,
     ) {
-        handle_trait_method_base(
-            self.state,
+        handle_trait_method_base(HandleTraitMethodBaseArgs {
+            usages: self.state,
             abc,
             trait_,
             script_index,
@@ -177,7 +177,7 @@ impl AbcWalker for DetectorWalker<'_> {
             class_index,
             trait_index,
             walk_type,
-        );
+        });
     }
 
     /// Java `handleTraitSlotConst` override
@@ -329,24 +329,33 @@ impl AbcWalker for DetectorWalker<'_> {
     }
 }
 
+/// Arguments for [`handle_trait_method_base`].
+struct HandleTraitMethodBaseArgs<'a1, 'a2, 'a3> {
+    pub usages: &'a1 mut super::UsagesMap,
+    pub abc: &'a2 Abc,
+    pub trait_: &'a3 Trait,
+    pub script_index: i32,
+    pub script_trait_index: i32,
+    pub class_index: i32,
+    pub trait_index: i32,
+    pub walk_type: WalkType,
+}
+
 /// Shared trait-method description + name usage (Java
 /// `handleTraitMethodBase`,
 /// ABCSimpleUsageDetector.java:375-395; the
 /// method-info usage is commented out upstream).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-fn handle_trait_method_base(
-    usages: &mut super::UsagesMap,
-    abc: &Abc,
-    trait_: &Trait,
-    script_index: i32,
-    script_trait_index: i32,
-    class_index: i32,
-    trait_index: i32,
-    walk_type: WalkType,
-) {
+fn handle_trait_method_base(args: HandleTraitMethodBaseArgs<'_, '_, '_>) {
+    let HandleTraitMethodBaseArgs {
+        usages,
+        abc,
+        trait_,
+        script_index,
+        script_trait_index,
+        class_index,
+        trait_index,
+        walk_type,
+    } = args;
     let mut description = String::new();
     if script_index > -1 {
         let _ = write!(description, "si{script_index}/traits/t{script_trait_index}");

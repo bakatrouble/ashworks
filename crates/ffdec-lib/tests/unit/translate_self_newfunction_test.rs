@@ -3,6 +3,7 @@
 //! its own `newfunction` item must terminate (seenMethods
 //! threaded into the translate LocalData).
 
+use ffdec_lib::flash::abc::avm2::graph::avm2_graph::TranslateViaGraphArgs;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -58,16 +59,16 @@ fn translate_via_graph_self_newfunction_terminates() {
     code.mark_offsets();
 
     let run = |second_pass| {
-        translate_via_graph(
-            HashSet::new(),
-            10,
-            second_pass,
-            Vec::new(),
-            None,
-            "test",
-            Rc::new(RefCell::new(code.dup())),
-            abc.clone(),
-            Some(Rc::new(ash_abc_core::structured::MethodBody {
+        translate_via_graph(TranslateViaGraphArgs {
+            used_deobfuscations: HashSet::new(),
+            swf_version: 10,
+            second_pass_data: second_pass,
+            call_stack: Vec::new(),
+            abc_index: None,
+            path: "test",
+            code: Rc::new(RefCell::new(code.dup())),
+            abc: abc.clone(),
+            body: Some(Rc::new(ash_abc_core::structured::MethodBody {
                 method: 0,
                 max_stack: 1,
                 max_locals: 1,
@@ -77,19 +78,19 @@ fn translate_via_graph_self_newfunction_terminates() {
                 exceptions: Vec::new(),
                 traits: Vec::new(),
             })),
-            false,
-            0,
-            -1,
-            Rc::new(RefCell::new(fast_hash_map())),
-            Rc::new(RefCell::new(ScopeStack::new(true))),
-            HashMap::new(),
-            Rc::new(RefCell::new(fast_hash_map())),
-            Vec::new(),
-            0,
-            Rc::new(RefCell::new(fast_hash_map())),
-            false,
-            HashSet::from([0]),
-        )
+            is_static: false,
+            script_index: 0,
+            class_index: -1,
+            local_regs: Rc::new(RefCell::new(fast_hash_map())),
+            scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
+            local_reg_names: HashMap::new(),
+            local_reg_types: Rc::new(RefCell::new(fast_hash_map())),
+            fully_qualified_names: Vec::new(),
+            static_operation: 0,
+            local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+            this_has_default_to_primitive: false,
+            seen_methods: HashSet::from([0]),
+        })
     };
     let items = match run(None) {
         Ok((items, _final_data)) => items,

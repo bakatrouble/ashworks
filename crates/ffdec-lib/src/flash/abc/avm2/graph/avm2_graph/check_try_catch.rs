@@ -3,6 +3,7 @@
 //! printing and `TryAVM2Item` assembly (Java lines
 //! 1537-1755).
 
+use crate::flash::abc::avm2::graph::avm2_graph::check_try_assembly::AssembleTryItemArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -28,27 +29,42 @@ use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
 use crate::graph::scope_stack::ScopeStack;
 
+/// Arguments for [`check_try_catch`].
+pub(super) struct CheckTryCatchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub current_ret: &'a4 StmtList,
+    pub stack: &'a5 mut TranslateStack,
+    pub stop_part: &'a6 [GraphPartRef],
+    pub stop_part_kind: &'a7 [StopPartKind],
+    pub recursion_level: i32,
+    pub detection: TryDetection,
+}
+
 impl Avm2Graph {
     /// Prints catch blocks and assembles the try
     /// item (Java `checkTry` second half). Returns
     /// `true` when a try was handled (Java `true`).
     #[expect(
-        clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
+    #[must_use]
     pub(super) fn check_try_catch(
         &self,
-        graph: &mut GraphContext,
-        cx: &mut PrintCx<'_>,
-        current_ret: &StmtList,
-        stack: &mut TranslateStack,
-        stop_part: &[GraphPartRef],
-        stop_part_kind: &[StopPartKind],
-        recursion_level: i32,
-        detection: TryDetection,
+        args: CheckTryCatchArgs<'_, '_, '_, '_, '_, '_, '_>,
     ) -> bool {
+        let CheckTryCatchArgs {
+            graph,
+            cx,
+            current_ret,
+            stack,
+            stop_part,
+            stop_part_kind,
+            recursion_level,
+            detection,
+        } = args;
         let TryDetection {
             mut catched_exceptions,
             catched_ids,
@@ -300,7 +316,7 @@ impl Avm2Graph {
             finally_commands = Vec::new();
         }
 
-        self.assemble_try_item(
+        self.assemble_try_item(AssembleTryItemArgs {
             graph,
             cx,
             current_ret,
@@ -308,7 +324,7 @@ impl Avm2Graph {
             stop_part,
             stop_part_kind,
             recursion_level,
-            AssemblyCtx {
+            ctx: AssemblyCtx {
                 try_commands,
                 catched_exceptions,
                 catch_commands,
@@ -320,7 +336,7 @@ impl Avm2Graph {
                 finally_as_unnamed,
                 after_part,
             },
-        )
+        })
     }
 }
 

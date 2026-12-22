@@ -24,6 +24,7 @@
 //!   construct's property name where the call's
 //!   was meant (:169-176, same outcome there).
 
+use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
 use std::collections::HashSet;
 
 use ash_abc_core::structured::Trait;
@@ -137,23 +138,23 @@ pub(super) fn convert_for_mxml(
     };
     let mut convert_data = ConvertData::new();
     convert_data.deobfuscation_mode = deobfuscation_mode;
-    convert_method_body_items(
-        &pack.abc,
+    convert_method_body_items(ConvertMethodBodyItemsArgs {
+        abc: &pack.abc,
         abc_index,
-        &body,
+        body: &body,
         swf_version,
-        pack.script_index,
+        script_index: pack.script_index,
         class_index,
-        &mut convert_data,
-        vec![body.clone()],
-        "??",
-        &[],
-        false,
-        0,
-        Some(vec![trait_.clone()]),
-        &mut HashSet::new(),
-        &HashSet::new(),
-    )
+        convert_data: &mut convert_data,
+        call_stack: vec![body.clone()],
+        path: "??",
+        fully_qualified_names: &[],
+        is_static: false,
+        initializer_type: 0,
+        init_traits: Some(vec![trait_.clone()]),
+        seen_methods: &mut HashSet::new(),
+        used_deobfuscations: &HashSet::new(),
+    })
 }
 
 /// Tag name with namespace prefix (Java

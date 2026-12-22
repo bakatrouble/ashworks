@@ -2,6 +2,8 @@
 //! Method-body rendering wrappers split from `to_source` (layout
 //! gate; no behavior change).
 
+use crate::flash::abc::types::method_body::source::MethodBodySourceFullArgs;
+use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -28,7 +30,7 @@ pub fn to_source_method_body(
     class_index: i32,
     call_stack: &[Rc<MethodBody>],
 ) -> String {
-    to_source_method_body_with_heuristic(
+    to_source_method_body_with_heuristic(&ToSourceMethodBodyWithHeuristicArgs {
         abc,
         abc_index,
         body,
@@ -36,63 +38,74 @@ pub fn to_source_method_body(
         script_index,
         class_index,
         call_stack,
-        false,
-    )
+        heuristic_local_names: false,
+    })
+}
+
+/// Arguments for [`to_source_method_body_with_heuristic`].
+pub struct ToSourceMethodBodyWithHeuristicArgs<'a1, 'a2, 'a3, 'a4> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub body: &'a3 MethodBody,
+    pub swf_version: i32,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub call_stack: &'a4 [Rc<MethodBody>],
+    pub heuristic_local_names: bool,
 }
 
 /// [`to_source_method_body`] with optional
 ///  heuristic local naming (port
 /// extension; `false` is byte-identical).
 #[must_use]
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub fn to_source_method_body_with_heuristic(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    body: &MethodBody,
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    call_stack: &[Rc<MethodBody>],
-    heuristic_local_names: bool,
+    args: &ToSourceMethodBodyWithHeuristicArgs<'_, '_, '_, '_>,
 ) -> String {
-    let mut convert_data = ConvertData::new();
-    convert_data.heuristic_local_names = heuristic_local_names;
-    convert_data.deobfuscation_mode = 0;
-    let mut seen_methods: HashSet<i32> = HashSet::new();
-    let used_deobfuscations: HashSet<String> = HashSet::new();
-    let items = convert_method_body_items(
+    let ToSourceMethodBodyWithHeuristicArgs {
         abc,
         abc_index,
         body,
         swf_version,
         script_index,
         class_index,
-        &mut convert_data,
-        call_stack.to_vec(),
-        "",
-        &[],
-        false,
-        0,
-        Some(Vec::new()),
-        &mut seen_methods,
-        &used_deobfuscations,
-    );
-    let source = super::source::method_body_source_full(
+        call_stack,
+        heuristic_local_names,
+    } = *args;
+    let mut convert_data = ConvertData::new();
+    convert_data.heuristic_local_names = heuristic_local_names;
+    convert_data.deobfuscation_mode = 0;
+    let mut seen_methods: HashSet<i32> = HashSet::new();
+    let used_deobfuscations: HashSet<String> = HashSet::new();
+    let items = convert_method_body_items(ConvertMethodBodyItemsArgs {
         abc,
+        abc_index,
         body,
-        &items,
         swf_version,
         script_index,
         class_index,
-        call_stack.to_vec(),
-        &[],
-        &seen_methods,
-        &used_deobfuscations,
+        convert_data: &mut convert_data,
+        call_stack: call_stack.to_vec(),
+        path: "",
+        fully_qualified_names: &[],
+        is_static: false,
+        initializer_type: 0,
+        init_traits: Some(Vec::new()),
+        seen_methods: &mut seen_methods,
+        used_deobfuscations: &used_deobfuscations,
+    });
+    let source = super::source::method_body_source_full(MethodBodySourceFullArgs {
+        abc,
+        body,
+        converted: &items,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack: call_stack.to_vec(),
+        fully_qualified_names: &[],
+        seen_methods: &seen_methods,
+        used_deobfuscations: &used_deobfuscations,
         heuristic_local_names,
-        0,
-    );
+        deobfuscation_mode: 0,
+    });
     indent_lines(&source, 3)
 }

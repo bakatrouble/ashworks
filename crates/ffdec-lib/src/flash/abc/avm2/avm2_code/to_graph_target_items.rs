@@ -6,6 +6,7 @@
 
 use crate::flash::abc::avm2::avm2_code::to_graph_ir_finish::FinishTraitListIrArgs;
 use crate::flash::abc::avm2::avm2_code::to_graph_ir_promote_loop::PromoteTraitInitializersIrArgs;
+use crate::flash::abc::avm2::graph::avm2_graph::TranslateViaGraphArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -117,29 +118,29 @@ impl Avm2Code {
         let local_regs_cell = Rc::new(RefCell::new(local_regs));
         let local_reg_types_cell = Rc::new(RefCell::new(local_reg_types));
         let translate = |second_pass| {
-            translate_via_graph(
-                used_deobfuscations.clone(),
+            translate_via_graph(TranslateViaGraphArgs {
+                used_deobfuscations: used_deobfuscations.clone(),
                 swf_version,
-                second_pass,
-                call_stack.clone(),
-                abc_index.clone(),
+                second_pass_data: second_pass,
+                call_stack: call_stack.clone(),
+                abc_index: abc_index.clone(),
                 path,
-                code_cell.clone(),
-                abc.clone(),
-                body.clone(),
+                code: code_cell.clone(),
+                abc: abc.clone(),
+                body: body.clone(),
                 is_static,
                 script_index,
                 class_index,
-                local_regs_cell.clone(),
-                scope_stack.clone(),
-                local_reg_names.clone(),
-                local_reg_types_cell.clone(),
-                fully_qualified_names.clone(),
+                local_regs: local_regs_cell.clone(),
+                scope_stack: scope_stack.clone(),
+                local_reg_names: local_reg_names.clone(),
+                local_reg_types: local_reg_types_cell.clone(),
+                fully_qualified_names: fully_qualified_names.clone(),
                 static_operation,
-                local_reg_assignment_ips.clone(),
+                local_reg_assignment_ips: local_reg_assignment_ips.clone(),
                 this_has_default_to_primitive,
-                seen_methods.clone(),
-            )
+                seen_methods: seen_methods.clone(),
+            })
         };
         let (items, mut final_data) = match translate(None) {
             Ok(pair) => pair,

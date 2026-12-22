@@ -27,31 +27,32 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::scope_stack::ScopeStack;
 
+/// Arguments for [`convert_method_body_items`].
+pub struct ConvertMethodBodyItemsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub body: &'a3 MethodBody,
+    pub swf_version: i32,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub convert_data: &'a4 mut ConvertData,
+    pub call_stack: Vec<Rc<MethodBody>>,
+    pub path: &'a5 str,
+    pub fully_qualified_names: &'a6 [DottedChain],
+    pub is_static: bool,
+    pub initializer_type: i32,
+    pub init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
+    pub seen_methods: &'a7 mut HashSet<i32>,
+    pub used_deobfuscations: &'a8 HashSet<String>,
+}
+
 /// Converts a method body to graph items (Java
 /// `MethodBody.convert` AS branch core).
-#[expect(
-    clippy::too_many_arguments,
-    clippy::implicit_hasher,
-    reason = "convert entry arity is positional for call compatibility; set params are std-hasher sets stored in std-typed fields"
-)]
+#[must_use]
 pub fn convert_method_body_items(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    body: &MethodBody,
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    convert_data: &mut ConvertData,
-    call_stack: Vec<Rc<MethodBody>>,
-    path: &str,
-    fully_qualified_names: &[DottedChain],
-    is_static: bool,
-    initializer_type: i32,
-    init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
-    seen_methods: &mut HashSet<i32>,
-    used_deobfuscations: &HashSet<String>,
+    args: ConvertMethodBodyItemsArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> crate::ir::Body {
-    convert_method_body_items_with_names(
+    let ConvertMethodBodyItemsArgs {
         abc,
         abc_index,
         body,
@@ -67,34 +68,69 @@ pub fn convert_method_body_items(
         init_traits,
         seen_methods,
         used_deobfuscations,
-    )
+    } = args;
+    convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
+        abc,
+        abc_index,
+        body,
+        swf_version,
+        script_index,
+        class_index,
+        convert_data,
+        call_stack,
+        path,
+        fully_qualified_names,
+        is_static,
+        initializer_type,
+        init_traits,
+        seen_methods,
+        used_deobfuscations,
+    })
     .0
+}
+
+/// Arguments for [`convert_method_body_items_with_names`].
+pub struct ConvertMethodBodyItemsWithNamesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub body: &'a3 MethodBody,
+    pub swf_version: i32,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub convert_data: &'a4 mut ConvertData,
+    pub call_stack: Vec<Rc<MethodBody>>,
+    pub path: &'a5 str,
+    pub fully_qualified_names: &'a6 [DottedChain],
+    pub is_static: bool,
+    pub initializer_type: i32,
+    pub init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
+    pub seen_methods: &'a7 mut HashSet<i32>,
+    pub used_deobfuscations: &'a8 HashSet<String>,
 }
 
 /// [`convert_method_body_items`] returning the local register
 /// names computed during conversion for reuse when printing.
-#[expect(
-    clippy::too_many_arguments,
-    clippy::implicit_hasher,
-    reason = "convert entry arity is positional for call compatibility; set params are std-hasher sets stored in std-typed fields"
-)]
+#[must_use]
 pub fn convert_method_body_items_with_names(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    body: &MethodBody,
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    convert_data: &mut ConvertData,
-    call_stack: Vec<Rc<MethodBody>>,
-    path: &str,
-    fully_qualified_names: &[DottedChain],
-    is_static: bool,
-    initializer_type: i32,
-    init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
-    seen_methods: &mut HashSet<i32>,
-    used_deobfuscations: &HashSet<String>,
+    args: ConvertMethodBodyItemsWithNamesArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> (crate::ir::Body, HashMap<i32, String>) {
+    let ConvertMethodBodyItemsWithNamesArgs {
+        abc,
+        abc_index,
+        body,
+        swf_version,
+        script_index,
+        class_index,
+        convert_data,
+        call_stack,
+        path,
+        fully_qualified_names,
+        is_static,
+        initializer_type,
+        init_traits,
+        seen_methods,
+        used_deobfuscations,
+    } = args;
     seen_methods.insert(i32::try_from(body.method).unwrap_or(i32::MAX));
     // Java: `convertMethodBody(convertData.
     // deobfuscationMode != 0, ...)`
@@ -105,16 +141,17 @@ pub fn convert_method_body_items_with_names(
     // plugin fire does). Mode 0 (default)
     // keeps the PushFalseIfFalse-only path.
     let level = DeobfuscationLevel::by_level(convert_data.deobfuscation_mode);
-    let (converted_body, mut code, warnings) = super::convert_method_body(
-        abc,
-        body,
-        path,
-        level,
-        script_index,
-        class_index,
-        is_static,
-        None,
-    );
+    let (converted_body, mut code, warnings) =
+        super::convert_method_body(&super::ConvertMethodBodyArgs {
+            abc,
+            body,
+            path,
+            level,
+            script_index,
+            class_index,
+            is_static,
+            trait_: None,
+        });
     let mut local_reg_names = super::get_local_reg_names(abc, &converted_body, &code);
     if convert_data.heuristic_local_names {
         let extra = super::heuristic_local_names(abc, &converted_body, &code, &local_reg_names);

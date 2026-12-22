@@ -16,26 +16,38 @@ use crate::graph::model::local_data::LocalData;
 use crate::ir::lower::body_source;
 use crate::ir::names::PrintCtx;
 
+/// Arguments for [`method_print_ctx`].
+pub(super) struct MethodPrintCtxArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub abc: &'a1 Rc<Abc>,
+    pub body: &'a2 MethodBody,
+    pub swf_version: i32,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub call_stack: Vec<Rc<MethodBody>>,
+    pub fully_qualified_names: &'a3 [DottedChain],
+    pub seen_methods: &'a4 HashSet<i32>,
+    pub used_deobfuscations: &'a5 HashSet<String>,
+    pub local_reg_names: HashMap<i32, String>,
+}
+
 /// Naming context for printing one converted body
 /// (fullyQualifiedNames minus the body's trait names, the
 /// Java `toString` adjustment; shared by the token and AST
 /// print paths).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub(super) fn method_print_ctx(
-    abc: &Rc<Abc>,
-    body: &MethodBody,
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    call_stack: Vec<Rc<MethodBody>>,
-    fully_qualified_names: &[DottedChain],
-    seen_methods: &HashSet<i32>,
-    used_deobfuscations: &HashSet<String>,
-    local_reg_names: HashMap<i32, String>,
-) -> PrintCtx {
+#[must_use]
+pub(super) fn method_print_ctx(args: MethodPrintCtxArgs<'_, '_, '_, '_, '_>) -> PrintCtx {
+    let MethodPrintCtxArgs {
+        abc,
+        body,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack,
+        fully_qualified_names,
+        seen_methods,
+        used_deobfuscations,
+        local_reg_names,
+    } = args;
     let pool = Avm2ConstantPool::new(abc.clone());
     let mut fqn2: Vec<DottedChain> = fully_qualified_names.to_vec();
     for trait_ in &body.traits {
@@ -63,28 +75,40 @@ pub(super) fn method_print_ctx(
     PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3)
 }
 
+/// Arguments for [`method_body_source_full`].
+pub struct MethodBodySourceFullArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub abc: &'a1 Rc<Abc>,
+    pub body: &'a2 MethodBody,
+    pub converted: &'a3 crate::ir::Body,
+    pub swf_version: i32,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub call_stack: Vec<Rc<MethodBody>>,
+    pub fully_qualified_names: &'a4 [DottedChain],
+    pub seen_methods: &'a5 HashSet<i32>,
+    pub used_deobfuscations: &'a6 HashSet<String>,
+    pub heuristic_local_names: bool,
+    pub deobfuscation_mode: i32,
+}
+
 /// The method body printed by lowering to the asc AST
 /// (the former token-text entry point's successor).
-#[expect(
-    clippy::too_many_arguments,
-    clippy::implicit_hasher,
-    reason = "toString entry arity is positional for call compatibility; set params are std-hasher sets stored in std-typed fields"
-)]
 #[must_use]
-pub fn method_body_source_full(
-    abc: &Rc<Abc>,
-    body: &MethodBody,
-    converted: &crate::ir::Body,
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    call_stack: Vec<Rc<MethodBody>>,
-    fully_qualified_names: &[DottedChain],
-    seen_methods: &HashSet<i32>,
-    used_deobfuscations: &HashSet<String>,
-    heuristic_local_names: bool,
-    deobfuscation_mode: i32,
-) -> String {
+pub fn method_body_source_full(args: MethodBodySourceFullArgs<'_, '_, '_, '_, '_, '_>) -> String {
+    let MethodBodySourceFullArgs {
+        abc,
+        body,
+        converted,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack,
+        fully_qualified_names,
+        seen_methods,
+        used_deobfuscations,
+        heuristic_local_names,
+        deobfuscation_mode,
+    } = args;
     let code = Avm2Code::from_code_bytes(&body.code, Some(body));
     let mut local_reg_names = super::get_local_reg_names(abc, body, &code);
     if heuristic_local_names {
@@ -92,7 +116,7 @@ pub fn method_body_source_full(
         local_reg_names.extend(extra);
     }
     let _ = deobfuscation_mode;
-    method_body_source_full_with_names(
+    method_body_source_full_with_names(MethodBodySourceFullWithNamesArgs {
         abc,
         body,
         converted,
@@ -104,30 +128,43 @@ pub fn method_body_source_full(
         seen_methods,
         used_deobfuscations,
         local_reg_names,
-    )
+    })
+}
+
+/// Arguments for [`method_body_source_full_with_names`].
+pub struct MethodBodySourceFullWithNamesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub abc: &'a1 Rc<Abc>,
+    pub body: &'a2 MethodBody,
+    pub converted: &'a3 crate::ir::Body,
+    pub swf_version: i32,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub call_stack: Vec<Rc<MethodBody>>,
+    pub fully_qualified_names: &'a4 [DottedChain],
+    pub seen_methods: &'a5 HashSet<i32>,
+    pub used_deobfuscations: &'a6 HashSet<String>,
+    pub local_reg_names: HashMap<i32, String>,
 }
 
 /// [`method_body_source_full`] with caller-computed local names.
-#[expect(
-    clippy::too_many_arguments,
-    clippy::implicit_hasher,
-    reason = "toString entry arity is positional for call compatibility; set params are std-hasher sets stored in std-typed fields"
-)]
 #[must_use]
 pub fn method_body_source_full_with_names(
-    abc: &Rc<Abc>,
-    body: &MethodBody,
-    converted: &crate::ir::Body,
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    call_stack: Vec<Rc<MethodBody>>,
-    fully_qualified_names: &[DottedChain],
-    seen_methods: &HashSet<i32>,
-    used_deobfuscations: &HashSet<String>,
-    local_reg_names: HashMap<i32, String>,
+    args: MethodBodySourceFullWithNamesArgs<'_, '_, '_, '_, '_, '_>,
 ) -> String {
-    let print_ctx = method_print_ctx(
+    let MethodBodySourceFullWithNamesArgs {
+        abc,
+        body,
+        converted,
+        swf_version,
+        script_index,
+        class_index,
+        call_stack,
+        fully_qualified_names,
+        seen_methods,
+        used_deobfuscations,
+        local_reg_names,
+    } = args;
+    let print_ctx = method_print_ctx(MethodPrintCtxArgs {
         abc,
         body,
         swf_version,
@@ -138,6 +175,6 @@ pub fn method_body_source_full_with_names(
         seen_methods,
         used_deobfuscations,
         local_reg_names,
-    );
+    });
     body_source(&print_ctx, converted)
 }

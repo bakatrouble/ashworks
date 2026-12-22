@@ -2,6 +2,7 @@
 //! Method/function trait declaration conversion to IR
 //! (Java `TraitMethodGetterSetter` / `TraitFunction`).
 
+use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsWithNamesArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -95,23 +96,24 @@ pub fn method_trait_body(args: MethodTraitBodyArgs<'_, '_, '_, '_, '_>) -> Optio
         let body = (*body_rc).clone();
         let mut seen_methods: HashSet<i32> = HashSet::new();
         let used_deobfuscations: HashSet<String> = HashSet::new();
-        let (items, local_reg_names) = convert_method_body_items_with_names(
-            abc,
-            abc_index,
-            &body,
-            swf_version,
-            script_index,
-            class_index,
-            convert_data,
-            vec![body_rc.clone()],
-            "",
-            fully_qualified_names,
-            is_static,
-            0,
-            Some(Vec::new()),
-            &mut seen_methods,
-            &used_deobfuscations,
-        );
+        let (items, local_reg_names) =
+            convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
+                abc,
+                abc_index,
+                body: &body,
+                swf_version,
+                script_index,
+                class_index,
+                convert_data,
+                call_stack: vec![body_rc.clone()],
+                path: "",
+                fully_qualified_names,
+                is_static,
+                initializer_type: 0,
+                init_traits: Some(Vec::new()),
+                seen_methods: &mut seen_methods,
+                used_deobfuscations: &used_deobfuscations,
+            });
         convert_data.store_method(
             key,
             CachedMethod {

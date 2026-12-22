@@ -15,28 +15,44 @@ use super::finally_switch_helpers::{
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::graph::graph::reachability_plumbing::invalidate_reachability_cache;
 
+/// Arguments for [`apply_finally_switch`].
+pub(super) struct ApplyFinallySwitchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub graph: &'a1 mut GraphContext,
+    pub local_data: &'a2 mut Avm2LocalData,
+    pub code: &'a3 [Avm2Instruction],
+    pub e: i32,
+    pub finally_kind: i32,
+    pub switched_reg: i32,
+    pub handler_part: &'a4 GraphPartRef,
+    pub handler_start: &'a5 GraphPartRef,
+    pub finally_part: Option<&'a6 GraphPartRef>,
+    pub switch_part: Option<&'a7 GraphPartRef>,
+    pub default_push_byte: Option<i32>,
+    pub finally_throw_push_byte: Option<i32>,
+}
+
 /// Applies a detected finally switch (Java tail of
 /// the `getIgnoredSwitches` loop body).
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-pub(super) fn apply_finally_switch(
-    graph: &mut GraphContext,
-    local_data: &mut Avm2LocalData,
-    code: &[Avm2Instruction],
-    e: i32,
-    finally_kind: i32,
-    switched_reg: i32,
-    handler_part: &GraphPartRef,
-    handler_start: &GraphPartRef,
-    finally_part: Option<&GraphPartRef>,
-    switch_part: Option<&GraphPartRef>,
-    default_push_byte: Option<i32>,
-    finally_throw_push_byte: Option<i32>,
-) {
+pub(super) fn apply_finally_switch(args: ApplyFinallySwitchArgs<'_, '_, '_, '_, '_, '_, '_>) {
+    let ApplyFinallySwitchArgs {
+        graph,
+        local_data,
+        code,
+        e,
+        finally_kind,
+        switched_reg,
+        handler_part,
+        handler_start,
+        finally_part,
+        switch_part,
+        default_push_byte,
+        finally_throw_push_byte,
+    } = args;
     local_data.finally_kinds.insert(
         e,
         if switch_part.is_none() && !part_eq(handler_part, handler_start) {
@@ -178,5 +194,104 @@ fn put_finally_jump_index(local_data: &mut Avm2LocalData, part: GraphPartRef, in
         local_data
             .finally_jumps_to_finally_index
             .push((part, index));
+    }
+}
+
+pub(super) fn is_finally_exception(exception: &ash_abc_core::structured::Exception) -> bool {
+    exception.variable_name == 0 && exception.type_name == 0
+}
+
+use super::Avm2Graph;
+use crate::graph::graph::make_graph::search_part;
+
+impl Avm2Graph {
+    pub(super) fn scan_prev_finally_default(
+        &self,
+        graph: &GraphContext,
+        local_data: &mut Avm2LocalData,
+        e: i32,
+        exception: &ash_abc_core::structured::Exception,
+        all_parts: &[GraphPartRef],
+        default_push_byte: &mut Option<i32>,
+    ) {
+        let fin_end_ip = {
+            let code = self.code.borrow();
+            code.adr2pos_nearest(i64::from(exception.to_offset), true)
+                .unwrap_or(-1)
+                - 1
+        };
+        let mut prev_finally_end_part = search_part(graph, fin_end_ip, all_parts);
+        if let Some(prev_part) = &prev_finally_end_part {
+            let (start, end) = {
+                let borrowed = prev_part.borrow();
+                (borrowed.start, borrowed.end)
+            };
+            for j in start..=end {
+                let code = self.code.borrow();
+                let Some(ins) = code.code.get(usize::try_from(j).unwrap_or(0)) else {
+                    continue;
+                };
+                if is_opcode(ins, avm2_instructions::Nop) {
+                    // empty
+                } else if is_opcode(ins, avm2_instructions::PushByte) {
+                    *default_push_byte = ins.operands.first().copied();
+                    local_data.push_default_part.insert(e, prev_part.clone());
+                } else if is_opcode(ins, avm2_instructions::Jump) {
+                    // empty
+                } else {
+                    local_data.push_default_part.remove(&e);
+                    *default_push_byte = None;
+                    break;
+                }
+            }
+        }
+        if default_push_byte.is_none()
+            && let Some(prev_part) = &prev_finally_end_part
+        {
+            let end_is_jump = {
+                let code = self.code.borrow();
+                let end = prev_part.borrow().end;
+                code.code
+                    .get(usize::try_from(end).unwrap_or(0))
+                    .is_some_and(|ins| is_opcode(ins, avm2_instructions::Jump))
+            };
+            if end_is_jump {
+                let next = prev_part.borrow().next_parts.first().cloned();
+                if let Some(next_part) = next {
+                    let (start, end, next_len, next_refs_len) = {
+                        let borrowed = next_part.borrow();
+                        let first_next_refs = borrowed
+                            .next_parts
+                            .first()
+                            .map_or(0, |part| part.borrow().refs.len());
+                        (
+                            borrowed.start,
+                            borrowed.end,
+                            borrowed.next_parts.len(),
+                            first_next_refs,
+                        )
+                    };
+                    if next_len == 1 && next_refs_len > 1 {
+                        for j in start..=end {
+                            let code = self.code.borrow();
+                            let Some(ins) = code.code.get(usize::try_from(j).unwrap_or(0)) else {
+                                continue;
+                            };
+                            if is_opcode(ins, avm2_instructions::Nop) {
+                                // empty
+                            } else if is_opcode(ins, avm2_instructions::PushByte) {
+                                *default_push_byte = ins.operands.first().copied();
+                                local_data.push_default_part.insert(e, next_part.clone());
+                                break;
+                            } else {
+                                break;
+                            }
+                        }
+                    }
+                    prev_finally_end_part = Some(next_part);
+                }
+            }
+        }
+        let _ = prev_finally_end_part;
     }
 }

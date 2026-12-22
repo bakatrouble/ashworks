@@ -8,6 +8,7 @@
 //! try-exit guard, and the AS1/2 XFL script
 //! mode threading.
 
+use ffdec_lib::flash::abc::types::method_body::ConvertMethodBodyArgs;
 use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
@@ -91,7 +92,16 @@ fn convert_level_none_keeps_dead_push_dead_code_removes() {
     let abc = fixture_abc();
     // jump +2 (-> returnvoid at 6); pushbyte 7; returnvoid
     let method_body = body(vec![0x10, 0x02, 0x00, 0x00, 0x24, 0x07, 0x47]);
-    let (_c, code, _w) = convert_method_body(&abc, &method_body, "", None, -1, -1, false, None);
+    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyArgs {
+        abc: &abc,
+        body: &method_body,
+        path: "",
+        level: None,
+        script_index: -1,
+        class_index: -1,
+        is_static: false,
+        trait_: None,
+    });
     assert!(
         code.code
             .iter()
@@ -102,16 +112,16 @@ fn convert_level_none_keeps_dead_push_dead_code_removes() {
             .map(|i| i.definition.name)
             .collect::<Vec<_>>()
     );
-    let (_c, code, _w) = convert_method_body(
-        &abc,
-        &method_body,
-        "",
-        Some(DeobfuscationLevel::RemoveDeadCode),
-        -1,
-        -1,
-        false,
-        None,
-    );
+    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyArgs {
+        abc: &abc,
+        body: &method_body,
+        path: "",
+        level: Some(DeobfuscationLevel::RemoveDeadCode),
+        script_index: -1,
+        class_index: -1,
+        is_static: false,
+        trait_: None,
+    });
     assert!(
         !code
             .code
@@ -130,18 +140,27 @@ fn convert_level_traps_threads_zero_jump_none_keeps() {
     let abc = fixture_abc();
     // jump +0; returnvoid
     let method_body = body(vec![0x10, 0x00, 0x00, 0x00, 0x47]);
-    let (_c, code, _w) = convert_method_body(&abc, &method_body, "", None, -1, -1, false, None);
+    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyArgs {
+        abc: &abc,
+        body: &method_body,
+        path: "",
+        level: None,
+        script_index: -1,
+        class_index: -1,
+        is_static: false,
+        trait_: None,
+    });
     assert_eq!(code.code.len(), 2, "flag-off keeps the zero jump");
-    let (_c, code, _w) = convert_method_body(
-        &abc,
-        &method_body,
-        "",
-        Some(DeobfuscationLevel::RemoveTraps),
-        -1,
-        -1,
-        false,
-        None,
-    );
+    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyArgs {
+        abc: &abc,
+        body: &method_body,
+        path: "",
+        level: Some(DeobfuscationLevel::RemoveTraps),
+        script_index: -1,
+        class_index: -1,
+        is_static: false,
+        trait_: None,
+    });
     assert_eq!(
         code.code.len(),
         1,

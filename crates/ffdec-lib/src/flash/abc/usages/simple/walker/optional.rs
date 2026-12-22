@@ -3,6 +3,7 @@
 //! (ABCWalker.java:116-196; split of the `walker`
 //! module for the layout limit).
 
+use crate::flash::abc::usages::simple::walker::traits_walk::WalkTraitsArgs;
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 
@@ -15,25 +16,39 @@ use super::find_body_index;
 use super::traits_walk::walk_traits;
 use super::{AbcWalker, WalkType};
 
+/// Arguments for [`optional_handle_class`].
+pub struct OptionalHandleClassArgs<'a1, 'a2, 'a3, 'a4, 'a5, S> {
+    pub walker: &'a1 mut dyn AbcWalker,
+    pub abc: &'a2 Abc,
+    pub handled_classes: &'a3 HashSet<i32, S>,
+    pub handled_bodies: &'a4 mut HashSet<i32, S>,
+    pub handled_infos: &'a5 mut HashSet<i32, S>,
+    pub index: i32,
+    pub script_index: i32,
+    pub script_trait_index: i32,
+    pub trait_index: i32,
+    pub walk_type: WalkType,
+}
+
 /// Optional class handling (Java `optionalHandleClass`,
 /// ABCWalker.java:116-128; the handled set is never
 /// inserted into upstream — see `walker` module doc).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+#[must_use]
 pub fn optional_handle_class<S: BuildHasher + Clone>(
-    walker: &mut dyn AbcWalker,
-    abc: &Abc,
-    handled_classes: &HashSet<i32, S>,
-    handled_bodies: &mut HashSet<i32, S>,
-    handled_infos: &mut HashSet<i32, S>,
-    index: i32,
-    script_index: i32,
-    script_trait_index: i32,
-    trait_index: i32,
-    walk_type: WalkType,
+    args: OptionalHandleClassArgs<'_, '_, '_, '_, '_, S>,
 ) -> bool {
+    let OptionalHandleClassArgs {
+        walker,
+        abc,
+        handled_classes,
+        handled_bodies,
+        handled_infos,
+        index,
+        script_index,
+        script_trait_index,
+        trait_index,
+        walk_type,
+    } = args;
     if handled_classes.contains(&index) {
         return false;
     }
@@ -50,87 +65,102 @@ pub fn optional_handle_class<S: BuildHasher + Clone>(
     else {
         return true;
     };
-    optional_handle_method_info(
+    optional_handle_method_info(OptionalHandleMethodInfoArgs {
         walker,
         abc,
         handled_bodies,
         handled_infos,
-        i32::try_from(instance.init_method).unwrap_or(-1),
+        index: i32::try_from(instance.init_method).unwrap_or(-1),
         script_index,
         script_trait_index,
-        index,
-        -1,
-        WalkType::Instance,
-        true,
-        &mut Vec::new(),
-    );
-    walk_traits(
+        class_index: index,
+        trait_index: -1,
+        walk_type: WalkType::Instance,
+        initializer: true,
+        call_stack: &mut Vec::new(),
+    });
+    walk_traits(WalkTraitsArgs {
         walker,
         abc,
-        &instance.traits,
+        traits: &instance.traits,
         script_index,
         script_trait_index,
-        index,
-        -1,
-        -1,
-        handled_bodies,
-        handled_infos,
-        handled_classes,
-        WalkType::Instance,
-        &mut Vec::new(),
-    );
-    optional_handle_method_info(
-        walker,
-        abc,
-        handled_bodies,
-        handled_infos,
-        i32::try_from(class.init_method).unwrap_or(-1),
-        script_index,
-        script_trait_index,
-        index,
-        -1,
-        WalkType::Class,
-        true,
-        &mut Vec::new(),
-    );
-    walk_traits(
-        walker,
-        abc,
-        &class.traits,
-        script_index,
-        script_trait_index,
-        index,
-        -1,
-        -1,
+        class_index: index,
+        trait_index: -1,
+        body_index: -1,
         handled_bodies,
         handled_infos,
         handled_classes,
-        WalkType::Class,
-        &mut Vec::new(),
-    );
+        walk_type: WalkType::Instance,
+        call_stack: &mut Vec::new(),
+    });
+    optional_handle_method_info(OptionalHandleMethodInfoArgs {
+        walker,
+        abc,
+        handled_bodies,
+        handled_infos,
+        index: i32::try_from(class.init_method).unwrap_or(-1),
+        script_index,
+        script_trait_index,
+        class_index: index,
+        trait_index: -1,
+        walk_type: WalkType::Class,
+        initializer: true,
+        call_stack: &mut Vec::new(),
+    });
+    walk_traits(WalkTraitsArgs {
+        walker,
+        abc,
+        traits: &class.traits,
+        script_index,
+        script_trait_index,
+        class_index: index,
+        trait_index: -1,
+        body_index: -1,
+        handled_bodies,
+        handled_infos,
+        handled_classes,
+        walk_type: WalkType::Class,
+        call_stack: &mut Vec::new(),
+    });
     true
+}
+
+/// Arguments for [`optional_handle_method_info`].
+pub struct OptionalHandleMethodInfoArgs<'a1, 'a2, 'a3, 'a4, 'a5, S> {
+    pub walker: &'a1 mut dyn AbcWalker,
+    pub abc: &'a2 Abc,
+    pub handled_bodies: &'a3 mut HashSet<i32, S>,
+    pub handled_infos: &'a4 mut HashSet<i32, S>,
+    pub index: i32,
+    pub script_index: i32,
+    pub script_trait_index: i32,
+    pub class_index: i32,
+    pub trait_index: i32,
+    pub walk_type: WalkType,
+    pub initializer: bool,
+    pub call_stack: &'a5 mut Vec<i32>,
 }
 
 /// Optional method-info handling (Java
 /// `optionalHandleMethodInfo`, ABCWalker.java:145-164).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub fn optional_handle_method_info<S: BuildHasher + Clone>(
-    walker: &mut dyn AbcWalker,
-    abc: &Abc,
-    handled_bodies: &mut HashSet<i32, S>,
-    handled_infos: &mut HashSet<i32, S>,
-    index: i32,
-    script_index: i32,
-    script_trait_index: i32,
-    class_index: i32,
-    trait_index: i32,
-    walk_type: WalkType,
-    initializer: bool,
-    call_stack: &mut Vec<i32>,
+    args: OptionalHandleMethodInfoArgs<'_, '_, '_, '_, '_, S>,
 ) {
+    let OptionalHandleMethodInfoArgs {
+        walker,
+        abc,
+        handled_bodies,
+        handled_infos,
+        index,
+        script_index,
+        script_trait_index,
+        class_index,
+        trait_index,
+        walk_type,
+        initializer,
+        call_stack,
+    } = args;
     if handled_infos.contains(&index) {
         return;
     }
@@ -152,12 +182,12 @@ pub fn optional_handle_method_info<S: BuildHasher + Clone>(
     );
     let body_index = find_body_index(abc, index);
     if body_index > -1 {
-        optional_handle_method_body(
+        optional_handle_method_body(OptionalHandleMethodBodyArgs {
             walker,
             abc,
             handled_bodies,
             handled_infos,
-            body_index,
+            index: body_index,
             script_index,
             script_trait_index,
             class_index,
@@ -165,9 +195,25 @@ pub fn optional_handle_method_info<S: BuildHasher + Clone>(
             walk_type,
             initializer,
             call_stack,
-        );
+        });
     }
     call_stack.pop();
+}
+
+/// Arguments for [`optional_handle_method_body`].
+pub struct OptionalHandleMethodBodyArgs<'a1, 'a2, 'a3, 'a4, 'a5, S> {
+    pub walker: &'a1 mut dyn AbcWalker,
+    pub abc: &'a2 Abc,
+    pub handled_bodies: &'a3 mut HashSet<i32, S>,
+    pub handled_infos: &'a4 mut HashSet<i32, S>,
+    pub index: i32,
+    pub script_index: i32,
+    pub script_trait_index: i32,
+    pub class_index: i32,
+    pub trait_index: i32,
+    pub walk_type: WalkType,
+    pub initializer: bool,
+    pub call_stack: &'a5 mut Vec<i32>,
 }
 
 /// Optional method-body handling (Java
@@ -178,24 +224,23 @@ pub fn optional_handle_method_info<S: BuildHasher + Clone>(
 /// differs only for a body-trait class whose index
 /// enters the infos set during the same body-trait
 /// walk; documented deviation).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub fn optional_handle_method_body<S: BuildHasher + Clone>(
-    walker: &mut dyn AbcWalker,
-    abc: &Abc,
-    handled_bodies: &mut HashSet<i32, S>,
-    handled_infos: &mut HashSet<i32, S>,
-    index: i32,
-    script_index: i32,
-    script_trait_index: i32,
-    class_index: i32,
-    trait_index: i32,
-    walk_type: WalkType,
-    initializer: bool,
-    call_stack: &mut Vec<i32>,
+    args: OptionalHandleMethodBodyArgs<'_, '_, '_, '_, '_, S>,
 ) {
+    let OptionalHandleMethodBodyArgs {
+        walker,
+        abc,
+        handled_bodies,
+        handled_infos,
+        index,
+        script_index,
+        script_trait_index,
+        class_index,
+        trait_index,
+        walk_type,
+        initializer,
+        call_stack,
+    } = args;
     if handled_bodies.contains(&index) {
         return;
     }
@@ -220,12 +265,12 @@ pub fn optional_handle_method_body<S: BuildHasher + Clone>(
         for (operand_pos, operand_kind) in ins.definition.operands.iter().enumerate() {
             if *operand_kind == DAT_METHOD_INDEX {
                 let operand = ins.operands.get(operand_pos).copied().unwrap_or(0);
-                optional_handle_method_info(
+                optional_handle_method_info(OptionalHandleMethodInfoArgs {
                     walker,
                     abc,
                     handled_bodies,
                     handled_infos,
-                    operand,
+                    index: operand,
                     script_index,
                     script_trait_index,
                     class_index,
@@ -233,26 +278,26 @@ pub fn optional_handle_method_body<S: BuildHasher + Clone>(
                     walk_type,
                     initializer,
                     call_stack,
-                );
+                });
             }
         }
     }
     // Java ABCWalker.java:195 passes handledMethodInfos
     // where handledClasses belongs (see doc above).
     let infos_as_classes = handled_infos.clone();
-    walk_traits(
+    walk_traits(WalkTraitsArgs {
         walker,
         abc,
-        &body.traits,
+        traits: &body.traits,
         script_index,
         script_trait_index,
         class_index,
         trait_index,
-        index,
+        body_index: index,
         handled_bodies,
         handled_infos,
-        &infos_as_classes,
+        handled_classes: &infos_as_classes,
         walk_type,
         call_stack,
-    );
+    });
 }

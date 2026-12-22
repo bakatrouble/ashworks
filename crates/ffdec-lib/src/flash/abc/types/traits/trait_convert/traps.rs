@@ -10,6 +10,7 @@
 //! count is returned (edits are not written
 //! back).
 
+use crate::flash::abc::types::method_body::MethodBodyRemoveTrapsArgs;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody, Trait};
@@ -36,16 +37,16 @@ fn body_remove_traps(
     let mut cloned = body.clone();
     let mut code = Avm2Code::from_code_bytes(&cloned.code, Some(&cloned));
     code.mark_virtual_addresses();
-    method_body_remove_traps(
-        &mut code,
-        &mut cloned,
+    method_body_remove_traps(MethodBodyRemoveTrapsArgs {
+        code: &mut code,
+        body: &mut cloned,
         abc,
-        Some(trait_),
+        trait_: Some(trait_),
         script_index,
         class_index,
         is_static,
         path,
-    )
+    })
 }
 
 /// Trap-removal count for one trait (Java

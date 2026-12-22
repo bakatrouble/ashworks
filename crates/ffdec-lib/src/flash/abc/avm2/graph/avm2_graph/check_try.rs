@@ -63,27 +63,42 @@ pub(super) struct TryDetection {
     pub(super) catch_after_parts: Vec<GraphPartRef>,
 }
 
+/// Arguments for [`check_try_detect`].
+pub(super) struct CheckTryDetectArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub current_ret: &'a4 StmtList,
+    pub stack: &'a5 mut TranslateStack,
+    pub part: &'a6 GraphPartRef,
+    pub stop_part: &'a7 [GraphPartRef],
+    pub stop_part_kind: &'a8 [StopPartKind],
+    pub recursion_level: i32,
+}
+
 impl Avm2Graph {
     /// Java `checkPartOutput` → `checkTry` (part A:
     /// detection through finally printing; returns
     /// `None` when no try applies — Java `false`).
     #[expect(
-        clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
+    #[must_use]
     pub(super) fn check_try_detect(
         &self,
-        graph: &mut GraphContext,
-        cx: &mut PrintCx<'_>,
-        current_ret: &StmtList,
-        stack: &mut TranslateStack,
-        part: &GraphPartRef,
-        stop_part: &[GraphPartRef],
-        stop_part_kind: &[StopPartKind],
-        _recursion_level: i32,
+        args: CheckTryDetectArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
     ) -> Option<TryDetection> {
+        let CheckTryDetectArgs {
+            graph,
+            cx,
+            current_ret,
+            stack,
+            part,
+            stop_part,
+            stop_part_kind,
+            recursion_level: _recursion_level,
+        } = args;
         let _ = current_ret;
         let body = self.body.clone()?;
         // Phase 1 (borrowed): catched ids + finally index.

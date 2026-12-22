@@ -3,6 +3,8 @@
 //! `AVM2Graph` (Java `removeFinallySelectorSaves` /
 //! `isFinallySelectorRestore`).
 
+use crate::flash::abc::avm2::graph::avm2_graph::check_try::CheckTryDetectArgs;
+use crate::flash::abc::avm2::graph::avm2_graph::check_try_catch::CheckTryCatchArgs;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::{PrintCx, is_block_stmt};
@@ -103,25 +105,27 @@ fn is_finally_selector_restore(
         .is_some_and(|found| part_eq(&found, switch_part))
 }
 
+/// Arguments for [`check_part_output_hook`].
+pub(super) struct CheckPartOutputHookArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub current_ret: &'a4 StmtList,
+    pub stack: &'a5 mut TranslateStack,
+    pub part: &'a6 GraphPartRef,
+    pub stop_part: &'a7 [GraphPartRef],
+    pub stop_part_kind: &'a8 [StopPartKind],
+    pub recursion_level: i32,
+}
+
 impl Avm2Graph {
     /// Java `checkPartOutput` hook body (detect, then
     /// catch printing).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
+    #[must_use]
     pub(super) fn check_part_output_hook(
         &self,
-        graph: &mut GraphContext,
-        cx: &mut PrintCx<'_>,
-        current_ret: &StmtList,
-        stack: &mut TranslateStack,
-        part: &GraphPartRef,
-        stop_part: &[GraphPartRef],
-        stop_part_kind: &[StopPartKind],
-        recursion_level: i32,
+        args: CheckPartOutputHookArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
     ) -> bool {
-        let Some(detection) = self.check_try_detect(
+        let CheckPartOutputHookArgs {
             graph,
             cx,
             current_ret,
@@ -130,10 +134,20 @@ impl Avm2Graph {
             stop_part,
             stop_part_kind,
             recursion_level,
-        ) else {
+        } = args;
+        let Some(detection) = self.check_try_detect(CheckTryDetectArgs {
+            graph,
+            cx,
+            current_ret,
+            stack,
+            part,
+            stop_part,
+            stop_part_kind,
+            recursion_level,
+        }) else {
             return false;
         };
-        self.check_try_catch(
+        self.check_try_catch(CheckTryCatchArgs {
             graph,
             cx,
             current_ret,
@@ -142,6 +156,6 @@ impl Avm2Graph {
             stop_part_kind,
             recursion_level,
             detection,
-        )
+        })
     }
 }

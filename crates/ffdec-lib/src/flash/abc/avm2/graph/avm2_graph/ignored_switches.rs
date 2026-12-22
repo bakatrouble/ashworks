@@ -212,96 +212,26 @@ impl Avm2Graph {
                     .map(Avm2Instruction::dup)
                     .collect();
                 switch_part = super::stack_switch_scan::scan_stack_based_switch(
-                    graph,
-                    &code_snapshot_for_scan,
-                    local_data,
-                    throw_states,
-                    all_parts,
-                    e,
-                    &found_ips,
-                    &found_parts,
+                    super::stack_switch_scan::ScanStackBasedSwitchArgs {
+                        graph,
+                        code: &code_snapshot_for_scan,
+                        local_data,
+                        throw_states,
+                        all_parts,
+                        e,
+                        found_ips: &found_ips,
+                        found_parts: &found_parts,
+                    },
                 )
                 .or(switch_part);
-                let fin_end_ip = {
-                    let code = self.code.borrow();
-                    code.adr2pos_nearest(i64::from(exception.to_offset), true)
-                        .unwrap_or(-1)
-                        - 1
-                };
-                let mut prev_finally_end_part = search_part(graph, fin_end_ip, all_parts);
-                if let Some(prev_part) = &prev_finally_end_part {
-                    let (start, end) = {
-                        let borrowed = prev_part.borrow();
-                        (borrowed.start, borrowed.end)
-                    };
-                    for j in start..=end {
-                        let code = self.code.borrow();
-                        let Some(ins) = code.code.get(usize::try_from(j).unwrap_or(0)) else {
-                            continue;
-                        };
-                        if is_opcode(ins, avm2_instructions::Nop) {
-                            // empty
-                        } else if is_opcode(ins, avm2_instructions::PushByte) {
-                            default_push_byte = ins.operands.first().copied();
-                            local_data.push_default_part.insert(e, prev_part.clone());
-                        } else if is_opcode(ins, avm2_instructions::Jump) {
-                            // empty
-                        } else {
-                            local_data.push_default_part.remove(&e);
-                            default_push_byte = None;
-                            break;
-                        }
-                    }
-                }
-                if default_push_byte.is_none()
-                    && let Some(prev_part) = &prev_finally_end_part
-                {
-                    let end_is_jump = {
-                        let code = self.code.borrow();
-                        let end = prev_part.borrow().end;
-                        code.code
-                            .get(usize::try_from(end).unwrap_or(0))
-                            .is_some_and(|ins| is_opcode(ins, avm2_instructions::Jump))
-                    };
-                    if end_is_jump {
-                        let next = prev_part.borrow().next_parts.first().cloned();
-                        if let Some(next_part) = next {
-                            let (start, end, next_len, next_refs_len) = {
-                                let borrowed = next_part.borrow();
-                                let first_next_refs = borrowed
-                                    .next_parts
-                                    .first()
-                                    .map_or(0, |part| part.borrow().refs.len());
-                                (
-                                    borrowed.start,
-                                    borrowed.end,
-                                    borrowed.next_parts.len(),
-                                    first_next_refs,
-                                )
-                            };
-                            if next_len == 1 && next_refs_len > 1 {
-                                for j in start..=end {
-                                    let code = self.code.borrow();
-                                    let Some(ins) = code.code.get(usize::try_from(j).unwrap_or(0))
-                                    else {
-                                        continue;
-                                    };
-                                    if is_opcode(ins, avm2_instructions::Nop) {
-                                        // empty
-                                    } else if is_opcode(ins, avm2_instructions::PushByte) {
-                                        default_push_byte = ins.operands.first().copied();
-                                        local_data.push_default_part.insert(e, next_part.clone());
-                                        break;
-                                    } else {
-                                        break;
-                                    }
-                                }
-                            }
-                            prev_finally_end_part = Some(next_part);
-                        }
-                    }
-                }
-                let _ = prev_finally_end_part;
+                self.scan_prev_finally_default(
+                    graph,
+                    local_data,
+                    e,
+                    exception,
+                    all_parts,
+                    &mut default_push_byte,
+                );
             } else if finally_kind == FINALLY_KIND_REGISTER_BASED
                 && let Some(finally_part_ref) = &finally_part
             {
@@ -378,23 +308,23 @@ impl Avm2Graph {
                     .map(Avm2Instruction::dup)
                     .collect();
                 super::finally_apply::apply_finally_switch(
-                    graph,
-                    local_data,
-                    &code_snapshot,
-                    e,
-                    finally_kind,
-                    switched_reg,
-                    &handler_part,
-                    &handler_start,
-                    finally_part.as_ref(),
-                    switch_part.as_ref(),
-                    default_push_byte,
-                    finally_throw_push_byte,
+                    super::finally_apply::ApplyFinallySwitchArgs {
+                        graph,
+                        local_data,
+                        code: &code_snapshot,
+                        e,
+                        finally_kind,
+                        switched_reg,
+                        handler_part: &handler_part,
+                        handler_start: &handler_start,
+                        finally_part: finally_part.as_ref(),
+                        switch_part: switch_part.as_ref(),
+                        default_push_byte,
+                        finally_throw_push_byte,
+                    },
                 );
             }
         }
     }
 }
-pub(super) fn is_finally_exception(exception: &ash_abc_core::structured::Exception) -> bool {
-    exception.variable_name == 0 && exception.type_name == 0
-}
+use super::finally_apply::is_finally_exception;

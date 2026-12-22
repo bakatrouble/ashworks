@@ -15,6 +15,18 @@ use crate::flash::exporters::script::dependency_parser::abc_helpers::find_script
 use crate::flash::helpers::utf8_helper::utf8_decode;
 use crate::graph::dotted_chain::DottedChain;
 
+/// Arguments for [`find_property_type_or_call_type`].
+pub struct FindPropertyTypeOrCallTypeArgs<'a1, 'a2> {
+    pub cls_chain: &'a1 DottedChain,
+    pub prop_name: &'a2 str,
+    pub ns_index: i32,
+    pub abc_pos: Option<usize>,
+    pub ns_kind: i32,
+    pub find_static: bool,
+    pub find_instance: bool,
+    pub find_protected: bool,
+}
+
 impl AbcIndexing {
     /// Class record by `(abc_pos, index)`
     /// (Java `ClassIndex` identity lookup).
@@ -74,21 +86,20 @@ impl AbcIndexing {
     /// `TypeItem.UNKNOWN` for both refs and the
     /// `foundStatic` reference untouched).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
     pub fn find_property_type_or_call_type(
         &self,
-        cls_chain: &DottedChain,
-        prop_name: &str,
-        ns_index: i32,
-        abc_pos: Option<usize>,
-        ns_kind: i32,
-        find_static: bool,
-        find_instance: bool,
-        find_protected: bool,
+        args: &FindPropertyTypeOrCallTypeArgs<'_, '_>,
     ) -> (TypeRef, TypeRef, Option<bool>) {
+        let FindPropertyTypeOrCallTypeArgs {
+            cls_chain,
+            prop_name,
+            ns_index,
+            abc_pos,
+            ns_kind,
+            find_static,
+            find_instance,
+            find_protected,
+        } = *args;
         let prop = PropertyDef::new(
             prop_name.to_string(),
             cls_chain.to_raw_string(),

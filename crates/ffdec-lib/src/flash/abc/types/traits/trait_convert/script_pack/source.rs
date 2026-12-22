@@ -3,6 +3,7 @@
 //! declaration tokens (Java ScriptPack.java; trait text
 //! writer replaced by `decl_tokens`).
 
+use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsWithNamesArgs;
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDeclStmtArgs;
 use crate::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
 use std::collections::HashSet;
@@ -68,23 +69,24 @@ impl ScriptPack {
                 cached
             } else {
                 let mut seen: HashSet<i32> = HashSet::new();
-                let (items, local_reg_names) = convert_method_body_items_with_names(
-                    &self.abc,
-                    abc_index,
-                    &body_rc,
-                    swf_version,
-                    self.script_index,
-                    -1,
-                    convert_data,
-                    vec![body_rc.clone()],
-                    "",
-                    &[],
-                    true,
-                    TRAIT_SCRIPT_INITIALIZER,
-                    Some(script.traits.clone()),
-                    &mut seen,
-                    used_deobfuscations,
-                );
+                let (items, local_reg_names) =
+                    convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
+                        abc: &self.abc,
+                        abc_index,
+                        body: &body_rc,
+                        swf_version,
+                        script_index: self.script_index,
+                        class_index: -1,
+                        convert_data,
+                        call_stack: vec![body_rc.clone()],
+                        path: "",
+                        fully_qualified_names: &[],
+                        is_static: true,
+                        initializer_type: TRAIT_SCRIPT_INITIALIZER,
+                        init_traits: Some(script.traits.clone()),
+                        seen_methods: &mut seen,
+                        used_deobfuscations,
+                    });
                 convert_data.store_method(
                     key,
                     CachedMethod {

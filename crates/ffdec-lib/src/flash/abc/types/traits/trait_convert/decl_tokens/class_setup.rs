@@ -3,6 +3,7 @@
 //! conversion (split from `decl_tokens::class` for the
 //! layout limit).
 
+use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsWithNamesArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -77,27 +78,28 @@ fn cached_initializer_convert(args: CachedInitializerConvert<'_>) -> CachedMetho
     cached_or_convert(convert_data, key, |cd| {
         let mut seen: HashSet<i32> = HashSet::new();
         let used = HashSet::new();
-        let (items, local_reg_names) = convert_method_body_items_with_names(
-            abc,
-            abc_index,
-            body_rc,
-            swf_version,
-            script_index,
-            class_index,
-            cd,
-            vec![body_rc.clone()],
-            "",
-            fully_qualified_names,
-            is_class,
-            if is_class {
-                TRAIT_CLASS_INITIALIZER
-            } else {
-                TRAIT_INSTANCE_INITIALIZER
-            },
-            Some(traits),
-            &mut seen,
-            &used,
-        );
+        let (items, local_reg_names) =
+            convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
+                abc,
+                abc_index,
+                body: body_rc,
+                swf_version,
+                script_index,
+                class_index,
+                convert_data: cd,
+                call_stack: vec![body_rc.clone()],
+                path: "",
+                fully_qualified_names,
+                is_static: is_class,
+                initializer_type: if is_class {
+                    TRAIT_CLASS_INITIALIZER
+                } else {
+                    TRAIT_INSTANCE_INITIALIZER
+                },
+                init_traits: Some(traits),
+                seen_methods: &mut seen,
+                used_deobfuscations: &used,
+            });
         CachedMethod {
             body: items,
             seen_methods: seen,

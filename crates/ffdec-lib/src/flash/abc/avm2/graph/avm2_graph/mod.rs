@@ -34,6 +34,7 @@ pub mod switch_tail;
 pub mod throw_state_helpers;
 pub mod throw_states;
 
+use crate::flash::abc::avm2::graph::avm2_graph_source::Avm2GraphSourceArgs;
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -89,6 +90,24 @@ pub struct Avm2Graph {
     pub abc_index: Option<Rc<dyn Any>>,
 }
 
+/// Arguments for [`make_graph`].
+pub struct MakeGraphArgs {
+    pub swf_version: i32,
+    pub abc_index: Option<Rc<dyn Any>>,
+    pub code: Rc<RefCell<Avm2Code>>,
+    pub abc: Rc<Abc>,
+    pub body: Option<Rc<MethodBody>>,
+    pub is_static: bool,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
+    pub scope_stack: Rc<RefCell<ScopeStack>>,
+    pub local_scope_stack: Rc<RefCell<ScopeStack>>,
+    pub local_reg_names: HashMap<i32, String>,
+    pub fully_qualified_names: Vec<DottedChain>,
+    pub local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
+}
+
 impl Avm2Graph {
     /// The AVM2 code (Java `getCode`).
     #[must_use]
@@ -122,39 +141,36 @@ impl Avm2Graph {
     /// `scope_stack`/`local_scope_stack` parameters
     /// are unused upstream (they travel on the local
     /// data instead) and kept for signature parity.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
     #[must_use]
-    pub fn make_graph(
-        swf_version: i32,
-        abc_index: Option<Rc<dyn Any>>,
-        code: Rc<RefCell<Avm2Code>>,
-        abc: Rc<Abc>,
-        body: Option<Rc<MethodBody>>,
-        is_static: bool,
-        script_index: i32,
-        class_index: i32,
-        local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
-        _scope_stack: Rc<RefCell<ScopeStack>>,
-        _local_scope_stack: Rc<RefCell<ScopeStack>>,
-        local_reg_names: HashMap<i32, String>,
-        fully_qualified_names: Vec<DottedChain>,
-        local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
-    ) -> GraphContext {
-        let source = Avm2GraphSource::new(
-            code.clone(),
+    pub fn make_graph(args: MakeGraphArgs) -> GraphContext {
+        let MakeGraphArgs {
+            swf_version,
+            abc_index,
+            code,
+            abc,
+            body,
             is_static,
             script_index,
             class_index,
             local_regs,
-            abc.clone(),
-            body.clone(),
+            scope_stack: _scope_stack,
+            local_scope_stack: _local_scope_stack,
             local_reg_names,
             fully_qualified_names,
             local_reg_assignment_ips,
-        );
+        } = args;
+        let source = Avm2GraphSource::new(Avm2GraphSourceArgs {
+            code: code.clone(),
+            is_static,
+            script_index,
+            class_index,
+            local_regs,
+            abc: abc.clone(),
+            body: body.clone(),
+            local_reg_names,
+            fully_qualified_names,
+            local_reg_assignment_ips,
+        });
         let exceptions = match &body {
             Some(body) => Self::get_exception_entries(&code.borrow(), body),
             None => Vec::new(),
@@ -186,53 +202,73 @@ impl Avm2Graph {
 pub type TranslateViaGraphResult =
     Result<(Vec<crate::ir::Stmt>, Option<FinalProcessLocalData>), SecondPassException>;
 
+/// Arguments for [`translate_via_graph`].
+pub struct TranslateViaGraphArgs<'a1> {
+    pub used_deobfuscations: HashSet<String>,
+    pub swf_version: i32,
+    pub second_pass_data: Option<SecondPassData>,
+    pub call_stack: Vec<Rc<MethodBody>>,
+    pub abc_index: Option<Rc<dyn Any>>,
+    pub path: &'a1 str,
+    pub code: Rc<RefCell<Avm2Code>>,
+    pub abc: Rc<Abc>,
+    pub body: Option<Rc<MethodBody>>,
+    pub is_static: bool,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
+    pub scope_stack: Rc<RefCell<ScopeStack>>,
+    pub local_reg_names: HashMap<i32, String>,
+    pub local_reg_types: Rc<RefCell<FastHashMap<i32, ItemId>>>,
+    pub fully_qualified_names: Vec<DottedChain>,
+    pub static_operation: i32,
+    pub local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
+    pub this_has_default_to_primitive: bool,
+    pub seen_methods: HashSet<i32>,
+}
+
 /// Translates via graph (Java `translateViaGraph`).
-#[expect(
-    clippy::too_many_arguments,
-    clippy::implicit_hasher,
-    clippy::needless_pass_by_value,
-    reason = "21-argument translateViaGraph entry; usedDeobfuscations is a std-hasher set stored in std-typed fields; shared Rc registries pass by value as aliases"
-)]
-pub fn translate_via_graph(
-    used_deobfuscations: HashSet<String>,
-    swf_version: i32,
-    second_pass_data: Option<SecondPassData>,
-    call_stack: Vec<Rc<MethodBody>>,
-    abc_index: Option<Rc<dyn Any>>,
-    path: &str,
-    code: Rc<RefCell<Avm2Code>>,
-    abc: Rc<Abc>,
-    body: Option<Rc<MethodBody>>,
-    is_static: bool,
-    script_index: i32,
-    class_index: i32,
-    local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
-    scope_stack: Rc<RefCell<ScopeStack>>,
-    local_reg_names: HashMap<i32, String>,
-    local_reg_types: Rc<RefCell<FastHashMap<i32, ItemId>>>,
-    fully_qualified_names: Vec<DottedChain>,
-    static_operation: i32,
-    local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
-    this_has_default_to_primitive: bool,
-    seen_methods: HashSet<i32>,
-) -> TranslateViaGraphResult {
-    let local_scope_stack = Rc::new(RefCell::new(ScopeStack::new(true)));
-    let mut graph = Avm2Graph::make_graph(
+pub fn translate_via_graph(args: TranslateViaGraphArgs<'_>) -> TranslateViaGraphResult {
+    let TranslateViaGraphArgs {
+        used_deobfuscations,
         swf_version,
-        abc_index.clone(),
-        code.clone(),
-        abc.clone(),
-        body.clone(),
+        second_pass_data,
+        call_stack,
+        abc_index,
+        path,
+        code,
+        abc,
+        body,
         is_static,
         script_index,
         class_index,
-        local_regs.clone(),
-        scope_stack.clone(),
-        local_scope_stack.clone(),
-        local_reg_names.clone(),
-        fully_qualified_names.clone(),
-        local_reg_assignment_ips.clone(),
-    );
+        local_regs,
+        scope_stack,
+        local_reg_names,
+        local_reg_types,
+        fully_qualified_names,
+        static_operation,
+        local_reg_assignment_ips,
+        this_has_default_to_primitive,
+        seen_methods,
+    } = args;
+    let local_scope_stack = Rc::new(RefCell::new(ScopeStack::new(true)));
+    let mut graph = Avm2Graph::make_graph(MakeGraphArgs {
+        swf_version,
+        abc_index: abc_index.clone(),
+        code: code.clone(),
+        abc: abc.clone(),
+        body: body.clone(),
+        is_static,
+        script_index,
+        class_index,
+        local_regs: local_regs.clone(),
+        scope_stack: scope_stack.clone(),
+        local_scope_stack: local_scope_stack.clone(),
+        local_reg_names: local_reg_names.clone(),
+        fully_qualified_names: fully_qualified_names.clone(),
+        local_reg_assignment_ips: local_reg_assignment_ips.clone(),
+    });
 
     let mut local_data = Avm2LocalData::new();
     local_data.base.set_second_pass_data(second_pass_data);
