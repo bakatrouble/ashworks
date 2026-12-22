@@ -38,21 +38,11 @@ pub(super) fn assign_pops_expr(
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "exhaustive mutable child table mirroring query::children"
-)]
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "exhaustive mutable child table mirroring query::children"
-)]
 fn assign_pops_children(
     kind: &mut ExprKind,
     targets: &[(usize, ExprRef)],
     seen: &mut HashSet<usize>,
 ) {
-    // Mutable child walk mirroring query::children
-    // for the container kinds that can hold pops.
     match kind {
         ExprKind::Paren(inner) => assign_pops_expr(inner, targets, seen),
         ExprKind::Temp { value: Some(v), .. } => assign_pops_expr(v, targets, seen),
@@ -126,6 +116,16 @@ fn assign_pops_children(
             }
             assign_pops_expr(name, targets, seen);
         }
+        _ => assign_pops_children_rest(kind, targets, seen),
+    }
+}
+
+fn assign_pops_children_rest(
+    kind: &mut ExprKind,
+    targets: &[(usize, ExprRef)],
+    seen: &mut HashSet<usize>,
+) {
+    match kind {
         ExprKind::SuperCall { prefix, name, args } => {
             if let Some(p) = prefix {
                 assign_pops_expr(p, targets, seen);
@@ -197,6 +197,16 @@ fn assign_pops_children(
                 assign_pops_expr(&mut pair.value, targets, seen);
             }
         }
+        _ => assign_pops_children_tail(kind, targets, seen),
+    }
+}
+
+fn assign_pops_children_tail(
+    kind: &mut ExprKind,
+    targets: &[(usize, ExprRef)],
+    seen: &mut HashSet<usize>,
+) {
+    match kind {
         ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } => {
             assign_pops_expr(value, targets, seen);
         }
