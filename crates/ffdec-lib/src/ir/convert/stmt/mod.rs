@@ -59,11 +59,6 @@ use crate::ir::temp_walk::temp_decl_header;
 use helpers::{collect_captured_temps, convert_try, list_ids, opt_exprs_ids, text_stmt};
 pub(crate) use helpers::{convert_list, convert_trimmed};
 
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "statement dispatch chain"
-)]
 fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
@@ -127,6 +122,14 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
             loop_id: v.loop_base().loop_id(),
         }];
     }
+    convert_stmt_rest(ctx, item_id)
+}
+
+/// Middle of [`convert_stmt`].
+fn convert_stmt_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
     if let Some(v) = any.downcast_ref::<ForItem>() {
         let cond = convert_expr(ctx, v.expression);
         return vec![Stmt::For {
@@ -211,6 +214,14 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
         let value = v.resolved_value.map(|x| convert_expr(ctx, x));
         return vec![Stmt::Pop(value, v.order)];
     }
+    convert_stmt_tail(ctx, item_id)
+}
+
+/// Tail of [`convert_stmt`].
+fn convert_stmt_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
     if any.downcast_ref::<EmptyCommand>().is_some() {
         return vec![Stmt::Empty];
     }

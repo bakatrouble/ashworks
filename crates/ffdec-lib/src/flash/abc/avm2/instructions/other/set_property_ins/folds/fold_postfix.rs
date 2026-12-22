@@ -25,8 +25,12 @@ use crate::graph::model::push_item::PushItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::type_item::TypeItem;
 
+use std::rc::Rc;
+
 use super::super::fold_helpers::{inc_dec_inner, type_is, usages_contain_single};
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::must_with_item;
@@ -34,10 +38,6 @@ use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
 
 /// Java `foldPostfixPropertyUpdate`.
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn fold_postfix_property_update(
     ctx: &mut InsTranslateCtx,
     obj: ItemId,
@@ -62,118 +62,28 @@ pub fn fold_postfix_property_update(
         return false;
     }
     let start = ctx.output.len() - 3;
-    let Some(original) = ({
-        {
-            {
-                ctx.output.get(start).and_then(|id| {
-                    current_arena().and_then(|arena| {
-                        arena
-                            .borrow()
-                            .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetTemporaryItem>()
-                            .map(SetTemporaryItem::arena_copy)
-                    })
-                })
-            }
-        }
-    }) else {
+    let Some(tail) = fold_postfix_tail(ctx, start, loaded) else {
         return false;
     };
-    let old_box = {
-        {
-            {
-                ctx.output.get(start + 1).and_then(|id| {
-                    current_arena().and_then(|arena| {
-                        arena
-                            .borrow()
-                            .get(*id)
-                            .as_any()
-                            .downcast_ref::<PushItem>()
-                            .and_then(|push| push.base().value)
-                    })
-                })
-            }
-        }
-    };
-    let Some(old_value) = old_box.and_then(|old_id| {
-        must_rc(old_id)
-            .as_any()
-            .downcast_ref::<DuplicateSourceItem>()
-            .map(DuplicateSourceItem::arena_copy)
-    }) else {
+    let FoldTail {
+        original,
+        old_box,
+        old_value,
+        update,
+        saved_src,
+        loaded_src,
+    } = tail;
+    let Some(inner_parts) = fold_postfix_property(&original, update) else {
         return false;
     };
-    let Some(saved) = ({
-        {
-            {
-                ctx.output.get(start + 2).and_then(|id| {
-                    current_arena().and_then(|arena| {
-                        arena
-                            .borrow()
-                            .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetLocalAvm2Item>()
-                            .map(SetLocalAvm2Item::arena_copy)
-                    })
-                })
-            }
-        }
-    }) else {
-        return false;
-    };
-    let Some(update) = saved.base().value else {
-        return false;
-    };
-    let (Some(saved_src), Some(loaded_src)) =
-        (saved.typed_instruction(), loaded.typed_instruction())
-    else {
-        return false;
-    };
-    let Some(computed) = loaded.computed_value else {
-        return false;
-    };
-    if saved.reg_index != loaded.reg_index || !objects_value_equals(computed, update) {
-        return false;
-    }
-    let update_rc = must_rc(update);
-    let Some((is_increment, inner)) = inc_dec_inner(update) else {
-        return false;
-    };
-    let inner_rc = must_rc(inner);
-    let Some(duplicate) = inner_rc
-        .as_any()
-        .downcast_ref::<DuplicateItem>()
-        .map(DuplicateItem::arena_copy)
-    else {
-        return false;
-    };
-    let Some(old_value_expression) = original.base().value else {
-        return false;
-    };
-    let mut property_expression = old_value_expression;
-    {
-        let pe_rc = must_rc(property_expression);
-        if pe_rc.as_any().downcast_ref::<ConvertAvm2Item>().is_some()
-            && type_is(
-                must_with_item(property_expression, |item| {
-                    item.return_type(property_expression)
-                }),
-                &TypeItem::number(),
-            )
-            && let Some(inner_value) = pe_rc.base().value
-        {
-            property_expression = inner_value;
-        }
-    }
-    let pe_rc = must_rc(property_expression);
-    let Some(property) = pe_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
-        .map(GetPropertyAvm2Item::arena_copy)
-    else {
-        return false;
-    };
+    let FoldPropertyInner {
+        is_increment,
+        inner,
+        duplicate,
+        old_value_expression,
+        property,
+        update_rc,
+    } = inner_parts;
     let number_type = must_with_item(update, |item| item.return_type(update));
     let integer_update = type_is(number_type, &TypeItem::int())
         && type_is(property.return_type(inner), &TypeItem::int());
@@ -217,6 +127,156 @@ pub fn fold_postfix_property_update(
         return false;
     }
 
+    fold_postfix_emit(ctx, start, &update_rc, is_increment, property, number_type);
+    true
+}
+
+/// Output-tail bundle of [`fold_postfix_property_update`].
+struct FoldTail {
+    original: SetTemporaryItem,
+    old_box: Option<ItemId>,
+    old_value: DuplicateSourceItem,
+    update: ItemId,
+    saved_src: Rc<Avm2Instruction>,
+    loaded_src: Rc<Avm2Instruction>,
+}
+
+/// Tail-3 extraction of [`fold_postfix_property_update`].
+fn fold_postfix_tail(
+    ctx: &InsTranslateCtx,
+    start: usize,
+    loaded: &LocalRegAvm2Item,
+) -> Option<FoldTail> {
+    let original = ({
+        {
+            {
+                ctx.output.get(start).and_then(|id| {
+                    current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<SetTemporaryItem>()
+                            .map(SetTemporaryItem::arena_copy)
+                    })
+                })
+            }
+        }
+    })?;
+    let old_box = {
+        {
+            {
+                ctx.output.get(start + 1).and_then(|id| {
+                    current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<PushItem>()
+                            .and_then(|push| push.base().value)
+                    })
+                })
+            }
+        }
+    };
+    let old_value = old_box.and_then(|old_id| {
+        must_rc(old_id)
+            .as_any()
+            .downcast_ref::<DuplicateSourceItem>()
+            .map(DuplicateSourceItem::arena_copy)
+    })?;
+    let saved = ({
+        {
+            {
+                ctx.output.get(start + 2).and_then(|id| {
+                    current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<SetLocalAvm2Item>()
+                            .map(SetLocalAvm2Item::arena_copy)
+                    })
+                })
+            }
+        }
+    })?;
+    let update = saved.base().value?;
+    let (saved_src, loaded_src) = (saved.typed_instruction()?, loaded.typed_instruction()?);
+    let computed = loaded.computed_value?;
+    if saved.reg_index != loaded.reg_index || !objects_value_equals(computed, update) {
+        return None;
+    }
+    Some(FoldTail {
+        original,
+        old_box,
+        old_value,
+        update,
+        saved_src,
+        loaded_src,
+    })
+}
+
+/// Inner-property bundle of [`fold_postfix_property_update`].
+struct FoldPropertyInner {
+    is_increment: bool,
+    inner: ItemId,
+    duplicate: DuplicateItem,
+    old_value_expression: ItemId,
+    property: GetPropertyAvm2Item,
+    update_rc: ItemRc,
+}
+
+/// Inner/property extraction of
+/// [`fold_postfix_property_update`].
+fn fold_postfix_property(original: &SetTemporaryItem, update: ItemId) -> Option<FoldPropertyInner> {
+    let update_rc = must_rc(update);
+    let (is_increment, inner) = inc_dec_inner(update)?;
+    let inner_rc = must_rc(inner);
+    let duplicate = inner_rc
+        .as_any()
+        .downcast_ref::<DuplicateItem>()
+        .map(DuplicateItem::arena_copy)?;
+    let old_value_expression = original.base().value?;
+    let mut property_expression = old_value_expression;
+    {
+        let pe_rc = must_rc(property_expression);
+        if pe_rc.as_any().downcast_ref::<ConvertAvm2Item>().is_some()
+            && type_is(
+                must_with_item(property_expression, |item| {
+                    item.return_type(property_expression)
+                }),
+                &TypeItem::number(),
+            )
+            && let Some(inner_value) = pe_rc.base().value
+        {
+            property_expression = inner_value;
+        }
+    }
+    let pe_rc = must_rc(property_expression);
+    let property = pe_rc
+        .as_any()
+        .downcast_ref::<GetPropertyAvm2Item>()
+        .map(GetPropertyAvm2Item::arena_copy)?;
+    Some(FoldPropertyInner {
+        is_increment,
+        inner,
+        duplicate,
+        old_value_expression,
+        property,
+        update_rc,
+    })
+}
+
+/// Emit phase of [`fold_postfix_property_update`].
+fn fold_postfix_emit(
+    ctx: &mut InsTranslateCtx,
+    start: usize,
+    update_rc: &ItemRc,
+    is_increment: bool,
+    property: GetPropertyAvm2Item,
+    number_type: ItemId,
+) {
     for _ in start..ctx.output.len() {
         ctx.output.pop();
     }
@@ -262,5 +322,4 @@ pub fn fold_postfix_property_update(
                 Some(number_type),
             ))));
     }
-    true
 }
