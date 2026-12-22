@@ -66,7 +66,7 @@ fn timeline_builds_frames_labels_and_layers() {
     let frame0 = timeline.get_frame(0).expect("frame 0");
     let state = frame0.layer(5).expect("depth 5 layer");
     assert_eq!(state.character_id, 1, "{state:?}");
-    assert!(state.key, "{state:?}");
+    assert!(state.key(), "{state:?}");
     let frame1 = timeline.get_frame(1).expect("frame 1");
     assert_eq!(frame1.labels, vec!["start".to_string()], "{frame1:?}");
     assert_eq!(timeline.get_frame_with_label("start"), 1, "{timeline:?}");
@@ -177,20 +177,18 @@ fn depth_state_to_place_object_tag_variants() {
     // PO3 synthesis derives flags from presence
     // (Java parts ctor) and always-present
     // cache/visible.
-    let state3 = DepthState {
-        min_place_object_num: 3,
-        character_id: -1,
-        class_name: Some("Foo".to_string()),
-        ratio: 100,
-        instance_name: Some("inst".to_string()),
-        clip_depth: 9,
-        blend_mode: 2,
-        cache_as_bitmap_flag: true,
-        is_visible: false,
-        back_ground_color: Some(Rgba::new(1, 2, 3, 255)),
-        has_image: true,
-        ..DepthState::default()
-    };
+    let mut state3 = DepthState::default();
+    state3.min_place_object_num = 3;
+    state3.character_id = -1;
+    state3.class_name = Some("Foo".to_string());
+    state3.ratio = 100;
+    state3.instance_name = Some("inst".to_string());
+    state3.clip_depth = 9;
+    state3.blend_mode = 2;
+    state3.back_ground_color = Some(Rgba::new(1, 2, 3, 255));
+    state3.set_cache_as_bitmap_flag(true);
+    state3.set_is_visible(false);
+    state3.set_has_image(true);
     match state3.to_place_object_tag(7) {
         ResolvedTag::PlaceObject3(place) => {
             assert_eq!(place.depth, 7);
@@ -213,12 +211,10 @@ fn depth_state_to_place_object_tag_variants() {
 
     // PO4 synthesis drops amfData (Java null
     // literal, DepthState.java:286).
-    let state4 = DepthState {
-        min_place_object_num: 4,
-        character_id: 3,
-        amf_data: Some(vec![1, 2, 3]),
-        ..DepthState::default()
-    };
+    let mut state4 = DepthState::default();
+    state4.min_place_object_num = 4;
+    state4.character_id = 3;
+    state4.amf_data = Some(vec![1, 2, 3]);
     match state4.to_place_object_tag(2) {
         ResolvedTag::PlaceObject4(place) => {
             assert_eq!(place.depth, 2);
@@ -228,11 +224,9 @@ fn depth_state_to_place_object_tag_variants() {
     }
 
     // PO1 synthesis falls back to identity matrix.
-    let state1 = DepthState {
-        min_place_object_num: 1,
-        character_id: 4,
-        ..DepthState::default()
-    };
+    let mut state1 = DepthState::default();
+    state1.min_place_object_num = 1;
+    state1.character_id = 4;
     match state1.to_place_object_tag(1) {
         ResolvedTag::PlaceObject(place) => {
             assert_eq!(place.character_id, 4);

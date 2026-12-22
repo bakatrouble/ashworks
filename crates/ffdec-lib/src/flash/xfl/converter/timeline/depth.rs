@@ -232,7 +232,7 @@ pub(super) fn depth_elements(
         state.cache_as_bitmap(),
         state.blend_mode,
         convert_filters(&state.filters),
-        state.is_visible,
+        state.is_visible(),
         small,
         state.clip_actions.as_ref(),
     )]

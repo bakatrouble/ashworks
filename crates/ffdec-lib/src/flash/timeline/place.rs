@@ -125,7 +125,7 @@ pub(super) fn place_object(
         full_depths.insert(depth);
         if character_id != -1 {
             state.character_id = character_id;
-            state.has_image = has_image;
+            state.set_has_image(has_image);
         }
         let mut character = swf.get_character(character_id);
         if matches!(character, Some(ResolvedTag::DefineSprite(_))) && cyclic.contains(&character_id)
@@ -141,7 +141,7 @@ pub(super) fn place_object(
                 state.class_name = None;
             }
         }
-        state.key = true;
+        state.set_key(true);
         if flag_move {
             if let Some(matrix) = matrix.clone() {
                 state.matrix = Some(matrix);
@@ -159,7 +159,7 @@ pub(super) fn place_object(
                 state.clip_actions = Some(actions.clone());
             }
             if cache_as_bitmap {
-                state.cache_as_bitmap_flag = true;
+                state.set_cache_as_bitmap_flag(true);
             }
             if blend_mode > 0 {
                 state.blend_mode = blend_mode;
@@ -176,25 +176,25 @@ pub(super) fn place_object(
             if let Some(bg) = &back_ground_color {
                 state.back_ground_color = Some(*bg);
             }
-            state.is_visible = is_visible;
+            state.set_is_visible(is_visible);
         } else {
             state.matrix = matrix;
             state.instance_name = instance_name;
             state.color_trans_form = color_trans_form;
-            state.cache_as_bitmap_flag = cache_as_bitmap;
+            state.set_cache_as_bitmap_flag(cache_as_bitmap);
             state.blend_mode = blend_mode;
             state.filters = filters.unwrap_or_default();
             state.ratio = ratio;
             state.clip_actions = clip_actions;
             if cache_as_bitmap {
-                state.cache_as_bitmap_flag = true;
+                state.set_cache_as_bitmap_flag(true);
             }
             if blend_mode > 0 {
                 state.blend_mode = blend_mode;
             }
             state.clip_depth = clip_depth;
             state.back_ground_color = back_ground_color;
-            state.is_visible = is_visible;
+            state.set_is_visible(is_visible);
         }
         if let Some(amf) = amf_data {
             state.amf_data = Some(amf);

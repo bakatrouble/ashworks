@@ -33,7 +33,7 @@ fn is_instance_start(timeline: &Timeline, frame_index: usize, depth: i32) -> boo
     else {
         return false;
     };
-    if state.key {
+    if state.key() {
         return true;
     }
     let previous = timeline
@@ -90,10 +90,10 @@ fn frame_key(converter: &Converter<'_>, state: &DepthState) -> FrameKey {
         instance_name: state.instance_name.clone(),
         class_name: state.class_name.clone(),
         color_trans_form: state.color_trans_form.clone(),
-        cache_as_bitmap_flag: state.cache_as_bitmap_flag,
+        cache_as_bitmap_flag: state.cache_as_bitmap_flag(),
         blend_mode: state.blend_mode,
         filters_debug: format!("{:?}", state.filters),
-        is_visible: state.is_visible,
+        is_visible: state.is_visible(),
         clip_actions: state.clip_actions.clone(),
     }
 }

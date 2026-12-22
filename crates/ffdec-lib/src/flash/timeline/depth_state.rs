@@ -30,10 +30,6 @@ pub fn new_instance_id() -> i64 {
 /// Placed-object state at one depth (Java
 /// `DepthState` core fields).
 #[derive(Debug, Clone)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
-)]
 pub struct DepthState {
     /// Depth (Java `depth`).
     pub depth: i32,
@@ -51,15 +47,10 @@ pub struct DepthState {
     /// Color transform (Java
     /// `colorTransForm`).
     pub color_trans_form: Option<ColorTransform>,
-    /// Cache-as-bitmap flag (Java
-    /// `cacheAsBitmap` field).
-    pub cache_as_bitmap_flag: bool,
     /// Blend mode (Java `blendMode`).
     pub blend_mode: i32,
     /// Filters (Java `filters`).
     pub filters: Vec<Option<Filter>>,
-    /// Visibility (Java `isVisible`).
-    pub is_visible: bool,
     /// Background color (Java
     /// `backGroundColor`).
     pub back_ground_color: Option<Rgba>,
@@ -69,8 +60,6 @@ pub struct DepthState {
     pub amf_data: Option<Vec<u8>>,
     /// Ratio (Java `ratio`).
     pub ratio: i32,
-    /// Keyframe marker (Java `key`).
-    pub key: bool,
     /// Clip depth (Java `clipDepth`).
     pub clip_depth: i32,
     /// Time within instance (Java `time`).
@@ -87,14 +76,13 @@ pub struct DepthState {
     pub min_place_object_num: i32,
     /// Instance id (Java `instanceId`).
     pub instance_id: i64,
-    /// Motion tween marker (Java
-    /// `motionTween`).
-    pub motion_tween: bool,
-    /// Has image (Java `hasImage`).
-    pub has_image: bool,
     /// Manual character override (Java
     /// `manualCharacter`).
     pub manual_character: Option<Box<ResolvedTag>>,
+    /// Flag bits: cache-as-bitmap / visible /
+    /// keyframe / motion-tween / has-image (see the
+    /// `*_FLAG` consts in the impl below).
+    flags: u32,
 }
 
 impl Default for DepthState {
@@ -107,15 +95,12 @@ impl Default for DepthState {
             instance_name: None,
             class_name: None,
             color_trans_form: None,
-            cache_as_bitmap_flag: false,
             blend_mode: 0,
             filters: Vec::new(),
-            is_visible: true,
             back_ground_color: None,
             clip_actions: None,
             amf_data: None,
             ratio: -1,
-            key: false,
             clip_depth: -1,
             time: 0,
             frame: -1,
@@ -123,14 +108,94 @@ impl Default for DepthState {
             place_object_tag: None,
             min_place_object_num: 0,
             instance_id: 0,
-            motion_tween: false,
-            has_image: false,
             manual_character: None,
+            flags: Self::IS_VISIBLE_FLAG,
         }
     }
 }
 
 impl DepthState {
+    pub const CACHE_AS_BITMAP_FLAG: u32 = 1 << 0;
+    pub const IS_VISIBLE_FLAG: u32 = 1 << 1;
+    pub const KEY_FLAG: u32 = 1 << 2;
+    pub const MOTION_TWEEN_FLAG: u32 = 1 << 3;
+    pub const HAS_IMAGE_FLAG: u32 = 1 << 4;
+
+    /// Cache-as-bitmap flag (Java `cacheAsBitmap`).
+    #[must_use]
+    pub const fn cache_as_bitmap_flag(&self) -> bool {
+        self.flags & Self::CACHE_AS_BITMAP_FLAG != 0
+    }
+
+    /// Sets the cache-as-bitmap flag.
+    pub fn set_cache_as_bitmap_flag(&mut self, on: bool) {
+        if on {
+            self.flags |= Self::CACHE_AS_BITMAP_FLAG;
+        } else {
+            self.flags &= !Self::CACHE_AS_BITMAP_FLAG;
+        }
+    }
+
+    /// Visibility (Java `isVisible`).
+    #[must_use]
+    pub const fn is_visible(&self) -> bool {
+        self.flags & Self::IS_VISIBLE_FLAG != 0
+    }
+
+    /// Sets the visibility flag.
+    pub fn set_is_visible(&mut self, on: bool) {
+        if on {
+            self.flags |= Self::IS_VISIBLE_FLAG;
+        } else {
+            self.flags &= !Self::IS_VISIBLE_FLAG;
+        }
+    }
+
+    /// Keyframe marker (Java `key`).
+    #[must_use]
+    pub const fn key(&self) -> bool {
+        self.flags & Self::KEY_FLAG != 0
+    }
+
+    /// Sets the keyframe marker.
+    pub fn set_key(&mut self, on: bool) {
+        if on {
+            self.flags |= Self::KEY_FLAG;
+        } else {
+            self.flags &= !Self::KEY_FLAG;
+        }
+    }
+
+    /// Motion tween marker (Java `motionTween`).
+    #[must_use]
+    pub const fn motion_tween(&self) -> bool {
+        self.flags & Self::MOTION_TWEEN_FLAG != 0
+    }
+
+    /// Sets the motion tween marker.
+    pub fn set_motion_tween(&mut self, on: bool) {
+        if on {
+            self.flags |= Self::MOTION_TWEEN_FLAG;
+        } else {
+            self.flags &= !Self::MOTION_TWEEN_FLAG;
+        }
+    }
+
+    /// Has image (Java `hasImage`).
+    #[must_use]
+    pub const fn has_image(&self) -> bool {
+        self.flags & Self::HAS_IMAGE_FLAG != 0
+    }
+
+    /// Sets the has-image flag.
+    pub fn set_has_image(&mut self, on: bool) {
+        if on {
+            self.flags |= Self::HAS_IMAGE_FLAG;
+        } else {
+            self.flags &= !Self::HAS_IMAGE_FLAG;
+        }
+    }
+
     /// Fresh state (Java `(SWF, Frame,
     /// Frame)` ctor core).
     #[must_use]
@@ -163,7 +228,7 @@ impl DepthState {
     /// `cacheAsBitmap()` method).
     #[must_use]
     pub fn cache_as_bitmap(&self) -> bool {
-        self.cache_as_bitmap_flag || !self.filters.is_empty()
+        self.cache_as_bitmap_flag() || !self.filters.is_empty()
     }
 
     /// Synthesize a placement tag at `depth`
@@ -248,17 +313,17 @@ impl DepthState {
         self.instance_name.hash(state);
         self.class_name.hash(state);
         format!("{:?}", self.color_trans_form).hash(state);
-        self.cache_as_bitmap_flag.hash(state);
+        self.cache_as_bitmap_flag().hash(state);
         self.blend_mode.hash(state);
         format!("{:?}", self.filters).hash(state);
-        self.is_visible.hash(state);
+        self.is_visible().hash(state);
         format!("{:?}", self.back_ground_color).hash(state);
         format!("{:?}", self.clip_actions).hash(state);
         self.amf_data.hash(state);
         self.ratio.hash(state);
         self.clip_depth.hash(state);
         self.time.hash(state);
-        self.has_image.hash(state);
+        self.has_image().hash(state);
     }
 }
 
@@ -266,12 +331,12 @@ impl PartialEq for DepthState {
     fn eq(&self, other: &Self) -> bool {
         self.depth == other.depth
             && self.character_id == other.character_id
-            && self.cache_as_bitmap_flag == other.cache_as_bitmap_flag
+            && self.cache_as_bitmap_flag() == other.cache_as_bitmap_flag()
             && self.blend_mode == other.blend_mode
-            && self.is_visible == other.is_visible
+            && self.is_visible() == other.is_visible()
             && self.ratio == other.ratio
             && self.clip_depth == other.clip_depth
-            && self.has_image == other.has_image
+            && self.has_image() == other.has_image()
             && self.instance_name == other.instance_name
             && self.class_name == other.class_name
             && self.matrix == other.matrix

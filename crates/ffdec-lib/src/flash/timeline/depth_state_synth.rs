@@ -56,11 +56,11 @@ impl SynthesizedPlace {
             // Java passes autoboxed 0/1 integers:
             // the has-cache/has-visible flags are
             // therefore always present upstream.
-            bitmap_cache: i32::from(state.cache_as_bitmap_flag),
-            visible: i32::from(state.is_visible),
+            bitmap_cache: i32::from(state.cache_as_bitmap_flag()),
+            visible: i32::from(state.is_visible()),
             background_color: state.back_ground_color,
             clip_actions: state.clip_actions.clone(),
-            has_image: state.has_image,
+            has_image: state.has_image(),
         }
     }
 
