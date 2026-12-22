@@ -217,7 +217,7 @@ pub fn check(
         current_loop,
     } = args;
     if let Some(hooks) = graph.hooks.clone() {
-        return hooks.check(
+        return hooks.check(BaseCheckArgs {
             graph,
             cx,
             current_ret,
@@ -229,7 +229,7 @@ pub fn check(
             stop_part_kind,
             output,
             current_loop,
-        );
+        });
     }
     base_check(BaseCheckArgs {
         graph,
@@ -277,7 +277,7 @@ pub fn check_part_output(
         recursion_level,
     } = args;
     if let Some(hooks) = graph.hooks.clone() {
-        hooks.check_part_output(
+        hooks.check_part_output(BaseCheckPartOutputArgs {
             graph,
             cx,
             current_ret,
@@ -288,7 +288,7 @@ pub fn check_part_output(
             stop_part_kind,
             current_loop,
             recursion_level,
-        )
+        })
     } else {
         base_check_part_output(BaseCheckPartOutputArgs {
             graph,
@@ -332,8 +332,16 @@ pub fn check_part_with_output(
         all_parts,
     } = args;
     match &graph.hooks {
-        Some(hooks) => hooks
-            .check_part_with_output(graph, cx, output, stack, local_data, prev, part, all_parts),
+        Some(hooks) => hooks.check_part_with_output(BaseCheckPartWithOutputArgs {
+            graph,
+            cx,
+            output,
+            stack,
+            local_data,
+            prev,
+            part,
+            all_parts,
+        }),
         None => base_check_part_with_output(BaseCheckPartWithOutputArgs {
             graph,
             cx,

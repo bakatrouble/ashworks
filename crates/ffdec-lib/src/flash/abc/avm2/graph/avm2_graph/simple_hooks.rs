@@ -11,16 +11,17 @@ use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::hooks_trait::GraphHooks;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
+use crate::graph::graph::print_helpers::{
+    BaseCheckArgs, BaseCheckPartOutputArgs, BaseCheckPartWithOutputArgs,
+};
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::loop_::LoopRef;
-use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::Avm2Graph;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph_source::GraphSource;
 use crate::graph::item_arena::ItemId;
 use crate::ir::print_arena::StmtList;
 
@@ -28,17 +29,20 @@ impl GraphHooksCheck for Avm2Graph {
     /// Java `checkPartOutput`.
     fn check_part_output(
         &self,
-        graph: &mut GraphContext,
-        cx: &mut PrintCx<'_>,
-        current_ret: &StmtList,
-        stack: &mut TranslateStack,
-        _parent: Option<&GraphPartRef>,
-        part: &GraphPartRef,
-        stop_part: &[GraphPartRef],
-        stop_part_kind: &[StopPartKind],
-        _current_loop: Option<&LoopRef>,
-        recursion_level: i32,
+        args: BaseCheckPartOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
     ) -> bool {
+        let BaseCheckPartOutputArgs {
+            graph,
+            cx,
+            current_ret,
+            stack,
+            parent: _parent,
+            part,
+            stop_part,
+            stop_part_kind,
+            current_loop: _current_loop,
+            recursion_level,
+        } = args;
         self.check_part_output_hook(CheckPartOutputHookArgs {
             graph,
             cx,
@@ -54,18 +58,21 @@ impl GraphHooksCheck for Avm2Graph {
     /// Java `check`.
     fn check(
         &self,
-        graph: &mut GraphContext,
-        cx: &mut PrintCx<'_>,
-        current_ret: &StmtList,
-        code: &Rc<dyn GraphSource>,
-        stack: &mut TranslateStack,
-        parent: Option<&GraphPartRef>,
-        part: &GraphPartRef,
-        stop_part: &[GraphPartRef],
-        stop_part_kind: &[StopPartKind],
-        output: &StmtList,
-        current_loop: Option<&LoopRef>,
+        args: BaseCheckArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
     ) -> Option<Vec<crate::ir::Stmt>> {
+        let BaseCheckArgs {
+            graph,
+            cx,
+            current_ret,
+            code,
+            stack,
+            parent,
+            part,
+            stop_part,
+            stop_part_kind,
+            output,
+            current_loop,
+        } = args;
         self.check_impl(CheckImplArgs {
             graph,
             cx,
@@ -84,15 +91,18 @@ impl GraphHooksCheck for Avm2Graph {
     /// Java `checkPartWithOutput`.
     fn check_part_with_output(
         &self,
-        _graph: &GraphContext,
-        cx: &mut PrintCx<'_>,
-        output: &StmtList,
-        stack: &mut TranslateStack,
-        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
-        prev: Option<&GraphPartRef>,
-        part: &GraphPartRef,
-        _all_parts: &[GraphPartRef],
+        args: BaseCheckPartWithOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
     ) -> Option<GraphPartRef> {
+        let BaseCheckPartWithOutputArgs {
+            graph: _graph,
+            cx,
+            output,
+            stack,
+            local_data,
+            prev,
+            part,
+            all_parts: _all_parts,
+        } = args;
         self.check_part_with_output_hook(cx, output, stack, local_data, prev, part)
     }
 }

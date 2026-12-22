@@ -24,7 +24,6 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::loop_::LoopRef;
 use crate::graph::second_pass_data::SecondPassData;
-use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -35,10 +34,10 @@ use super::super::swf5::ActionEquals2;
 use super::super::swf6::ActionStrictEquals;
 use super::ActionGraph;
 use crate::graph::graph::hooks::make_all_commands_stmt;
+use crate::graph::graph::print_helpers::BaseCheckArgs;
 use crate::graph::graph::print_helpers::base_check_part_with_output;
 use crate::graph::item_arena::ItemId;
 use crate::graph::unit_arena::must_source_rc;
-use crate::ir::print_arena::StmtList;
 use crate::ir::print_arena::sl_extend_plain;
 use crate::ir::print_arena::sl_push;
 use crate::ir::print_arena::sl_take_items;
@@ -46,18 +45,21 @@ use crate::ir::print_arena::sl_take_items;
 impl GraphHooksCheck for ActionGraph {
     fn check(
         &self,
-        graph: &mut GraphContext,
-        cx: &mut PrintCx<'_>,
-        current_ret: &StmtList,
-        code: &Rc<dyn GraphSource>,
-        stack: &mut TranslateStack,
-        parent: Option<&GraphPartRef>,
-        part: &GraphPartRef,
-        stop_part: &[GraphPartRef],
-        stop_part_kind: &[StopPartKind],
-        output: &StmtList,
-        current_loop: Option<&LoopRef>,
+        args: BaseCheckArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
     ) -> Option<Vec<crate::ir::Stmt>> {
+        let BaseCheckArgs {
+            graph,
+            cx,
+            current_ret,
+            code,
+            stack,
+            parent,
+            part,
+            stop_part,
+            stop_part_kind,
+            output,
+            current_loop,
+        } = args;
         super::check_hook::check_impl(CheckImplArgs {
             state: self,
             graph,
@@ -76,15 +78,18 @@ impl GraphHooksCheck for ActionGraph {
 
     fn check_part_with_output(
         &self,
-        graph: &GraphContext,
-        cx: &mut PrintCx<'_>,
-        output: &StmtList,
-        stack: &mut TranslateStack,
-        local_data: &Rc<RefCell<dyn BaseLocalData>>,
-        prev: Option<&GraphPartRef>,
-        part: &GraphPartRef,
-        all_parts: &[GraphPartRef],
+        args: BaseCheckPartWithOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
     ) -> Option<GraphPartRef> {
+        let BaseCheckPartWithOutputArgs {
+            graph,
+            cx,
+            output,
+            stack,
+            local_data,
+            prev,
+            part,
+            all_parts,
+        } = args;
         if part.borrow().start < graph.start_ip && self.is_recursive_function_entry(part) {
             let target = self.source.get(part.borrow().start);
             let label = match ActionSecondPassContext::current() {

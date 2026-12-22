@@ -282,7 +282,7 @@ pub fn stack_restore_connected(_graph: &GraphContext, stack: &mut TranslateStack
 
 /// Arguments for [`base_check`].
 pub struct BaseCheckArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12> {
-    pub graph: &'a1 GraphContext,
+    pub graph: &'a1 mut GraphContext,
     pub cx: &'a3 mut PrintCx<'a2>,
     pub current_ret: &'a4 StmtList,
     pub code: &'a5 Rc<dyn GraphSource>,
@@ -317,7 +317,7 @@ pub fn base_check(
 
 /// Arguments for [`base_check_part_output`].
 pub struct BaseCheckPartOutputArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10> {
-    pub graph: &'a1 GraphContext,
+    pub graph: &'a1 mut GraphContext,
     pub cx: &'a3 mut PrintCx<'a2>,
     pub current_ret: &'a4 StmtList,
     pub stack: &'a5 mut TranslateStack,
