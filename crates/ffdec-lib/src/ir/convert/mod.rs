@@ -175,10 +175,11 @@ impl<'a> ConvertCtx<'a> {
 
     /// Renders an old item once (naming capture), carrying
     /// generated-namespace registrations forward.
-    pub fn render_text(&mut self, item: &dyn GraphTargetItem) -> String {
+    pub fn render_text(&mut self, item_id: crate::graph::item_arena::ItemId) -> String {
         let mut ld = self.ld().clone();
         ld.generated_namespaces = Some(self.gen_ns.clone());
-        item.tokens(&ld).render_as3()
+        crate::graph::item_arena::with_item(item_id, |item| item.tokens(&ld).render_as3())
+            .unwrap_or_default()
     }
 }
 
@@ -334,27 +335,27 @@ fn convert_expr_inner(
     }
     if let Some((label, converted)) = expr::convert_family(ctx, item_id) {
         ctx.report.converted_exprs += 1;
-        check_eval(ctx, item, label, &converted);
+        check_eval(ctx, item_id, label, &converted);
         return converted;
     }
     if let Some((label, converted)) = expr2::convert_family(ctx, item_id) {
         ctx.report.converted_exprs += 1;
-        check_eval(ctx, item, label, &converted);
+        check_eval(ctx, item_id, label, &converted);
         return converted;
     }
     if let Some((label, converted)) = expr3::convert_family(ctx, item_id) {
         ctx.report.converted_exprs += 1;
-        check_eval(ctx, item, label, &converted);
+        check_eval(ctx, item_id, label, &converted);
         return converted;
     }
     if let Some((label, converted)) = expr_as2::convert_family(ctx, item_id) {
         ctx.report.converted_exprs += 1;
-        check_eval(ctx, item, label, &converted);
+        check_eval(ctx, item_id, label, &converted);
         return converted;
     }
-    let label = expr_label(item);
-    let converted = opaque(ctx, item, &label);
-    check_eval(ctx, item, &label, &converted);
+    let label = expr_label(item_id);
+    let converted = opaque(ctx, item_id, &label);
+    check_eval(ctx, item_id, &label, &converted);
     converted
 }
 

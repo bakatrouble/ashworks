@@ -75,7 +75,7 @@ pub(super) fn convert_family(
         ));
     }
     if let Some(v) = any.downcast_ref::<IntegerValueAvm2Item>() {
-        let formatted = ctx.render_text(item);
+        let formatted = ctx.render_text(item_id);
         return Some((
             "IntegerValueAvm2Item",
             lit(
@@ -198,7 +198,7 @@ pub(super) fn convert_family(
         ));
     }
     if let Some(v) = any.downcast_ref::<ThisAvm2Item>() {
-        let display = ctx.render_text(item);
+        let display = ctx.render_text(item_id);
         ctx.report.name_captured += 1;
         return Some((
             "ThisAvm2Item",
@@ -220,7 +220,7 @@ pub(super) fn convert_family(
         return Some(("GlobalAvm2Item", lit(ExprKind::Global, item)));
     }
     if let Some(v) = any.downcast_ref::<GetLexAvm2Item>() {
-        let display = ctx.render_text(item);
+        let display = ctx.render_text(item_id);
         ctx.report.name_captured += 1;
         return Some((
             "GetLexAvm2Item",

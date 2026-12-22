@@ -74,13 +74,13 @@ fn expr_label_on_if_item_with_cyclic_parts() {
     item.decision_part = Some(a.clone());
     item.on_true_part = Some(a.clone());
     item.on_false_part = Some(a);
-    let label = expr_label(&item);
+    let label = expr_label(id(Box::new(item)));
     assert_eq!(label, "IfItem");
 }
 
 #[test]
 fn expr_label_on_plain_item() {
     let item = TrueItem::new(None, None, None);
-    let label = expr_label(&item as &dyn GraphTargetItem);
+    let label = expr_label(id(Box::new(item)));
     assert_eq!(label, "TrueItem");
 }

@@ -223,22 +223,22 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: crate::graph::item_arena::Ite
         return vec![Stmt::Empty];
     }
     if any.downcast_ref::<CommentItem>().is_some() {
-        let rendered = ctx.render_text(item);
+        let rendered = ctx.render_text(item_id);
         return vec![Stmt::Text(Rc::from(rendered.as_str()), false)];
     }
     if any.downcast_ref::<DocCommentItem>().is_some() {
-        let rendered = ctx.render_text(item);
+        let rendered = ctx.render_text(item_id);
         return vec![Stmt::Text(
             Rc::from(rendered.as_str()),
             item.needs_semicolon(),
         )];
     }
     if any.downcast_ref::<ScriptEndItem>().is_some() {
-        let rendered = ctx.render_text(item);
+        let rendered = ctx.render_text(item_id);
         return vec![Stmt::ScriptEnd(Rc::from(rendered.as_str()))];
     }
     if let Some(decl) = any.downcast_ref::<DeclarationAvm2Item>() {
-        let rendered = ctx.render_text(item);
+        let rendered = ctx.render_text(item_id);
         ctx.report.name_captured += 1;
         let (reads, defs) = collect_captured_temps(decl.assignment);
         return vec![Stmt::CapturedDecl {

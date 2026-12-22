@@ -86,6 +86,7 @@ pub(super) fn convert_member_like(
     type_item: Option<crate::graph::item_arena::ItemId>,
     call_type: Option<crate::graph::item_arena::ItemId>,
 ) -> ExprRef {
+    let whole_id = whole;
     let whole_rc = crate::graph::unit_arena::must_rc(whole);
     let whole = &**whole_rc;
     let object_id = object;
@@ -96,7 +97,7 @@ pub(super) fn convert_member_like(
         let display = {
             let synthetic =
                 GetPropertyAvm2Item::new(None, None, object_id, property_id, None, None, false);
-            ctx.render_text(&synthetic)
+            ctx.render_text(crate::graph::item_arena::alloc_current(Box::new(synthetic)))
         };
         ctx.report.name_captured += 1;
         let (name, namespace) = property
@@ -135,7 +136,7 @@ pub(super) fn convert_member_like(
         idx >= 0 && idx < c.get_multiname_count() && c.multiname_is_attribute(idx)
     });
     if is_attribute && full.namespace.is_some() {
-        return opaque(ctx, whole, "GetPropertyAttrQName");
+        return opaque(ctx, whole_id, "GetPropertyAttrQName");
     }
     let base = convert_expr(ctx, object_id);
     // Dynamic runtime name without a runtime namespace
@@ -157,7 +158,7 @@ pub(super) fn convert_member_like(
         let display = {
             let synthetic =
                 GetPropertyAvm2Item::new(None, None, object_id, property_id, None, None, false);
-            ctx.render_text(&synthetic)
+            ctx.render_text(crate::graph::item_arena::alloc_current(Box::new(synthetic)))
         };
         ctx.report.name_captured += 1;
         let (name, namespace) = name_items(ctx, full);

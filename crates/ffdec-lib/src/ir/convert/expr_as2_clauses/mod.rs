@@ -42,7 +42,7 @@ pub(super) fn no_quotes_text(
     if let Some(d) = item.as_any().downcast_ref::<DirectValueActionItem>() {
         return d.to_string_no_quotes(ctx.ld());
     }
-    ctx.render_text(item)
+    ctx.render_text(item_id)
 }
 
 /// `append_no_quotes` as an expression (direct values print raw).

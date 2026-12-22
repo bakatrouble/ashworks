@@ -113,7 +113,7 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
                 .and_then(DirectValueActionItem::get_as_string)
                 .unwrap_or_default()
         } else {
-            ctx.render_text(name_item)
+            ctx.render_text(v.catch_exception_names[index])
         };
         let ty = match v.catch_exception_types.get(index) {
             Some(Some(exception_id)) => {
@@ -194,9 +194,9 @@ pub(super) fn text_stmt(
 ) -> Stmt {
     let item_rc = crate::graph::unit_arena::must_rc(item_id);
     let item = &**item_rc;
-    let rendered = ctx.render_text(item);
+    let rendered = ctx.render_text(item_id);
     ctx.report.fallback_renders += 1;
-    if has_children(item) {
+    if has_children(item_id) {
         *ctx.report
             .opaque_with_children
             .entry(label.to_string())

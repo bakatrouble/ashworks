@@ -108,7 +108,7 @@ pub(super) fn convert_family(
             Expr::at(ExprKind::HasNext { obj, index }, line),
         ));
     }
-    if let Some(converted) = convert_exception(ctx, item, line) {
+    if let Some(converted) = convert_exception(ctx, item_id, line) {
         return Some(converted);
     }
     if let Some(v) = any.downcast_ref::<FilteredCheckAvm2Item>() {
@@ -158,12 +158,14 @@ pub(super) fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> Obj
 /// the final-process exception checks).
 fn convert_exception(
     ctx: &mut ConvertCtx<'_>,
-    item: &dyn GraphTargetItem,
+    item_id: crate::graph::item_arena::ItemId,
     line: i32,
 ) -> Option<(&'static str, ExprRef)> {
     use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let v = item.as_any().downcast_ref::<ExceptionAvm2Item>()?;
-    let display = ctx.render_text(item);
+    let display = ctx.render_text(item_id);
     ctx.report.name_captured += 1;
     Some((
         "ExceptionAvm2Item",

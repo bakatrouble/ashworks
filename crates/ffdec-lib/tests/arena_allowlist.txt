@@ -89,14 +89,13 @@ dyn-target|graph/translate_stack/output.rs|1
 dyn-target|graph/translate_stack/sink.rs|1
 dyn-target|graph/type_function_item.rs|1
 dyn-target|graph/type_item.rs|1
-dyn-target|ir/convert/capture.rs|4
 dyn-target|ir/convert/expr.rs|1
 dyn-target|ir/convert/expr2.rs|1
 dyn-target|ir/convert/expr_as2/mod.rs|1
 dyn-target|ir/convert/expr_as2_clauses/mod.rs|1
 dyn-target|ir/convert/expr_as2_items/part_a.rs|1
-dyn-target|ir/convert/expr_exotic.rs|3
-dyn-target|ir/convert/mod.rs|3
+dyn-target|ir/convert/expr_exotic.rs|2
+dyn-target|ir/convert/mod.rs|2
 dyn-target|ir/convert/size.rs|2
 dyn-target|ir/node.rs|1
 item-clone|flash/abc/avm2/instructions/avm2_instruction.rs|1

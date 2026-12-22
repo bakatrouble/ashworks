@@ -3,13 +3,13 @@
 //! of the converter (split from `mod.rs`).
 
 use super::{
-    ConvertCtx, EcmaValue, Expr, ExprKind, ExprRef, GraphTargetItem, Rc, TypeExpr,
-    UnboundedTypeItem, eval,
+    ConvertCtx, EcmaValue, Expr, ExprKind, ExprRef, Rc, TypeExpr, UnboundedTypeItem, eval,
 };
 
 /// Whether the old item has visited children (opaque
 /// legality: childless pure-text only).
-pub fn has_children(item: &dyn GraphTargetItem) -> bool {
+#[must_use]
+pub fn has_children(item: crate::graph::item_arena::ItemId) -> bool {
     struct Count(usize);
     impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Count {
         fn visit(&mut self, _item: crate::graph::item_arena::ItemId) -> bool {
@@ -18,15 +18,22 @@ pub fn has_children(item: &dyn GraphTargetItem) -> bool {
         }
     }
     let mut counter = Count(0);
-    item.visit_children(&mut counter);
+    let item_rc = crate::graph::unit_arena::must_rc(item);
+    item_rc.visit_children(&mut counter);
     counter.0 > 0
 }
 
 /// Opaque fallback capture (counted in the report).
-pub fn opaque(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem, label: &str) -> ExprRef {
-    let rendered = ctx.render_text(item);
+pub fn opaque(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+    label: &str,
+) -> ExprRef {
+    let rendered = ctx.render_text(item_id);
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     ctx.report.fallback_renders += 1;
-    if has_children(item) {
+    if has_children(item_id) {
         *ctx.report
             .opaque_with_children
             .entry(label.to_string())
@@ -85,7 +92,7 @@ pub fn convert_ty_opt(item: Option<crate::graph::item_arena::ItemId>) -> Option<
 )]
 pub fn check_eval(
     ctx: &mut ConvertCtx<'_>,
-    item: &dyn GraphTargetItem,
+    item_id: crate::graph::item_arena::ItemId,
     label: &str,
     converted: &ExprRef,
 ) {
@@ -93,7 +100,7 @@ pub fn check_eval(
         return;
     }
     ctx.report.eval_checks += 1;
-    let old = item.get_result();
+    let old = crate::graph::item_arena::with_item(item_id, |item| item.get_result()).flatten();
     let new = eval::eval_const(converted, &mut ctx.eval);
     let equal = match (&old, &new) {
         (Some(EcmaValue::Number(a)), Some(EcmaValue::Number(b))) => {
@@ -129,7 +136,7 @@ pub fn check_eval(
 /// item type name; the first token ends at the first
 /// delimiter, which the struct/tuple headers write early.
 #[must_use]
-pub fn expr_label(item: &dyn GraphTargetItem) -> String {
+pub fn expr_label(item_id: crate::graph::item_arena::ItemId) -> String {
     /// `fmt::Write` sink keeping at most `limit` bytes, then
     /// erroring so the producer stops formatting.
     struct Prefix {
@@ -150,6 +157,8 @@ pub fn expr_label(item: &dyn GraphTargetItem) -> String {
         }
     }
 
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let mut sink = Prefix {
         buf: String::new(),
         limit: 256,
