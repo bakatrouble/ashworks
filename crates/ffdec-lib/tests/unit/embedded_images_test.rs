@@ -21,6 +21,7 @@ use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
 use super::as3_script_exporter_test::{file_attributes_as3, swf_with_tags, tag_bytes};
 use super::embedded_assets_test::{define_bits_jpeg2, symbol_class_tag};
+use image::codecs::jpeg::JpegEncoder;
 
 #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn export_assets_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
@@ -178,7 +179,7 @@ fn embed_lines_use_export_names_and_routed_extension() {
 #[expect(clippy::expect_used, reason = "test fixture jpeg setup")]
 fn tiny_jpeg() -> Vec<u8> {
     let mut buf = Vec::new();
-    let mut enc = image::codecs::jpeg::JpegEncoder::new(&mut buf);
+    let mut enc = JpegEncoder::new(&mut buf);
     let img = image::RgbImage::from_pixel(2, 1, image::Rgb([200, 10, 10]));
     enc.encode(img.as_raw(), 2, 1, image::ExtendedColorType::Rgb8)
         .expect("encode");

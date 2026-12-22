@@ -7,7 +7,9 @@
 //! `convertActionScriptLayer`,
 //! XFLConverter.java:1936-1945, 4208-4225).
 
+use ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange;
 use ffdec_lib::flash::swf::Swf;
+use ffdec_lib::flash::xfl::converter::XflExport;
 use ffdec_lib::flash::xfl::export::convert_swf;
 use ffdec_lib::flash::xfl::{FlaVersion, XflExportSettings};
 
@@ -69,7 +71,7 @@ fn trace_actions(message: &str) -> Vec<u8> {
 
 const AS2_ATTRIBUTES: &[u8] = &[0x00, 0x00, 0x00, 0x00];
 
-fn convert(bytes: &[u8]) -> ffdec_lib::flash::xfl::converter::XflExport {
+fn convert(bytes: &[u8]) -> XflExport {
     let swf = Swf::from_bytes(bytes).unwrap_or_else(|e| panic!("probe SWF parses: {e:?}"));
     convert_swf(
         &swf,
@@ -167,13 +169,11 @@ fn sprite_do_init_action_becomes_initclip_script() {
 
 // ---- S2: button/clip instance <Actionscript> ----
 
-fn bytes_range(bytes: Vec<u8>) -> ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange {
-    ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(bytes))
+fn bytes_range(bytes: Vec<u8>) -> ByteArrayRange {
+    ByteArrayRange::new(std::sync::Arc::from(bytes))
 }
 
-fn placed_instance(
-    export: &ffdec_lib::flash::xfl::converter::XflExport,
-) -> &ash_xfl::TimelineElement {
+fn placed_instance(export: &XflExport) -> &ash_xfl::TimelineElement {
     export.document.timelines[0]
         .layers
         .iter()

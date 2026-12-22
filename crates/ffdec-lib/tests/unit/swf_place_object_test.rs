@@ -9,6 +9,7 @@ use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::base::depth_tag::DepthTag;
 use ffdec_lib::flash::tags::base::place_object_type_tag::PlaceObjectTypeTag;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
+use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 use ffdec_lib::flash::types::matrix::Matrix;
 use ffdec_lib::flash::types::rect::Rect;
@@ -23,7 +24,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 }
 
 #[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
-fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
+fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
     bytes.extend_from_slice(payload);

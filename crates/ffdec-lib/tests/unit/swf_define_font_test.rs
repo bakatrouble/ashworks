@@ -4,7 +4,9 @@
 use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
+use ffdec_lib::flash::tags::define_font2_tag::DefineFont2Tag;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
+use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 
 #[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
@@ -17,7 +19,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 }
 
 #[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
-fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
+fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
     bytes.extend_from_slice(payload);
@@ -85,12 +87,12 @@ fn define_font2_layout_and_kerning() {
     }
 }
 
-fn assert_font2_fields(tag: &ffdec_lib::flash::tags::define_font2_tag::DefineFont2Tag) {
+fn assert_font2_fields(tag: &DefineFont2Tag) {
     assert_font2_core(tag);
     assert_font2_layout(tag);
 }
 
-fn assert_font2_core(tag: &ffdec_lib::flash::tags::define_font2_tag::DefineFont2Tag) {
+fn assert_font2_core(tag: &DefineFont2Tag) {
     assert_eq!(tag.font_id, 6);
     assert!(tag.font_flags_has_layout);
     assert!(tag.font_flags_italic);
@@ -103,7 +105,7 @@ fn assert_font2_core(tag: &ffdec_lib::flash::tags::define_font2_tag::DefineFont2
     assert_eq!(tag.code_table, vec![65]);
 }
 
-fn assert_font2_layout(tag: &ffdec_lib::flash::tags::define_font2_tag::DefineFont2Tag) {
+fn assert_font2_layout(tag: &DefineFont2Tag) {
     assert_eq!(tag.font_ascent, 800);
     assert_eq!(tag.font_descent, 200);
     assert_eq!(tag.font_leading, -10);

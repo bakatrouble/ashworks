@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
+use ffdec_lib::flash::identifiers_deobfuscation::swf_rename::RenameReport;
 use ffdec_lib::flash::identifiers_deobfuscation::swf_rename::{
     IdentifierRenameMode, is_valid_avm2_name, rename_swf_identifiers,
 };
@@ -269,9 +270,7 @@ fn mn_text(abc: &Abc, mn_index: usize) -> String {
     pool_text(abc, usize::try_from(name_index).unwrap_or(0))
 }
 
-pub(super) fn as_map(
-    report: &ffdec_lib::flash::identifiers_deobfuscation::swf_rename::RenameReport,
-) -> HashMap<String, String> {
+pub(super) fn as_map(report: &RenameReport) -> HashMap<String, String> {
     report.mappings.iter().cloned().collect()
 }
 

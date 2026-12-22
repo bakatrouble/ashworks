@@ -9,6 +9,9 @@
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Exception, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::swf::Swf;
+use ffdec_lib::flash::xfl::FlaVersion;
+use ffdec_lib::flash::xfl::XflExportSettings;
+use ffdec_lib::flash::xfl::export::convert_swf;
 
 #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
@@ -244,10 +247,10 @@ fn converter_applies_initializer_parameter_values() {
         tag_bytes(1, &[]),
     ]);
     let swf = Swf::from_bytes(&data).expect("fixture swf");
-    let export = ffdec_lib::flash::xfl::export::convert_swf(
+    let export = convert_swf(
         &swf,
-        ffdec_lib::flash::xfl::XflExportSettings::default(),
-        ffdec_lib::flash::xfl::FlaVersion::Cs6,
+        XflExportSettings::default(),
+        FlaVersion::Cs6,
         "Fixture",
     )
     .expect("convert succeeds");

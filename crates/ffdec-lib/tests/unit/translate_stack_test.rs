@@ -8,12 +8,19 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::current_arena;
+use ffdec_lib::graph::item_arena::ids_from_boxes;
+use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
 use ffdec_lib::graph::model::pop_item::PopItem;
 use ffdec_lib::graph::model::push_item::PushItem;
 use ffdec_lib::graph::model::set_temporary_item::SetTemporaryItem;
 use ffdec_lib::graph::model::temporary_item::TemporaryItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
+use ffdec_lib::graph::unit_arena::must_rc;
+use ffdec_lib::ir::node::Node;
 
 fn int(value: i32) -> Box<dyn GraphTargetItem> {
     Box::new(IntegerValueItem::new(None, None, None, value))
@@ -25,7 +32,7 @@ fn connected_stack(path: Option<&str>) -> (TranslateStack, Rc<RefCell<BaseLocalD
     stack.set_connected_output(
         0,
         Vec::new(),
-        Some(local.clone() as Rc<RefCell<dyn ffdec_lib::flash::base_local_data::BaseLocalData>>),
+        Some(local.clone() as Rc<RefCell<dyn BaseLocalData>>),
     );
     (stack, local)
 }
@@ -51,8 +58,8 @@ fn kind(item: &dyn GraphTargetItem) -> &'static str {
     clippy::expect_used,
     reason = "test helper: unit arena installed by the translate stack"
 )]
-fn kind_at(output: &[ffdec_lib::graph::item_arena::ItemId], index: usize) -> &'static str {
-    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+fn kind_at(output: &[ItemId], index: usize) -> &'static str {
+    let arena = current_arena().expect("unit arena");
     kind(arena.borrow().get(output[index]))
 }
 
@@ -67,14 +74,14 @@ fn finish_move_cycles_preserve_values() {
     use ffdec_lib::flash::EcmaValue;
 
     let (mut stack, _local) = connected_stack(Some("t"));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(int(10)));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(int(20)));
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
+    stack.push(alloc_current(int(10)));
+    stack.push(alloc_current(int(20)));
+    let mut output: Vec<ItemId> = Vec::new();
     stack.set_connected_output(0, Vec::new(), stack.local_data.clone());
     stack.finish_block(&mut output);
     assert_eq!(output.len(), 2);
     assert!(
-        ffdec_lib::graph::item_arena::current_arena().is_some_and(|arena| {
+        current_arena().is_some_and(|arena| {
             let arena = arena.borrow();
             output
                 .iter()
@@ -88,7 +95,7 @@ fn finish_move_cycles_preserve_values() {
     stack.finish_block(&mut output);
     assert_eq!(output.len(), 2);
     assert!(
-        ffdec_lib::graph::item_arena::current_arena().is_some_and(|arena| {
+        current_arena().is_some_and(|arena| {
             let arena = arena.borrow();
             output
                 .iter()
@@ -97,7 +104,7 @@ fn finish_move_cycles_preserve_values() {
         "second finish wraps carriers as pushes again"
     );
     assert!(
-        ffdec_lib::graph::item_arena::current_arena().is_some_and(|arena| {
+        current_arena().is_some_and(|arena| {
             let arena = arena.borrow();
             output.iter().all(|id| {
                 arena
@@ -106,7 +113,7 @@ fn finish_move_cycles_preserve_values() {
                     .downcast_ref::<PushItem>()
                     .and_then(PushItem::value)
                     .is_some_and(|vid| {
-                        ffdec_lib::graph::item_arena::with_item(vid, |value| {
+                        with_item(vid, |value| {
                             value.is_shared_carrier()
                                 && value.as_any().downcast_ref::<IntegerValueItem>().is_some()
                         })
@@ -119,12 +126,12 @@ fn finish_move_cycles_preserve_values() {
     stack.move_to_stack(&mut output);
     let top = stack.pop().expect("20 present");
     assert_eq!(
-        ffdec_lib::graph::item_arena::with_item(top, |item| item.get_result()).flatten(),
+        with_item(top, |item| item.get_result()).flatten(),
         Some(EcmaValue::Number(20.0))
     );
     let next = stack.pop().expect("10 present");
     assert_eq!(
-        ffdec_lib::graph::item_arena::with_item(next, |item| item.get_result()).flatten(),
+        with_item(next, |item| item.get_result()).flatten(),
         Some(EcmaValue::Number(10.0))
     );
 }
@@ -135,7 +142,7 @@ fn empty_pop_with_path_returns_pop_item_and_counts() {
     let mut stack = TranslateStack::new(Some("test".to_string()));
     let popped = stack.pop().expect("pop item fallback");
     assert!(
-        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+        with_item(popped, |item| item
             .as_any()
             .downcast_ref::<PopItem>()
             .is_some())
@@ -152,12 +159,12 @@ fn finish_block_wraps_remaining_stack_as_pushes() {
     // Java finishBlock: remaining stack items re-enter output as
     // PushItems at the insertion point (before trailing exits).
     let (mut stack, _local) = connected_stack(Some("t"));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(int(1)));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(int(2)));
-    stack.add_to_output(ffdec_lib::graph::item_arena::alloc_current(int(3)));
+    stack.push(alloc_current(int(1)));
+    stack.push(alloc_current(int(2)));
+    stack.add_to_output(alloc_current(int(3)));
     // add_to_output queued 3 (stack non-empty); finish via pop of
     // a push flushes queue first. Direct finish_block call:
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
+    let mut output: Vec<ItemId> = Vec::new();
     stack.set_connected_output(0, Vec::new(), stack.local_data.clone());
     stack.finish_block(&mut output);
     // isExit is false (last queued item is not an exit): items 1,2
@@ -179,26 +186,22 @@ fn pop_from_output_creates_temporary_for_non_simple_push() {
         // Non-push tail item: moveToStack finds no trailing push
         // segment, so Java reaches popFromOutput, which scans
         // back to the PushItem and temp-ifies its value.
-        connected.push(ffdec_lib::ir::node::Node::from_id(
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(PushItem::new(
-                ffdec_lib::graph::item_arena::alloc_current(int(42)),
-            ))),
-        ));
-        connected.push(ffdec_lib::ir::node::Node::from_id(
-            ffdec_lib::graph::item_arena::alloc_current(int(9)),
-        ));
+        connected.push(Node::from_id(alloc_current(Box::new(PushItem::new(
+            alloc_current(int(42)),
+        )))));
+        connected.push(Node::from_id(alloc_current(int(9))));
     }
     let popped = stack.pop().expect("temporary from output");
     // IntegerValueItem is not simple in this port (and not a
     // temp/dup), so Java allocates temp index 1.
     assert!(
-        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+        with_item(popped, |item| item
             .as_any()
             .downcast_ref::<TemporaryItem>()
             .is_some())
         .unwrap_or_default()
     );
-    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let popped_rc = must_rc(popped);
     let temp = popped_rc.as_any().downcast_ref::<TemporaryItem>().unwrap();
     assert_eq!(temp.temp_index, 1);
     assert_eq!(local.borrow().max_temp_index().get_val(), 1);
@@ -217,28 +220,24 @@ fn allow_swap_swaps_temp_value() {
     // Java allowSwap: [SetTemporary(swap), Push(x), Push(Temporary)]
     // with empty stack -> stack gets x then the temp's value.
     let (mut stack, _local) = connected_stack(Some("t"));
-    let mut output = ffdec_lib::graph::item_arena::ids_from_boxes(vec![
+    let mut output = ids_from_boxes(vec![
         Box::new(SetTemporaryItem::new(
             None,
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(int(1)),
+            alloc_current(int(1)),
             5,
             "swap".to_string(),
             1,
         )),
-        Box::new(PushItem::new(ffdec_lib::graph::item_arena::alloc_current(
-            int(2),
-        ))),
-        Box::new(PushItem::new(ffdec_lib::graph::item_arena::alloc_current(
-            Box::new(TemporaryItem::new(
-                None,
-                None,
-                None,
-                ffdec_lib::graph::item_arena::alloc_current(int(3)),
-                5,
-            )),
-        ))),
+        Box::new(PushItem::new(alloc_current(int(2)))),
+        Box::new(PushItem::new(alloc_current(Box::new(TemporaryItem::new(
+            None,
+            None,
+            None,
+            alloc_current(int(3)),
+            5,
+        ))))),
     ]);
     stack.allow_swap(&mut output);
     assert!(output.is_empty(), "three outputs consumed");
@@ -249,7 +248,7 @@ fn allow_swap_swaps_temp_value() {
 #[test]
 fn marks_roundtrip() {
     let mut stack = TranslateStack::new(None);
-    stack.set_mark("m", ffdec_lib::graph::item_arena::alloc_current(int(7)));
+    stack.set_mark("m", alloc_current(int(7)));
     let mark = stack.mark_rc("m").expect("mark present");
     assert_eq!(kind(&**mark), "int");
     assert!(stack.mark_rc("missing").is_none());

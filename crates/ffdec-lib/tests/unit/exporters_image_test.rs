@@ -11,6 +11,7 @@ mod image_pixel_data_tests {
     use flate2::write::ZlibEncoder;
 
     use ffdec_lib::flash::exporters::image_pixel_data::{decode_jpeg, decode_lossless};
+    use image::codecs::jpeg::JpegEncoder;
 
     #[expect(clippy::expect_used, reason = "test fixture zlib setup")]
     fn zlib(data: &[u8]) -> Vec<u8> {
@@ -57,7 +58,7 @@ mod image_pixel_data_tests {
         // Encode a 1x1 red JPEG, strip SOI…EOI tables experiment:
         // simpler: decode a full jpeg without tables works.
         let mut buf = Vec::new();
-        let mut enc = image::codecs::jpeg::JpegEncoder::new(&mut buf);
+        let mut enc = JpegEncoder::new(&mut buf);
         let img = image::RgbImage::from_pixel(1, 1, image::Rgb([200, 10, 10]));
         enc.encode(img.as_raw(), 1, 1, image::ExtendedColorType::Rgb8)
             .expect("encode");
@@ -78,6 +79,7 @@ mod image_exporter_tests {
     use ffdec_lib::flash::tags::define_bits_lossless2_tag::DefineBitsLossless2Tag;
     use flate2::Compression;
     use flate2::write::ZlibEncoder;
+    use image::codecs::jpeg::JpegEncoder;
 
     #[expect(clippy::expect_used, reason = "test fixture zlib setup")]
     fn zlib(data: &[u8]) -> Vec<u8> {
@@ -89,7 +91,7 @@ mod image_exporter_tests {
     #[expect(clippy::expect_used, reason = "test fixture jpeg setup")]
     fn tiny_jpeg() -> Vec<u8> {
         let mut buf = Vec::new();
-        let mut enc = image::codecs::jpeg::JpegEncoder::new(&mut buf);
+        let mut enc = JpegEncoder::new(&mut buf);
         let img = image::RgbImage::from_pixel(2, 1, image::Rgb([200, 10, 10]));
         enc.encode(img.as_raw(), 2, 1, image::ExtendedColorType::Rgb8)
             .expect("encode");

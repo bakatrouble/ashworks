@@ -15,6 +15,9 @@ use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::graph::throw_state::ThrowState;
 
 use crate::avm2_property_fixture::make_abc;
+use ffdec_lib::flash::base_local_data::BaseLocalData;
+use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
 
 fn ins(code: i32, operands: Vec<i32>) -> Avm2Instruction {
     Avm2Instruction::new_with_code(0, code, operands)
@@ -66,17 +69,9 @@ fn simple_hooks_via_graph_dispatch() {
     });
     let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
     let mut throw_state = ThrowState::new(0);
-    assert!(graph.can_be_break_candidate(
-        &ffdec_lib::flash::base_local_data::BaseLocalDataBase::new(),
-        &part,
-        &[throw_state.clone()]
-    ));
+    assert!(graph.can_be_break_candidate(&BaseLocalDataBase::new(), &part, &[throw_state.clone()]));
     throw_state.target_part = Some(target.clone());
-    assert!(!graph.can_be_break_candidate(
-        &ffdec_lib::flash::base_local_data::BaseLocalDataBase::new(),
-        &target,
-        &[throw_state]
-    ));
+    assert!(!graph.can_be_break_candidate(&BaseLocalDataBase::new(), &target, &[throw_state]));
 }
 
 #[test]
@@ -115,8 +110,7 @@ fn before_get_loops_calculates_local_usages() {
     let mut graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
     let part = GraphPart::new(0, 4);
     let all_parts = vec![part.clone()];
-    let cell: Rc<RefCell<dyn ffdec_lib::flash::base_local_data::BaseLocalData>> =
-        Rc::new(RefCell::new(Avm2LocalData::new()));
+    let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(Avm2LocalData::new()));
     let mut throw_states: Vec<ThrowState> = Vec::new();
     graph.before_get_loops(&cell, None, &all_parts, &mut throw_states);
     {
@@ -127,7 +121,7 @@ fn before_get_loops_calculates_local_usages() {
             .expect("avm2 local data");
         assert!(data.in_get_loops);
         let usages = data.set_local_pos_to_get_local_pos.borrow();
-        assert_eq!(usages.get(&1).map(std::collections::HashSet::len), Some(1));
+        assert_eq!(usages.get(&1).map(HashSet::len), Some(1));
         assert!(
             usages[&1].contains(&2),
             "getlocal at ip 2 uses setlocal at ip 1"
@@ -223,8 +217,7 @@ fn get_stats_and_throw_states_smoke() {
     let mut graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
     let part = GraphPart::new(0, 3);
     let all_parts = vec![part.clone()];
-    let cell: Rc<RefCell<dyn ffdec_lib::flash::base_local_data::BaseLocalData>> =
-        Rc::new(RefCell::new(Avm2LocalData::new()));
+    let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(Avm2LocalData::new()));
     let throw_states = graph.get_throw_states(&cell, &all_parts);
     assert_eq!(throw_states.len(), 1);
     assert_eq!(throw_states[0].exception_id, 0);
@@ -352,13 +345,13 @@ fn translate_via_graph_straight_line() {
             false,
             0,
             -1,
-            Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+            Rc::new(RefCell::new(fast_hash_map())),
             Rc::new(RefCell::new(ScopeStack::new(true))),
             HashMap::new(),
-            Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+            Rc::new(RefCell::new(fast_hash_map())),
             Vec::new(),
             0,
-            Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+            Rc::new(RefCell::new(fast_hash_map())),
             false,
             HashSet::new(),
         )

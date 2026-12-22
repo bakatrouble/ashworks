@@ -4,9 +4,10 @@
 //! model-computed boundary strips, and the reachable-
 //! closure walk used for inventory equivalence.
 
+use ffdec_lib::flash::swf::Swf;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub(crate) fn kind_counts(swf: &ffdec_lib::flash::swf::Swf) -> BTreeMap<&'static str, usize> {
+pub(crate) fn kind_counts(swf: &Swf) -> BTreeMap<&'static str, usize> {
     use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
     let mut kinds: BTreeMap<&'static str, usize> = BTreeMap::new();
     for id in swf.character_ids() {

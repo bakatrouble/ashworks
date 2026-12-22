@@ -23,6 +23,8 @@ use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::type_item::TypeItem;
 
 use crate::avm2_property_fixture::{make_abc, make_local_data, render};
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn full_name() -> Box<FullMultinameAvm2Item> {
     Box::new(FullMultinameAvm2Item::new_no_name(
@@ -43,17 +45,13 @@ fn call_property_and_method_printing() {
         None,
         None,
         false,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
-        ffdec_lib::graph::item_arena::alloc_current(full_name()),
+        alloc_current(local_reg(1)),
+        alloc_current(full_name()),
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
-                None, None, 1,
-            )) as Box<dyn GraphTargetItem>),
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
-                None,
-                None,
-                "x".to_string(),
-            ))),
+            alloc_current(
+                Box::new(IntegerValueAvm2Item::new(None, None, 1)) as Box<dyn GraphTargetItem>
+            ),
+            alloc_current(Box::new(StringAvm2Item::new(None, None, "x".to_string()))),
         ],
         None,
         false,
@@ -67,24 +65,22 @@ fn call_property_and_method_printing() {
     let call_method = CallMethodAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(2)),
+        alloc_current(local_reg(2)),
         "foo".to_string(),
-        vec![ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            IntegerValueAvm2Item::new(None, None, 3),
-        ))],
+        vec![alloc_current(Box::new(IntegerValueAvm2Item::new(
+            None, None, 3,
+        )))],
     );
     assert_eq!(render(&call_method, &local_data), "_loc2_.foo(3)");
 
     let int_receiver = CallStaticAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
-            None, None, 5,
-        ))),
+        alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 5))),
         "foo".to_string(),
-        vec![ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            IntegerValueAvm2Item::new(None, None, 3),
-        ))],
+        vec![alloc_current(Box::new(IntegerValueAvm2Item::new(
+            None, None, 3,
+        )))],
     );
     assert_eq!(render(&int_receiver, &local_data), "(5).foo(3)");
 }
@@ -101,11 +97,11 @@ fn super_family_printing() {
         None,
         None,
         true,
-        ffdec_lib::graph::item_arena::alloc_current(this_item()),
-        ffdec_lib::graph::item_arena::alloc_current(full_name()),
-        vec![ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            IntegerValueAvm2Item::new(None, None, 1),
-        ))],
+        alloc_current(this_item()),
+        alloc_current(full_name()),
+        vec![alloc_current(Box::new(IntegerValueAvm2Item::new(
+            None, None, 1,
+        )))],
     );
     assert_eq!(render(&call_super, &local_data), "super.myProp(1)");
     assert!(!call_super.has_return_value());
@@ -114,8 +110,8 @@ fn super_family_printing() {
         None,
         None,
         true,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
-        ffdec_lib::graph::item_arena::alloc_current(full_name()),
+        alloc_current(local_reg(1)),
+        alloc_current(full_name()),
         Vec::new(),
     );
     assert_eq!(
@@ -126,8 +122,8 @@ fn super_family_printing() {
     let get_super = GetSuperAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(this_item()),
-        ffdec_lib::graph::item_arena::alloc_current(full_name()),
+        alloc_current(this_item()),
+        alloc_current(full_name()),
         None,
         None,
         false,
@@ -137,20 +133,18 @@ fn super_family_printing() {
     let set_super = SetSuperAvm2Item::new(
         None,
         None,
-        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            IntegerValueAvm2Item::new(None, None, 9),
-        ))),
-        ffdec_lib::graph::item_arena::alloc_current(this_item()),
-        ffdec_lib::graph::item_arena::alloc_current(full_name()),
+        Some(alloc_current(Box::new(IntegerValueAvm2Item::new(
+            None, None, 9,
+        )))),
+        alloc_current(this_item()),
+        alloc_current(full_name()),
         None,
         None,
         false,
     );
     assert_eq!(render(&set_super, &local_data), "super.myProp = 9");
-    let set_return = set_super.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        set_super.arena_copy(),
-    )));
-    let set_type_rc = ffdec_lib::graph::unit_arena::must_rc(set_return);
+    let set_return = set_super.return_type(alloc_current(Box::new(set_super.arena_copy())));
+    let set_type_rc = must_rc(set_return);
     let set_type = set_type_rc
         .as_any()
         .downcast_ref::<TypeItem>()
@@ -166,8 +160,8 @@ fn slot_family_printing() {
     let unnamed = GetSlotAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(2)),
+        alloc_current(local_reg(1)),
+        alloc_current(local_reg(2)),
         4,
         None,
         None,
@@ -177,8 +171,8 @@ fn slot_family_printing() {
     let named = GetSlotAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(2)),
+        alloc_current(local_reg(1)),
+        alloc_current(local_reg(2)),
         4,
         Some(1),
         None,
@@ -189,35 +183,29 @@ fn slot_family_printing() {
     let set_slot = SetSlotAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(2)),
+        alloc_current(local_reg(1)),
+        alloc_current(local_reg(2)),
         4,
         Some(1),
-        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            IntegerValueAvm2Item::new(None, None, 9),
-        ))),
+        Some(alloc_current(Box::new(IntegerValueAvm2Item::new(
+            None, None, 9,
+        )))),
         None,
     );
     assert_eq!(render(&set_slot, &local_data), "myProp = 9");
     let get_object = set_slot.get_object();
-    assert_eq!(
-        render(
-            &**ffdec_lib::graph::unit_arena::must_rc(get_object),
-            &local_data
-        ),
-        "myProp"
-    );
+    assert_eq!(render(&**must_rc(get_object), &local_data), "myProp");
 
     // Activation-parameter self-assignment prints nothing.
     local_data.local_reg_names.insert(5, "myProp".to_string());
     let self_assign = SetSlotAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(2)),
+        alloc_current(local_reg(1)),
+        alloc_current(local_reg(2)),
         4,
         Some(1),
-        Some(ffdec_lib::graph::item_arena::alloc_current(local_reg(5))),
+        Some(alloc_current(local_reg(5))),
         None,
     );
     assert_eq!(render(&self_assign, &local_data), "");

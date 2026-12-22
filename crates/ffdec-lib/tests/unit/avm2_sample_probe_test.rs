@@ -12,8 +12,12 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
+use ffdec_lib::flash::abc::types::method_body::panic_message;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
+use ffdec_lib::ir::names::PrintCtx;
+use ffdec_lib::ir::tokens::body_text;
 
 /// Extracts DoABC payloads (flags + name + ABC bytes)
 /// from SWF bytes (test-local tag scan).
@@ -119,7 +123,7 @@ fn sample_swf_decompiles_cleanly() {
                 let mut convert_data = ConvertData::new();
                 let mut seen_methods: HashSet<i32> = HashSet::new();
                 let body_ir = code.to_graph_target_items(
-                    std::collections::HashSet::new(),
+                    HashSet::new(),
                     10,
                     Vec::new(),
                     None,
@@ -138,23 +142,20 @@ fn sample_swf_decompiles_cleanly() {
                     Vec::new(),
                     None,
                     0,
-                    Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+                    Rc::new(RefCell::new(fast_hash_map())),
                     Vec::new(),
                     &mut seen_methods,
                 );
                 let count = body_ir.stmts.len();
                 let local_data = LocalData::new();
-                let print_ctx = ffdec_lib::ir::names::PrintCtx::from_local_data(
-                    &local_data,
-                    ffdec_lib::ir::Dialect::As3,
-                );
-                let _text = ffdec_lib::ir::tokens::body_text(&print_ctx, &body_ir);
+                let print_ctx = PrintCtx::from_local_data(&local_data, ffdec_lib::ir::Dialect::As3);
+                let _text = body_text(&print_ctx, &body_ir);
                 count
             }));
             match result {
                 Ok(count) => total_items += count,
                 Err(payload) => {
-                    let msg = ffdec_lib::flash::abc::types::method_body::panic_message(&payload);
+                    let msg = panic_message(&payload);
                     failures.push(format!("body {body_index} (method {}): {msg}", body.method));
                 }
             }

@@ -12,8 +12,13 @@ mod builders;
 
 use std::time::Instant;
 
+use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph_target_item::target_base::enter_print_session;
+use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::{copied_items, copy_subtree_calls};
 use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::unit_arena::must_rc;
+use ffdec_lib::graph::unit_arena::open_unit;
 
 /// Peak RSS in KiB (Linux `VmHWM` high-water mark, the
 /// same quantity `getrusage(RUSAGE_SELF).ru_maxrss`
@@ -37,15 +42,13 @@ fn peak_rss_kib() -> i64 {
 }
 
 /// Renders the root item to AS2 source text.
-fn render(root: ffdec_lib::graph::item_arena::ItemId) -> String {
-    ffdec_lib::graph::unit_arena::must_rc(root)
-        .tokens(&LocalData::empty())
-        .render_as2()
+fn render(root: ItemId) -> String {
+    must_rc(root).tokens(&LocalData::empty()).render_as2()
 }
 
 #[test]
 fn nested_functions_pattern_shares_without_deep_copies() {
-    let (arena, _guard) = ffdec_lib::graph::unit_arena::open_unit();
+    let (arena, _guard) = open_unit();
     let rss_before = peak_rss_kib();
     let start = Instant::now();
     let root = builders::nested_functions(400);
@@ -70,7 +73,7 @@ fn nested_functions_pattern_shares_without_deep_copies() {
 
 #[test]
 fn budget_dag_trips_copy_budget_with_identical_error() {
-    let (arena, _guard) = ffdec_lib::graph::unit_arena::open_unit();
+    let (arena, _guard) = open_unit();
     let rss_before = peak_rss_kib();
     let start = Instant::now();
     let root = builders::budget_dag(22);
@@ -79,7 +82,7 @@ fn budget_dag_trips_copy_budget_with_identical_error() {
     // node visits over 23 arena nodes); inside a print
     // session the arena-copy budget trips at the crossing
     // with the historical print message.
-    let _session = ffdec_lib::graph::graph_target_item::target_base::enter_print_session(1);
+    let _session = enter_print_session(1);
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         arena.borrow_mut().copy_subtree(root)
     }));
@@ -101,14 +104,13 @@ fn budget_dag_trips_copy_budget_with_identical_error() {
 
 #[test]
 fn straight_line_scale_completes_bounded() {
-    let (arena, _guard) = ffdec_lib::graph::unit_arena::open_unit();
+    let (arena, _guard) = open_unit();
     let rss_before = peak_rss_kib();
     let start = Instant::now();
     let roots = builders::straight_line(106_000);
     let nodes_at_build = arena.borrow().nodes_created();
     let subtree_calls_before = copy_subtree_calls();
-    let text =
-        ffdec_lib::graph::graph::Graph::graph_to_tokens(&roots, &LocalData::empty()).render_as2();
+    let text = Graph::graph_to_tokens(&roots, &LocalData::empty()).render_as2();
     let elapsed = start.elapsed();
     let rss_delta = peak_rss_kib() - rss_before;
     eprintln!(

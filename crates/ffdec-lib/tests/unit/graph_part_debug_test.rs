@@ -14,6 +14,10 @@
 
 use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef};
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::current_arena;
+use ffdec_lib::graph::item_arena::id_from_box;
+use ffdec_lib::graph::item_arena::open_unit;
 use ffdec_lib::graph::model::if_item::IfItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::ir::convert::expr_label;
@@ -44,8 +48,8 @@ fn graph_part_debug_terminates_on_cycle() {
 }
 
 fn ensure_unit() {
-    if ffdec_lib::graph::item_arena::current_arena().is_none() {
-        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+    if current_arena().is_none() {
+        let (_arena, guard) = open_unit();
         std::mem::forget(guard);
     }
 }
@@ -54,9 +58,9 @@ fn ensure_unit() {
     clippy::expect_used,
     reason = "test helper: unit arena installed by ensure_unit above"
 )]
-fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
     ensure_unit();
-    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+    id_from_box(boxed).expect("unit arena installed")
 }
 
 #[test]

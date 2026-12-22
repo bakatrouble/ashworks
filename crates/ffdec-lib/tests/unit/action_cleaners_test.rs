@@ -30,7 +30,7 @@ fn push_str(text: &str) -> Box<dyn Action> {
     let content: i32 = values.iter().map(PushValue::content_bytes_length).sum();
     Box::new(ActionPush {
         base: ActionBase::new(0x96, content, "UTF-8"),
-        values: std::rc::Rc::from(values),
+        values: Rc::from(values),
         replacement: None,
         constant_pool: None,
     })

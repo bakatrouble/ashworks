@@ -12,8 +12,11 @@ use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
+use ash_asc_parser::lexer::string::decode_string_escapes;
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
+use ffdec_lib::flash::abc::types::method_body::panic_message;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::ir::Dialect;
@@ -99,7 +102,7 @@ fn normalize(text: &str) -> String {
                 }
             }
             i += 1;
-            let decoded = ash_asc_parser::lexer::string::decode_string_escapes(&raw).into_owned();
+            let decoded = decode_string_escapes(&raw).into_owned();
             out.push('§');
             out.push_str(&decoded);
             out.push('§');
@@ -233,7 +236,7 @@ fn lower_corpus_matches_token_printer() {
                     Vec::new(),
                     None,
                     0,
-                    Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+                    Rc::new(RefCell::new(fast_hash_map())),
                     Vec::new(),
                     &mut seen_methods,
                 );
@@ -274,7 +277,7 @@ fn lower_corpus_matches_token_printer() {
                 }
                 Err(payload) => {
                     counts.panics += 1;
-                    let msg = ffdec_lib::flash::abc::types::method_body::panic_message(&payload);
+                    let msg = panic_message(&payload);
                     eprintln!("PANIC body {body_index}: {msg}");
                 }
             }

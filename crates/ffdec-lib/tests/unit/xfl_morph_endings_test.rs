@@ -9,6 +9,7 @@
 
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+use ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord;
 use ffdec_lib::flash::xfl::morph_shape_endings::restore;
 use ffdec_lib::flash::xfl::morph_shape_symbols::MorphShapeSymbols;
 
@@ -17,9 +18,7 @@ fn tag_header(id: u16, len: usize) -> Vec<u8> {
     code.to_le_bytes().to_vec()
 }
 
-fn square_records(
-    size: i32,
-) -> Vec<ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord> {
+fn square_records(size: i32) -> Vec<ShapeRecord> {
     use ffdec_lib::flash::types::shaperecords::end_shape_record::EndShapeRecord;
     use ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord;
     use ffdec_lib::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;

@@ -17,6 +17,8 @@ use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::with_item;
 
 fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
     Box::new(IntegerValueAvm2Item::new(None, None, value))
@@ -43,8 +45,7 @@ fn debug_instructions_execute_true_translate_noop() {
     }
 
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack.push(alloc_current(int_item(1)));
     fx.translate(avm2_instructions::DebugLine, vec![3]);
     assert_eq!(fx.pop_rendered(), "1");
 }
@@ -53,12 +54,11 @@ fn debug_instructions_execute_true_translate_noop() {
 fn xml_package_translate_and_execute() {
     // EscXElem / EscXAttr wrap the popped value.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack.push(alloc_current(int_item(1)));
     fx.translate(avm2_instructions::EscXElem, Vec::new());
     let popped = fx.stack.pop().expect("escxelem pushes item");
     assert!(
-        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+        with_item(popped, |item| item
             .as_any()
             .downcast_ref::<EscapeXElemAvm2Item>()
             .is_some())
@@ -66,12 +66,11 @@ fn xml_package_translate_and_execute() {
     );
 
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack.push(alloc_current(int_item(1)));
     fx.translate(avm2_instructions::EscXAttr, Vec::new());
     let popped = fx.stack.pop().expect("escxattr pushes item");
     assert!(
-        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+        with_item(popped, |item| item
             .as_any()
             .downcast_ref::<EscapeXAttrAvm2Item>()
             .is_some())
@@ -80,12 +79,11 @@ fn xml_package_translate_and_execute() {
 
     // CheckFilter wraps; execute is the upstream false.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack.push(alloc_current(int_item(1)));
     fx.translate(avm2_instructions::CheckFilter, Vec::new());
     let popped = fx.stack.pop().expect("checkfilter pushes item");
     assert!(
-        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+        with_item(popped, |item| item
             .as_any()
             .downcast_ref::<FilteredCheckAvm2Item>()
             .is_some())
@@ -94,8 +92,7 @@ fn xml_package_translate_and_execute() {
 
     // DXNSLate queues a DefaultXmlNamespace.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack.push(alloc_current(int_item(1)));
     fx.translate(avm2_instructions::DXNSLate, Vec::new());
     assert!(
         fx.stack.output_queue.iter().any(|item| item

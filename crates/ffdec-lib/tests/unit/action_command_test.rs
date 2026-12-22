@@ -16,6 +16,9 @@ use ffdec_lib::flash::action::model::{
 };
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::simple_value::SimpleValue;
 
@@ -25,16 +28,16 @@ fn render(item: &dyn GraphTargetItem) -> String {
     writer.as_str().to_string()
 }
 
-fn int_value(number: i64) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Int(number),
-    )))
+fn int_value(number: i64) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Int(
+        number,
+    ))))
 }
 
-fn str_value(text: &str) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Str(text.to_string()),
-    )))
+fn str_value(text: &str) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Str(
+        text.to_string(),
+    ))))
 }
 
 #[test]
@@ -89,13 +92,7 @@ fn as2_value_command_items() {
     let remove = RemoveSpriteActionItem::new(None, None, str_value("mc"));
     assert_eq!(render(&remove), "removeMovieClip(\"mc\")");
 
-    let return_value = ReturnActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(5),
-        )),
-    );
+    let return_value = ReturnActionItem::new(None, None, alloc_current(clone_id(int_value(5))));
     assert_eq!(render(&return_value), "return 5");
     assert!(return_value.is_compile_time());
     assert!(return_value.has_side_effect());
@@ -103,13 +100,7 @@ fn as2_value_command_items() {
     let bare_return = ReturnActionItem::with_optional_value(None, None, None);
     assert_eq!(render(&bare_return), "return");
 
-    let throw = ThrowActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("err"),
-        )),
-    );
+    let throw = ThrowActionItem::new(None, None, alloc_current(clone_id(str_value("err"))));
     assert_eq!(render(&throw), "throw \"err\"");
 }
 
@@ -124,9 +115,7 @@ fn as2_string_and_goto_items() {
     let goto2 = GotoFrame2ActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(3),
-        )),
+        alloc_current(clone_id(int_value(3))),
         true,
         true,
         7,
@@ -148,12 +137,8 @@ fn as2_load_print_fscommand_items() {
     let get_url2 = GetURL2ActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("u"),
-        )),
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("t"),
-        )),
+        alloc_current(clone_id(str_value("u"))),
+        alloc_current(clone_id(str_value("t"))),
         1,
     );
     assert_eq!(render(&get_url2), "getURL(\"u\",\"t\",\"GET\")");
@@ -161,34 +146,20 @@ fn as2_load_print_fscommand_items() {
     let load = LoadMovieActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("u"),
-        )),
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("t"),
-        )),
+        alloc_current(clone_id(str_value("u"))),
+        alloc_current(clone_id(str_value("t"))),
         2,
     );
     assert_eq!(render(&load), "loadMovie(\"u\",\"t\",\"POST\")");
 
-    let unload = UnLoadMovieNumActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(1),
-        )),
-    );
+    let unload = UnLoadMovieNumActionItem::new(None, None, alloc_current(clone_id(int_value(1))));
     assert_eq!(render(&unload), "unloadMovieNum(1)");
 
     let print = PrintActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("mc"),
-        )),
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("bb"),
-        )),
+        alloc_current(clone_id(str_value("mc"))),
+        alloc_current(clone_id(str_value("bb"))),
     );
     assert_eq!(render(&print), "print(\"mc\",\"bb\")");
 
@@ -196,25 +167,15 @@ fn as2_load_print_fscommand_items() {
         CloneSpriteActionItem::new(None, None, str_value("src"), str_value("new"), int_value(3));
     assert_eq!(render(&clone), "duplicateMovieClip(\"new\",\"src\",3)");
 
-    let fscommand = FSCommandActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("quit"),
-        )),
-        None,
-    );
+    let fscommand =
+        FSCommandActionItem::new(None, None, alloc_current(clone_id(str_value("quit"))), None);
     assert_eq!(render(&fscommand), "fscommand(\"quit\")");
     let fscommand2 = FSCommand2ActionItem::new(
         None,
         None,
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                str_value("a"),
-            )),
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                int_value(1),
-            )),
+            alloc_current(clone_id(str_value("a"))),
+            alloc_current(clone_id(int_value(1))),
         ],
     );
     assert_eq!(render(&fscommand2), "fscommand2(\"a\",1)");
@@ -225,38 +186,24 @@ fn as2_define_local_delete_enumerate_items() {
     let define = DefineLocalActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("x"),
-        )),
+        alloc_current(clone_id(str_value("x"))),
         Some(int_value(5)),
     );
     assert_eq!(render(&define), "var x = 5");
     assert!(define.has_side_effect());
-    assert!(is_set_type_action_item(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(define.arena_copy()))
-    ));
+    assert!(is_set_type_action_item(alloc_current(Box::new(
+        define.arena_copy()
+    ))));
 
-    let bare = DefineLocalActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("y"),
-        )),
-        None,
-    );
+    let bare =
+        DefineLocalActionItem::new(None, None, alloc_current(clone_id(str_value("y"))), None);
     assert_eq!(render(&bare), "var y");
 
     let delete = DeleteActionItem::new(None, None, str_value("obj"), str_value("field"));
     assert_eq!(render(&delete), "delete obj.field");
     assert!(delete.has_return_value());
 
-    let enumerate = EnumerateActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("obj"),
-        )),
-    );
+    let enumerate = EnumerateActionItem::new(None, None, alloc_current(clone_id(str_value("obj"))));
     assert_eq!(render(&enumerate), "§§enumerate(\"obj\")");
     assert!(!enumerate.has_return_value());
 }
@@ -273,16 +220,10 @@ fn as2_misc_items() {
     let implements = ImplementsOpActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("Sub"),
-        )),
+        alloc_current(clone_id(str_value("Sub"))),
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                str_value("IA"),
-            )),
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                str_value("IB"),
-            )),
+            alloc_current(clone_id(str_value("IA"))),
+            alloc_current(clone_id(str_value("IB"))),
         ],
     );
     assert_eq!(render(&implements), "\"Sub\" implements \"IA\",\"IB\"");
@@ -293,18 +234,10 @@ fn as2_misc_items() {
         str_value("mc"),
         int_value(1),
         int_value(0),
-        Some(ffdec_lib::graph::item_arena::alloc_current(
-            ffdec_lib::graph::item_arena::clone_id(int_value(0)),
-        )),
-        Some(ffdec_lib::graph::item_arena::alloc_current(
-            ffdec_lib::graph::item_arena::clone_id(int_value(0)),
-        )),
-        Some(ffdec_lib::graph::item_arena::alloc_current(
-            ffdec_lib::graph::item_arena::clone_id(int_value(100)),
-        )),
-        Some(ffdec_lib::graph::item_arena::alloc_current(
-            ffdec_lib::graph::item_arena::clone_id(int_value(100)),
-        )),
+        Some(alloc_current(clone_id(int_value(0)))),
+        Some(alloc_current(clone_id(int_value(0)))),
+        Some(alloc_current(clone_id(int_value(100)))),
+        Some(alloc_current(clone_id(int_value(100)))),
     );
     assert_eq!(render(&start_drag), "startDrag(\"mc\",1)");
 }
@@ -320,21 +253,14 @@ fn as2_misc_placeholder_items() {
     let unsupported = UnsupportedActionItem::new(None, None, "xyz".to_string());
     assert_eq!(render(&unsupported), "// Unsupported by decompiler:xyz");
 
-    let temp = TemporaryRegister::new(
-        4,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(8),
-        )),
-    );
+    let temp = TemporaryRegister::new(4, alloc_current(clone_id(int_value(8))));
     assert_eq!(render(&temp), "8");
     assert_eq!(temp.get_result(), Some(EcmaValue::Number(8.0)));
     assert_eq!(temp.get_reg_id(), 4);
 
     let mark = TemporaryRegisterMark::new(TemporaryRegister::new(
         4,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(8),
-        )),
+        alloc_current(clone_id(int_value(8))),
     ));
     assert_eq!(render(&mark), "");
     assert!(mark.is_empty());

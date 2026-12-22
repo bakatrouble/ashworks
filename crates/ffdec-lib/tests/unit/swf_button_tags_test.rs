@@ -8,8 +8,11 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
+use ffdec_lib::flash::tags::define_button_sound_tag::DefineButtonSoundTag;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag, resolve_tag_with_version};
+use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
+use ffdec_lib::flash::types::cxform::Cxform;
 use ffdec_lib::flash::types::cxform_with_alpha::CxformWithAlpha;
 
 #[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
@@ -22,7 +25,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 }
 
 #[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
-fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
+fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
     bytes.extend_from_slice(payload);
@@ -58,9 +61,7 @@ fn define_button_sound_conditional_infos() {
 }
 
 #[expect(clippy::unwrap_used, reason = "char1 info present by construction")]
-fn assert_button_sound_fields(
-    tag: &ffdec_lib::flash::tags::define_button_sound_tag::DefineButtonSoundTag,
-) {
+fn assert_button_sound_fields(tag: &DefineButtonSoundTag) {
     assert_eq!(tag.button_id, 5);
     assert_eq!(tag.button_sound_char0, 0);
     assert!(tag.button_sound_info0.is_none());
@@ -168,7 +169,7 @@ fn cxform_with_alpha_defaults_and_display() {
     assert_eq!(with_terms.get_green_multi(), 256);
 }
 
-fn assert_cxform_terms(cx: &ffdec_lib::flash::types::cxform::Cxform) {
+fn assert_cxform_terms(cx: &Cxform) {
     assert!(cx.has_add_terms);
     assert!(cx.has_mult_terms);
     assert_eq!(cx.nbits, 3);

@@ -3,6 +3,8 @@
 //! span recording was dropped with the writer
 //! migration: no production reader).
 
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::type_item::TypeItem;
 use std::rc::Rc;
 
 #[test]
@@ -39,11 +41,11 @@ fn not_item_boolean_elision_and_filter_coerce() {
         None,
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(NotItem::new(
+        alloc_current(Box::new(NotItem::new(
             None,
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(value()),
+            alloc_current(value()),
         ))),
     );
     let plain = not.tokens(&local_data).render_as3();
@@ -54,7 +56,7 @@ fn not_item_boolean_elision_and_filter_coerce() {
 
     let coerced = not
         .tokens_try_with(
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(not.arena_copy())),
+            alloc_current(Box::new(not.arena_copy())),
             &local_data,
             "Boolean",
             false,
@@ -69,10 +71,8 @@ fn not_item_boolean_elision_and_filter_coerce() {
     let filter = FilterAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(value()),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            ffdec_lib::graph::type_item::TypeItem::from_name(Some("Function")),
-        )),
+        alloc_current(value()),
+        alloc_current(Box::new(TypeItem::from_name(Some("Function")))),
     );
     let filtered = filter.tokens(&local_data).render_as3();
     assert!(

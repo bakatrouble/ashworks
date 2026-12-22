@@ -32,7 +32,13 @@ use crate::xfl_roundtrip_support_test::{
     Reach, count_hinted_frames, kind_counts, main_scripted, main_total_frames, reachable,
     scripted_remaining, strip_library_static,
 };
+use ash_driver::adapters::xfl::lower_document;
+use ash_driver::adapters::xfl::open_package;
+use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+use ffdec_lib::flash::xfl::FlaVersion;
+use ffdec_lib::flash::xfl::XflExportSettings;
+use ffdec_lib::flash::xfl::export::export_package_with;
 
 fn sample_path() -> String {
     std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
@@ -47,7 +53,7 @@ fn sample_path() -> String {
 /// header from the original + timeline-class ABC tags
 /// and SymbolClass links + lowered document tags).
 fn assemble_swf(
-    orig: &ffdec_lib::flash::swf::Swf,
+    orig: &Swf,
     tags: Vec<swf::Tag<'_>>,
     classes: &[(String, u16, Vec<u8>)],
 ) -> Result<Vec<u8>, swf::error::Error> {
@@ -85,12 +91,7 @@ fn assemble_swf(
     Ok(out)
 }
 
-fn assert_header(
-    orig: &ffdec_lib::flash::swf::Swf,
-    re: &ffdec_lib::flash::swf::Swf,
-    document: &ash_xfl::DomDocument,
-    gridded: usize,
-) {
+fn assert_header(orig: &Swf, re: &Swf, document: &ash_xfl::DomDocument, gridded: usize) {
     assert_eq!(re.version, orig.version);
     assert_eq!(re.frame_rate, orig.frame_rate);
     assert_eq!(re.display_rect.x_min, orig.display_rect.x_min);
@@ -116,7 +117,7 @@ fn assert_header(
     assert_eq!(grid_tags, gridded, "scaling-grid tags");
 }
 
-fn assert_kinds(orig: &ffdec_lib::flash::swf::Swf, re: &ffdec_lib::flash::swf::Swf, reach: &Reach) {
+fn assert_kinds(orig: &Swf, re: &Swf, reach: &Reach) {
     let kinds = kind_counts(re);
     let get = |k: &str| kinds.get(k).copied().unwrap_or(0);
     assert_eq!(
@@ -142,7 +143,7 @@ fn assert_kinds(orig: &ffdec_lib::flash::swf::Swf, re: &ffdec_lib::flash::swf::S
     assert!(kind_counts(orig).get("morph").copied().unwrap_or(0) > 0);
 }
 
-fn assert_abc(re: &ffdec_lib::flash::swf::Swf, scripted_left: usize, classes_len: usize) {
+fn assert_abc(re: &Swf, scripted_left: usize, classes_len: usize) {
     assert_eq!(classes_len, scripted_left, "scripted symbols lowered");
     let mut abc_tags = 0usize;
     for tag in &re.tags {
@@ -158,8 +159,8 @@ fn assert_abc(re: &ffdec_lib::flash::swf::Swf, scripted_left: usize, classes_len
 }
 
 fn assert_equivalence(
-    orig: &ffdec_lib::flash::swf::Swf,
-    re: &ffdec_lib::flash::swf::Swf,
+    orig: &Swf,
+    re: &Swf,
     document: &ash_xfl::DomDocument,
     reach: &Reach,
     scripted_left: usize,
@@ -194,7 +195,7 @@ fn sample_xfl_round_trip() {
         eprintln!("round-trip skipped: {path} not readable");
         return;
     };
-    let orig = ffdec_lib::flash::swf::Swf::from_bytes(&bytes).expect("sample parses");
+    let orig = Swf::from_bytes(&bytes).expect("sample parses");
     // Phase timings (profiling), visible with
     // `--nocapture`: export / open+support / lower / assemble.
     let t_total = std::time::Instant::now();
@@ -202,18 +203,17 @@ fn sample_xfl_round_trip() {
 
     let dir = std::env::temp_dir().join(format!("ffdec-xfl-roundtrip-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let export = ffdec_lib::flash::xfl::export::export_package_with(
+    let export = export_package_with(
         &orig,
         &dir,
-        ffdec_lib::flash::xfl::XflExportSettings::default(),
-        ffdec_lib::flash::xfl::FlaVersion::Cs6,
+        XflExportSettings::default(),
+        FlaVersion::Cs6,
         "Sample",
     )
     .expect("XFL export succeeds");
     let d_export = t_phase.elapsed();
     t_phase = std::time::Instant::now();
-    let (package, document, symbols) =
-        ash_driver::adapters::xfl::open_package(&dir).expect("package opens");
+    let (package, document, symbols) = open_package(&dir).expect("package opens");
     assert_eq!(
         symbols.len(),
         export.symbols.len(),
@@ -278,7 +278,7 @@ fn sample_xfl_round_trip() {
 
     let d_open = t_phase.elapsed();
     t_phase = std::time::Instant::now();
-    let (tags, classes) = ash_driver::adapters::xfl::lower_document(
+    let (tags, classes) = lower_document(
         &doc,
         &syms,
         &package,
@@ -290,7 +290,7 @@ fn sample_xfl_round_trip() {
     t_phase = std::time::Instant::now();
 
     let out = assemble_swf(&orig, tags, &classes).expect("assemble swf");
-    let re = ffdec_lib::flash::swf::Swf::from_bytes(&out).expect("recompiled parses");
+    let re = Swf::from_bytes(&out).expect("recompiled parses");
     assert_equivalence(
         &orig,
         &re,

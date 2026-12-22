@@ -5,8 +5,11 @@ use std::fmt::Debug;
 
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::graph_target_item::target_base::TargetBase;
+use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::{ItemArena, ItemId, copied_items, live_items};
 use ffdec_lib::graph::simple_value::SimpleValue;
+use ffdec_lib::graph::unit_arena::must_rc;
+use ffdec_lib::graph::unit_arena::open_unit;
 
 #[derive(Debug)]
 struct TestItem {
@@ -52,7 +55,7 @@ impl GraphTargetItem for TestItem {
 
     fn return_type(&self, self_id: ItemId) -> ItemId {
         let _ = self_id;
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(Self {
+        alloc_current(Box::new(Self {
             base: self.base.clone(),
             value: self.value,
         }))
@@ -157,11 +160,7 @@ fn build_and_render() -> String {
     let mut out = Vec::new();
     stack.finish_block(&mut out);
     out.iter()
-        .map(|id| {
-            ffdec_lib::graph::unit_arena::must_rc(*id)
-                .tokens(&LocalData::empty())
-                .render_as2()
-        })
+        .map(|id| must_rc(*id).tokens(&LocalData::empty()).render_as2())
         .collect::<Vec<_>>()
         .join(";")
 }
@@ -186,7 +185,7 @@ fn panic_abort_drops_unit_and_next_unit_restarts() {
     let worker = std::thread::spawn(|| {
         let before = live_items();
         let result = std::panic::catch_unwind(|| {
-            let (arena, _guard) = ffdec_lib::graph::unit_arena::open_unit();
+            let (arena, _guard) = open_unit();
             for _ in 0..3 {
                 arena.borrow_mut().alloc(Box::new(TestItem::new(1)));
             }
@@ -197,7 +196,7 @@ fn panic_abort_drops_unit_and_next_unit_restarts() {
         });
         assert!(result.is_err());
         assert_eq!(live_items(), before);
-        let (arena, _guard) = ffdec_lib::graph::unit_arena::open_unit();
+        let (arena, _guard) = open_unit();
         let id = arena.borrow_mut().alloc(Box::new(TestItem::new(9)));
         assert_eq!(id.raw(), 0);
     });

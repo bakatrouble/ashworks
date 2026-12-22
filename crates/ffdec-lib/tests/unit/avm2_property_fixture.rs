@@ -11,10 +11,14 @@ use ash_abc_core::structured::{Abc, Class, Instance, Method, Trait};
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behavior_for};
+use ffdec_lib::graph::fast_hasher::FastHashMap;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::graph::translate_stack::TranslateStack;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 /// Pool layout:
 /// strings 1="myProp", 2="com.example", 3="", 4="Foo", 5="bar"
@@ -119,15 +123,13 @@ pub fn render(item: &dyn GraphTargetItem, local_data: &LocalData) -> String {
 pub struct InsFixture {
     pub local_data: LocalData,
     pub stack: TranslateStack,
-    pub local_regs:
-        ffdec_lib::graph::fast_hasher::FastHashMap<i32, ffdec_lib::graph::item_arena::ItemId>,
-    pub local_reg_types:
-        ffdec_lib::graph::fast_hasher::FastHashMap<i32, ffdec_lib::graph::item_arena::ItemId>,
+    pub local_regs: FastHashMap<i32, ItemId>,
+    pub local_reg_types: FastHashMap<i32, ItemId>,
     pub scope_stack: ScopeStack,
     pub local_scope_stack: ScopeStack,
-    pub output: Vec<ffdec_lib::graph::item_arena::ItemId>,
+    pub output: Vec<ItemId>,
     pub max_temp_index: i32,
-    pub local_reg_assignment_ips: ffdec_lib::graph::fast_hasher::FastHashMap<i32, i32>,
+    pub local_reg_assignment_ips: FastHashMap<i32, i32>,
 }
 
 impl InsFixture {
@@ -135,13 +137,13 @@ impl InsFixture {
         Self {
             local_data: make_local_data(&Rc::new(make_abc())),
             stack: TranslateStack::new(Some("test".to_string())),
-            local_regs: ffdec_lib::graph::fast_hasher::fast_hash_map(),
-            local_reg_types: ffdec_lib::graph::fast_hasher::fast_hash_map(),
+            local_regs: fast_hash_map(),
+            local_reg_types: fast_hash_map(),
             scope_stack: ScopeStack::default(),
             local_scope_stack: ScopeStack::default(),
             output: Vec::new(),
             max_temp_index: 0,
-            local_reg_assignment_ips: ffdec_lib::graph::fast_hasher::fast_hash_map(),
+            local_reg_assignment_ips: fast_hash_map(),
         }
     }
 
@@ -165,9 +167,7 @@ impl InsFixture {
             is_static: false,
             ip: 0,
             max_temp_index: &mut self.max_temp_index,
-            set_local_pos_to_get_local_pos: Rc::new(RefCell::new(
-                ffdec_lib::graph::fast_hasher::fast_hash_map(),
-            )),
+            set_local_pos_to_get_local_pos: Rc::new(RefCell::new(fast_hash_map())),
             bottom_set_locals: Rc::new(RefCell::new(Vec::new())),
             this_has_default_to_primitive: false,
             local_reg_assignment_ips: &mut self.local_reg_assignment_ips,
@@ -180,9 +180,6 @@ impl InsFixture {
         let Some(item) = self.stack.pop() else {
             panic!("stack item present");
         };
-        render(
-            &**ffdec_lib::graph::unit_arena::must_rc(item),
-            &self.local_data,
-        )
+        render(&**must_rc(item), &self.local_data)
     }
 }

@@ -14,6 +14,7 @@ use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 
 use crate::avm2_property_fixture::make_abc;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
 
 fn ins(code: i32, operands: Vec<i32>) -> Avm2Instruction {
     Avm2Instruction::new_with_code(0, code, operands)
@@ -79,13 +80,13 @@ fn translate_via_graph_self_newfunction_terminates() {
             false,
             0,
             -1,
-            Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+            Rc::new(RefCell::new(fast_hash_map())),
             Rc::new(RefCell::new(ScopeStack::new(true))),
             HashMap::new(),
-            Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+            Rc::new(RefCell::new(fast_hash_map())),
             Vec::new(),
             0,
-            Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+            Rc::new(RefCell::new(fast_hash_map())),
             false,
             HashSet::from([0]),
         )

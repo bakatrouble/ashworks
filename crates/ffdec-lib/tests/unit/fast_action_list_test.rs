@@ -4,6 +4,7 @@
 //! item removal retargeting, zero-jump and unreachable
 //! removal, iterator cursor semantics, renumbering.
 
+use ffdec_lib::flash::action::action::Action;
 use ffdec_lib::flash::action::action::ActionBase;
 use ffdec_lib::flash::action::action_list::ActionList;
 use ffdec_lib::flash::action::fastactionlist::FastActionList;
@@ -144,18 +145,12 @@ fn remove_zero_jumps_and_unknown() {
     assert!(kinds.iter().any(|k| k.contains("Trace")));
 }
 
-fn addressed(
-    mut action: Box<dyn ffdec_lib::flash::action::action::Action>,
-    address: i64,
-) -> Box<dyn ffdec_lib::flash::action::action::Action> {
+fn addressed(mut action: Box<dyn Action>, address: i64) -> Box<dyn Action> {
     action.action_base_mut().address = address;
     action
 }
 
-fn push_action(
-    values: Vec<PushValue>,
-    address: i64,
-) -> Box<dyn ffdec_lib::flash::action::action::Action> {
+fn push_action(values: Vec<PushValue>, address: i64) -> Box<dyn Action> {
     let content_len: i32 = values.iter().map(PushValue::content_bytes_length).sum();
     addressed(
         Box::new(ActionPush {

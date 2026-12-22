@@ -15,6 +15,9 @@ use ffdec_lib::flash::action::model::{
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::graph::block::Block;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::item_arena::{current_arena, id_from_box, ids_from_boxes, open_unit};
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::model::local_data::LocalData;
@@ -30,12 +33,12 @@ fn ensure_unit() {
     clippy::expect_used,
     reason = "test helper: unit arena installed by ensure_unit above"
 )]
-fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
     ensure_unit();
     id_from_box(boxed).expect("unit arena installed")
 }
 
-fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ffdec_lib::graph::item_arena::ItemId> {
+fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ItemId> {
     ensure_unit();
     ids_from_boxes(boxes)
 }
@@ -46,20 +49,20 @@ fn render(item: &dyn GraphTargetItem) -> String {
     writer.as_str().to_string()
 }
 
-fn int_value(number: i64) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Int(number),
-    )))
+fn int_value(number: i64) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Int(
+        number,
+    ))))
 }
 
-fn str_value(text: &str) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Str(text.to_string()),
-    )))
+fn str_value(text: &str) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Str(
+        text.to_string(),
+    ))))
 }
 
-fn variable(name: &str) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+fn variable(name: &str) -> ItemId {
+    alloc_current(Box::new(GetVariableActionItem::new(
         None,
         None,
         str_value(name),
@@ -75,9 +78,7 @@ fn as2_with_and_tell_target_clauses() {
     let with = WithActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            variable("obj"),
-        )),
+        alloc_current(clone_id(variable("obj"))),
         ids(vec![trace(5)]),
     );
     let text = render(&with);
@@ -89,7 +90,7 @@ fn as2_with_and_tell_target_clauses() {
     let tell = TellTargetActionItem::new(
         None,
         None,
-        id(ffdec_lib::graph::item_arena::clone_id(str_value("mc"))),
+        id(clone_id(str_value("mc"))),
         ids(vec![trace(5)]),
     );
     let text = render(&tell);
@@ -101,9 +102,7 @@ fn as2_with_and_tell_target_clauses() {
 #[test]
 fn as2_if_frame_loaded_clause() {
     let clause = IfFrameLoadedActionItem::new(
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(2),
-        )),
+        alloc_current(clone_id(int_value(2))),
         ids(vec![trace(5)]),
         None,
         None,
@@ -123,7 +122,7 @@ fn as2_interface_clause() {
     let global_chain: Box<dyn GraphTargetItem> = Box::new(GetMemberActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(GetMemberActionItem::new(
+        alloc_current(Box::new(GetMemberActionItem::new(
             None,
             None,
             variable("_global"),
@@ -132,9 +131,7 @@ fn as2_interface_clause() {
         str_value("b"),
     ));
     let interface = InterfaceActionItem::new(
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("IFoo"),
-        )),
+        alloc_current(clone_id(str_value("IFoo"))),
         ids(vec![global_chain]),
     );
     let text = render(&interface);
@@ -152,7 +149,7 @@ fn as2_for_in_clause() {
         None,
         None,
         loop_ref,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(SetVariableActionItem::new(
+        alloc_current(Box::new(SetVariableActionItem::new(
             None,
             None,
             str_value("k"),
@@ -171,7 +168,7 @@ fn as2_for_in_clause() {
 fn as2_try_clause() {
     let try_clause = TryActionItem::new(
         Some(ids(vec![trace(1)])),
-        vec![id(ffdec_lib::graph::item_arena::clone_id(str_value("e")))],
+        vec![id(clone_id(str_value("e")))],
         vec![None],
         vec![ids(vec![trace(2)])],
         Some(ids(vec![trace(3)])),
@@ -184,7 +181,7 @@ fn as2_try_clause() {
 
     let anonymous = TryActionItem::new(
         Some(ids(vec![trace(1)])),
-        vec![id(ffdec_lib::graph::item_arena::clone_id(str_value("")))],
+        vec![id(clone_id(str_value("")))],
         vec![None],
         vec![ids(vec![trace(2)])],
         None,
@@ -198,16 +195,13 @@ fn as2_class_clause() {
     let mut method = FunctionActionItem::new_empty();
     method.function_name = "method".to_string();
     let class = ClassActionItem::new(
-        id(ffdec_lib::graph::item_arena::clone_id(str_value("MyClass"))),
+        id(clone_id(str_value("MyClass"))),
         None,
         vec![],
         vec![
+            (id(clone_id(str_value("field"))), None),
             (
-                id(ffdec_lib::graph::item_arena::clone_id(str_value("field"))),
-                None,
-            ),
-            (
-                id(ffdec_lib::graph::item_arena::clone_id(str_value("method"))),
+                id(clone_id(str_value("method"))),
                 Some(id(Box::new(method))),
             ),
         ],

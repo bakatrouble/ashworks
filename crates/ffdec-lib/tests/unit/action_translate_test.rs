@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::flash::action::action::Action;
+use ffdec_lib::flash::action::action::ActionBase;
 use ffdec_lib::flash::action::action_local_data::ActionLocalData;
 use ffdec_lib::flash::action::model::direct_value_action_item::DirectValueActionItem;
 use ffdec_lib::flash::action::model::{
@@ -18,8 +19,13 @@ use ffdec_lib::flash::action::swf4::{
     ActionSetVariable, ActionStartDrag, ActionTrace,
 };
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::clone_id;
+use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::translate_stack::TranslateStack;
+use ffdec_lib::ir::node::Node;
 
 fn local_data() -> ActionLocalData {
     ActionLocalData::new(
@@ -38,27 +44,23 @@ fn render(item: &dyn GraphTargetItem) -> String {
     writer.as_str().to_string()
 }
 
-fn int_value(number: i64) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Int(number),
-    )))
+fn int_value(number: i64) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Int(
+        number,
+    ))))
 }
 
-fn str_value(text: &str) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Str(text.to_string()),
-    )))
+fn str_value(text: &str) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Str(
+        text.to_string(),
+    ))))
 }
 
-fn run(
-    action: &dyn Action,
-    stack: &mut TranslateStack,
-    output: &mut Vec<ffdec_lib::graph::item_arena::ItemId>,
-) {
+fn run(action: &dyn Action, stack: &mut TranslateStack, output: &mut Vec<ItemId>) {
     let mut data = local_data();
     let taken = std::mem::take(output)
         .into_iter()
-        .map(ffdec_lib::ir::node::Node::from_id)
+        .map(Node::from_id)
         .collect();
     stack.set_connected_output(0, taken, None);
     action.action_translate(&mut data, stack, output, 0, "");
@@ -66,7 +68,7 @@ fn run(
         .take_connected_output()
         .unwrap_or_default()
         .into_iter()
-        .map(ffdec_lib::ir::node::Node::into_id)
+        .map(Node::into_id)
         .collect();
 }
 
@@ -74,30 +76,24 @@ fn run(
     clippy::expect_used,
     reason = "test helper: unit arena installed by the translate stack"
 )]
-fn render_at(output: &[ffdec_lib::graph::item_arena::ItemId], index: usize) -> String {
-    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+fn render_at(output: &[ItemId], index: usize) -> String {
+    let arena = current_arena().expect("unit arena");
     render(arena.borrow().get(output[index]))
 }
 
 #[test]
 fn swf4_translate_binary_and_unary() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(int_value(1)),
-    ));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(int_value(2)),
-    ));
+    let mut output: Vec<ItemId> = Vec::new();
+    stack.push(alloc_current(clone_id(int_value(1))));
+    stack.push(alloc_current(clone_id(int_value(2))));
     run(&ActionAdd::new(), &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("add result on stack");
     assert_eq!(render(&**top), "1 + 2");
     assert_eq!(top.get_result(), Some(EcmaValue::Number(3.0)));
 
     let mut stack = TranslateStack::new(None);
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(int_value(5)),
-    ));
+    stack.push(alloc_current(clone_id(int_value(5))));
     run(&ActionGetTime::new(), &mut stack, &mut output);
     assert_eq!(
         render(&**stack.peek_ref_rc().expect("getTimer")),
@@ -108,10 +104,10 @@ fn swf4_translate_binary_and_unary() {
 #[test]
 fn swf4_translate_push() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
+    let mut output: Vec<ItemId> = Vec::new();
     let mut local = local_data();
     let push = ActionPush {
-        base: ffdec_lib::flash::action::action::ActionBase::new(0x96, 0, "UTF-8"),
+        base: ActionBase::new(0x96, 0, "UTF-8"),
         values: std::rc::Rc::from(vec![
             PushValue::Int(7),
             PushValue::Str("s".to_string()),
@@ -128,10 +124,8 @@ fn swf4_translate_push() {
 #[test]
 fn swf4_translate_get_variable() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(str_value("myVar")),
-    ));
+    let mut output: Vec<ItemId> = Vec::new();
+    stack.push(alloc_current(clone_id(str_value("myVar"))));
     run(&ActionGetVariable::new(), &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("variable item");
     assert!(
@@ -142,9 +136,7 @@ fn swf4_translate_get_variable() {
     assert_eq!(render(&**top), "myVar");
 
     let mut stack = TranslateStack::new(None);
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(str_value("/:$version")),
-    ));
+    stack.push(alloc_current(clone_id(str_value("/:$version"))));
     run(&ActionGetVariable::new(), &mut stack, &mut output);
     assert_eq!(
         render(&**stack.peek_ref_rc().expect("version item")),
@@ -155,76 +147,60 @@ fn swf4_translate_get_variable() {
 #[test]
 fn swf4_translate_set_variable_and_postincrement() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(str_value("x")),
-    ));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(int_value(5)),
-    ));
+    let mut output: Vec<ItemId> = Vec::new();
+    stack.push(alloc_current(clone_id(str_value("x"))));
+    stack.push(alloc_current(clone_id(int_value(5))));
     run(&ActionSetVariable::new(), &mut stack, &mut output);
     assert_eq!(output.len(), 1);
     assert_eq!(render_at(&output, 0), "x = 5");
 
     // x++; via Increment(GetVariable x) assigned back to x.
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
+    let mut output: Vec<ItemId> = Vec::new();
     let get_var: Box<dyn GraphTargetItem> = Box::new(GetVariableActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("x"),
-        )),
+        alloc_current(clone_id(str_value("x"))),
     ));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(str_value("x")),
-    ));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        IncrementActionItem::new(
-            None,
-            None,
-            ffdec_lib::graph::item_arena::alloc_current(get_var),
-        ),
-    )));
+    stack.push(alloc_current(clone_id(str_value("x"))));
+    stack.push(alloc_current(Box::new(IncrementActionItem::new(
+        None,
+        None,
+        alloc_current(get_var),
+    ))));
     run(&ActionSetVariable::new(), &mut stack, &mut output);
     assert_eq!(output.len(), 1);
-    assert!(
-        ffdec_lib::graph::item_arena::current_arena().is_some_and(|arena| arena
+    assert!(current_arena().is_some_and(|arena| {
+        arena
             .borrow()
             .get(output[0])
             .as_any()
             .downcast_ref::<PostIncrementActionItem>()
-            .is_some())
-    );
+            .is_some()
+    }));
     assert_eq!(render_at(&output, 0), "x++");
 }
 
 #[test]
 fn swf4_translate_pop_trace_and_start_drag() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(int_value(5)),
-    ));
+    let mut output: Vec<ItemId> = Vec::new();
+    stack.push(alloc_current(clone_id(int_value(5))));
     run(&ActionPop::new(), &mut stack, &mut output);
     assert!(output.is_empty(), "literal pop elides output");
     assert!(stack.is_empty());
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(int_value(5)),
-    ));
+    let mut output: Vec<ItemId> = Vec::new();
+    stack.push(alloc_current(clone_id(int_value(5))));
     run(&ActionTrace::new(), &mut stack, &mut output);
     assert_eq!(render_at(&output, 0), "trace(5)");
 
     // Zero constrain suppresses the bounds pops.
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
+    let mut output: Vec<ItemId> = Vec::new();
     for item in [int_value(0), int_value(1), str_value("mc")] {
-        stack.push(ffdec_lib::graph::item_arena::alloc_current(
-            ffdec_lib::graph::item_arena::clone_id(item),
-        ));
+        stack.push(alloc_current(clone_id(item)));
     }
     run(&ActionStartDrag::new(), &mut stack, &mut output);
     assert_eq!(render_at(&output, 0), "startDrag(\"mc\",1)");
@@ -233,25 +209,17 @@ fn swf4_translate_pop_trace_and_start_drag() {
 #[test]
 fn swf4_translate_get_property_and_get_url2() {
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(str_value("obj")),
-    ));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(int_value(0)),
-    ));
+    let mut output: Vec<ItemId> = Vec::new();
+    stack.push(alloc_current(clone_id(str_value("obj"))));
+    stack.push(alloc_current(clone_id(int_value(0))));
     run(&ActionGetProperty::new(), &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("property item");
     assert_eq!(render(&**top), "getProperty(\"obj\", _X)");
 
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(str_value("http://x")),
-    ));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(str_value("t")),
-    ));
+    let mut output: Vec<ItemId> = Vec::new();
+    stack.push(alloc_current(clone_id(str_value("http://x"))));
+    stack.push(alloc_current(clone_id(str_value("t"))));
     let action = ActionGetURL2::new(0, false, true, "UTF-8");
     run(&action, &mut stack, &mut output);
     assert_eq!(render_at(&output, 0), "loadMovie(\"http://x\",\"t\")");

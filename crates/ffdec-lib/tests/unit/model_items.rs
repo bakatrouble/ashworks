@@ -4,6 +4,11 @@
 
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_ADDITIVE};
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::current_arena;
+use ffdec_lib::graph::item_arena::id_from_box;
+use ffdec_lib::graph::item_arena::open_unit;
 use ffdec_lib::graph::model::any_item::AnyItem;
 use ffdec_lib::graph::model::binary_op::BinaryOp;
 use ffdec_lib::graph::model::binary_op_item::BinaryOpItemBase;
@@ -21,10 +26,11 @@ use ffdec_lib::graph::model::unary_op::UnaryOp;
 use ffdec_lib::graph::model::unary_op_item::UnaryOpItemBase;
 use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::type_item::TypeItem;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn ensure_unit() {
-    if ffdec_lib::graph::item_arena::current_arena().is_none() {
-        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+    if current_arena().is_none() {
+        let (_arena, guard) = open_unit();
         std::mem::forget(guard);
     }
 }
@@ -33,9 +39,9 @@ fn ensure_unit() {
     clippy::expect_used,
     reason = "test helper: unit arena installed by ensure_unit above"
 )]
-fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
     ensure_unit();
-    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+    id_from_box(boxed).expect("unit arena installed")
 }
 
 fn render(item: &dyn GraphTargetItem) -> String {
@@ -54,10 +60,8 @@ fn true_false_items() {
     assert_eq!(t.get_result(), Some(EcmaValue::Bool(true)));
     assert_eq!(f.get_result(), Some(EcmaValue::Bool(false)));
     assert_eq!(
-        t.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            t.arena_copy()
-        )))
-        .to_string_via_append(),
+        t.return_type(alloc_current(Box::new(t.arena_copy())))
+            .to_string_via_append(),
         "Boolean"
     );
     // Java equals: same-class instances are equal.
@@ -68,33 +72,19 @@ fn true_false_items() {
         Box::new(f.arena_copy()) as Box<dyn GraphTargetItem>
     )));
     // Java invert: TrueItem -> FalseItem (dialect/src carried).
-    let inverted = LogicalOpItem::invert(
-        &t,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(t.arena_copy())),
-    );
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),
-        "false"
-    );
-    let inverted_back = GraphTargetItem::invert(
-        &f,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(f.arena_copy())),
-    );
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted_back)),
-        "true"
-    );
+    let inverted = LogicalOpItem::invert(&t, None, alloc_current(Box::new(t.arena_copy())));
+    assert_eq!(render(&**must_rc(inverted)), "false");
+    let inverted_back = GraphTargetItem::invert(&f, None, alloc_current(Box::new(f.arena_copy())));
+    assert_eq!(render(&**must_rc(inverted_back)), "true");
 }
 
 trait ToStringViaAppend {
     fn to_string_via_append(&self) -> String;
 }
 
-impl ToStringViaAppend for ffdec_lib::graph::item_arena::ItemId {
+impl ToStringViaAppend for ItemId {
     fn to_string_via_append(&self) -> String {
-        render(&**ffdec_lib::graph::unit_arena::must_rc(*self))
+        render(&**must_rc(*self))
     }
 }
 
@@ -235,23 +225,14 @@ fn unary_op_item_append() {
         None,
         None,
         2,
-        (Some(Box::new(IntegerValueItem::new(None, None, None, 5))))
-            .map(|b| ffdec_lib::graph::item_arena::alloc_current(b)),
+        (Some(Box::new(IntegerValueItem::new(None, None, None, 5)))).map(|b| alloc_current(b)),
         "-",
         None,
     );
     assert_eq!(render(&item), "-5");
     assert_eq!(GraphTargetItem::get_precedence(&item), 2);
     assert!(item.get_value().is_some());
-    let no_value = UnaryOpItemBase::new(
-        None,
-        None,
-        None,
-        2,
-        (None).map(ffdec_lib::graph::item_arena::alloc_current),
-        "-",
-        None,
-    );
+    let no_value = UnaryOpItemBase::new(None, None, None, 2, (None).map(alloc_current), "-", None);
     assert_eq!(render(&no_value), "-null");
     assert!(!no_value.is_compile_time());
 }
@@ -269,7 +250,7 @@ fn type_item_basics() {
     assert!(!t.type_eq(&TypeItem::from_name(Some("com.example.Bar#1"))));
     let unbounded_id = TypeItem::unbounded_boxed();
     assert_eq!(
-        ffdec_lib::graph::unit_arena::must_rc(unbounded_id)
+        must_rc(unbounded_id)
             .return_type(unbounded_id)
             .to_string_via_append(),
         "*"

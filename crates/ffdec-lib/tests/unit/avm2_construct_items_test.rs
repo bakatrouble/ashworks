@@ -27,6 +27,7 @@ use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::exit_item::is_exit_item;
 
 use crate::avm2_property_fixture::{make_abc, make_local_data, render};
+use ffdec_lib::graph::item_arena::alloc_current;
 
 fn full_name() -> Box<FullMultinameAvm2Item> {
     Box::new(FullMultinameAvm2Item::new_no_name(
@@ -50,8 +51,8 @@ fn construct_family_printing() {
     let construct = ConstructAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(full_name()),
-        vec![ffdec_lib::graph::item_arena::alloc_current(int_item(1))],
+        alloc_current(full_name()),
+        vec![alloc_current(int_item(1))],
     );
     assert_eq!(render(&construct, &local_data), "new myProp(1)");
 
@@ -59,18 +60,14 @@ fn construct_family_printing() {
         None,
         None,
         false,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
-        ffdec_lib::graph::item_arena::alloc_current(full_name()),
+        alloc_current(local_reg(1)),
+        alloc_current(full_name()),
         Vec::new(),
         None,
         false,
     );
-    let construct_call = ConstructAvm2Item::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(call_object)),
-        Vec::new(),
-    );
+    let construct_call =
+        ConstructAvm2Item::new(None, None, alloc_current(Box::new(call_object)), Vec::new());
     assert_eq!(
         render(&construct_call, &local_data),
         "new (_loc1_.myProp())()"
@@ -79,8 +76,8 @@ fn construct_family_printing() {
     let construct_prop = ConstructPropAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
-        ffdec_lib::graph::item_arena::alloc_current(full_name()),
+        alloc_current(local_reg(1)),
+        alloc_current(full_name()),
         Vec::new(),
         None,
         false,
@@ -90,18 +87,12 @@ fn construct_family_printing() {
     let construct_super = ConstructSuperAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(ThisAvm2Item::new(
-            None, None, None, false, false,
-        ))),
-        vec![ffdec_lib::graph::item_arena::alloc_current(int_item(1))],
+        alloc_current(Box::new(ThisAvm2Item::new(None, None, None, false, false))),
+        vec![alloc_current(int_item(1))],
     );
     assert_eq!(render(&construct_super, &local_data), "super(1)");
-    let construct_super_reg = ConstructSuperAvm2Item::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(2)),
-        Vec::new(),
-    );
+    let construct_super_reg =
+        ConstructSuperAvm2Item::new(None, None, alloc_current(local_reg(2)), Vec::new());
     assert_eq!(render(&construct_super_reg, &local_data), "_loc2_.super()");
 }
 
@@ -113,9 +104,9 @@ fn call_and_new_function_printing() {
     let call = CallAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(3)),
-        vec![ffdec_lib::graph::item_arena::alloc_current(int_item(2))],
+        alloc_current(local_reg(1)),
+        alloc_current(local_reg(3)),
+        vec![alloc_current(int_item(2))],
     );
     assert_eq!(render(&call, &local_data), "_loc3_(2)");
 
@@ -145,8 +136,8 @@ fn call_and_new_function_printing() {
     let call_function = CallAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(NewFunctionAvm2Item::new(
+        alloc_current(local_reg(1)),
+        alloc_current(Box::new(NewFunctionAvm2Item::new(
             None,
             None,
             "bar".to_string(),
@@ -172,28 +163,17 @@ fn new_array_and_object_printing() {
     let new_array = NewArrayAvm2Item::new(
         None,
         None,
-        vec![
-            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
-            ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
-        ],
+        vec![alloc_current(int_item(1)), alloc_current(int_item(2))],
     );
     assert_eq!(render(&new_array, &local_data), "[1,2]");
     assert!(new_array.is_compile_time());
     assert!(!new_array.has_side_effect());
 
     let pair = NameValuePair::new(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
-            None,
-            None,
-            "a".to_string(),
-        ))),
-        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(1))),
+        alloc_current(Box::new(StringAvm2Item::new(None, None, "a".to_string()))),
+        Some(alloc_current(int_item(1))),
     );
-    let new_object = NewObjectAvm2Item::new(
-        None,
-        None,
-        vec![ffdec_lib::graph::item_arena::alloc_current(Box::new(pair))],
-    );
+    let new_object = NewObjectAvm2Item::new(None, None, vec![alloc_current(Box::new(pair))]);
     assert_eq!(render(&new_object, &local_data), "{\"a\":1}");
     assert!(new_object.is_compile_time());
 }
@@ -203,37 +183,33 @@ fn return_and_throw_items() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let return_value = ReturnValueAvm2Item::new(
-        None,
-        None,
-        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
-    );
+    let return_value = ReturnValueAvm2Item::new(None, None, Some(alloc_current(int_item(5))));
     assert_eq!(render(&return_value, &local_data), "return 5");
-    assert!(is_exit_item(ffdec_lib::graph::item_arena::alloc_current(
-        Box::new(return_value.arena_copy())
-    )));
+    assert!(is_exit_item(alloc_current(Box::new(
+        return_value.arena_copy()
+    ))));
     assert!(return_value.has_side_effect());
 
     let return_void = ReturnVoidAvm2Item::new(None, None);
     assert_eq!(render(&return_void, &local_data), "return");
-    assert!(is_exit_item(ffdec_lib::graph::item_arena::alloc_current(
-        Box::new(return_void.arena_copy())
-    )));
-    assert!(return_void.item_equals(&std::rc::Rc::new(
+    assert!(is_exit_item(alloc_current(Box::new(
+        return_void.arena_copy()
+    ))));
+    assert!(return_void.item_equals(&Rc::new(
         Box::new(ReturnVoidAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>
     )));
 
     let throw = ThrowAvm2Item::new(
         None,
         None,
-        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            StringAvm2Item::new(None, None, "x".to_string()),
-        ))),
+        Some(alloc_current(Box::new(StringAvm2Item::new(
+            None,
+            None,
+            "x".to_string(),
+        )))),
     );
     assert_eq!(render(&throw, &local_data), "throw \"x\"");
-    assert!(is_exit_item(ffdec_lib::graph::item_arena::alloc_current(
-        Box::new(throw.arena_copy())
-    )));
+    assert!(is_exit_item(alloc_current(Box::new(throw.arena_copy()))));
 }
 
 #[test]
@@ -312,17 +288,14 @@ fn construct_init_vector_skips_arguments() {
     let object = Box::new(InitVectorAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::int())),
-        vec![
-            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
-            ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
-        ],
+        alloc_current(Box::new(TypeItem::int())),
+        vec![alloc_current(int_item(1)), alloc_current(int_item(2))],
     ));
     let construct = ConstructAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(object),
-        vec![ffdec_lib::graph::item_arena::alloc_current(int_item(9))],
+        alloc_current(object),
+        vec![alloc_current(int_item(9))],
     );
     // Java early-out: object printed, argument list skipped.
     assert_eq!(render(&construct, &local_data), "new <int>[1,2]");

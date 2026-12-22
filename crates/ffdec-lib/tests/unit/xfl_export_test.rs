@@ -4,6 +4,8 @@
 //! the flex-xfl reader.
 
 use ffdec_lib::flash::swf::Swf;
+use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+use ffdec_lib::flash::xfl::converter::XflExport;
 use ffdec_lib::flash::xfl::export::{ConvertError, convert_swf};
 use ffdec_lib::flash::xfl::{FlaVersion, XflExportSettings, export_package};
 
@@ -123,7 +125,7 @@ fn place_object2(character_id: u16) -> Vec<u8> {
     payload
 }
 
-fn convert(bytes: &[u8]) -> ffdec_lib::flash::xfl::converter::XflExport {
+fn convert(bytes: &[u8]) -> XflExport {
     let swf = Swf::from_bytes(bytes).unwrap_or_else(|e| panic!("probe SWF parses: {e:?}"));
     convert_swf(
         &swf,
@@ -228,7 +230,7 @@ fn define_shape_payload(shape_id: i32) -> Vec<u8> {
             ShapeRecord::End(EndShapeRecord::default()),
         ],
     };
-    ffdec_lib::flash::tags::resolved_tag::ResolvedTag::DefineShape(shape)
+    ResolvedTag::DefineShape(shape)
         .get_data_bytes(10)
         .unwrap_or_else(|e| panic!("shape payload serializes: {e:?}"))
 }

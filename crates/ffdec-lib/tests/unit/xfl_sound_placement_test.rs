@@ -9,7 +9,13 @@
 //! `lower_document`) -> assembled SWF carrying the
 //! `DefineSound` char + `StartSound` placement.
 
+use ash_driver::adapters::xfl::lower_document;
+use ash_driver::adapters::xfl::open_package;
+use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+use ffdec_lib::flash::xfl::FlaVersion;
+use ffdec_lib::flash::xfl::XflExportSettings;
+use ffdec_lib::flash::xfl::export::export_package_with;
 
 fn fixture_swf() -> Result<Vec<u8>, swf::error::Error> {
     // 2205 mono 16-bit samples at 22050 Hz (0.1 s).
@@ -79,15 +85,15 @@ fn attr_value(xml: &str, name: &str) -> Option<String> {
 #[test]
 fn timeline_sound_placement_round_trips() {
     let bytes = fixture_swf().expect("fixture swf");
-    let orig = ffdec_lib::flash::swf::Swf::from_bytes(&bytes).expect("fixture parses");
+    let orig = Swf::from_bytes(&bytes).expect("fixture parses");
 
     let dir = std::env::temp_dir().join(format!("ffdec-xfl-sound-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let export = ffdec_lib::flash::xfl::export::export_package_with(
+    let export = export_package_with(
         &orig,
         &dir,
-        ffdec_lib::flash::xfl::XflExportSettings::default(),
-        ffdec_lib::flash::xfl::FlaVersion::Cs6,
+        XflExportSettings::default(),
+        FlaVersion::Cs6,
         "SoundFixture",
     )
     .expect("XFL export succeeds");
@@ -112,9 +118,8 @@ fn timeline_sound_placement_round_trips() {
     assert!(xml.contains("mark44="), "envelope points emitted");
 
     // Recompile through the repo compiler XFL entry.
-    let (package, document, symbols) =
-        ash_driver::adapters::xfl::open_package(&dir).expect("package opens");
-    let (tags, classes) = ash_driver::adapters::xfl::lower_document(
+    let (package, document, symbols) = open_package(&dir).expect("package opens");
+    let (tags, classes) = lower_document(
         &document,
         &symbols,
         &package,
@@ -138,7 +143,7 @@ fn timeline_sound_placement_round_trips() {
     };
     let mut out = Vec::new();
     swf::write_swf(&header, &tags, &mut out).expect("assemble swf");
-    let re = ffdec_lib::flash::swf::Swf::from_bytes(&out).expect("recompiled parses");
+    let re = Swf::from_bytes(&out).expect("recompiled parses");
 
     let sound_ids: Vec<i32> = re
         .character_ids()

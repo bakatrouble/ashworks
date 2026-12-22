@@ -11,6 +11,7 @@ use ffdec_lib::flash::types::button_record::ButtonRecord;
 use ffdec_lib::flash::types::color_transform::ColorTransform;
 use ffdec_lib::flash::types::cxform_with_alpha::CxformWithAlpha;
 use ffdec_lib::flash::types::filters::filtering::color_effect;
+use ffdec_lib::flash::types::grad_record::GradRecord;
 use ffdec_lib::flash::types::rgb::Rgb;
 use ffdec_lib::flash::types::rgba::Rgba;
 
@@ -74,7 +75,7 @@ fn color_transform_grad_records_and_merge() {
 
     // Gradient records: ratio/flag copied, color
     // transformed (Java apply(GRADRECORD[])).
-    let records = vec![ffdec_lib::flash::types::grad_record::GradRecord {
+    let records = vec![GradRecord {
         ratio: 128,
         in_shape3: true,
         color: Rgba::new(100, 0, 0, 255),

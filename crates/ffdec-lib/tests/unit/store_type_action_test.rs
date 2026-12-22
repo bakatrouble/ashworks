@@ -12,6 +12,7 @@ use ffdec_lib::flash::action::swf4::ActionSetVariable;
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::flash::action::swf5::{ActionReturn, ActionStoreRegister};
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
 fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
@@ -41,12 +42,12 @@ fn set_variable_variable_name_from_stack() {
         action.get_variable_name(&HashSet::new(), &stack, &pool, None),
         None
     );
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(dv_str("myVar")));
+    stack.push(alloc_current(dv_str("myVar")));
     assert_eq!(
         action.get_variable_name(&HashSet::new(), &stack, &pool, None),
         None
     );
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(dv_str("value")));
+    stack.push(alloc_current(dv_str("value")));
     assert_eq!(
         action.get_variable_name(&HashSet::new(), &stack, &pool, None),
         Some("myVar".to_string())

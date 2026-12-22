@@ -29,6 +29,7 @@ use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::TRAIT_UNKNOWN;
 use ffdec_lib::flash::abc::types::traits::trait_convert::trait_get_method_infos;
 use ffdec_lib::flash::search::MethodId;
+use ffdec_lib::ir::lower::program_source;
 
 /// Strings: 1=pack 2=Widget 3=Object 4=void
 /// 5=Number 6=hook 7=hook_l 8=other_l
@@ -197,7 +198,7 @@ fn render_class(abc: &Rc<Abc>) -> String {
         fully_qualified_names: Vec::new(),
         swf_version: 10,
     };
-    ffdec_lib::ir::lower::program_source(&ctx, &stmts)
+    program_source(&ctx, &stmts)
 }
 
 #[test]

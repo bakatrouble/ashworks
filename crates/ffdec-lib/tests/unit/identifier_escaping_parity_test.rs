@@ -15,9 +15,11 @@ use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Metadata, Method, Script, Trait};
 use ffdec_lib::flash::abc::avm2::avm2_code::method_asm::method_param_specs;
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use ffdec_lib::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_text;
+use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 use ffdec_lib::flash::exporters::exported_file::character_export_file_name;
 use ffdec_lib::flash::helpers::utf8_helper::{utf8_decode, utf8_get_bytes, utf8_strip_escapes};
@@ -326,7 +328,7 @@ fn package_line_and_export_file_name() {
         10,
         true,
         &HashSet::new(),
-        &mut ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new(),
+        &mut GeneratedNamespaces::new(),
     );
     assert!(text.contains("package § 5§"), "{text:?}");
     // Metadata name/key print via printIdentifier
@@ -376,8 +378,7 @@ fn class_item_text_printable() {
     clear_cache();
     // Java ClassAVM2Item.appendTo (ClassAVM2Item.java:70).
     let chain = DottedChain::parse_no_suffix(Some("com.9bad"));
-    let item =
-        ffdec_lib::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item::new_with_name(chain);
+    let item = ClassAvm2Item::new_with_name(chain);
     let ld = LocalData::empty();
     assert_eq!(class_item_text(&item, &ld).as_deref(), Some("§9bad§"));
 }

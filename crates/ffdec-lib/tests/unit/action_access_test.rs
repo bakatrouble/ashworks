@@ -14,8 +14,12 @@ use ffdec_lib::flash::action::model::{
 };
 use ffdec_lib::flash::action::swf4::push::{PushValue, RegisterNumber};
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::simple_value::SimpleValue;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn render(item: &dyn GraphTargetItem) -> String {
     render_with(item, &LocalData::new())
@@ -26,20 +30,20 @@ fn render_with(item: &dyn GraphTargetItem, local_data: &LocalData) -> String {
     writer.as_str().to_string()
 }
 
-fn int_value(number: i64) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Int(number),
-    )))
+fn int_value(number: i64) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Int(
+        number,
+    ))))
 }
 
-fn str_value(text: &str) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Str(text.to_string()),
-    )))
+fn str_value(text: &str) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Str(
+        text.to_string(),
+    ))))
 }
 
-fn variable(name: &str) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+fn variable(name: &str) -> ItemId {
+    alloc_current(Box::new(GetVariableActionItem::new(
         None,
         None,
         str_value(name),
@@ -48,34 +52,18 @@ fn variable(name: &str) -> ffdec_lib::graph::item_arena::ItemId {
 
 #[test]
 fn as2_get_set_variable_items() {
-    let get = GetVariableActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("myVar"),
-        )),
-    );
+    let get = GetVariableActionItem::new(None, None, alloc_current(clone_id(str_value("myVar"))));
     assert_eq!(render(&get), "myVar");
     assert!(get.has_return_value());
     assert!(get.is_variable_computed());
     assert!(!get.is_simple_value());
 
-    let reserved = GetVariableActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("while"),
-        )),
-    );
+    let reserved =
+        GetVariableActionItem::new(None, None, alloc_current(clone_id(str_value("while"))));
     assert_eq!(render(&reserved), "eval(\"while\")");
 
-    let mut obfuscated = GetVariableActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("x$1"),
-        )),
-    );
+    let mut obfuscated =
+        GetVariableActionItem::new(None, None, alloc_current(clone_id(str_value("x$1"))));
     obfuscated.print_obfuscated_name = true;
     assert_eq!(render(&obfuscated), "x$1");
 
@@ -83,18 +71,12 @@ fn as2_get_set_variable_items() {
     assert_eq!(render(&set), "x = 5");
     assert!(set.has_side_effect());
     assert!(!set.has_return_value());
-    assert!(is_set_type_action_item(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(set.arena_copy()))
-    ));
+    assert!(is_set_type_action_item(alloc_current(Box::new(
+        set.arena_copy()
+    ))));
     let object = set.get_object();
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(object)),
-        "x"
-    );
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(set.get_value())),
-        "5"
-    );
+    assert_eq!(render(&**must_rc(object)), "x");
+    assert_eq!(render(&**must_rc(set.get_value())), "5");
 
     let set_reserved = SetVariableActionItem::new(None, None, str_value("while"), int_value(5));
     assert_eq!(render(&set_reserved), "set(\"while\",5)");
@@ -122,13 +104,10 @@ fn as2_get_set_member_items() {
     assert_eq!(render(&set), "obj.field = 5");
     assert!(set.has_side_effect());
     assert!(!set.has_return_value());
-    assert!(is_set_type_action_item(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(set.arena_copy()))
-    ));
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(set.get_object())),
-        "obj.field"
-    );
+    assert!(is_set_type_action_item(alloc_current(Box::new(
+        set.arena_copy()
+    ))));
+    assert_eq!(render(&**must_rc(set.get_object())), "obj.field");
 
     let long_object =
         SetMemberActionItem::new(None, None, int_value(3), str_value("x"), int_value(5));
@@ -142,9 +121,7 @@ fn as2_get_set_member_items() {
         int_value(9),
     );
     compound.compound_operator = Some("+".to_string());
-    compound.compound_value = Some(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(int_value(2)),
-    ));
+    compound.compound_value = Some(alloc_current(clone_id(int_value(2))));
     assert_eq!(render(&compound), "obj.field += 2");
 }
 
@@ -169,40 +146,24 @@ fn as2_class_member_scope_shortening() {
 
 #[test]
 fn as2_get_set_property_items() {
-    let empty_target = GetPropertyActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value(""),
-        )),
-        0,
-    );
+    let empty_target =
+        GetPropertyActionItem::new(None, None, alloc_current(clone_id(str_value(""))), 0);
     assert_eq!(render(&empty_target), "_X");
 
-    let get = GetPropertyActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            variable("obj"),
-        )),
-        0,
-    );
+    let get = GetPropertyActionItem::new(None, None, alloc_current(clone_id(variable("obj"))), 0);
     assert_eq!(render(&get), "getProperty(obj, _X)");
     assert!(get.has_return_value());
 
     let set_empty = SetPropertyActionItem::new(None, None, str_value(""), 1, int_value(5));
     assert_eq!(render(&set_empty), "_Y = 5");
     assert!(set_empty.has_side_effect());
-    assert!(is_set_type_action_item(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(set_empty.arena_copy()))
-    ));
+    assert!(is_set_type_action_item(alloc_current(Box::new(
+        set_empty.arena_copy()
+    ))));
 
     let set = SetPropertyActionItem::new(None, None, variable("obj"), 1, int_value(5));
     assert_eq!(render(&set), "setProperty(obj, _Y, 5)");
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(set.get_object())),
-        "getProperty(obj, _Y)"
-    );
+    assert_eq!(render(&**must_rc(set.get_object())), "getProperty(obj, _Y)");
 }
 
 #[test]
@@ -211,31 +172,22 @@ fn as2_store_register_item() {
         None,
         None,
         RegisterNumber::new(1),
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(5),
-        )),
+        alloc_current(clone_id(int_value(5))),
         true,
     );
     assert_eq!(render(&define), "var reg1 = 5");
     assert_eq!(define.get_result(), Some(EcmaValue::Number(5.0)));
     assert!(define.has_return_value());
-    assert!(is_set_type_action_item(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(define.arena_copy()))
-    ));
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(
-            define.get_object()
-        )),
-        "reg1"
-    );
+    assert!(is_set_type_action_item(alloc_current(Box::new(
+        define.arena_copy()
+    ))));
+    assert_eq!(render(&**must_rc(define.get_object())), "reg1");
 
     let mut temporary = StoreRegisterActionItem::new(
         None,
         None,
         RegisterNumber::new(2),
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(7),
-        )),
+        alloc_current(clone_id(int_value(7))),
         false,
     );
     temporary.temporary = true;
@@ -245,7 +197,7 @@ fn as2_store_register_item() {
         None,
         None,
         RegisterNumber::new(3),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+        alloc_current(Box::new(DirectValueActionItem::new_value(
             PushValue::Undefined,
         ))),
         true,

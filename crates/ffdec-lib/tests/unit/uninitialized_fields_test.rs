@@ -17,6 +17,7 @@ use ffdec_lib::flash::action::model::set_member_action_item::SetMemberActionItem
 use ffdec_lib::flash::action::swf4::push::{PushValue, RegisterNumber};
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::alloc_current;
 
 fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
     Box::new(DirectValueActionItem::new_value(PushValue::Str(
@@ -28,7 +29,7 @@ fn get_var(name: &str) -> Box<dyn GraphTargetItem> {
     Box::new(GetVariableActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(dv_str(name)),
+        alloc_current(dv_str(name)),
     ))
 }
 
@@ -36,8 +37,8 @@ fn get_member(object: Box<dyn GraphTargetItem>, name: &str) -> Box<dyn GraphTarg
     Box::new(GetMemberActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(object),
-        ffdec_lib::graph::item_arena::alloc_current(dv_str(name)),
+        alloc_current(object),
+        alloc_current(dv_str(name)),
     ))
 }
 
@@ -50,7 +51,7 @@ fn full_path_variants() {
     }));
     let this_member = get_member(Box::new(this_reg), "fieldX");
     assert_eq!(
-        get_members_path(ffdec_lib::graph::item_arena::alloc_current(this_member)),
+        get_members_path(alloc_current(this_member)),
         Some(vec!["this".to_string(), "fieldX".to_string()])
     );
 
@@ -58,12 +59,12 @@ fn full_path_variants() {
     let set = SetMemberActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(get_var("Array")),
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("customThing")),
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("1")),
+        alloc_current(get_var("Array")),
+        alloc_current(dv_str("customThing")),
+        alloc_current(dv_str("1")),
     );
     assert_eq!(
-        get_full_path(ffdec_lib::graph::item_arena::alloc_current(Box::new(set))),
+        get_full_path(alloc_current(Box::new(set))),
         Some(vec!["Array".to_string(), "customThing".to_string()])
     );
 
@@ -71,12 +72,12 @@ fn full_path_variants() {
     let call = CallMethodActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(get_var("Array")),
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("push")),
+        alloc_current(get_var("Array")),
+        alloc_current(dv_str("push")),
         Vec::new(),
     );
     assert_eq!(
-        get_full_path(ffdec_lib::graph::item_arena::alloc_current(Box::new(call))),
+        get_full_path(alloc_current(Box::new(call))),
         Some(vec!["Array".to_string(), "push".to_string()])
     );
 
@@ -84,27 +85,19 @@ fn full_path_variants() {
     let delete = DeleteActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(get_var("Array")),
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("push")),
+        alloc_current(get_var("Array")),
+        alloc_current(dv_str("push")),
     );
     assert_eq!(
-        get_full_path(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            delete
-        ))),
+        get_full_path(alloc_current(Box::new(delete))),
         Some(vec!["Array".to_string(), "push".to_string()])
     );
 
     // Delete without object dequeues to no path.
-    let delete_no_object = DeleteActionItem::with_optional_object(
-        None,
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("push")),
-    );
+    let delete_no_object =
+        DeleteActionItem::with_optional_object(None, None, None, alloc_current(dv_str("push")));
     assert_eq!(
-        get_full_path(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            delete_no_object
-        ))),
+        get_full_path(alloc_current(Box::new(delete_no_object))),
         None
     );
 }

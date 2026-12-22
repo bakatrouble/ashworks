@@ -11,6 +11,10 @@ use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
 use ffdec_lib::graph::graph_source_item::GraphSourceItem;
 
 use crate::avm2_property_fixture::make_abc;
+use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
+use ffdec_lib::graph::item_arena::current_arena;
 
 fn ins(address: i64, code: i32, operands: Vec<i32>) -> Avm2Instruction {
     Avm2Instruction::new_with_code(address, code, operands)
@@ -211,7 +215,7 @@ fn execute_straight_line_jump_and_not_executed() {
     use ffdec_lib::flash::EcmaValue;
 
     let abc_rc = Rc::new(make_abc());
-    let constants = ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(abc_rc);
+    let constants = Avm2ConstantPool::new(abc_rc);
 
     // 40 + 2 = 42, returned.
     let mut code = Avm2Code::new();
@@ -288,13 +292,13 @@ fn to_source_output_straight_line() {
     let abc_rc = Rc::new(make_abc());
     let mut output = Vec::new();
     let mut max_temp = 0i32;
-    let mut local_regs = ffdec_lib::graph::fast_hasher::fast_hash_map();
-    let mut local_reg_types = ffdec_lib::graph::fast_hasher::fast_hash_map();
+    let mut local_regs = fast_hash_map();
+    let mut local_reg_types = fast_hash_map();
     let mut stack = TranslateStack::new(Some("test".to_string()));
     let mut scope_stack = ScopeStack::allowing_empty();
     let mut local_scope_stack = ScopeStack::allowing_empty();
     let mut visited = vec![false; code.code.len()];
-    let mut assignment_ips = ffdec_lib::graph::fast_hasher::fast_hash_map();
+    let mut assignment_ips = fast_hash_map();
     let bottom_locals = Rc::new(RefCell::new(Vec::new()));
     let mut line_start = None;
     let mut params = ToSourceParams {
@@ -302,9 +306,7 @@ fn to_source_output_straight_line() {
         output: &mut output,
         swf_version: 0,
         call_stack: Vec::new(),
-        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(
-            ffdec_lib::graph::fast_hasher::fast_hash_map(),
-        )),
+        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(fast_hash_map())),
         this_has_default_to_primitive: false,
         line_start_item: &mut line_start,
         path: "test",
@@ -333,32 +335,24 @@ fn to_source_output_straight_line() {
         .expect("toSourceOutput ok");
     assert!(params.local_regs.contains_key(&1));
     let in_output = {
-        let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+        let arena = current_arena().expect("unit arena");
         let arena = arena.borrow();
         params.output.iter().any(|id| {
             arena
                 .get(*id)
                 .as_any()
-                .downcast_ref::<
-                    ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item,
-                >()
+                .downcast_ref::<SetLocalAvm2Item>()
                 .is_some()
         })
     };
     assert!(
         in_output
-            || params
-                .stack
-                .output_queue
-                .iter()
-                .any(|item| {
-                    item.slot_rc()
-                        .as_any()
-                        .downcast_ref::<
-                            ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item,
-                        >()
-                        .is_some()
-                }),
+            || params.stack.output_queue.iter().any(|item| {
+                item.slot_rc()
+                    .as_any()
+                    .downcast_ref::<SetLocalAvm2Item>()
+                    .is_some()
+            }),
         "setlocal item produced"
     );
 }

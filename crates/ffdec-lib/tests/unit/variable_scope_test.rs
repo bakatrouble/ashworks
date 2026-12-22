@@ -17,8 +17,10 @@ use ffdec_lib::flash::action::model::set_member_action_item::SetMemberActionItem
 use ffdec_lib::flash::action::parser::script::variable_action_item::VariableActionItem;
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::{ItemId, current_arena, id_from_box, open_unit};
 use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 #[expect(
     clippy::expect_used,
@@ -97,16 +99,16 @@ fn variable_action_item_boxing() {
     item.set_resolved_member(GetMemberActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+        alloc_current(Box::new(GetVariableActionItem::new(
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(dv_str("obj")),
+            alloc_current(dv_str("obj")),
         ))),
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("field")),
+        alloc_current(dv_str("field")),
     ));
     assert!(item.box_resolved_member());
     let boxed = item.get_boxed_value().expect("boxed present");
-    let boxed_rc = ffdec_lib::graph::unit_arena::must_rc(boxed);
+    let boxed_rc = must_rc(boxed);
     assert!(
         boxed_rc
             .as_any()
@@ -117,26 +119,20 @@ fn variable_action_item_boxing() {
     assert_eq!(item.base().precedence, boxed_rc.base().precedence);
 
     // Resolved with a store value: boxes a set-member.
-    let mut item = VariableActionItem::new(
-        "x",
-        Some(ffdec_lib::graph::item_arena::alloc_current(dv_str(
-            "stored",
-        ))),
-        false,
-    );
+    let mut item = VariableActionItem::new("x", Some(alloc_current(dv_str("stored"))), false);
     item.set_resolved_member(GetMemberActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+        alloc_current(Box::new(GetVariableActionItem::new(
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(dv_str("obj")),
+            alloc_current(dv_str("obj")),
         ))),
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("field")),
+        alloc_current(dv_str("field")),
     ));
     assert!(item.box_resolved_member());
     let boxed = item.get_boxed_value().expect("boxed present");
-    let boxed_rc = ffdec_lib::graph::unit_arena::must_rc(boxed);
+    let boxed_rc = must_rc(boxed);
     let set_member = boxed_rc
         .as_any()
         .downcast_ref::<SetMemberActionItem>()
@@ -158,21 +154,16 @@ fn scope_path_variable_root() {
     let chained = GetMemberActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(var_item),
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("My")),
+        alloc_current(var_item),
+        alloc_current(dv_str("My")),
     );
     assert_eq!(
-        path(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            chained
-        ))),
+        path(alloc_current(Box::new(chained))),
         Some(vec!["com".to_string(), "My".to_string()])
     );
     let global_var: Box<dyn GraphTargetItem> =
         Box::new(VariableActionItem::new("_global", None, false));
-    assert_eq!(
-        path(ffdec_lib::graph::item_arena::alloc_current(global_var)),
-        Some(Vec::new())
-    );
+    assert_eq!(path(alloc_current(global_var)), Some(Vec::new()));
 }
 
 #[test]
@@ -180,21 +171,18 @@ fn scope_for_function_shadows_params_and_locals() {
     let class_name = GetMemberActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+        alloc_current(Box::new(GetVariableActionItem::new(
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(dv_str("My")),
+            alloc_current(dv_str("My")),
         ))),
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("Cls")),
+        alloc_current(dv_str("Cls")),
     );
     let mut members: HashSet<String> = HashSet::new();
     members.insert("foo".to_string());
     members.insert("bar".to_string());
     members.insert("baz".to_string());
-    let scope = As2ClassMemberScope::new(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(class_name)),
-        members,
-    );
+    let scope = As2ClassMemberScope::new(alloc_current(Box::new(class_name)), members);
     assert_eq!(
         scope.class_path(),
         Some(["My".to_string(), "Cls".to_string()].as_slice())
@@ -206,8 +194,8 @@ fn scope_for_function_shadows_params_and_locals() {
             Box::new(DefineLocalActionItem::new(
                 None,
                 None,
-                ffdec_lib::graph::item_arena::alloc_current(dv_str("bar")),
-                Some(ffdec_lib::graph::item_arena::alloc_current(dv_str("1"))),
+                alloc_current(dv_str("bar")),
+                Some(alloc_current(dv_str("1"))),
             )),
             Box::new(func_with("innerFn", Vec::new())),
         ],
@@ -227,22 +215,22 @@ fn scope_for_function_shadows_params_and_locals() {
     let object = GetMemberActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+        alloc_current(Box::new(GetVariableActionItem::new(
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(dv_str("My")),
+            alloc_current(dv_str("My")),
         ))),
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("Cls")),
+        alloc_current(dv_str("Cls")),
     );
-    let object_id = ffdec_lib::graph::item_arena::alloc_current(Box::new(object));
+    let object_id = alloc_current(Box::new(object));
     assert!(!As2ClassMemberScope::can_shorten(
         object_id,
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("foo")),
+        alloc_current(dv_str("foo")),
         &local_data
     ));
     assert!(As2ClassMemberScope::can_shorten(
         object_id,
-        ffdec_lib::graph::item_arena::alloc_current(dv_str("baz")),
+        alloc_current(dv_str("baz")),
         &local_data
     ));
 }
@@ -255,21 +243,21 @@ fn class_uninitialized_vars_detects_this_members() {
         Box::new(GetMemberActionItem::new(
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(this_var()),
-            ffdec_lib::graph::item_arena::alloc_current(dv_str("fieldX")),
+            alloc_current(this_var()),
+            alloc_current(dv_str("fieldX")),
         )),
         Box::new(GetMemberActionItem::new(
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(this_var()),
-            ffdec_lib::graph::item_arena::alloc_current(dv_str("fieldY")),
+            alloc_current(this_var()),
+            alloc_current(dv_str("fieldY")),
         )),
     ];
     let class_item = ClassActionItem::new(
         id(Box::new(GetVariableActionItem::new(
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(dv_str("Cls")),
+            alloc_current(dv_str("Cls")),
         ))),
         None,
         Vec::new(),

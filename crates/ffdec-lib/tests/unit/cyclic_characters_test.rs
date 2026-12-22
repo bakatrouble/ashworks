@@ -4,6 +4,7 @@
 
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::timeline::build_timeline;
+use ffdec_lib::flash::timeline::builder::cyclic_characters;
 
 fn tag_header(id: u16, len: usize) -> Vec<u8> {
     let code = (id << 6) | u16::try_from(len).unwrap_or(0);
@@ -66,7 +67,7 @@ fn cyclic_characters_mutual_self_and_acyclic_sprites() {
 
     let out = wrap_swf(&body, 1);
     let swf = Swf::from_bytes(&out).expect("cyclic SWF parses");
-    let cyclic = ffdec_lib::flash::timeline::builder::cyclic_characters(&swf);
+    let cyclic = cyclic_characters(&swf);
     assert_eq!(
         cyclic,
         [1, 2, 3]
@@ -78,6 +79,6 @@ fn cyclic_characters_mutual_self_and_acyclic_sprites() {
     // and keep building (once-per-Swf scan).
     let timeline = build_timeline(&swf, &swf.tags, 0);
     assert_eq!(timeline.get_frame_count(), 1);
-    let again = ffdec_lib::flash::timeline::builder::cyclic_characters(&swf);
+    let again = cyclic_characters(&swf);
     assert_eq!(again, cyclic);
 }

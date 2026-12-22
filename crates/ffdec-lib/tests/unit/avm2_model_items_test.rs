@@ -17,7 +17,11 @@ use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn render(item: &dyn GraphTargetItem) -> String {
     let local_data = LocalData::new();
@@ -95,17 +99,9 @@ fn local_reg_naming_and_through_register() {
 
     // Through-register follows the computed value.
     let computed: Box<dyn GraphTargetItem> = Box::new(NullAvm2Item::new(None, None));
-    let reg2 = LocalRegAvm2Item::new(
-        None,
-        None,
-        5,
-        Some(ffdec_lib::graph::item_arena::alloc_current(computed)),
-        None,
-    );
-    let through = reg2.get_through_register(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        reg2.arena_copy(),
-    )));
-    let through_rc = ffdec_lib::graph::unit_arena::must_rc(through);
+    let reg2 = LocalRegAvm2Item::new(None, None, 5, Some(alloc_current(computed)), None);
+    let through = reg2.get_through_register(alloc_current(Box::new(reg2.arena_copy())));
+    let through_rc = must_rc(through);
     assert!(through_rc.as_any().downcast_ref::<NullAvm2Item>().is_some());
     assert_eq!(reg2.get_result(), Some(EcmaValue::Null));
 
@@ -137,11 +133,8 @@ fn this_item_rendering() {
 
 #[test]
 fn dialect_val_to_item_arms() {
-    fn is_variant<T: 'static>(id: ffdec_lib::graph::item_arena::ItemId) -> bool {
-        ffdec_lib::graph::item_arena::with_item(id, |item| {
-            item.as_any().downcast_ref::<T>().is_some()
-        })
-        .unwrap_or_default()
+    fn is_variant<T: 'static>(id: ItemId) -> bool {
+        with_item(id, |item| item.as_any().downcast_ref::<T>().is_some()).unwrap_or_default()
     }
     let dialect = Avm2GraphTargetDialect::instance();
     let int_item = dialect.val_to_item(&EcmaValue::Number(7.0));

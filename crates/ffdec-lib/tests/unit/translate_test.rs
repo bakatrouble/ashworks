@@ -14,6 +14,7 @@ use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::model::true_item::TrueItem;
 
 use crate::graph_test::{StubCode, StubInsn};
+use ffdec_lib::graph::item_arena::alloc_current;
 
 #[test]
 fn translate_first_pass_throws_second_pass_exception() {
@@ -55,9 +56,7 @@ fn translate_first_pass_throws_second_pass_exception() {
 
 #[test]
 fn graph_to_string_renders_items() {
-    let tree = vec![ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        TrueItem::new(None, None, None),
-    ))];
+    let tree = vec![alloc_current(Box::new(TrueItem::new(None, None, None)))];
     let local_data = LocalData::new();
     let rendered = Graph::graph_to_tokens(&tree, &local_data).render_as3();
     assert!(rendered.contains("true"), "rendered: {rendered:?}");

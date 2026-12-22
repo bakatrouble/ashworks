@@ -5,6 +5,7 @@
 //! folding, constant-if folding, tree hook)
 //! over byte-built scripts.
 
+use ffdec_lib::flash::action::action_list::ActionList;
 use ffdec_lib::flash::action::deobfuscation::ActionDeobfuscator;
 use ffdec_lib::flash::action::reader::{
     read_action_list_from_bytes, read_action_list_from_bytes_with_mode,
@@ -14,10 +15,11 @@ use ffdec_lib::flash::action::swf4::jump_if::ActionIf;
 use ffdec_lib::flash::action::swf4::push::{ActionPush, PushValue};
 use ffdec_lib::flash::action::swf5::ActionCallFunction;
 use ffdec_lib::flash::action::swf5::field::ActionDefineFunction;
+use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::model::false_item::FalseItem;
 use ffdec_lib::graph::model::push_item::PushItem;
 
-fn push_strings(list: &ffdec_lib::flash::action::action_list::ActionList) -> Vec<String> {
+fn push_strings(list: &ActionList) -> Vec<String> {
     list.actions
         .iter()
         .filter_map(|a| a.as_any().downcast_ref::<ActionPush>())
@@ -28,7 +30,7 @@ fn push_strings(list: &ffdec_lib::flash::action::action_list::ActionList) -> Vec
         .collect()
 }
 
-fn has_type<T: 'static>(list: &ffdec_lib::flash::action::action_list::ActionList) -> bool {
+fn has_type<T: 'static>(list: &ActionList) -> bool {
     list.actions
         .iter()
         .any(|a| a.as_any().downcast_ref::<T>().is_some())
@@ -124,17 +126,13 @@ fn constant_not_if_keeps_fallthrough() {
 
 #[test]
 fn action_tree_created_strips_leading_false_push() {
-    let mut tree = vec![ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        PushItem::new(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            FalseItem::new(None, None, None),
-        ))),
-    ))];
+    let mut tree = vec![alloc_current(Box::new(PushItem::new(alloc_current(
+        Box::new(FalseItem::new(None, None, None)),
+    ))))];
     ActionDeobfuscator.action_tree_created(&mut tree);
     assert!(tree.is_empty());
     // A non-push first item is kept.
-    let mut tree = vec![ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        FalseItem::new(None, None, None),
-    ))];
+    let mut tree = vec![alloc_current(Box::new(FalseItem::new(None, None, None)))];
     ActionDeobfuscator.action_tree_created(&mut tree);
     assert_eq!(tree.len(), 1);
 }

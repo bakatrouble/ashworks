@@ -14,6 +14,11 @@ use ffdec_lib::flash::abc::avm2::local_data_area::LocalDataArea;
 use ffdec_lib::flash::abc::avm2::number_context::{
     NumberContext, ROUND_HALF_EVEN, USE_DECIMAL, USE_NUMBER,
 };
+use ffdec_lib::graph::fast_hasher::FastHashMap;
+use ffdec_lib::graph::fast_hasher::FastHashSet;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
+use ffdec_lib::graph::fast_hasher::fast_hash_set;
+use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::model::false_item::FalseItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 
@@ -62,11 +67,8 @@ fn local_data_area_clear_and_runtime() {
 
 #[test]
 fn avm2_final_process_usages() {
-    let mut usages: ffdec_lib::graph::fast_hasher::FastHashMap<
-        i32,
-        ffdec_lib::graph::fast_hasher::FastHashSet<i32>,
-    > = ffdec_lib::graph::fast_hasher::fast_hash_map();
-    let mut expected = ffdec_lib::graph::fast_hasher::fast_hash_set();
+    let mut usages: FastHashMap<i32, FastHashSet<i32>> = fast_hash_map();
+    let mut expected = fast_hash_set();
     expected.insert(7);
     expected.insert(9);
     usages.insert(5, expected.clone());
@@ -82,7 +84,7 @@ fn avm2_dialect_basics() {
     assert!(dialect.does_allow_multilevel_breaks());
     let true_item = dialect.val_to_item(&EcmaValue::Bool(true));
     assert!(
-        ffdec_lib::graph::item_arena::with_item(true_item, |item| item
+        with_item(true_item, |item| item
             .as_any()
             .downcast_ref::<TrueItem>()
             .is_some())
@@ -90,7 +92,7 @@ fn avm2_dialect_basics() {
     );
     let false_item = dialect.val_to_item(&EcmaValue::Bool(false));
     assert!(
-        ffdec_lib::graph::item_arena::with_item(false_item, |item| item
+        with_item(false_item, |item| item
             .as_any()
             .downcast_ref::<FalseItem>()
             .is_some())

@@ -4,7 +4,10 @@
 use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
+use ffdec_lib::flash::tags::define_morph_shape_tag::DefineMorphShapeTag;
+use ffdec_lib::flash::tags::define_morph_shape2_tag::DefineMorphShape2Tag;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
+use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 use ffdec_lib::flash::types::line_style_array::LineStyleArray;
 use ffdec_lib::flash::types::morph_fill_style::MorphFillStyle;
@@ -30,7 +33,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 }
 
 #[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
-fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
+fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     if payload.len() < 63 {
         bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
@@ -70,12 +73,12 @@ fn define_morph_shape_seek_edges() {
     }
 }
 
-fn assert_morph1_fields(tag: &ffdec_lib::flash::tags::define_morph_shape_tag::DefineMorphShapeTag) {
+fn assert_morph1_fields(tag: &DefineMorphShapeTag) {
     assert_morph1_core(tag);
     assert_morph1_edges(tag);
 }
 
-fn assert_morph1_core(tag: &ffdec_lib::flash::tags::define_morph_shape_tag::DefineMorphShapeTag) {
+fn assert_morph1_core(tag: &DefineMorphShapeTag) {
     assert_eq!(tag.character_id, 15);
     assert_eq!(tag.start_bounds.nbits, 5);
     assert_eq!(tag.end_bounds.x_min, 1);
@@ -95,7 +98,7 @@ fn assert_morph1_core(tag: &ffdec_lib::flash::tags::define_morph_shape_tag::Defi
     }
 }
 
-fn assert_morph1_edges(tag: &ffdec_lib::flash::tags::define_morph_shape_tag::DefineMorphShapeTag) {
+fn assert_morph1_edges(tag: &DefineMorphShapeTag) {
     assert_eq!(tag.start_edges.shape_records.len(), 1);
     assert!(tag.start_edges.shape_records[0].is_end());
     assert_eq!(tag.end_edges.num_fill_bits, 1);
@@ -126,9 +129,7 @@ fn define_morph_shape2_header_and_v2_lines() {
     }
 }
 
-fn assert_morph2_fields(
-    tag: &ffdec_lib::flash::tags::define_morph_shape2_tag::DefineMorphShape2Tag,
-) {
+fn assert_morph2_fields(tag: &DefineMorphShape2Tag) {
     assert_eq!(tag.character_id, 16);
     assert_eq!(tag.start_edge_bounds.nbits, 5);
     assert_eq!(tag.end_edge_bounds.x_min, 1);
@@ -189,7 +190,7 @@ fn edges(records: Vec<ShapeRecord>) -> Shape {
 
 /// Morph tag with one solid fill, one V1 line, and
 /// move + straight + curved + end on both sides.
-fn ratio_tag() -> ffdec_lib::flash::tags::define_morph_shape_tag::DefineMorphShapeTag {
+fn ratio_tag() -> DefineMorphShapeTag {
     use ffdec_lib::flash::tags::define_morph_shape_tag::DefineMorphShapeTag;
     let mut tag = DefineMorphShapeTag::new();
     tag.morph_fill_styles = MorphFillStyleArray {

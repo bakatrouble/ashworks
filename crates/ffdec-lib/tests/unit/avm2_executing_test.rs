@@ -17,6 +17,9 @@ use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::with_item;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
     Box::new(IntegerValueAvm2Item::new(None, None, value))
@@ -25,15 +28,12 @@ fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
 #[test]
 fn call_translate_pushes_call_item() {
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(9))); // function
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // receiver
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1))); // arg
+    fx.stack.push(alloc_current(int_item(9))); // function
+    fx.stack.push(alloc_current(int_item(8))); // receiver
+    fx.stack.push(alloc_current(int_item(1))); // arg
     fx.translate(avm2_instructions::Call, vec![1]);
     let popped = fx.stack.pop().expect("call pushes item");
-    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let popped_rc = must_rc(popped);
     let item = popped_rc
         .as_any()
         .downcast_ref::<CallAvm2Item>()
@@ -44,13 +44,11 @@ fn call_translate_pushes_call_item() {
 #[test]
 fn call_method_and_call_super_translate() {
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // receiver
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1))); // arg
+    fx.stack.push(alloc_current(int_item(8))); // receiver
+    fx.stack.push(alloc_current(int_item(1))); // arg
     fx.translate(avm2_instructions::CallMethod, vec![0, 1]);
     let popped = fx.stack.pop().expect("callmethod pushes item");
-    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let popped_rc = must_rc(popped);
     let item = popped_rc
         .as_any()
         .downcast_ref::<CallMethodAvm2Item>()
@@ -58,12 +56,11 @@ fn call_method_and_call_super_translate() {
     assert_eq!(item.arguments.len(), 1);
 
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // receiver
+    fx.stack.push(alloc_current(int_item(8))); // receiver
     fx.translate(avm2_instructions::CallSuper, vec![1, 0]);
     let popped = fx.stack.pop().expect("callsuper pushes item");
     assert!(
-        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+        with_item(popped, |item| item
             .as_any()
             .downcast_ref::<CallSuperAvm2Item>()
             .is_some())
@@ -76,11 +73,10 @@ fn call_property_and_void_translate() {
     // CallProperty (multiname 1 = QName "myProp", static
     // QName needs no runtime pops) pushes the item.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // object
+    fx.stack.push(alloc_current(int_item(8))); // object
     fx.translate(avm2_instructions::CallProperty, vec![1, 0]);
     let popped = fx.stack.pop().expect("callproperty pushes item");
-    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let popped_rc = must_rc(popped);
     let item = popped_rc
         .as_any()
         .downcast_ref::<CallPropertyAvm2Item>()
@@ -89,8 +85,7 @@ fn call_property_and_void_translate() {
 
     // CallPropVoid goes to the output queue with is_void.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(8))); // object
+    fx.stack.push(alloc_current(int_item(8))); // object
     fx.translate(avm2_instructions::CallPropVoid, vec![1, 0]);
     assert!(
         fx.stack
@@ -100,7 +95,7 @@ fn call_property_and_void_translate() {
                 item.slot_rc()
                     .as_any()
                     .downcast_ref::<CallPropertyAvm2Item>()
-                    .map(ffdec_lib::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item::arena_copy)
+                    .map(CallPropertyAvm2Item::arena_copy)
             })
             .any(|item| item.is_void),
         "callpropvoid queues a void call item"

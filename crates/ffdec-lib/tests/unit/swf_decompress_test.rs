@@ -6,6 +6,7 @@
 
 use std::io::Write as _;
 
+use ffdec_lib::flash::harman::harman_swf_encrypt::encrypt;
 use ffdec_lib::flash::swf::{decompress, get_header_bytes};
 use ffdec_lib::flash::swf_compression::SwfCompression;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
@@ -220,7 +221,7 @@ fn decompress_zws_end_marker_before_declared_limit_ok() {
 
 #[test]
 fn decompress_harman_zws_round_trip() {
-    let encrypted = ffdec_lib::flash::harman::harman_swf_encrypt::encrypt(&ZWS_BYTES).unwrap();
+    let encrypted = encrypt(&ZWS_BYTES).unwrap();
     assert_eq!(encrypted[0], b'z');
     let (header, out) = decompress(&encrypted, true).unwrap();
     assert!(header.encrypted);

@@ -10,6 +10,7 @@ use std::rc::Rc;
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use ffdec_lib::graph::item_arena::alloc_current;
 
 fn trait_(name: u32, kind: u8, slot_or_disp: u32, type_or_target: u32) -> Trait {
     Trait {
@@ -200,18 +201,14 @@ fn coerce_downcast_display_with_index() {
     let to_other = CoerceAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(value()),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
-            "com.example.Other",
-        )))),
+        alloc_current(value()),
+        alloc_current(Box::new(TypeItem::from_name(Some("com.example.Other")))),
     );
     let to_base = CoerceAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(value()),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
-            "com.example.Base",
-        )))),
+        alloc_current(value()),
+        alloc_current(Box::new(TypeItem::from_name(Some("com.example.Base")))),
     );
     // Downcast to an unrelated known type: displayed.
     assert!(

@@ -20,6 +20,7 @@ use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag_with_version};
 use ffdec_lib::flash::tags::start_sound2_tag::StartSound2Tag;
 use ffdec_lib::flash::tags::tag_stub::{TagStub, read_tag_stub};
+use ffdec_lib::flash::types::rect::Rect;
 use ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord;
 
 #[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
@@ -347,7 +348,7 @@ fn morph2_update_bounds_wiring() {
             let line_styles = tag.morph_line_styles.get_start_line_styles(2);
             let expected =
                 ShapeRecord::get_bounds(&tag.start_edges.shape_records, &line_styles, 4, false);
-            tag.start_bounds = ffdec_lib::flash::types::rect::Rect::default();
+            tag.start_bounds = Rect::default();
             tag.update_start_bounds();
             assert_eq!(tag.start_bounds, expected);
             tag.update_bounds();

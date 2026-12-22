@@ -1,4 +1,5 @@
 use super::*;
+use ffdec_lib::graph::item_arena::alloc_current;
 
 #[test]
 fn ir_stack_dual_carry_push_auto_pop_ir() {
@@ -10,9 +11,7 @@ fn ir_stack_dual_carry_push_auto_pop_ir() {
     let ld = LocalData::new();
     let mut stack = TranslateStack::new(None);
     stack.push_auto(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
-            None, None, 180,
-        ))),
+        alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 180))),
         &ld,
         Dialect::As3,
     );
@@ -26,9 +25,9 @@ fn ir_stack_dual_carry_push_auto_pop_ir() {
     assert!(Rc::ptr_eq(&peeked, &popped), "recorded IR shared by Rc");
     assert!(stack.pop().is_none());
 
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        IntegerValueAvm2Item::new(None, None, 7),
-    )));
+    stack.push(alloc_current(Box::new(IntegerValueAvm2Item::new(
+        None, None, 7,
+    ))));
     let converted = stack
         .pop_ir(&ld, Dialect::As3)
         .expect("converted on demand");

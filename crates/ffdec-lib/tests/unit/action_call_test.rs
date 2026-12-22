@@ -14,6 +14,9 @@ use ffdec_lib::flash::action::model::{
 };
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::model::local_data::LocalData;
 
 fn render(item: &dyn GraphTargetItem) -> String {
@@ -22,20 +25,20 @@ fn render(item: &dyn GraphTargetItem) -> String {
     writer.as_str().to_string()
 }
 
-fn int_value(number: i64) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Int(number),
-    )))
+fn int_value(number: i64) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Int(
+        number,
+    ))))
 }
 
-fn str_value(text: &str) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Str(text.to_string()),
-    )))
+fn str_value(text: &str) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Str(
+        text.to_string(),
+    ))))
 }
 
-fn variable(name: &str) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+fn variable(name: &str) -> ItemId {
+    alloc_current(Box::new(GetVariableActionItem::new(
         None,
         None,
         str_value(name),
@@ -47,16 +50,10 @@ fn as2_call_function_item() {
     let call = CallFunctionActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("foo"),
-        )),
+        alloc_current(clone_id(str_value("foo"))),
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                int_value(1),
-            )),
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                int_value(2),
-            )),
+            alloc_current(clone_id(int_value(1))),
+            alloc_current(clone_id(int_value(2))),
         ],
     );
     assert_eq!(render(&call), "foo(1,2)");
@@ -67,14 +64,10 @@ fn as2_call_function_item() {
     let mut resolved = CallFunctionActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("foo"),
-        )),
+        alloc_current(clone_id(str_value("foo"))),
         vec![],
     );
-    resolved.calculated_function = Some(ffdec_lib::graph::item_arena::alloc_current(
-        ffdec_lib::graph::item_arena::clone_id(int_value(9)),
-    ));
+    resolved.calculated_function = Some(alloc_current(clone_id(int_value(9))));
     assert_eq!(resolved.get_result(), Some(EcmaValue::Number(9.0)));
     assert!(resolved.is_compile_time());
 }
@@ -86,9 +79,7 @@ fn as2_call_method_item() {
         None,
         variable("obj"),
         str_value("method"),
-        vec![ffdec_lib::graph::item_arena::alloc_current(
-            ffdec_lib::graph::item_arena::clone_id(int_value(1)),
-        )],
+        vec![alloc_current(clone_id(int_value(1)))],
     );
     assert_eq!(render(&call), "obj.method(1)");
     assert!(call.has_side_effect());
@@ -97,12 +88,10 @@ fn as2_call_method_item() {
         None,
         None,
         variable("obj"),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+        alloc_current(Box::new(DirectValueActionItem::new_value(
             PushValue::Undefined,
         ))),
-        vec![ffdec_lib::graph::item_arena::alloc_current(
-            ffdec_lib::graph::item_arena::clone_id(int_value(1)),
-        )],
+        vec![alloc_current(clone_id(int_value(1)))],
     );
     assert_eq!(render(&blank), "obj(1)");
 
@@ -116,16 +105,10 @@ fn as2_new_object_and_method_items() {
     let new_object = NewObjectActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("Foo"),
-        )),
+        alloc_current(clone_id(str_value("Foo"))),
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                int_value(1),
-            )),
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                int_value(2),
-            )),
+            alloc_current(clone_id(int_value(1))),
+            alloc_current(clone_id(int_value(2))),
         ],
     );
     assert_eq!(render(&new_object), "new Foo(1,2)");
@@ -136,9 +119,7 @@ fn as2_new_object_and_method_items() {
         None,
         variable("obj"),
         str_value("Method"),
-        vec![ffdec_lib::graph::item_arena::alloc_current(
-            ffdec_lib::graph::item_arena::clone_id(int_value(1)),
-        )],
+        vec![alloc_current(clone_id(int_value(1)))],
     );
     assert_eq!(render(&new_method), "new obj.Method(1)");
 
@@ -152,12 +133,8 @@ fn as2_init_array_and_object_items() {
         None,
         None,
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                int_value(1),
-            )),
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                int_value(2),
-            )),
+            alloc_current(clone_id(int_value(1))),
+            alloc_current(clone_id(int_value(2))),
         ],
     );
     assert_eq!(render(&array), "[1,2]");
@@ -166,9 +143,12 @@ fn as2_init_array_and_object_items() {
     let side_effect = InitArrayActionItem::new(
         None,
         None,
-        vec![ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            SetVariableActionItem::new(None, None, str_value("x"), int_value(1)),
-        ))],
+        vec![alloc_current(Box::new(SetVariableActionItem::new(
+            None,
+            None,
+            str_value("x"),
+            int_value(1),
+        )))],
     );
     assert!(side_effect.has_side_effect());
 
@@ -176,20 +156,12 @@ fn as2_init_array_and_object_items() {
         None,
         None,
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                str_value("a"),
-            )),
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                str_value("b"),
-            )),
+            alloc_current(clone_id(str_value("a"))),
+            alloc_current(clone_id(str_value("b"))),
         ],
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                int_value(1),
-            )),
-            ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-                int_value(2),
-            )),
+            alloc_current(clone_id(int_value(1))),
+            alloc_current(clone_id(int_value(2))),
         ],
     );
     assert_eq!(render(&object), "{b:2,a:1}");
@@ -197,12 +169,8 @@ fn as2_init_array_and_object_items() {
     let non_simple = InitObjectActionItem::new(
         None,
         None,
-        vec![ffdec_lib::graph::item_arena::alloc_current(
-            ffdec_lib::graph::item_arena::clone_id(variable("obj")),
-        )],
-        vec![ffdec_lib::graph::item_arena::alloc_current(
-            ffdec_lib::graph::item_arena::clone_id(int_value(1)),
-        )],
+        vec![alloc_current(clone_id(variable("obj")))],
+        vec![alloc_current(clone_id(int_value(1)))],
     );
     assert_eq!(render(&non_simple), "{(obj):1}");
 }

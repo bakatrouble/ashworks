@@ -10,6 +10,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use ffdec_lib::flash::action::Action;
 use ffdec_lib::flash::action::action_graph::translate::{
     TranslateViaGraphParams, translate_via_graph,
 };
@@ -19,6 +20,7 @@ use ffdec_lib::flash::action::action_register_usage::ActionRegisterUsage;
 use ffdec_lib::flash::action::action_second_pass::ActionSecondPassContext;
 use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
 use ffdec_lib::graph::graph_source::GraphSource;
+use ffdec_lib::graph::unit_arena::alloc_source_current;
 use ffdec_lib::ir::{ExprKind, Stmt};
 
 fn params_for(list: ActionList, version: i32) -> TranslateViaGraphParams {
@@ -185,8 +187,8 @@ fn second_pass_context_labels_and_keys() {
     let key_b = ActionSecondPassContext::get_key(&code, 0, "p");
     assert_eq!(key_a, key_b);
     let first = code.borrow()[0].clone_action();
-    let first_rc: std::rc::Rc<dyn ffdec_lib::flash::action::Action> = std::rc::Rc::from(first);
-    let first_id = ffdec_lib::graph::unit_arena::alloc_source_current(first_rc);
+    let first_rc: Rc<dyn Action> = Rc::from(first);
+    let first_id = alloc_source_current(first_rc);
     let label_a = context.register_external_label(first_id);
     let label_b = context.register_external_label(first_id);
     assert_eq!(label_a, label_b);

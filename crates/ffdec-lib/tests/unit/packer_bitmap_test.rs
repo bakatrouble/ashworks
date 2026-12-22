@@ -151,22 +151,14 @@ fn packed_binary_data_unpack_pack_round_trip() {
     let encrypted = PackerKind::MochiCrypt16Bit
         .encrypt(&plain, None)
         .expect("encrypt fixture");
-    let mut packed = PackedBinaryData::new(
-        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(
-            encrypted,
-        )),
-    );
+    let mut packed = PackedBinaryData::new(ByteArrayRange::new(std::sync::Arc::from(encrypted)));
     assert!(packed.unpack(PackerKind::MochiCrypt16Bit, None));
     let sub = packed.get_sub().expect("sub level");
     assert_eq!(sub.get_data_bytes().get_range_data(), plain);
     // Mutate the sub payload, re-pack, re-unpack fresh.
     let mutated: Vec<u8> = plain.iter().map(|byte| byte.wrapping_add(1)).collect();
     if let Some(sub) = packed.get_sub_mut() {
-        sub.set_data_bytes(
-            ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(
-                mutated.clone(),
-            )),
-        );
+        sub.set_data_bytes(ByteArrayRange::new(std::sync::Arc::from(mutated.clone())));
     }
     assert!(packed.pack());
     let mut reparsed = PackedBinaryData::new(packed.get_data_bytes().clone());
@@ -180,8 +172,7 @@ fn packed_binary_data_unpack_pack_round_trip() {
         mutated
     );
     // No sub level: pack refuses (Java false).
-    let mut bare =
-        PackedBinaryData::new(ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::empty());
+    let mut bare = PackedBinaryData::new(ByteArrayRange::empty());
     assert!(!bare.pack());
 }
 
@@ -195,11 +186,7 @@ fn define_binary_data_pack_unpack_and_swf_detection() {
         .expect("encrypt fixture");
     let mut tag = DefineBinaryDataTag::new();
     tag.set_character_id(77);
-    tag.set_data_bytes(
-        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(
-            encrypted,
-        )),
-    );
+    tag.set_data_bytes(ByteArrayRange::new(std::sync::Arc::from(encrypted)));
     assert!(tag.unpack(PackerKind::HarmanAirWithKey, Some("k".to_string())));
     assert_eq!(tag.get_used_packer(), Some(PackerKind::HarmanAirWithKey));
     assert_eq!(tag.get_packer_key(), Some("k"));
@@ -217,17 +204,9 @@ fn define_binary_data_pack_unpack_and_swf_detection() {
     let mut swf_tag = DefineBinaryDataTag::new();
     let mut bytes = b"FWS".to_vec();
     bytes.extend(std::iter::repeat_n(0u8, 10));
-    swf_tag.set_data_bytes(
-        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(
-            bytes,
-        )),
-    );
+    swf_tag.set_data_bytes(ByteArrayRange::new(std::sync::Arc::from(bytes)));
     assert!(swf_tag.is_swf_data());
-    swf_tag.set_data_bytes(
-        ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::sync::Arc::from(
-            b"FWS".to_vec(),
-        )),
-    );
+    swf_tag.set_data_bytes(ByteArrayRange::new(std::sync::Arc::from(b"FWS".to_vec())));
     assert!(!swf_tag.is_swf_data());
 }
 

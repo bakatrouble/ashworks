@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use ffdec_lib::flash::amf::amf3::Amf3Value;
+use ffdec_lib::flash::amf::amf3::amf3_input_stream::Amf3ReadResult;
 use ffdec_lib::flash::amf::amf3::amf3_input_stream::{Amf3InputStream, Amf3ReadError};
 use ffdec_lib::flash::amf::amf3::amf3_output_stream::{Amf3OutputStream, Amf3WriteError};
 use ffdec_lib::flash::amf::amf3::amf3_value::Amf3Value as Amf3TextValue;
@@ -48,8 +49,7 @@ impl ObjectTypeSerializeHandler for CustomClassHandler {
         &self,
         _class_name: &str,
         input: &mut Amf3InputStream<'_>,
-    ) -> ffdec_lib::flash::amf::amf3::amf3_input_stream::Amf3ReadResult<ListMap<String, Amf3Value>>
-    {
+    ) -> Amf3ReadResult<ListMap<String, Amf3Value>> {
         let mut members: ListMap<String, Amf3Value> = ListMap::new();
         let val8 = i64::from(input.read().unwrap_or(0));
         members.put("val8".to_string(), Amf3Value::Int(val8));

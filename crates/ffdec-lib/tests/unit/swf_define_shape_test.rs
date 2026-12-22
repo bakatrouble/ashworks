@@ -5,10 +5,13 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
+use ffdec_lib::flash::tags::define_shape_tag::DefineShapeTag;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
+use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 use ffdec_lib::flash::types::fill_style::{FillGradient, FillStyle};
 use ffdec_lib::flash::types::line_style_array::LineStyleArray;
+use ffdec_lib::flash::types::line_style2::LineStyle2;
 use ffdec_lib::flash::types::rgba::Rgba;
 use ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord;
 
@@ -22,7 +25,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 }
 
 #[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
-fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
+fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
     bytes.extend_from_slice(payload);
@@ -54,7 +57,7 @@ fn define_shape_records_parse() {
     }
 }
 
-fn assert_define_shape_fields(tag: &ffdec_lib::flash::tags::define_shape_tag::DefineShapeTag) {
+fn assert_define_shape_fields(tag: &DefineShapeTag) {
     assert_eq!(tag.shape_id, 10);
     assert_eq!(tag.shape_bounds.nbits, 5);
     assert_eq!(tag.shape_bounds.x_min, 1);
@@ -80,7 +83,7 @@ fn assert_define_shape_fields(tag: &ffdec_lib::flash::tags::define_shape_tag::De
     assert!(needed.is_empty());
 }
 
-fn assert_move_record(tag: &ffdec_lib::flash::tags::define_shape_tag::DefineShapeTag) {
+fn assert_move_record(tag: &DefineShapeTag) {
     match &tag.shape_records()[0] {
         ShapeRecord::StyleChange(scr) => {
             assert!(scr.state_move_to);
@@ -96,7 +99,7 @@ fn assert_move_record(tag: &ffdec_lib::flash::tags::define_shape_tag::DefineShap
     assert!(tag.shape_records()[3].is_end());
 }
 
-fn assert_edge_records(tag: &ffdec_lib::flash::tags::define_shape_tag::DefineShapeTag) {
+fn assert_edge_records(tag: &DefineShapeTag) {
     match &tag.shape_records()[1] {
         ShapeRecord::Straight(ser) => {
             assert_eq!(ser.num_bits, 1);
@@ -163,10 +166,7 @@ fn gradient_fill_and_line_style2_readers() {
             let style = &styles[0];
             assert_eq!(style.width, 20);
             assert_eq!(style.start_cap_style, 2);
-            assert_eq!(
-                style.join_style,
-                ffdec_lib::flash::types::line_style2::LineStyle2::MITER_JOIN
-            );
+            assert_eq!(style.join_style, LineStyle2::MITER_JOIN);
             assert!(style.has_fill_flag);
             assert!(!style.no_h_scale_flag);
             assert!(style.no_v_scale_flag);

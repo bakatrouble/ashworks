@@ -2,10 +2,12 @@
 //! (final slice).
 
 use ffdec_lib::flash::math::area::WindingRule;
+use ffdec_lib::flash::tags::define_morph_shape_tag::DefineMorphShapeTag;
 use ffdec_lib::flash::types::fill_style::FillStyle;
 use ffdec_lib::flash::types::fill_style_array::FillStyleArray;
 use ffdec_lib::flash::types::line_style::LineStyle;
 use ffdec_lib::flash::types::line_style_array::LineStyleArray;
+use ffdec_lib::flash::types::morph_fill_style::MorphFillStyle;
 use ffdec_lib::flash::types::shape_layers::ShapeLayers;
 use ffdec_lib::flash::types::shape_with_style::ShapeWithStyle;
 use ffdec_lib::flash::types::shaperecords::end_shape_record::EndShapeRecord;
@@ -136,11 +138,8 @@ fn morph_overlap_probes_ratios_via_get_shape_at_ratio() {
     // Morph 2 maps to shapeNum 4 (V2 line array);
     // a real tag closure interpolates through the
     // ported MorphShapeTag.getShapeAtRatio.
-    let mut tag = ffdec_lib::flash::tags::define_morph_shape_tag::DefineMorphShapeTag::new();
-    tag.morph_fill_styles.fill_styles = vec![
-        ffdec_lib::flash::types::morph_fill_style::MorphFillStyle::default(),
-        ffdec_lib::flash::types::morph_fill_style::MorphFillStyle::default(),
-    ];
+    let mut tag = DefineMorphShapeTag::new();
+    tag.morph_fill_styles.fill_styles = vec![MorphFillStyle::default(), MorphFillStyle::default()];
     let probed2: RefCell<Vec<i32>> = RefCell::new(Vec::new());
     let none_found = ShapePaints::has_overlapping_fills_morph(1, 2, |ratio: i32| {
         probed2.borrow_mut().push(ratio);

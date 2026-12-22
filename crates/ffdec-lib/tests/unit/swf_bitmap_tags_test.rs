@@ -9,7 +9,9 @@ use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::base::character_tag::CharacterTag;
 use ffdec_lib::flash::tags::base::has_separate_alpha_channel::HasSeparateAlphaChannel;
 use ffdec_lib::flash::tags::define_bits_lossless_tag::DefineBitsLosslessTag;
+use ffdec_lib::flash::tags::define_bits_tag::DefineBitsTag;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
+use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 use ffdec_lib::flash::types::has_character_id::HasCharacterId;
 
@@ -23,7 +25,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 }
 
 #[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
-fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
+fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     if payload.len() < 63 {
         bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
@@ -44,7 +46,7 @@ fn define_bits_and_jpeg2_capture_payload() {
             assert_eq!(tag.character_id, 7);
             assert_eq!(tag.get_character_id(), 7);
             assert_eq!(tag.get_data(), vec![0xff, 0xd8, 0xff]);
-            let fresh = ffdec_lib::flash::tags::define_bits_tag::DefineBitsTag::new();
+            let fresh = DefineBitsTag::new();
             assert!(fresh.tag.force_write_as_long);
         }
         other => panic!("expected DefineBits, got {other:?}"),

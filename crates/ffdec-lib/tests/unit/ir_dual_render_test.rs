@@ -15,10 +15,13 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
+use ffdec_lib::flash::abc::types::method_body::panic_message;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::ir::Dialect;
 use ffdec_lib::ir::names::PrintCtx;
+use ffdec_lib::ir::tokens::body_text;
 
 /// Extracts DoABC payloads (test-local tag scan, same as
 /// the sample probe).
@@ -140,7 +143,7 @@ fn ir_dual_render_sample_bodies() {
                     Vec::new(),
                     None,
                     0,
-                    Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+                    Rc::new(RefCell::new(fast_hash_map())),
                     Vec::new(),
                     &mut seen_methods,
                 );
@@ -156,12 +159,12 @@ fn ir_dual_render_sample_bodies() {
                     -1,
                 );
                 let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
-                ffdec_lib::ir::tokens::body_text(&print_ctx, &body_ir)
+                body_text(&print_ctx, &body_ir)
             }));
             match result {
                 Ok(_text) => rendered += 1,
                 Err(payload) => {
-                    let msg = ffdec_lib::flash::abc::types::method_body::panic_message(&payload);
+                    let msg = panic_message(&payload);
                     if panics.len() < 12 {
                         panics.push(format!("body {body_index}: {msg}"));
                     }

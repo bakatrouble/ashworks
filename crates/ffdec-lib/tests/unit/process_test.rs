@@ -6,6 +6,13 @@
 
 use ffdec_lib::graph::graph::Graph;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::current_arena;
+use ffdec_lib::graph::item_arena::id_from_box;
+use ffdec_lib::graph::item_arena::ids_from_boxes;
+use ffdec_lib::graph::item_arena::open_unit;
+use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::model::break_item::BreakItem;
 use ffdec_lib::graph::model::continue_item::ContinueItem;
@@ -14,6 +21,7 @@ use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
 use ffdec_lib::graph::model::push_item::PushItem;
 use ffdec_lib::graph::model::switch_item::SwitchItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn boxed(item: impl GraphTargetItem + 'static) -> Box<dyn GraphTargetItem> {
     Box::new(item)
@@ -24,8 +32,8 @@ fn cont(loop_id: i64) -> Box<dyn GraphTargetItem> {
 }
 
 fn ensure_unit() {
-    if ffdec_lib::graph::item_arena::current_arena().is_none() {
-        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+    if current_arena().is_none() {
+        let (_arena, guard) = open_unit();
         std::mem::forget(guard);
     }
 }
@@ -34,14 +42,14 @@ fn ensure_unit() {
     clippy::expect_used,
     reason = "test helper: unit arena installed by ensure_unit above"
 )]
-fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
     ensure_unit();
-    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+    id_from_box(boxed).expect("unit arena installed")
 }
 
-fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ffdec_lib::graph::item_arena::ItemId> {
+fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ItemId> {
     ensure_unit();
-    ffdec_lib::graph::item_arena::ids_from_boxes(boxes)
+    ids_from_boxes(boxes)
 }
 
 fn brk(loop_id: i64) -> Box<dyn GraphTargetItem> {
@@ -74,7 +82,7 @@ fn process_ifs_hoists_shared_continue() {
     let mut list = ids(vec![if_item(vec![cont(7)], vec![cont(7)]), cont(99)]);
     graph.process_ifs(&mut list);
     assert_eq!(list.len(), 3);
-    let list0_rc = ffdec_lib::graph::unit_arena::must_rc(list[0]);
+    let list0_rc = must_rc(list[0]);
     let ifi = as_if(&**list0_rc);
     // Java phase A moves onTrue's continue out and re-inserts
     // onFalse's after the if; the hoisted duplicate-continue
@@ -84,14 +92,14 @@ fn process_ifs_hoists_shared_continue() {
     assert_eq!(ifi.on_false.len(), 0);
     // Hoisted continue sits right after the if.
     assert!(
-        ffdec_lib::graph::item_arena::with_item(list[1], |item| item
+        with_item(list[1], |item| item
             .as_any()
             .downcast_ref::<ContinueItem>()
             .is_some())
         .unwrap_or_default()
     );
     assert!(
-        ffdec_lib::graph::item_arena::with_item(list[2], |item| item
+        with_item(list[2], |item| item
             .as_any()
             .downcast_ref::<ContinueItem>()
             .is_some())
@@ -111,11 +119,11 @@ fn process_ifs_empty_on_true_before_break_does_not_panic() {
     let mut list = ids(vec![if_item(vec![], vec![]), brk(7)]);
     graph.process_ifs(&mut list);
     assert_eq!(list.len(), 2, "if and break stay in place");
-    let list0_rc = ffdec_lib::graph::unit_arena::must_rc(list[0]);
+    let list0_rc = must_rc(list[0]);
     let ifi = as_if(&**list0_rc);
     assert!(ifi.on_true.is_empty() && ifi.on_false.is_empty());
     assert!(
-        ffdec_lib::graph::item_arena::with_item(list[1], |item| item
+        with_item(list[1], |item| item
             .as_any()
             .downcast_ref::<BreakItem>()
             .is_some())
@@ -136,7 +144,7 @@ fn check_continue_at_the_end_removes_trailing_match() {
     graph.check_continue_at_the_end(&mut commands, &loop_ref);
     assert_eq!(commands.len(), 1);
     assert!(
-        ffdec_lib::graph::item_arena::with_item(commands[0], |item| item
+        with_item(commands[0], |item| item
             .as_any()
             .downcast_ref::<TrueItem>()
             .is_some())
@@ -171,7 +179,7 @@ fn process_switches_turns_case_continue_into_break() {
     );
     let mut list = ids(vec![boxed(switch)]);
     graph.process_switches_with_loop(&mut list, 42);
-    let list0_rc = ffdec_lib::graph::unit_arena::must_rc(list[0]);
+    let list0_rc = must_rc(list[0]);
     let swi = list0_rc
         .as_any()
         .downcast_ref::<SwitchItem>()
@@ -197,7 +205,7 @@ fn fix_switch_end_drops_trailing_break() {
     );
     graph.fix_switch_end(&mut switch);
     assert_eq!(switch.case_commands[0].len(), 1);
-    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    let arena = current_arena().expect("unit arena");
     assert!(
         arena
             .borrow()
@@ -211,19 +219,19 @@ fn fix_switch_end_drops_trailing_break() {
 #[test]
 fn process_sub_blk_replaces_push_value() {
     let _graph = Graph::new(None, None, Vec::new(), 0);
-    let push = PushItem::new(ffdec_lib::graph::item_arena::alloc_current(boxed(
-        IntegerValueItem::new(None, None, None, 41),
-    )));
+    let push = PushItem::new(alloc_current(boxed(IntegerValueItem::new(
+        None, None, None, 41,
+    ))));
     let if_id = id(if_item(vec![boxed(push)], vec![]));
     let replacement = IntegerValueItem::new(None, None, None, 7);
     let replaced = Graph::process_sub_blk(if_id, Some(id(boxed(replacement))));
     assert!(replaced);
-    let if_rc = ffdec_lib::graph::unit_arena::must_rc(if_id);
+    let if_rc = must_rc(if_id);
     let ifi = as_if(&**if_rc);
     let top_id = ifi.on_true[0];
     // Replacement (IntegerValue 7) now wraps the pushed value
     // as its base value.
-    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    let arena = current_arena().expect("unit arena");
     assert!(
         arena
             .borrow()
@@ -239,7 +247,7 @@ fn process_sub_blk_replaces_push_value() {
         .value
         .expect("wrapped value");
     assert!(
-        ffdec_lib::graph::item_arena::with_item(inner_id, |item| item
+        with_item(inner_id, |item| item
             .as_any()
             .downcast_ref::<IntegerValueItem>()
             .is_some())

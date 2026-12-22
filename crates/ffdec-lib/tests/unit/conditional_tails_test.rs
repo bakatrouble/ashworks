@@ -4,6 +4,12 @@
 //! and the one-loop `structureSharedConditionalTails` form,
 //! over hand-built item lists.
 
+use ffdec_lib::ir::cond_tails::structure_shared_conditional_tails;
+use ffdec_lib::ir::final_passes::handle_set_temporary_declarations;
+use ffdec_lib::ir::final_passes::remove_unreachable_commands;
+use ffdec_lib::ir::final_passes::remove_unread_set_temporaries;
+use ffdec_lib::ir::final_process::base_final_process;
+use ffdec_lib::ir::resolve_pops::resolve_pops_after_exit_ifs;
 use ffdec_lib::ir::{Dialect, Expr, ExprKind, Lit, Stmt};
 
 fn lit_bool(v: bool) -> ffdec_lib::ir::ExprRef {
@@ -25,7 +31,7 @@ fn remove_unreachable_keeps_label_entries() {
         Stmt::Label("after".into()),
         Stmt::Expr(lit_bool(true)),
     ];
-    ffdec_lib::ir::final_passes::remove_unreachable_commands(&mut list, Dialect::As3);
+    remove_unreachable_commands(&mut list, Dialect::As3);
     assert_eq!(list.len(), 4);
     assert!(matches!(list[2], Stmt::Label(_)));
     assert!(matches!(list[3], Stmt::Expr(_)));
@@ -54,7 +60,7 @@ fn resolve_pops_after_exit_if_assigns_push_values() {
         },
         Stmt::Pop(None, -1),
     ];
-    ffdec_lib::ir::resolve_pops::resolve_pops_after_exit_ifs(&mut list);
+    resolve_pops_after_exit_ifs(&mut list);
     assert_eq!(list.len(), 3, "push removed: {list:?}");
     assert!(
         matches!(
@@ -75,7 +81,7 @@ fn remove_unread_set_temporaries_drops_unused() {
         },
         Stmt::Expr(lit_bool(true)),
     ];
-    ffdec_lib::ir::final_passes::remove_unread_set_temporaries(&mut list);
+    remove_unread_set_temporaries(&mut list);
     assert_eq!(list.len(), 1);
     assert!(matches!(list[0], Stmt::Expr(_)));
 }
@@ -96,7 +102,7 @@ fn remove_unread_set_temporaries_keeps_read() {
             declaration: false,
         })),
     ];
-    ffdec_lib::ir::final_passes::remove_unread_set_temporaries(&mut list);
+    remove_unread_set_temporaries(&mut list);
     assert_eq!(list.len(), 2);
 }
 
@@ -127,11 +133,7 @@ fn structure_shared_tail_one_loop_form() {
     };
     let mut commands: Vec<Stmt> = vec![branch];
     let root: Vec<Stmt> = commands.clone();
-    ffdec_lib::ir::cond_tails::structure_shared_conditional_tails(
-        &mut commands,
-        &root,
-        Dialect::As3,
-    );
+    structure_shared_conditional_tails(&mut commands, &root, Dialect::As3);
     let universal_loop_id = match &commands[0] {
         Stmt::UniversalLoop { loop_id, .. } => *loop_id,
         other => panic!("branch wrapped in UniversalLoop, got {other:?}"),
@@ -162,11 +164,7 @@ fn structure_shared_tail_nested_form() {
     };
     let mut commands: Vec<Stmt> = vec![branch];
     let root: Vec<Stmt> = commands.clone();
-    ffdec_lib::ir::cond_tails::structure_shared_conditional_tails(
-        &mut commands,
-        &root,
-        Dialect::As3,
-    );
+    structure_shared_conditional_tails(&mut commands, &root, Dialect::As3);
     let Stmt::UniversalLoop {
         body: outer,
         loop_id: outer_id,
@@ -224,7 +222,7 @@ fn base_final_process_flattens_true_if() {
         },
         Stmt::Expr(lit_bool(false)),
     ];
-    ffdec_lib::ir::final_process::base_final_process(&mut list);
+    base_final_process(&mut list);
     assert_eq!(list.len(), 2);
     assert!(matches!(&list[0], Stmt::Expr(e) if matches!(e.kind, ExprKind::Lit(Lit::Bool(true)))));
     assert!(matches!(&list[1], Stmt::Expr(e) if matches!(e.kind, ExprKind::Lit(Lit::Bool(false)))));
@@ -277,7 +275,7 @@ fn base_final_process_recognizes_for_from_while() {
             loop_id: 3,
         },
     ];
-    ffdec_lib::ir::final_process::base_final_process(&mut list);
+    base_final_process(&mut list);
     assert_eq!(list.len(), 1, "prev item moved into for init: {list:?}");
     let Stmt::For {
         init,
@@ -313,7 +311,7 @@ fn remove_unreachable_if_both_branches_transfer() {
         },
         Stmt::Expr(lit_bool(false)),
     ];
-    ffdec_lib::ir::final_passes::remove_unreachable_commands(&mut list, Dialect::As3);
+    remove_unreachable_commands(&mut list, Dialect::As3);
     assert_eq!(list.len(), 1);
 }
 
@@ -323,7 +321,7 @@ fn handle_set_temporary_declarations_marks_top_level() {
         index: 5,
         value: Some(lit_bool(true)),
     }];
-    ffdec_lib::ir::final_passes::handle_set_temporary_declarations(&mut list, Dialect::As3);
+    handle_set_temporary_declarations(&mut list, Dialect::As3);
     assert!(matches!(
         &list[0],
         Stmt::TempDecl { index: 5, header, .. } if header.as_ref() == "var _temp_5:* = "
@@ -347,7 +345,7 @@ fn handle_set_temporary_declarations_inserts_for_nested() {
         on_true_part: None,
         on_false_part: None,
     }];
-    ffdec_lib::ir::final_passes::handle_set_temporary_declarations(&mut list, Dialect::As3);
+    handle_set_temporary_declarations(&mut list, Dialect::As3);
     assert_eq!(list.len(), 2);
     assert!(matches!(
         &list[0],

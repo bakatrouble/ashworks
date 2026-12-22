@@ -26,6 +26,8 @@ use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Method, MethodBody, Script};
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::method_body::decompile_bodies_sequential;
+use ffdec_lib::ir::goto_ifs2::contains_command_list;
+use ffdec_lib::ir::goto_ifs2::process_if_gotos2;
 
 /// Encodes a u30 operand (little-endian 7-bit groups).
 fn u30(mut value: u32) -> Vec<u8> {
@@ -137,7 +139,7 @@ fn process_if_gotos2_moves_goto_into_recorded_blk() {
     // the stale-preset shape of the legacy test cannot
     // be reproduced through it.
     let mut root = goto_root();
-    ffdec_lib::ir::goto_ifs2::process_if_gotos2(&mut root);
+    process_if_gotos2(&mut root);
     let ffdec_lib::ir::Stmt::If { then_, .. } = &root[0] else {
         panic!("if kept at root[0]");
     };
@@ -151,15 +153,15 @@ fn process_if_gotos2_moves_goto_into_recorded_blk() {
 fn contains_command_list_tolerates_stale_paths() {
     let root = goto_root();
     assert!(
-        !ffdec_lib::ir::goto_ifs2::contains_command_list(&root, &[9, 0], 0, &[]),
+        !contains_command_list(&root, &[9, 0], 0, &[]),
         "stale start path contains nothing"
     );
     assert!(
-        !ffdec_lib::ir::goto_ifs2::contains_command_list(&root, &[0, 9], 0, &[0, 0]),
+        !contains_command_list(&root, &[0, 9], 0, &[0, 0]),
         "stale sub path contains nothing"
     );
     assert!(
-        ffdec_lib::ir::goto_ifs2::contains_command_list(&root, &[], 0, &[]),
+        contains_command_list(&root, &[], 0, &[]),
         "root contains itself"
     );
 }

@@ -40,6 +40,8 @@ use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::type_item::TypeItem;
 
 use crate::avm2_property_fixture::{make_abc, make_local_data, render};
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
     Box::new(IntegerValueAvm2Item::new(None, None, value))
@@ -56,9 +58,7 @@ fn nan_and_dnan_items() {
     assert!(nan.has_return_value());
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(nan.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(nan.arena_copy()))
-            )),
+            &**must_rc(nan.return_type(alloc_current(Box::new(nan.arena_copy())))),
             &local_data
         ),
         "Number"
@@ -70,9 +70,7 @@ fn nan_and_dnan_items() {
     assert!(dnan.is_simple_value());
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(dnan.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(dnan.arena_copy()))
-            )),
+            &**must_rc(dnan.return_type(alloc_current(Box::new(dnan.arena_copy())))),
             &local_data
         ),
         "decimal"
@@ -88,9 +86,7 @@ fn global_invalid_unparsed_items() {
     assert_eq!(render(&global, &local_data), "global");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(global.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(global.arena_copy()))
-            )),
+            &**must_rc(global.return_type(alloc_current(Box::new(global.arena_copy())))),
             &local_data
         ),
         "global"
@@ -102,9 +98,7 @@ fn global_invalid_unparsed_items() {
 
     let invalid = InvalidAvm2Item::new(None, None, "bad".to_string());
     assert_eq!(render(&invalid, &local_data), "§§invalid(\"bad\")");
-    assert!(is_exit_item(ffdec_lib::graph::item_arena::alloc_current(
-        Box::new(invalid.arena_copy())
-    )));
+    assert!(is_exit_item(alloc_current(Box::new(invalid.arena_copy()))));
     assert!(invalid.has_side_effect());
     assert!(!invalid.has_return_value());
 
@@ -125,9 +119,7 @@ fn namespace_and_finddef_items() {
     assert_eq!(render(&pkg, &local_data), "new Namespace(\"com.example\")");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(pkg.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(pkg.arena_copy()))
-            )),
+            &**must_rc(pkg.return_type(alloc_current(Box::new(pkg.arena_copy())))),
             &local_data
         ),
         "Namespace"
@@ -159,25 +151,19 @@ fn checkfilter_hasnext_in_items() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let filtered = FilteredCheckAvm2Item::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
-    );
+    let filtered = FilteredCheckAvm2Item::new(None, None, alloc_current(int_item(5)));
     assert_eq!(render(&filtered, &local_data), "§§checkfilter(5)");
 
     let has_next = HasNextAvm2Item::new(
         None,
         None,
-        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(1))),
-        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
+        Some(alloc_current(int_item(1))),
+        Some(alloc_current(int_item(5))),
     );
     assert_eq!(render(&has_next, &local_data), "§§hasnext(5,1)");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(has_next.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(has_next.arena_copy()))
-            )),
+            &**must_rc(has_next.return_type(alloc_current(Box::new(has_next.arena_copy())))),
             &local_data
         ),
         "Boolean"
@@ -189,16 +175,12 @@ fn checkfilter_hasnext_in_items() {
     let in_item = InAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
-        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+        alloc_current(int_item(1)),
+        alloc_current(int_item(2)),
     );
     assert_eq!(render(&in_item, &local_data), "1 in 2");
 
-    let dxns = DefaultXmlNamespace::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
-    );
+    let dxns = DefaultXmlNamespace::new(None, None, alloc_current(int_item(5)));
     assert_eq!(render(&dxns, &local_data), "default xml namespace = 5");
     assert!(!dxns.has_return_value());
 }
@@ -227,18 +209,11 @@ fn class_and_package_items() {
         None,
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(ThisAvm2Item::new(
-            None, None, None, false, false,
-        ))),
+        alloc_current(Box::new(ThisAvm2Item::new(None, None, None, false, false))),
     );
     assert!(!not_this.get_result_as_boolean());
     assert_eq!(not_this.get_result(), Some(EcmaValue::Bool(false)));
-    let not_zero = NotItem::new(
-        None,
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(int_item(0)),
-    );
+    let not_zero = NotItem::new(None, None, None, alloc_current(int_item(0)));
     assert!(not_zero.get_result_as_boolean());
 }
 
@@ -247,39 +222,29 @@ fn escape_and_null_coalesce_items() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let attr = EscapeXAttrAvm2Item::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
-    );
+    let attr = EscapeXAttrAvm2Item::new(None, None, alloc_current(int_item(5)));
     assert_eq!(render(&attr, &local_data), "{5}");
 
-    let elem = EscapeXElemAvm2Item::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
-    );
+    let elem = EscapeXElemAvm2Item::new(None, None, alloc_current(int_item(5)));
     assert_eq!(render(&elem, &local_data), "{5}");
     // Java cross-class equals: same wrapped value.
     let attr_dyn: &dyn GraphTargetItem = &attr;
     let elem_dyn: &dyn GraphTargetItem = &elem;
-    assert!(attr_dyn.item_equals(&std::rc::Rc::new(Box::new(elem.arena_copy()))));
-    assert!(elem_dyn.item_equals(&std::rc::Rc::new(Box::new(attr.arena_copy()))));
+    assert!(attr_dyn.item_equals(&Rc::new(Box::new(elem.arena_copy()))));
+    assert!(elem_dyn.item_equals(&Rc::new(Box::new(attr.arena_copy()))));
 
     let coalesce = NullCoalesceAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
-        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+        alloc_current(int_item(1)),
+        alloc_current(int_item(2)),
     );
     assert_eq!(render(&coalesce, &local_data), "1 ?? 2");
     assert_eq!(coalesce.get_operator(), "??");
     assert!(coalesce.get_operator_instruction().is_empty());
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(coalesce.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(coalesce.arena_copy()))
-            )),
+            &**must_rc(coalesce.return_type(alloc_current(Box::new(coalesce.arena_copy())))),
             &local_data
         ),
         "int"
@@ -297,16 +262,16 @@ fn append_try_coerce_family() {
         None,
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(NotItem::new(
+        alloc_current(Box::new(NotItem::new(
             None,
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+            alloc_current(int_item(1)),
         ))),
     );
     let boolean_text = double_not
         .tokens_bool(
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(double_not.arena_copy())),
+            alloc_current(Box::new(double_not.arena_copy())),
             &local_data,
         )
         .render_as3();
@@ -319,7 +284,7 @@ fn append_try_coerce_family() {
     let string_item = StringAvm2Item::new(None, None, "x");
     let coerced = string_item
         .tokens_try_coerce(
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(string_item.arena_copy())),
+            alloc_current(Box::new(string_item.arena_copy())),
             &local_data,
             "int",
             false,
@@ -329,7 +294,7 @@ fn append_try_coerce_family() {
     let no_abc = LocalData::new();
     let plain = string_item
         .tokens_try_coerce(
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(string_item.arena_copy())),
+            alloc_current(Box::new(string_item.arena_copy())),
             &no_abc,
             "int",
             false,
@@ -349,21 +314,15 @@ fn set_local_handle_set_coerce_unwraps() {
     let convert = ConvertAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(DoubleValueAvm2Item::new(
-            None, None, 1.5,
-        ))),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::int())),
+        alloc_current(Box::new(DoubleValueAvm2Item::new(None, None, 1.5))),
+        alloc_current(Box::new(TypeItem::int())),
     );
     let set_int = SetLocalAvm2Item::new(
         None,
         None,
         1,
-        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            convert,
-        ))),
-        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            TypeItem::int(),
-        ))),
+        Some(alloc_current(Box::new(convert))),
+        Some(alloc_current(Box::new(TypeItem::int()))),
     );
     assert_eq!(render(&set_int, &local_data), "_loc1_ = 1.5");
 
@@ -371,21 +330,15 @@ fn set_local_handle_set_coerce_unwraps() {
     let convert = ConvertAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(DoubleValueAvm2Item::new(
-            None, None, 1.5,
-        ))),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::int())),
+        alloc_current(Box::new(DoubleValueAvm2Item::new(None, None, 1.5))),
+        alloc_current(Box::new(TypeItem::int())),
     );
     let set_string = SetLocalAvm2Item::new(
         None,
         None,
         1,
-        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            convert,
-        ))),
-        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            TypeItem::string(),
-        ))),
+        Some(alloc_current(Box::new(convert))),
+        Some(alloc_current(Box::new(TypeItem::string()))),
     );
     assert_eq!(render(&set_string, &local_data), "_loc1_ = int(1.5)");
 }

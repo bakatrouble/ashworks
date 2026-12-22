@@ -23,6 +23,7 @@ use ffdec_lib::flash::ecma::object_type::ObjectType;
 use ffdec_lib::flash::ecma::{EcmaType, ecma_type_of};
 use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::model::callable::Callable;
 use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::type_item::TypeItem;
@@ -145,15 +146,11 @@ fn this_and_global_producers() {
 fn new_object_and_array_producers() {
     let pairs = vec![
         NameValuePair::new(
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
-                None, None, "a",
-            ))),
-            Some(ffdec_lib::graph::item_arena::alloc_current(int_item(7))),
+            alloc_current(Box::new(StringAvm2Item::new(None, None, "a"))),
+            Some(alloc_current(int_item(7))),
         ),
         NameValuePair::new(
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
-                None, None, "b",
-            ))),
+            alloc_current(Box::new(StringAvm2Item::new(None, None, "b"))),
             None,
         ),
     ];
@@ -162,7 +159,7 @@ fn new_object_and_array_producers() {
         None,
         pairs
             .into_iter()
-            .map(|pair| ffdec_lib::graph::item_arena::alloc_current(Box::new(pair)))
+            .map(|pair| alloc_current(Box::new(pair)))
             .collect(),
     );
     match new_object.get_result() {
@@ -177,10 +174,8 @@ fn new_object_and_array_producers() {
         None,
         None,
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
-                None, None, "x",
-            ))),
+            alloc_current(int_item(1)),
+            alloc_current(Box::new(StringAvm2Item::new(None, None, "x"))),
         ],
     );
     match new_array.get_result() {
@@ -197,8 +192,8 @@ fn new_object_and_array_producers() {
         None,
         None,
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(plain_this)),
+            alloc_current(int_item(1)),
+            alloc_current(Box::new(plain_this)),
         ],
     );
     assert_eq!(holed.get_result(), None);
@@ -213,8 +208,8 @@ fn get_property_and_convert_string_results() {
     let get_length = GetPropertyAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(object)),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(property_name)),
+        alloc_current(Box::new(object)),
+        alloc_current(Box::new(property_name)),
         None,
         None,
         false,
@@ -225,14 +220,8 @@ fn get_property_and_convert_string_results() {
     let empty_array_prop = GetPropertyAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(NewArrayAvm2Item::new(
-            None,
-            None,
-            Vec::new(),
-        ))),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
-            None, None, "length",
-        ))),
+        alloc_current(Box::new(NewArrayAvm2Item::new(None, None, Vec::new()))),
+        alloc_current(Box::new(StringAvm2Item::new(None, None, "length"))),
         None,
         None,
         false,
@@ -245,8 +234,8 @@ fn get_property_and_convert_string_results() {
     let convert = ConvertAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(plain_this)),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::string())),
+        alloc_current(Box::new(plain_this)),
+        alloc_current(Box::new(TypeItem::string())),
     );
     assert_eq!(
         convert.get_result(),

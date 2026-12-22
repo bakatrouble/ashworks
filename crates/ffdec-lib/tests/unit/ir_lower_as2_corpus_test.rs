@@ -23,13 +23,16 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use ffdec_lib::flash::abc::types::method_body::panic_message;
 use ffdec_lib::flash::action::action_graph::translate::TranslateViaGraphParams;
+use ffdec_lib::flash::action::action_graph::translate::translate_via_graph;
 use ffdec_lib::flash::action::cleaners::clean_actions::actions_to_tree;
 use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::ir::Dialect;
+use ffdec_lib::ir::convert::convert_actions_body;
 use ffdec_lib::ir::lower_as2::body_source;
 use ffdec_lib::ir::names::PrintCtx;
 
@@ -184,34 +187,28 @@ fn lower_as2_corpus_renders_without_panic() {
                     register_usage: None,
                     complete_code: None,
                 };
-                let (tree, captured) = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(
-                    || actions_to_tree(&params),
-                )) {
-                    Ok(Ok(pair)) => pair,
-                    Ok(Err(failure)) => {
-                        let mut retry = params.clone();
-                        retry.second_pass_data = Some(failure.data);
-                        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                            ffdec_lib::flash::action::action_graph::translate::translate_via_graph(
-                                &retry,
-                            )
-                        })) {
-                            Ok(Ok(pair)) => pair,
-                            _ => return None,
+                let (tree, captured) =
+                    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        actions_to_tree(&params)
+                    })) {
+                        Ok(Ok(pair)) => pair,
+                        Ok(Err(failure)) => {
+                            let mut retry = params.clone();
+                            retry.second_pass_data = Some(failure.data);
+                            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                translate_via_graph(&retry)
+                            })) {
+                                Ok(Ok(pair)) => pair,
+                                _ => return None,
+                            }
                         }
-                    }
-                    Err(_) => return None,
-                };
+                        Err(_) => return None,
+                    };
                 let mut local_data = LocalData::new();
                 local_data
                     .used_deobfuscations
                     .clone_from(&params.used_deobfuscations);
-                let body = ffdec_lib::ir::convert::convert_actions_body(
-                    tree,
-                    &local_data,
-                    captured.as_ref(),
-                    version,
-                );
+                let body = convert_actions_body(tree, &local_data, captured.as_ref(), version);
                 let print_ctx = PrintCtx::from_local_data(&local_data, Dialect::As2);
                 Some(body_source(&print_ctx, &body))
             }));
@@ -224,7 +221,7 @@ fn lower_as2_corpus_renders_without_panic() {
                 }
                 Err(payload) => {
                     counts.panics += 1;
-                    let msg = ffdec_lib::flash::abc::types::method_body::panic_message(&payload);
+                    let msg = panic_message(&payload);
                     eprintln!("PANIC swf {id} {path}: {msg}");
                 }
             }
@@ -330,17 +327,12 @@ fn lower_as2_fixture_bodies_match_captured_text() {
             Err(failure) => {
                 let mut retry = params.clone();
                 retry.second_pass_data = Some(failure.data);
-                ffdec_lib::flash::action::action_graph::translate::translate_via_graph(&retry)
+                translate_via_graph(&retry)
                     .unwrap_or_else(|_failure| panic!("fixture translates on retry"))
             }
         };
         let local_data = LocalData::new();
-        let body = ffdec_lib::ir::convert::convert_actions_body(
-            tree,
-            &local_data,
-            captured.as_ref(),
-            *version,
-        );
+        let body = convert_actions_body(tree, &local_data, captured.as_ref(), *version);
         let print_ctx = PrintCtx::from_local_data(&local_data, Dialect::As2);
         let new_text = body_source(&print_ctx, &body);
         assert_eq!(

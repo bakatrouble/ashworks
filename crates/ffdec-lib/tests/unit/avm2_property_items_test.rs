@@ -26,6 +26,10 @@ use ffdec_lib::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::current_arena;
+use ffdec_lib::graph::item_arena::ensure_unit;
+use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::simple_value::SimpleValue;
 
 #[test]
@@ -90,11 +94,7 @@ fn find_property_and_apply_type_printing() {
     let name: Box<dyn GraphTargetItem> = Box::new(FullMultinameAvm2Item::new_no_name(
         true, None, None, 1, None,
     ));
-    let fp = FindPropertyAvm2Item::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(name),
-    );
+    let fp = FindPropertyAvm2Item::new(None, None, alloc_current(name));
     assert_eq!(render(&fp, &local_data), "§§findproperty(myProp)");
 
     let object: Box<dyn GraphTargetItem> =
@@ -102,14 +102,10 @@ fn find_property_and_apply_type_printing() {
     let apply = ApplyTypeAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(object),
+        alloc_current(object),
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(
-                Box::new(NullAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>
-            ),
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
-                None, None, 7,
-            ))),
+            alloc_current(Box::new(NullAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>),
+            alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 7))),
         ],
     );
     assert_eq!(render(&apply, &local_data), "\"Vector\".<*,7>");
@@ -130,9 +126,11 @@ fn full_multiname_printing_and_top_level() {
         None,
         1,
         None,
-        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            StringAvm2Item::new(None, None, "dyn".to_string()),
-        ))),
+        Some(alloc_current(Box::new(StringAvm2Item::new(
+            None,
+            None,
+            "dyn".to_string(),
+        )))),
     );
     assert_eq!(render(&runtime, &local_data), "[\"dyn\"]");
     let missing = FullMultinameAvm2Item::new_no_name(true, None, None, 99, None);
@@ -161,12 +159,12 @@ fn full_multiname_printing_and_top_level() {
 fn format_property(
     object: &dyn GraphTargetItem,
     property: &dyn GraphTargetItem,
-    local_data: &ffdec_lib::graph::model::local_data::LocalData,
+    local_data: &LocalData,
     is_static: bool,
     null_condition: bool,
 ) -> String {
     let object_id = {
-        let (arena, guard) = ffdec_lib::graph::item_arena::ensure_unit();
+        let (arena, guard) = ensure_unit();
         if let Some(guard) = guard {
             std::mem::forget(guard);
         }
@@ -174,7 +172,7 @@ fn format_property(
         object.arena_shallow_copy(&mut arena)
     };
     let property_id = {
-        let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+        let arena = current_arena().expect("unit arena");
         let mut arena = arena.borrow_mut();
         property.arena_shallow_copy(&mut arena)
     };
@@ -207,7 +205,7 @@ fn format_property_paths() {
     let fp_object = FindPropertyAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(FullMultinameAvm2Item::new_no_name(
+        alloc_current(Box::new(FullMultinameAvm2Item::new_no_name(
             true, None, None, 1, None,
         ))),
     );
@@ -244,7 +242,7 @@ fn format_property_shadowed_trait_qualifier() {
     let fp_object = FindPropertyAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(FullMultinameAvm2Item::new_no_name(
+        alloc_current(Box::new(FullMultinameAvm2Item::new_no_name(
             true, None, None, 1, None,
         ))),
     );
@@ -256,23 +254,16 @@ fn format_property_shadowed_trait_qualifier() {
 #[test]
 fn is_identical_and_must_stay_intact() {
     let computed: Box<dyn GraphTargetItem> = Box::new(NullAvm2Item::new(None, None));
-    let reg = LocalRegAvm2Item::new(
-        None,
-        None,
-        2,
-        Some(ffdec_lib::graph::item_arena::alloc_current(computed)),
-        None,
-    );
+    let reg = LocalRegAvm2Item::new(None, None, 2, Some(alloc_current(computed)), None);
     let computed_id = reg.computed_value.expect("computed value");
-    let reg_id = ffdec_lib::graph::item_arena::alloc_current(Box::new(reg));
+    let reg_id = alloc_current(Box::new(reg));
     assert!(items_are_identical(reg_id, computed_id));
-    let other_null_id =
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(None, None)));
+    let other_null_id = alloc_current(Box::new(NullAvm2Item::new(None, None)));
     assert!(!items_are_identical(reg_id, other_null_id));
-    assert!(!must_stay_intact1(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(None, None)))
-    ));
-    assert!(!must_stay_intact2(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(None, None)))
-    ));
+    assert!(!must_stay_intact1(alloc_current(Box::new(
+        NullAvm2Item::new(None, None)
+    ))));
+    assert!(!must_stay_intact2(alloc_current(Box::new(
+        NullAvm2Item::new(None, None)
+    ))));
 }

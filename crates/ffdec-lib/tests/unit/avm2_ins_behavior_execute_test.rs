@@ -13,6 +13,7 @@ use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use ffdec_lib::flash::abc::avm2::local_data_area::LocalDataArea;
 
 use crate::avm2_property_fixture::make_abc;
+use ffdec_lib::flash::abc::avm2::instructions::stack::push_integer_type_ins::is_push_integer_type;
 
 #[test]
 fn bitwise_comparison_stack_execute() {
@@ -86,6 +87,6 @@ fn bitwise_comparison_stack_execute() {
     );
     assert_eq!(lda.operand_stack, vec![EcmaValue::Number(0.0)]);
 
-    assert!(ffdec_lib::flash::abc::avm2::instructions::stack::push_integer_type_ins::is_push_integer_type(avm2_instructions::PushInt));
-    assert!(!ffdec_lib::flash::abc::avm2::instructions::stack::push_integer_type_ins::is_push_integer_type(avm2_instructions::PushString));
+    assert!(is_push_integer_type(avm2_instructions::PushInt));
+    assert!(!is_push_integer_type(avm2_instructions::PushString));
 }

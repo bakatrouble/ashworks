@@ -18,6 +18,8 @@ use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::type_item::TypeItem;
 
 use crate::avm2_property_fixture::{make_abc, make_local_data, render};
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
     Box::new(IntegerValueAvm2Item::new(None, None, value))
@@ -28,11 +30,7 @@ fn increment_decrement_printing_and_results() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let increment = IncrementAvm2Item::new(
-        None,
-        None,
-        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
-    );
+    let increment = IncrementAvm2Item::new(None, None, Some(alloc_current(int_item(5))));
     assert_eq!(render(&increment, &local_data), "5 + 1");
     assert_eq!(increment.get_result(), Some(EcmaValue::Number(6.0)));
     assert!(increment.is_compile_time());
@@ -40,21 +38,16 @@ fn increment_decrement_printing_and_results() {
     let decrement = DecrementAvm2Item::new(
         None,
         None,
-        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            LocalRegAvm2Item::new(None, None, 1, None, None),
-        ))),
+        Some(alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 1, None, None,
+        )))),
     );
     assert_eq!(render(&decrement, &local_data), "_loc1_ - 1");
 
-    let float_increment = IncrementAvm2Item::new(
-        None,
-        None,
-        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
-    );
-    let float_type = float_increment.return_type(ffdec_lib::graph::item_arena::alloc_current(
-        Box::new(float_increment.arena_copy()),
-    ));
-    let float_type_item_rc = ffdec_lib::graph::unit_arena::must_rc(float_type);
+    let float_increment = IncrementAvm2Item::new(None, None, Some(alloc_current(int_item(5))));
+    let float_type =
+        float_increment.return_type(alloc_current(Box::new(float_increment.arena_copy())));
+    let float_type_item_rc = must_rc(float_type);
     let float_type_item = float_type_item_rc
         .as_any()
         .downcast_ref::<TypeItem>()
@@ -70,9 +63,7 @@ fn post_and_local_inc_dec_printing() {
     let post_increment = PostIncrementAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
-            None, None, 2, None, None,
-        ))),
+        alloc_current(Box::new(LocalRegAvm2Item::new(None, None, 2, None, None))),
         None,
     );
     assert_eq!(render(&post_increment, &local_data), "_loc2_++");
@@ -81,9 +72,7 @@ fn post_and_local_inc_dec_printing() {
     let post_decrement = PostDecrementAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
-            None, None, 2, None, None,
-        ))),
+        alloc_current(Box::new(LocalRegAvm2Item::new(None, None, 2, None, None))),
         None,
     );
     assert_eq!(render(&post_decrement, &local_data), "_loc2_--");
@@ -94,12 +83,10 @@ fn post_and_local_inc_dec_printing() {
 
     let dec_local = DecLocalAvm2Item::new(None, None, 3, None);
     assert_eq!(render(&dec_local, &local_data), "_loc3_--");
-    assert!(
-        inc_local.item_equals(&std::rc::Rc::new(
-            Box::new(IncLocalAvm2Item::new(None, None, 3, None)) as Box<dyn GraphTargetItem>
-        ))
-    );
-    assert!(!inc_local.item_equals(&std::rc::Rc::new(
+    assert!(inc_local.item_equals(&Rc::new(
+        Box::new(IncLocalAvm2Item::new(None, None, 3, None)) as Box<dyn GraphTargetItem>
+    )));
+    assert!(!inc_local.item_equals(&Rc::new(
         Box::new(dec_local.arena_copy()) as Box<dyn GraphTargetItem>
     )));
 }

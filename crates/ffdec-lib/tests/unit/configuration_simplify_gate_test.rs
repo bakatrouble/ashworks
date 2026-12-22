@@ -24,6 +24,11 @@ use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 
 use crate::avm2_property_fixture::make_abc;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::scope_stack::ScopeStack;
+use ffdec_lib::graph::translate_stack::TranslateStack;
 
 fn ins(address: i64, code: i32, operands: Vec<i32>) -> Avm2Instruction {
     Avm2Instruction::new_with_code(address, code, operands)
@@ -48,16 +53,15 @@ fn stack_top_after_add(simplify: bool) -> String {
     let end = code.code.len() - 1;
 
     let abc_rc = Rc::new(make_abc());
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
+    let mut output: Vec<ItemId> = Vec::new();
     let mut max_temp = 0i32;
-    let mut local_regs = ffdec_lib::graph::fast_hasher::fast_hash_map();
-    let mut local_reg_types = ffdec_lib::graph::fast_hasher::fast_hash_map();
-    let mut stack =
-        ffdec_lib::graph::translate_stack::TranslateStack::new(Some("test".to_string()));
-    let mut scope_stack = ffdec_lib::graph::scope_stack::ScopeStack::allowing_empty();
-    let mut local_scope_stack = ffdec_lib::graph::scope_stack::ScopeStack::allowing_empty();
+    let mut local_regs = fast_hash_map();
+    let mut local_reg_types = fast_hash_map();
+    let mut stack = TranslateStack::new(Some("test".to_string()));
+    let mut scope_stack = ScopeStack::allowing_empty();
+    let mut local_scope_stack = ScopeStack::allowing_empty();
     let mut visited = vec![false; code.code.len()];
-    let mut assignment_ips = ffdec_lib::graph::fast_hasher::fast_hash_map();
+    let mut assignment_ips = fast_hash_map();
     let bottom_locals = Rc::new(RefCell::new(Vec::new()));
     let mut line_start = None;
     let mut params = ffdec_lib::flash::abc::avm2::avm2_code::to_source_output::ToSourceParams {
@@ -65,9 +69,7 @@ fn stack_top_after_add(simplify: bool) -> String {
         output: &mut output,
         swf_version: 0,
         call_stack: Vec::new(),
-        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(
-            ffdec_lib::graph::fast_hasher::fast_hash_map(),
-        )),
+        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(fast_hash_map())),
         this_has_default_to_primitive: false,
         line_start_item: &mut line_start,
         path: "test",
@@ -131,14 +133,14 @@ fn append_try_simplify_branch_is_gated() {
     let add = AddAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
-        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+        alloc_current(int_item(1)),
+        alloc_current(int_item(2)),
     );
 
     set_simplify_expressions(false);
     let writer = add
         .tokens_try_coerce(
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(add.arena_copy())),
+            alloc_current(Box::new(add.arena_copy())),
             &local_data,
             "int",
             false,
@@ -149,7 +151,7 @@ fn append_try_simplify_branch_is_gated() {
     set_simplify_expressions(true);
     let writer = add
         .tokens_try_coerce(
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(add.arena_copy())),
+            alloc_current(Box::new(add.arena_copy())),
             &local_data,
             "int",
             false,

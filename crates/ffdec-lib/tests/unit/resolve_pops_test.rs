@@ -3,6 +3,7 @@
 //! resolution (lead ruling 2026-12-19: accept
 //! IR=Java; see `ir::resolve_pops` module doc).
 
+use ffdec_lib::ir::resolve_pops::resolve_pops_after_exit_ifs;
 use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
 
 fn lit_bool(v: bool) -> ffdec_lib::ir::ExprRef {
@@ -44,7 +45,7 @@ fn resolve_pops_assigns_pop_in_set_property_target() {
             init_property: false,
         })),
     ];
-    ffdec_lib::ir::resolve_pops::resolve_pops_after_exit_ifs(&mut list);
+    resolve_pops_after_exit_ifs(&mut list);
     assert_eq!(list.len(), 1, "push consumed: {list:?}");
     let Stmt::Expr(e) = &list[0] else {
         panic!("assign kept: {list:?}");
@@ -95,7 +96,7 @@ fn resolve_pops_assigns_pops_in_call_receiver_and_args() {
             receiver: None,
         })),
     ];
-    ffdec_lib::ir::resolve_pops::resolve_pops_after_exit_ifs(&mut list);
+    resolve_pops_after_exit_ifs(&mut list);
     assert_eq!(list.len(), 1, "both pushes consumed: {list:?}");
     let Stmt::Expr(e) = &list[0] else {
         panic!("call kept: {list:?}");
@@ -188,7 +189,7 @@ fn resolve_pops_can_move_rejects_side_effecting_pushed_value() {
                 init_property: false,
             })),
         ];
-        ffdec_lib::ir::resolve_pops::resolve_pops_after_exit_ifs(&mut list);
+        resolve_pops_after_exit_ifs(&mut list);
         assert_eq!(list.len(), 2, "push kept when it cannot move: {list:?}");
         assert!(
             matches!(&list[1], Stmt::Expr(e)

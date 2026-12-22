@@ -13,6 +13,7 @@ use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 
 use crate::avm2_property_fixture::make_abc;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
 
 fn ins(code: i32, operands: Vec<i32>) -> Avm2Instruction {
     Avm2Instruction::new_with_code(0, code, operands)
@@ -67,7 +68,7 @@ fn to_graph_target_items_straight_line() {
         Vec::new(),
         None,
         0,
-        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+        Rc::new(RefCell::new(fast_hash_map())),
         Vec::new(),
         &mut seen_methods,
     );
@@ -124,7 +125,7 @@ fn to_graph_target_items_with_init_traits_no_match() {
         Vec::new(),
         Some(traits),
         0,
-        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+        Rc::new(RefCell::new(fast_hash_map())),
         Vec::new(),
         &mut seen_methods2,
     );

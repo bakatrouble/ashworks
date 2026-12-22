@@ -12,6 +12,7 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::flash::action::action::Action;
+use ffdec_lib::flash::action::action::ActionBase;
 use ffdec_lib::flash::action::action_script_array::ActionScriptArray;
 use ffdec_lib::flash::action::action_script_function::ActionScriptFunction;
 use ffdec_lib::flash::action::action_script_object::ActionScriptObject;
@@ -52,8 +53,8 @@ fn text(value: &str) -> ScriptValue {
 fn push_action(values: Vec<PushValue>) -> Box<dyn Action> {
     let content: i32 = values.iter().map(PushValue::content_bytes_length).sum();
     Box::new(ActionPush {
-        base: ffdec_lib::flash::action::action::ActionBase::new(0x96, content, "UTF-8"),
-        values: std::rc::Rc::from(values),
+        base: ActionBase::new(0x96, content, "UTF-8"),
+        values: Rc::from(values),
         replacement: None,
         constant_pool: None,
     })
@@ -204,7 +205,7 @@ fn execute_add2_string_concat_and_compare() {
 fn execute_constant_pool_and_control() {
     let mut lda = LocalDataArea::new(stage_cell());
     let pool = ActionConstantPool {
-        base: ffdec_lib::flash::action::action::ActionBase::new(0x88, 0, "UTF-8"),
+        base: ActionBase::new(0x88, 0, "UTF-8"),
         constant_pool: vec!["_global".to_string(), "__resolve".to_string()],
     };
     assert!(execute_action(&pool, &mut lda));

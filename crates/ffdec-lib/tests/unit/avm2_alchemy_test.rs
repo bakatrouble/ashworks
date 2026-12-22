@@ -17,6 +17,8 @@ use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
     Box::new(IntegerValueAvm2Item::new(None, None, value))
@@ -29,11 +31,10 @@ fn alchemy_load_store_translate() {
     assert!(!is_alchemy_type(avm2_instructions::Add));
 
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(4)));
+    fx.stack.push(alloc_current(int_item(4)));
     fx.translate(avm2_instructions::Li8, Vec::new());
     let popped = fx.stack.pop().expect("li8 pushes load item");
-    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let popped_rc = must_rc(popped);
     let item = popped_rc
         .as_any()
         .downcast_ref::<AlchemyLoadAvm2Item>()
@@ -43,10 +44,8 @@ fn alchemy_load_store_translate() {
 
     // Sf32: value then offset on the stack; item queued.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(7))); // value
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(4))); // offset
+    fx.stack.push(alloc_current(int_item(7))); // value
+    fx.stack.push(alloc_current(int_item(4))); // offset
     fx.translate(avm2_instructions::Sf32, Vec::new());
     assert!(
         fx.stack
@@ -56,7 +55,7 @@ fn alchemy_load_store_translate() {
                 item.slot_rc()
                     .as_any()
                     .downcast_ref::<AlchemyStoreAvm2Item>()
-                    .map(ffdec_lib::flash::abc::avm2::model::alchemy_store_avm2_item::AlchemyStoreAvm2Item::arena_copy)
+                    .map(AlchemyStoreAvm2Item::arena_copy)
             })
             .any(|item| item.type_name == "f" && item.size == 32),
         "sf32 queues a float store item"

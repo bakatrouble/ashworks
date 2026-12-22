@@ -3,6 +3,8 @@
 //! the cases exercised by FFDec's
 //! `ActionScript2AssemblerTest` (`ASMParser.parse`).
 
+use ffdec_lib::flash::action::action::Action;
+use ffdec_lib::flash::action::action_list::ActionList;
 use ffdec_lib::flash::action::parser::pcode::ASMParser;
 use ffdec_lib::flash::action::parser::pcode::action_parse_exception::ActionParseException;
 use ffdec_lib::flash::action::parser::pcode::asm_parser::SwfProfile;
@@ -296,7 +298,7 @@ fn parser_get_url2_both_layouts() {
         .expect("modern layout");
     let legacy = ASMParser::parse(0, true, "GetURL2 true, false, 1\n", 8, false, "UTF-8", None)
         .expect("legacy layout");
-    let read = |list: &ffdec_lib::flash::action::action_list::ActionList| {
+    let read = |list: &ActionList| {
         list.actions[0]
             .as_any()
             .downcast_ref::<ActionGetURL2>()
@@ -322,8 +324,7 @@ impl SwfProfile for NopProfile {
         _constant_pool: &[String],
         _version: i32,
         _charset: &str,
-    ) -> Result<Option<Box<dyn ffdec_lib::flash::action::action::Action>>, ActionParseException>
-    {
+    ) -> Result<Option<Box<dyn Action>>, ActionParseException> {
         if instruction_name.eq_ignore_ascii_case("MyCustom") {
             Ok(Some(Box::new(ActionNop::new())))
         } else {

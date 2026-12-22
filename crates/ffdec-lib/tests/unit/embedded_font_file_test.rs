@@ -17,6 +17,7 @@ use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportS
 use super::as3_script_exporter_test::{file_attributes_as3, swf_with_tags, tag_bytes};
 use super::embedded_assets_test::{rect_bytes, symbol_class_tag};
 use super::embedded_fonts_test::outline_events;
+use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
 struct BitWriter {
     bytes: Vec<u8>,
@@ -289,9 +290,7 @@ fn embedded_font_export_and_embed_line_agree() {
     );
 
     // font_export_file_name matches the embedded path.
-    let Some(ffdec_lib::flash::tags::resolved_tag::ResolvedTag::DefineFont2(parsed)) =
-        swf.get_character(7)
-    else {
+    let Some(ResolvedTag::DefineFont2(parsed)) = swf.get_character(7) else {
         panic!("font missing");
     };
     assert_eq!(

@@ -10,6 +10,7 @@ use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
+use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 use ffdec_lib::graph::dotted_chain::DottedChain;
 
@@ -218,7 +219,7 @@ fn packaged_slotconst_prints_import_inside_package() {
         10,
         true,
         &HashSet::new(),
-        &mut ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new(),
+        &mut GeneratedNamespaces::new(),
     );
     assert!(text.contains("package pack"), "{text:?}");
     assert!(text.contains("import pack2.Thing;"), "{text:?}");

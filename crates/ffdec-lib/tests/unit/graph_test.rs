@@ -14,10 +14,15 @@ use ffdec_lib::graph::graph_part::GraphPart;
 use ffdec_lib::graph::graph_part::GraphPartRef;
 use ffdec_lib::graph::graph_part::reachability::leads_to;
 use ffdec_lib::graph::graph_part::visited::VisitedGraphParts;
+use ffdec_lib::graph::graph_part_change_exception::GraphPartChangeException;
 use ffdec_lib::graph::graph_source::GraphSource;
 use ffdec_lib::graph::graph_source_item::GraphSourceItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::SourceId;
+use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
+use ffdec_lib::graph::unit_arena::alloc_source_current;
 
 /// Stub instruction with configurable control-flow kind.
 #[derive(Debug, Clone, Default)]
@@ -62,7 +67,7 @@ impl GraphSourceItem for StubInsn {
         &self,
         _local_data: &mut dyn BaseLocalData,
         _stack: &mut TranslateStack,
-        _output: &mut Vec<ffdec_lib::graph::item_arena::ItemId>,
+        _output: &mut Vec<ItemId>,
         _static_operation: i32,
         _path: &str,
     ) {
@@ -170,8 +175,8 @@ impl GraphSource for StubCode {
     fn size(&self) -> i32 {
         i32::try_from(self.insns.len()).unwrap_or(i32::MAX)
     }
-    fn get(&self, pos: i32) -> ffdec_lib::graph::item_arena::SourceId {
-        ffdec_lib::graph::unit_arena::alloc_source_current(Rc::new(
+    fn get(&self, pos: i32) -> SourceId {
+        alloc_source_current(Rc::new(
             self.insns[usize::try_from(pos).unwrap_or(0)].clone(),
         ))
     }
@@ -195,7 +200,7 @@ impl GraphSource for StubCode {
     }
     fn translate_part(
         &self,
-        output: &mut Vec<ffdec_lib::graph::item_arena::ItemId>,
+        output: &mut Vec<ItemId>,
         _graph: &Graph,
         _part: &GraphPartRef,
         _local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
@@ -204,16 +209,12 @@ impl GraphSource for StubCode {
         _end: i32,
         _static_operation: i32,
         _path: Option<&str>,
-    ) -> Result<(), ffdec_lib::graph::graph_part_change_exception::GraphPartChangeException> {
+    ) -> Result<(), GraphPartChangeException> {
         if self.push_true {
-            stack.push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-                TrueItem::new(None, None, None),
-            )));
+            stack.push(alloc_current(Box::new(TrueItem::new(None, None, None))));
         }
         if self.emit_true {
-            output.push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-                TrueItem::new(None, None, None),
-            )));
+            output.push(alloc_current(Box::new(TrueItem::new(None, None, None))));
         }
         Ok(())
     }

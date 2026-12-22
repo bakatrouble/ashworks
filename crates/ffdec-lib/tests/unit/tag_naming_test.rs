@@ -5,11 +5,13 @@
 //! `ImportAssetsTag.java:139-152`,
 //! `Helper.escapeExportname` Helper.java:251-256).
 
+use ffdec_lib::flash::amf::amf3::Amf3Value as Amf3Amf3Value;
 use ffdec_lib::flash::amf::amf3::amf3_value::Amf3Value;
 use ffdec_lib::flash::tags::base::place_object_type_tag::PlaceObjectTypeTag;
 use ffdec_lib::flash::tags::base::remove_tag::escape_exportname;
 use ffdec_lib::flash::tags::import_assets_tag::ImportAssetsTag;
 use ffdec_lib::flash::tags::import_assets2_tag::ImportAssets2Tag;
+use ffdec_lib::flash::tags::place_object_tag::PlaceObjectTag;
 use ffdec_lib::flash::tags::place_object3_tag::PlaceObject3Tag;
 use ffdec_lib::flash::tags::place_object4_tag::PlaceObject4Tag;
 use ffdec_lib::flash::tags::remove_object_tag::RemoveObjectTag;
@@ -189,10 +191,8 @@ fn place_object_typed_accessors() {
     let mut tag4 = PlaceObject4Tag::new();
     assert!(tag4.get_amf_data().is_none());
     tag4.amf_data = Some(
-        Amf3Value::with_value(Some(&ffdec_lib::flash::amf::amf3::Amf3Value::Str(
-            "tail".to_string(),
-        )))
-        .expect("string AMF value valid"),
+        Amf3Value::with_value(Some(&Amf3Amf3Value::Str("tail".to_string())))
+            .expect("string AMF value valid"),
     );
     // Qualified: PlaceObject4Tag's inherent
     // `get_amf_data -> &Option<..>` shadows the trait method.
@@ -202,7 +202,7 @@ fn place_object_typed_accessors() {
     );
 
     // PlaceObject (v1) defaults: null / no-op setters.
-    let mut tag1 = ffdec_lib::flash::tags::place_object_tag::PlaceObjectTag::new();
+    let mut tag1 = PlaceObjectTag::new();
     assert!(tag1.get_clip_actions().is_none());
     assert!(tag1.get_background_color().is_none());
     assert!(tag1.get_amf_data().is_none());

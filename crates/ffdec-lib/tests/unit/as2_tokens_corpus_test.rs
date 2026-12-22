@@ -12,11 +12,13 @@ use std::io::Read;
 use std::rc::Rc;
 
 use ffdec_lib::flash::action::action_graph::translate::TranslateViaGraphParams;
+use ffdec_lib::flash::action::action_graph::translate::translate_via_graph;
 use ffdec_lib::flash::action::cleaners::clean_actions::actions_to_tree;
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::ir::Dialect;
+use ffdec_lib::ir::convert::convert_actions_body;
 use ffdec_lib::ir::lower_as2::body_source;
 use ffdec_lib::ir::names::PrintCtx;
 
@@ -115,9 +117,7 @@ fn as2_tokens_match_old_printer_over_corpus_subset() {
                         let mut retry = params.clone();
                         retry.second_pass_data = Some(failure.data);
                         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                            ffdec_lib::flash::action::action_graph::translate::translate_via_graph(
-                                &retry,
-                            )
+                            translate_via_graph(&retry)
                         })) {
                             Ok(Ok(pair)) => pair,
                             _ => continue,
@@ -131,12 +131,7 @@ fn as2_tokens_match_old_printer_over_corpus_subset() {
                 .clone_from(&params.used_deobfuscations);
             // Scripts that cannot translate/print are not counted.
             total_scripts += 1;
-            let body = ffdec_lib::ir::convert::convert_actions_body(
-                tree,
-                &local_data,
-                captured.as_ref(),
-                version,
-            );
+            let body = convert_actions_body(tree, &local_data, captured.as_ref(), version);
             let print_ctx = PrintCtx::from_local_data(&local_data, Dialect::As2);
             let _text = body_source(&print_ctx, &body);
             matched += 1;

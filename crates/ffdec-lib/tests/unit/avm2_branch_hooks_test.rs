@@ -21,6 +21,9 @@ use ffdec_lib::ir::print_arena::stmt_list_new;
 use ffdec_lib::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 use crate::avm2_property_fixture::make_abc;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::current_arena;
 
 fn local(reg: i32) -> Box<dyn GraphTargetItem> {
     Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
@@ -66,13 +69,11 @@ fn make_all_commands_strips_new_function() {
     let graph = graph_with_version(10);
     let mut stack = TranslateStack::new(None);
     stack.set_connected_output(0, Vec::new(), None);
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        new_function_item(),
-    ));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(local(1)));
-    let mut commands: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
+    stack.push(alloc_current(new_function_item()));
+    stack.push(alloc_current(local(1)));
+    let mut commands: Vec<ItemId> = Vec::new();
     graph.make_all_commands(&mut commands, &mut stack);
-    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    let arena = current_arena().expect("unit arena");
     let arena = arena.borrow();
     assert!(
         commands.iter().all(|id| arena
@@ -90,9 +91,7 @@ fn make_all_branch_commands_keeps_new_function_for_ternar() {
     let graph = graph_with_version(10);
     let mut stack = TranslateStack::new(None);
     stack.set_connected_output(0, Vec::new(), None);
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        new_function_item(),
-    ));
+    stack.push(alloc_current(new_function_item()));
     let list = stmt_list_new();
     let has_empty = Reference::new(false);
     let mut found_gotos: Vec<Option<String>> = Vec::new();
@@ -126,19 +125,10 @@ fn make_all_branch_commands_keeps_new_function_for_ternar() {
 fn get_if_expression_dup_setlocal() {
     let graph = graph_with_version(10);
     let mut stack = TranslateStack::new(None);
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(local(0)));
-    let mut set_local = SetLocalAvm2Item::new(
-        None,
-        None,
-        2,
-        Some(ffdec_lib::graph::item_arena::alloc_current(local(5))),
-        None,
-    );
+    stack.push(alloc_current(local(0)));
+    let mut set_local = SetLocalAvm2Item::new(None, None, 2, Some(alloc_current(local(5))), None);
     set_local.directly_caused_by_dup = true;
-    stack.set_mark(
-        "firstSetLocal",
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(set_local)),
-    );
+    stack.set_mark("firstSetLocal", alloc_current(Box::new(set_local)));
     let mut output: Vec<Stmt> = Vec::new();
     let result = graph.get_if_expression(&BaseLocalDataBase::new(), &mut stack, &mut output);
     let result_reg = result.map(|expr| match &expr.kind {

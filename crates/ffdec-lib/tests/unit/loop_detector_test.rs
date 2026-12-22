@@ -29,10 +29,7 @@ pub(crate) fn detect(
     switch_breaks: &[Option<GraphPartRef>],
 ) -> Vec<LoopRef> {
     let mut loops: Vec<LoopRef> = Vec::new();
-    let breaks: Vec<GraphPartRef> = switch_breaks
-        .iter()
-        .filter_map(std::clone::Clone::clone)
-        .collect();
+    let breaks: Vec<GraphPartRef> = switch_breaks.iter().filter_map(Clone::clone).collect();
     // NOTE: Java passes switchBreaks lists that may contain null
     // (testSwitchFallthroughStatesRemainInsideLoop passes
     // [null]); our detector signature takes plain parts, and the

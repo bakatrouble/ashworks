@@ -10,6 +10,7 @@
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::swf::Swf;
+use ffdec_lib::flash::xfl::export::export_package_with;
 use ffdec_lib::flash::xfl::{FlaVersion, XflExportSettings};
 
 #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
@@ -157,7 +158,7 @@ fn converter_emits_as3_packs_into_scripts() {
     let swf = fixture_swf();
     let dir = std::env::temp_dir().join(format!("ffdec-xfl-as3-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let export = ffdec_lib::flash::xfl::export::export_package_with(
+    let export = export_package_with(
         &swf,
         &dir,
         XflExportSettings::default(),
@@ -182,14 +183,8 @@ fn converter_emits_as3_packs_into_scripts() {
         export_script: false,
         ..XflExportSettings::default()
     };
-    let export2 = ffdec_lib::flash::xfl::export::export_package_with(
-        &swf,
-        &dir,
-        no_scripts,
-        FlaVersion::Cs6,
-        "As3Fixture",
-    )
-    .expect("XFL export succeeds without scripts");
+    let export2 = export_package_with(&swf, &dir, no_scripts, FlaVersion::Cs6, "As3Fixture")
+        .expect("XFL export succeeds without scripts");
     assert!(
         !export2
             .extra_files

@@ -6,6 +6,8 @@
 
 use std::sync::Arc;
 
+use ffdec_lib::flash::amf::amf3::Amf3Value;
+use ffdec_lib::flash::importers::amf::amf3::ImportedValue;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag_with_version};
 use ffdec_lib::flash::tags::tag_stub::{TagStub, read_tag_stub};
@@ -162,9 +164,7 @@ fn place_family_round_trip() {
             let amf = t.amf_data.clone().expect("amf tail");
             assert_eq!(
                 amf.get_value(),
-                ffdec_lib::flash::importers::amf::amf3::ImportedValue::Amf(
-                    ffdec_lib::flash::amf::amf3::Amf3Value::Str("x".to_string())
-                )
+                ImportedValue::Amf(Amf3Value::Str("x".to_string()))
             );
         }
         other => panic!("expected PlaceObject4, got {other:?}"),

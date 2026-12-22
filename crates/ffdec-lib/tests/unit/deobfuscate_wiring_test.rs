@@ -23,6 +23,7 @@ use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use ffdec_lib::flash::abc::types::method_body::convert_method_body;
 use ffdec_lib::flash::xfl::converter::script::actions_to_script;
+use ffdec_lib::graph::item_arena::alloc_current;
 
 fn fixture_abc() -> Rc<Abc> {
     let pool = ConstantPool {
@@ -159,9 +160,7 @@ fn make_push_uses_dummy_inclusive_pool_index() {
     // ints vec![0, 100000, 2000]: 100000 (> pushshort range) is pool index 1.
     let ins = make_push(
         &abc,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
-            None, None, 100_000,
-        ))),
+        alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 100_000))),
     )
     .expect("pushint for pooled int");
     assert_eq!(ins.definition.name, "pushint");
@@ -169,9 +168,7 @@ fn make_push_uses_dummy_inclusive_pool_index() {
     // doubles vec![0, 1.5, 2.5]: 2.5 is pool index 2.
     let ins = make_push(
         &abc,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(DoubleValueAvm2Item::new(
-            None, None, 2.5,
-        ))),
+        alloc_current(Box::new(DoubleValueAvm2Item::new(None, None, 2.5))),
     )
     .expect("pushdouble for pooled double");
     assert_eq!(ins.definition.name, "pushdouble");
@@ -179,11 +176,7 @@ fn make_push_uses_dummy_inclusive_pool_index() {
     // strings vec!["", "aa", "bb"]: "bb" is pool index 2.
     let ins = make_push(
         &abc,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
-            None,
-            None,
-            "bb".to_string(),
-        ))),
+        alloc_current(Box::new(StringAvm2Item::new(None, None, "bb".to_string()))),
     )
     .expect("pushstring for pooled string");
     assert_eq!(ins.definition.name, "pushstring");

@@ -5,10 +5,13 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
+use ffdec_lib::flash::tags::define_text_tag::DefineTextTag;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
+use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 use ffdec_lib::flash::types::rgb::Rgb;
 use ffdec_lib::flash::types::rgba::Rgba;
+use ffdec_lib::flash::types::text_record::TextRecord;
 
 #[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
@@ -20,7 +23,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 }
 
 #[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
-fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
+fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
     bytes.extend_from_slice(payload);
@@ -45,7 +48,7 @@ fn define_text_record_rgb() {
     }
 }
 
-fn assert_define_text_fields(tag: &ffdec_lib::flash::tags::define_text_tag::DefineTextTag) {
+fn assert_define_text_fields(tag: &DefineTextTag) {
     assert_eq!(tag.character_id, 12);
     assert_eq!(tag.glyph_bits, 5);
     assert_eq!(tag.advance_bits, 8);
@@ -64,10 +67,7 @@ fn assert_define_text_fields(tag: &ffdec_lib::flash::tags::define_text_tag::Defi
     assert_glyph_entries(tag, record);
 }
 
-fn assert_glyph_entries(
-    tag: &ffdec_lib::flash::tags::define_text_tag::DefineTextTag,
-    record: &ffdec_lib::flash::types::text_record::TextRecord,
-) {
+fn assert_glyph_entries(tag: &DefineTextTag, record: &TextRecord) {
     assert_eq!(record.glyph_entries.len(), 2);
     assert_eq!(record.glyph_entries[0].glyph_index, 3);
     assert_eq!(record.glyph_entries[0].glyph_advance, 10);

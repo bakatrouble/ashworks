@@ -14,8 +14,12 @@ use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
 use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
+use ffdec_lib::graph::fast_hasher::fast_hash_set;
 use ffdec_lib::graph::graph::Graph;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::ir::final_process_avm2_cleanup::final_process_exception_sets;
+use ffdec_lib::ir::temp_reads::collect_temp_reads_list;
 
 fn local(reg: i32) -> Box<dyn GraphTargetItem> {
     Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
@@ -114,10 +118,9 @@ fn printed_children_compound_assignment() {
             declared: false,
         }]
     };
-    let plain = ffdec_lib::ir::temp_reads::collect_temp_reads_list(&assign(None));
+    let plain = collect_temp_reads_list(&assign(None));
     assert_eq!(plain, std::collections::HashSet::from([7]));
-    let with_compound =
-        ffdec_lib::ir::temp_reads::collect_temp_reads_list(&assign(Some(temp_read(2))));
+    let with_compound = collect_temp_reads_list(&assign(Some(temp_read(2))));
     assert_eq!(
         with_compound,
         std::collections::HashSet::from([2]),
@@ -173,7 +176,7 @@ fn final_process_after_removes_exception_set_slot() {
         abc: Rc::new(make_abc()),
         expr_addrs: &addrs,
     };
-    ffdec_lib::ir::final_process_avm2_cleanup::final_process_exception_sets(&mut list, &mut ctx);
+    final_process_exception_sets(&mut list, &mut ctx);
     assert_eq!(list.len(), 1, "exception-valued setslot removed: {list:?}");
     assert!(matches!(
         &list[0],
@@ -186,7 +189,7 @@ fn get_final_data_carries_avm2_fields() {
     let (_hooks, graph) = avm2_graph();
     let mut local_data = Avm2LocalData::new();
     local_data.local_reg_names.insert(1, "x".to_string());
-    let mut expected = ffdec_lib::graph::fast_hasher::fast_hash_set();
+    let mut expected = fast_hash_set();
     expected.insert(4);
     local_data
         .set_local_pos_to_get_local_pos
@@ -240,7 +243,7 @@ fn prepare_branch_freshens_local_scope_stack() {
     local_data
         .local_scope_stack
         .borrow_mut()
-        .push(ffdec_lib::graph::item_arena::alloc_current(local(4)));
+        .push(alloc_current(local(4)));
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data));
     let prepared = graph.prepare_branch_local_data(&cell);
     let borrowed = prepared.borrow();

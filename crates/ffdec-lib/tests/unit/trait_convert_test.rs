@@ -13,6 +13,7 @@ use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{
     get_metadata_table, value_kind_as_string,
 };
+use ffdec_lib::ir::lower::program_source;
 
 /// Strings: 1=val 2=Object 3=Meta 4=k 5=v.
 /// Namespaces: 1=public. Multinames: 1=val
@@ -101,7 +102,7 @@ fn render_slot_text(abc: &Rc<Abc>, trait_: &Trait) -> String {
         fully_qualified_names: Vec::new(),
         swf_version: 10,
     };
-    ffdec_lib::ir::lower::program_source(&ctx, &stmts)
+    program_source(&ctx, &stmts)
 }
 
 #[test]

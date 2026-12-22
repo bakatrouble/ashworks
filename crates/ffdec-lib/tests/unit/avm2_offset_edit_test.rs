@@ -16,6 +16,7 @@ use ffdec_lib::graph::graph_source_item::GraphSourceItem;
 use ffdec_lib::helpers::reference::Reference;
 
 use crate::avm2_property_fixture::make_abc;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
 
 fn ins(address: i64, code: i32, operands: Vec<i32>) -> Avm2Instruction {
     Avm2Instruction::new_with_code(address, code, operands)
@@ -359,12 +360,12 @@ fn reachable_helpers_walk_refs_and_branches() {
         false,
         0,
         -1,
-        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+        Rc::new(RefCell::new(fast_hash_map())),
         Rc::new(make_abc()),
         None,
         HashMap::new(),
         Vec::new(),
-        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+        Rc::new(RefCell::new(fast_hash_map())),
     );
     let mut reached: Vec<i32> = Vec::new();
     Avm2Code::get_reachable_ips(&source, 0, &mut reached);

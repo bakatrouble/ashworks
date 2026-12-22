@@ -7,7 +7,9 @@ use std::sync::Arc;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::define_button_tag::DefineButtonTag;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
+use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
+use ffdec_lib::flash::types::button_record::ButtonRecord;
 use ffdec_lib::flash::types::filters::filter::Filter;
 use ffdec_lib::flash::types::has_character_id::HasCharacterId;
 
@@ -21,7 +23,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 }
 
 #[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
-fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
+fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
     bytes.extend_from_slice(payload);
@@ -94,10 +96,10 @@ fn assert_button_tail(tag: &DefineButtonTag) {
 
 #[test]
 fn button_record_copy_is_independent() {
-    let mut record = ffdec_lib::flash::types::button_record::ButtonRecord::new();
+    let mut record = ButtonRecord::new();
     record.character_id = 5;
     record.place_matrix.translate_x = 7;
-    let mut copied = ffdec_lib::flash::types::button_record::ButtonRecord::copy_from(&record);
+    let mut copied = ButtonRecord::copy_from(&record);
     copied.set_character_id(6);
     copied.place_matrix.translate_x = 8;
     assert_eq!(record.character_id, 5);

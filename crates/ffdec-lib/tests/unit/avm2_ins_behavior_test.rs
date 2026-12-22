@@ -18,6 +18,12 @@ use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc, render};
+use ffdec_lib::flash::abc::avm2::avm2_runtime::Avm2Runtime;
+use ffdec_lib::flash::abc::avm2::avm2_runtime_info::Avm2RuntimeInfo;
+use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::default_verify;
+use ffdec_lib::flash::abc::avm2::instructions::instruction_set_at;
+use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use ffdec_lib::graph::item_arena::alloc_current;
 
 fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
     Box::new(IntegerValueAvm2Item::new(None, None, value))
@@ -26,42 +32,34 @@ fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
 #[test]
 fn arithmetic_translate_dispatch() {
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
+    fx.stack.push(alloc_current(int_item(1)));
+    fx.stack.push(alloc_current(int_item(2)));
     fx.translate(avm2_instructions::Add, Vec::new());
     assert_eq!(fx.pop_rendered(), "1 + 2");
 
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(10)));
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(3)));
+    fx.stack.push(alloc_current(int_item(10)));
+    fx.stack.push(alloc_current(int_item(3)));
     fx.translate(avm2_instructions::Divide, Vec::new());
     assert_eq!(fx.pop_rendered(), "10 / 3");
 
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
+    fx.stack.push(alloc_current(int_item(5)));
     fx.translate(avm2_instructions::Negate, Vec::new());
     assert_eq!(fx.pop_rendered(), "-5");
 
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item::new(
-                None, None, 3, None, None,
-            ),
-        )));
+    fx.stack.push(alloc_current(Box::new(LocalRegAvm2Item::new(
+        None, None, 3, None, None,
+    ))));
     fx.translate(avm2_instructions::Increment, Vec::new());
     assert_eq!(fx.pop_rendered(), "_loc3_ + 1");
 
     let mut fx = Fixture::new();
     fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            IntegerValueAvm2Item::new(None, None, 1),
-        )));
+        .push(alloc_current(Box::new(IntegerValueAvm2Item::new(
+            None, None, 1,
+        ))));
     fx.translate(avm2_instructions::Not, Vec::new());
     assert_eq!(fx.pop_rendered(), "!1");
 
@@ -242,38 +240,24 @@ fn default_verify_pool_ranges() {
     let constants = Avm2ConstantPool::new(abc_rc);
 
     // getproperty multiname index 1 is in range (8 multinames).
-    let def = ffdec_lib::flash::abc::avm2::instructions::instruction_set_at(
-        avm2_instructions::GetProperty,
-    )
-    .unwrap();
+    let def = instruction_set_at(avm2_instructions::GetProperty).unwrap();
     let lda = LocalDataArea::new();
     let ins = Avm2Instruction::new_with_code(0, avm2_instructions::GetProperty, vec![1]);
-    ffdec_lib::flash::abc::avm2::instructions::ins_behavior::default_verify(
-        def, &lda, &constants, &ins,
-    )
-    .unwrap();
+    default_verify(def, &lda, &constants, &ins).unwrap();
 
     let ins_bad = Avm2Instruction::new_with_code(0, avm2_instructions::GetProperty, vec![99]);
-    let err = ffdec_lib::flash::abc::avm2::instructions::ins_behavior::default_verify(
-        def, &lda, &constants, &ins_bad,
-    )
-    .unwrap_err();
+    let err = default_verify(def, &lda, &constants, &ins_bad).unwrap_err();
     assert_eq!(err.code, 1032);
     assert_eq!(err.base.message, "VerifyError: Error #1032");
 
     // Debug verify includes the message.
     let mut lda_debug = LocalDataArea::new();
-    lda_debug.runtime_info = Some(
-        ffdec_lib::flash::abc::avm2::avm2_runtime_info::Avm2RuntimeInfo {
-            runtime: ffdec_lib::flash::abc::avm2::avm2_runtime::Avm2Runtime::Unknown,
-            version: 0,
-            debug: true,
-        },
-    );
-    let err = ffdec_lib::flash::abc::avm2::instructions::ins_behavior::default_verify(
-        def, &lda_debug, &constants, &ins_bad,
-    )
-    .unwrap_err();
+    lda_debug.runtime_info = Some(Avm2RuntimeInfo {
+        runtime: Avm2Runtime::Unknown,
+        version: 0,
+        debug: true,
+    });
+    let err = default_verify(def, &lda_debug, &constants, &ins_bad).unwrap_err();
     assert_eq!(
         err.base.message,
         "VerifyError: Error #1032: Cpool index 99 is out of range 8."
@@ -295,18 +279,14 @@ fn default_verify_pool_ranges() {
 #[test]
 fn bitwise_comparison_stack_translate() {
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(3)));
+    fx.stack.push(alloc_current(int_item(5)));
+    fx.stack.push(alloc_current(int_item(3)));
     fx.translate(avm2_instructions::BitAnd, Vec::new());
     assert_eq!(fx.pop_rendered(), "5 & 3");
 
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack.push(alloc_current(int_item(2)));
+    fx.stack.push(alloc_current(int_item(1)));
     fx.translate(avm2_instructions::GreaterThan, Vec::new());
     assert_eq!(fx.pop_rendered(), "2 > 1");
 
@@ -332,16 +312,14 @@ fn bitwise_comparison_stack_translate() {
 
     // Dup of a simple value duplicates.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
+    fx.stack.push(alloc_current(int_item(5)));
     fx.translate(avm2_instructions::Dup, Vec::new());
     assert_eq!(fx.pop_rendered(), "5");
     assert_eq!(fx.pop_rendered(), "5");
 
     // Pop moves the item to output.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(7)));
+    fx.stack.push(alloc_current(int_item(7)));
     fx.stack.set_connected_output(0, Vec::new(), None);
     fx.translate(avm2_instructions::Pop, Vec::new());
     let connected = fx.stack.take_connected_output().unwrap_or_default();
@@ -350,10 +328,8 @@ fn bitwise_comparison_stack_translate() {
 
     // Swap of simple values exchanges them.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
+    fx.stack.push(alloc_current(int_item(1)));
+    fx.stack.push(alloc_current(int_item(2)));
     fx.translate(avm2_instructions::Swap, Vec::new());
     assert_eq!(fx.pop_rendered(), "1");
     assert_eq!(fx.pop_rendered(), "2");

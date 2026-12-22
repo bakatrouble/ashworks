@@ -8,12 +8,23 @@
 
 use ffdec_lib::graph::graph::Graph;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::current_arena;
+use ffdec_lib::graph::item_arena::id_from_box;
+use ffdec_lib::graph::item_arena::ids_from_boxes;
+use ffdec_lib::graph::item_arena::open_unit;
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::model::continue_item::ContinueItem;
 use ffdec_lib::graph::model::false_item::FalseItem;
 use ffdec_lib::graph::model::if_item::IfItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::model::while_item::WhileItem;
+use ffdec_lib::graph::unit_arena::must_rc;
+use ffdec_lib::ir::final_process::base_final_process_all;
+use ffdec_lib::ir::goto_expand::expand_gotos;
+use ffdec_lib::ir::goto_ifs::process_if_gotos;
+use ffdec_lib::ir::merge_conditionals::merge_duplicated_conditionals;
+use ffdec_lib::ir::propagate_breaks::propagate_breaks;
 
 fn graph() -> Graph {
     Graph::new(None, None, Vec::new(), 0)
@@ -43,7 +54,7 @@ fn final_process_flattens_if_true() {
         },
         stmt_lit(false),
     ];
-    ffdec_lib::ir::final_process::base_final_process_all(&mut list, Dialect::As3);
+    base_final_process_all(&mut list, Dialect::As3);
     assert_eq!(list.len(), 2);
     assert!(matches!(
         &list[0],
@@ -67,7 +78,7 @@ fn expand_gotos_appends_label_and_targets() {
             body: Some(vec![Stmt::Expr(Expr::new(ExprKind::Lit(Lit::Bool(false))))]),
         },
     ];
-    ffdec_lib::ir::goto_expand::expand_gotos(&mut list);
+    expand_gotos(&mut list);
     assert_eq!(list.len(), 3);
     assert!(matches!(
         &list[1],
@@ -119,7 +130,7 @@ fn process_if_gotos_merges_branch_gotos() {
         Stmt::Expr(Expr::new(ExprKind::Lit(Lit::Bool(true)))),
     ];
     let mut all_gotos: Vec<Option<String>> = vec![Some("a".to_string())];
-    ffdec_lib::ir::goto_ifs::process_if_gotos(&mut all_gotos, &mut list);
+    process_if_gotos(&mut all_gotos, &mut list);
     // Java phase 1 drops items after the if; phase 2 inserts
     // the merged goto right after it.
     assert_eq!(list.len(), 2);
@@ -175,7 +186,7 @@ fn propagate_breaks_retargets_inner_switch_breaks() {
         additional_default_values: Vec::new(),
     };
     let mut list: Vec<Stmt> = vec![outer];
-    ffdec_lib::ir::propagate_breaks::propagate_breaks(&mut list);
+    propagate_breaks(&mut list);
     let Stmt::Switch { cases, .. } = &list[0] else {
         panic!("outer switch kept");
     };
@@ -196,8 +207,8 @@ fn propagate_breaks_retargets_inner_switch_breaks() {
 }
 
 fn ensure_unit() {
-    if ffdec_lib::graph::item_arena::current_arena().is_none() {
-        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+    if current_arena().is_none() {
+        let (_arena, guard) = open_unit();
         std::mem::forget(guard);
     }
 }
@@ -206,14 +217,14 @@ fn ensure_unit() {
     clippy::expect_used,
     reason = "test helper: unit arena installed by ensure_unit above"
 )]
-fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
     ensure_unit();
-    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+    id_from_box(boxed).expect("unit arena installed")
 }
 
-fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ffdec_lib::graph::item_arena::ItemId> {
+fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ItemId> {
     ensure_unit();
-    ffdec_lib::graph::item_arena::ids_from_boxes(boxes)
+    ids_from_boxes(boxes)
 }
 
 #[test]
@@ -239,14 +250,14 @@ fn restructure_while_true_outer_continue() {
     let mut list = ids(vec![Box::new(whi), false_box()]);
     graph.restructure_while_true_continue_outer(&mut list);
     assert_eq!(list.len(), 1, "trailing statements dropped (no breaks)");
-    let list0_rc = ffdec_lib::graph::unit_arena::must_rc(list[0]);
+    let list0_rc = must_rc(list[0]);
     let whi = list0_rc
         .as_any()
         .downcast_ref::<WhileItem>()
         .expect("while kept");
     let expr = whi.expression.as_ref().expect("expression");
     assert_eq!(expr.len(), 1);
-    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    let arena = current_arena().expect("unit arena");
     assert!(
         arena
             .borrow()
@@ -278,14 +289,14 @@ fn remove_trailing_continues_strips_body_end() {
     );
     let mut list = ids(vec![Box::new(whi)]);
     Graph::remove_trailing_continues(&mut list);
-    let list0_rc = ffdec_lib::graph::unit_arena::must_rc(list[0]);
+    let list0_rc = must_rc(list[0]);
     let whi = list0_rc
         .as_any()
         .downcast_ref::<WhileItem>()
         .expect("while kept");
     let commands = whi.commands.as_ref().expect("commands");
     assert_eq!(commands.len(), 1);
-    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    let arena = current_arena().expect("unit arena");
     assert!(
         arena
             .borrow()
@@ -349,7 +360,7 @@ fn merge_duplicated_conditionals_merges() {
     };
     let mut list: Vec<Stmt> = vec![saved, push, first, second];
     let root = list.clone();
-    ffdec_lib::ir::merge_conditionals::merge_duplicated_conditionals(&mut list, &root);
+    merge_duplicated_conditionals(&mut list, &root);
     // SetTemporary + Push + second If removed; first If now
     // carries the second's then branch as its else branch.
     assert_eq!(list.len(), 1);

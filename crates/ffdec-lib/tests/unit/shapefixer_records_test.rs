@@ -5,8 +5,10 @@
 use ffdec_lib::flash::math::bezier_edge::BezierEdge;
 use ffdec_lib::flash::math::point2d::Point2d;
 use ffdec_lib::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord;
+use ffdec_lib::flash::types::shaperecords::end_shape_record::EndShapeRecord;
 use ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord;
 use ffdec_lib::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
+use ffdec_lib::flash::xfl::shapefixer::path_area::orientation_single_closed_edges;
 use ffdec_lib::flash::xfl::shapefixer::path_area::{
     Orientation, PathSegment, orientation_single_closed, orientations,
 };
@@ -53,9 +55,7 @@ fn advanced_records_round_trip() {
         other => panic!("expected straight, got {other:?}"),
     }
 
-    let end = ShapeRecord::End(
-        ffdec_lib::flash::types::shaperecords::end_shape_record::EndShapeRecord::default(),
-    );
+    let end = ShapeRecord::End(EndShapeRecord::default());
     assert!(ShapeRecordAdvanced::create_from_shape_record(&end).is_none());
 }
 
@@ -115,8 +115,7 @@ fn path_area_quad_contour_via_edges() {
         BezierEdge::line(10.0, 0.0, 10.0, 10.0),
         BezierEdge::quad(10.0, 10.0, 0.0, 10.0, 0.0, 0.0),
     ];
-    let (orientation, area) =
-        ffdec_lib::flash::xfl::shapefixer::path_area::orientation_single_closed_edges(&contour);
+    let (orientation, area) = orientation_single_closed_edges(&contour);
     assert_eq!(orientation, Orientation::Clockwise);
     // True curved area is 83.33; 0.5-flatness flattening lands near it.
     assert!((area - 83.333).abs() < 3.0, "area={area}");

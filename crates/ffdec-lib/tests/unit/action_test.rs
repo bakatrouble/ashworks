@@ -7,12 +7,14 @@ use std::collections::HashSet;
 
 use ffdec_lib::flash::action::Action;
 use ffdec_lib::flash::action::flashlite::{ActionFSCommand2, ActionStrictMode};
+use ffdec_lib::flash::action::read_action;
 use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
 use ffdec_lib::flash::action::special::ActionUnknown;
 use ffdec_lib::flash::action::swf1::ActionGotoFrame;
 use ffdec_lib::flash::action::swf4::jump_if::ActionIf;
 use ffdec_lib::flash::action::swf4::push::{ActionPush, PushValue};
 use ffdec_lib::flash::action::swf4::{ActionGetURL2, ActionGotoFrame2};
+use ffdec_lib::flash::action::swf5::ActionStoreRegister;
 use ffdec_lib::flash::action::swf5::field::{ActionConstantPool, ActionDefineFunction};
 use ffdec_lib::flash::action::swf5::{ActionCallFunction, ActionInitObject};
 use ffdec_lib::flash::action::swf7::field::ActionDefineFunction2;
@@ -21,6 +23,7 @@ use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::graph::graph_source_item::GraphSourceItem;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::model::pop_item::PopItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
@@ -117,7 +120,7 @@ fn read_unknown_codes_and_empty_list() {
 fn read_goto_frame_geturl2_gotoframe2_flags() {
     // GotoFrame 5.
     let mut sis = SwfInputStream::new(&[0x81, 0x02, 0x00, 0x05, 0x00]);
-    let goto = ffdec_lib::flash::action::read_action(&mut sis, 4).expect("goto frame reads");
+    let goto = read_action(&mut sis, 4).expect("goto frame reads");
     let goto = goto
         .as_any()
         .downcast_ref::<ActionGotoFrame>()
@@ -128,7 +131,7 @@ fn read_goto_frame_geturl2_gotoframe2_flags() {
     // GetURL2: loadVariables=1, loadTarget=0, reserved=2,
     // sendVarsMethod=2 (POST) -> bits 1 0 0010 10 = 0x8A.
     let mut sis = SwfInputStream::new(&[0x9A, 0x01, 0x00, 0x8A]);
-    let get_url2 = ffdec_lib::flash::action::read_action(&mut sis, 4).expect("geturl2 reads");
+    let get_url2 = read_action(&mut sis, 4).expect("geturl2 reads");
     let get_url2 = get_url2
         .as_any()
         .downcast_ref::<ActionGetURL2>()
@@ -141,7 +144,7 @@ fn read_goto_frame_geturl2_gotoframe2_flags() {
     // GotoFrame2: reserved=0, sceneBiasFlag=0, playFlag=1
     // -> 0x01; no sceneBias payload.
     let mut sis = SwfInputStream::new(&[0x9F, 0x01, 0x00, 0x01]);
-    let goto2 = ffdec_lib::flash::action::read_action(&mut sis, 4).expect("goto frame 2 reads");
+    let goto2 = read_action(&mut sis, 4).expect("goto frame 2 reads");
     let goto2 = goto2
         .as_any()
         .downcast_ref::<ActionGotoFrame2>()
@@ -157,9 +160,9 @@ fn read_action_eos_yields_none() {
     // Truncated jump payload: Java readAction returns
     // null; the port's read_action returns None.
     let mut sis = SwfInputStream::new(&[0x99, 0x02, 0x00, 0x01]);
-    assert!(ffdec_lib::flash::action::read_action(&mut sis, 4).is_none());
+    assert!(read_action(&mut sis, 4).is_none());
     let mut sis = SwfInputStream::new(&[]);
-    assert!(ffdec_lib::flash::action::read_action(&mut sis, 4).is_none());
+    assert!(read_action(&mut sis, 4).is_none());
 }
 
 #[test]
@@ -211,11 +214,11 @@ fn dynamic_pop_counts_and_store_register() {
     assert_eq!(call_function.get_stack_pop_count(&local_data, &stack), 2);
     // Non-empty stack (getAsLong defaults to 0 until
     // direct-value items land): still the base count.
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>,
+    stack.push(alloc_current(
+        Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>
     ));
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(
-        Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>,
+    stack.push(alloc_current(
+        Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>
     ));
     assert_eq!(call_function.get_stack_pop_count(&local_data, &stack), 2);
     let init_object = ActionInitObject::new();
@@ -226,7 +229,7 @@ fn dynamic_pop_counts_and_store_register() {
     let list = read_action_list_from_bytes(&bytes, 5);
     let store = list.actions[0]
         .as_any()
-        .downcast_ref::<ffdec_lib::flash::action::swf5::ActionStoreRegister>()
+        .downcast_ref::<ActionStoreRegister>()
         .expect("first action is store register");
     assert_eq!(store.register_number, 3);
     assert_eq!(store.java_to_string(), "StoreRegister 3");

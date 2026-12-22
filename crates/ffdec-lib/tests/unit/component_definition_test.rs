@@ -5,6 +5,7 @@
 
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::ComponentDefinition;
+use ffdec_lib::flash::xfl::component_definition::ComponentDefinitionError;
 
 #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
@@ -91,7 +92,7 @@ fn load_as2_and_as1_schemas() {
     // unknown resource is a typed error.
     assert_eq!(
         ComponentDefinition::load(&swf, "nope.xml").expect_err("unknown resource"),
-        ffdec_lib::flash::xfl::component_definition::ComponentDefinitionError::UnknownResource
+        ComponentDefinitionError::UnknownResource
     );
 }
 

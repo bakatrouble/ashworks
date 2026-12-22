@@ -4,7 +4,15 @@
 
 use ffdec_lib::graph::block::Block;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::current_arena;
+use ffdec_lib::graph::item_arena::id_from_box;
+use ffdec_lib::graph::item_arena::ids_from_boxes;
+use ffdec_lib::graph::item_arena::open_unit;
+use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::loop_::Loop;
+use ffdec_lib::graph::loop_::LoopRef;
 use ffdec_lib::graph::model::break_item::BreakItem;
 use ffdec_lib::graph::model::comma_expression_item::CommaExpressionItem;
 use ffdec_lib::graph::model::continue_item::ContinueItem;
@@ -26,10 +34,11 @@ use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::model::while_item::WhileItem;
 use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::type_item::TypeItem;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn ensure_unit() {
-    if ffdec_lib::graph::item_arena::current_arena().is_none() {
-        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+    if current_arena().is_none() {
+        let (_arena, guard) = open_unit();
         std::mem::forget(guard);
     }
 }
@@ -38,14 +47,14 @@ fn ensure_unit() {
     clippy::expect_used,
     reason = "test helper: unit arena installed by ensure_unit above"
 )]
-fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
     ensure_unit();
-    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+    id_from_box(boxed).expect("unit arena installed")
 }
 
-fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ffdec_lib::graph::item_arena::ItemId> {
+fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ItemId> {
     ensure_unit();
-    ffdec_lib::graph::item_arena::ids_from_boxes(boxes)
+    ids_from_boxes(boxes)
 }
 
 fn render(item: &dyn GraphTargetItem) -> String {
@@ -57,7 +66,7 @@ fn int(value: i32) -> Box<dyn GraphTargetItem> {
     Box::new(IntegerValueItem::new(None, None, None, value))
 }
 
-fn loop_ref(id: i64) -> ffdec_lib::graph::loop_::LoopRef {
+fn loop_ref(id: i64) -> LoopRef {
     Loop::new(id, None, None)
 }
 
@@ -137,13 +146,11 @@ fn ternar_return_type_rules() {
         id(Box::new(TypeItem::int())),
         id(Box::new(TypeItem::uint())),
     );
-    let return_type = ternar.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        ternar.arena_copy(),
-    )));
+    let return_type = ternar.return_type(alloc_current(Box::new(ternar.arena_copy())));
     assert!(
-        ffdec_lib::graph::item_arena::with_item(return_type, |item| item.item_equals(
-            &std::rc::Rc::new(Box::new(TypeItem::number()) as Box<dyn GraphTargetItem>)
-        ))
+        with_item(return_type, |item| item.item_equals(&std::rc::Rc::new(
+            Box::new(TypeItem::number()) as Box<dyn GraphTargetItem>
+        )))
         .unwrap_or_default(),
         "number types unify to Number"
     );
@@ -157,10 +164,8 @@ fn ternar_return_type_rules() {
         id(Box::new(TypeItem::boolean())),
     );
     assert!(
-        ffdec_lib::graph::item_arena::with_item(
-            ternar_bool.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-                ternar_bool.arena_copy(),
-            ))),
+        with_item(
+            ternar_bool.return_type(alloc_current(Box::new(ternar_bool.arena_copy(),))),
             |item| item.item_equals(&std::rc::Rc::new(
                 Box::new(TypeItem::boolean()) as Box<dyn GraphTargetItem>
             ))
@@ -175,14 +180,11 @@ fn comma_push_pop_temp_items() {
         None,
         None,
         None,
-        vec![
-            ffdec_lib::graph::item_arena::alloc_current(int(1)),
-            ffdec_lib::graph::item_arena::alloc_current(int(2)),
-        ],
+        vec![alloc_current(int(1)), alloc_current(int(2))],
     );
     assert!(!comma.has_return_value());
 
-    let push = PushItem::new(ffdec_lib::graph::item_arena::alloc_current(int(3)));
+    let push = PushItem::new(alloc_current(int(3)));
     assert_eq!(render(&push), "\u{00a7}\u{00a7}push(3)");
     assert!(!push.has_return_value());
 
@@ -191,41 +193,23 @@ fn comma_push_pop_temp_items() {
     pop.resolved_value = Some(id(int(4)));
     assert_eq!(render(&pop), "4");
 
-    let temp = TemporaryItem::new(
-        None,
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(int(5)),
-        7,
-    );
+    let temp = TemporaryItem::new(None, None, None, alloc_current(int(5)), 7);
     assert_eq!(render(&temp), "_temp_7");
     assert_eq!(temp.get_temp_index(), 7);
     // Java: isSimpleValue delegates to the wrapped value
     // (IntegerValueItem is not simple in our port either).
     assert!(!temp.is_simple_value());
 
-    let dup = DuplicateItem::new(
-        None,
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(int(6)),
-        0,
-    );
+    let dup = DuplicateItem::new(None, None, None, alloc_current(int(6)), 0);
     assert_eq!(render(&dup), "\u{00a7}\u{00a7}dup(6)");
-    let dup_named = DuplicateItem::new(
-        None,
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(int(6)),
-        3,
-    );
+    let dup_named = DuplicateItem::new(None, None, None, alloc_current(int(6)), 3);
     assert_eq!(render(&dup_named), "_temp_3");
 
     let set_temp = SetTemporaryItem::new(
         None,
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(int(8)),
+        alloc_current(int(8)),
         2,
         "push".to_string(),
         1,
@@ -241,7 +225,7 @@ fn not_item_invert_and_script_end() {
         None,
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(TrueItem::new(None, None, None))),
+        alloc_current(Box::new(TrueItem::new(None, None, None))),
     );
     assert_eq!(render(&not_true), "!true");
     // invert(!!x) = !x: NotItem(NotItem(true)) inverted is NotItem(true)
@@ -249,17 +233,14 @@ fn not_item_invert_and_script_end() {
         None,
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(not_true.arena_copy())),
+        alloc_current(Box::new(not_true.arena_copy())),
     );
     let inverted = GraphTargetItem::invert(
         &double_not,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(double_not.arena_copy())),
+        alloc_current(Box::new(double_not.arena_copy())),
     );
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),
-        "!true"
-    );
+    assert_eq!(render(&**must_rc(inverted)), "!true");
 
     let end = ScriptEndItem::new(None);
     assert_eq!(render(&end), "return;");

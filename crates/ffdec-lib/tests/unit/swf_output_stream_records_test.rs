@@ -7,7 +7,11 @@
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::swf_output_stream::SwfOutputStream;
+use ffdec_lib::flash::types::lang_code::LangCode;
 use ffdec_lib::flash::types::matrix::Matrix;
+use ffdec_lib::flash::types::rgb::Rgb;
+use ffdec_lib::flash::types::shaperecords::end_shape_record::EndShapeRecord;
+use ffdec_lib::flash::types::sound_envelope::SoundEnvelope;
 
 fn stream() -> SwfOutputStream {
     SwfOutputStream::new(10, "UTF-8")
@@ -151,9 +155,7 @@ fn shape_with_style_and_sound_info_round_trip() {
                 delta_x: 30,
                 delta_y: 0,
             }),
-            ShapeRecord::End(
-                ffdec_lib::flash::types::shaperecords::end_shape_record::EndShapeRecord::default(),
-            ),
+            ShapeRecord::End(EndShapeRecord::default()),
         ],
     };
     let mut sos = stream();
@@ -195,7 +197,7 @@ fn sound_info_round_trip() {
         in_point: 100,
         out_point: 200,
         loop_count: 3,
-        envelope_records: vec![ffdec_lib::flash::types::sound_envelope::SoundEnvelope {
+        envelope_records: vec![SoundEnvelope {
             pos44: 42,
             left_level: 1000,
             right_level: 2000,
@@ -235,7 +237,7 @@ fn text_zone_kerning_and_format_records_round_trip() {
         style_flags_has_y_offset: false,
         style_flags_has_x_offset: true,
         font_id: 5,
-        text_color: Some(ffdec_lib::flash::types::rgb::Rgb {
+        text_color: Some(Rgb {
             red: 1,
             green: 2,
             blue: 3,
@@ -271,8 +273,7 @@ fn text_zone_kerning_and_format_records_round_trip() {
         false,
     )
     .unwrap();
-    sos.write_lang_code(&ffdec_lib::flash::types::lang_code::LangCode::new(103))
-        .unwrap();
+    sos.write_lang_code(&LangCode::new(103)).unwrap();
     sos.write_zone_record(&ZoneRecord {
         zonedata: vec![ZoneData {
             alignment_coordinate: 1.5,

@@ -17,6 +17,7 @@ use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::{
     AbcIndexing, PropertyDef, TypeRef, is_cyclic_type_name, multiname_to_type,
 };
+use ffdec_lib::graph::dotted_chain::DottedChain;
 
 fn trait_(name: u32, kind: u8, slot_or_disp: u32, type_or_target: u32) -> Trait {
     Trait {
@@ -212,8 +213,7 @@ fn index_find_property_parent_index_tail() {
 #[test]
 fn index_find_property_type_or_call_type() {
     let index = indexing();
-    let cls =
-        ffdec_lib::graph::dotted_chain::DottedChain::parse_with_suffix(Some("com.example.Foo"));
+    let cls = DottedChain::parse_with_suffix(Some("com.example.Foo"));
     let (ret, call_ret, found_static) =
         index.find_property_type_or_call_type(&cls, "bar", 2, Some(0), 22, true, true, true);
     assert_eq!(ret, TypeRef::Multiname(2));

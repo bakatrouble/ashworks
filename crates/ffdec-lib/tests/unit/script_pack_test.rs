@@ -9,7 +9,9 @@ use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
+use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{ScriptPack, script_packs};
+use ffdec_lib::ir::lower::program_source;
 
 /// Strings: 0="" 1=pack 2=Foo 3=helper 4=go
 /// 5=void 6=Object 7=Bar. Namespaces: 0=any
@@ -127,7 +129,7 @@ fn simple_pack_groups_leading_private_trait() {
         10,
         true,
         &HashSet::new(),
-        &mut ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new(),
+        &mut GeneratedNamespaces::new(),
     );
     assert!(text.contains("package pack"), "{text:?}");
     assert!(text.contains("function go"), "{text:?}");
@@ -151,7 +153,7 @@ fn non_simple_script_pack_emits_include_lines() {
         10,
         true,
         &HashSet::new(),
-        &mut ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new(),
+        &mut GeneratedNamespaces::new(),
     );
     assert!(text.contains("include \"pack/go.as\";"), "{text:?}");
     assert!(text.contains("include \"pack/Bar.as\";"), "{text:?}");
@@ -207,7 +209,7 @@ fn convert_pack_prepasses_traits_before_printing() {
         10,
         true,
         &HashSet::new(),
-        &mut ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces::new(),
+        &mut GeneratedNamespaces::new(),
     );
     assert_eq!(text.matches("function go").count(), 1, "{text:?}");
 }
@@ -259,13 +261,13 @@ fn class_trait_emits_swf_metadata_line() {
         reg_names: std::collections::HashMap::new(),
         has_abc: true,
         dialect: Dialect::As3,
-        temp_declarations: std::collections::HashSet::new(),
+        temp_declarations: HashSet::new(),
         abc: Some(abc_rc.clone()),
         abc_index: Some(Rc::new(index.clone())),
         fully_qualified_names: Vec::new(),
         swf_version: 10,
     };
-    let text = ffdec_lib::ir::lower::program_source(&ctx, &stmts);
+    let text = program_source(&ctx, &stmts);
     let swf_pos = text.find("[SWF(").expect("[SWF] line emitted");
     let class_pos = text.find("class Foo").expect("class header emitted");
     assert!(swf_pos < class_pos, "{text:?}");

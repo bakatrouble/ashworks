@@ -10,6 +10,7 @@
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Method, MethodBody, Script, Trait};
+use ffdec_lib::flash::abc::types::method_body::install_panic_message_hook;
 use ffdec_lib::flash::abc::types::method_body::{decompile_bodies_sequential, panic_message};
 
 /// Multi-body ABC: 8 bodies cycling straight-line
@@ -93,7 +94,7 @@ fn panic_message_describes_non_string_payloads() {
 
     // Formatted/literal panic messages only exist via the
     // panic hook on current toolchains (opaque catch payloads).
-    ffdec_lib::flash::abc::types::method_body::install_panic_message_hook();
+    install_panic_message_hook();
 
     let payload = catch_unwind(AssertUnwindSafe(|| std::panic::panic_any(CustomPayload)))
         .expect_err("must panic");

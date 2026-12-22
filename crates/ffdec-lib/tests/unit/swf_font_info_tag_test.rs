@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::base::font_info_tag::FontInfoTag;
+use ffdec_lib::flash::tags::define_font_info_tag::DefineFontInfoTag;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
+use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 
 #[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
@@ -19,7 +21,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 }
 
 #[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
-fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
+fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
     bytes.extend_from_slice(payload);
@@ -64,7 +66,7 @@ fn define_font_info_wide_codes() {
     }
 }
 
-fn assert_font_info_fields(tag: &ffdec_lib::flash::tags::define_font_info_tag::DefineFontInfoTag) {
+fn assert_font_info_fields(tag: &DefineFontInfoTag) {
     assert_eq!(tag.font_id(), 4);
     assert_eq!(tag.get_font_name(), "Arial");
     assert!(tag.is_shift_jis());

@@ -11,21 +11,28 @@ use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
+use ffdec_lib::flash::ecma::ecma_script::parse_int;
 use ffdec_lib::graph::graph::cmd_list::{cmd_list_from, cmd_snapshot};
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::clone_id;
+use ffdec_lib::graph::item_arena::current_arena;
+use ffdec_lib::graph::item_arena::open_unit;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::translate_stack::TranslateStack;
+use ffdec_lib::graph::unit_arena::must_rc;
 use ffdec_lib::ir::convert::{ConvertCtx, convert_expr};
 use ffdec_lib::ir::eval::{EvalCtx, eval_const};
 use ffdec_lib::ir::names::PrintCtx;
+use ffdec_lib::ir::query::invert;
 use ffdec_lib::ir::shape::{Prec, WrapSide, precedence, wraps};
 use ffdec_lib::ir::simplify::simplify;
 use ffdec_lib::ir::tokens::expr_text;
 use ffdec_lib::ir::{BinOp, Dialect, Expr, ExprKind, Lit, UnOp};
 
 fn ensure_unit() {
-    if ffdec_lib::graph::item_arena::current_arena().is_none() {
-        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+    if current_arena().is_none() {
+        let (_arena, guard) = open_unit();
         std::mem::forget(guard);
     }
 }
@@ -53,7 +60,7 @@ fn render_new(
     ld: &LocalData,
 ) -> (String, ffdec_lib::ir::ExprRef) {
     let item_id = {
-        let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+        let arena = current_arena().expect("unit arena");
         let mut arena = arena.borrow_mut();
         item.arena_shallow_copy(&mut arena)
     };
@@ -73,12 +80,9 @@ fn normalize(text: &str) -> String {
 fn recorded_ir_survives_graph_item_clone() {
     let mut stack = TranslateStack::new(None);
     let ir = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
-    stack.push_ir(
-        ffdec_lib::graph::item_arena::alloc_current(int_item(7)),
-        ir.clone(),
-    );
+    stack.push_ir(alloc_current(int_item(7)), ir.clone());
 
-    let cloned = ffdec_lib::graph::item_arena::clone_id(stack.peek_id().expect("pushed item"));
+    let cloned = clone_id(stack.peek_id().expect("pushed item"));
     let recorded = cloned.base().recorded_ir.as_ref().expect("recorded IR");
     assert!(Rc::ptr_eq(recorded, &ir));
 }
@@ -88,10 +92,8 @@ fn recorded_ir_survives_cmd_list_snapshot() {
     let ir = Expr::new(ExprKind::Lit(Lit::Int(9, Rc::from("9"), false)));
     let mut item = int_item(9);
     item.base_mut().recorded_ir = Some(ir.clone());
-    let snapshot = cmd_snapshot(&cmd_list_from(vec![
-        ffdec_lib::graph::item_arena::alloc_current(item),
-    ]));
-    let snapshot_rc = ffdec_lib::graph::unit_arena::must_rc(snapshot[0]);
+    let snapshot = cmd_snapshot(&cmd_list_from(vec![alloc_current(item)]));
+    let snapshot_rc = must_rc(snapshot[0]);
     let stored = snapshot_rc
         .base()
         .recorded_ir
@@ -103,13 +105,7 @@ fn recorded_ir_survives_cmd_list_snapshot() {
 #[test]
 fn local_reg_clone_preserves_explicit_computed_ir() {
     let ir = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
-    let mut local = LocalRegAvm2Item::new(
-        None,
-        None,
-        2,
-        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(7))),
-        None,
-    );
+    let mut local = LocalRegAvm2Item::new(None, None, 2, Some(alloc_current(int_item(7))), None);
     local.set_computed_ir(Some(ir.clone()));
     let cloned = local.arena_copy();
     assert!(Rc::ptr_eq(
@@ -122,17 +118,11 @@ fn local_reg_clone_preserves_explicit_computed_ir() {
 fn local_conversion_shares_recorded_computed_value() {
     let ld = LocalData::new();
     let ir = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
-    let mut local = LocalRegAvm2Item::new(
-        None,
-        None,
-        2,
-        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(7))),
-        None,
-    );
+    let mut local = LocalRegAvm2Item::new(None, None, 2, Some(alloc_current(int_item(7))), None);
     local.set_computed_ir(Some(ir.clone()));
     let converted = convert_expr(
         &mut ConvertCtx::new(&ld, Dialect::As3),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(local.arena_copy())),
+        alloc_current(Box::new(local.arena_copy())),
     );
     let ExprKind::Local {
         computed: Some(value),
@@ -170,7 +160,7 @@ fn invert_comparisons_preserves_unknown_evaluation() {
             coerce_left: None,
             coerce_right: None,
         });
-        let inverted = ffdec_lib::ir::query::invert(&expr);
+        let inverted = invert(&expr);
         assert!(matches!(inverted.kind, ExprKind::Binary { op, .. } if op == expected));
         assert_eq!(eval_const(&inverted, &mut EvalCtx::new()), None);
     }
@@ -188,8 +178,8 @@ fn ir_divide_by_zero_quirk_matches_old() {
         let old = DivideAvm2Item::new(
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(int_item(left)),
-            ffdec_lib::graph::item_arena::alloc_current(int_item(0)),
+            alloc_current(int_item(left)),
+            alloc_current(int_item(0)),
         );
         let old_result = old.get_result();
         let (_text, converted) = render_new(&mut ctx, &old, &ld);
@@ -231,14 +221,14 @@ fn ir_binary_precedence_parens_match_old() {
     let add = AddAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(local_item(1)),
-        ffdec_lib::graph::item_arena::alloc_current(local_item(2)),
+        alloc_current(local_item(1)),
+        alloc_current(local_item(2)),
     );
     let old = DivideAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(add)),
-        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+        alloc_current(Box::new(add)),
+        alloc_current(int_item(2)),
     );
     assert_eq!(
         normalize(&render_old(&old, &ld)),
@@ -250,14 +240,14 @@ fn ir_binary_precedence_parens_match_old() {
     let inner = DivideAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(int_item(4)),
-        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+        alloc_current(int_item(4)),
+        alloc_current(int_item(2)),
     );
     let old2 = DivideAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(int_item(8)),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(inner)),
+        alloc_current(int_item(8)),
+        alloc_current(Box::new(inner)),
     );
     let (new_text2, _) = render_new(&mut ctx, &old2, &ld);
     assert_eq!(normalize(&new_text2), normalize(&render_old(&old2, &ld)));
@@ -325,7 +315,7 @@ fn ir_bundled_call_parse_int_radix_bug() {
     });
     let mut ctx = EvalCtx::new();
     let got = eval_const(&call, &mut ctx);
-    let expect = ffdec_lib::flash::ecma::ecma_script::parse_int(
+    let expect = parse_int(
         &EcmaValue::Str("42".to_string()),
         &EcmaValue::Str("42".to_string()),
     );

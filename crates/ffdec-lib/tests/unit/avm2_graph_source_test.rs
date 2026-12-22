@@ -11,7 +11,6 @@ use ffdec_lib::flash::abc::avm2::graph::avm2_graph_source::Avm2GraphSource;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
 use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
-use ffdec_lib::flash::base_local_data::BaseLocalData as _;
 use ffdec_lib::graph::graph::Graph;
 use ffdec_lib::graph::graph::hooks_trait::GraphHooks;
 use ffdec_lib::graph::graph::hooks_trait_check::GraphHooksCheck;
@@ -20,6 +19,11 @@ use ffdec_lib::graph::graph_source::GraphSource as _;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
 use crate::avm2_property_fixture::make_abc;
+use ffdec_lib::flash::base_local_data::BaseLocalData;
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
+use ffdec_lib::graph::fast_hasher::fast_hash_set;
+use ffdec_lib::graph::graph_source::GraphSourceError;
+use ffdec_lib::graph::item_arena::ItemId;
 
 fn ins(code: i32, operands: Vec<i32>) -> Avm2Instruction {
     Avm2Instruction::new_with_code(0, code, operands)
@@ -36,12 +40,12 @@ fn source_with_code() -> (Avm2GraphSource, Rc<Avm2LocalData>) {
         false,
         0,
         -1,
-        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+        Rc::new(RefCell::new(fast_hash_map())),
         Rc::new(make_abc()),
         None,
         HashMap::new(),
         Vec::new(),
-        Rc::new(RefCell::new(ffdec_lib::graph::fast_hasher::fast_hash_map())),
+        Rc::new(RefCell::new(fast_hash_map())),
     );
     (source, Rc::new(Avm2LocalData::new()))
 }
@@ -62,18 +66,17 @@ fn graph_source_basics_and_translate_part() {
     assert!(source.try_get(0).is_ok());
     assert_eq!(
         source.try_get(99).expect_err("out of range"),
-        ffdec_lib::graph::graph_source::GraphSourceError::PositionOutOfRange { pos: 99 }
+        GraphSourceError::PositionOutOfRange { pos: 99 }
     );
     assert!(source.try_pos2adr(1).is_ok());
     assert!(source.try_pos2adr(-1).is_err());
 
     // translate_part through Avm2LocalData produces the
     // returnvoid item for the tail range.
-    let mut output: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
+    let mut output: Vec<ItemId> = Vec::new();
     let graph = Graph::new(None, None, Vec::new(), 0);
     let part = GraphPart::new(1, 1);
-    let cell: Rc<RefCell<dyn ffdec_lib::flash::base_local_data::BaseLocalData>> =
-        Rc::new(RefCell::new(Avm2LocalData::new()));
+    let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(Avm2LocalData::new()));
     let mut stack = TranslateStack::new(Some("test".to_string()));
     source
         .translate_part(
@@ -128,7 +131,7 @@ fn avm2_local_data_copy_shares_registries() {
     assert!(Rc::ptr_eq(&copy.scope_stack, &original.scope_stack));
     assert_eq!(
         copy.get_set_local_usages(3),
-        ffdec_lib::graph::fast_hasher::fast_hash_set(),
+        fast_hash_set(),
         "no usages recorded"
     );
 }

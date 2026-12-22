@@ -12,6 +12,9 @@ use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
 use crate::graph_test::{StubCode, StubInsn, link};
+use ffdec_lib::graph::item_arena::with_item;
+use ffdec_lib::graph::loop_::LoopRef;
+use ffdec_lib::graph::throw_state::ThrowState;
 
 #[test]
 fn get_loops_detects_back_edge_loop() {
@@ -33,8 +36,8 @@ fn get_loops_detects_back_edge_loop() {
     link(&p1, std::slice::from_ref(&p2));
     link(&p2, &[p1.clone(), p3.clone()]);
 
-    let mut loops: Vec<ffdec_lib::graph::loop_::LoopRef> = Vec::new();
-    let mut throw_states: Vec<ffdec_lib::graph::throw_state::ThrowState> = Vec::new();
+    let mut loops: Vec<LoopRef> = Vec::new();
+    let mut throw_states: Vec<ThrowState> = Vec::new();
     graph.get_loops(&ld, &p0, &mut loops, &mut throw_states, None);
 
     assert_eq!(loops.len(), 1);
@@ -69,7 +72,7 @@ fn translate_part_get_stack_pops_pushed_item() {
         .expect("translate_part_get_stack");
     let popped = popped.expect("a pushed item");
     assert!(
-        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+        with_item(popped, |item| item
             .as_any()
             .downcast_ref::<TrueItem>()
             .is_some())

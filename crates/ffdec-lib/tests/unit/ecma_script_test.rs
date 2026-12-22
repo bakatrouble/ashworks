@@ -29,6 +29,17 @@ use ffdec_lib::flash::ecma::ecma_script_uri::{
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 
 use crate::avm2_property_fixture::make_abc;
+use ffdec_lib::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
+use ffdec_lib::flash::ecma::EcmaType;
+use ffdec_lib::flash::ecma::ecma_compare;
+use ffdec_lib::flash::ecma::ecma_equals;
+use ffdec_lib::flash::ecma::ecma_script::to_uint32;
+use ffdec_lib::flash::ecma::ecma_script::type_string;
+use ffdec_lib::flash::ecma::ecma_type_of;
+use ffdec_lib::flash::ecma::not_compile_time::NotCompileTime;
+use ffdec_lib::flash::ecma::object_type::ObjectType;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::ids_from_boxes;
 
 fn text(value: &str) -> EcmaValue {
     EcmaValue::Str(value.to_string())
@@ -119,10 +130,7 @@ fn parse_int_junk_prefix_is_nan() {
 fn to_uint32_saturation_and_mask() {
     // Java (long) cast saturates at 1e20 -> &0xffffffff.
     assert_eq!(EcmaValue::Number(1e20).to_int32(), -1);
-    assert_eq!(
-        ffdec_lib::flash::ecma::ecma_script::to_uint32(&EcmaValue::Number(1e20)),
-        u32::MAX
-    );
+    assert_eq!(to_uint32(&EcmaValue::Number(1e20)), u32::MAX);
     assert_eq!(EcmaValue::Number(-1.5).to_int32(), -1);
     assert_eq!(EcmaValue::Number(3.99).to_int32(), 3);
     assert_eq!(EcmaValue::Number(f64::NAN).to_int32(), 0);
@@ -131,7 +139,7 @@ fn to_uint32_saturation_and_mask() {
 
 #[test]
 fn to_primitive_and_add_object_semantics() {
-    let object = EcmaValue::Object(ffdec_lib::flash::ecma::object_type::ObjectType::empty_object());
+    let object = EcmaValue::Object(ObjectType::empty_object());
     // Hint "" -> ObjectType.toPrimitive() = toString().
     assert_eq!(
         to_primitive(&object, ""),
@@ -153,25 +161,19 @@ fn to_primitive_and_add_object_semantics() {
     // toPrimitive("") turns [1,2] into "1,2", so the
     // numeric-looking addition concatenates: "1,2"+"10".
     // (Without toPrimitive the result would be NaN.)
-    let array_item = ffdec_lib::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item::new(
+    let array_item = NewArrayAvm2Item::new(
         None,
         None,
         vec![
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
-                None, None, 1,
-            ))),
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
-                None, None, 2,
-            ))),
+            alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 1))),
+            alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 2))),
         ],
     );
     let add = AddAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(array_item)),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
-            None, None, 10,
-        ))),
+        alloc_current(Box::new(array_item)),
+        alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 10))),
     );
     assert_eq!(add.get_result(), Some(EcmaValue::Str("1,210".to_string())));
 }
@@ -225,11 +227,9 @@ fn bundled_call_item(name: &str, arguments: Vec<Box<dyn GraphTargetItem>>) -> Ca
     CallAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
-            None, None, 0,
-        ))),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(function)),
-        ffdec_lib::graph::item_arena::ids_from_boxes(arguments),
+        alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 0))),
+        alloc_current(Box::new(function)),
+        ids_from_boxes(arguments),
     )
 }
 
@@ -301,16 +301,10 @@ fn bundled_call_evaluation() {
 fn not_compile_time_value_semantics() {
     // Java EcmaScript conversions over NotCompileTime
     // (EcmaScript.java:40-117, :186-218, :507-550, :585-619).
-    let nct = ffdec_lib::flash::ecma::not_compile_time::NotCompileTime::value();
+    let nct = NotCompileTime::value();
     assert!(matches!(nct, EcmaValue::NotCompileTime(_)));
-    assert_eq!(
-        ffdec_lib::flash::ecma::ecma_type_of(Some(&nct)),
-        ffdec_lib::flash::ecma::EcmaType::Object
-    );
-    assert_eq!(
-        ffdec_lib::flash::ecma::ecma_script::type_string(Some(&nct)),
-        "object"
-    );
+    assert_eq!(ecma_type_of(Some(&nct)), EcmaType::Object);
+    assert_eq!(type_string(Some(&nct)), "object");
     assert!(nct.to_boolean());
     assert!(nct.to_number().is_nan());
     assert_eq!(nct.to_int32(), 0);
@@ -318,20 +312,14 @@ fn not_compile_time_value_semantics() {
     // toPrimitive else-branch -> Undefined.
     assert_eq!(to_primitive(&nct, "Number"), EcmaValue::Undefined);
     // Abstract equality: identity only.
-    assert!(ffdec_lib::flash::ecma::ecma_equals(&nct, &nct));
-    assert!(!ffdec_lib::flash::ecma::ecma_equals(
-        &nct,
-        &text("not_compile_time")
-    ));
-    assert!(!ffdec_lib::flash::ecma::ecma_equals(
-        &nct,
-        &EcmaValue::Number(0.0)
-    ));
+    assert!(ecma_equals(&nct, &nct));
+    assert!(!ecma_equals(&nct, &text("not_compile_time")));
+    assert!(!ecma_equals(&nct, &EcmaValue::Number(0.0)));
     // Relational compare: NaN -> Undefined (None).
-    assert_eq!(ffdec_lib::flash::ecma::ecma_compare(&nct, &nct), None);
+    assert_eq!(ecma_compare(&nct, &nct), None);
     // Singleton identity (Java INSTANCE).
-    let again = ffdec_lib::flash::ecma::not_compile_time::NotCompileTime::value();
+    let again = NotCompileTime::value();
     assert!(
-        matches!((&nct, &again), (EcmaValue::NotCompileTime(a), EcmaValue::NotCompileTime(b)) if std::rc::Rc::ptr_eq(a, b))
+        matches!((&nct, &again), (EcmaValue::NotCompileTime(a), EcmaValue::NotCompileTime(b)) if Rc::ptr_eq(a, b))
     );
 }

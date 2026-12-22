@@ -24,6 +24,7 @@ use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::define_sprite_tag::DefineSpriteTag;
 use ffdec_lib::flash::tags::place_object2_tag::PlaceObject2Tag;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+use ffdec_lib::graph::item_tokens::ItemTokens;
 
 #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn empty_swf() -> Swf {
@@ -201,11 +202,11 @@ fn append_obfuscated_and_replacements_comment() {
     clear_cache();
     let swf = empty_swf();
     let mut used: HashSet<String> = HashSet::new();
-    let mut tokens = ffdec_lib::graph::item_tokens::ItemTokens::empty(true);
+    let mut tokens = ItemTokens::empty(true);
     append_obfuscated_identifier(Some(&swf), &mut used, "1bad", &mut tokens);
     assert_eq!(tokens.render_as3(), "§1bad§");
     // Embed name appends the stem and records the map.
-    let mut tokens2 = ffdec_lib::graph::item_tokens::ItemTokens::empty(true);
+    let mut tokens2 = ItemTokens::empty(true);
     append_obfuscated_identifier(Some(&swf), &mut used, "foo$ab-3", &mut tokens2);
     assert_eq!(tokens2.render_as3(), "foo");
     assert_eq!(
@@ -214,7 +215,7 @@ fn append_obfuscated_and_replacements_comment() {
     );
     // Shipped default (autoDeobfuscateIdentifiers
     // false): no replacements comment is written.
-    let mut tokens3 = ffdec_lib::graph::item_tokens::ItemTokens::empty(true);
+    let mut tokens3 = ItemTokens::empty(true);
     write_current_script_replacements(&mut tokens3, &used, &swf);
     assert_eq!(tokens3.render_as3(), "");
 }

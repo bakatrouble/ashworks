@@ -23,6 +23,11 @@ use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::pop_item::PopItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
+use ffdec_lib::graph::fast_hasher::fast_hash_map;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::with_item;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
     Box::new(IntegerValueAvm2Item::new(None, None, value))
@@ -36,15 +41,12 @@ fn str_item(value: &str) -> Box<dyn GraphTargetItem> {
 fn construct_and_construct_super_translate() {
     // Construct with 2 args pushes a Construct item.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(9)));
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
+    fx.stack.push(alloc_current(int_item(9)));
+    fx.stack.push(alloc_current(int_item(1)));
+    fx.stack.push(alloc_current(int_item(2)));
     fx.translate(avm2_instructions::Construct, vec![2]);
     let popped = fx.stack.pop().expect("construct pushes item");
-    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let popped_rc = must_rc(popped);
     let item = popped_rc
         .as_any()
         .downcast_ref::<ConstructAvm2Item>()
@@ -53,10 +55,8 @@ fn construct_and_construct_super_translate() {
 
     // ConstructSuper goes to the output queue, not stack.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(9)));
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
+    fx.stack.push(alloc_current(int_item(9)));
+    fx.stack.push(alloc_current(int_item(1)));
     fx.translate(avm2_instructions::ConstructSuper, vec![1]);
     assert!(
         fx.stack.output_queue.iter().any(|item| item
@@ -73,13 +73,11 @@ fn construct_and_construct_super_translate() {
 fn new_array_object_activation_function_translate() {
     // NewArray with 2 values.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(1)));
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(2)));
+    fx.stack.push(alloc_current(int_item(1)));
+    fx.stack.push(alloc_current(int_item(2)));
     fx.translate(avm2_instructions::NewArray, vec![2]);
     let popped = fx.stack.pop().expect("newarray pushes item");
-    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let popped_rc = must_rc(popped);
     let item = popped_rc
         .as_any()
         .downcast_ref::<NewArrayAvm2Item>()
@@ -89,13 +87,11 @@ fn new_array_object_activation_function_translate() {
     // NewArray PopItem guard: pushes Null instead.
     let mut fx = Fixture::new();
     fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-            PopItem::new(None, None, None),
-        )));
+        .push(alloc_current(Box::new(PopItem::new(None, None, None))));
     fx.translate(avm2_instructions::NewArray, vec![1]);
     let popped = fx.stack.pop().expect("guard pushes null");
     assert!(
-        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+        with_item(popped, |item| item
             .as_any()
             .downcast_ref::<NullAvm2Item>()
             .is_some())
@@ -104,13 +100,11 @@ fn new_array_object_activation_function_translate() {
 
     // NewObject with one name/value pair.
     let mut fx = Fixture::new();
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(str_item("k")));
-    fx.stack
-        .push(ffdec_lib::graph::item_arena::alloc_current(int_item(7)));
+    fx.stack.push(alloc_current(str_item("k")));
+    fx.stack.push(alloc_current(int_item(7)));
     fx.translate(avm2_instructions::NewObject, vec![1]);
     let popped = fx.stack.pop().expect("newobject pushes item");
-    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let popped_rc = must_rc(popped);
     let item = popped_rc
         .as_any()
         .downcast_ref::<NewObjectAvm2Item>()
@@ -122,7 +116,7 @@ fn new_array_object_activation_function_translate() {
     fx.translate(avm2_instructions::NewActivation, Vec::new());
     let popped = fx.stack.pop().expect("newactivation pushes item");
     assert!(
-        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+        with_item(popped, |item| item
             .as_any()
             .downcast_ref::<NewActivationAvm2Item>()
             .is_some())
@@ -133,7 +127,7 @@ fn new_array_object_activation_function_translate() {
     let mut fx = Fixture::new();
     fx.translate(avm2_instructions::NewFunction, vec![4]);
     let popped = fx.stack.pop().expect("newfunction pushes item");
-    let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
+    let popped_rc = must_rc(popped);
     let item = popped_rc
         .as_any()
         .downcast_ref::<NewFunctionAvm2Item>()
@@ -184,9 +178,7 @@ fn newcatch_translate_uses_method_body_exceptions() {
         is_static: false,
         ip: 0,
         max_temp_index: &mut fx.max_temp_index,
-        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(
-            ffdec_lib::graph::fast_hasher::fast_hash_map(),
-        )),
+        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(fast_hash_map())),
         bottom_set_locals: Rc::new(RefCell::new(Vec::new())),
         this_has_default_to_primitive: false,
         local_reg_assignment_ips: &mut fx.local_reg_assignment_ips,
@@ -195,7 +187,7 @@ fn newcatch_translate_uses_method_body_exceptions() {
     behavior.translate(&mut ctx);
     let popped = fx.stack.pop().expect("newcatch pushes exception item");
     assert!(
-        ffdec_lib::graph::item_arena::with_item(popped, |item| item
+        with_item(popped, |item| item
             .as_any()
             .downcast_ref::<ExceptionAvm2Item>()
             .is_some())
@@ -242,17 +234,14 @@ fn walk_xml_collects_escape_items_through_add() {
     let add = AddAvm2Item::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(EscapeXElemAvm2Item::new(
+        alloc_current(Box::new(EscapeXElemAvm2Item::new(
             None,
             None,
-            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+            alloc_current(int_item(1)),
         ))),
-        ffdec_lib::graph::item_arena::alloc_current(str_item("x")),
+        alloc_current(str_item("x")),
     );
-    let mut list: Vec<ffdec_lib::graph::item_arena::ItemId> = Vec::new();
-    assert!(walk_xml(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(add)),
-        &mut list
-    ));
+    let mut list: Vec<ItemId> = Vec::new();
+    assert!(walk_xml(alloc_current(Box::new(add)), &mut list));
     assert_eq!(list.len(), 2);
 }

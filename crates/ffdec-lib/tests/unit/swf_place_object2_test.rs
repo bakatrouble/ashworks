@@ -9,8 +9,10 @@ use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::base::place_object_type_tag::PlaceObjectTypeTag;
 use ffdec_lib::flash::tags::place_object2_tag::PlaceObject2Tag;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
+use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 use ffdec_lib::flash::types::has_character_id::HasCharacterId;
+use ffdec_lib::flash::types::rgb::Rgb;
 use ffdec_lib::flash::types::rgba::Rgba;
 use ffdec_lib::flash::types::text::format::text_format_record::TextFormatRecord;
 
@@ -24,7 +26,7 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
 }
 
 #[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
-fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
+fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
     bytes.extend_from_slice(payload);
@@ -167,7 +169,7 @@ fn rgba_basics() {
     assert_eq!(color, Rgba::new(2, 3, 4, 1));
     assert_eq!(color.to_int(), 0x0102_0304);
     assert_eq!(color.to_string(), "[RGB red:2, green:3, blue:4, alpha:1]");
-    let from_rgb = Rgba::from_rgb(&ffdec_lib::flash::types::rgb::Rgb::new(9, 8, 7));
+    let from_rgb = Rgba::from_rgb(&Rgb::new(9, 8, 7));
     assert_eq!(from_rgb.alpha, 255);
     assert_eq!(from_rgb.to_hex_argb(), "#ff090807");
 }

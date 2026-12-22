@@ -7,12 +7,14 @@
 
 use std::sync::Arc;
 
+use ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::swf_output_stream::SwfOutputStream;
 use ffdec_lib::flash::tags::gfx::define_compacted_font::DefineCompactedFont;
 use ffdec_lib::flash::tags::gfx::resolve_gfx_tag::resolve_gfx_tag;
 use ffdec_lib::flash::tags::resolve_tag::ResolvedTag;
 use ffdec_lib::flash::tags::tag::Tag;
+use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 use ffdec_lib::flash::types::gfx::contour_type::ContourType;
 use ffdec_lib::flash::types::gfx::edge_type::EdgeType;
@@ -123,7 +125,7 @@ fn edge_write_bands_round_trip() {
     clippy::expect_used,
     reason = "masked header bytes always fit u8; test helper builds in-memory bytes"
 )]
-fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStub {
+fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     if payload.len() < 63 {
         let word = (id << 6) | i32::try_from(payload.len()).unwrap_or(63);
@@ -179,7 +181,7 @@ fn compacted_font_round_trip() {
     let tag = ResolvedTag::DefineCompactedFont(DefineCompactedFont {
         tag: Tag::new(1005, "DefineCompactedFont", None),
         font_id: 8,
-        font_data: ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::empty(),
+        font_data: ByteArrayRange::empty(),
         fonts: vec![font],
     });
     let bytes1 = tag.get_data_bytes(3).expect("compacted font bytes");

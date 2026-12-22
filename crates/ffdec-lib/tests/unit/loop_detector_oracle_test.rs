@@ -12,6 +12,7 @@ use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef, part_eq, part_key};
 use ffdec_lib::graph::graph_part_edge::GraphPartEdge;
 use ffdec_lib::graph::loop_detector::{LoopDetector, contains_edge};
 use ffdec_lib::graph::prev_next_walker::PrevNextWalker;
+use std::collections::hash_map::Entry;
 
 type Key = (i32, i32);
 
@@ -280,9 +281,7 @@ fn reference_post_dominator(
                 .cloned()
                 .unwrap_or_default()
             {
-                if let std::collections::hash_map::Entry::Vacant(e) =
-                    distances.entry(part_key(&next))
-                {
+                if let Entry::Vacant(e) = distances.entry(part_key(&next)) {
                     e.insert(next_distance);
                     distance_queue.push_back(next);
                 }

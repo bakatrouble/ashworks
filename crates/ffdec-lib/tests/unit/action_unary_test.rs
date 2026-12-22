@@ -16,7 +16,11 @@ use ffdec_lib::flash::action::model::{
 };
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn render(item: &dyn GraphTargetItem) -> String {
     let local_data = LocalData::new();
@@ -24,37 +28,25 @@ fn render(item: &dyn GraphTargetItem) -> String {
     writer.as_str().to_string()
 }
 
-fn int_value(number: i64) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Int(number),
-    )))
+fn int_value(number: i64) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Int(
+        number,
+    ))))
 }
 
-fn str_value(text: &str) -> ffdec_lib::graph::item_arena::ItemId {
-    ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Str(text.to_string()),
-    )))
+fn str_value(text: &str) -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Str(
+        text.to_string(),
+    ))))
 }
 
 #[test]
 fn as2_unary_conversion_items() {
-    let to_number = ToNumberActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("12"),
-        )),
-    );
+    let to_number = ToNumberActionItem::new(None, None, alloc_current(clone_id(str_value("12"))));
     assert_eq!(to_number.get_result(), Some(EcmaValue::Number(12.0)));
     assert_eq!(render(&to_number), "Number(\"12\")");
 
-    let to_string = ToStringActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(42),
-        )),
-    );
+    let to_string = ToStringActionItem::new(None, None, alloc_current(clone_id(int_value(42))));
     assert_eq!(
         to_string.get_result(),
         Some(EcmaValue::Str("42".to_string()))
@@ -64,47 +56,27 @@ fn as2_unary_conversion_items() {
     let to_int = ToIntegerActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
+        alloc_current(Box::new(DirectValueActionItem::new_value(
             PushValue::Double(3.7),
         ))),
     );
     assert_eq!(to_int.get_result(), Some(EcmaValue::Number(3.0)));
 
-    let chr = AsciiToCharActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(65),
-        )),
-    );
+    let chr = AsciiToCharActionItem::new(None, None, alloc_current(clone_id(int_value(65))));
     assert_eq!(chr.get_result(), Some(EcmaValue::Str("A".to_string())));
     assert_eq!(render(&chr), "chr(65)");
 
-    let ord = CharToAsciiActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("A"),
-        )),
-    );
+    let ord = CharToAsciiActionItem::new(None, None, alloc_current(clone_id(str_value("A"))));
     assert_eq!(ord.get_result(), Some(EcmaValue::Number(65.0)));
     assert!(ord.is_compile_time());
-    let ord_int = CharToAsciiActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(65),
-        )),
-    );
+    let ord_int = CharToAsciiActionItem::new(None, None, alloc_current(clone_id(int_value(65))));
     assert_eq!(ord_int.get_result(), Some(EcmaValue::Number(54.0)));
     assert!(!ord_int.is_compile_time());
 
     let length = StringLengthActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("a\u{1F600}b"),
-        )),
+        alloc_current(clone_id(str_value("a\u{1F600}b"))),
     );
     assert_eq!(length.get_result(), Some(EcmaValue::Number(4.0)));
     assert!(!length.is_compile_time());
@@ -112,31 +84,20 @@ fn as2_unary_conversion_items() {
 
 #[test]
 fn as2_typeof_and_mb_length() {
-    let typeof_item = TypeOfActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            str_value("x"),
-        )),
-    );
+    let typeof_item = TypeOfActionItem::new(None, None, alloc_current(clone_id(str_value("x"))));
     assert_eq!(
         typeof_item.get_result(),
         Some(EcmaValue::Str("string".to_string()))
     );
     assert_eq!(render(&typeof_item), "typeof \"x\"");
 
-    let mb_length = MBStringLengthActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(5),
-        )),
-    );
+    let mb_length =
+        MBStringLengthActionItem::new(None, None, alloc_current(clone_id(int_value(5))));
     assert_eq!(render(&mb_length), "mblength(5)");
     let wrapped = MBStringLengthActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(AddActionItem::new(
+        alloc_current(Box::new(AddActionItem::new(
             None,
             None,
             int_value(1),
@@ -155,62 +116,33 @@ fn as2_pre_post_increment_items() {
     let pre_dec = PreDecrementActionItem::new(None, None, int_value(5));
     assert_eq!(render(&pre_dec), "--5");
 
-    let inc = IncrementActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(5),
-        )),
-    );
+    let inc = IncrementActionItem::new(None, None, alloc_current(clone_id(int_value(5))));
     assert_eq!(inc.get_result(), Some(EcmaValue::Number(6.0)));
     assert_eq!(render(&inc), "5 + 1");
-    let dec = DecrementActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(5),
-        )),
-    );
+    let dec = DecrementActionItem::new(None, None, alloc_current(clone_id(int_value(5))));
     assert_eq!(render(&dec), "5 - 1");
 
-    let mut post_inc = PostIncrementActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(5),
-        )),
-    );
+    let mut post_inc =
+        PostIncrementActionItem::new(None, None, alloc_current(clone_id(int_value(5))));
     assert_eq!(post_inc.get_result(), Some(EcmaValue::Number(5.0)));
     assert_eq!(render(&post_inc), "5++");
     assert!(post_inc.has_side_effect());
-    assert!(is_set_type_action_item(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(post_inc.arena_copy()))
-    ));
+    assert!(is_set_type_action_item(alloc_current(Box::new(
+        post_inc.arena_copy()
+    ))));
     assert_eq!(post_inc.get_temp_register(), -1);
     post_inc.set_temp_register(7);
     assert_eq!(post_inc.get_temp_register(), 7);
     let value = post_inc.get_value();
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(value)),
-        "5 + 1"
-    );
+    assert_eq!(render(&**must_rc(value)), "5 + 1");
 }
 
 #[test]
 fn as2_post_decrement_item() {
-    let post_dec = PostDecrementActionItem::new(
-        None,
-        None,
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(5),
-        )),
-    );
+    let post_dec = PostDecrementActionItem::new(None, None, alloc_current(clone_id(int_value(5))));
     assert_eq!(render(&post_dec), "5--");
     let dec_value = post_dec.get_value();
-    assert_eq!(
-        render(&**ffdec_lib::graph::unit_arena::must_rc(dec_value)),
-        "5 - 1"
-    );
+    assert_eq!(render(&**must_rc(dec_value)), "5 - 1");
 }
 
 #[test]
@@ -219,12 +151,8 @@ fn as2_string_extract_random_and_enumerated() {
         None,
         None,
         str_value("hello"),
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(2),
-        )),
-        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
-            int_value(3),
-        )),
+        alloc_current(clone_id(int_value(2))),
+        alloc_current(clone_id(int_value(3))),
     );
     assert_eq!(
         extract.get_result(),
