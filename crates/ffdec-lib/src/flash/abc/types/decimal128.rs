@@ -49,21 +49,38 @@ pub struct Decimal128 {
 /// IEEE representation reader state (Java
 /// `Decimal128.IEEERep(byte[])` + `getUnit`,
 /// Decimal128.java:211-420 reading half).
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "Java IEEERep fields mirrored (negative/qNaN/sNaN/infinite state)"
-)]
 struct IeeeRep {
     /// Big-endian words (`data[0]` holds sign/combo).
     data: [u32; 4],
-    negative: bool,
-    q_nan: bool,
-    s_nan: bool,
-    infinite: bool,
+    /// State bits: negative/qNaN/sNaN/infinite.
+    state: u8,
     exponent: i32,
     top_digit: u16,
     current_datum: i32,
     current_bit: i32,
+}
+
+impl IeeeRep {
+    const NEGATIVE: u8 = 1 << 0;
+    const Q_NAN: u8 = 1 << 1;
+    const S_NAN: u8 = 1 << 2;
+    const INFINITE: u8 = 1 << 3;
+
+    fn negative(&self) -> bool {
+        self.state & Self::NEGATIVE != 0
+    }
+
+    fn q_nan(&self) -> bool {
+        self.state & Self::Q_NAN != 0
+    }
+
+    fn s_nan(&self) -> bool {
+        self.state & Self::S_NAN != 0
+    }
+
+    fn infinite(&self) -> bool {
+        self.state & Self::INFINITE != 0
+    }
 }
 
 impl IeeeRep {
@@ -76,17 +93,20 @@ impl IeeeRep {
         for (word, chunk) in data.iter_mut().zip(rep.chunks(4)) {
             *word = u32::from_be_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
         }
-        let negative = data[0] & 0x8000_0000 != 0;
+        let mut state = if data[0] & 0x8000_0000 != 0 {
+            Self::NEGATIVE
+        } else {
+            0
+        };
         let combo = (data[0] >> 26) & 0x1F;
-        let (mut q_nan, mut s_nan, mut infinite) = (false, false, false);
         let (mut exponent, mut top_digit) = (0i32, 0u16);
         if combo == 0x1E {
-            infinite = true;
+            state |= Self::INFINITE;
         } else if combo == 0x1F {
             if data[0] & 0x0200_0000 != 0 {
-                s_nan = true;
+                state |= Self::S_NAN;
             } else {
-                q_nan = true;
+                state |= Self::Q_NAN;
             }
         } else {
             let exp_msb = if combo & 0x18 == 0x18 {
@@ -100,10 +120,7 @@ impl IeeeRep {
         }
         Self {
             data,
-            negative,
-            q_nan,
-            s_nan,
-            infinite,
+            state,
             exponent,
             top_digit,
             current_datum: -1,
@@ -153,10 +170,10 @@ impl Decimal128 {
     #[must_use]
     pub fn from_ieee_bytes(rep: &[u8; 16]) -> Self {
         let mut ieee = IeeeRep::new(rep);
-        let mut flags = if ieee.negative { DEC_NEG } else { 0 };
-        if ieee.q_nan || ieee.s_nan {
-            flags |= if ieee.s_nan { DEC_SNAN } else { DEC_NAN };
-        } else if ieee.infinite {
+        let mut flags = if ieee.negative() { DEC_NEG } else { 0 };
+        if ieee.q_nan() || ieee.s_nan() {
+            flags |= if ieee.s_nan() { DEC_SNAN } else { DEC_NAN };
+        } else if ieee.infinite() {
             flags |= DEC_INF;
             return Self {
                 flags,
@@ -179,7 +196,7 @@ impl Decimal128 {
                 coefficient += unit;
             }
         }
-        let scale = if ieee.q_nan || ieee.s_nan {
+        let scale = if ieee.q_nan() || ieee.s_nan() {
             0
         } else {
             -(ieee.exponent - DECIMAL128_BIAS)

@@ -107,11 +107,11 @@ pub fn get_url2(
     }
     let scheme = url_scheme(url_string);
     if let Some(level) = num {
-        if scheme.do_unload {
+        if scheme.do_unload() {
             stack.add_to_output(alloc_current(Box::new(UnLoadMovieNumActionItem::new(
                 src, line, level,
             ))));
-        } else if scheme.do_print {
+        } else if scheme.do_print() {
             stack.add_to_output(alloc_current(Box::new(PrintNumActionItem::new(
                 src,
                 line,
@@ -120,7 +120,7 @@ pub fn get_url2(
                     alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Null)))
                 }),
             ))));
-        } else if scheme.do_print_bitmap {
+        } else if scheme.do_print_bitmap() {
             stack.add_to_output(alloc_current(Box::new(PrintAsBitmapNumActionItem::new(
                 src,
                 line,
@@ -134,7 +134,7 @@ pub fn get_url2(
                 src, line, url_string, level, method,
             ))));
         }
-    } else if scheme.do_print {
+    } else if scheme.do_print() {
         stack.add_to_output(alloc_current(Box::new(PrintActionItem::new(
             src,
             line,
@@ -143,7 +143,7 @@ pub fn get_url2(
                 alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Null)))
             }),
         ))));
-    } else if scheme.do_print_bitmap {
+    } else if scheme.do_print_bitmap() {
         stack.add_to_output(alloc_current(Box::new(PrintAsBitmapActionItem::new(
             src,
             line,
@@ -152,7 +152,7 @@ pub fn get_url2(
                 alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Null)))
             }),
         ))));
-    } else if scheme.do_fscommand {
+    } else if scheme.do_fscommand() {
         stack.add_to_output(alloc_current(Box::new(FSCommandActionItem::new(
             src,
             line,
@@ -170,16 +170,32 @@ pub fn get_url2(
     }
 }
 
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "Java carries the four independent scheme flags as locals"
-)]
 struct UrlScheme {
     print_type: Option<ItemId>,
-    do_print: bool,
-    do_print_bitmap: bool,
-    do_fscommand: bool,
-    do_unload: bool,
+    flags: u8,
+}
+
+impl UrlScheme {
+    const PRINT: u8 = 1 << 0;
+    const PRINT_BITMAP: u8 = 1 << 1;
+    const FSCOMMAND: u8 = 1 << 2;
+    const UNLOAD: u8 = 1 << 3;
+
+    fn do_print(&self) -> bool {
+        self.flags & Self::PRINT != 0
+    }
+
+    fn do_print_bitmap(&self) -> bool {
+        self.flags & Self::PRINT_BITMAP != 0
+    }
+
+    fn do_fscommand(&self) -> bool {
+        self.flags & Self::FSCOMMAND != 0
+    }
+
+    fn do_unload(&self) -> bool {
+        self.flags & Self::UNLOAD != 0
+    }
 }
 
 fn url_scheme(url_string: ItemId) -> UrlScheme {
@@ -195,41 +211,38 @@ fn url_scheme(url_string: ItemId) -> UrlScheme {
     };
     let mut scheme = UrlScheme {
         print_type: None,
-        do_print: false,
-        do_print_bitmap: false,
-        do_fscommand: false,
-        do_unload: false,
+        flags: 0,
     };
     if url_string_item.is_compile_time()
         && let Some(EcmaValue::Str(url)) = url_string_item.get_result()
     {
         if url.is_empty() {
-            scheme.do_unload = true;
+            scheme.flags |= UrlScheme::UNLOAD;
         } else if let Some(rest) = url.strip_prefix("print:#") {
             scheme.print_type = Some(alloc_current(Box::new(DirectValueActionItem::new_value(
                 PushValue::Str(rest.to_string()),
             ))));
-            scheme.do_print = true;
+            scheme.flags |= UrlScheme::PRINT;
         } else if let Some(rest) = url.strip_prefix("printasbitmap:#") {
             scheme.print_type = Some(alloc_current(Box::new(DirectValueActionItem::new_value(
                 PushValue::Str(rest.to_string()),
             ))));
-            scheme.do_print_bitmap = true;
+            scheme.flags |= UrlScheme::PRINT_BITMAP;
         } else if let Some(rest) = url.strip_prefix("FSCommand:") {
             replace_url(alloc_current(Box::new(DirectValueActionItem::new_value(
                 PushValue::Str(rest.to_string()),
             ))));
-            scheme.do_fscommand = true;
+            scheme.flags |= UrlScheme::FSCOMMAND;
         } else if url == "print:" {
             scheme.print_type = Some(alloc_current(Box::new(DirectValueActionItem::new_value(
                 PushValue::Str("bmovie".to_string()),
             ))));
-            scheme.do_print = true;
+            scheme.flags |= UrlScheme::PRINT;
         } else if url == "printasbitmap:" {
             scheme.print_type = Some(alloc_current(Box::new(DirectValueActionItem::new_value(
                 PushValue::Str("bmovie".to_string()),
             ))));
-            scheme.do_print_bitmap = true;
+            scheme.flags |= UrlScheme::PRINT_BITMAP;
         }
     } else if let Some(add) = url_string_item
         .as_any()
@@ -241,21 +254,21 @@ fn url_scheme(url_string: ItemId) -> UrlScheme {
         match prefix.as_str() {
             "print:#" => {
                 scheme.print_type = Some(add.binary_base().right_side);
-                scheme.do_print = true;
+                scheme.flags |= UrlScheme::PRINT;
                 replace_url(alloc_current(Box::new(DirectValueActionItem::new_value(
                     PushValue::Null,
                 ))));
             }
             "printasbitmap:#" => {
                 scheme.print_type = Some(add.binary_base().right_side);
-                scheme.do_print_bitmap = true;
+                scheme.flags |= UrlScheme::PRINT_BITMAP;
                 replace_url(alloc_current(Box::new(DirectValueActionItem::new_value(
                     PushValue::Null,
                 ))));
             }
             "FSCommand:" => {
                 replace_url(add.binary_base().right_side);
-                scheme.do_fscommand = true;
+                scheme.flags |= UrlScheme::FSCOMMAND;
             }
             _ => {}
         }
