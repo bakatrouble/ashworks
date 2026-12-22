@@ -11,7 +11,6 @@
 
 use crate::graph::block::{is_block_item, with_block_subs_mut};
 use crate::graph::graph::Graph;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::loop_::LoopRef;
 use crate::graph::mark_item::MarkItem;
@@ -22,21 +21,35 @@ use crate::graph::model::if_item::IfItem;
 use crate::graph::model::loop_item::as_loop_item;
 use crate::graph::model::push_item::PushItem;
 
-pub(super) fn continue_loop_id(item: &dyn GraphTargetItem) -> Option<i64> {
-    item.as_any()
-        .downcast_ref::<ContinueItem>()
-        .map(|cont| cont.loop_id)
+pub(super) fn continue_loop_id(item: crate::graph::item_arena::ItemId) -> Option<i64> {
+    crate::graph::item_arena::with_item(item, |item| {
+        item.as_any()
+            .downcast_ref::<ContinueItem>()
+            .map(|cont| cont.loop_id)
+    })
+    .flatten()
 }
-pub(super) fn break_loop_id(item: &dyn GraphTargetItem) -> Option<i64> {
-    item.as_any()
-        .downcast_ref::<BreakItem>()
-        .map(|br| br.loop_id)
+pub(super) fn break_loop_id(item: crate::graph::item_arena::ItemId) -> Option<i64> {
+    crate::graph::item_arena::with_item(item, |item| {
+        item.as_any()
+            .downcast_ref::<BreakItem>()
+            .map(|br| br.loop_id)
+    })
+    .flatten()
 }
-pub(super) fn is_break_or_exit(item: &dyn GraphTargetItem) -> bool {
-    item.as_any().downcast_ref::<BreakItem>().is_some() || is_exit_item(item)
+pub(super) fn is_break_or_exit(item: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item, |item| {
+        item.as_any().downcast_ref::<BreakItem>().is_some()
+    })
+    .unwrap_or_default()
+        || is_exit_item(item)
 }
-pub(super) fn is_exit_or_continue_or_break(item: &dyn GraphTargetItem) -> bool {
-    is_break_or_exit(item) || item.as_any().downcast_ref::<ContinueItem>().is_some()
+pub(super) fn is_exit_or_continue_or_break(item: crate::graph::item_arena::ItemId) -> bool {
+    is_break_or_exit(item)
+        || crate::graph::item_arena::with_item(item, |item| {
+            item.as_any().downcast_ref::<ContinueItem>().is_some()
+        })
+        .unwrap_or_default()
 }
 
 impl Graph {
@@ -140,9 +153,8 @@ impl Graph {
             }
         }
         if !commands.is_empty() {
-            let arena_ref = arena.borrow();
-            if continue_loop_id(arena_ref.get(*commands.last().expect("checked"))) == Some(loop_id)
-            {
+            let _arena_ref = arena.borrow();
+            if continue_loop_id(*commands.last().expect("checked")) == Some(loop_id) {
                 commands.pop();
             }
         }
@@ -245,7 +257,7 @@ impl Graph {
                     }
                 }
                 at_least_one = true;
-            } else if !is_exit_item(arena.borrow().get(sub[last_pos])) {
+            } else if !is_exit_item(sub[last_pos]) {
                 all_sub_push = false;
             }
         }

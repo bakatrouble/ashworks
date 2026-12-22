@@ -46,7 +46,10 @@ impl OutputSink<'_> {
     }
 
     pub(crate) fn is_exit(&self, i: usize) -> bool {
-        is_exit_item(&**self.get(i))
+        match self {
+            Self::Boxes(v) => v.get(i).is_some_and(|id| is_exit_item(*id)),
+            Self::Nodes(v) => v.get(i).is_some_and(|n| is_exit_item(n.id())),
+        }
     }
 
     pub(crate) fn is_break(&self, i: usize) -> bool {

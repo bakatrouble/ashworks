@@ -284,9 +284,7 @@ impl Graph {
         let Some(arena) = current_arena() else {
             return;
         };
-        let inserted_code_exits = to_insert
-            .last()
-            .is_some_and(|last| is_exit_item(arena.borrow().get(*last)));
+        let inserted_code_exits = to_insert.last().is_some_and(|last| is_exit_item(*last));
         let mut i = 0;
         while i < commands.len() {
             let is_matching_break = arena

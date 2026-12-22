@@ -162,8 +162,7 @@ impl TranslateStack {
             }
             return;
         }
-        let is_exit = crate::graph::item_arena::with_item(item, |node| is_exit_item(node))
-            .unwrap_or_default();
+        let is_exit = is_exit_item(item);
         self.output_queue.push(Node::from_id(item));
         if is_exit {
             self.finish_block_connected(false);
@@ -260,7 +259,7 @@ impl TranslateStack {
 
     pub(super) fn discards_stack(&self, item: crate::graph::item_arena::ItemId) -> bool {
         let item_rc = crate::graph::unit_arena::must_rc(item);
-        is_exit_item(&**item_rc)
+        is_exit_item(item)
             && !(self.preserve_stack_on_script_end
                 && item_rc.as_any().downcast_ref::<ScriptEndItem>().is_some())
     }

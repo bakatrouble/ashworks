@@ -27,14 +27,6 @@ pub fn objects_value_equals(a: ItemId, b: ItemId) -> bool {
     .unwrap_or_default()
 }
 
-/// Whether two item references denote the same object
-/// (Java `==`): data-pointer compare (see the AVM2
-/// identity-walk note on fat pointers).
-#[must_use]
-pub fn same_item_object(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem) -> bool {
-    std::ptr::from_ref(a).cast::<()>() == std::ptr::from_ref(b).cast::<()>()
-}
-
 /// Java `GraphTargetItem.checkDup`.
 pub fn check_dup(
     stack: &mut crate::graph::translate_stack::TranslateStack,
@@ -269,11 +261,11 @@ pub fn get_all_sub_items_recursively<T: GraphTargetItem + ?Sized>(
 /// call site).
 pub enum ToSourceInput<'a> {
     /// Single target item.
-    Item(&'a dyn GraphTargetItem),
+    Item(crate::graph::item_arena::ItemId),
     /// Single source item.
     Source(crate::graph::item_arena::SourceId),
     /// List of target items.
-    Items(&'a [Box<dyn GraphTargetItem>]),
+    Items(&'a [crate::graph::item_arena::ItemId]),
     /// List of source items.
     Sources(&'a [crate::graph::item_arena::SourceId]),
 }
@@ -290,15 +282,17 @@ pub fn to_source_merge(
     let mut ret: Vec<crate::graph::item_arena::SourceId> = Vec::new();
     for input in inputs {
         match input {
-            ToSourceInput::Item(item) => {
-                ret.extend(item.to_source(local_data, generator)?);
+            ToSourceInput::Item(item_id) => {
+                let item_rc = crate::graph::unit_arena::must_rc(*item_id);
+                ret.extend(item_rc.to_source(local_data, generator)?);
             }
             ToSourceInput::Source(source) => {
                 ret.push(*source);
             }
             ToSourceInput::Items(items) => {
-                for item in *items {
-                    ret.extend(item.to_source(local_data, generator)?);
+                for item_id in *items {
+                    let item_rc = crate::graph::unit_arena::must_rc(*item_id);
+                    ret.extend(item_rc.to_source(local_data, generator)?);
                 }
             }
             ToSourceInput::Sources(sources) => {

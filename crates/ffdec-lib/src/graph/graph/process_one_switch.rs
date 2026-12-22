@@ -62,7 +62,7 @@ impl Graph {
                 if break_count > 0
                     && last_commands
                         .last()
-                        .is_some_and(|last| !is_continue_or_exit(arena.get(*last)))
+                        .is_some_and(|last| !is_continue_or_exit(*last))
                 {
                     return;
                 }
@@ -92,7 +92,7 @@ impl Graph {
                     && (commands.is_empty()
                         || commands
                             .last()
-                            .is_some_and(|last| !is_continue_or_exit(arena.get(*last))))
+                            .is_some_and(|last| !is_continue_or_exit(*last)))
                 {
                     break_case_index = i32::try_from(c).unwrap_or(i32::MAX);
                     break;
@@ -166,7 +166,7 @@ impl Graph {
                         .and_then(|commands| commands.last().copied())
                 };
                 if let Some(last_id) = last_id
-                    && Self::is_loop_control(arena.borrow().get(last_id), last_loop_id)
+                    && Self::is_loop_control(last_id, last_loop_id)
                 {
                     {
                         let mut arena = arena.borrow_mut();
@@ -256,7 +256,7 @@ impl Graph {
             }
             let to_add_is_exit_or_break = to_add.last().is_some_and(|last| {
                 let arena = arena.borrow();
-                is_exit_item(arena.get(*last))
+                is_exit_item(*last)
                     || arena
                         .get(*last)
                         .as_any()

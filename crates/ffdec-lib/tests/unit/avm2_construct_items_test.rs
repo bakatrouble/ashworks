@@ -209,12 +209,16 @@ fn return_and_throw_items() {
         Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
     );
     assert_eq!(render(&return_value, &local_data), "return 5");
-    assert!(is_exit_item(&return_value));
+    assert!(is_exit_item(ffdec_lib::graph::item_arena::alloc_current(
+        Box::new(return_value.arena_copy())
+    )));
     assert!(return_value.has_side_effect());
 
     let return_void = ReturnVoidAvm2Item::new(None, None);
     assert_eq!(render(&return_void, &local_data), "return");
-    assert!(is_exit_item(&return_void));
+    assert!(is_exit_item(ffdec_lib::graph::item_arena::alloc_current(
+        Box::new(return_void.arena_copy())
+    )));
     assert!(return_void.item_equals(&std::rc::Rc::new(
         Box::new(ReturnVoidAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>
     )));
@@ -227,7 +231,9 @@ fn return_and_throw_items() {
         ))),
     );
     assert_eq!(render(&throw, &local_data), "throw \"x\"");
-    assert!(is_exit_item(&throw));
+    assert!(is_exit_item(ffdec_lib::graph::item_arena::alloc_current(
+        Box::new(throw.arena_copy())
+    )));
 }
 
 #[test]

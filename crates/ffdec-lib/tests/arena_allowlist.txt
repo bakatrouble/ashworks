@@ -71,13 +71,9 @@ dyn-target|flash/action/swf5/translate/vars_inner.rs|1
 dyn-target|flash/exporters/script/dependency_parser/scan_types.rs|1
 dyn-target|flash/source_generator_local_data.rs|1
 dyn-target|graph/graph/handle_loop_tail.rs|1
-dyn-target|graph/graph/process_ifs.rs|4
-dyn-target|graph/graph/process_switches.rs|2
 dyn-target|graph/graph_target_item/defaults.rs|1
-dyn-target|graph/graph_target_item/helpers.rs|4
 dyn-target|graph/model/binary_op_item/mod.rs|1
 dyn-target|graph/model/compoundable_binary_op.rs|2
-dyn-target|graph/model/exit_item.rs|1
 dyn-target|graph/model/has_temp_index.rs|1
 dyn-target|graph/model/loop_item.rs|1
 dyn-target|graph/model/shared_item/mod.rs|3

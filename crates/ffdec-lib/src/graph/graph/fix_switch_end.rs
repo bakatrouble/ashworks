@@ -131,7 +131,7 @@ impl Graph {
                         let item = arena.get(*last);
                         item.as_any().downcast_ref::<BreakItem>().is_some()
                             || item.as_any().downcast_ref::<ContinueItem>().is_some()
-                            || is_exit_item(item)
+                            || is_exit_item(*last)
                     })
                 };
                 if needs_break {

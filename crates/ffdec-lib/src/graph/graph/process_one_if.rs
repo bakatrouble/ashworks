@@ -45,9 +45,8 @@ impl Graph {
                 && !on_false_empty
                 && match (true_last, false_last) {
                     (Some(t), Some(f)) => {
-                        let arena = arena.borrow();
-                        continue_loop_id(arena.get(t)) == continue_loop_id(arena.get(f))
-                            && continue_loop_id(arena.get(t)).is_some()
+                        let _arena = arena.borrow();
+                        continue_loop_id(t) == continue_loop_id(f) && continue_loop_id(t).is_some()
                     }
                     _ => false,
                 }
@@ -86,8 +85,7 @@ impl Graph {
                 };
                 ifi.on_false.is_empty()
                     && !ifi.on_true.is_empty()
-                    && continue_loop_id(arena.get(*ifi.on_true.last().expect("checked")))
-                        == Some(next_id)
+                    && continue_loop_id(*ifi.on_true.last().expect("checked")) == Some(next_id)
             };
             if should_pop {
                 let mut arena = arena.borrow_mut();
@@ -106,7 +104,7 @@ impl Graph {
             };
             !ifi.on_true.is_empty()
                 && !ifi.on_false.is_empty()
-                && is_break_or_exit(arena.get(*ifi.on_false.last().expect("checked")))
+                && is_break_or_exit(*ifi.on_false.last().expect("checked"))
                 && arena
                     .get(*ifi.on_true.last().expect("checked"))
                     .as_any()
@@ -135,7 +133,7 @@ impl Graph {
             };
             !ifi.on_true.is_empty()
                 && !ifi.on_false.is_empty()
-                && is_exit_or_continue_or_break(arena.get(*ifi.on_true.last().expect("checked")))
+                && is_exit_or_continue_or_break(*ifi.on_true.last().expect("checked"))
         };
         if move_false_after {
             let on_false_items = {
@@ -158,16 +156,14 @@ impl Graph {
                 return;
             };
             !ifi.on_false.is_empty()
-                && is_exit_or_continue_or_break(arena.get(*ifi.on_false.last().expect("checked")))
+                && is_exit_or_continue_or_break(*ifi.on_false.last().expect("checked"))
                 && arena
                     .get(*ifi.on_false.last().expect("checked"))
                     .as_any()
                     .downcast_ref::<ScriptEndItem>()
                     .is_none()
                 && (ifi.on_true.is_empty()
-                    || !is_exit_or_continue_or_break(
-                        arena.get(*ifi.on_true.last().expect("checked")),
-                    ))
+                    || !is_exit_or_continue_or_break(*ifi.on_true.last().expect("checked")))
         };
         if invert_swap {
             let inverted_id = {
@@ -220,7 +216,7 @@ impl Graph {
                 };
                 ifi.on_false.is_empty()
                     && !ifi.on_true.is_empty()
-                    && continue_loop_id(arena.get(*ifi.on_true.last().expect("checked"))).is_some()
+                    && continue_loop_id(*ifi.on_true.last().expect("checked")).is_some()
             };
             if should_swap {
                 let inverted_id = {
@@ -261,9 +257,7 @@ impl Graph {
 
         // Last item exit/break, onFalse empty, onTrue ends
         // continue: swap branches and move following items in.
-        let last_is_break_exit = list
-            .last()
-            .is_some_and(|last| is_break_or_exit(arena.borrow().get(*last)));
+        let last_is_break_exit = list.last().is_some_and(|last| is_break_or_exit(*last));
         if last_is_break_exit {
             let should_swap = {
                 let arena = arena.borrow();
@@ -335,9 +329,7 @@ impl Graph {
                         .map(|b| b.loop_id);
                     let mut n = 0;
                     let mut pos = ifi.on_true.len();
-                    if next_cont.is_some()
-                        && continue_loop_id(arena.get(ifi.on_true[pos - 1])) == next_cont
-                    {
+                    if next_cont.is_some() && continue_loop_id(ifi.on_true[pos - 1]) == next_cont {
                         n += 1;
                         pos -= 1;
                     }
@@ -345,7 +337,7 @@ impl Graph {
                     // pop emptied it); guarded in Rust.
                     if pos > 0
                         && next_break.is_some()
-                        && break_loop_id(arena.get(ifi.on_true[pos - 1])) == next_break
+                        && break_loop_id(ifi.on_true[pos - 1]) == next_break
                     {
                         n += 1;
                     }

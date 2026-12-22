@@ -102,7 +102,9 @@ fn global_invalid_unparsed_items() {
 
     let invalid = InvalidAvm2Item::new(None, None, "bad".to_string());
     assert_eq!(render(&invalid, &local_data), "§§invalid(\"bad\")");
-    assert!(is_exit_item(&invalid));
+    assert!(is_exit_item(ffdec_lib::graph::item_arena::alloc_current(
+        Box::new(invalid.arena_copy())
+    )));
     assert!(invalid.has_side_effect());
     assert!(!invalid.has_return_value());
 

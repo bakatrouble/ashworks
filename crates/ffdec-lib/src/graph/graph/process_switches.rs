@@ -10,7 +10,6 @@
 //! matches Java's in-place list edits.
 
 use crate::graph::graph::Graph;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -118,17 +117,24 @@ impl Graph {
 
     /// Whether the item is break/continue of `loop_id` (Java
     /// `isLoopControl`).
-    pub(super) fn is_loop_control(item: &dyn GraphTargetItem, loop_id: i64) -> bool {
-        item.as_any()
-            .downcast_ref::<BreakItem>()
-            .is_some_and(|br| br.loop_id == loop_id)
-            || item
-                .as_any()
-                .downcast_ref::<ContinueItem>()
-                .is_some_and(|cnt| cnt.loop_id == loop_id)
+    pub(super) fn is_loop_control(item: crate::graph::item_arena::ItemId, loop_id: i64) -> bool {
+        crate::graph::item_arena::with_item(item, |item| {
+            item.as_any()
+                .downcast_ref::<BreakItem>()
+                .is_some_and(|br| br.loop_id == loop_id)
+                || item
+                    .as_any()
+                    .downcast_ref::<ContinueItem>()
+                    .is_some_and(|cnt| cnt.loop_id == loop_id)
+        })
+        .unwrap_or_default()
     }
 }
 
-pub(super) fn is_continue_or_exit(item: &dyn GraphTargetItem) -> bool {
-    item.as_any().downcast_ref::<ContinueItem>().is_some() || is_exit_item(item)
+pub(super) fn is_continue_or_exit(item: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item, |item| {
+        item.as_any().downcast_ref::<ContinueItem>().is_some()
+    })
+    .unwrap_or_default()
+        || is_exit_item(item)
 }
