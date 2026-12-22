@@ -288,7 +288,7 @@ pub fn type_rows_for(
     text: &str,
     defined: &BTreeSet<String>,
 ) -> (Vec<DiagRow>, Vec<DiagRow>) {
-    let make = |found: Vec<(String, ash_asc_parser::lexer::Span)>| -> Vec<DiagRow> {
+    let make = |found: Vec<(String, Span)>| -> Vec<DiagRow> {
         found
             .into_iter()
             .map(|(name, span)| {

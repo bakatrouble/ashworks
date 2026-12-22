@@ -179,7 +179,7 @@ pub(crate) fn class_rec(
 
 pub(crate) fn interface_rec(
     pkg: &str,
-    unit: &crate::doc::DocUnit,
+    unit: &DocUnit,
     def: &InterfaceDef,
     class_debug: &str,
     body: &str,
