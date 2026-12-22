@@ -3,18 +3,18 @@
 
 use super::{
     Catch, ConvertCtx, DefineLocalActionItem, DirectValueActionItem, ExprKind, ExprRef,
-    GraphTargetItem, PostDecrementActionItem, PostIncrementActionItem, Rc, ScriptEndItem,
-    SetMemberActionItem, SetPropertyActionItem, SetTypeActionItem, SetVariableActionItem, Stmt,
-    StoreRegisterActionItem, TryActionItem, WithAvm2Item, WithEndAvm2Item, convert_expr,
-    convert_stmt, has_children, is_valid_name, print_identifier,
+    PostDecrementActionItem, PostIncrementActionItem, Rc, ScriptEndItem, SetMemberActionItem,
+    SetPropertyActionItem, SetTypeActionItem, SetVariableActionItem, Stmt, StoreRegisterActionItem,
+    TryActionItem, WithAvm2Item, WithEndAvm2Item, convert_expr, convert_stmt, has_children,
+    is_valid_name, print_identifier,
 };
 
 /// Wait-action store size of an if-frame-loaded item
 /// (`ActionWaitForFrame::getStoreSize`; frame-loaded
 /// triple check segment data).
-pub(super) fn frame_loaded_store_size(item: &dyn GraphTargetItem) -> Option<i32> {
-    let src = item.base().src.as_ref()?;
-    let src_rc = crate::graph::unit_arena::must_source_rc(*src);
+pub(super) fn frame_loaded_store_size(item: crate::graph::item_arena::ItemId) -> Option<i32> {
+    let src = crate::graph::item_arena::with_item(item, |item| item.base().src).flatten()?;
+    let src_rc = crate::graph::unit_arena::must_source_rc(src);
     let src_any = src_rc.source_as_any();
     src_any
         .downcast_ref::<crate::flash::action::swf3::ActionWaitForFrame>()
@@ -48,31 +48,34 @@ pub(super) fn strip_quotes_expr(
 }
 
 pub(super) fn set_type_object(
-    item: &dyn GraphTargetItem,
+    item_id: crate::graph::item_arena::ItemId,
 ) -> Option<crate::graph::item_arena::ItemId> {
-    let any = item.as_any();
-    if let Some(v) = any.downcast_ref::<StoreRegisterActionItem>() {
-        return Some(v.get_object());
-    }
-    if let Some(v) = any.downcast_ref::<SetVariableActionItem>() {
-        return Some(v.get_object());
-    }
-    if let Some(v) = any.downcast_ref::<SetMemberActionItem>() {
-        return Some(v.get_object());
-    }
-    if let Some(v) = any.downcast_ref::<SetPropertyActionItem>() {
-        return Some(v.get_object());
-    }
-    if let Some(v) = any.downcast_ref::<DefineLocalActionItem>() {
-        return Some(v.get_object());
-    }
-    if let Some(v) = any.downcast_ref::<PostIncrementActionItem>() {
-        return Some(v.get_object());
-    }
-    if let Some(v) = any.downcast_ref::<PostDecrementActionItem>() {
-        return Some(v.get_object());
-    }
-    None
+    crate::graph::item_arena::with_item(item_id, |item| {
+        let any = item.as_any();
+        if let Some(v) = any.downcast_ref::<StoreRegisterActionItem>() {
+            return Some(v.get_object());
+        }
+        if let Some(v) = any.downcast_ref::<SetVariableActionItem>() {
+            return Some(v.get_object());
+        }
+        if let Some(v) = any.downcast_ref::<SetMemberActionItem>() {
+            return Some(v.get_object());
+        }
+        if let Some(v) = any.downcast_ref::<SetPropertyActionItem>() {
+            return Some(v.get_object());
+        }
+        if let Some(v) = any.downcast_ref::<DefineLocalActionItem>() {
+            return Some(v.get_object());
+        }
+        if let Some(v) = any.downcast_ref::<PostIncrementActionItem>() {
+            return Some(v.get_object());
+        }
+        if let Some(v) = any.downcast_ref::<PostDecrementActionItem>() {
+            return Some(v.get_object());
+        }
+        None
+    })
+    .flatten()
 }
 
 pub(super) fn no_quotes_text(
@@ -146,11 +149,14 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
 pub(super) fn push_comment(
     ctx: &mut ConvertCtx<'_>,
     out: &mut Vec<Stmt>,
-    item: &dyn GraphTargetItem,
+    item: crate::graph::item_arena::ItemId,
 ) {
     let _ = ctx;
-    if !item.base().comment.is_empty() {
-        out.push(Stmt::Comment(Rc::from(item.base().comment.as_str())));
+    if let Some(comment) =
+        crate::graph::item_arena::with_item(item, |item| item.base().comment.clone())
+            .filter(|comment| !comment.is_empty())
+    {
+        out.push(Stmt::Comment(Rc::from(comment.as_str())));
     }
 }
 
@@ -181,7 +187,13 @@ pub(super) fn opt_exprs_ids(
 }
 
 /// Counted captured-text statement fallback.
-pub(super) fn text_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem, label: &str) -> Stmt {
+pub(super) fn text_stmt(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+    label: &str,
+) -> Stmt {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let rendered = ctx.render_text(item);
     ctx.report.fallback_renders += 1;
     if has_children(item) {
@@ -235,7 +247,7 @@ pub(crate) fn convert_list(
                 body: body_stmts,
             });
             ctx.report.converted_stmts += 1;
-            push_comment(ctx, &mut out, item);
+            push_comment(ctx, &mut out, items[i]);
             i = if j < items.len() { j + 1 } else { j };
             continue;
         }
@@ -246,7 +258,7 @@ pub(crate) fn convert_list(
         let stmts = convert_stmt(ctx, items[i]);
         ctx.report.converted_stmts += stmts.len();
         out.extend(stmts);
-        push_comment(ctx, &mut out, item);
+        push_comment(ctx, &mut out, items[i]);
         i += 1;
     }
     out
@@ -311,10 +323,12 @@ pub(in crate::ir::convert) fn collect_captured_temps(
 /// Recorded statements of an IR-only carrier item
 /// (step-7 flip bridge; see `convert_stmt`).
 pub(crate) fn carrier_stmts(
-    item: &dyn crate::graph::graph_target_item::GraphTargetItem,
+    item: crate::graph::item_arena::ItemId,
 ) -> Option<Vec<crate::ir::Stmt>> {
-    let carrier = item
-        .as_any()
-        .downcast_ref::<crate::graph::model::ir_only_item::IrOnlyItem>()?;
-    carrier.recorded_stmts.clone()
+    crate::graph::item_arena::with_item(item, |item| {
+        item.as_any()
+            .downcast_ref::<crate::graph::model::ir_only_item::IrOnlyItem>()
+            .and_then(|carrier| carrier.recorded_stmts.clone())
+    })
+    .flatten()
 }

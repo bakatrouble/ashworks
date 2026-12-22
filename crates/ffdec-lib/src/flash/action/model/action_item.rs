@@ -93,7 +93,7 @@ pub trait ActionItem: GraphTargetItem {
 /// Whether the target is the empty string (Java
 /// `ActionItem.isEmptyString`).
 #[must_use]
-pub fn is_empty_string(target: &dyn GraphTargetItem) -> bool {
+pub fn is_empty_string<T: GraphTargetItem + ?Sized>(target: &T) -> bool {
     match target.as_any().downcast_ref::<DirectValueActionItem>() {
         Some(item) => matches!(&item.value, PushValue::Str(value) if value.is_empty()),
         None => false,
@@ -143,8 +143,8 @@ pub fn is_valid_name(name: &str, exceptions: &[&str]) -> bool {
 /// Appends without quotes (Java `appendToNoQuotes`:
 /// the default delegates to `appendTo`;
 /// `DirectValueActionItem` overrides it).
-pub fn append_no_quotes_tokens(
-    target: &dyn GraphTargetItem,
+pub fn append_no_quotes_tokens<T: GraphTargetItem + ?Sized>(
+    target: &T,
     local_data: &LocalData,
 ) -> crate::graph::item_tokens::ItemTokens {
     match target.as_any().downcast_ref::<DirectValueActionItem>() {
@@ -155,14 +155,17 @@ pub fn append_no_quotes_tokens(
 
 /// Unquoted string form (Java `toStringNoQuotes`).
 #[must_use]
-pub fn to_string_no_quotes_text(target: &dyn GraphTargetItem, local_data: &LocalData) -> String {
+pub fn to_string_no_quotes_text<T: GraphTargetItem + ?Sized>(
+    target: &T,
+    local_data: &LocalData,
+) -> String {
     append_no_quotes_tokens(target, local_data).render_as2()
 }
 
 /// Appends with a trailing newline when the item
 /// needs one (Java `toStringNL`).
-pub fn append_nl_tokens(
-    target: &dyn GraphTargetItem,
+pub fn append_nl_tokens<T: GraphTargetItem + ?Sized>(
+    target: &T,
     local_data: &LocalData,
 ) -> crate::graph::item_tokens::ItemTokens {
     let tokens = target.tokens_try_with(local_data, "", false);
@@ -209,8 +212,8 @@ pub fn items_list_value_equals(
             .all(|(left, right)| objects_value_equals(*left, *right))
 }
 
-pub fn strip_quotes_tokens(
-    target: &dyn GraphTargetItem,
+pub fn strip_quotes_tokens<T: GraphTargetItem + ?Sized>(
+    target: &T,
     local_data: &LocalData,
 ) -> crate::graph::item_tokens::ItemTokens {
     if let Some(item) = target.as_any().downcast_ref::<DirectValueActionItem>()

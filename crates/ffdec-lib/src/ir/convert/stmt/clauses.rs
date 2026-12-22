@@ -96,8 +96,6 @@ pub(super) fn convert_with_forin(
     any: &dyn std::any::Any,
     item_id: crate::graph::item_arena::ItemId,
 ) -> Option<Vec<Stmt>> {
-    let item_rc = crate::graph::unit_arena::must_rc(item_id);
-    let item = &**item_rc;
     if let Some(v) = any.downcast_ref::<WithActionItem>() {
         let target = convert_expr(ctx, v.scope);
         let mut scoped = ctx.ld().clone();
@@ -115,16 +113,14 @@ pub(super) fn convert_with_forin(
             .as_any()
             .downcast_ref::<StoreRegisterActionItem>()
             .is_some_and(|item| item.define);
-        let variable = set_type_object(&**crate::graph::unit_arena::must_rc(v.variable_name)).map(
-            |object_id| {
-                crate::graph::item_arena::with_item_mut(object_id, |object| {
-                    if let Some(var) = object.as_any_mut().downcast_mut::<GetVariableActionItem>() {
-                        var.print_obfuscated_name = true;
-                    }
-                });
-                strip_quotes_expr(ctx, object_id)
-            },
-        );
+        let variable = set_type_object(v.variable_name).map(|object_id| {
+            crate::graph::item_arena::with_item_mut(object_id, |object| {
+                if let Some(var) = object.as_any_mut().downcast_mut::<GetVariableActionItem>() {
+                    var.print_obfuscated_name = true;
+                }
+            });
+            strip_quotes_expr(ctx, object_id)
+        });
         let obj = convert_expr(ctx, v.enum_variable);
         let body = match crate::graph::item_arena::current_arena() {
             Some(_) => convert_list(ctx, &v.commands),
@@ -145,7 +141,7 @@ pub(super) fn convert_with_forin(
                 Some(_) => convert_trimmed(ctx, v.get_actions()),
                 None => Vec::new(),
             },
-            store_size: super::helpers::frame_loaded_store_size(item),
+            store_size: super::helpers::frame_loaded_store_size(item_id),
         }]);
     }
     if let Some(v) = any.downcast_ref::<TellTargetActionItem>() {

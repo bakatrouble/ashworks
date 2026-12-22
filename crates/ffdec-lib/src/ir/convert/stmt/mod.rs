@@ -66,7 +66,7 @@ pub(crate) use helpers::{convert_list, convert_trimmed};
 fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: crate::graph::item_arena::ItemId) -> Vec<Stmt> {
     let item_rc = crate::graph::unit_arena::must_rc(item_id);
     let item = &**item_rc;
-    if let Some(stmts) = helpers::carrier_stmts(item) {
+    if let Some(stmts) = helpers::carrier_stmts(item_id) {
         return stmts;
     }
     let any = item.as_any();
@@ -265,7 +265,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: crate::graph::item_arena::Ite
                 value: Some(convert_expr(ctx, value_id)),
             }];
         }
-        return vec![text_stmt(ctx, item, "SetTemporaryItem")];
+        return vec![text_stmt(ctx, item_id, "SetTemporaryItem")];
     }
     if any.downcast_ref::<SetSlotAvm2Item>().is_some() {
         let converted = convert_expr(ctx, item_id);

@@ -38,30 +38,35 @@ use super::loop_action_item::LoopActionItemBase;
 /// Object form of a set-type item (Java
 /// `((SetTypeActionItem) variableName).getObject()` over
 /// the ported set-type items).
-fn set_type_object(item: &dyn GraphTargetItem) -> Option<crate::graph::item_arena::ItemId> {
-    let any = item.as_any();
-    if let Some(value) = any.downcast_ref::<StoreRegisterActionItem>() {
-        return Some(value.get_object());
-    }
-    if let Some(value) = any.downcast_ref::<SetVariableActionItem>() {
-        return Some(value.get_object());
-    }
-    if let Some(value) = any.downcast_ref::<SetMemberActionItem>() {
-        return Some(value.get_object());
-    }
-    if let Some(value) = any.downcast_ref::<SetPropertyActionItem>() {
-        return Some(value.get_object());
-    }
-    if let Some(value) = any.downcast_ref::<DefineLocalActionItem>() {
-        return Some(value.get_object());
-    }
-    if let Some(value) = any.downcast_ref::<PostIncrementActionItem>() {
-        return Some(value.get_object());
-    }
-    if let Some(value) = any.downcast_ref::<PostDecrementActionItem>() {
-        return Some(value.get_object());
-    }
-    None
+fn set_type_object(
+    item_id: crate::graph::item_arena::ItemId,
+) -> Option<crate::graph::item_arena::ItemId> {
+    crate::graph::item_arena::with_item(item_id, |item| {
+        let any = item.as_any();
+        if let Some(value) = any.downcast_ref::<StoreRegisterActionItem>() {
+            return Some(value.get_object());
+        }
+        if let Some(value) = any.downcast_ref::<SetVariableActionItem>() {
+            return Some(value.get_object());
+        }
+        if let Some(value) = any.downcast_ref::<SetMemberActionItem>() {
+            return Some(value.get_object());
+        }
+        if let Some(value) = any.downcast_ref::<SetPropertyActionItem>() {
+            return Some(value.get_object());
+        }
+        if let Some(value) = any.downcast_ref::<DefineLocalActionItem>() {
+            return Some(value.get_object());
+        }
+        if let Some(value) = any.downcast_ref::<PostIncrementActionItem>() {
+            return Some(value.get_object());
+        }
+        if let Some(value) = any.downcast_ref::<PostDecrementActionItem>() {
+            return Some(value.get_object());
+        }
+        None
+    })
+    .flatten()
 }
 
 /// For-in clause (Java `ForInActionItem`).
@@ -165,30 +170,30 @@ impl GraphTargetItem for ForInActionItem {
         } else {
             String::new()
         };
-        let var_toks: String = set_type_object(&**crate::graph::unit_arena::must_rc(
-            self.variable_name,
-        ))
-        .map_or_else(String::new, |object_item| {
-            let is_define_register = crate::graph::unit_arena::must_rc(self.variable_name)
-                .as_any()
-                .downcast_ref::<StoreRegisterActionItem>()
-                .is_some_and(|item| item.define);
-            crate::graph::item_arena::with_item_mut(object_item, |item| {
-                if let Some(variable) = item.as_any_mut().downcast_mut::<GetVariableActionItem>() {
-                    variable.print_obfuscated_name = true;
+        let var_toks: String =
+            set_type_object(self.variable_name).map_or_else(String::new, |object_item| {
+                let is_define_register = crate::graph::unit_arena::must_rc(self.variable_name)
+                    .as_any()
+                    .downcast_ref::<StoreRegisterActionItem>()
+                    .is_some_and(|item| item.define);
+                crate::graph::item_arena::with_item_mut(object_item, |item| {
+                    if let Some(variable) =
+                        item.as_any_mut().downcast_mut::<GetVariableActionItem>()
+                    {
+                        variable.print_obfuscated_name = true;
+                    }
+                });
+                let object_toks = strip_quotes_tokens(
+                    &**crate::graph::unit_arena::must_rc(object_item),
+                    local_data,
+                )
+                .render_as2();
+                if is_define_register {
+                    format!("var {object_toks}")
+                } else {
+                    object_toks
                 }
             });
-            let object_toks = strip_quotes_tokens(
-                &**crate::graph::unit_arena::must_rc(object_item),
-                local_data,
-            )
-            .render_as2();
-            if is_define_register {
-                format!("var {object_toks}")
-            } else {
-                object_toks
-            }
-        });
         let enum_toks = crate::graph::item_arena::with_item(self.enum_variable, |item| {
             item.tokens(local_data).render_as2()
         })

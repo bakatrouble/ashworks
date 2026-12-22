@@ -359,14 +359,13 @@ dyn-target|flash/abc/avm2/model/xml_avm2_item.rs|1
 dyn-target|flash/action/action_graph/translate.rs|3
 dyn-target|flash/action/as2/uninitialized_class_fields_detector/mod.rs|6
 dyn-target|flash/action/cleaners/clean_actions.rs|2
-dyn-target|flash/action/model/action_item.rs|5
 dyn-target|flash/action/model/as2_class_member_scope.rs|5
 dyn-target|flash/action/model/call_function_action_item.rs|1
 dyn-target|flash/action/model/call_method_action_item.rs|1
 dyn-target|flash/action/model/cast_op_action_item.rs|1
 dyn-target|flash/action/model/clauses/class_action_item.rs|1
 dyn-target|flash/action/model/clauses/class_helpers.rs|4
-dyn-target|flash/action/model/clauses/for_in_action_item.rs|2
+dyn-target|flash/action/model/clauses/for_in_action_item.rs|1
 dyn-target|flash/action/model/clauses/if_frame_loaded_action_item.rs|1
 dyn-target|flash/action/model/clauses/interface_action_item.rs|1
 dyn-target|flash/action/model/clauses/tell_target_action_item.rs|1
@@ -490,7 +489,6 @@ dyn-target|ir/convert/expr_as2_items/part_a.rs|1
 dyn-target|ir/convert/expr_exotic.rs|3
 dyn-target|ir/convert/mod.rs|3
 dyn-target|ir/convert/size.rs|2
-dyn-target|ir/convert/stmt/helpers.rs|5
 dyn-target|ir/node.rs|1
 item-clone|flash/abc/avm2/instructions/avm2_instruction.rs|1
 item-clone|flash/abc/avm2/model/alchemy_load_avm2_item.rs|1
