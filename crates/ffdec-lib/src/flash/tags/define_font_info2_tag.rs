@@ -19,7 +19,7 @@ use super::tag::Tag;
 /// DefineFontInfo2 tag (Java `DefineFontInfo2Tag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "DefineFontInfo2 fontFlags byte: smallText/shiftJIS/ANSI/italic/bold/wideCodes bits mirror the SWF spec fields in wire order"
 )]
 #[derive(Debug, Clone)]
 pub struct DefineFontInfo2Tag {

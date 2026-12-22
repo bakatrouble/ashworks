@@ -10,7 +10,7 @@ use super::sound_envelope::SoundEnvelope;
 /// Sound info (Java `SOUNDINFO`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "SoundInfo flags byte bits (syncStop/syncNoMultiple/hasEnvelope/hasLoops/hasOutPoint/hasInPoint) gate the following fields as independent spec bits"
 )]
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SoundInfo {

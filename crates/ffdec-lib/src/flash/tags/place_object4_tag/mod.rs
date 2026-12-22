@@ -30,7 +30,7 @@ pub mod setters;
 /// PlaceObject4 tag (Java `PlaceObject4Tag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "PlaceObject4 flags byte bits including hasImage/hasAlpha are independent spec fields mirroring the wire layout"
 )]
 #[derive(Debug, Clone)]
 pub struct PlaceObject4Tag {

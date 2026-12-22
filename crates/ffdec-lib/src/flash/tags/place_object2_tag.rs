@@ -26,7 +26,7 @@ use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
 /// PlaceObject2 tag (Java `PlaceObject2Tag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "PlaceObject2 flags byte bits are independent spec fields mirroring the wire layout in order"
 )]
 #[derive(Debug, Clone)]
 pub struct PlaceObject2Tag {

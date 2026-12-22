@@ -21,7 +21,7 @@ use super::tag::Tag;
 /// DefineFont3 tag (Java `DefineFont3Tag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "DefineFont3 flags word bits are independent spec fields mirroring the SWF font flags layout"
 )]
 #[derive(Debug, Clone)]
 pub struct DefineFont3Tag {

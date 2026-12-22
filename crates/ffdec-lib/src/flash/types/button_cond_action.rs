@@ -11,7 +11,7 @@ use crate::flash::helpers::byte_array_range::ByteArrayRange;
 /// `BUTTONCONDACTION`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "ButtonCondAction condition byte: the seven transition bits are independent spec fields identifying the button state transition that fires the action"
 )]
 #[derive(Debug, Clone)]
 pub struct ButtonCondAction {

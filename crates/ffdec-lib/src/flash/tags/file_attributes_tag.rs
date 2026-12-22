@@ -11,7 +11,7 @@ use super::tag::Tag;
 /// FileAttributes tag (Java `FileAttributesTag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "FileAttributes header byte: useDirectBlit/useGPU/hasMetadata/useNetwork plus reserved bits are independent SWF flags preserved individually"
 )]
 #[derive(Debug, Clone)]
 pub struct FileAttributesTag {

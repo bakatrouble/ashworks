@@ -11,7 +11,7 @@ use super::morph_gradient::MorphGradient;
 /// Morph line style 2 (Java `MORPHLINESTYLE2`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "MorphLineStyle2 flags word bits mirror the LineStyle2 spec fields as independent bits"
 )]
 #[derive(Debug, Clone, Default)]
 pub struct MorphLineStyle2 {

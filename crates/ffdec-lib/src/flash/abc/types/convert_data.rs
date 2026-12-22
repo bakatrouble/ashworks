@@ -63,7 +63,7 @@ pub type RestoredStatementFilter =
 /// Data for conversion (Java `ConvertData`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "ConvertData mirror: prepass/ignoreFrameScripts/ignoreAccessibility/embed toggles/heuristic names are set and read independently across conversion phases"
 )]
 pub struct ConvertData {
     /// Deobfuscation mode (Java `deobfuscationMode`):

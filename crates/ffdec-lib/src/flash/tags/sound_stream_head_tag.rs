@@ -27,7 +27,7 @@ use crate::flash::types::sound::sound_format::SoundFormat;
 /// declarations common to both head tags).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "sound stream head size/type bits are independent spec fields beside the rate/compression codes"
 )]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct SoundStreamHeadFields {

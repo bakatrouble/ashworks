@@ -12,7 +12,7 @@ use crate::flash::types::rect::get_needed_bits_s;
 /// Style change record (Java `StyleChangeRecord`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "StyleChangeRecord state bits (newStyles/lineStyle/fillStyle0/fillStyle1/moveTo) are independent spec fields gating the following record data"
 )]
 #[derive(Debug, Clone, Default)]
 pub struct StyleChangeRecord {

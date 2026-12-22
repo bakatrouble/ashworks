@@ -15,7 +15,7 @@ use super::tag::Tag;
 /// GenCommand tag (Java `GenCommandTag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "GenCommand flag bits (movie/button/graphics/global types, loop/playOnce/singleFrame repeats) are independent spec fields"
 )]
 #[derive(Debug, Clone)]
 pub struct GenCommandTag {

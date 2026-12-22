@@ -20,7 +20,7 @@ use super::tag::Tag;
 /// DefineFont2 tag (Java `DefineFont2Tag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "DefineFont2 flags word (hasLayout/shiftJIS/smallText/ANSI/wideOffsets/wideCodes/italic/bold) bits are independent spec fields"
 )]
 #[derive(Debug, Clone)]
 pub struct DefineFont2Tag {

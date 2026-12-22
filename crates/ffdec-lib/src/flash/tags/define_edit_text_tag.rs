@@ -21,7 +21,7 @@ use super::tag::Tag;
 /// DefineEditText tag (Java `DefineEditTextTag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "DefineEditText flags byte: hasText/wordWrap/multiline/password/readOnly/hasTextColor bits are independent SWF spec fields read and written in wire order"
 )]
 #[derive(Debug, Clone)]
 pub struct DefineEditTextTag {

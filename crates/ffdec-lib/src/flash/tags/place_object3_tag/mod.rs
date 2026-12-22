@@ -26,7 +26,7 @@ use flags::{PlaceTail, read_place_flags, read_place_tail};
 /// PlaceObject3 tag (Java `PlaceObject3Tag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "PlaceObject3 flags byte (hasClipActions/hasClipDepth/hasName/hasRatio/hasColorTransform/hasMatrix/hasCharacter/move) bits are independent spec fields mirroring the wire layout"
 )]
 #[derive(Debug, Clone)]
 pub struct PlaceObject3Tag {

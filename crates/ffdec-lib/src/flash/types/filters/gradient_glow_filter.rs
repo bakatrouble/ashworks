@@ -10,7 +10,7 @@ use super::filter::{FilterBase, default_angle};
 /// Gradient glow filter (Java `GRADIENTGLOWFILTER`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "GradientGlowFilter flags byte bits (innerShadow/knockout/compositeSource/onTop) are independent spec fields beside the gradient arrays"
 )]
 #[derive(Debug, Clone)]
 pub struct GradientGlowFilter {

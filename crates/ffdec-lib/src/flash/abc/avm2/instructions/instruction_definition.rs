@@ -12,7 +12,7 @@ use super::generated::definition_table::operand_type_to_string;
 /// Instruction definition (Java `InstructionDefinition` data).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "InstructionDefinition carries canThrow/dynamicStack/isExitInstruction/ifType as separate definition fields beside the flags array; the generated opcode table sets each independently"
 )]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstructionDefinition {

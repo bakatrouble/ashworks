@@ -11,7 +11,7 @@ use crate::flash::types::shaperecords::style_change_record::StyleChangeRecord;
 /// `StyleChangeRecordAdvanced`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
+    reason = "StyleChangeRecordAdvanced mirrors the StyleChangeRecord state bits plus resolved styles; each state bit is consulted independently during shape fixing"
 )]
 #[derive(Debug, Clone, Default)]
 pub struct StyleChangeRecordAdvanced {
