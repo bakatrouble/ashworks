@@ -48,6 +48,7 @@ pub mod to_graph_ir_promote_scan;
 pub mod to_graph_ir_tail;
 pub mod to_graph_target_items;
 pub mod to_graph_target_items_args;
+pub mod to_graph_target_items_init;
 pub mod to_source_output;
 pub mod trait_asm;
 pub mod visit_code;

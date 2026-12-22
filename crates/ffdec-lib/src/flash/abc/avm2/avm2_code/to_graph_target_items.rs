@@ -15,7 +15,6 @@ use crate::flash::abc::avm2::avm2_code::inject_declare_ir::{DeclaredReg, Declare
 use crate::flash::abc::avm2::avm2_code::inject_ir::{InjectState, inject_declarations_ir};
 use crate::flash::abc::avm2::avm2_code::inject_ir_begin::unite_locals_declaration_types_ir;
 use crate::flash::abc::avm2::graph::avm2_graph::translate_via_graph;
-use crate::flash::abc::avm2::instructions::ins_behavior::multiname_to_type::multiname_to_type;
 use crate::flash::abc::avm2::model::avm2_item::local_reg_name;
 use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_CLASS_INITIALIZER, TRAIT_SCRIPT_INITIALIZER,
@@ -29,14 +28,10 @@ use crate::ir::{Body, Dialect};
 
 use super::Avm2Code;
 
-type LocalRegsMap = FastHashMap<i32, ItemId>;
 use super::to_graph_ir_finish::finish_trait_list_ir;
 use super::to_graph_ir_promote_loop::promote_trait_initializers_ir;
 use super::to_graph_ir_tail::apply_trailing_trims_ir;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
-use crate::graph::fast_hasher::{FastHashMap, fast_hash_map};
-use crate::graph::item_arena::ItemId;
+use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::item_arena::alloc_current;
 use crate::ir::cond_tails::structure_shared_conditional_tails;
 use crate::ir::convert::BODY_CONVERSION_BUDGET;
@@ -85,34 +80,14 @@ impl Avm2Code {
             init_trait_classes,
             seen_methods,
         } = args;
-        self.init_to_source();
-        let constants = Avm2ConstantPool::new(abc.clone());
+        let (constants, local_regs, local_reg_types) =
+            super::to_graph_target_items_init::init_local_regs(
+                self,
+                &abc,
+                method_index,
+                &used_deobfuscations,
+            );
         let reg_count = self.get_register_count();
-        let mut local_regs: LocalRegsMap = fast_hash_map();
-        // Upstream bug preserved: the Java loop always puts
-        // key 0, so one fresh undefined item at key 0 when
-        // reg_count > 0 (collapsed to a single insert; the
-        // literal loop hangs on garbage register counts).
-        if reg_count > 0 {
-            let undefined = alloc_current(Box::new(UndefinedAvm2Item::new(None, None)));
-            local_regs.insert(0, undefined);
-        }
-        let mut local_reg_types: FastHashMap<i32, ItemId> = fast_hash_map();
-        if let Some(method) = abc
-            .methods
-            .get(usize::try_from(method_index).unwrap_or(usize::MAX))
-        {
-            for (i, param_type) in method.params.iter().enumerate() {
-                if let Some(type_item) = multiname_to_type(
-                    &constants,
-                    &used_deobfuscations,
-                    i32::try_from(*param_type).unwrap_or(0),
-                ) {
-                    let key = i32::try_from(i).unwrap_or(0) + 1;
-                    local_reg_types.insert(key, type_item);
-                }
-            }
-        }
         let code_cell = Rc::new(RefCell::new(self.dup()));
         // Java passes the same localRegs/localRegTypes
         // maps to both attempts; share the cells here.

@@ -33,6 +33,10 @@ use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::item_arena::ItemId;
 
 /// Outcome of the Kill segment (Java `continue` sites).
 pub(super) enum KillAction {
@@ -45,10 +49,6 @@ pub(super) enum KillAction {
 }
 
 /// Java Kill handling inside `toSourceOutput`.
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(super) fn kill_action(
     code: &Avm2Code,
     params: &mut ToSourceParams<'_>,
@@ -60,37 +60,8 @@ pub(super) fn kill_action(
     // getglobalscope, getslot N, increment, setlocal R,
     // getlocal R, getglobalscope, swap, setslot N, kill R
     let output_len = params.output.len();
-    let saved = if output_len >= 2 {
-        current_arena().map(|arena| {
-            arena
-                .borrow_mut()
-                .take_or_clone(params.output[output_len - 2])
-        })
-    } else {
-        None
-    };
-    let saved_set_local_value = saved.as_ref().and_then(|saved| {
-        saved
-            .as_any()
-            .downcast_ref::<PushItem>()
-            .and_then(|push| push.base().value.map(clone_id))
-            .and_then(|value| {
-                value
-                    .as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
-                    .map(SetLocalAvm2Item::arena_copy)
-            })
-    });
-    let result_on_stack = saved_set_local_value.is_some();
-    let saved_set_local = saved
-        .as_ref()
-        .and_then(|saved| saved.as_any().downcast_ref::<SetLocalAvm2Item>())
-        .map(SetLocalAvm2Item::arena_copy)
-        .or_else(|| {
-            saved_set_local_value
-                .as_ref()
-                .map(SetLocalAvm2Item::arena_copy)
-        });
+    let (saved_set_local, result_on_stack, saved_is_set_local) =
+        kill_saved_set_local(params, output_len);
 
     if output_len >= 2
         && let Some(set_slot) = current_arena().and_then(|arena| {
@@ -102,10 +73,7 @@ pub(super) fn kill_action(
                 .map(SetSlotAvm2Item::arena_copy)
         })
         && let Some(set_loc) = &saved_set_local
-        && (saved
-            .as_ref()
-            .is_some_and(|s| s.as_any().downcast_ref::<SetLocalAvm2Item>().is_some())
-            || result_on_stack)
+        && (saved_is_set_local || result_on_stack)
     {
         let usages: Option<FastHashSet<i32>> = {
             let src = set_loc.typed_instruction();
@@ -171,61 +139,34 @@ pub(super) fn kill_action(
                 )
             {
                 let type_item = get_number_type(value);
-                params.output.pop();
-                params.output.pop();
-                let (src, line) = (set_slot.typed_instruction(), set_slot.typed_line_start());
-                if result_on_stack {
-                    // dup before setlocal keeps the
-                    // updated value: ++slot / --slot.
-                    params.stack.move_to_stack(params.output);
-                    if increment {
-                        params
-                            .stack
-                            .push(alloc_current(Box::new(PreIncrementAvm2Item::new(
-                                src,
-                                line,
-                                inside,
-                                Some(type_item),
-                            ))));
-                    } else {
-                        params
-                            .stack
-                            .push(alloc_current(Box::new(PreDecrementAvm2Item::new(
-                                src,
-                                line,
-                                inside,
-                                Some(type_item),
-                            ))));
-                    }
-                } else if increment {
-                    {
-                        params
-                            .output
-                            .push(alloc_current(Box::new(PostIncrementAvm2Item::new(
-                                src,
-                                line,
-                                inside,
-                                Some(type_item),
-                            ))));
-                    };
-                } else {
-                    {
-                        params
-                            .output
-                            .push(alloc_current(Box::new(PostDecrementAvm2Item::new(
-                                src,
-                                line,
-                                inside,
-                                Some(type_item),
-                            ))));
-                    };
-                }
-                return Ok(KillAction::HandledSkip1);
+                return Ok(push_slot_inc_dec(
+                    params,
+                    result_on_stack,
+                    increment,
+                    set_slot.typed_instruction(),
+                    set_slot.typed_line_start(),
+                    inside,
+                    type_item,
+                ));
             }
         }
     }
 
     // SetProperty result-through-temporary rewrite.
+    Ok(kill_set_property_rewrite(
+        code, params, ip, killed_reg, output_len,
+    ))
+}
+
+/// SetProperty result-through-temporary rewrite of
+/// [`kill_action`].
+fn kill_set_property_rewrite(
+    code: &Avm2Code,
+    params: &mut ToSourceParams<'_>,
+    ip: usize,
+    killed_reg: i32,
+    output_len: usize,
+) -> KillAction {
     let tail_is_set_prop = output_len >= 2
         && current_arena().is_some_and(|arena| {
             arena
@@ -256,7 +197,7 @@ pub(super) fn kill_action(
         && tail2_is_set_local_killed
     {
         let Some(arena) = current_arena() else {
-            return Ok(KillAction::None);
+            return KillAction::None;
         };
         let set_loc_opt = {
             let arena = arena.borrow();
@@ -267,7 +208,7 @@ pub(super) fn kill_action(
                 .map(SetLocalAvm2Item::arena_copy)
         };
         let Some(set_loc) = set_loc_opt else {
-            return Ok(KillAction::None);
+            return KillAction::None;
         };
         let ins_after = code.code.get(ip + 1);
         let set_prop_matches = {
@@ -301,9 +242,116 @@ pub(super) fn kill_action(
             }
             params.output.remove(output_len - 2);
             params.stack.pop();
-            return Ok(KillAction::HandledSkip2);
+            return KillAction::HandledSkip2;
         }
     }
 
-    Ok(KillAction::None)
+    KillAction::None
+}
+
+/// Saved set-local probe of [`kill_action`]: the
+/// set-local under the output tail, whether the
+/// result is already on the stack, and whether the
+/// saved item itself is a set-local.
+fn kill_saved_set_local(
+    params: &ToSourceParams<'_>,
+    output_len: usize,
+) -> (Option<SetLocalAvm2Item>, bool, bool) {
+    let saved = if output_len >= 2 {
+        current_arena().map(|arena| {
+            arena
+                .borrow_mut()
+                .take_or_clone(params.output[output_len - 2])
+        })
+    } else {
+        None
+    };
+    let saved_set_local_value = saved.as_ref().and_then(|saved| {
+        saved
+            .as_any()
+            .downcast_ref::<PushItem>()
+            .and_then(|push| push.base().value.map(clone_id))
+            .and_then(|value| {
+                value
+                    .as_any()
+                    .downcast_ref::<SetLocalAvm2Item>()
+                    .map(SetLocalAvm2Item::arena_copy)
+            })
+    });
+    let result_on_stack = saved_set_local_value.is_some();
+    let saved_is_set_local = saved
+        .as_ref()
+        .is_some_and(|s| s.as_any().downcast_ref::<SetLocalAvm2Item>().is_some());
+    let saved_set_local = saved
+        .as_ref()
+        .and_then(|saved| saved.as_any().downcast_ref::<SetLocalAvm2Item>())
+        .map(SetLocalAvm2Item::arena_copy)
+        .or_else(|| {
+            saved_set_local_value
+                .as_ref()
+                .map(SetLocalAvm2Item::arena_copy)
+        });
+    (saved_set_local, result_on_stack, saved_is_set_local)
+}
+
+/// Push phase of the slot inc/dec rewrite in
+/// [`kill_action`].
+fn push_slot_inc_dec(
+    params: &mut ToSourceParams<'_>,
+    result_on_stack: bool,
+    increment: bool,
+    src: Option<Rc<Avm2Instruction>>,
+    line: Option<Rc<Avm2Instruction>>,
+    inside: ItemId,
+    type_item: ItemId,
+) -> KillAction {
+    params.output.pop();
+    params.output.pop();
+    if result_on_stack {
+        // dup before setlocal keeps the
+        // updated value: ++slot / --slot.
+        params.stack.move_to_stack(params.output);
+        if increment {
+            params
+                .stack
+                .push(alloc_current(Box::new(PreIncrementAvm2Item::new(
+                    src,
+                    line,
+                    inside,
+                    Some(type_item),
+                ))));
+        } else {
+            params
+                .stack
+                .push(alloc_current(Box::new(PreDecrementAvm2Item::new(
+                    src,
+                    line,
+                    inside,
+                    Some(type_item),
+                ))));
+        }
+    } else if increment {
+        {
+            params
+                .output
+                .push(alloc_current(Box::new(PostIncrementAvm2Item::new(
+                    src,
+                    line,
+                    inside,
+                    Some(type_item),
+                ))));
+        };
+    } else {
+        {
+            params
+                .output
+                .push(alloc_current(Box::new(PostDecrementAvm2Item::new(
+                    src,
+                    line,
+                    inside,
+                    Some(type_item),
+                ))));
+        };
+    }
+    KillAction::HandledSkip1
 }
