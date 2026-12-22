@@ -21,10 +21,6 @@ use crate::graph::unit_arena::{must_current_arena, must_rc};
 /// Java `ActionGetURL2.translate` dispatch
 /// (loadVariables/loadTarget flags, `_levelN` targets,
 /// print/fscommand URL schemes).
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn get_url2(
     action: &ActionGetURL2,
     src: Option<SourceId>,
@@ -33,37 +29,13 @@ pub fn get_url2(
     _output: &mut Vec<ItemId>,
 ) {
     use crate::flash::action::model::{
-        FSCommandActionItem, GetURL2ActionItem, LoadMovieActionItem, LoadMovieNumActionItem,
-        LoadVariablesActionItem, LoadVariablesNumActionItem, PrintActionItem,
-        PrintAsBitmapActionItem, PrintAsBitmapNumActionItem, PrintNumActionItem,
-        UnLoadMovieActionItem, UnLoadMovieNumActionItem,
+        LoadMovieActionItem, LoadVariablesActionItem, LoadVariablesNumActionItem,
+        UnLoadMovieActionItem,
     };
 
     let target_string = pop_required(stack);
     let url_string = pop_required(stack);
-    // `_levelN` target detection.
-    let mut num: Option<ItemId> = None;
-    if with_item(target_string, |item| item.is_compile_time()).unwrap_or_default()
-        && let Some(EcmaValue::Str(tar)) =
-            with_item(target_string, |item| item.get_result()).unwrap_or_default()
-        && let Some(rest) = tar.strip_prefix("_level")
-        && let Ok(level) = rest.parse::<i64>()
-    {
-        num = Some(alloc_current(Box::new(DirectValueActionItem::new_value(
-            PushValue::Int(level),
-        ))));
-    }
-    if num.is_none()
-        && let Some(add) = must_rc(target_string)
-            .as_any()
-            .downcast_ref::<StringAddActionItem>()
-        && with_item(add.binary_base().left_side, |item| item.is_compile_time()).unwrap_or_default()
-        && let Some(EcmaValue::Str(tar)) =
-            with_item(add.binary_base().left_side, |item| item.get_result()).unwrap_or_default()
-        && tar == "_level"
-    {
-        num = Some(add.binary_base().right_side);
-    }
+    let num = get_url2_level(target_string);
     let method = action.send_vars_method;
     if action.load_variables_flag {
         if let Some(level) = num {
@@ -106,6 +78,48 @@ pub fn get_url2(
         return;
     }
     let scheme = url_scheme(url_string);
+    get_url2_scheme_dispatch(
+        &mut *stack,
+        Url2SchemeArgs {
+            src,
+            line,
+            url_string,
+            target_string,
+            num,
+            scheme,
+            method,
+        },
+    );
+}
+
+/// Arguments for [`get_url2_scheme_dispatch`].
+struct Url2SchemeArgs {
+    src: Option<SourceId>,
+    line: Option<SourceId>,
+    url_string: ItemId,
+    target_string: ItemId,
+    num: Option<ItemId>,
+    scheme: UrlScheme,
+    method: i32,
+}
+
+/// Scheme dispatch of [`get_url2`].
+fn get_url2_scheme_dispatch(stack: &mut TranslateStack, args: Url2SchemeArgs) {
+    use crate::flash::action::model::{
+        FSCommandActionItem, GetURL2ActionItem, LoadMovieNumActionItem, PrintActionItem,
+        PrintAsBitmapActionItem, PrintAsBitmapNumActionItem, PrintNumActionItem,
+        UnLoadMovieNumActionItem,
+    };
+
+    let Url2SchemeArgs {
+        src,
+        line,
+        url_string,
+        target_string,
+        num,
+        scheme,
+        method,
+    } = args;
     if let Some(level) = num {
         if scheme.do_unload() {
             stack.add_to_output(alloc_current(Box::new(UnLoadMovieNumActionItem::new(
@@ -168,6 +182,33 @@ pub fn get_url2(
             method,
         ))));
     }
+}
+
+/// `_levelN` target detection of [`get_url2`].
+fn get_url2_level(target_string: ItemId) -> Option<ItemId> {
+    let mut num: Option<ItemId> = None;
+    if with_item(target_string, |item| item.is_compile_time()).unwrap_or_default()
+        && let Some(EcmaValue::Str(tar)) =
+            with_item(target_string, |item| item.get_result()).unwrap_or_default()
+        && let Some(rest) = tar.strip_prefix("_level")
+        && let Ok(level) = rest.parse::<i64>()
+    {
+        num = Some(alloc_current(Box::new(DirectValueActionItem::new_value(
+            PushValue::Int(level),
+        ))));
+    }
+    if num.is_none()
+        && let Some(add) = must_rc(target_string)
+            .as_any()
+            .downcast_ref::<StringAddActionItem>()
+        && with_item(add.binary_base().left_side, |item| item.is_compile_time()).unwrap_or_default()
+        && let Some(EcmaValue::Str(tar)) =
+            with_item(add.binary_base().left_side, |item| item.get_result()).unwrap_or_default()
+        && tar == "_level"
+    {
+        num = Some(add.binary_base().right_side);
+    }
+    num
 }
 
 struct UrlScheme {

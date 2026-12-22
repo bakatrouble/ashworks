@@ -35,76 +35,10 @@ use crate::ir::convert::convert_ty_opt;
 
 /// Java `GetLocalTypeIns.translate` for any register id
 /// (the caller supplies `register_id(ins)`).
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let ins_rc: Rc<Avm2Instruction> = ctx.ins_rc();
     if reg_id == 0 {
-        let class_index = ctx.local_data.class_index;
-        if class_index == -1 {
-            ctx.stack.push_auto(
-                alloc_current(Box::new(ThisAvm2Item::new(
-                    Some(ins_rc),
-                    ctx.line_start_instruction.clone(),
-                    Some(DottedChain::parse_no_suffix(Some("global"))),
-                    false,
-                    false,
-                ))),
-                ctx.local_data,
-                crate::ir::Dialect::As3,
-            );
-            return;
-        }
-        let instance_name = ctx.local_data.abc.as_ref().and_then(|abc| {
-            abc.instances
-                .get(usize::try_from(class_index).ok()?)
-                .map(|instance| instance.name)
-        });
-        let Some(instance_name) = instance_name else {
-            // Java: classIndex >= size -> OBJECT this.
-            ctx.stack.push_auto(
-                alloc_current(Box::new(ThisAvm2Item::new(
-                    Some(ins_rc),
-                    ctx.line_start_instruction.clone(),
-                    Some(DottedChain::object()),
-                    false,
-                    false,
-                ))),
-                ctx.local_data,
-                crate::ir::Dialect::As3,
-            );
-            return;
-        };
-        if ctx.is_static {
-            ctx.stack.push(alloc_current(Box::new(
-                ClassAvm2Item::new_with_multiname_index(instance_name.cast_signed()),
-            )));
-            return;
-        }
-        let class_name =
-            ctx.local_data
-                .constants_avm2
-                .as_deref()
-                .map_or_else(DottedChain::empty, |constants| {
-                    constants.multiname_get_name_with_namespace(
-                        instance_name.cast_signed(),
-                        &ctx.local_data.used_deobfuscations,
-                        true,
-                    )
-                });
-        ctx.stack.push_auto(
-            alloc_current(Box::new(ThisAvm2Item::new(
-                Some(ins_rc),
-                ctx.line_start_instruction.clone(),
-                Some(class_name),
-                ctx.this_has_default_to_primitive,
-                false,
-            ))),
-            ctx.local_data,
-            crate::ir::Dialect::As3,
-        );
+        translate_get_local_zero(ctx, ins_rc);
         return;
     }
 
@@ -304,4 +238,71 @@ fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2I
         );
     }
     true
+}
+
+/// Register-zero (`this`) arm of [`translate_get_local`].
+fn translate_get_local_zero(ctx: &mut InsTranslateCtx, ins_rc: Rc<Avm2Instruction>) {
+    let class_index = ctx.local_data.class_index;
+    if class_index == -1 {
+        ctx.stack.push_auto(
+            alloc_current(Box::new(ThisAvm2Item::new(
+                Some(ins_rc),
+                ctx.line_start_instruction.clone(),
+                Some(DottedChain::parse_no_suffix(Some("global"))),
+                false,
+                false,
+            ))),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
+        return;
+    }
+    let instance_name = ctx.local_data.abc.as_ref().and_then(|abc| {
+        abc.instances
+            .get(usize::try_from(class_index).ok()?)
+            .map(|instance| instance.name)
+    });
+    let Some(instance_name) = instance_name else {
+        // Java: classIndex >= size -> OBJECT this.
+        ctx.stack.push_auto(
+            alloc_current(Box::new(ThisAvm2Item::new(
+                Some(ins_rc),
+                ctx.line_start_instruction.clone(),
+                Some(DottedChain::object()),
+                false,
+                false,
+            ))),
+            ctx.local_data,
+            crate::ir::Dialect::As3,
+        );
+        return;
+    };
+    if ctx.is_static {
+        ctx.stack.push(alloc_current(Box::new(
+            ClassAvm2Item::new_with_multiname_index(instance_name.cast_signed()),
+        )));
+        return;
+    }
+    let class_name =
+        ctx.local_data
+            .constants_avm2
+            .as_deref()
+            .map_or_else(DottedChain::empty, |constants| {
+                constants.multiname_get_name_with_namespace(
+                    instance_name.cast_signed(),
+                    &ctx.local_data.used_deobfuscations,
+                    true,
+                )
+            });
+    ctx.stack.push_auto(
+        alloc_current(Box::new(ThisAvm2Item::new(
+            Some(ins_rc),
+            ctx.line_start_instruction.clone(),
+            Some(class_name),
+            ctx.this_has_default_to_primitive,
+            false,
+        ))),
+        ctx.local_data,
+        crate::ir::Dialect::As3,
+    );
 }

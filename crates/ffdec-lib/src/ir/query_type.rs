@@ -12,7 +12,6 @@ use super::{Expr, ExprKind, Lit};
 /// Rendered return-type name; `None` = unbounded (Java
 /// `TypeItem.UNBOUNDED` prints as no name).
 #[must_use]
-#[expect(clippy::too_many_lines, reason = "return-type table kept whole")]
 pub fn return_type_name(expr: &Expr) -> Option<String> {
     match &expr.kind {
         ExprKind::Lit(lit) => Some(
@@ -41,6 +40,13 @@ pub fn return_type_name(expr: &Expr) -> Option<String> {
             _ => None,
         },
         ExprKind::New { callee, .. } => return_type_name(callee),
+        _ => return_type_name_rest(expr),
+    }
+}
+
+/// Binary/unary tail of [`return_type_name`].
+fn return_type_name_rest(expr: &Expr) -> Option<String> {
+    match &expr.kind {
         ExprKind::Binary {
             op, left, right, ..
         } => match op {
@@ -128,32 +134,7 @@ pub fn return_type_name(expr: &Expr) -> Option<String> {
         ExprKind::IncAmt { integer, .. } => {
             Some(if *integer { "int" } else { "Number" }.to_string())
         }
-        ExprKind::Index { .. }
-        | ExprKind::CallMethod { .. }
-        | ExprKind::GetDefByName { .. }
-        | ExprKind::SuperMember { .. }
-        | ExprKind::SuperCall { .. }
-        | ExprKind::SuperConstruct { .. }
-        | ExprKind::NameExpr { .. }
-        | ExprKind::FindProperty { .. }
-        | ExprKind::FunctionRef { .. }
-        | ExprKind::ApplyType { .. }
-        | ExprKind::Descendants { .. }
-        | ExprKind::Next { .. }
-        | ExprKind::CheckFilter { .. }
-        | ExprKind::Filter { .. }
-        | ExprKind::GetVariable { .. }
-        | ExprKind::Swap
-        | ExprKind::Default
-        | ExprKind::Empty
-        | ExprKind::Exception { .. }
-        | ExprKind::Opaque { .. }
-        | ExprKind::As2Store { .. }
-        | ExprKind::As2VarDecl { .. }
-        | ExprKind::As2Function { .. }
-        | ExprKind::As2Class { .. }
-        | ExprKind::As2Interface { .. }
-        | ExprKind::As2StrictMode { .. } => None,
+        _ => None,
     }
 }
 
