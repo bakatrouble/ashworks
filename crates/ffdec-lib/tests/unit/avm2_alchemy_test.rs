@@ -56,7 +56,7 @@ fn alchemy_load_store_translate() {
                 item.slot_rc()
                     .as_any()
                     .downcast_ref::<AlchemyStoreAvm2Item>()
-                    .map(|v| v.arena_copy())
+                    .map(ffdec_lib::flash::abc::avm2::model::alchemy_store_avm2_item::AlchemyStoreAvm2Item::arena_copy)
             })
             .any(|item| item.type_name == "f" && item.size == 32),
         "sf32 queues a float store item"

@@ -9,7 +9,6 @@
 use std::collections::HashMap;
 
 use ffdec_lib::flash::action::model::function_action_item::FunctionActionItem;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemArena;
 
 /// One nesting level shaped like the translate build:

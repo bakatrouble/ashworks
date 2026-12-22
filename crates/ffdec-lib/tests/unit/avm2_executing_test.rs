@@ -100,7 +100,7 @@ fn call_property_and_void_translate() {
                 item.slot_rc()
                     .as_any()
                     .downcast_ref::<CallPropertyAvm2Item>()
-                    .map(|v| v.arena_copy())
+                    .map(ffdec_lib::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item::arena_copy)
             })
             .any(|item| item.is_void),
         "callpropvoid queues a void call item"

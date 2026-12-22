@@ -18,8 +18,6 @@
 //! assertions here are structural (shared allocation,
 //! same register, same printing), not wall-clock based.
 
-use std::rc::Rc;
-
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
@@ -54,11 +52,6 @@ fn ensure_unit() {
     }
 }
 
-fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
-    ensure_unit();
-    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
-}
-
 fn dag_root() -> Box<dyn GraphTargetItem> {
     ensure_unit();
     let mut current: Box<dyn GraphTargetItem> = int_item(1);
@@ -66,7 +59,7 @@ fn dag_root() -> Box<dyn GraphTargetItem> {
         // One previous-register item, aliased into both
         // operand slots (Java holds the one reference).
         let prev_id = ffdec_lib::graph::item_arena::alloc_current(current);
-        let prev = reg(level - 1, ffdec_lib::graph::item_arena::clone_id(prev_id));
+        let _prev = reg(level - 1, ffdec_lib::graph::item_arena::clone_id(prev_id));
         let left = ffdec_lib::graph::item_arena::clone_id(prev_id);
         let right = ffdec_lib::graph::item_arena::clone_id(prev_id);
         current = reg(

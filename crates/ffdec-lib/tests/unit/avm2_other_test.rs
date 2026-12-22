@@ -73,7 +73,7 @@ fn property_family_translate() {
                 ffdec_lib::graph::item_arena::with_item(ty_id, |i| {
                     i.as_any()
                         .downcast_ref::<TypeItem>()
-                        .map(|v| v.arena_copy())
+                        .map(ffdec_lib::graph::type_item::TypeItem::arena_copy)
                 })
                 .unwrap_or_default()
             })
@@ -198,7 +198,7 @@ fn set_property_and_set_slot_translate() {
                 item.slot_rc()
                     .as_any()
                     .downcast_ref::<SetSlotAvm2Item>()
-                    .map(|v| v.arena_copy())
+                    .map(ffdec_lib::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item::arena_copy)
             })
             .any(|item| item.slot_index == 3),
         "setslot queues its item with the slot index"
@@ -217,7 +217,7 @@ fn set_property_and_set_slot_translate() {
                 item.slot_rc()
                     .as_any()
                     .downcast_ref::<SetSlotAvm2Item>()
-                    .map(|v| v.arena_copy())
+                    .map(ffdec_lib::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item::arena_copy)
             })
             .any(|item| item.slot_index == 2),
         "setglobalslot queues its item"
