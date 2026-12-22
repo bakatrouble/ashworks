@@ -205,10 +205,6 @@ impl Curve {
     /// Line rect crossings (Java
     /// `rectCrossingsForLine`).
     #[must_use]
-    #[expect(
-        clippy::cognitive_complexity,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     pub fn rect_crossings_for_line(args: &RectCrossingsForLineArgs) -> i32 {
         let RectCrossingsForLineArgs {
             crossings_in,
@@ -221,7 +217,7 @@ impl Curve {
             x1,
             y1,
         } = *args;
-        let mut crossings = crossings_in;
+        let crossings = crossings_in;
         if (y0 >= rymax && y1 >= rymax) || (y0 <= rymin && y1 <= rymin) {
             return crossings;
         }
@@ -229,62 +225,53 @@ impl Curve {
             return crossings;
         }
         if x0 >= rxmax && x1 >= rxmax {
-            if y0 < y1 {
-                if y0 <= rymin {
-                    crossings += 1;
-                }
-                if y1 >= rymax {
-                    crossings += 1;
-                }
-            } else if y1 < y0 {
-                if y1 <= rymin {
-                    crossings -= 1;
-                }
-                if y0 >= rymax {
-                    crossings -= 1;
-                }
-            }
-            return crossings;
+            return Self::right_side_adjust(crossings, y0, y1, rymin, rymax);
         }
         if (x0 > rxmin && x0 < rxmax && y0 > rymin && y0 < rymax)
             || (x1 > rxmin && x1 < rxmax && y1 > rymin && y1 < rymax)
         {
             return RECT_INTERSECTS;
         }
-        let mut xi0 = x0;
-        if y0 < rymin {
-            xi0 += (rymin - y0) * (x1 - x0) / (y1 - y0);
-        } else if y0 > rymax {
-            xi0 += (rymax - y0) * (x1 - x0) / (y1 - y0);
-        }
-        let mut xi1 = x1;
-        if y1 < rymin {
-            xi1 += (rymin - y1) * (x0 - x1) / (y0 - y1);
-        } else if y1 > rymax {
-            xi1 += (rymax - y1) * (x0 - x1) / (y0 - y1);
-        }
+        let xi0 = Self::adjusted_x(x0, y0, x1, y1, rymin, rymax);
+        let xi1 = Self::adjusted_x(x1, y1, x0, y0, rymin, rymax);
         if xi0 <= rxmin && xi1 <= rxmin {
             return crossings;
         }
         if xi0 >= rxmax && xi1 >= rxmax {
-            if y0 < y1 {
-                if y0 <= rymin {
-                    crossings += 1;
-                }
-                if y1 >= rymax {
-                    crossings += 1;
-                }
-            } else if y1 < y0 {
-                if y1 <= rymin {
-                    crossings -= 1;
-                }
-                if y0 >= rymax {
-                    crossings -= 1;
-                }
-            }
-            return crossings;
+            return Self::right_side_adjust(crossings, y0, y1, rymin, rymax);
         }
         RECT_INTERSECTS
+    }
+
+    /// Crossing adjustment for a segment right of the rect.
+    fn right_side_adjust(mut crossings: i32, y0: f64, y1: f64, rymin: f64, rymax: f64) -> i32 {
+        if y0 < y1 {
+            if y0 <= rymin {
+                crossings += 1;
+            }
+            if y1 >= rymax {
+                crossings += 1;
+            }
+        } else if y1 < y0 {
+            if y1 <= rymin {
+                crossings -= 1;
+            }
+            if y0 >= rymax {
+                crossings -= 1;
+            }
+        }
+        crossings
+    }
+
+    /// X at a horizontal rect edge along the segment.
+    fn adjusted_x(x: f64, y: f64, other_x: f64, other_y: f64, rymin: f64, rymax: f64) -> f64 {
+        let mut xi = x;
+        if y < rymin {
+            xi += (rymin - y) * (other_x - x) / (other_y - y);
+        } else if y > rymax {
+            xi += (rymax - y) * (other_x - x) / (other_y - y);
+        }
+        xi
     }
 
     /// Quad rect crossings (Java
