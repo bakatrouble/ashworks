@@ -98,10 +98,6 @@ fn walk_expr_bodies(expr: &mut ExprRef, level: i32, ctx: &mut As2FinalCtx<'_>) {
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "exhaustive mutable child table mirroring query::children"
-)]
 fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>) {
     match kind {
         ExprKind::Lit(_)
@@ -171,6 +167,12 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
             walk_opt_expr(prefix, level, ctx);
             walk_expr_bodies(name, level, ctx);
         }
+        _ => walk_expr_children_rest(kind, level, ctx),
+    }
+}
+
+fn walk_expr_children_rest(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>) {
+    match kind {
         ExprKind::SuperCall { prefix, name, args } => {
             walk_opt_expr(prefix, level, ctx);
             walk_expr_bodies(name, level, ctx);
@@ -220,6 +222,12 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
                 walk_expr_bodies(&mut pair.value, level, ctx);
             }
         }
+        _ => walk_expr_children_tail(kind, level, ctx),
+    }
+}
+
+fn walk_expr_children_tail(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>) {
+    match kind {
         ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } => {
             walk_expr_bodies(value, level, ctx);
         }
@@ -268,5 +276,6 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
         | ExprKind::As2Interface { .. } => {
             unreachable!("handled by caller")
         }
+        _ => {}
     }
 }
