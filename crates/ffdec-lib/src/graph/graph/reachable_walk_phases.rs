@@ -140,11 +140,6 @@ pub(super) fn phase_build_reach_setup(
     }
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "single stack walk over snapshot state; queue handling interlocks throughout"
-)]
 pub(super) fn phase_reach_walk(
     graph: &mut GraphContext,
     local_data: &dyn BaseLocalData,
@@ -152,153 +147,194 @@ pub(super) fn phase_reach_walk(
     ret: &mut Vec<GraphPartRef>,
     st: &mut ReachSetup,
 ) {
-    let mut stack: Vec<GraphPartQueue> = Vec::new();
     let mut queue = GraphPartQueue::new();
     queue.push_back(part.clone());
-    stack.push(queue);
-    'stacknext: while !stack.is_empty() {
-        // Peek the top queue (Java `stack.peek_rc()`), deciding
-        // without holding a borrow across `stack.pop()`.
-        enum Head {
-            Part(GraphPartRef),
-            Pop,
-            Empty,
-        }
-        let head = {
-            let Some(queue) = stack.last_mut() else {
-                break 'stacknext;
-            };
-            if !queue.is_empty() {
-                queue.pop_front().map_or(Head::Empty, Head::Part)
-            } else if let Some(c_loop) = queue.current_loop.clone() {
-                let break_part = c_loop.borrow().loop_break.clone();
-                queue.current_loop = None;
-                match break_part {
-                    Some(break_part) => {
-                        if st.ret_keys.contains(&part_key(&break_part)) {
-                            Head::Empty
-                        } else {
-                            st.ret_keys.insert(part_key(&break_part));
-                            ret.push(break_part.clone());
-                            if let Some(pos) = st
-                                .loop_snaps
-                                .iter()
-                                .position(|snap| Rc::ptr_eq(&snap.loop_ref, &c_loop))
-                            {
-                                st.loop_snaps[pos].mark = 2;
-                                st.prev_marked.push(pos);
-                            }
-                            Head::Part(break_part)
-                        }
-                    }
-                    None => Head::Empty,
-                }
-            } else {
-                Head::Pop
-            }
-        };
+    let mut walk = ReachWalk {
+        graph,
+        local_data,
+        ret,
+        st,
+        stack: vec![queue],
+    };
+    'stacknext: while !walk.stack.is_empty() {
+        let head = walk.next_head();
         add_path_steps(1);
-        // Abort mid-walk once the print budget is spent
-        //: one call can otherwise burn far past
+        // Abort mid-walk once the print budget is spent:
+        // one call can otherwise burn far past
         // the budget between `printGraph` loop-top checks.
         check_print_budget();
         let current = match head {
-            Head::Part(part) => part,
-            Head::Pop => {
-                stack.pop();
+            ReachHead::Part(part) => part,
+            ReachHead::Pop => {
+                walk.stack.pop();
                 continue 'stacknext;
             }
-            Head::Empty => continue 'stacknext,
+            ReachHead::Empty => continue 'stacknext,
+            ReachHead::Done => break 'stacknext,
         };
-
-        if !Rc::ptr_eq(&current, &st.start_part) && st.stop_keys.contains(&part_key(&current)) {
+        if !Rc::ptr_eq(&current, &walk.st.start_part)
+            && walk.st.stop_keys.contains(&part_key(&current))
+        {
             continue 'stacknext;
         }
+        let current_loop = match walk.scan_candidates(&current) {
+            ScanHit::Skip => continue 'stacknext,
+            ScanHit::Proceed(idx) => idx,
+        };
+        let mut new_parts = walk.collect_next_parts(&current);
+        for new_part in new_parts.parts() {
+            if walk.st.ret_keys.insert(part_key(new_part)) {
+                walk.ret.push(new_part.clone());
+            }
+        }
+        if let Some(idx) = current_loop
+            && walk.st.loop_snaps[idx].has_break
+        {
+            new_parts.current_loop = Some(walk.st.loop_snaps[idx].loop_ref.clone());
+        }
+        if !new_parts.is_empty() || new_parts.current_loop.is_some() {
+            walk.stack.push(new_parts);
+        }
+    }
+}
+
+/// Outcome of [`ReachWalk::scan_candidates`].
+enum ScanHit {
+    Skip,
+    Proceed(Option<usize>),
+}
+
+/// Head outcome of [`ReachWalk::next_head`].
+enum ReachHead {
+    Part(GraphPartRef),
+    Pop,
+    Empty,
+    Done,
+}
+
+/// Reach-walk state.
+struct ReachWalk<'a> {
+    graph: &'a mut GraphContext,
+    local_data: &'a dyn BaseLocalData,
+    ret: &'a mut Vec<GraphPartRef>,
+    st: &'a mut ReachSetup,
+    stack: Vec<GraphPartQueue>,
+}
+
+impl ReachWalk<'_> {
+    /// Advances the top queue (Java `stack.peek_rc()`),
+    /// deciding without holding a borrow across the pop.
+    fn next_head(&mut self) -> ReachHead {
+        let Some(queue) = self.stack.last_mut() else {
+            return ReachHead::Done;
+        };
+        if !queue.is_empty() {
+            return queue.pop_front().map_or(ReachHead::Empty, ReachHead::Part);
+        }
+        if let Some(c_loop) = queue.current_loop.clone() {
+            let break_part = c_loop.borrow().loop_break.clone();
+            queue.current_loop = None;
+            return match break_part {
+                Some(break_part) => {
+                    if self.st.ret_keys.contains(&part_key(&break_part)) {
+                        ReachHead::Empty
+                    } else {
+                        self.st.ret_keys.insert(part_key(&break_part));
+                        self.ret.push(break_part.clone());
+                        if let Some(pos) = self
+                            .st
+                            .loop_snaps
+                            .iter()
+                            .position(|snap| Rc::ptr_eq(&snap.loop_ref, &c_loop))
+                        {
+                            self.st.loop_snaps[pos].mark = 2;
+                            self.st.prev_marked.push(pos);
+                        }
+                        ReachHead::Part(break_part)
+                    }
+                }
+                None => ReachHead::Empty,
+            };
+        }
+        ReachHead::Pop
+    }
+
+    /// Snapshot scan for `current`: `None` skips the node,
+    /// `Some(idx)` is the continue snapshot index.
+    fn scan_candidates(&mut self, current: &GraphPartRef) -> ScanHit {
         // Marks reset per node (on the snapshot;
         // frozen loops excluded at entry — see the
         // snapshot note above): only the previous
         // pop's marked snapshots need clearing.
-        for &idx in &st.prev_marked {
-            st.loop_snaps[idx].mark = 0;
+        for &idx in &self.st.prev_marked {
+            self.st.loop_snaps[idx].mark = 0;
         }
-        st.prev_marked.clear();
-        let current_ptr = Rc::as_ptr(&current).cast::<u8>() as usize;
+        self.st.prev_marked.clear();
+        let current_ptr = Rc::as_ptr(current).cast::<u8>() as usize;
         let mut current_loop: Option<usize> = None;
         // Snapshots matching this part in any role,
         // in snapshot order (the legacy scan order).
         let mut candidates: Vec<usize> = Vec::new();
-        if let Some(idxs) = st.cont_map.get(&current_ptr) {
+        if let Some(idxs) = self.st.cont_map.get(&current_ptr) {
             candidates.extend(idxs.iter().copied());
         }
-        if let Some(idxs) = st.break_map.get(&current_ptr) {
+        if let Some(idxs) = self.st.break_map.get(&current_ptr) {
             candidates.extend(idxs.iter().copied());
         }
-        if let Some(idxs) = st.pre_map.get(&current_ptr) {
+        if let Some(idxs) = self.st.pre_map.get(&current_ptr) {
             candidates.extend(idxs.iter().copied());
         }
         candidates.sort_unstable();
         candidates.dedup();
-        let mut skip_pop = false;
         for &idx in &candidates {
-            let snap = &mut st.loop_snaps[idx];
+            let snap = &mut self.st.loop_snaps[idx];
             if snap.phase1 || snap.mark == 1 {
-                skip_pop = true;
-                break;
+                return ScanHit::Skip;
             }
             if snap.mark == 0 && snap.cont_ptr == current_ptr && snap.cont_ptr != 0 {
                 snap.mark = 1;
                 current_loop = Some(idx);
-                st.prev_marked.push(idx);
+                self.st.prev_marked.push(idx);
             }
         }
-        if skip_pop {
-            continue 'stacknext;
-        }
+        ScanHit::Proceed(current_loop)
+    }
 
+    /// Collects unchecked successors of `current` plus
+    /// its throw targets.
+    fn collect_next_parts(&mut self, current: &GraphPartRef) -> GraphPartQueue {
         let mut new_parts = GraphPartQueue::new();
-        let next_parts = get_next_parts(graph, local_data, &current);
-        if let Some(targets) = st.throw_targets.get(&part_key(&current)) {
+        let next_parts = get_next_parts(self.graph, self.local_data, current);
+        if let Some(targets) = self.st.throw_targets.get(&part_key(current)) {
             for target in targets {
                 new_parts.push_back(target.clone());
             }
         }
         'loopnext: for next_raw in &next_parts {
-            let Some(next) = check_part(graph, local_data, Some(&current), next_raw) else {
+            let Some(next) = check_part(self.graph, self.local_data, Some(current), next_raw)
+            else {
                 continue;
             };
-            if next.borrow().start >= st.code_size {
+            if next.borrow().start >= self.st.code_size {
                 continue;
             }
             let next_ptr = Rc::as_ptr(&next).cast::<u8>() as usize;
             let blocked = [
-                st.cont_map.get(&next_ptr),
-                st.break_map.get(&next_ptr),
-                st.pre_map.get(&next_ptr),
+                self.st.cont_map.get(&next_ptr),
+                self.st.break_map.get(&next_ptr),
+                self.st.pre_map.get(&next_ptr),
             ]
             .into_iter()
             .flatten()
             .flatten()
-            .any(|&idx| st.loop_snaps[idx].phase1 || st.loop_snaps[idx].mark == 1);
+            .any(|&idx| self.st.loop_snaps[idx].phase1 || self.st.loop_snaps[idx].mark == 1);
             if blocked {
                 continue 'loopnext;
             }
-            if !st.ret_keys.contains(&part_key(&next)) {
+            if !self.st.ret_keys.contains(&part_key(&next)) {
                 new_parts.push_back(next);
             }
         }
-
-        for new_part in new_parts.parts() {
-            if st.ret_keys.insert(part_key(new_part)) {
-                ret.push(new_part.clone());
-            }
-        }
-        if let Some(idx) = current_loop
-            && st.loop_snaps[idx].has_break
-        {
-            new_parts.current_loop = Some(st.loop_snaps[idx].loop_ref.clone());
-        }
-        if !new_parts.is_empty() || new_parts.current_loop.is_some() {
-            stack.push(new_parts);
-        }
+        new_parts
     }
 }
