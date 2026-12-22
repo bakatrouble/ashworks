@@ -4,10 +4,7 @@
 //! Cutover: the legacy graph list converts to IR right
 //! after `translateViaGraph` (see `to_graph_ir_*`).
 
-use crate::flash::abc::avm2::avm2_code::to_graph_ir_finish::FinishTraitListIrArgs;
-use crate::flash::abc::avm2::avm2_code::to_graph_ir_promote_loop::PromoteTraitInitializersIrArgs;
 use crate::flash::abc::avm2::graph::avm2_graph::TranslateViaGraphArgs;
-use crate::graph::model::local_data::CreateArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -19,73 +16,39 @@ use crate::flash::abc::avm2::model::avm2_item::local_reg_name;
 use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_CLASS_INITIALIZER, TRAIT_SCRIPT_INITIALIZER,
 };
-use crate::graph::dotted_chain::DottedChain;
-use crate::graph::model::local_data::LocalData;
+use crate::flash::final_process_local_data::FinalProcessLocalData;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::item_arena::ItemId;
 use crate::graph::type_item::TypeItem;
 use crate::ir::convert::convert_ty_opt;
 use crate::ir::final_passes;
-use crate::ir::{Body, Dialect};
+use crate::ir::{Body, Dialect, Stmt};
 
 use super::Avm2Code;
 
-use super::to_graph_ir_finish::finish_trait_list_ir;
-use super::to_graph_ir_promote_loop::promote_trait_initializers_ir;
-use super::to_graph_ir_tail::apply_trailing_trims_ir;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::item_arena::alloc_current;
-use crate::ir::cond_tails::structure_shared_conditional_tails;
-use crate::ir::convert::BODY_CONVERSION_BUDGET;
-use crate::ir::convert::size::COMPUTED_LIMIT;
-use crate::ir::final_process::base_final_process_all;
-use crate::ir::final_process_avm2::final_process_all_avm2;
-use crate::ir::final_process_avm2_comma::lift_and_simplify_all;
 use crate::ir::resolve_pops::promote_unpopped_pushes;
 use crate::ir::resolve_pops::resolve_pops_after_exit_ifs;
 use crate::ir::resolve_pops_tree::resolve_pops_tree;
-use crate::ir::stack_finish::finish_boundary;
-use crate::ir::temp_reads::collect_temp_reads_list_visible;
 
 use super::to_graph_target_items_args::{InjectIrDeclarationsArgs, ToGraphTargetItemsArgs};
+use super::to_graph_target_items_phases::{
+    BoundaryOut, post_translate_boundary, promote_and_finish_traits, run_final_process_phase,
+    structure_and_passes,
+};
 
 impl Avm2Code {
     /// Java `toGraphTargetItems`, returning the
     /// structured IR body (the cutover happens inside this fn).
-    #[expect(
-        clippy::too_many_lines,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     #[must_use]
-    pub fn to_graph_target_items(&mut self, args: ToGraphTargetItemsArgs<'_, '_, '_>) -> Body {
-        let ToGraphTargetItemsArgs {
-            used_deobfuscations,
-            swf_version,
-            call_stack,
-            abc_index,
-            this_has_default_to_primitive,
-            convert_data,
-            path,
-            method_index,
-            is_static,
-            script_index,
-            class_index,
-            abc,
-            body,
-            local_reg_names,
-            scope_stack,
-            initializer_type,
-            fully_qualified_names,
-            init_traits,
-            static_operation,
-            local_reg_assignment_ips,
-            init_trait_classes,
-            seen_methods,
-        } = args;
+    pub fn to_graph_target_items(&mut self, mut args: ToGraphTargetItemsArgs<'_, '_, '_>) -> Body {
         let (constants, local_regs, local_reg_types) =
             super::to_graph_target_items_init::init_local_regs(
                 self,
-                &abc,
-                method_index,
-                &used_deobfuscations,
+                &args.abc,
+                args.method_index,
+                &args.used_deobfuscations,
             );
         let reg_count = self.get_register_count();
         let code_cell = Rc::new(RefCell::new(self.dup()));
@@ -93,158 +56,31 @@ impl Avm2Code {
         // maps to both attempts; share the cells here.
         let local_regs_cell = Rc::new(RefCell::new(local_regs));
         let local_reg_types_cell = Rc::new(RefCell::new(local_reg_types));
-        let translate = |second_pass| {
-            translate_via_graph(TranslateViaGraphArgs {
-                used_deobfuscations: used_deobfuscations.clone(),
-                swf_version,
-                second_pass_data: second_pass,
-                call_stack: call_stack.clone(),
-                abc_index: abc_index.clone(),
-                path,
-                code: code_cell.clone(),
-                abc: abc.clone(),
-                body: body.clone(),
-                is_static,
-                script_index,
-                class_index,
-                local_regs: local_regs_cell.clone(),
-                scope_stack: scope_stack.clone(),
-                local_reg_names: local_reg_names.clone(),
-                local_reg_types: local_reg_types_cell.clone(),
-                fully_qualified_names: fully_qualified_names.clone(),
-                static_operation,
-                local_reg_assignment_ips: local_reg_assignment_ips.clone(),
-                this_has_default_to_primitive,
-                seen_methods: seen_methods.clone(),
-            })
-        };
-        let (items, mut final_data) = match translate(None) {
-            Ok(pair) => pair,
-            Err(second_pass) => translate(Some(second_pass.get_data().clone())).unwrap_or_default(),
-        };
-
-        // Step-7 flip: `translate` returns IR statements
-        // directly; boundary passes run below in
-        // Graph.translate order (LocalData feeds the
-        // snapshot conversions and render passes).
-        let mut fqn2: Vec<DottedChain> = fully_qualified_names.clone();
-        if let Some(body_ref) = &body {
-            for trait_ in &body_ref.traits {
-                let name = constants.multiname_get_name(
-                    i32::try_from(trait_.name).unwrap_or(0),
-                    &used_deobfuscations,
-                    &[],
-                    false,
-                    true,
-                );
-                let chain = DottedChain::parse_with_suffix(Some(&name));
-                fqn2.retain(|existing| *existing != chain);
-            }
-        }
-        let mut local_data = LocalData::create(CreateArgs {
-            call_stack: call_stack.clone(),
-            abc: &abc,
-            local_reg_names: local_reg_names.clone(),
-            fully_qualified_names: fqn2,
-            seen_methods: seen_methods.clone(),
-            swf_version,
-            used_deobfuscations: used_deobfuscations.clone(),
-            class_index,
-            script_index,
-        });
-        local_data.heuristic_local_names = convert_data.heuristic_local_names;
-        local_data.deobfuscation_mode = convert_data.deobfuscation_mode;
-        let mut ctx = crate::ir::convert::ConvertCtx::new(&local_data, Dialect::As3);
-        ctx.budget = Some(BODY_CONVERSION_BUDGET);
-        ctx.computed_limit = Some(COMPUTED_LIMIT);
-        let mut stmts = items;
-        finish_boundary(&mut ctx, &mut stmts, &mut final_data);
-        let mut conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
-        let mut conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
-        if let Some(data) = &mut final_data {
-            conversion_dup_reads.extend(std::mem::take(&mut data.conversion_dup_reads));
-            conversion_expr_addrs.extend(std::mem::take(&mut data.conversion_expr_addrs));
-        }
-        drop(ctx);
+        let (items, final_data) =
+            Self::translate_items(&args, &code_cell, &local_regs_cell, &local_reg_types_cell);
+        let BoundaryOut {
+            mut stmts,
+            mut final_data,
+            local_data,
+            conversion_dup_reads,
+            conversion_expr_addrs,
+        } = post_translate_boundary(&args, &constants, items, final_data);
         resolve_pops_after_exit_ifs(&mut stmts);
         resolve_pops_tree(&mut stmts);
         promote_unpopped_pushes(&mut stmts, false);
-        // `finalProcessAll` (AVM2 override) on the IR
-        // here, in legacy order; first-pass bodies
-        // (`do_not_process_ifs`) skip it, as legacy did.
-        if !final_data
-            .as_ref()
-            .is_some_and(|data| data.do_not_process_ifs)
-        {
-            match &mut final_data {
-                Some(data) => {
-                    let mut ctx = crate::ir::final_process_avm2::Avm2FinalCtx {
-                        data,
-                        code: code_cell.clone(),
-                        abc: abc.clone(),
-                        expr_addrs: &conversion_expr_addrs,
-                    };
-                    final_process_all_avm2(&mut stmts, &mut ctx);
-                }
-                None => {
-                    base_final_process_all(&mut stmts, Dialect::As3);
-                }
-            }
-        }
+        run_final_process_phase(
+            &mut stmts,
+            &mut final_data,
+            &conversion_expr_addrs,
+            &code_cell,
+            &args.abc,
+        );
         drop(final_data);
-        // `structureSharedConditionalTails` (Java Graph tail,
-        // legacy call in Graph.translate deleted): runs on
-        // the IR tree here, before the final passes, exactly
-        // as in the legacy order.
-        let root_snapshot = stmts.clone();
-        structure_shared_conditional_tails(&mut stmts, &root_snapshot, Dialect::As3);
-        drop(root_snapshot);
-        let pre_visible_reads = collect_temp_reads_list_visible(&stmts);
-        final_passes::drop_trailing_script_ends(&mut stmts);
-        final_passes::remove_unreachable_commands(&mut stmts, Dialect::As3);
-        final_passes::remove_unread_set_temporaries(&mut stmts);
-        let temp_declarations =
-            final_passes::handle_set_temporary_declarations(&mut stmts, Dialect::As3);
-        lift_and_simplify_all(&mut stmts);
-        final_passes::drop_trailing_void_returns(&mut stmts);
-        let mut script_local_initializers: Vec<crate::ir::Stmt> = Vec::new();
-        if let Some(init_traits_vec) = &init_traits {
-            promote_trait_initializers_ir(PromoteTraitInitializersIrArgs {
-                list: &mut stmts,
-                constants: &constants,
-                used_deobfuscations: &used_deobfuscations,
-                initializer_type,
-                method_index,
-                is_static,
-                class_index,
-                abc: &abc,
-                body: body.as_deref(),
-                fully_qualified_names: &fully_qualified_names,
-                init_traits: init_traits_vec,
-                init_trait_classes: &init_trait_classes,
-                assigned: &mut convert_data.assigned_values,
-                script_local_initializers: &mut script_local_initializers,
-                ld: &local_data,
-            });
-        }
-
-        apply_trailing_trims_ir(&mut stmts, initializer_type);
-
-        stmts = finish_trait_list_ir(FinishTraitListIrArgs {
-            list: stmts,
-            initializer_type,
-            is_static,
-            script_index,
-            class_index,
-            method_index,
-            abc: &abc,
-            assigned_snapshot: &convert_data.assigned_values,
-            init_traits: init_traits.as_deref(),
-            script_local_initializers: &script_local_initializers,
-        });
+        let (pre_visible_reads, temp_declarations) = structure_and_passes(&mut stmts);
+        let mut stmts = promote_and_finish_traits(stmts, &mut args, &constants, &local_data);
         if stmts.is_empty()
-            && (initializer_type == TRAIT_CLASS_INITIALIZER
-                || initializer_type == TRAIT_SCRIPT_INITIALIZER)
+            && (args.initializer_type == TRAIT_CLASS_INITIALIZER
+                || args.initializer_type == TRAIT_SCRIPT_INITIALIZER)
         {
             return Body {
                 stmts,
@@ -252,16 +88,15 @@ impl Avm2Code {
                 temp_declarations,
             };
         }
-
-        if let Some(body_ref) = &body {
+        if let Some(body_ref) = &args.body {
             inject_ir_declarations(InjectIrDeclarationsArgs {
                 stmts: &mut stmts,
-                abc: &abc,
+                abc: &args.abc,
                 body: body_ref,
-                method_index,
+                method_index: args.method_index,
                 constants: &constants,
-                used_deobfuscations: &used_deobfuscations,
-                local_reg_names: &local_reg_names,
+                used_deobfuscations: &args.used_deobfuscations,
+                local_reg_names: &args.local_reg_names,
                 reg_count,
             });
         }
@@ -270,8 +105,8 @@ impl Avm2Code {
         // orphaning its top-level declaration; sweep those
         // orphans (regular method bodies are never
         // recounted, matching the legacy order).
-        if initializer_type == TRAIT_CLASS_INITIALIZER
-            || initializer_type == TRAIT_SCRIPT_INITIALIZER
+        if args.initializer_type == TRAIT_CLASS_INITIALIZER
+            || args.initializer_type == TRAIT_SCRIPT_INITIALIZER
         {
             final_passes::remove_promoted_orphan_temporaries(
                 &mut stmts,
@@ -284,6 +119,46 @@ impl Avm2Code {
             dialect: Dialect::As3,
             temp_declarations,
         }
+    }
+
+    /// Runs graph translation with the second-pass retry.
+    fn translate_items(
+        args: &ToGraphTargetItemsArgs<'_, '_, '_>,
+        code_cell: &Rc<RefCell<Avm2Code>>,
+        local_regs_cell: &Rc<RefCell<FastHashMap<i32, ItemId>>>,
+        local_reg_types_cell: &Rc<RefCell<FastHashMap<i32, ItemId>>>,
+    ) -> (Vec<Stmt>, Option<FinalProcessLocalData>) {
+        let translate = |second_pass| {
+            translate_via_graph(TranslateViaGraphArgs {
+                used_deobfuscations: args.used_deobfuscations.clone(),
+                swf_version: args.swf_version,
+                second_pass_data: second_pass,
+                call_stack: args.call_stack.clone(),
+                abc_index: args.abc_index.clone(),
+                path: args.path,
+                code: code_cell.clone(),
+                abc: args.abc.clone(),
+                body: args.body.clone(),
+                is_static: args.is_static,
+                script_index: args.script_index,
+                class_index: args.class_index,
+                local_regs: local_regs_cell.clone(),
+                scope_stack: args.scope_stack.clone(),
+                local_reg_names: args.local_reg_names.clone(),
+                local_reg_types: local_reg_types_cell.clone(),
+                fully_qualified_names: args.fully_qualified_names.clone(),
+                static_operation: args.static_operation,
+                local_reg_assignment_ips: args.local_reg_assignment_ips.clone(),
+                this_has_default_to_primitive: args.this_has_default_to_primitive,
+                seen_methods: args.seen_methods.clone(),
+            })
+        };
+        let (items, final_data) = match translate(None) {
+            Ok(pair) => pair,
+            Err(second_pass) => translate(Some(second_pass.get_data().clone())).unwrap_or_default(),
+        };
+
+        (items, final_data)
     }
 }
 
