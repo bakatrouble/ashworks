@@ -24,7 +24,7 @@
 //! overlapping-edge splits, tiny-loop removal)
 //! are a named residual in the port map.
 
-use ash_xfl::{EdgeSegment, Matrix2d, RawAttrs, ShapeEdge, ShapeInterior};
+use ash_xfl::{Matrix2d, ShapeInterior};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::fill_style::FillStyle;
@@ -33,6 +33,7 @@ use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 
 use super::context::Converter;
 use super::shape_styles::{fill_entries, stroke_entries};
+use super::shape_walk::{ShapePlaneWalk, WALK_MORPHSHAPE, WALK_SMALL};
 
 pub use super::shape_styles::fill_style_to_kind;
 use crate::flash::types::line_style_array::LineStyleArray;
@@ -149,12 +150,7 @@ pub struct ConvertShapePlanesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
 /// (Java `convertShapeLayer` segmentation,
 /// `XFLConverter.java:970-1225`, direct-record
 /// deviation documented at module level).
-#[expect(
-    clippy::too_many_lines,
-    clippy::float_cmp,
-    clippy::cast_possible_truncation,
-    reason = "convertShapeLayer segmentation loop"
-)]
+#[must_use]
 pub fn convert_shape_planes(
     args: ConvertShapePlanesArgs<'_, '_, '_, '_, '_, '_>,
 ) -> Vec<ShapePlane> {
@@ -169,200 +165,40 @@ pub fn convert_shape_planes(
         small,
     } = args;
     let scale = if small { UNIT_DIVISOR } else { 1.0 };
-    let mut planes: Vec<ShapePlane> = Vec::new();
-    let mut current = ShapeInterior {
+    let current = ShapeInterior {
         matrix: None,
         fills: fill_entries(converter, mat, fills, shape_num),
         strokes: stroke_entries(converter, mat, strokes, shape_num, small),
         edges: Vec::new(),
     };
-    let mut has_edge = false;
-    let mut pending: Vec<EdgeSegment> = Vec::new();
-    let mut x = 0.0_f64;
-    let mut y = 0.0_f64;
-    let mut group_start = (0.0_f64, 0.0_f64);
-    let mut last_move = (0.0_f64, 0.0_f64);
-    let mut group_has_move = false;
-    let (mut primary_fill, mut secondary_fill, mut stroke) = (-1_i32, -1_i32, -1_i32);
-
-    let flush = |pending: &mut Vec<EdgeSegment>,
-                 current: &mut ShapeInterior,
-                 has_edge: &mut bool,
-                 first_style: i32,
-                 second_style: i32,
-                 stroke_idx: i32,
-                 needs_move: bool,
-                 prefix: (f64, f64),
-                 close: bool,
-                 close_point: (f64, f64)| {
-        if pending.is_empty() || !(first_style > 0 || second_style > 0 || stroke_idx > 0) {
-            pending.clear();
-            return;
-        }
-        let mut segments: Vec<EdgeSegment> = Vec::new();
-        if needs_move {
-            segments.push(EdgeSegment::MoveTo(prefix.0, prefix.1));
-        }
-        // Stroke-only duplicate suppression
-        // (XFLConverter.java:469-479 #2031).
-        let stroke_only = first_style == 0 && second_style == 0 && stroke_idx != 0;
-        for segment in pending.drain(..) {
-            if stroke_only && segments.contains(&segment) {
-                continue;
-            }
-            segments.push(segment);
-        }
-        if close {
-            segments.push(EdgeSegment::LineTo(close_point.0, close_point.1));
-        }
-        current.edges.push(ShapeEdge {
-            fill_style_0: u16::try_from(first_style.max(0)).unwrap_or(u16::MAX),
-            fill_style_1: u16::try_from(second_style.max(0)).unwrap_or(u16::MAX),
-            stroke_style: u16::try_from(stroke_idx.max(0)).unwrap_or(u16::MAX),
-            segments,
-            edges_raw: None,
-            cubics_raw: None,
-            decodable: true,
-            alternate: false,
-            raw_attrs: RawAttrs::new(),
-        });
-        *has_edge = true;
+    let mut walk = ShapePlaneWalk {
+        converter,
+        mat,
+        shape_num,
+        flags: (if morphshape { WALK_MORPHSHAPE } else { 0 })
+            | (if small { WALK_SMALL } else { 0 }),
+        scale,
+        planes: Vec::new(),
+        current,
+        pending: Vec::new(),
+        x: 0.0,
+        y: 0.0,
+        group_start: (0.0, 0.0),
+        last_move: (0.0, 0.0),
+        primary_fill: -1,
+        secondary_fill: -1,
+        stroke: -1,
     };
 
     for record in records {
         match record {
-            ShapeRecord::StyleChange(scr) => {
-                if scr.state_new_styles {
-                    let close = morphshape
-                        && (primary_fill > 0 || secondary_fill > 0)
-                        && (last_move.0 != x || last_move.1 != y);
-                    let close_point =
-                        transform_point(mat, last_move.0 * scale, last_move.1 * scale);
-                    let needs_move = !pending.is_empty() && !group_has_move;
-                    flush(
-                        &mut pending,
-                        &mut current,
-                        &mut has_edge,
-                        primary_fill,
-                        secondary_fill,
-                        stroke,
-                        needs_move,
-                        (group_start.0 * scale, group_start.1 * scale),
-                        close,
-                        close_point,
-                    );
-                    group_has_move = false;
-                    if has_edge || !current.edges.is_empty() {
-                        planes.push(ShapePlane {
-                            interior: std::mem::take(&mut current),
-                        });
-                    }
-                    has_edge = false;
-                    let new_fills = scr
-                        .fill_styles
-                        .as_ref()
-                        .map_or_else(Vec::new, |f| f.fill_styles.clone());
-                    let new_strokes = scr.line_styles.clone();
-                    current = ShapeInterior {
-                        matrix: None,
-                        fills: fill_entries(converter, mat, &new_fills, shape_num),
-                        strokes: new_strokes.as_ref().map_or_else(Vec::new, |s| {
-                            stroke_entries(converter, mat, s, shape_num, small)
-                        }),
-                        edges: Vec::new(),
-                    };
-                    primary_fill = -1;
-                    secondary_fill = -1;
-                    stroke = -1;
-                    group_start = (x, y);
-                }
-                if !pending.is_empty() {
-                    let close = morphshape
-                        && (primary_fill > 0 || secondary_fill > 0)
-                        && (last_move.0 != x || last_move.1 != y);
-                    let close_point =
-                        transform_point(mat, last_move.0 * scale, last_move.1 * scale);
-                    let needs_move = !group_has_move;
-                    flush(
-                        &mut pending,
-                        &mut current,
-                        &mut has_edge,
-                        primary_fill,
-                        secondary_fill,
-                        stroke,
-                        needs_move,
-                        (group_start.0 * scale, group_start.1 * scale),
-                        close,
-                        close_point,
-                    );
-                    group_has_move = false;
-                    group_start = (x, y);
-                }
-                if scr.state_fill_style0 {
-                    primary_fill = scr.fill_style0;
-                }
-                if scr.state_fill_style1 {
-                    secondary_fill = scr.fill_style1;
-                }
-                if scr.state_line_style {
-                    stroke = scr.line_style;
-                }
-                if scr.state_move_to {
-                    x = f64::from(scr.move_delta_x);
-                    y = f64::from(scr.move_delta_y);
-                    last_move = (x, y);
-                    let (tx, ty) = transform_point(mat, x * scale, y * scale);
-                    group_has_move = true;
-                    pending.push(EdgeSegment::MoveTo(tx, ty));
-                }
-            }
-            ShapeRecord::Straight(sr) => {
-                let nx = f64::from(sr.change_x(x.round() as i32));
-                let ny = f64::from(sr.change_y(y.round() as i32));
-                let (tx, ty) = transform_point(mat, nx * scale, ny * scale);
-                pending.push(EdgeSegment::LineTo(tx, ty));
-                x = nx;
-                y = ny;
-            }
-            ShapeRecord::Curved(cr) => {
-                let control = (
-                    x + f64::from(cr.control_delta_x),
-                    y + f64::from(cr.control_delta_y),
-                );
-                let anchor = (
-                    control.0 + f64::from(cr.anchor_delta_x),
-                    control.1 + f64::from(cr.anchor_delta_y),
-                );
-                let (tcx, tcy) = transform_point(mat, control.0 * scale, control.1 * scale);
-                let (tax, tay) = transform_point(mat, anchor.0 * scale, anchor.1 * scale);
-                pending.push(EdgeSegment::CurveTo(tcx, tcy, tax, tay));
-                x = anchor.0;
-                y = anchor.1;
-            }
+            ShapeRecord::StyleChange(scr) => walk.process_style_change(scr),
+            ShapeRecord::Straight(sr) => walk.process_straight(sr),
+            ShapeRecord::Curved(cr) => walk.process_curved(cr),
             ShapeRecord::End(_) => {}
         }
     }
-    let close = morphshape
-        && (primary_fill > 0 || secondary_fill > 0)
-        && (last_move.0 != x || last_move.1 != y);
-    let close_point = transform_point(mat, last_move.0 * scale, last_move.1 * scale);
-    let needs_move = !pending.is_empty() && !group_has_move;
-    flush(
-        &mut pending,
-        &mut current,
-        &mut has_edge,
-        primary_fill,
-        secondary_fill,
-        stroke,
-        needs_move,
-        (group_start.0 * scale, group_start.1 * scale),
-        close,
-        close_point,
-    );
-    if has_edge || !current.edges.is_empty() {
-        planes.push(ShapePlane { interior: current });
-    }
-    planes
+    walk.finish()
 }
 
 /// Shape with style payload of a shape tag

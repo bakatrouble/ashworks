@@ -42,6 +42,7 @@ pub mod script_as3_par;
 pub mod script_instance;
 pub mod shape;
 pub mod shape_styles;
+mod shape_walk;
 pub mod symbols_par;
 pub mod text;
 pub mod text_edit;

@@ -93,7 +93,7 @@ clippy::cast_possible_truncation|flash/xfl/classic_tween_fit.rs|2|invariant stat
 clippy::cast_possible_truncation|flash/xfl/component_converter.rs|2|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|flash/xfl/converter/bin_data_movie.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|flash/xfl/converter/filter_convert.rs|4|invariant stated in the src attribute reason
-clippy::cast_possible_truncation|flash/xfl/converter/shape.rs|1|invariant stated in the src attribute reason
+clippy::cast_possible_truncation|flash/xfl/converter/shape_walk.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|flash/xfl/converter/text_layout.rs|2|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|flash/xfl/converter/timeline/mod.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|flash/xfl/converter/timeline/morph.rs|2|invariant stated in the src attribute reason
@@ -246,8 +246,8 @@ clippy::float_cmp|flash/math/polynomial.rs|1|invariant stated in the src attribu
 clippy::float_cmp|flash/math/polynomial_quartic.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/xfl/converter/context_morph_usages.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/xfl/converter/filter_convert.rs|3|invariant stated in the src attribute reason
-clippy::float_cmp|flash/xfl/converter/shape.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/xfl/converter/shape_styles.rs|1|invariant stated in the src attribute reason
+clippy::float_cmp|flash/xfl/converter/shape_walk.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/xfl/filter_tween_detector.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/xfl/motion_tween_alpha.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/xfl/motion_tween_build.rs|1|invariant stated in the src attribute reason
