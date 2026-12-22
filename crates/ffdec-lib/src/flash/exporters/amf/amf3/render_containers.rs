@@ -3,32 +3,32 @@
 //! of `com.jpexs.decompiler.flash.exporters.amf.amf3.Amf3Exporter`;
 //! split from `render` for the 400-line layout limit.
 
-use std::collections::HashMap;
 use std::hash::BuildHasher;
 
 use crate::flash::amf::amf3::Amf3Value;
 
 use super::amf3_exporter::{byte_array_to_hex, indent};
 use super::render::render_value;
-use crate::flash::amf::amf3::types::array_type::ArrayType;
-use crate::flash::amf::amf3::types::dictionary_type::DictionaryType;
-use crate::flash::amf::amf3::types::object_type::ObjectType;
+
+use super::render_containers_args::{RenderArrayArgs, RenderDictionaryArgs, RenderObjectArgs};
 
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
-    indent_str: &str,
-    new_line: &str,
-    processed: &mut Vec<Amf3Value>,
-    level: i32,
-    object: &std::rc::Rc<std::cell::RefCell<ObjectType>>,
-    add_id: &str,
-    reference_count: &HashMap<usize, i32, S1>,
-    object_alias: &HashMap<usize, String, S2>,
+    args: RenderObjectArgs<'_, '_, '_, '_, '_, '_, '_, S1, S2>,
 ) -> String {
+    let RenderObjectArgs {
+        indent_str,
+        new_line,
+        processed,
+        level,
+        object,
+        add_id,
+        reference_count,
+        object_alias,
+    } = args;
     let (
         is_serialized,
         dynamic,
@@ -227,20 +227,19 @@ pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
     ret
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub(crate) fn render_array<S1: BuildHasher, S2: BuildHasher>(
-    indent_str: &str,
-    new_line: &str,
-    processed: &mut Vec<Amf3Value>,
-    level: i32,
-    array: &std::rc::Rc<std::cell::RefCell<ArrayType>>,
-    add_id: &str,
-    reference_count: &HashMap<usize, i32, S1>,
-    object_alias: &HashMap<usize, String, S2>,
+    args: RenderArrayArgs<'_, '_, '_, '_, '_, '_, '_, S1, S2>,
 ) -> String {
+    let RenderArrayArgs {
+        indent_str,
+        new_line,
+        processed,
+        level,
+        array,
+        add_id,
+        reference_count,
+        object_alias,
+    } = args;
     let (dense_values, assoc_entries) = {
         let borrowed = array.borrow();
         let assoc = borrowed.get_associative_values();
@@ -317,20 +316,19 @@ pub(crate) fn render_array<S1: BuildHasher, S2: BuildHasher>(
     ret
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub(crate) fn render_dictionary<S1: BuildHasher, S2: BuildHasher>(
-    indent_str: &str,
-    new_line: &str,
-    processed: &mut Vec<Amf3Value>,
-    level: i32,
-    dictionary: &std::rc::Rc<std::cell::RefCell<DictionaryType>>,
-    add_id: &str,
-    reference_count: &HashMap<usize, i32, S1>,
-    object_alias: &HashMap<usize, String, S2>,
+    args: RenderDictionaryArgs<'_, '_, '_, '_, '_, '_, '_, S1, S2>,
 ) -> String {
+    let RenderDictionaryArgs {
+        indent_str,
+        new_line,
+        processed,
+        level,
+        dictionary,
+        add_id,
+        reference_count,
+        object_alias,
+    } = args;
     let (weak_keys, entries) = {
         let borrowed = dictionary.borrow();
         (borrowed.has_weak_keys(), borrowed.entries().to_vec())

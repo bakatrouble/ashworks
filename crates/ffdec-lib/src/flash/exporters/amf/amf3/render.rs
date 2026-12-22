@@ -7,6 +7,9 @@
 //! keys bounded by the serialized size
 //! (`Amf3Exporter.java:190-215`).
 
+use crate::flash::exporters::amf::amf3::render_containers_args::RenderArrayArgs;
+use crate::flash::exporters::amf::amf3::render_containers_args::RenderDictionaryArgs;
+use crate::flash::exporters::amf::amf3::render_containers_args::RenderObjectArgs;
 use std::collections::HashMap;
 use std::hash::BuildHasher;
 
@@ -163,36 +166,38 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
                 object_alias,
             )
         }
-        Amf3Value::Object(object) => super::render_containers::render_object(
+        Amf3Value::Object(object) => super::render_containers::render_object(RenderObjectArgs {
             indent_str,
             new_line,
             processed,
             level,
             object,
-            &add_id,
+            add_id: &add_id,
             reference_count,
             object_alias,
-        ),
-        Amf3Value::Array(array) => super::render_containers::render_array(
+        }),
+        Amf3Value::Array(array) => super::render_containers::render_array(RenderArrayArgs {
             indent_str,
             new_line,
             processed,
             level,
             array,
-            &add_id,
+            add_id: &add_id,
             reference_count,
             object_alias,
-        ),
-        Amf3Value::Dictionary(dictionary) => super::render_containers::render_dictionary(
-            indent_str,
-            new_line,
-            processed,
-            level,
-            dictionary,
-            &add_id,
-            reference_count,
-            object_alias,
-        ),
+        }),
+        Amf3Value::Dictionary(dictionary) => {
+            super::render_containers::render_dictionary(RenderDictionaryArgs {
+                indent_str,
+                new_line,
+                processed,
+                level,
+                dictionary,
+                add_id: &add_id,
+                reference_count,
+                object_alias,
+            })
+        }
         Amf3Value::ByteArray(byte_array) => {
             let data = byte_array.borrow().get_data().to_vec();
             render_byte_array(new_line, level, &add_id, &data)

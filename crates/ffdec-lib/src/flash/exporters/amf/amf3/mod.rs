@@ -6,5 +6,6 @@
 pub mod amf3_exporter;
 pub mod render;
 pub mod render_containers;
+pub mod render_containers_args;
 
 pub use amf3_exporter::{amf_map_to_string, amf_to_string, amf_to_string_with, populate_objects};
