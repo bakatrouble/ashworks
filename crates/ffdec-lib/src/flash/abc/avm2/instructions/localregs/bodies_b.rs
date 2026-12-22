@@ -64,7 +64,6 @@ pub mod inc_local_i_ins {
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
     use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::type_item::TypeItem;
 
     /// IncLocalI instruction behavior (Java `IncLocalIIns`).
@@ -137,7 +136,7 @@ pub mod inc_local_i_ins {
                         ctx.line_start_instruction.clone(),
                         1,
                     ))),
-                )) as Box<dyn GraphTargetItem>;
+                ));
                 ctx.local_regs
                     .insert(reg_id, crate::graph::item_arena::alloc_current(updated));
             }
@@ -185,7 +184,6 @@ pub mod inc_local_ins {
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
     use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::type_item::TypeItem;
 
     /// IncLocal instruction behavior (Java `IncLocalIns`).
@@ -258,7 +256,7 @@ pub mod inc_local_ins {
                         ctx.line_start_instruction.clone(),
                         1,
                     ))),
-                )) as Box<dyn GraphTargetItem>;
+                ));
                 ctx.local_regs
                     .insert(reg_id, crate::graph::item_arena::alloc_current(updated));
             }

@@ -275,8 +275,7 @@ pub fn execute_instructions(
                     return (false, -1);
                 }
                 let _ = stack.pop_entry_impl();
-                let static_rc = crate::graph::unit_arena::must_rc(*static_value);
-                let Some(pushins) = make_push(abc, &**static_rc) else {
+                let Some(pushins) = make_push(abc, *static_value) else {
                     return (false, -1);
                 };
                 replacements.put(idx_usize, pushins.clone());

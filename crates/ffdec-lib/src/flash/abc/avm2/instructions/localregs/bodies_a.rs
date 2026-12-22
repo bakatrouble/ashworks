@@ -22,7 +22,6 @@ pub mod dec_local_i_ins {
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
     use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::type_item::TypeItem;
 
     /// DecLocalI instruction behavior (Java `DecLocalIIns`).
@@ -95,7 +94,7 @@ pub mod dec_local_i_ins {
                         ctx.line_start_instruction.clone(),
                         1,
                     ))),
-                )) as Box<dyn GraphTargetItem>;
+                ));
                 ctx.local_regs
                     .insert(reg_id, crate::graph::item_arena::alloc_current(updated));
             }
@@ -142,7 +141,6 @@ pub mod dec_local_ins {
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
     use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::type_item::TypeItem;
 
     /// DecLocal instruction behavior (Java `DecLocalIns`).
@@ -215,7 +213,7 @@ pub mod dec_local_ins {
                         ctx.line_start_instruction.clone(),
                         1,
                     ))),
-                )) as Box<dyn GraphTargetItem>;
+                ));
                 ctx.local_regs
                     .insert(reg_id, crate::graph::item_arena::alloc_current(updated));
             }

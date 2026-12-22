@@ -25,10 +25,13 @@ use super::typed_src_of;
 
 /// Whether a type item is `uint` (Java
 /// `TypeItem.UINT.equals(...)`).
-fn is_uint(item: &dyn GraphTargetItem) -> bool {
-    item.as_any()
-        .downcast_ref::<TypeItem>()
-        .is_some_and(|type_item| type_item.type_eq(&TypeItem::uint()))
+fn is_uint(item: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item, |item| {
+        item.as_any()
+            .downcast_ref::<TypeItem>()
+            .is_some_and(|type_item| type_item.type_eq(&TypeItem::uint()))
+    })
+    .unwrap_or_default()
 }
 
 /// Setlocal usages at a position (Java
@@ -83,9 +86,7 @@ pub(super) fn fold_unsigned_local_post_update(
         .as_any()
         .downcast_ref::<ConvertAvm2Item>()
         .is_none()
-        || !is_uint(&**crate::graph::unit_arena::must_rc(
-            write_value.return_type(write_value_id),
-        ))
+        || !is_uint(write_value.return_type(write_value_id))
     {
         return false;
     }
@@ -142,10 +143,10 @@ pub(super) fn fold_unsigned_local_post_update(
             .as_any()
             .downcast_ref::<ConvertAvm2Item>()
             .is_none()
-        || !is_uint(&**crate::graph::unit_arena::must_rc(
+        || !is_uint(
             crate::graph::item_arena::with_item(saved_value, |item| item.return_type(saved_value))
                 .expect("unit arena installed"),
-        ))
+        )
     {
         return false;
     }
@@ -163,9 +164,7 @@ pub(super) fn fold_unsigned_local_post_update(
     };
     let original_clone = original;
     if original_clone.reg_index != write.reg_index
-        || !is_uint(&**crate::graph::unit_arena::must_rc(
-            original_clone.return_type(original_id),
-        ))
+        || !is_uint(original_clone.return_type(original_id))
         || write.get_src().is_none()
     {
         return false;
@@ -219,7 +218,7 @@ pub(super) fn fold_unsigned_local_post_update(
         .flatten();
     ctx.output.pop();
     ctx.stack.move_to_stack(ctx.output);
-    let original_box: Box<dyn GraphTargetItem> = Box::new(original_clone);
+    let original_box = Box::new(original_clone);
     if opcode == avm2_instructions::Increment {
         ctx.stack.push_auto(
             crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(

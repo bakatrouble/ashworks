@@ -100,10 +100,7 @@ impl ResettableLocalRegs {
         let mut map: crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId> =
             crate::graph::fast_hasher::fast_hash_map();
         for reg in 0..count {
-            map.insert(
-                reg,
-                crate::graph::item_arena::alloc_current(Self::initial_value(reg, reserved)),
-            );
+            map.insert(reg, Self::initial_value(reg, reserved));
         }
         Self {
             reserved,
@@ -113,17 +110,17 @@ impl ResettableLocalRegs {
         }
     }
 
-    fn initial_value(reg: i32, reserved: i32) -> Box<dyn GraphTargetItem> {
+    fn initial_value(reg: i32, reserved: i32) -> crate::graph::item_arena::ItemId {
         if reg < reserved {
-            Box::new(NotCompileTimeItem::new(
+            crate::graph::item_arena::alloc_current(Box::new(NotCompileTimeItem::new(
                 None,
                 None,
                 Some(crate::graph::item_arena::alloc_current(Box::new(
                     UndefinedAvm2Item::new(None, None),
                 ))),
-            ))
+            )))
         } else {
-            Box::new(UndefinedAvm2Item::new(None, None))
+            crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(None, None)))
         }
     }
 
@@ -139,13 +136,8 @@ impl ResettableLocalRegs {
         let changed: Vec<i32> = self.changed.drain().collect();
         for key in changed {
             if key >= 0 && key < self.count {
-                self.map.insert(
-                    key,
-                    crate::graph::item_arena::alloc_current(Self::initial_value(
-                        key,
-                        self.reserved,
-                    )),
-                );
+                self.map
+                    .insert(key, Self::initial_value(key, self.reserved));
             } else {
                 self.map.remove(&key);
             }
@@ -176,7 +168,11 @@ impl ResettableLocalRegs {
 /// AVM2ConstantPool.java `getDoubleId` :1114);
 ///  fixed a stray `+ 1` here.
 #[must_use]
-pub fn make_push(abc: &Abc, item: &dyn GraphTargetItem) -> Option<Avm2Instruction> {
+pub fn make_push(abc: &Abc, item_id: crate::graph::item_arena::ItemId) -> Option<Avm2Instruction> {
+    crate::graph::item_arena::with_item(item_id, |item| make_push_inner(abc, item)).flatten()
+}
+
+fn make_push_inner<T: GraphTargetItem + ?Sized>(abc: &Abc, item: &T) -> Option<Avm2Instruction> {
     if let Some(int_item) = item.as_any().downcast_ref::<IntegerValueAvm2Item>() {
         let value = int_item.value;
         if (-128..=127).contains(&value) {

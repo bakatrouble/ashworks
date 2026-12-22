@@ -157,18 +157,35 @@ fn convert_level_traps_threads_zero_jump_none_keeps() {
 fn make_push_uses_dummy_inclusive_pool_index() {
     let abc = fixture_abc();
     // ints vec![0, 100000, 2000]: 100000 (> pushshort range) is pool index 1.
-    let ins = make_push(&abc, &IntegerValueAvm2Item::new(None, None, 100_000))
-        .expect("pushint for pooled int");
+    let ins = make_push(
+        &abc,
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
+            None, None, 100_000,
+        ))),
+    )
+    .expect("pushint for pooled int");
     assert_eq!(ins.definition.name, "pushint");
     assert_eq!(ins.operands, vec![1], "operand is the 1-based pool index");
     // doubles vec![0, 1.5, 2.5]: 2.5 is pool index 2.
-    let ins = make_push(&abc, &DoubleValueAvm2Item::new(None, None, 2.5))
-        .expect("pushdouble for pooled double");
+    let ins = make_push(
+        &abc,
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(DoubleValueAvm2Item::new(
+            None, None, 2.5,
+        ))),
+    )
+    .expect("pushdouble for pooled double");
     assert_eq!(ins.definition.name, "pushdouble");
     assert_eq!(ins.operands, vec![2]);
     // strings vec!["", "aa", "bb"]: "bb" is pool index 2.
-    let ins = make_push(&abc, &StringAvm2Item::new(None, None, "bb".to_string()))
-        .expect("pushstring for pooled string");
+    let ins = make_push(
+        &abc,
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
+            None,
+            None,
+            "bb".to_string(),
+        ))),
+    )
+    .expect("pushstring for pooled string");
     assert_eq!(ins.definition.name, "pushstring");
     assert_eq!(ins.operands, vec![2]);
 }

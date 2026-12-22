@@ -21,7 +21,6 @@ use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_CLASS_INITIALIZER, TRAIT_SCRIPT_INITIALIZER,
 };
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::type_item::TypeItem;
@@ -353,8 +352,9 @@ fn inject_ir_declarations(
                 used_deobfuscations,
                 true,
             );
-            let boxed: Box<dyn GraphTargetItem> = Box::new(TypeItem::from_chain(chain));
-            convert_ty_opt(Some(crate::graph::item_arena::alloc_current(boxed)))
+            convert_ty_opt(Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::from_chain(chain),
+            ))))
         }
     };
     // Seed parameter/arguments/rest slots (bounded by
@@ -380,10 +380,11 @@ fn inject_ir_declarations(
     }
     for flag in [1u8, 4u8] {
         if flags & flag == flag {
-            let boxed: Box<dyn GraphTargetItem> = Box::new(TypeItem::array());
             seed(
                 r,
-                convert_ty_opt(Some(crate::graph::item_arena::alloc_current(boxed))),
+                convert_ty_opt(Some(crate::graph::item_arena::alloc_current(Box::new(
+                    TypeItem::array(),
+                )))),
                 &mut declared,
             );
             r += 1;
