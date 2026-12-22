@@ -212,7 +212,7 @@ fn scalar_value(parameter: &ComponentParameter, item: &ExprRef) -> Option<String
             {
                 #[expect(
                     clippy::cast_possible_truncation,
-                    reason = "Java (long) cast of the double color value"
+                    reason = "(long) cast of the double color value"
                 )]
                 let color = number as i64;
                 if (0..=0xFF_FFFF).contains(&color) {

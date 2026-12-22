@@ -88,7 +88,7 @@ pub struct ActionDefineFunction2 {
 /// the helper's allow.
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int) cast of the UB long (small bit widths)"
+    reason = "(int) cast of the UB long (small bit widths)"
 )]
 pub(super) fn ub_i32(
     sis: &mut SwfInputStream<'_>,

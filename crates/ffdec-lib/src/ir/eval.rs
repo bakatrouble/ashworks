@@ -62,7 +62,7 @@ pub fn eval_const(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java (long)/(int) cast semantics; eval match kept whole"
+    reason = "(long)/(int) cast semantics; eval match kept whole"
 )]
 fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     match &expr.kind {
@@ -256,7 +256,7 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     clippy::too_many_lines,
-    reason = "Java (long)/(int)/(uint) cast semantics ported verbatim (bitwise/shift ops)"
+    reason = "(long)/(int)/(uint) cast semantics intentional (bitwise/shift ops)"
 )]
 fn eval_binary(op: BinOp, left: &ExprRef, right: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     // And/Or/In/As/Is/InstanceOf/NullCoalesce: no getResult upstream.

@@ -156,7 +156,7 @@ pub fn byte_array_to_hex(data: &[u8]) -> String {
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::float_cmp,
-    reason = "Java EcmaScript.toString compares (int) cast equality exactly"
+    reason = "EcmaScript toString compares (int) cast equality exactly"
 )]
 pub fn ecma_number_to_string(value: &Amf3Value) -> String {
     match value {
@@ -194,7 +194,7 @@ pub fn ecma_number_to_string(value: &Amf3Value) -> String {
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (long) cast truncates toward zero by design"
+    reason = "cast truncates toward zero by design"
 )]
 pub fn format_date_millis(epoch_millis: f64) -> String {
     let millis = epoch_millis as i64;

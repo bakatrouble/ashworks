@@ -68,12 +68,12 @@ impl ActionGetURL2 {
         let load_target_flag = sis.read_ub(1)? == 1;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the 4-bit reserved field"
+            reason = "(int) cast of the 4-bit reserved field"
         )]
         let reserved = sis.read_ub(4)? as i32;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the 2-bit sendVarsMethod field"
+            reason = "(int) cast of the 2-bit sendVarsMethod field"
         )]
         let send_vars_method = sis.read_ub(2)? as i32;
         Ok(Self {

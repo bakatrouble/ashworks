@@ -148,7 +148,7 @@ pub fn hard_big_loop(
     // Normalize so BigInteger division works better.
     #[expect(
         clippy::cast_possible_wrap,
-        reason = "Java int arithmetic (leading zeros - 4)"
+        reason = "int arithmetic (leading zeros - 4)"
     )]
     let shift_bias = bits.leading_zeros() as i32 - 4;
     bval = shift_big_integer_left(&bval, shift_bias);

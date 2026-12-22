@@ -20,7 +20,7 @@ use crate::flash::xfl::converter::media::sound_usage_attrs;
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
-    reason = "mirrors the Java convertSoundLayer with Java int frame indices"
+    reason = "convertSoundLayer with int frame indices"
 )]
 pub(super) fn convert_sound_layers(
     converter: &mut Converter<'_>,

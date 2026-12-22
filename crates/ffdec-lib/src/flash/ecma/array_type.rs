@@ -68,7 +68,7 @@ impl ArrayType {
         if name == "length" {
             #[expect(
                 clippy::cast_precision_loss,
-                reason = "Java returns the size as Long, converted to double with the same rounding"
+                reason = "returns the size as Long, converted to double with the rounding by design"
             )]
             return EcmaValue::Number(self.values.len() as f64);
         }

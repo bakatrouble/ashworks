@@ -191,7 +191,7 @@ pub(crate) fn convert_line_style1(
 
 #[expect(
     clippy::float_cmp,
-    reason = "Java exact float comparisons for miter/alpha"
+    reason = "exact float comparisons for miter/alpha by design"
 )]
 pub(crate) fn convert_line_style2(
     converter: &mut Converter<'_>,

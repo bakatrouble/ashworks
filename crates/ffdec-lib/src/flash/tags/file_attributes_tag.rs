@@ -96,7 +96,7 @@ impl FileAttributesTag {
             }
             #[expect(
                 clippy::cast_possible_truncation,
-                reason = "Java (int) cast of the UB long reserved field"
+                reason = "(int) cast of the UB long reserved field"
             )]
             let reserved_c = sis.read_ub(i32::try_from(bit_count).unwrap_or(0))? as i32;
             (broker_product_manager, broker_local_connection, reserved_c)

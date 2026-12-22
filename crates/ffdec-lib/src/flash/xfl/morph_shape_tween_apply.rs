@@ -20,7 +20,7 @@ struct Match {
 
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int) Math.round cast on blended deltas"
+    reason = "(int) Math.round cast on blended deltas"
 )]
 fn blend(start: i32, end: i32, progress: f64) -> i32 {
     start + ((f64::from(end - start) * progress).round() as i32)

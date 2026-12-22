@@ -69,7 +69,7 @@ struct IeeeRep {
 impl IeeeRep {
     #[expect(
         clippy::cast_possible_wrap,
-        reason = "12-bit fields cast to i32 cannot wrap; Java int arithmetic replicated"
+        reason = "12-bit fields cast to i32 cannot wrap; int arithmetic replicated"
     )]
     fn new(rep: &[u8; 16]) -> Self {
         let mut data = [0u32; 4];
@@ -116,7 +116,7 @@ impl IeeeRep {
     #[expect(
         clippy::cast_sign_loss,
         clippy::cast_possible_truncation,
-        reason = "datum/bit state is non-negative after the first getUnit (Java int state replicated); result is a masked 10-bit unit"
+        reason = "datum/bit state is non-negative after the first getUnit (int state replicated); result is a masked 10-bit unit"
     )]
     fn get_unit(&mut self) -> u16 {
         if self.current_datum == -1 {
@@ -306,7 +306,7 @@ impl std::fmt::Display for Decimal128 {
 /// `unscaled * 10^-scale` (unscaled >= 0).
 #[expect(
     clippy::cast_sign_loss,
-    reason = "scale is positive in that branch (Java int scale replicated)"
+    reason = "scale is positive in that branch (int scale replicated)"
 )]
 fn big_decimal_plain_string(unscaled: &BigUint, scale: i32, negative: bool) -> String {
     let digits = unscaled.to_string();

@@ -43,7 +43,7 @@ impl DateType {
     #[must_use]
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (long) cast truncates toward zero by design"
+        reason = "cast truncates toward zero by design"
     )]
     pub fn to_epoch_millis(&self) -> i64 {
         self.val as i64

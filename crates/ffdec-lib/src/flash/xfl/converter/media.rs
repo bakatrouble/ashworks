@@ -303,7 +303,7 @@ pub fn sound_usage_attrs(
 
 #[expect(
     clippy::cast_precision_loss,
-    reason = "Java long mark44 widened to double for the XFL model"
+    reason = "long mark44 widened to double for the XFL model"
 )]
 fn point(pos44: i64, level0: i32, level1: i32) -> ash_xfl::SoundEnvelopePoint {
     ash_xfl::SoundEnvelopePoint {

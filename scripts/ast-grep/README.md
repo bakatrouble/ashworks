@@ -454,6 +454,15 @@ conditionally on existing generic lists). The
 `strip_expect_used.py` script (now token-parametrized)
 then removes the satisfied expectation tokens.
 
+`scripts/ast-grep/rewrite_cast_reasons.py` rewrites
+parity-worded `cast_*`/`float_cmp` reasons to
+invariant statements (bounds/exactness clauses kept,
+Java framing dropped) via a reviewed exact/rule table
+in the script; it asserts no parity word survives.
+The cast/float attributes themselves stay as the
+justified-keep floor (intentional casts), tracked in
+`tests/lint_justified_keep.txt`.
+
 Deleting sole-lint attributes between a doc comment
 and its item left blank lines behind
 (`clippy::empty_line_after_doc_comments`, 55 sites).

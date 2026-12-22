@@ -228,7 +228,7 @@ fn kerning_adjustment(info: &FontInfo, g1: i32, g2: i32) -> i32 {
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int) Math.round casts in layout metrics"
+    reason = "(int) Math.round casts in layout metrics"
 )]
 pub fn records_attributes(
     converter: &Converter<'_>,
@@ -265,10 +265,7 @@ pub fn records_attributes(
                 top = ascent;
             } else {
                 top += ascent + descent;
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    reason = "Java (int) Math.round cast"
-                )]
+                #[expect(clippy::cast_possible_truncation, reason = "(int) Math.round cast")]
                 let topint = (top * UNIT_DIVISOR).round() as i32;
                 line_spacing = record.y_offset - topint;
                 top += f64::from(line_spacing) / UNIT_DIVISOR;

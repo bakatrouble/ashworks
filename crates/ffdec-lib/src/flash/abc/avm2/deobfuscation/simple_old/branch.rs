@@ -43,7 +43,7 @@ pub(super) enum BranchOutcome {
     clippy::cognitive_complexity,
     clippy::cast_possible_truncation,
     clippy::float_cmp,
-    reason = "Java branch block arity mirrors the upstream signature; the Java block ports section-by-section; Java intValue truncates"
+    reason = "branch block arity is intentional; intValue truncates toward zero"
 )]
 pub(super) fn handle_branch(
     replacements: &mut InstructionReplacements<'_>,

@@ -9,7 +9,7 @@
 #![expect(
     clippy::cast_sign_loss,
     clippy::many_single_char_names,
-    reason = "DDSReader port keeps Java variable names (c0/c1/a/t) and u32 mask indexing"
+    reason = "DDSReader keeps variable names (c0/c1/a/t) and u32 mask indexing"
 )]
 
 /// 5-bit expansion table (Java `BIT5`, `DDSReader.java:557`).

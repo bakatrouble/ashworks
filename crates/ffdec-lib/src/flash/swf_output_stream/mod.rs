@@ -171,7 +171,7 @@ impl SwfOutputStream {
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        reason = "Java OutputStream.write(int) emits the low byte; range-checked by callers"
+        reason = "outputStream.write(int) emits the low byte; range-checked by callers"
     )]
     fn write_byte_raw(&mut self, byte: i32) {
         self.out.push(byte as u8);
@@ -288,7 +288,7 @@ impl SwfOutputStream {
     pub fn write_fixed(&mut self, value: f64) -> SwfOutputResult<()> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (long)(value * 65536) then SI32 range check; cast truncates like Java"
+            reason = "(long)(value * 65536) then SI32 range check; cast truncates toward zero"
         )]
         let value_long = (value * f64::from(1 << 16)) as i64;
         self.write_si32(value_long)
@@ -299,7 +299,7 @@ impl SwfOutputStream {
     pub fn write_fixed8(&mut self, value: f32) -> SwfOutputResult<()> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int)(value * 256); cast truncates like Java"
+            reason = "(int)(value * 256); cast truncates toward zero"
         )]
         let value_int = (value * 256.0) as i32;
         self.write_si16(value_int)
@@ -310,7 +310,7 @@ impl SwfOutputStream {
     pub fn write_ufixed8(&mut self, value: f32) -> SwfOutputResult<()> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int)(value * 256); cast truncates like Java"
+            reason = "(int)(value * 256); cast truncates toward zero"
         )]
         let value_int = (value * 256.0) as i32;
         self.write_ui16(value_int)

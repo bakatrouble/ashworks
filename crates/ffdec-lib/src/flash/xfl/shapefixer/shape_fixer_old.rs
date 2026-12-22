@@ -14,11 +14,11 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "Java source compares intersection parameters exactly (== 0.0/1.0)"
+    reason = "intersection parameters are compared exactly against 0.0/1.0 by design"
 )]
 #![expect(
     clippy::cast_possible_wrap,
-    reason = "Java int index arithmetic (j1--/j2--) mirrored with i64 indices"
+    reason = "int index arithmetic (j1--/j2--) mirrored with i64 indices"
 )]
 #![expect(
     clippy::cognitive_complexity,

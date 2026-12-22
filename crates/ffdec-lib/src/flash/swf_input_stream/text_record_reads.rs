@@ -19,12 +19,12 @@ impl SwfInputStream<'_> {
     ) -> Result<GlyphEntry, EndOfStreamException> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB glyph index long"
+            reason = "(int) cast of the UB glyph index long"
         )]
         let glyph_index = self.read_ub(glyph_bits)? as i32;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the SB glyph advance long"
+            reason = "(int) cast of the SB glyph advance long"
         )]
         let glyph_advance = self.read_sb(advance_bits)? as i32;
         Ok(GlyphEntry {

@@ -207,7 +207,7 @@ impl SwfInputStream<'_> {
     fn read_ub_filter_count(&mut self, n_bits: i32) -> Result<i32, EndOfStreamException> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the small UB long (always fits)"
+            reason = "(int) cast of the small UB long (always fits)"
         )]
         Ok(self.read_ub(n_bits)? as i32)
     }

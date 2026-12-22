@@ -234,7 +234,7 @@ pub fn symbol_instance_element(
 
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java float matrix components widened/narrowed like the SWF model"
+    reason = "float matrix components widened/narrowed like the SWF model"
 )]
 fn scaled_matrix(matrix: &Matrix, factor: f64) -> Matrix {
     // Matrix * scale(factor) (Java

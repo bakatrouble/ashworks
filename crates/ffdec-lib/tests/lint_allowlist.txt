@@ -26,5 +26,5 @@ lint|dead_code|1
 lint|non_upper_case_globals|1
 lint|unused_assignments|1
 lint|unused_imports|4
-parity|all|689
+parity|all|440
 total|all|815

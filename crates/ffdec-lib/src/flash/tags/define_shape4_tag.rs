@@ -88,7 +88,7 @@ impl DefineShape4Tag {
         let edge_bounds = sis.read_rect()?;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB[5] reserved long"
+            reason = "(int) cast of the UB[5] reserved long"
         )]
         let reserved = sis.read_ub(5)? as i32;
         let uses_fill_winding_rule = sis.read_ub(1)? == 1;

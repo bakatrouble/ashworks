@@ -57,7 +57,7 @@ fn amf_string(data: &[u8], pos: &mut usize) -> Option<String> {
 
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int) double casts of metadata dimensions"
+    reason = "(int) double casts of metadata dimensions"
 )]
 fn metadata_dimensions(data: &[u8]) -> Option<(i32, i32)> {
     // onMetaData script data: string name, then
@@ -179,7 +179,7 @@ fn scan_flv_tags(tags: &[FlvTag]) -> FlvScan {
 
 #[expect(
     clippy::cast_precision_loss,
-    reason = "Java long-to-double duration division"
+    reason = "long-to-double duration division (lossy above 2^53 by design)"
 )]
 fn write_movie_header(
     out: &mut BinDataOutputStream,

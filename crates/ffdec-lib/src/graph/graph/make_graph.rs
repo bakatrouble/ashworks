@@ -116,7 +116,7 @@ pub fn flatten_jumps(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     clippy::cast_sign_loss,
-    reason = "Java makeGraph kept whole (single queue pass); ip indexing mirrors Java boolean[] access"
+    reason = "makeGraph kept whole (single queue pass); ip indexing mirrors boolean[] access"
 )]
 pub fn make_graph(
     graph: &GraphContext,

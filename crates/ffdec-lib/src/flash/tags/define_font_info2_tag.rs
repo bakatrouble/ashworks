@@ -88,7 +88,7 @@ impl DefineFontInfo2Tag {
         let font_name = sis.read_net_string()?;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB[2] reserved long"
+            reason = "(int) cast of the UB[2] reserved long"
         )]
         let reserved = sis.read_ub(2)? as i32;
         let font_flags_small_text = sis.read_ub(1)? == 1;

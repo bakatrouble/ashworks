@@ -33,7 +33,7 @@ impl SwfOutputStream {
         }
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (long)(value * (1 << 16)); cast truncates like Java"
+            reason = "(long)(value * (1 << 16)); cast truncates toward zero"
         )]
         let long_val = (value * f64::from(1 << 16)) as i64;
         self.write_sb(n_bits, long_val)
@@ -162,7 +162,7 @@ impl SwfOutputStream {
     #[must_use]
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) value cast truncates like Java"
+        reason = "int value cast truncates toward zero"
     )]
     pub fn get_needed_bits_f(value: f32) -> i32 {
         let k = value as i32;
@@ -223,13 +223,13 @@ impl SwfOutputStream {
         let mut bytes = [0u8; 8];
         #[expect(
             clippy::cast_sign_loss,
-            reason = "Java writeLong casts each 32-bit half to a byte; halves are exact"
+            reason = "writeLong casts each 32-bit half to a byte; halves are exact"
         )]
         let hi = (value >> 32) as u32;
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
-            reason = "Java writeLong casts each 32-bit half to a byte; halves are exact"
+            reason = "writeLong casts each 32-bit half to a byte; halves are exact"
         )]
         let lo = value as u32;
         bytes[0..4].copy_from_slice(&hi.to_le_bytes());
@@ -258,7 +258,7 @@ impl SwfOutputStream {
     #[must_use]
     #[expect(
         clippy::cast_possible_wrap,
-        reason = "Java int bit assembly; wrapped halves are the format"
+        reason = "int bit assembly; wrapped halves are the format"
     )]
     pub fn float_to_raw_int16_bits(value: f32) -> i32 {
         let bits = value.to_bits();

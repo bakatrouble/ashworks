@@ -40,17 +40,17 @@ pub const fn constant_curve(value: f64) -> [f64; 4] {
     [value, value, value, value]
 }
 
-#[expect(clippy::float_cmp, reason = "Java constant() exact curve equality")]
+#[expect(
+    clippy::float_cmp,
+    reason = "constant() exact curve equality by design"
+)]
 fn is_constant(curve: &[f64; 4]) -> bool {
     curve[0] == curve[1] && curve[0] == curve[2] && curve[0] == curve[3]
 }
 
 /// Single-curve property (Java `writeProperty`).
 #[must_use]
-#[expect(
-    clippy::float_cmp,
-    reason = "mirrors the Java writeProperty constant-curve check"
-)]
+#[expect(clippy::float_cmp, reason = "writeProperty constant-curve check")]
 pub fn write_property(
     id: &str,
     curve: [f64; 4],
@@ -169,7 +169,7 @@ fn sampled_value(sample: &Sample, first: &Sample, component: usize) -> f64 {
 #[expect(
     clippy::needless_range_loop,
     clippy::float_cmp,
-    reason = "mirrors the Java sampled-property change detection"
+    reason = "sampled-property change detection"
 )]
 pub fn write_sampled_property(
     id: &str,

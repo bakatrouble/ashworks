@@ -87,7 +87,7 @@ pub(super) fn sign_extend_sxi8_translate(ctx: &mut InsTranslateCtx) {
 #[expect(
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    reason = "Java (byte)/(short) narrowing sign-extends exactly as upstream"
+    reason = "(byte)/(short) narrowing sign-extends exactly by design"
 )]
 #[expect(
     clippy::unnecessary_wraps,
@@ -144,7 +144,7 @@ pub(super) fn sign_extend_sxi16_translate(ctx: &mut InsTranslateCtx) {
 #[expect(
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    reason = "Java (short) narrowing sign-extends exactly as upstream"
+    reason = "(short) narrowing sign-extends exactly by design"
 )]
 #[expect(
     clippy::unnecessary_wraps,

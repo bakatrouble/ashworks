@@ -68,7 +68,7 @@ impl Matrix {
     #[must_use]
     #[expect(
         clippy::cast_precision_loss,
-        reason = "Java converts the int to float the same way"
+        reason = "converts the int to float by design"
     )]
     pub fn to_float(i: i32) -> f32 {
         (i as f32) / 65536.0
@@ -80,7 +80,7 @@ impl Matrix {
     fn from_float(f: f64) -> i32 {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the scaled double; truncates like Java"
+            reason = "(int) cast of the scaled double; truncates toward zero"
         )]
         {
             (f * 65536.0) as i32
@@ -94,7 +94,7 @@ impl Matrix {
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_precision_loss,
-        reason = "Java float arithmetic then (int) cast truncates like Java"
+        reason = "float arithmetic then (int) cast truncates toward zero"
     )]
     pub fn apply_point(&self, p: (i32, i32)) -> (i32, i32) {
         let (px, py) = (p.0 as f32, p.1 as f32);

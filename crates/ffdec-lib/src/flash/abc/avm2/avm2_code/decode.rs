@@ -86,7 +86,7 @@ impl Avm2Code {
         clippy::cognitive_complexity,
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        reason = "faithful port of the Java reachable-address decode walk; Java (short)/(byte) casts truncate the U30 operands"
+        reason = "(short)/(byte) casts truncate the U30 operands"
     )]
     pub fn from_code_bytes_at(bytes: &[u8], start_pos: i64, body: Option<&MethodBody>) -> Self {
         // codeMap: position -> instruction (shared Rc per instruction)

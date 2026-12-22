@@ -62,7 +62,7 @@ impl SwfInputStream<'_> {
         if control_flag == 0 {
             #[expect(
                 clippy::cast_possible_truncation,
-                reason = "Java (int) cast of the 7-bit UB length (always fits)"
+                reason = "(int) cast of the 7-bit UB length (always fits)"
             )]
             let length = self.read_ub(7)? as i32;
             if length > 0 {
@@ -76,7 +76,7 @@ impl SwfInputStream<'_> {
         }
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the 7-bit UB control type (always fits)"
+            reason = "(int) cast of the 7-bit UB control type (always fits)"
         )]
         let control_type = self.read_ub(7)? as i32;
         let mut record = ControlTextFormatRecord::new();

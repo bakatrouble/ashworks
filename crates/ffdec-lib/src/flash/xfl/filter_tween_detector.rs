@@ -308,7 +308,7 @@ fn flag(value: bool) -> String {
 #[expect(
     clippy::needless_range_loop,
     clippy::float_cmp,
-    reason = "Java exact channel equality for change detection"
+    reason = "exact channel equality for change detection by design"
 )]
 pub fn changing(samples_values: &[&[f64]], start: usize, end: usize) -> bool {
     let first = samples_values[start];
@@ -342,7 +342,7 @@ pub fn tolerance(channel: &FilterChannel, component: usize) -> f64 {
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
-    reason = "Java fixed8 strength quantization (round/truncate)"
+    reason = "fixed8 strength quantization (round/truncate)"
 )]
 pub fn strength_percent(value: f64) -> i64 {
     let fixed = (value * 256.0 / 100.0).round() as i64;

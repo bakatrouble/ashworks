@@ -47,7 +47,7 @@ use crate::flash::action::swf5::ActionPushDuplicate;
 /// pushes the raw boxed value).
 #[expect(
     clippy::cast_precision_loss,
-    reason = "Java Long->double conversion is lossy the same way"
+    reason = "long-to-double conversion is lossy above 2^53 by design"
 )]
 pub(crate) fn literal_to_ecma(value: &PushValue) -> EcmaValue {
     match value {
@@ -180,7 +180,7 @@ fn execute_end(lda: &mut LocalDataArea) -> bool {
 /// order preserved, as upstream).
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int)(double) cast saturates the same way in Rust float-to-int casts"
+    reason = "float-to-int cast saturates (Rust `as` semantics)"
 )]
 fn execute_init_array(lda: &mut LocalDataArea) -> bool {
     if lda.stack_is_empty() {
@@ -208,7 +208,7 @@ fn execute_init_array(lda: &mut LocalDataArea) -> bool {
 /// then name/value pairs into a fresh object.
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int)(double) cast saturates the same way in Rust float-to-int casts"
+    reason = "float-to-int cast saturates (Rust `as` semantics)"
 )]
 fn execute_init_object(lda: &mut LocalDataArea) -> bool {
     if lda.stack_is_empty() {
@@ -241,7 +241,7 @@ fn execute_init_object(lda: &mut LocalDataArea) -> bool {
 /// return `true` without pushing, as upstream.
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int)(double) cast saturates the same way in Rust float-to-int casts"
+    reason = "float-to-int cast saturates (Rust `as` semantics)"
 )]
 fn execute_call_function(lda: &mut LocalDataArea) -> bool {
     let function_name = lda.pop_as_string();

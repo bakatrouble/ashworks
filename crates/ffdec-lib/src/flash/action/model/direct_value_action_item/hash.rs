@@ -12,7 +12,7 @@ use crate::flash::action::swf4::push::PushValue;
 #[must_use]
 #[expect(
     clippy::cast_precision_loss,
-    reason = "Java getResult widens the long to double the same way"
+    reason = "long widened to double (lossy above 2^53 by design)"
 )]
 pub fn push_value_to_ecma(value: &PushValue) -> EcmaValue {
     match value {
@@ -30,7 +30,7 @@ pub fn push_value_to_ecma(value: &PushValue) -> EcmaValue {
 
 #[expect(
     clippy::cast_precision_loss,
-    reason = "Java getResult widens the long to double the same way"
+    reason = "long widened to double (lossy above 2^53 by design)"
 )]
 pub(super) fn push_value_to_number(value: &PushValue) -> f64 {
     match value {
@@ -48,7 +48,7 @@ pub(super) fn push_value_to_number(value: &PushValue) -> f64 {
 /// module doc).
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java hashCode folds 64-bit hashes into int the same way"
+    reason = "64-bit hash folded to int (low 32 bits)"
 )]
 pub(super) fn java_value_hash(value: &PushValue) -> i32 {
     match value {

@@ -20,7 +20,7 @@ impl TextTextFormatRecord {
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_possible_wrap,
-            reason = "Java int length cast; text lengths fit i32 in practice"
+            reason = "int length cast; text lengths fit i32 in practice"
         )]
         {
             self.text.chars().count() as i32

@@ -30,7 +30,7 @@ pub const EDGE_QUAD: i32 = 3;
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "Java (byte) cast truncates to the low byte, sign-extended"
+    reason = "(byte) cast truncates to the low byte, sign-extended"
 )]
 fn s_int8(val: i32) -> i32 {
     i32::from((val as u8).cast_signed())

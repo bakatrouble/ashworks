@@ -9,7 +9,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "Java source compares doubles exactly (==/!=) at these sites"
+    reason = "values at these sites are exact doubles; comparison is by exact value"
 )]
 
 use std::cell::RefCell;
@@ -220,7 +220,7 @@ impl BezierArea {
     #[must_use]
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java getBounds narrows double bounds to ints"
+        reason = "getBounds narrows double bounds to ints"
     )]
     pub fn get_bounds(&self) -> IntRect {
         let r = self.get_cached_bounds();

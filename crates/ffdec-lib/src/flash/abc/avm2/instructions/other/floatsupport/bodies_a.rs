@@ -49,7 +49,7 @@ pub mod convert_f4_ins {
 
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (float) cast of the double value truncates the same way"
+            reason = "float cast of the double value truncates toward zero"
         )]
         fn execute(
             &self,
@@ -148,7 +148,7 @@ pub mod convert_f_ins {
 
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (float) cast of the double value truncates the same way"
+            reason = "float cast of the double value truncates toward zero"
         )]
         fn execute(
             &self,

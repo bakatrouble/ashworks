@@ -89,7 +89,7 @@ impl Loop {
     #[must_use]
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast truncates the folded id to its low 32 bits"
+        reason = "(int) cast truncates the folded id to its low 32 bits"
     )]
     pub fn hash_code(&self) -> i32 {
         let folded = (self.id ^ (self.id >> 32)) as i32;

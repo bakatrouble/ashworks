@@ -105,7 +105,7 @@ impl<'a> CopyOutputStream<'a> {
         }
         #[expect(
             clippy::cast_sign_loss,
-            reason = "Java OutputStream.write(int) emits the low byte"
+            reason = "outputStream.write(int) emits the low byte"
         )]
         self.os.write_all(&[(written as u8)])?;
         Ok(())

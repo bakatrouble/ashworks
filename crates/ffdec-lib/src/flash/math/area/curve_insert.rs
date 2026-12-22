@@ -3,7 +3,7 @@
 //! `curve.rs` (Java `Curve` insertion helpers).
 #![expect(
     clippy::float_cmp,
-    reason = "Java source preserved verbatim in this port"
+    reason = "exact comparison by design at these sites"
 )]
 
 use std::rc::Rc;

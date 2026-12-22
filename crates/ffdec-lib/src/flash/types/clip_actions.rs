@@ -249,7 +249,7 @@ pub fn key_to_string(key: i32) -> String {
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        reason = "Java (char) cast truncates to one UTF-16 unit"
+        reason = "(char) cast truncates to one UTF-16 unit"
     )]
     let unit = key as u16;
     String::from_utf16_lossy(&[unit])
@@ -290,7 +290,7 @@ fn read_record_flags(
     if version >= 6 && sis.available() > 0 {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB5/UB8 fields (always fits)"
+            reason = "(int) cast of the UB5/UB8 fields (always fits)"
         )]
         {
             flags.reserved = sis.read_ub(5)? as i32;
@@ -300,7 +300,7 @@ fn read_record_flags(
         flags.clip_event_drag_out = sis.read_ub(1)? == 1;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB5/UB8 fields (always fits)"
+            reason = "(int) cast of the UB5/UB8 fields (always fits)"
         )]
         {
             flags.reserved2 = sis.read_ub(8)? as i32;

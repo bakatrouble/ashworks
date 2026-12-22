@@ -32,7 +32,7 @@ use crate::graph::unit_arena::must_rc;
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int) Math.round(...) cast truncates the same way"
+    reason = "(int) Math.round(...) cast truncates toward zero"
 )]
 pub fn property_index(item: ItemId) -> i32 {
     with_item(item, |item| {

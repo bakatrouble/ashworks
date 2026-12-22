@@ -27,7 +27,7 @@ impl MorphFocalGradient {
     #[must_use]
     #[expect(
         clippy::cast_precision_loss,
-        reason = "Java float arithmetic converts the int ratio the same way"
+        reason = "float arithmetic converts the int ratio by design"
     )]
     pub fn get_gradient_at(&self, ratio: i32) -> FocalGradient {
         FocalGradient {

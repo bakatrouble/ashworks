@@ -65,7 +65,7 @@ pub(crate) fn eq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> 
 
 #[expect(
     clippy::float_cmp,
-    reason = "Java Action.toFloatPoint inequality compares exact double values"
+    reason = "inequality compares exact double values by design"
 )]
 #[expect(
     clippy::unnecessary_wraps,

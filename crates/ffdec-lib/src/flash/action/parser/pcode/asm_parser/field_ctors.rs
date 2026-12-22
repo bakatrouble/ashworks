@@ -115,7 +115,7 @@ pub(super) fn from_goto_frame(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the lexed long"
+        reason = "(int) cast of the lexed long"
     )]
     let frame = lex_long(lexer)? as i32;
     Ok(Box::new(ActionGotoFrame::new(frame, charset)))
@@ -151,13 +151,13 @@ pub(super) fn from_wait_for_frame(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the lexed long"
+        reason = "(int) cast of the lexed long"
     )]
     let frame = lex_long(lexer)? as i32;
     lex_optional_comma(lexer)?;
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the lexed long"
+        reason = "(int) cast of the lexed long"
     )]
     let skip_count = lex_long(lexer)? as i32;
     Ok(Box::new(ActionWaitForFrame {
@@ -181,7 +181,7 @@ pub(super) fn from_get_url2(
     lexer.pushback(symb);
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the lexed long"
+        reason = "(int) cast of the lexed long"
     )]
     let mut send_vars_method = if send_vars_method_last {
         0
@@ -198,7 +198,7 @@ pub(super) fn from_get_url2(
         lex_optional_comma(lexer)?;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the lexed long"
+            reason = "(int) cast of the lexed long"
         )]
         {
             send_vars_method = lex_long(lexer)? as i32;
@@ -226,7 +226,7 @@ pub(super) fn from_goto_frame2(
         lex_optional_comma(lexer)?;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the lexed long"
+            reason = "(int) cast of the lexed long"
         )]
         {
             scene_bias = lex_long(lexer)? as i32;
@@ -271,7 +271,7 @@ pub(super) fn from_wait_for_frame2(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the lexed long"
+        reason = "(int) cast of the lexed long"
     )]
     let skip_count = lex_long(lexer)? as i32;
     Ok(Box::new(ActionWaitForFrame2::new(
@@ -287,7 +287,7 @@ pub(super) fn from_store_register(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the lexed long"
+        reason = "(int) cast of the lexed long"
     )]
     let register_number = lex_long(lexer)? as i32;
     Ok(Box::new(ActionStoreRegister::new(register_number, charset)))
@@ -301,7 +301,7 @@ pub(super) fn from_strict_mode(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the lexed long"
+        reason = "(int) cast of the lexed long"
     )]
     let mode = lex_long(lexer)? as i32;
     Ok(Box::new(ActionStrictMode::new(mode)))

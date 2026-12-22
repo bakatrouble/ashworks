@@ -145,7 +145,7 @@ impl GraphTargetItem for BitNotAvm2Item {
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_precision_loss,
-        reason = "Java (long)(double)/(int)(double) casts mirror EcmaScript numeric conversion"
+        reason = "casts follow EcmaScript numeric conversion (truncate toward zero, saturate)"
     )]
     fn get_result(&self) -> Option<EcmaValue> {
         let value = self.unary.get_value().and_then(item_rc)?;

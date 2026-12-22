@@ -28,7 +28,10 @@ const COLOR_PROPERTIES: [&str; 8] = [
     "AdvClr_A_Offset",
 ];
 
-#[expect(clippy::float_cmp, reason = "Java constant() exact curve equality")]
+#[expect(
+    clippy::float_cmp,
+    reason = "constant() exact curve equality by design"
+)]
 pub(crate) fn is_constant(curve: &[f64; 4]) -> bool {
     curve[0] == curve[1] && curve[0] == curve[2] && curve[0] == curve[3]
 }

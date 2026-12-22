@@ -15,7 +15,7 @@
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int) Math.round cast truncates like upstream"
+    reason = "(int) Math.round cast truncates by design"
 )]
 pub fn cut(value: f64) -> i32 {
     let rounded = value.round() as i32;

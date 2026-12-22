@@ -356,7 +356,7 @@ impl Matrix {
     #[must_use]
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int)/(float) casts in toMATRIX truncate like upstream"
+        reason = "(int)/(float) casts in toMATRIX truncate by design"
     )]
     pub fn to_swf_matrix(&self) -> SwfMatrix {
         SwfMatrix {

@@ -44,7 +44,7 @@ impl Point2d {
     #[must_use]
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java hashCode narrows long bits to int with wrap"
+        reason = "long bits narrowed to int with wrap (low 32 bits)"
     )]
     pub fn java_hash_code(&self) -> i32 {
         let bits_x = self.x.to_bits();
@@ -86,7 +86,7 @@ pub fn java_round(value: f64) -> f64 {
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int) Math.round cast; value is integral after rounding"
+    reason = "(int) Math.round cast; value is integral after rounding"
 )]
 pub fn java_round_i32(value: f64) -> i32 {
     java_round(value) as i32

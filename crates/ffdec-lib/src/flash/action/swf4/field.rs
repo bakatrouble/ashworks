@@ -151,7 +151,7 @@ impl ActionGotoFrame2 {
     ) -> Result<Self, EndOfStreamException> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the 6-bit reserved field"
+            reason = "(int) cast of the 6-bit reserved field"
         )]
         let reserved = sis.read_ub(6)? as i32;
         let scene_bias_flag = sis.read_ub(1)? == 1;

@@ -4,7 +4,7 @@
 //! solving with memo cache).
 #![expect(
     clippy::float_cmp,
-    reason = "Java source preserved verbatim in this port"
+    reason = "exact comparison by design at these sites"
 )]
 #![expect(
     clippy::many_single_char_names,

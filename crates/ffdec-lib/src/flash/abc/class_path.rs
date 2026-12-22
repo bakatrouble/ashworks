@@ -59,7 +59,7 @@ impl ClassPath {
 
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java int hashCode wraps the 64-bit hash to 32 bits"
+            reason = "64-bit hash wrapped to 32 bits"
         )]
         fn field_hash<T: Hash>(value: &T) -> i32 {
             let mut hasher = DefaultHasher::new();

@@ -132,7 +132,7 @@ pub fn utf8_get_bytes(text: &str) -> Vec<u8> {
         out.extend_from_slice(&bytes[start..marker_start]);
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java ByteArrayOutputStream.write(int) keeps the low byte"
+            reason = "byteArrayOutputStream.write(int) keeps the low byte"
         )]
         out.push(value as u8);
         start = marker_end;

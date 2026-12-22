@@ -73,7 +73,7 @@ pub(crate) fn modulo_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    reason = "Java (long)(double) narrowing casts saturate the same way in Rust float-to-int casts"
+    reason = "float-to-int narrowing casts saturate (Rust `as` semantics)"
 )]
 pub(crate) fn urshift_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_masked = (to_number_as2(left) as i64) & 0xffff_ffff;

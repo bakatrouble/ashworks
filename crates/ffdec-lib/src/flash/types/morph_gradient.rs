@@ -27,7 +27,7 @@ impl MorphGradient {
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_precision_loss,
-        reason = "Java (int) casts of the lerped channel doubles mirror the port conversion"
+        reason = "(int) casts of the lerped channel doubles truncate toward zero"
     )]
     pub fn morph_color(c1: &Rgba, c2: &Rgba, ratio: i32) -> Rgba {
         fn clamp_channel(value: i32) -> i32 {

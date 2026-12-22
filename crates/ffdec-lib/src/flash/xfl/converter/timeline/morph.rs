@@ -69,7 +69,7 @@ pub(crate) fn morph_pose(
 
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int) Math.round cast on the morph ratio"
+    reason = "(int) Math.round cast on the morph ratio"
 )]
 pub(super) fn lerp_i32(start: i32, end: i32, ratio: i32) -> i32 {
     let ratio = ratio.clamp(0, 65535);
@@ -87,7 +87,7 @@ fn lerp_color(start: &Rgba, end: &Rgba, ratio: i32) -> Rgba {
 
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java float matrix lerp stored in the SWF float model"
+    reason = "float matrix lerp stored in the SWF float model"
 )]
 fn lerp_matrix(start: &Matrix, end: &Matrix, ratio: i32) -> Matrix {
     let (a1, b1, c1, d1) = matrix_abcd(start);

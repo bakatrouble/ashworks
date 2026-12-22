@@ -114,10 +114,7 @@ pub(super) fn insert_placed(ret: &mut HashSet<i32>, has_character: bool, charact
     }
 }
 
-#[expect(
-    clippy::float_cmp,
-    reason = "Java MATRIX.isEmpty scale/skew zero checks"
-)]
+#[expect(clippy::float_cmp, reason = "MATRIX.isEmpty scale/skew zero checks")]
 pub(super) fn matrix_nonempty(matrix: &Matrix) -> bool {
     matrix.translate_x != 0
         || matrix.translate_y != 0

@@ -37,7 +37,7 @@ pub fn is_literal_push_value(value: &ScriptValue) -> bool {
 
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "integral-guarded cast mirrors the Java Long push"
+    reason = "integral-guarded cast Long push"
 )]
 fn literal_push(value: &ScriptValue, charset: &str) -> Box<dyn Action> {
     let push_value = match value {

@@ -62,7 +62,7 @@ impl SwfInputStream<'_> {
     fn read_sb_internal(&mut self, n_bits: i32) -> Result<i64, EndOfStreamException> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB long before sign extension"
+            reason = "(int) cast of the UB long before sign extension"
         )]
         let uval = self.read_ub_internal(n_bits)? as i32;
         let shift = 32 - n_bits;
@@ -75,7 +75,7 @@ impl SwfInputStream<'_> {
     /// Reads FB[nBits] (Java `readFB`).
     #[expect(
         clippy::cast_precision_loss,
-        reason = "Java converts the SB long to float the same way"
+        reason = "converts the SB long to float by design"
     )]
     pub fn read_fb(&mut self, n_bits: i32) -> Result<f32, EndOfStreamException> {
         if n_bits == 0 {
@@ -89,7 +89,7 @@ impl SwfInputStream<'_> {
     pub fn read_rect(&mut self) -> Result<Rect, EndOfStreamException> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the 5-bit UB value (always fits)"
+            reason = "(int) cast of the 5-bit UB value (always fits)"
         )]
         let n_bits = self.read_ub(5)? as i32;
         let mut ret = Rect {
@@ -98,7 +98,7 @@ impl SwfInputStream<'_> {
         };
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of SB values (sign-extended UB of <=31 bits; 32-bit edge truncates like Java)"
+            reason = "(int) cast of SB values (sign-extended UB of <=31 bits; 32-bit edge truncates toward zero)"
         )]
         {
             ret.x_min = self.read_sb(n_bits)? as i32;
@@ -138,7 +138,7 @@ impl SwfInputStream<'_> {
     pub fn read_sound_info(&mut self) -> Result<SoundInfo, EndOfStreamException> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB[2] reserved long"
+            reason = "(int) cast of the UB[2] reserved long"
         )]
         let reserved = self.read_ub(2)? as i32;
         let sync_stop = self.read_ub(1)? == 1;
@@ -225,7 +225,7 @@ impl SwfInputStream<'_> {
         let has_mult_terms = self.read_ub(1)? == 1;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the 4-bit Nbits long (always fits)"
+            reason = "(int) cast of the 4-bit Nbits long (always fits)"
         )]
         let nbits = self.read_ub(4)? as i32;
         let mut ret = CxformWithAlpha::new();
@@ -254,7 +254,7 @@ impl SwfInputStream<'_> {
         let has_mult_terms = self.read_ub(1)? == 1;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the 4-bit Nbits long (always fits)"
+            reason = "(int) cast of the 4-bit Nbits long (always fits)"
         )]
         let nbits = self.read_ub(4)? as i32;
         let mut ret = Cxform {
@@ -281,7 +281,7 @@ impl SwfInputStream<'_> {
     pub fn read_matrix(&mut self) -> Result<Matrix, EndOfStreamException> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the 5-bit UB long (always fits)"
+            reason = "(int) cast of the 5-bit UB long (always fits)"
         )]
         let read_count =
             |sis: &mut Self| -> Result<i32, EndOfStreamException> { Ok(sis.read_ub(5)? as i32) };
@@ -317,7 +317,7 @@ impl SwfInputStream<'_> {
     fn read_cxform_term(&mut self, nbits: i32) -> Result<i32, EndOfStreamException> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the SB long (32-bit edge truncates like Java)"
+            reason = "(int) cast of the SB long (32-bit edge truncates toward zero)"
         )]
         Ok(self.read_sb(nbits)? as i32)
     }

@@ -14,14 +14,14 @@
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    reason = "Java int/long narrowing casts replicated (exponents and digit quotients are range-checked by construction)"
+    reason = "int/long narrowing casts replicated (exponents and digit quotients are range-checked by construction)"
 )]
 pub mod big_path;
 #[expect(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    reason = "Java int/long narrowing casts replicated (exponents and digit quotients are range-checked by construction)"
+    reason = "int/long narrowing casts replicated (exponents and digit quotients are range-checked by construction)"
 )]
 pub mod construction;
 
@@ -150,7 +150,7 @@ impl EcmaNumberToString {
         clippy::cast_sign_loss,
         clippy::cast_possible_truncation,
         clippy::cast_possible_wrap,
-        reason = "decimalExponent/digit values are range-checked by the branch conditions as written in Java"
+        reason = "decimalExponent/digit values are range-checked by the branch conditions by design in"
     )]
     fn render(&self) -> String {
         let mut sb = String::with_capacity(32);

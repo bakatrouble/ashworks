@@ -16,7 +16,7 @@ use crate::flash::EcmaValue;
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "Java (char) cast truncation replicated (ch is a UTF-16 unit quotient/remainder)"
+    reason = "(char) cast truncates to one UTF-16 unit (quotient/remainder)"
 )]
 fn to_hex(ch: i32) -> char {
     let value = if ch < 10 {
@@ -57,7 +57,7 @@ fn custom_encode(input: &str, valid_chars: &str) -> String {
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "Java ByteArrayOutputStream.write(int) low-byte semantics (values are two-hex-digit parses, 0..=255)"
+    reason = "byteArrayOutputStream.write(int) low-byte semantics (values are two-hex-digit parses, 0..=255)"
 )]
 fn custom_decode(input: &str, reserved_set: &str) -> String {
     let units: Vec<u16> = input.encode_utf16().collect();

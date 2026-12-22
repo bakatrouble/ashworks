@@ -305,7 +305,7 @@ impl GraphTargetItem for DirectValueActionItem {
 
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (long)(double) EcmaScript.toNumberAs2 truncates the same way"
+        reason = "EcmaScript toNumberAs2 conversion truncates toward zero"
     )]
     fn get_as_long(&self) -> i64 {
         let number = match &self.value {

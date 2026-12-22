@@ -62,17 +62,17 @@ impl CsmSettingsTag {
         let text_id = sis.read_ui16()?;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) casts of the UB field longs"
+            reason = "(int) casts of the UB field longs"
         )]
         let use_flash_type = sis.read_ub(2)? as i32;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB field long"
+            reason = "(int) cast of the UB field long"
         )]
         let grid_fit = sis.read_ub(3)? as i32;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB field long"
+            reason = "(int) cast of the UB field long"
         )]
         let reserved = sis.read_ub(3)? as i32;
         let thickness = sis.read_float()?;

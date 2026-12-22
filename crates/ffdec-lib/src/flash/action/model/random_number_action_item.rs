@@ -38,7 +38,7 @@ struct JavaRandom {
 impl JavaRandom {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java Random.next shifts the 48-bit seed; the top bits fit u32 by construction"
+        reason = "random.next shifts the 48-bit seed; the top bits fit u32 by construction"
     )]
     fn next_bits(&mut self, bits: u32) -> u32 {
         self.seed = (self.seed.wrapping_mul(0x5DEE_CE66D).wrapping_add(0xB)) & ((1u64 << 48) - 1);
@@ -47,7 +47,7 @@ impl JavaRandom {
 
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java Random.nextInt int arithmetic wraps deliberately"
+        reason = "int arithmetic wraps deliberately (seed scramble)"
     )]
     fn next_int(&mut self, bound: i32) -> i32 {
         if bound.isolate_lowest_one() == bound {

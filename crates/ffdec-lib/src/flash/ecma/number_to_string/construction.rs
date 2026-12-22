@@ -145,7 +145,7 @@ impl EcmaNumberToString {
         let d2 = f64::from_bits(EXP_ONE | (bits & !FRACT_HOB));
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) Math.floor(...) narrowing"
+            reason = "(int) Math.floor(...) narrowing"
         )]
         let dec_exponent = ((d2 - 1.5) * 0.289_529_654
             + 0.176_091_259
@@ -235,17 +235,17 @@ fn hard_long_loop(
 ) -> HardOutcome {
     #[expect(
         clippy::cast_possible_wrap,
-        reason = "Java long bit patterns reinterpreted as signed"
+        reason = "long bit patterns are reinterpreted as signed (wrapping)"
     )]
     let mut b = ((bits.wrapping_mul(POWERS_OF_5[b5 as usize])) << b2) as i64;
     #[expect(
         clippy::cast_possible_wrap,
-        reason = "Java long bit patterns reinterpreted as signed"
+        reason = "long bit patterns are reinterpreted as signed (wrapping)"
     )]
     let s = (POWERS_OF_5[s5 as usize] << s2) as i64;
     #[expect(
         clippy::cast_possible_wrap,
-        reason = "Java long bit patterns reinterpreted as signed"
+        reason = "long bit patterns are reinterpreted as signed (wrapping)"
     )]
     let mut m = (POWERS_OF_5[m5 as usize] << m2) as i64;
     let tens = s.wrapping_mul(10);

@@ -312,7 +312,7 @@ impl ASMParser {
                     }
                     #[expect(
                         clippy::cast_possible_truncation,
-                        reason = "Java (int) cast of the label offset"
+                        reason = "(int) cast of the label offset"
                     )]
                     let offset = (label.address - (link_address + i64::from(total_length))) as i32;
                     if !(-0x8000..=0x7FFF).contains(&offset) {

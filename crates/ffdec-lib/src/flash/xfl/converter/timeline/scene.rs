@@ -19,7 +19,7 @@ use crate::flash::xfl::converter::script_instance::initclip_script;
 #[expect(
     clippy::too_many_lines,
     clippy::cast_possible_truncation,
-    reason = "mirrors the Java convertTimelines per-scene body with Java int frame indices"
+    reason = "convertTimelines per-scene body with int frame indices"
 )]
 pub fn convert_scene(
     converter: &mut Converter<'_>,

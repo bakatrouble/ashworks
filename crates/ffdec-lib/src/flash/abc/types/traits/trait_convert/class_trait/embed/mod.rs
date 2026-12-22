@@ -64,7 +64,7 @@ pub fn swf_metadata_line_by_class(swf: &Swf) -> HashMap<String, String> {
     let height = (f64::from(swf.display_rect.y_max - swf.display_rect.y_min) / 20.0).round();
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) Math.round(...) narrowing"
+        reason = "(int) Math.round(...) narrowing"
     )]
     let (width, height) = (width as i32, height as i32);
     let mut line = format!("[SWF(width=\"{width}\",height=\"{height}\"");
@@ -82,7 +82,7 @@ pub fn swf_metadata_line_by_class(swf: &Swf) -> HashMap<String, String> {
     let frame_rate = swf.frame_rate;
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java Math.round float -> int narrowing for integer frame rates"
+        reason = "math.round float -> int narrowing for integer frame rates"
     )]
     let frame_rate_text = if (frame_rate - frame_rate.round()).abs() < 0.001 {
         format!("{}", frame_rate.round() as i32)

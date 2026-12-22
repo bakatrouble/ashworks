@@ -8,7 +8,7 @@
 )]
 #![expect(
     clippy::cast_sign_loss,
-    reason = "Java source preserved verbatim in this port"
+    reason = "exact comparison by design at these sites"
 )]
 
 use std::rc::Rc;

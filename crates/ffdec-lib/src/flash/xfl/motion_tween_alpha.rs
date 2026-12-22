@@ -30,7 +30,7 @@ pub struct AlphaCurve {
     clippy::cognitive_complexity,
     clippy::similar_names,
     clippy::float_cmp,
-    reason = "mirrors the Java alpha interval search with exact quantization checks"
+    reason = "alpha interval search with exact quantization checks"
 )]
 pub fn fit_alpha(
     samples: &[Sample],

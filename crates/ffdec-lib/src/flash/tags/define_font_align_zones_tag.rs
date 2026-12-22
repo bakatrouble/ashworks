@@ -58,12 +58,12 @@ impl DefineFontAlignZonesTag {
         let font_id = sis.read_ui16()?;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) casts of the UB field longs"
+            reason = "(int) casts of the UB field longs"
         )]
         let csm_table_hint = sis.read_ub(2)? as i32;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB field long"
+            reason = "(int) cast of the UB field long"
         )]
         let reserved = sis.read_ub(6)? as i32;
         let mut zone_table: Vec<ZoneRecord> = Vec::new();

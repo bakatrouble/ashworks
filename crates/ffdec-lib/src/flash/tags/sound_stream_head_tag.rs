@@ -113,24 +113,24 @@ pub(crate) fn read_head_fields(
 ) -> Result<SoundStreamHeadFields, EndOfStreamException> {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) casts of the UB field longs"
+        reason = "(int) casts of the UB field longs"
     )]
     let reserved = sis.read_ub(4)? as i32;
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the UB field long"
+        reason = "(int) cast of the UB field long"
     )]
     let play_back_sound_rate = sis.read_ub(2)? as i32;
     let play_back_sound_size = sis.read_ub(1)? == 1;
     let play_back_sound_type = sis.read_ub(1)? == 1;
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the UB field long"
+        reason = "(int) cast of the UB field long"
     )]
     let stream_sound_compression = sis.read_ub(4)? as i32;
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the UB field long"
+        reason = "(int) cast of the UB field long"
     )]
     let stream_sound_rate = sis.read_ub(2)? as i32;
     let stream_sound_size = sis.read_ub(1)? == 1;

@@ -143,7 +143,7 @@ pub struct ShapePlane {
     clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::similar_names,
-    reason = "mirrors the Java convertShapeLayer segmentation loop"
+    reason = "convertShapeLayer segmentation loop"
 )]
 pub fn convert_shape_planes(
     converter: &mut Converter<'_>,

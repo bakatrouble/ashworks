@@ -114,7 +114,7 @@ pub fn object_get(value: &EcmaValue, property: &str) -> EcmaValue {
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "Java (long) saturation then 32-bit mask, as written"
+    reason = "(long) saturation then 32-bit mask, by design"
 )]
 pub fn to_uint32(value: &EcmaValue) -> u32 {
     let n = to_number(value);
@@ -129,7 +129,7 @@ pub fn to_uint32(value: &EcmaValue) -> u32 {
 #[must_use]
 #[expect(
     clippy::cast_possible_wrap,
-    reason = "Java (int) narrowing of the uint32 result, as written"
+    reason = "(int) narrowing of the uint32 result, by design"
 )]
 pub fn to_int32(value: &EcmaValue) -> i32 {
     to_uint32(value) as i32
@@ -206,7 +206,7 @@ const ALL_DIGITS: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 #[expect(
     clippy::cast_sign_loss,
     clippy::cast_precision_loss,
-    reason = "faithful port of the Java parseInt (radix is range-checked 2..=36 before the casts; the returned long converts to f64 as in Java toNumber(long))"
+    reason = "the returned long converts to f64 as in toNumber(long))"
 )]
 pub fn parse_int(value: &EcmaValue, radix: &EcmaValue) -> EcmaValue {
     let input = value.to_string_value();

@@ -168,7 +168,7 @@ pub(super) fn format_decimal_3(value: f64) -> String {
 /// with a trailing `.0`).
 #[expect(
     clippy::float_cmp,
-    reason = "integral-value check for Java Double.toString rendering"
+    reason = "integral-value check for Double.toString rendering"
 )]
 pub(super) fn java_double_to_string(value: f64) -> String {
     if value.is_finite() && value == value.trunc() && value.abs() < 1e7 {

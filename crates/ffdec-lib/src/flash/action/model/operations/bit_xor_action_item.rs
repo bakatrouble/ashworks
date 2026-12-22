@@ -131,7 +131,7 @@ impl GraphTargetItem for BitXorActionItem {
 
     #[expect(
         clippy::float_cmp,
-        reason = "Java Double.equals(4.294967295E9) exact-value check for the NOT pattern"
+        reason = "double.equals(4.294967295E9) exact-value check for the NOT pattern"
     )]
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let right_is_mask = with_item(self.binary_base().right_side, |item| {

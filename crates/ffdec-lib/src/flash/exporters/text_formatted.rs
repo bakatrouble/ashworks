@@ -68,7 +68,7 @@ impl FormattedFont {
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int) Math.round cast truncates like upstream"
+    reason = "(int) Math.round cast truncates by design"
 )]
 pub fn get_advance(
     font: &FormattedFont,

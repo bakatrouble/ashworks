@@ -80,7 +80,7 @@ impl Float4ValueAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         #[expect(
             clippy::cast_possible_wrap,
-            reason = "Java hash codes reinterpret float bits as signed ints"
+            reason = "float bits reinterpreted as signed ints (hash codes)"
         )]
         let combined = self
             .value

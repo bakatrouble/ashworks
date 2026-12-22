@@ -144,7 +144,7 @@ fn set_single_size(index: i32, size: i64, code_size: &mut i32) -> Result<(), Str
     if index == 0 {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the long size"
+            reason = "(int) cast of the long size"
         )]
         {
             *code_size = size as i32;
@@ -160,7 +160,7 @@ fn set_single_size(index: i32, size: i64, code_size: &mut i32) -> Result<(), Str
 fn parse_single_division(size: i64, header: i64, code_size: &mut i32) -> bool {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the size difference"
+        reason = "(int) cast of the size difference"
     )]
     {
         *code_size = (size - header) as i32;

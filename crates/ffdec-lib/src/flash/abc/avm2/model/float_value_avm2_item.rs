@@ -75,7 +75,7 @@ impl FloatValueAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         #[expect(
             clippy::cast_possible_wrap,
-            reason = "Java Float.hashCode reinterprets the bits as a signed int"
+            reason = "float bits reinterpreted as a signed int (hashCode)"
         )]
         let bits = self.value.to_bits() as i32;
         53 * 7 + bits

@@ -72,7 +72,7 @@ impl DefineButton2Tag {
         let button_id = sis.read_ui16()?;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB[7] reserved long"
+            reason = "(int) cast of the UB[7] reserved long"
         )]
         let reserved = sis.read_ub(7)? as i32;
         let track_as_menu = sis.read_ub(1)? == 1;

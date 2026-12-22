@@ -208,7 +208,7 @@ impl<'a> SwfInputStream<'a> {
     /// `readFIXED`).
     #[expect(
         clippy::cast_precision_loss,
-        reason = "Java divides the SI32 by 2^16 in double precision the same way"
+        reason = "divides the SI32 by 2^16 in double precision by design"
     )]
     pub fn read_fixed(&mut self) -> Result<f64, EndOfStreamException> {
         let si = self.read_si32_internal()?;
@@ -219,7 +219,7 @@ impl<'a> SwfInputStream<'a> {
     /// `readFIXED8`).
     #[expect(
         clippy::cast_precision_loss,
-        reason = "Java divides the SI16 by 2^8 in float precision; SI16 is exact in f32 mantissa only up to 2^24 — same rounding as Java"
+        reason = "divides the SI16 by 2^8 in float precision; SI16 is exact in f32 mantissa only up to 2^24 — rounding by design"
     )]
     pub fn read_fixed8(&mut self) -> Result<f32, EndOfStreamException> {
         let si = self.read_si16_internal()?;
@@ -230,7 +230,7 @@ impl<'a> SwfInputStream<'a> {
     /// (Java `readUFIXED8`).
     #[expect(
         clippy::cast_precision_loss,
-        reason = "Java divides the UI16 by 2^8 in float precision — same rounding as Java"
+        reason = "divides the UI16 by 2^8 in float precision — rounding by design"
     )]
     pub fn read_ufixed8(&mut self) -> Result<f32, EndOfStreamException> {
         let si = self.read_ui16_internal()?;
@@ -262,7 +262,7 @@ impl<'a> SwfInputStream<'a> {
         #[expect(
             clippy::cast_sign_loss,
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UI32 long before intBitsToFloat (low 32 bits)"
+            reason = "(int) cast of the UI32 long before intBitsToFloat (low 32 bits)"
         )]
         let bits = val as u32;
         Ok(f32::from_bits(bits))

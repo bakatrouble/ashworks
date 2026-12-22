@@ -52,7 +52,7 @@ impl DefineSceneAndFrameLabelDataTag {
     ) -> Result<Self, EndOfStreamException> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the EncodedU32 count"
+            reason = "(int) cast of the EncodedU32 count"
         )]
         let scene_count = sis.read_encoded_u32()? as i32;
         let mut scene_offsets: Vec<i64> = Vec::new();
@@ -63,7 +63,7 @@ impl DefineSceneAndFrameLabelDataTag {
         }
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the EncodedU32 count"
+            reason = "(int) cast of the EncodedU32 count"
         )]
         let frame_label_count = sis.read_encoded_u32()? as i32;
         let mut frame_nums: Vec<i64> = Vec::new();

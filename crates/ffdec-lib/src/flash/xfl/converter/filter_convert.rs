@@ -161,10 +161,7 @@ const CONTRAST_MAP: [f64; 101] = [
 
 fn norm_hue(h: f64) -> i32 {
     let h = if h.is_nan() { -PI } else { h };
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "Java (int) Math.round cast"
-    )]
+    #[expect(clippy::cast_possible_truncation, reason = "(int) Math.round cast")]
     let mut ret = (h * 180.0 / PI).round() as i32;
     while ret > 180 {
         ret -= 360;
@@ -177,7 +174,7 @@ fn norm_hue(h: f64) -> i32 {
 
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java Math.round casts and exact sentinel comparisons"
+    reason = "Math.round casts; sentinel values are compared exactly"
 )]
 fn norm_brightness(b: f64) -> i32 {
     if b.is_nan() { -100 } else { b.round() as i32 }
@@ -186,7 +183,7 @@ fn norm_brightness(b: f64) -> i32 {
 #[expect(
     clippy::cast_possible_truncation,
     clippy::float_cmp,
-    reason = "Java Math.round casts and exact sentinel comparisons"
+    reason = "Math.round casts; sentinel values are compared exactly"
 )]
 fn norm_saturation(s: f64) -> i32 {
     if s.is_nan() {
@@ -203,7 +200,7 @@ fn norm_saturation(s: f64) -> i32 {
 #[expect(
     clippy::cast_possible_truncation,
     clippy::float_cmp,
-    reason = "Java Math.round casts and exact sentinel comparisons"
+    reason = "Math.round casts; sentinel values are compared exactly"
 )]
 fn norm_contrast(c: f64) -> i32 {
     if c == 127.0 {
@@ -224,7 +221,7 @@ fn norm_contrast(c: f64) -> i32 {
 
 #[expect(
     clippy::float_cmp,
-    reason = "Java sameDouble uses == before epsilon (ColorMatrixConvertor)"
+    reason = "exact equality before epsilon (ColorMatrixConvertor)"
 )]
 fn same_double(a: f64, b: f64) -> bool {
     a == b || (a - b).abs() < 0.00001

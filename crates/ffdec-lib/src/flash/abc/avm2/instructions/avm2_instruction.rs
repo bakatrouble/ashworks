@@ -192,7 +192,7 @@ impl Avm2Instruction {
     #[must_use]
     #[expect(
         clippy::cast_precision_loss,
-        reason = "Java getParam returns the long offset widened to double"
+        reason = "getParam returns the long offset widened to double"
     )]
     pub fn get_param(&self, constants: &Avm2ConstantPool, idx: usize) -> crate::flash::EcmaValue {
         use super::generated::definition_table::{
@@ -223,7 +223,7 @@ impl Avm2Instruction {
     #[must_use]
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (Long) cast of the double param value truncates the same way"
+        reason = "(Long) cast of the double param value truncates toward zero"
     )]
     pub fn get_param_as_long(&self, constants: &Avm2ConstantPool, idx: usize) -> i64 {
         match self.get_param(constants, idx) {

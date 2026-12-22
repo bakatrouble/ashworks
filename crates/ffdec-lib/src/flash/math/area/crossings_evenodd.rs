@@ -4,7 +4,7 @@
 
 #![expect(
     clippy::float_cmp,
-    reason = "Java source compares doubles exactly (==/!=) at these sites"
+    reason = "values at these sites are exact doubles; comparison is by exact value"
 )]
 
 use super::crossings::{Crossings, set_at};

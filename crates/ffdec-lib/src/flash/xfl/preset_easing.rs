@@ -64,7 +64,7 @@ pub fn progress(family: Family, direction: i32, t: f64) -> f64 {
     ease_in(family, t, false)
 }
 
-#[expect(clippy::float_cmp, reason = "Java exact endpoint checks")]
+#[expect(clippy::float_cmp, reason = "exact endpoint checks by design")]
 fn ease_in(family: Family, t: f64, dual: bool) -> f64 {
     match family {
         Family::Quad => t * t,

@@ -58,7 +58,7 @@ pub(super) fn get_single_push_value(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::float_cmp,
-    reason = "Java double count arithmetic ported as written"
+    reason = "double count arithmetic truncates toward zero"
 )]
 pub(super) fn get_unproductive_push_starts(
     fast: &FastActionList,

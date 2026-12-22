@@ -220,7 +220,7 @@ fn java_f32(v: f32) -> String {
 
 #[expect(
     clippy::cast_precision_loss,
-    reason = "Java toString divides twips by 20f in float arithmetic"
+    reason = "toString divides twips by 20f in float arithmetic"
 )]
 impl std::fmt::Display for IEdge {
     /// Java `toString` forms (`StraightEdge.java:105`,

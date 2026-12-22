@@ -164,7 +164,7 @@ pub fn matches_position(actual: f64, predicted: f64, map: Option<&NativeTimeMap>
     clippy::needless_range_loop,
     clippy::cast_possible_truncation,
     clippy::similar_names,
-    reason = "mirrors the Java quadratic strength intersection"
+    reason = "quadratic strength intersection"
 )]
 pub fn fit_quadratic(
     samples: &[Sample],
@@ -236,7 +236,7 @@ pub fn fit_quadratic(
     clippy::cast_possible_truncation,
     clippy::needless_range_loop,
     clippy::similar_names,
-    reason = "mirrors the Java dual-quadratic intersection"
+    reason = "dual-quadratic intersection"
 )]
 pub fn fit_dual_quadratic(
     samples: &[Sample],

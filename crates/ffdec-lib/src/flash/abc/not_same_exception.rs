@@ -19,14 +19,14 @@ impl NotSameException {
     #[must_use]
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java casts the long position to int before hex formatting"
+        reason = "casts the long position to int before hex formatting"
     )]
     pub fn new(pos: i64) -> Self {
         // Java casts to int first: Helper.formatHex((int) pos, 8).
         let value = pos as i32;
         #[expect(
             clippy::cast_sign_loss,
-            reason = "Java Integer.toHexString renders two's-complement unsigned hex"
+            reason = "two's-complement unsigned hex rendering by design"
         )]
         let hex = format!("{:x}", value as u32);
         let padded = if hex.len() < 8 {

@@ -195,7 +195,7 @@ pub mod push_byte_ins {
 
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (byte)/(short) operand casts sign-extend the low bits"
+            reason = "(byte)/(short) operand casts sign-extend the low bits"
         )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
@@ -217,7 +217,7 @@ pub mod push_byte_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             #[expect(
                 clippy::cast_possible_truncation,
-                reason = "Java (byte) operand sign-extends"
+                reason = "(byte) operand sign-extends"
             )]
             let value = ins.operands.first().copied().unwrap_or(0) as i8;
             lda.operand_stack.push(EcmaValue::Number(f64::from(value)));

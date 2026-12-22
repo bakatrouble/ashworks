@@ -81,7 +81,7 @@ impl DoubleValueAvm2Item {
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java Double.hashCode folds the 64 bits to the low 32 bits"
+    reason = "64 hash bits folded to the low 32 bits"
 )]
 pub fn java_double_hash(value: f64) -> i32 {
     let bits = value.to_bits();
@@ -133,10 +133,7 @@ impl GraphTargetItem for DoubleValueAvm2Item {
         true
     }
 
-    #[expect(
-        clippy::float_cmp,
-        reason = "Java Double.equals compares by bit value, mirrored here"
-    )]
+    #[expect(clippy::float_cmp, reason = "Double.equals compares by bit value")]
     fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()

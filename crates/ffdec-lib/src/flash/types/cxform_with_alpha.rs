@@ -281,7 +281,7 @@ impl CxformWithAlpha {
     #[expect(
         clippy::cast_precision_loss,
         clippy::cast_possible_truncation,
-        reason = "Java merge float multiplication (lossy as upstream)"
+        reason = "merge float multiplication (lossy by design)"
     )]
     pub fn merge_with(&self, other: &Self) -> Self {
         let combine_mult = |a: i32, b: i32| ((a as f32 / 256.0) * b as f32) as i32;

@@ -59,7 +59,7 @@ pub fn fit(
     clippy::similar_names,
     clippy::needless_range_loop,
     clippy::float_cmp,
-    reason = "mirrors the Java MotionTweenDetector.fit orchestration"
+    reason = "motionTweenDetector.fit orchestration"
 )]
 fn fit_inner(
     samples: &[Sample],

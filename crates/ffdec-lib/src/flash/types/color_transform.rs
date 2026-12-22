@@ -128,7 +128,7 @@ impl ColorTransform {
     #[must_use]
     #[expect(
         clippy::cast_precision_loss,
-        reason = "Java RescaleOp float scales from int terms (lossy as upstream)"
+        reason = "rescaleOp float scales from int terms (lossy by design)"
     )]
     pub fn to_rescale_op(&self) -> ([f32; 4], [f32; 4]) {
         (

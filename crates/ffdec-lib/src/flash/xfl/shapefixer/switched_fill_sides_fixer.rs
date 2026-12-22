@@ -246,7 +246,7 @@ impl GridIndex {
 
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the floored cell coordinate"
+        reason = "(int) cast of the floored cell coordinate"
     )]
     fn gx(&self, x: f64) -> i32 {
         ((x - self.min_x) / self.cell_size).floor() as i32
@@ -254,7 +254,7 @@ impl GridIndex {
 
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the floored cell coordinate"
+        reason = "(int) cast of the floored cell coordinate"
     )]
     fn gy(&self, y: f64) -> i32 {
         ((y - self.min_y) / self.cell_size).floor() as i32

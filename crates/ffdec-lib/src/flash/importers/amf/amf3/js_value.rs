@@ -296,10 +296,7 @@ impl JsObject {
     }
 
     /// Typed number array (Java `getJsArrayOfNumber`).
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "Java (double)(long) widening cast"
-    )]
+    #[expect(clippy::cast_precision_loss, reason = "(double)(long) widening cast")]
     pub fn get_js_array_of_number(&self, key: &str) -> Result<Vec<f64>, AmfParseException> {
         let mut ret: Vec<f64> = Vec::new();
         for value in self.get_js_array(key)?.borrow().iter() {

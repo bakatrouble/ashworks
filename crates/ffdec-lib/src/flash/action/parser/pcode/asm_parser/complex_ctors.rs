@@ -190,7 +190,7 @@ pub(super) fn from_define_function(
     lex_optional_comma(lexer)?;
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the lexed long"
+        reason = "(int) cast of the lexed long"
     )]
     let num_params = lex_long(lexer)? as i32;
     let mut param_names = Vec::new();
@@ -227,13 +227,13 @@ pub(super) fn from_define_function2(
     lex_optional_comma(lexer)?;
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the lexed long"
+        reason = "(int) cast of the lexed long"
     )]
     let num_params = lex_long(lexer)? as i32;
     lex_optional_comma(lexer)?;
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) cast of the lexed long"
+        reason = "(int) cast of the lexed long"
     )]
     let register_count = lex_long(lexer)? as i32;
     lex_optional_comma(lexer)?;
@@ -260,7 +260,7 @@ pub(super) fn from_define_function2(
         lex_optional_comma(lexer)?;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the lexed long"
+            reason = "(int) cast of the lexed long"
         )]
         let register = lex_long(lexer)? as i32;
         param_registers.push(register);

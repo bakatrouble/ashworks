@@ -63,7 +63,7 @@ impl Rgba {
     #[must_use]
     #[expect(
         clippy::cast_precision_loss,
-        reason = "Java converts the alpha int to float the same way"
+        reason = "converts the alpha int to float by design"
     )]
     pub fn get_alpha_float(&self) -> f32 {
         (self.alpha as f32) / 255.0

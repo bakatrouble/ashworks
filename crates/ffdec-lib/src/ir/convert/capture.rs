@@ -88,7 +88,7 @@ pub fn convert_ty_opt(item: Option<ItemId>) -> Option<TypeExpr> {
 /// Records one old-vs-new eval cross-check.
 #[expect(
     clippy::float_cmp,
-    reason = "NaN-aware Ecma equality (Java == semantics)"
+    reason = "NaN-aware Ecma equality (exact == semantics)"
 )]
 pub fn check_eval(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str, converted: &ExprRef) {
     if !ctx.check_eval {

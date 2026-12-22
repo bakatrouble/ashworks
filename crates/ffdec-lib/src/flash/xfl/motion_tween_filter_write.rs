@@ -34,7 +34,7 @@ fn packed_color(values: &[f64], component: usize) -> u32 {
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
-            reason = "Java (long) channel packing of validated bytes"
+            reason = "(long) channel packing of validated bytes"
         )]
         let channel = values[component + c] as u32;
         packed = (packed << 8) | channel;
@@ -42,10 +42,7 @@ fn packed_color(values: &[f64], component: usize) -> u32 {
     packed
 }
 
-#[expect(
-    clippy::float_cmp,
-    reason = "mirrors the Java writeKeys change detection"
-)]
+#[expect(clippy::float_cmp, reason = "writeKeys change detection")]
 fn expanded_frames(
     samples: &[Sample],
     start: usize,

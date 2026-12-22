@@ -15,7 +15,7 @@ impl QuadraticEquation {
     #[expect(
         clippy::cast_sign_loss,
         clippy::many_single_char_names,
-        reason = "root counter non-negative; a/b/c mirror the Java locals"
+        reason = "root counter non-negative; a/b/c locals"
     )]
     pub fn solve(eqn: &mut [f64], res: &mut [f64]) -> i32 {
         let a = eqn[2];

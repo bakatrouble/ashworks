@@ -24,7 +24,7 @@ const KEY_LEN: usize = 32;
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::many_single_char_names,
-    reason = "Java int table indices are masked to 0..255; variable names mirror the upstream locals"
+    reason = "int table indices are masked to 0..255; variable names are the local names"
 )]
 fn handle_xor(payload: &mut [u8]) -> bool {
     if payload.len() < KEY_LEN {

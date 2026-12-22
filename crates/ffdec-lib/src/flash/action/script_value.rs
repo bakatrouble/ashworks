@@ -335,7 +335,7 @@ pub fn value_to_int32(value: &ScriptValue) -> i32 {
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "Java (long)(double) narrowing + mask mirrors EcmaScript.toUint32"
+    reason = "narrowing plus mask follows EcmaScript toUint32 (mod 2^32)"
 )]
 pub fn value_to_uint32(value: &ScriptValue) -> u32 {
     let n = value_to_number_as2(value);

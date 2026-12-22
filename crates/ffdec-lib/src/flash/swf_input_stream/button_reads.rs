@@ -35,7 +35,7 @@ impl SwfInputStream<'_> {
     ) -> Result<Option<ButtonRecord>, EndOfStreamException> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB[2] reserved long"
+            reason = "(int) cast of the UB[2] reserved long"
         )]
         let reserved = self.read_ub(2)? as i32;
         let button_has_blend_mode = self.read_ub(1)? == 1;
@@ -126,7 +126,7 @@ impl SwfInputStream<'_> {
         let cond_idle_to_over_up = self.read_ub(1)? == 1;
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB[7] key-press long (always fits)"
+            reason = "(int) cast of the UB[7] key-press long (always fits)"
         )]
         let cond_key_press = self.read_ub(7)? as i32;
         let cond_over_down_to_idle = self.read_ub(1)? == 1;

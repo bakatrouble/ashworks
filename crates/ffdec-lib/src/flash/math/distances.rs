@@ -49,7 +49,7 @@ fn flatten_quad(p0: Point2d, p1: Point2d, p2: Point2d, depth: u32, out: &mut Vec
 
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "Java (int) cast of the step count; segment lengths fit i64"
+    reason = "(int) cast of the step count; segment lengths fit i64"
 )]
 fn add_line_points(points: &mut Vec<Point2d>, x1: f64, y1: f64, x2: f64, y2: f64, spacing: f64) {
     let dx = x2 - x1;

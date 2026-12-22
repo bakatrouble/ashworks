@@ -54,7 +54,7 @@ impl EnableTelemetryTag {
     ) -> Result<Self, EndOfStreamException> {
         #[expect(
             clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the UB[16] reserved long"
+            reason = "(int) cast of the UB[16] reserved long"
         )]
         let reserved = sis.read_ub(16)? as i32;
         let password_hash = if sis.available() > 0 {

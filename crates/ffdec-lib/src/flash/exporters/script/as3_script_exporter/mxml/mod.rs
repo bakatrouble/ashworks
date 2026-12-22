@@ -75,7 +75,7 @@ pub(super) fn ns_key_for_value<'a>(namespaces: &'a Namespaces, value: &str) -> O
 #[expect(
     clippy::float_cmp,
     clippy::cast_possible_truncation,
-    reason = "Java (int)dn == dn check; truncation is the semantics"
+    reason = "(int) dn == dn check; truncation is the semantics"
 )]
 fn java_int_value(d: f64) -> Option<i32> {
     if d == d.trunc() && d >= f64::from(i32::MIN) && d <= f64::from(i32::MAX) {

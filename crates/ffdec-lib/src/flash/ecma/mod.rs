@@ -30,12 +30,12 @@ pub fn number_to_string(value: f64) -> String {
     // saturates identically.
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "Java (int) narrowing cast replicated"
+        reason = "(int) narrowing cast replicated"
     )]
     let as_int = dn as i32;
     #[expect(
         clippy::float_cmp,
-        reason = "Java `(int) dn == dn` exact comparison replicated (EcmaScript.java:595)"
+        reason = "`(int) dn == dn` exact comparison (integral-value check)"
     )]
     if f64::from(as_int) == dn {
         return as_int.to_string();
