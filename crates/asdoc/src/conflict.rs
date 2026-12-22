@@ -73,7 +73,7 @@ pub(crate) fn body_ref(surface: &mut Surface, offset: usize, body: String) {
 /// specifier wins; otherwise a user-namespace qualifier is
 /// custom; otherwise internal (the AS3 default).
 #[must_use]
-pub(crate) fn decl_access(attrs: &ash_asc_parser::ast::Attrs) -> DeclAccess {
+pub(crate) fn decl_access(attrs: &Attrs) -> DeclAccess {
     for attr in attrs.words() {
         match attr.as_str() {
             "public" => return DeclAccess::Public,

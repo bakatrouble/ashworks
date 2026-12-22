@@ -86,11 +86,7 @@ fn embedded_type(entry: &EmbeddedType) -> BuiltinType {
                 (m.name.to_string(), info)
             })
             .collect(),
-        supers: entry
-            .supers
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect(),
+        supers: entry.supers.iter().map(ToString::to_string).collect(),
         dynamic: entry.dynamic,
     }
 }

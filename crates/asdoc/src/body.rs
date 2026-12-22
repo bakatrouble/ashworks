@@ -80,7 +80,7 @@ pub(crate) fn walk_function_body(
         local_types,
         class,
         labels: Vec::new(),
-        declared: crate::lint::new_declared_map(),
+        declared: lint::new_declared_map(),
         return_ty: fun
             .sig
             .return_type
@@ -134,7 +134,7 @@ pub(crate) fn walk_initializer_block(
         local_types,
         class,
         labels: Vec::new(),
-        declared: crate::lint::new_declared_map(),
+        declared: lint::new_declared_map(),
         return_ty: None,
         slots: std::rc::Rc::new(std::cell::RefCell::new(HashMap::new())),
         rest_collided: HashSet::new(),
@@ -182,7 +182,7 @@ impl BodyWalker<'_> {
 
     fn super_call(&mut self, args: &[Expr]) {
         for (index, arg) in args.iter().enumerate() {
-            if let Some(offset) = crate::lint::negative_literal(arg)
+            if let Some(offset) = lint::negative_literal(arg)
                 && let Some(class) = self.state.class
             {
                 self.surface
@@ -297,7 +297,7 @@ impl<'ast> Visit<'ast> for BodyWalker<'_> {
             // (probed); without an initializer it stays silent.
             let catch_reuse =
                 def.is_const && self.state.catch_params.contains(binding.name.as_str());
-            crate::lint::binding_warnings(self.surface, def.is_const, binding, catch_reuse);
+            lint::binding_warnings(self.surface, def.is_const, binding, catch_reuse);
             if catch_reuse && binding.init.is_some() {
                 crate::conflict::body_ref(
                     self.surface,
@@ -305,7 +305,7 @@ impl<'ast> Visit<'ast> for BodyWalker<'_> {
                     "Illegal assignment to a variable specified as constant.".to_string(),
                 );
             }
-            crate::lint::dup_var_warning(self.surface, def.is_const, binding, &self.state.declared);
+            lint::dup_var_warning(self.surface, def.is_const, binding, &self.state.declared);
             crate::conflictlocal::local_conflict_check(
                 self.surface,
                 def.is_const,

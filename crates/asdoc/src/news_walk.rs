@@ -28,7 +28,7 @@ pub(crate) struct NewsWalker<'a> {
     pub(crate) surface: &'a mut Surface,
 }
 
-impl<'ast> ash_asc_parser::visit::Visit<'ast> for NewsWalker<'_> {
+impl<'ast> Visit<'ast> for NewsWalker<'_> {
     #[expect(
         clippy::too_many_lines,
         reason = "exhaustive expression mirror: one arm per expression kind, hand-walker order preserved"

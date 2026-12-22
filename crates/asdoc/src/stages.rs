@@ -16,14 +16,14 @@ use crate::args::AsdocArgs;
 use crate::discover;
 use crate::model::Document;
 use crate::select::SelectFailure;
-use crate::surface::{self, RefStage, Surface};
+use crate::surface::{RefStage, Surface};
 use crate::universe::Universe;
 
 /// One parsed unit in the compilation closure.
 pub(crate) struct FileResult {
     pub(crate) path: PathBuf,
     pub(crate) part: Option<Document>,
-    pub(crate) surface: Option<surface::Surface>,
+    pub(crate) surface: Option<Surface>,
     pub(crate) src: String,
     /// Parse/read error blocks (stage 1).
     pub(crate) blocks: Vec<String>,
@@ -62,8 +62,7 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
         .iter()
         .filter_map(|result| result.part.as_ref())
         .collect();
-    let mut universe =
-        crate::universe::Universe::build(&documents, swc_classes, &args.source_path, swc_tables);
+    let mut universe = Universe::build(&documents, swc_classes, &args.source_path, swc_tables);
     // Inherited-conflict resolution (errors, not warnings:
     // runs regardless of `-warnings=false`) against a snapshot
     // of the parsed documents plus loaded SWC tables.

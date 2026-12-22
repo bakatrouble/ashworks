@@ -67,7 +67,7 @@ pub(crate) fn walk_literal(
     src: &str,
     pkg: &str,
     imports: &[String],
-    fun: &ash_asc_parser::ast::FunctionDef,
+    fun: &FunctionDef,
     ctx: NewCtx,
     scope: &ExprScope<'_>,
     surface: &mut Surface,
@@ -90,7 +90,7 @@ pub(crate) fn walk_literal(
     };
     for param in &fun.sig.params {
         if let Some(default) = &param.default {
-            crate::paramdefault::collect_param_default(
+            collect_param_default(
                 src,
                 pkg,
                 imports,
@@ -106,7 +106,7 @@ pub(crate) fn walk_literal(
         }
     }
     let empty_collided: HashSet<String> = HashSet::new();
-    crate::body::walk_function_body(
+    walk_function_body(
         src,
         pkg,
         imports,
