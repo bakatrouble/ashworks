@@ -73,7 +73,7 @@ impl Avm2Graph {
     /// `None` from `checkPart`).
     #[expect(
         clippy::unused_self,
-        reason = "faithful port of the Java checkPartWithOutput body; Java instance method over the graph parts"
+        reason = "trait method shape requires &self; state rides on the graph parts parameter"
     )]
     pub(super) fn check_part_with_output_impl(
         &self,

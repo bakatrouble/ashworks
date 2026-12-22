@@ -27,14 +27,9 @@ use crate::ir::eval::is_compile_time;
 use crate::ir::eval::result_as_boolean;
 use crate::ir::query::has_side_effect;
 
-#[expect(
-    dead_code,
-    reason = "Continue variant reserved for the eager path shape"
-)]
 pub(super) enum BranchOutcome {
     FoldedReturn,
     EagerChanged(i32),
-    Continue(i32),
 }
 
 #[expect(

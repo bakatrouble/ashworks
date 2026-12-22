@@ -90,28 +90,29 @@ impl Edge {
 
     /// Ordering with compare cache (Java
     /// `Edge.compareTo`).
-    #[expect(clippy::collapsible_if, reason = "Java cache-check nesting preserved")]
     pub fn compare_to(self: &Rc<Self>, other: &Rc<Self>, yrange: &mut [f64; 2]) -> i32 {
         {
             let last = self.cached_other.borrow();
-            if let Some(cached_other) = last.as_ref() {
-                if Rc::ptr_eq(cached_other, other) && yrange[0] < self.cache_limit.get() {
-                    if yrange[1] > self.cache_limit.get() {
-                        yrange[1] = self.cache_limit.get();
-                    }
-                    return self.cache_result.get();
+            if let Some(cached_other) = last.as_ref()
+                && Rc::ptr_eq(cached_other, other)
+                && yrange[0] < self.cache_limit.get()
+            {
+                if yrange[1] > self.cache_limit.get() {
+                    yrange[1] = self.cache_limit.get();
                 }
+                return self.cache_result.get();
             }
         }
         {
             let other_last = other.cached_other.borrow();
-            if let Some(other_cached_other) = other_last.as_ref() {
-                if Rc::ptr_eq(other_cached_other, self) && yrange[0] < other.cache_limit.get() {
-                    if yrange[1] > other.cache_limit.get() {
-                        yrange[1] = other.cache_limit.get();
-                    }
-                    return -other.cache_result.get();
+            if let Some(other_cached_other) = other_last.as_ref()
+                && Rc::ptr_eq(other_cached_other, self)
+                && yrange[0] < other.cache_limit.get()
+            {
+                if yrange[1] > other.cache_limit.get() {
+                    yrange[1] = other.cache_limit.get();
                 }
+                return -other.cache_result.get();
             }
         }
         let ret = self.curve.compare_to(&other.curve, yrange);

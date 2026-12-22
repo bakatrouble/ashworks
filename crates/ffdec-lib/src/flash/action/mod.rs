@@ -19,7 +19,7 @@
 
 #[expect(
     clippy::module_inception,
-    reason = "Java Action -> action::action (file map path), as in graph::graph"
+    reason = "nested module name mirrors the file-map path"
 )]
 pub mod action;
 pub mod action_base;

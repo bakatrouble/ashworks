@@ -6,6 +6,7 @@
 //! AWT system metrics); `Helper.newLine` ports as `\n`.
 
 use std::collections::HashSet;
+use std::fmt::Write as _;
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::types::text_record::TextRecord;
@@ -124,10 +125,6 @@ pub fn detect_letter_spacing(record: &TextRecord, font: &FormattedFont, text_hei
 
 /// Formatted text for one tag (Java `getFormattedText` :275-465).
 #[must_use]
-#[expect(
-    clippy::format_push_string,
-    reason = "Java StringBuilder append chains ported statement-for-statement"
-)]
 pub fn get_formatted_text(
     tag: StaticText<'_>,
     ignore_letter_spacing: bool,
@@ -137,35 +134,31 @@ pub fn get_formatted_text(
     out.push_str("[\n");
     let bounds = tag.text_bounds();
     let matrix = tag.text_matrix();
-    out.push_str(&format!("xmin {}\n", bounds.x_min));
-    out.push_str(&format!("ymin {}\n", bounds.y_min));
-    out.push_str(&format!("xmax {}\n", bounds.x_max));
-    out.push_str(&format!("ymax {}\n", bounds.y_max));
+    let _ = writeln!(out, "xmin {}", bounds.x_min);
+    let _ = writeln!(out, "ymin {}", bounds.y_min);
+    let _ = writeln!(out, "xmax {}", bounds.x_max);
+    let _ = writeln!(out, "ymax {}", bounds.y_max);
     if matrix.translate_x != 0 {
-        out.push_str(&format!("translatex {}\n", matrix.translate_x));
+        let _ = writeln!(out, "translatex {}", matrix.translate_x);
     }
     if matrix.translate_y != 0 {
-        out.push_str(&format!("translatey {}\n", matrix.translate_y));
+        let _ = writeln!(out, "translatey {}", matrix.translate_y);
     }
     if matrix.has_scale {
-        out.push_str(&format!(
-            "scalexf {}\n",
-            java_float_to_string(matrix.scale_x)
-        ));
-        out.push_str(&format!(
-            "scaleyf {}\n",
-            java_float_to_string(matrix.scale_y)
-        ));
+        let _ = writeln!(out, "scalexf {}", java_float_to_string(matrix.scale_x));
+        let _ = writeln!(out, "scaleyf {}", java_float_to_string(matrix.scale_y));
     }
     if matrix.has_rotate {
-        out.push_str(&format!(
-            "rotateskew0f {}\n",
+        let _ = writeln!(
+            out,
+            "rotateskew0f {}",
             java_float_to_string(matrix.rotate_skew0)
-        ));
-        out.push_str(&format!(
-            "rotateskew1f {}\n",
+        );
+        let _ = writeln!(
+            out,
+            "rotateskew1f {}",
             java_float_to_string(matrix.rotate_skew1)
-        ));
+        );
     }
     out.push(']');
 
@@ -190,7 +183,6 @@ pub fn get_formatted_text(
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    clippy::format_push_string,
     reason = "faithful port of the Java per-record rendering loop (StaticTextTag.java:298-465)"
 )]
 fn render_record(
@@ -214,36 +206,36 @@ fn render_record(
             if let Some(resolved) = resolve_font(record.font_id) {
                 *current_font = Some(resolved);
             }
-            out.push_str(&format!("font {}\n", record.font_id));
-            out.push_str(&format!("height {}\n", record.text_height));
+            let _ = writeln!(out, "font {}", record.font_id);
+            let _ = writeln!(out, "height {}", record.text_height);
             *text_height = record.text_height;
         }
         if !ignore_letter_spacing && let Some(fnt) = current_font.as_ref() {
             letter_spacing = detect_letter_spacing(record, fnt, *text_height);
             if letter_spacing != *prev_letter_spacing {
-                out.push_str(&format!("letterspacing {letter_spacing}\n"));
+                let _ = writeln!(out, "letterspacing {letter_spacing}");
             }
             *prev_letter_spacing = letter_spacing;
         }
         if record.style_flags_has_color {
             if text_num == 1 {
                 if let Some(color) = &record.text_color {
-                    out.push_str(&format!("color {}\n", color.to_hex_rgb()));
+                    let _ = writeln!(out, "color {}", color.to_hex_rgb());
                 }
             } else if let Some(color) = &record.text_color_a {
-                out.push_str(&format!("color {}\n", color.to_hex_argb()));
+                let _ = writeln!(out, "color {}", color.to_hex_argb());
             }
         }
         if record.style_flags_has_x_offset {
-            out.push_str(&format!("x {}\n", record.x_offset));
+            let _ = writeln!(out, "x {}", record.x_offset);
         }
         if record.style_flags_has_y_offset {
-            out.push_str(&format!("y {}\n", record.y_offset));
+            let _ = writeln!(out, "y {}", record.y_offset);
         }
     }
 
     let Some(fnt) = current_font.clone() else {
-        out.push_str(&format!("Font with id={} was not found.", record.font_id));
+        let _ = write!(out, "Font with id={} was not found.", record.font_id);
         return out;
     };
     let (simple_spacing, spacing) = compute_spacings(
@@ -257,27 +249,32 @@ fn render_record(
         out.push_str("[\nresetspacing\n");
     }
     for (c, value) in &simple_spacing {
-        out.push_str(&format!(
-            "spacing \"{}\" {value}\n",
+        let _ = writeln!(
+            out,
+            "spacing \"{}\" {value}",
             escape_action_script_string(&c.to_string())
-        ));
+        );
     }
     for (key, value) in &spacing {
         let mut chars = key.chars();
         let first = chars.next().unwrap_or_default();
         let second = chars.next();
-        out.push_str(&format!(
+        let _ = write!(
+            out,
             "spacingpair \"{}\" ",
             escape_action_script_string(&first.to_string())
-        ));
+        );
         match second {
-            Some(second) => out.push_str(&format!(
-                "\"{}\" ",
-                escape_action_script_string(&second.to_string())
-            )),
+            Some(second) => {
+                let _ = write!(
+                    out,
+                    "\"{}\" ",
+                    escape_action_script_string(&second.to_string())
+                );
+            }
             None => out.push_str("\"\" "),
         }
-        out.push_str(&format!("{value}\n"));
+        let _ = writeln!(out, "{value}");
     }
     if any_style || !simple_spacing.is_empty() || !spacing.is_empty() {
         out.push(']');
@@ -301,7 +298,7 @@ fn render_record(
                     get_advance(&fnt, glyph_entry.glyph_index, *text_height, c, next_char);
                 let delta = glyph_entry.glyph_advance - advance;
                 if delta != letter_spacing {
-                    out.push_str(&format!("[space {}]", delta - letter_spacing));
+                    let _ = write!(out, "[space {}]", delta - letter_spacing);
                 }
             }
         }

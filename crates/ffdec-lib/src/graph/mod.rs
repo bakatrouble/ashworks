@@ -15,7 +15,7 @@ pub mod equals_type_item;
 pub mod fast_hasher;
 #[expect(
     clippy::module_inception,
-    reason = "Java Graph -> graph::graph (file map path), as in other nested ports"
+    reason = "nested module name mirrors the file-map path"
 )]
 pub mod graph;
 pub mod graph_exception;

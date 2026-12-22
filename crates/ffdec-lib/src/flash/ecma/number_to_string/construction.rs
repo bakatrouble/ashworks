@@ -21,7 +21,7 @@ impl EcmaNumberToString {
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         clippy::approx_constant,
-        reason = "faithful port of the Java FloatingDecimal constructor; the log10(2) estimate literal is reproduced as written upstream"
+        reason = "long digit-generation constructor; the log10(2) estimate literal bits are load-bearing for exact digit generation"
     )]
     pub fn new(value: f64) -> Self {
         // Double as bits.

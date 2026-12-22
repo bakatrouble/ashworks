@@ -11,10 +11,7 @@
 /// with the dialect impls).
 use crate::graph::item_arena::ItemId;
 use crate::graph::unit_arena::must_rc;
-#[expect(
-    clippy::nonminimal_bool,
-    reason = "Java condition ported as written (simplifySomething)"
-)]
+
 #[must_use]
 pub fn simplify_something(item: ItemId, implicit_coerce: &str) -> ItemId {
     use crate::flash::EcmaValue;
@@ -23,7 +20,7 @@ pub fn simplify_something(item: ItemId, implicit_coerce: &str) -> ItemId {
     if rc.is_simple_value() && implicit_coerce.is_empty() {
         return item;
     }
-    if !rc.is_compile_time() && !(!implicit_coerce.is_empty() && rc.is_converted_compile_time()) {
+    if !(rc.is_compile_time() || (!implicit_coerce.is_empty() && rc.is_converted_compile_time())) {
         return item;
     }
     let Some(result) = rc.get_result() else {

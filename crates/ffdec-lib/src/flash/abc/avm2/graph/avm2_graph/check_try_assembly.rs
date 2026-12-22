@@ -81,7 +81,7 @@ impl Avm2Graph {
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         clippy::unused_self,
-        reason = "faithful port of the Java checkTry assembly tail; Java instance method over Graph state; expect guards the checked inner-try shape"
+        reason = "checkTry assembly tail; instance method over Graph state; expect guards the checked inner-try shape"
     )]
     pub(super) fn assemble_try_item(
         &self,

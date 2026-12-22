@@ -52,7 +52,7 @@ pub fn process_if_gotos2(root_list: &mut Vec<Stmt>) {
 
 #[expect(
     clippy::while_let_loop,
-    reason = "Java processIfGotos2 index loop kept sequential; stale-path guards inline"
+    reason = "index walk kept sequential; stale-path guards inline"
 )]
 fn process_if_gotos2_at(
     root: &mut Vec<Stmt>,

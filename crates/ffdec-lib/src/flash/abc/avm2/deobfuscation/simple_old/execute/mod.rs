@@ -368,7 +368,6 @@ pub fn execute_instructions(
                     min_changed_ip = min_changed_ip.min(new_min);
                     return (true, min_changed_ip);
                 }
-                super::branch::BranchOutcome::Continue(next_idx) => idx = next_idx,
             }
         } else {
             idx += 1;

@@ -154,10 +154,6 @@ pub(super) fn resolve_duplicated_comparison_chains(list: &mut Vec<Stmt>) {
     clippy::cognitive_complexity,
     reason = "Java chain walk ported as written"
 )]
-#[expect(
-    unused_assignments,
-    reason = "Java valid flag overwritten per branch before read"
-)]
 fn resolve_chain_at(list: &mut Vec<Stmt>, i: usize) -> bool {
     let snapshot_temp = match &list[i - 1] {
         Stmt::TempAssign { index, .. } | Stmt::TempDecl { index, .. } => *index,
@@ -190,7 +186,7 @@ fn resolve_chain_at(list: &mut Vec<Stmt>, i: usize) -> bool {
     let mut aliases: HashSet<i32> = HashSet::from([snapshot_temp]);
     let mut paths: Vec<RestorePath> = Vec::new();
     let mut current_temp = snapshot_temp;
-    let mut valid = true;
+    let valid: bool;
     // Walk the chain through owned clones (read-only).
     let mut current_if: Option<Stmt> = Some(list[i + 1].clone());
     loop {
