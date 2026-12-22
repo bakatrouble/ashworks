@@ -14,38 +14,132 @@ use crate::flash::types::rgba::Rgba;
 /// Normalized line style (Java
 /// `commonshape/LineStyle.java:24-74`): v1 fields zeroed,
 /// v2 fields carried when present.
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
-)]
 #[derive(Debug, Clone)]
 pub struct ExportLineStyle {
     /// Stroke width in twips (Java `width`).
     pub width: i32,
     /// Solid color (Java `color`).
     pub color: Option<Rgba>,
-    /// LineStyle2 flag (Java `isLineStyle2`).
-    pub is_line_style2: bool,
-    /// No-horizontal-scale flag (Java `noHScaleFlag`).
-    pub no_h_scale_flag: bool,
-    /// No-vertical-scale flag (Java `noVScaleFlag`).
-    pub no_v_scale_flag: bool,
-    /// Pixel hinting flag (Java `pixelHintingFlag`).
-    pub pixel_hinting_flag: bool,
     /// Start cap style (Java `startCapStyle`).
     pub start_cap_style: i32,
     /// End cap style (Java `endCapStyle`).
     pub end_cap_style: i32,
     /// Join style (Java `joinStyle`).
     pub join_style: i32,
-    /// No-close flag (Java `noClose`).
-    pub no_close: bool,
     /// Miter limit factor (Java `miterLimitFactor`).
     pub miter_limit_factor: f32,
-    /// Has fill flag (Java `hasFillFlag`).
-    pub has_fill_flag: bool,
     /// Fill type (Java `fillType`).
     pub fill_type: Option<Box<FillStyle>>,
+    /// Flag bits: line-style2 / no-h-scale /
+    /// no-v-scale / pixel-hinting / no-close /
+    /// has-fill (see the `*_FLAG` consts in the
+    /// impl below).
+    flags: u32,
+}
+
+impl ExportLineStyle {
+    pub const IS_LINE_STYLE2_FLAG: u32 = 1 << 0;
+    pub const NO_H_SCALE_FLAG: u32 = 1 << 1;
+    pub const NO_V_SCALE_FLAG: u32 = 1 << 2;
+    pub const PIXEL_HINTING_FLAG: u32 = 1 << 3;
+    pub const NO_CLOSE_FLAG: u32 = 1 << 4;
+    pub const HAS_FILL_FLAG: u32 = 1 << 5;
+
+    /// Builds one flag bit from a parsed condition.
+    #[must_use]
+    pub const fn bit(on: bool, flag: u32) -> u32 {
+        if on { flag } else { 0 }
+    }
+
+    /// LineStyle2 flag (Java `isLineStyle2`).
+    #[must_use]
+    pub const fn is_line_style2(&self) -> bool {
+        self.flags & Self::IS_LINE_STYLE2_FLAG != 0
+    }
+
+    /// Sets the line-style2 flag.
+    pub fn set_is_line_style2(&mut self, on: bool) {
+        if on {
+            self.flags |= Self::IS_LINE_STYLE2_FLAG;
+        } else {
+            self.flags &= !Self::IS_LINE_STYLE2_FLAG;
+        }
+    }
+
+    /// No-horizontal-scale flag (Java `noHScaleFlag`).
+    #[must_use]
+    pub const fn no_h_scale_flag(&self) -> bool {
+        self.flags & Self::NO_H_SCALE_FLAG != 0
+    }
+
+    /// Sets the no-horizontal-scale flag.
+    pub fn set_no_h_scale_flag(&mut self, on: bool) {
+        if on {
+            self.flags |= Self::NO_H_SCALE_FLAG;
+        } else {
+            self.flags &= !Self::NO_H_SCALE_FLAG;
+        }
+    }
+
+    /// No-vertical-scale flag (Java `noVScaleFlag`).
+    #[must_use]
+    pub const fn no_v_scale_flag(&self) -> bool {
+        self.flags & Self::NO_V_SCALE_FLAG != 0
+    }
+
+    /// Sets the no-vertical-scale flag.
+    pub fn set_no_v_scale_flag(&mut self, on: bool) {
+        if on {
+            self.flags |= Self::NO_V_SCALE_FLAG;
+        } else {
+            self.flags &= !Self::NO_V_SCALE_FLAG;
+        }
+    }
+
+    /// Pixel hinting flag (Java `pixelHintingFlag`).
+    #[must_use]
+    pub const fn pixel_hinting_flag(&self) -> bool {
+        self.flags & Self::PIXEL_HINTING_FLAG != 0
+    }
+
+    /// Sets the pixel-hinting flag.
+    pub fn set_pixel_hinting_flag(&mut self, on: bool) {
+        if on {
+            self.flags |= Self::PIXEL_HINTING_FLAG;
+        } else {
+            self.flags &= !Self::PIXEL_HINTING_FLAG;
+        }
+    }
+
+    /// No-close flag (Java `noClose`).
+    #[must_use]
+    pub const fn no_close(&self) -> bool {
+        self.flags & Self::NO_CLOSE_FLAG != 0
+    }
+
+    /// Sets the no-close flag.
+    pub fn set_no_close(&mut self, on: bool) {
+        if on {
+            self.flags |= Self::NO_CLOSE_FLAG;
+        } else {
+            self.flags &= !Self::NO_CLOSE_FLAG;
+        }
+    }
+
+    /// Has fill flag (Java `hasFillFlag`).
+    #[must_use]
+    pub const fn has_fill_flag(&self) -> bool {
+        self.flags & Self::HAS_FILL_FLAG != 0
+    }
+
+    /// Sets the has-fill flag.
+    pub fn set_has_fill_flag(&mut self, on: bool) {
+        if on {
+            self.flags |= Self::HAS_FILL_FLAG;
+        } else {
+            self.flags &= !Self::HAS_FILL_FLAG;
+        }
+    }
 }
 
 impl From<&V1LineStyle> for ExportLineStyle {
@@ -53,17 +147,12 @@ impl From<&V1LineStyle> for ExportLineStyle {
         Self {
             width: s.width,
             color: s.color,
-            is_line_style2: false,
-            no_h_scale_flag: false,
-            no_v_scale_flag: false,
-            pixel_hinting_flag: false,
             start_cap_style: 0,
             end_cap_style: 0,
             join_style: 0,
-            no_close: false,
             miter_limit_factor: 0.0,
-            has_fill_flag: false,
             fill_type: None,
+            flags: 0,
         }
     }
 }
@@ -73,17 +162,17 @@ impl From<&V2LineStyle> for ExportLineStyle {
         Self {
             width: s.width,
             color: s.color,
-            is_line_style2: true,
-            no_h_scale_flag: s.no_h_scale_flag,
-            no_v_scale_flag: s.no_v_scale_flag,
-            pixel_hinting_flag: s.pixel_hinting_flag,
             start_cap_style: s.start_cap_style,
             end_cap_style: s.end_cap_style,
             join_style: s.join_style,
-            no_close: s.no_close,
             miter_limit_factor: s.miter_limit_factor,
-            has_fill_flag: s.has_fill_flag,
             fill_type: s.fill_type.clone(),
+            flags: Self::IS_LINE_STYLE2_FLAG
+                | Self::bit(s.no_h_scale_flag, Self::NO_H_SCALE_FLAG)
+                | Self::bit(s.no_v_scale_flag, Self::NO_V_SCALE_FLAG)
+                | Self::bit(s.pixel_hinting_flag, Self::PIXEL_HINTING_FLAG)
+                | Self::bit(s.no_close, Self::NO_CLOSE_FLAG)
+                | Self::bit(s.has_fill_flag, Self::HAS_FILL_FLAG),
         }
     }
 }

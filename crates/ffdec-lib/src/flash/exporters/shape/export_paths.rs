@@ -165,23 +165,23 @@ fn export_line_path(
                     let mut miter = 3.0f32;
                     let mut has_fill = false;
                     auto_close = true;
-                    if ls.is_line_style2 {
-                        if ls.no_close {
+                    if ls.is_line_style2() {
+                        if ls.no_close() {
                             auto_close = false;
                         }
-                        if ls.no_h_scale_flag && ls.no_v_scale_flag {
+                        if ls.no_h_scale_flag() && ls.no_v_scale_flag() {
                             scale_mode = "NONE";
-                        } else if ls.no_h_scale_flag {
+                        } else if ls.no_h_scale_flag() {
                             scale_mode = "VERTICAL";
-                        } else if ls.no_v_scale_flag {
+                        } else if ls.no_v_scale_flag() {
                             scale_mode = "HORIZONTAL";
                         }
-                        pixel_hinting = ls.pixel_hinting_flag;
+                        pixel_hinting = ls.pixel_hinting_flag();
                         start_cap = ls.start_cap_style;
                         end_cap = ls.end_cap_style;
                         join = ls.join_style;
                         miter = ls.miter_limit_factor;
-                        has_fill = ls.has_fill_flag;
+                        has_fill = ls.has_fill_flag();
                     }
                     let _ = (pixel_hinting, end_cap);
                     let mut line_color = ls.color;
