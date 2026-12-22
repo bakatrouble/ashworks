@@ -184,7 +184,7 @@ impl DefineMorphShapeTag {
 
     /// Needed characters (Java `MorphShapeTag`:
     /// morph fill bitmap ids — documented core).
-    pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
+    pub fn get_needed_characters<S: std::hash::BuildHasher>(&self, needed: &mut HashSet<i32, S>) {
         for fill in &self.morph_fill_styles.fill_styles {
             if is_bitmap_fill(fill.fill_style_type) && fill.bitmap_id != 0 {
                 needed.insert(fill.bitmap_id);

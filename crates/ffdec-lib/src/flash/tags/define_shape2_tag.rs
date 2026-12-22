@@ -89,7 +89,7 @@ impl DefineShape2Tag {
     /// `SHAPEWITHSTYLE`: fill/line bitmap ids;
     /// style-change new-array bitmaps are not
     /// scanned — documented core).
-    pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
+    pub fn get_needed_characters<S: std::hash::BuildHasher>(&self, needed: &mut HashSet<i32, S>) {
         for fill in &self.shapes.fill_styles.fill_styles {
             if (fill.fill_style_type == FillStyle::REPEATING_BITMAP
                 || fill.fill_style_type == FillStyle::CLIPPED_BITMAP

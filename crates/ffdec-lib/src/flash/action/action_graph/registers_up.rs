@@ -16,11 +16,10 @@ use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 
 /// Makes define registers up (Java
 /// `makeDefineRegistersUp`).
-#[expect(
-    clippy::implicit_hasher,
-    reason = "Java HashSet<Integer> definedRegisters"
-)]
-pub fn make_define_registers_up(list: &mut Vec<Stmt>, defined_registers: &mut HashSet<String>) {
+pub fn make_define_registers_up<S: std::hash::BuildHasher>(
+    list: &mut Vec<Stmt>,
+    defined_registers: &mut HashSet<String, S>,
+) {
     let mut i: i64 = 0;
     while i >= 0 && i < i64::try_from(list.len()).unwrap_or(i64::MAX) {
         let index = usize::try_from(i).unwrap_or(0);
@@ -74,10 +73,10 @@ fn store_name(expr: &ExprRef) -> Option<Rc<str>> {
     clippy::cognitive_complexity,
     reason = "Java makeDefineRegistersUp phases kept sequential"
 )]
-fn make_register_defines_up(
+fn make_register_defines_up<S: std::hash::BuildHasher>(
     list: &mut Vec<Stmt>,
     index: usize,
-    defined_registers: &mut HashSet<String>,
+    defined_registers: &mut HashSet<String, S>,
     ri: &mut i64,
 ) {
     // For-in header variable (Java visitor special case).
@@ -189,10 +188,10 @@ fn undefined_define(name: Rc<str>) -> Stmt {
 /// Visitor walk (Java `visit` body): registers nested
 /// defines and hoists declarations. Returns nothing;
 /// insertions land in `list` at `ri`.
-fn visit_register_define_stmt(
+fn visit_register_define_stmt<S: std::hash::BuildHasher>(
     stmt: &Stmt,
     list: &mut Vec<Stmt>,
-    defined_registers: &mut HashSet<String>,
+    defined_registers: &mut HashSet<String, S>,
     seen: &mut Vec<usize>,
     ri: &mut i64,
 ) {
@@ -209,10 +208,10 @@ fn visit_register_define_stmt(
     }
 }
 
-fn visit_register_define_expr(
+fn visit_register_define_expr<S: std::hash::BuildHasher>(
     expr: &ExprRef,
     list: &mut Vec<Stmt>,
-    defined_registers: &mut HashSet<String>,
+    defined_registers: &mut HashSet<String, S>,
     seen: &mut Vec<usize>,
     ri: &mut i64,
 ) {

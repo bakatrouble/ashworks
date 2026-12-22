@@ -190,7 +190,7 @@ pub type TranslateViaGraphResult =
     clippy::too_many_arguments,
     clippy::implicit_hasher,
     clippy::needless_pass_by_value,
-    reason = "mirrors the 21-argument Java translateViaGraph entry; Java Set<String> usedDeobfuscations is the port HashSet; shared Rc registries pass by value as upstream aliases them"
+    reason = "21-argument translateViaGraph entry; usedDeobfuscations is a std-hasher set stored in std-typed fields; shared Rc registries pass by value as aliases"
 )]
 pub fn translate_via_graph(
     used_deobfuscations: HashSet<String>,

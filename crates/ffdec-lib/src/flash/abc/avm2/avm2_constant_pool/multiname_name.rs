@@ -19,11 +19,11 @@ use super::name_resolution::{
 };
 
 impl Avm2ConstantPool {
-    fn type_name_to_str(
+    fn type_name_to_str<S: std::hash::BuildHasher + Clone>(
         &self,
         qname_index: i32,
         params: &[u32],
-        used_deobfuscations: &HashSet<String>,
+        used_deobfuscations: &HashSet<String, S>,
         fully_qualified_names: &[DottedChain],
         dont_deobfuscate: bool,
         with_suffix: bool,
@@ -66,10 +66,10 @@ impl Avm2ConstantPool {
     /// null/empty checks; `used_deobfuscations` is threaded
     /// for signature fidelity (identity stand-in).
     #[must_use]
-    pub fn multiname_get_name(
+    pub fn multiname_get_name<S: std::hash::BuildHasher + Clone>(
         &self,
         index: i32,
-        used_deobfuscations: &HashSet<String>,
+        used_deobfuscations: &HashSet<String, S>,
         fully_qualified_names: &[DottedChain],
         dont_deobfuscate: bool,
         with_suffix: bool,
@@ -153,10 +153,10 @@ impl Avm2ConstantPool {
     /// display name plus the custom-namespace reference
     /// value Java writes through `customNamespaceRef`.
     #[must_use]
-    pub fn multiname_get_name_and_custom_namespace(
+    pub fn multiname_get_name_and_custom_namespace<S: std::hash::BuildHasher + Clone>(
         &self,
         index: i32,
-        used_deobfuscations: &HashSet<String>,
+        used_deobfuscations: &HashSet<String, S>,
         fully_qualified_names: &[DottedChain],
         dont_deobfuscate: bool,
         with_suffix: bool,
@@ -238,10 +238,10 @@ impl Avm2ConstantPool {
     /// `getNameWithNamespace`; the Java result cache is
     /// skipped — see module doc).
     #[must_use]
-    pub fn multiname_get_name_with_namespace(
+    pub fn multiname_get_name_with_namespace<S: std::hash::BuildHasher + Clone>(
         &self,
         index: i32,
-        used_deobfuscations: &HashSet<String>,
+        used_deobfuscations: &HashSet<String, S>,
         with_suffix: bool,
     ) -> DottedChain {
         let mut ns_name = self.multiname_simple_namespace_name(index);

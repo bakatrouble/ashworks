@@ -31,12 +31,12 @@ pub(super) fn convert_stack_item(
 
 /// Recorded IR for a static register value: converted
 /// once and Rc-shared across getlocal substitutions.
-pub(super) fn static_ir_cached(
+pub(super) fn static_ir_cached<S: std::hash::BuildHasher>(
     stack: &mut TranslateStack,
     ld: &LocalData,
     reg_id: i32,
     value: ItemId,
-    cache: &mut HashMap<i32, ExprRef>,
+    cache: &mut HashMap<i32, ExprRef, S>,
 ) -> ExprRef {
     if let Some(ir) = cache.get(&reg_id) {
         return ir.clone();

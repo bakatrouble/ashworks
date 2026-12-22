@@ -25,7 +25,7 @@ pub trait ImageTag: CharacterIdTag {
     /// Needed characters (Java `CharacterTag`
     /// default adds the character id; image
     /// subclasses in this slice keep the default).
-    fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
+    fn get_needed_characters<S: std::hash::BuildHasher>(&self, needed: &mut HashSet<i32, S>) {
         needed.insert(self.image_character_id());
     }
 }

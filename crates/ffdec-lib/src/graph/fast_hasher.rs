@@ -78,10 +78,10 @@ impl Hasher for FastHasher {
 pub type FastBuildHasher = BuildHasherDefault<FastHasher>;
 
 /// Fast-hasher map alias.
-pub type FastHashMap<K, V> = HashMap<K, V, FastBuildHasher>;
+pub type FastHashMap<K, V, S = FastBuildHasher> = HashMap<K, V, S>;
 
 /// Fast-hasher set alias.
-pub type FastHashSet<K> = HashSet<K, FastBuildHasher>;
+pub type FastHashSet<K, S = FastBuildHasher> = HashSet<K, S>;
 
 /// Empty fast-hasher map.
 #[must_use]

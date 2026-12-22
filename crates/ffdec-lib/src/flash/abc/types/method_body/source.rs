@@ -68,7 +68,7 @@ pub(super) fn method_print_ctx(
 #[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
-    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
+    reason = "toString entry arity is positional for call compatibility; set params are std-hasher sets stored in std-typed fields"
 )]
 #[must_use]
 pub fn method_body_source_full(
@@ -111,7 +111,7 @@ pub fn method_body_source_full(
 #[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
-    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
+    reason = "toString entry arity is positional for call compatibility; set params are std-hasher sets stored in std-typed fields"
 )]
 #[must_use]
 pub fn method_body_source_full_with_names(

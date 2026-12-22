@@ -249,10 +249,10 @@ impl DefineEditTextTag {
     /// Needed characters/classes (Java
     /// `getNeededCharacters` core: font id/class;
     /// HTML sub-font scan deferred).
-    pub fn get_needed_characters(
+    pub fn get_needed_characters<S: std::hash::BuildHasher>(
         &self,
-        needed: &mut HashSet<i32>,
-        needed_classes: &mut HashSet<String>,
+        needed: &mut HashSet<i32, S>,
+        needed_classes: &mut HashSet<String, S>,
     ) {
         if self.has_font {
             needed.insert(self.font_id);

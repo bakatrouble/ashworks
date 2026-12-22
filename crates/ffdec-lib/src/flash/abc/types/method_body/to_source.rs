@@ -31,7 +31,7 @@ use crate::graph::scope_stack::ScopeStack;
 #[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
-    reason = "Java convert arity mirrors the upstream signature; Java Set params are the port HashSet"
+    reason = "convert entry arity is positional for call compatibility; set params are std-hasher sets stored in std-typed fields"
 )]
 pub fn convert_method_body_items(
     abc: &Rc<Abc>,
@@ -75,7 +75,7 @@ pub fn convert_method_body_items(
 #[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
-    reason = "Java convert arity mirrors the upstream signature; Java Set params are the port HashSet"
+    reason = "convert entry arity is positional for call compatibility; set params are std-hasher sets stored in std-typed fields"
 )]
 pub fn convert_method_body_items_with_names(
     abc: &Rc<Abc>,

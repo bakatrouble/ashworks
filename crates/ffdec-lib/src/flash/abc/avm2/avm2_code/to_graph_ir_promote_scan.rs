@@ -109,13 +109,16 @@ fn is_method_local_expr(expr: &ExprRef) -> bool {
 
 /// Uninitialized instance slot names (multiname indices
 /// and inner name indices resolved to name strings).
-pub(super) fn collect_uninitialized_instance_slot_names(
+pub(super) fn collect_uninitialized_instance_slot_names<
+    S1: std::hash::BuildHasher + Clone,
+    S2: std::hash::BuildHasher,
+>(
     _abc: &Abc,
     constants: &Avm2ConstantPool,
-    used_deobfuscations: &HashSet<String>,
+    used_deobfuscations: &HashSet<String, S1>,
     traits: &[Trait],
     assigned: &[(TraitKey, AssignedValueIr)],
-    out_names: &mut HashSet<String>,
+    out_names: &mut HashSet<String, S2>,
 ) {
     for trait_ in traits {
         if !is_slot_const_trait(trait_) {
@@ -142,13 +145,16 @@ pub(super) fn collect_uninitialized_instance_slot_names(
 
 /// Inherited uninitialized instance slot names
 /// (same-ABC superclass walk).
-pub(super) fn collect_uninitialized_inherited_names(
+pub(super) fn collect_uninitialized_inherited_names<
+    S1: std::hash::BuildHasher + Clone,
+    S2: std::hash::BuildHasher,
+>(
     abc: &Abc,
     constants: &Avm2ConstantPool,
-    used_deobfuscations: &HashSet<String>,
+    used_deobfuscations: &HashSet<String, S1>,
     class_index: i32,
     assigned: &[(TraitKey, AssignedValueIr)],
-    out_names: &mut HashSet<String>,
+    out_names: &mut HashSet<String, S2>,
 ) {
     if class_index < 0 || usize::try_from(class_index).unwrap_or(usize::MAX) >= abc.instances.len()
     {

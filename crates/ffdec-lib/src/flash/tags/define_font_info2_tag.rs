@@ -122,7 +122,10 @@ impl DefineFontInfo2Tag {
     /// Needed characters (Java
     /// `getNeededCharacters`, mirroring the
     /// `DefineFontInfoTag` port).
-    pub fn get_needed_characters(&self, needed: &mut std::collections::HashSet<i32>) {
+    pub fn get_needed_characters<S: std::hash::BuildHasher>(
+        &self,
+        needed: &mut std::collections::HashSet<i32, S>,
+    ) {
         needed.insert(self.font_id);
     }
 

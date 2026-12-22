@@ -112,8 +112,11 @@ impl DefineSpriteTag {
     /// container, which this SWF-less signature
     /// lacks; the `needed_characters` dispatcher
     /// (which has the container) covers them.
-    pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
-        let mut needed_classes: HashSet<String> = HashSet::new();
+    pub fn get_needed_characters<S: std::hash::BuildHasher + Default>(
+        &self,
+        needed: &mut HashSet<i32, S>,
+    ) {
+        let mut needed_classes: HashSet<String, S> = HashSet::with_hasher(S::default());
         for sub in &self.sub_tags {
             match sub {
                 ResolvedTag::PlaceObject(t) => t.get_needed_characters(needed),

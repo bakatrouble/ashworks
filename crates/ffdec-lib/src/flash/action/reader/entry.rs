@@ -129,7 +129,13 @@ pub fn read_action_list_with_mode(
     if fire_action_list_parsed(&mut list, None) {
         let charset = list.charset.clone();
         let file_data = std::mem::take(&mut list.file_data);
-        list = fix_action_list(list.actions, None, &charset, version, file_data);
+        list = fix_action_list(
+            list.actions,
+            None::<&HashMap<i64, i64>>,
+            &charset,
+            version,
+            file_data,
+        );
     }
     if deobfuscation_mode == 1 {
         ActionDeobfuscator.action_list_parsed(&mut list);

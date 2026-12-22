@@ -33,13 +33,12 @@ use super::to_graph_ir_promote_scan::{
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    clippy::implicit_hasher,
     reason = "faithful port of the Java promotion loop over its collected locals; standard-hasher sets like Java"
 )]
-pub fn promote_trait_initializers_ir(
+pub fn promote_trait_initializers_ir<S: std::hash::BuildHasher + Clone>(
     list: &mut Vec<Stmt>,
     constants: &Avm2ConstantPool,
-    used_deobfuscations: &HashSet<String>,
+    used_deobfuscations: &HashSet<String, S>,
     initializer_type: i32,
     method_index: i32,
     is_static: bool,

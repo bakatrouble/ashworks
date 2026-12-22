@@ -103,7 +103,7 @@ impl DefineTextTag {
 
     /// Needed characters (Java `TextTag`: own id
     /// plus record font ids — documented core).
-    pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
+    pub fn get_needed_characters<S: std::hash::BuildHasher>(&self, needed: &mut HashSet<i32, S>) {
         for record in &self.text_records {
             if record.style_flags_has_font {
                 needed.insert(record.font_id);

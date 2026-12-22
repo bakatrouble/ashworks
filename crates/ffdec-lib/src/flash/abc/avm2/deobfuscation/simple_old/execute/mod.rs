@@ -54,7 +54,7 @@ pub(super) use helpers::pop_instruction;
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     clippy::implicit_hasher,
-    reason = "Java executeInstructions arity mirrors the upstream signature; the Java method ports branch-by-branch; Java maps are the port HashMap; unit arena installed by callers"
+    reason = "executeInstructions arity is positional; replacement maps are std-hasher maps stored in std-typed fields; unit arena installed by callers"
 )]
 pub fn execute_instructions(
     replacements: &mut InstructionReplacements<'_>,

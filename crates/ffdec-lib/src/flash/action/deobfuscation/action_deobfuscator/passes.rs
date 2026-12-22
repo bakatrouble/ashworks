@@ -181,10 +181,9 @@ pub fn remove_get_times(fast: &mut FastActionList) -> bool {
 /// Follow the script entry with known variable
 /// assignments before examining every block
 /// (Java `removeObfuscationAtEntry`).
-#[expect(clippy::implicit_hasher, reason = "shared fake-function map type")]
-pub fn remove_obfuscation_at_entry(
+pub fn remove_obfuscation_at_entry<S: std::hash::BuildHasher>(
     fast: &mut FastActionList,
-    fake_functions: &HashMap<String, ScriptValue>,
+    fake_functions: &HashMap<String, ScriptValue, S>,
 ) {
     if fast.is_empty() {
         return;
@@ -217,10 +216,9 @@ pub fn remove_obfuscation_at_entry(
 /// Prefer reachable paths from the entry over
 /// physical order (Java
 /// `removeObfuscationInFlowOrder`).
-#[expect(clippy::implicit_hasher, reason = "shared fake-function map type")]
-pub fn remove_obfuscation_in_flow_order(
+pub fn remove_obfuscation_in_flow_order<S: std::hash::BuildHasher>(
     fast: &mut FastActionList,
-    fake_functions: &HashMap<String, ScriptValue>,
+    fake_functions: &HashMap<String, ScriptValue, S>,
 ) {
     let charset = fast.get_charset().to_string();
     fast.remove_unreachable_actions();
@@ -295,10 +293,9 @@ pub fn remove_obfuscation_in_flow_order(
 
 /// Folds constant prefixes at each remaining
 /// start (Java `removeObfuscationIfs`).
-#[expect(clippy::implicit_hasher, reason = "shared fake-function map type")]
-pub fn remove_obfuscation_ifs(
+pub fn remove_obfuscation_ifs<S: std::hash::BuildHasher>(
     fast: &mut FastActionList,
-    fake_functions: &HashMap<String, ScriptValue>,
+    fake_functions: &HashMap<String, ScriptValue, S>,
     use_variables: bool,
 ) -> bool {
     if fast.is_empty() {

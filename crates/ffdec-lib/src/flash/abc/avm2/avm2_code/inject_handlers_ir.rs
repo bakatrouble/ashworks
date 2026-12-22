@@ -48,14 +48,10 @@ pub fn new_activation_expr() -> ExprRef {
 
 /// Trait type as an IR type (Java
 /// `AbcIndexing.multinameToType`, unbounded on failure).
-#[expect(
-    clippy::implicit_hasher,
-    reason = "Java signature carries HashSet<String> usedDeobfuscations"
-)]
 #[must_use]
-pub fn trait_type_ir(
+pub fn trait_type_ir<S: std::hash::BuildHasher + Clone>(
     constants: &Avm2ConstantPool,
-    used_deobfuscations: &HashSet<String>,
+    used_deobfuscations: &HashSet<String, S>,
     trait_: &Trait,
 ) -> Option<TypeExpr> {
     let type_index = i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX);

@@ -309,13 +309,9 @@ pub(crate) fn refix_with(
 
 /// Java `ActionListReader.fixActionList`.
 #[must_use]
-#[expect(
-    clippy::implicit_hasher,
-    reason = "callers pass the reader's RandomState map (Java HashMap)"
-)]
-pub fn fix_action_list(
+pub fn fix_action_list<S: std::hash::BuildHasher>(
     actions_in: Vec<ActionBox>,
-    next_offsets: Option<&HashMap<i64, i64>>,
+    next_offsets: Option<&HashMap<i64, i64, S>>,
     charset: &str,
     version: i32,
     file_data: Vec<u8>,

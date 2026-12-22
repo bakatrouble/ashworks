@@ -97,7 +97,7 @@ impl DefineButton2Tag {
 
     /// Needed characters (Java
     /// `getNeededCharacters`: record character ids).
-    pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
+    pub fn get_needed_characters<S: std::hash::BuildHasher>(&self, needed: &mut HashSet<i32, S>) {
         for record in &self.characters {
             needed.insert(record.character_id);
         }

@@ -228,7 +228,7 @@ pub fn get_fake_function_results(fast: &mut FastActionList) -> HashMap<String, S
                 &mut local_data,
                 None,
                 &mut result,
-                None,
+                None::<&HashMap<String, ScriptValue>>,
                 true,
                 false,
                 &loop_headers,

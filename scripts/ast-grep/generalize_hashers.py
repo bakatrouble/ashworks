@@ -96,6 +96,8 @@ def process_file(path):
                                 abs_edits.append((pos, pos, ", S"))
                 generics = fn.field("generics")
                 name_node = fn.field("name")
+                if generics is not None and "BuildHasher" in generics.text():
+                    continue
                 if generics is not None and generics.text().strip() not in ("", "<>"):
                     pos = generics.range().end.index - 1
                     abs_edits.append((pos, pos, ", S: std::hash::BuildHasher"))

@@ -150,7 +150,7 @@ fn directive_stmts(block: &ImportBlock) -> Vec<Stmt> {
     clippy::too_many_arguments,
     clippy::implicit_hasher,
     clippy::too_many_lines,
-    reason = "Java appendTo arity mirrors the upstream signature"
+    reason = "appendTo arity is positional for call compatibility; set params are std-hasher sets"
 )]
 #[must_use]
 pub fn script_pack_stmts(
@@ -298,7 +298,7 @@ pub fn script_pack_stmts(
 /// script-init tail).
 #[allow(
     clippy::too_many_arguments,
-    reason = "Java appendTo arity mirrors the upstream signature"
+    reason = "appendTo arity is positional for call compatibility; set params are std-hasher sets"
 )]
 fn sinit_stmt(
     pack: &ScriptPack,

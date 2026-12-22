@@ -27,13 +27,9 @@ use crate::graph::item_arena::alloc_current;
 /// cyclic-typename check via
 /// `abc_indexing::is_cyclic_type_name`).
 #[must_use]
-#[expect(
-    clippy::implicit_hasher,
-    reason = "Java Set<String> usedDeobfuscations is the port HashSet"
-)]
-pub fn multiname_to_type(
+pub fn multiname_to_type<S: std::hash::BuildHasher + Clone>(
     constants: &Avm2ConstantPool,
-    used_deobfuscations: &HashSet<String>,
+    used_deobfuscations: &HashSet<String, S>,
     index: i32,
 ) -> Option<ItemId> {
     use ash_abc_core::constant_pool::Multiname;

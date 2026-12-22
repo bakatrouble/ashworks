@@ -239,7 +239,7 @@ impl PlaceObject2Tag {
 
     /// Needed characters (Java
     /// `getNeededCharacters`).
-    pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
+    pub fn get_needed_characters<S: std::hash::BuildHasher>(&self, needed: &mut HashSet<i32, S>) {
         if self.place_flag_has_character {
             needed.insert(self.character_id);
         }

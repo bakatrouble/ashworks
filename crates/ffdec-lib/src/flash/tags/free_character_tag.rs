@@ -52,7 +52,7 @@ impl FreeCharacterTag {
     /// Needed characters (Java
     /// `getNeededCharacters`: adds `characterId`;
     /// the class-name/SWF params are unused here).
-    pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
+    pub fn get_needed_characters<S: std::hash::BuildHasher>(&self, needed: &mut HashSet<i32, S>) {
         needed.insert(self.character_id);
     }
 

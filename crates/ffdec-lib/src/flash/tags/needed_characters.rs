@@ -47,15 +47,11 @@ use super::resolved_tag::ResolvedTag;
 /// sub-tags only (Java `DefineSpriteTag.java:486`:
 /// `PlaceObjectTypeTag`, `StartSoundTag`,
 /// `StartSound2Tag`, `VideoFrameTag`).
-#[expect(
-    clippy::implicit_hasher,
-    reason = "HashSet is the collector currency of every per-tag port; callers pass std HashSets"
-)]
-pub fn get_needed_characters(
+pub fn get_needed_characters<S: std::hash::BuildHasher>(
     tag: &ResolvedTag,
     swf: &Swf,
-    needed: &mut HashSet<i32>,
-    needed_classes: &mut HashSet<String>,
+    needed: &mut HashSet<i32, S>,
+    needed_classes: &mut HashSet<String, S>,
 ) {
     match tag {
         ResolvedTag::DefineShape(t) => t.get_needed_characters(needed),

@@ -49,16 +49,16 @@ use crate::flash::action::swf4::ActionNot;
     clippy::cognitive_complexity,
     reason = "Java interpreter ported as written"
 )]
-pub(super) fn execute_actions(
+pub(super) fn execute_actions<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
     fast: &FastActionList,
     start_item: usize,
     local_data: &mut LocalDataArea,
     constant_pool: Option<&ActionConstantPool>,
     result: &mut ExecutionResult,
-    fake_functions: Option<&HashMap<String, ScriptValue>>,
+    fake_functions: Option<&HashMap<String, ScriptValue, S1>>,
     use_variables: bool,
     starts_at_entry: bool,
-    loop_headers: &HashSet<usize>,
+    loop_headers: &HashSet<usize, S2>,
 ) -> usize {
     let mut item = start_item;
     if fast.item(item).action.action_is_exit() {

@@ -25,10 +25,10 @@ impl PlaceObject3Tag {
     /// `getNeededCharacters`; class-name resolution
     /// via the SWF container is deferred — class
     /// names are reported into `needed_classes`).
-    pub fn get_needed_characters(
+    pub fn get_needed_characters<S: std::hash::BuildHasher>(
         &self,
-        needed: &mut HashSet<i32>,
-        needed_classes: &mut HashSet<String>,
+        needed: &mut HashSet<i32, S>,
+        needed_classes: &mut HashSet<String, S>,
     ) {
         if self.place_flag_has_character {
             needed.insert(self.character_id);

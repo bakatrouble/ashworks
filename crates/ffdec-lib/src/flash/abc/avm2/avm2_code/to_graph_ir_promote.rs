@@ -39,9 +39,9 @@ pub(super) fn put_assigned(
 
 /// Trait name via the pool (deobfuscated like the
 /// legacy trait-entry names).
-pub(super) fn trait_name(
+pub(super) fn trait_name<S: std::hash::BuildHasher + Clone>(
     constants: &Avm2ConstantPool,
-    used_deobfuscations: &HashSet<String>,
+    used_deobfuscations: &HashSet<String, S>,
     trait_: &Trait,
 ) -> String {
     constants.multiname_get_name(

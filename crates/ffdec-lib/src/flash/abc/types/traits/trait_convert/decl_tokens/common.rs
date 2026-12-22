@@ -163,15 +163,11 @@ pub fn metadata_entries(
 /// `toString` adjustment: the body's own trait names are
 /// removed; mirrors `method_body_tokens_with_names`).
 #[must_use]
-#[expect(
-    clippy::implicit_hasher,
-    reason = "callers pass the conversion used-set (Java HashSet<String>)"
-)]
-pub fn adjusted_fqn(
+pub fn adjusted_fqn<S: std::hash::BuildHasher + Clone>(
     abc: &Rc<Abc>,
     base: &[DottedChain],
     body_traits: &[Trait],
-    used_deobfuscations: &std::collections::HashSet<String>,
+    used_deobfuscations: &std::collections::HashSet<String, S>,
 ) -> Vec<DottedChain> {
     let pool = Avm2ConstantPool::new(abc.clone());
     let mut out = base.to_vec();

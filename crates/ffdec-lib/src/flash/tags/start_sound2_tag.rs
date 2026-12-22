@@ -62,7 +62,11 @@ impl StartSound2Tag {
     /// resolves `soundClassName` through the SWF
     /// container; an unresolved class inserts -1,
     /// matching `SWF.getCharacterId`).
-    pub fn get_needed_characters(&self, needed: &mut HashSet<i32>, swf: &Swf) {
+    pub fn get_needed_characters<S: std::hash::BuildHasher>(
+        &self,
+        needed: &mut HashSet<i32, S>,
+        swf: &Swf,
+    ) {
         let character_id = swf
             .get_character_id_by_class(&self.sound_class_name)
             .unwrap_or(-1);
