@@ -246,7 +246,15 @@ impl GraphTargetItem for SetMemberActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            object: self.object,
+            object_name: self.object_name,
+            compound_value: self.compound_value,
+            compound_operator: self.compound_operator.clone(),
+            is_setter: self.is_setter,
+            temp_register: self.temp_register,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

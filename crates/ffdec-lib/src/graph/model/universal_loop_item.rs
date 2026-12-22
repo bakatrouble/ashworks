@@ -165,7 +165,9 @@ impl GraphTargetItem for UniversalLoopItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            while_item: self.while_item.clone(),
+        })
     }
 
     fn get_first_part(&self) -> Option<GraphPartRef> {

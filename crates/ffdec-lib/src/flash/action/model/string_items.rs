@@ -221,7 +221,10 @@ impl GraphTargetItem for GotoFrameActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            frame: self.frame,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
@@ -336,7 +339,11 @@ impl GraphTargetItem for GetURLActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            url_string: self.url_string.clone(),
+            target_string: self.target_string.clone(),
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -111,7 +111,10 @@ impl GraphTargetItem for DoubleValueAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            avm2: self.avm2.clone(),
+            value: self.value,
+        })
     }
 
     #[expect(

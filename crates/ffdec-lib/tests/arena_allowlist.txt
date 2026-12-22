@@ -128,7 +128,7 @@ clone_box|flash/action/model/enumerated_value_action_item.rs|1
 clone_box|flash/action/model/exit_items.rs|2
 clone_box|flash/action/model/extends_implements_items.rs|2
 clone_box|flash/action/model/fscommand_items.rs|2
-clone_box|flash/action/model/function_action_item.rs|1
+clone_box|flash/action/model/function_action_item/mod.rs|1
 clone_box|flash/action/model/get_member_action_item.rs|1
 clone_box|flash/action/model/get_property_action_item.rs|1
 clone_box|flash/action/model/get_variable_action_item.rs|1
@@ -377,7 +377,7 @@ dyn-target|flash/action/model/enumerated_value_action_item.rs|1
 dyn-target|flash/action/model/exit_items.rs|4
 dyn-target|flash/action/model/extends_implements_items.rs|4
 dyn-target|flash/action/model/fscommand_items.rs|4
-dyn-target|flash/action/model/function_action_item.rs|1
+dyn-target|flash/action/model/function_action_item/mod.rs|1
 dyn-target|flash/action/model/get_member_action_item.rs|1
 dyn-target|flash/action/model/get_property_action_item.rs|1
 dyn-target|flash/action/model/get_variable_action_item.rs|1
@@ -612,13 +612,13 @@ item-clone|flash/action/model/clauses/try_action_item.rs|1
 item-clone|flash/action/model/clauses/with_action_item.rs|1
 item-clone|flash/action/model/define_local_action_item.rs|1
 item-clone|flash/action/model/delete_action_item.rs|1
-item-clone|flash/action/model/direct_value_action_item/mod.rs|1
+item-clone|flash/action/model/direct_value_action_item/clone_impl.rs|1
 item-clone|flash/action/model/enumerate_action_item.rs|1
 item-clone|flash/action/model/enumerated_value_action_item.rs|1
 item-clone|flash/action/model/exit_items.rs|2
 item-clone|flash/action/model/extends_implements_items.rs|2
 item-clone|flash/action/model/fscommand_items.rs|2
-item-clone|flash/action/model/function_action_item.rs|1
+item-clone|flash/action/model/function_action_item/clone_impl.rs|1
 item-clone|flash/action/model/get_member_action_item.rs|1
 item-clone|flash/action/model/get_property_action_item.rs|1
 item-clone|flash/action/model/get_variable_action_item.rs|1

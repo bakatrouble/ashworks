@@ -230,7 +230,14 @@ impl GraphTargetItem for SetVariableActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            name: self.name,
+            compound_value: self.compound_value,
+            compound_operator: self.compound_operator.clone(),
+            force_use_set: self.force_use_set,
+            temp_register: self.temp_register,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

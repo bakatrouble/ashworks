@@ -213,6 +213,11 @@ impl GraphTargetItem for WhileItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            loop_base: self.loop_base.clone(),
+            expression: self.expression.clone(),
+            commands: self.commands.clone(),
+            label_used: std::cell::Cell::new(self.label_used.get()),
+        })
     }
 }

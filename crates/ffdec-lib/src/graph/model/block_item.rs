@@ -96,6 +96,9 @@ impl GraphTargetItem for BlockItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            commands: self.commands.clone(),
+        })
     }
 }

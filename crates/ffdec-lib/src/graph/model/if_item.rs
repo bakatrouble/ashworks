@@ -174,6 +174,14 @@ impl GraphTargetItem for IfItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            expression: self.expression,
+            on_true: self.on_true.clone(),
+            on_false: self.on_false.clone(),
+            decision_part: self.decision_part.clone(),
+            on_true_part: self.on_true_part.clone(),
+            on_false_part: self.on_false_part.clone(),
+        })
     }
 }

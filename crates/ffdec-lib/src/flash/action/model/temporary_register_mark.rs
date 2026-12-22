@@ -87,7 +87,10 @@ impl GraphTargetItem for TemporaryRegisterMark {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            temp_reg: self.temp_reg.clone(),
+        })
     }
 }
 

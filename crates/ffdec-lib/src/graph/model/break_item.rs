@@ -124,6 +124,11 @@ impl GraphTargetItem for BreakItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            loop_id: self.loop_id,
+            label_required: self.label_required.clone(),
+            is_script_end: self.is_script_end,
+        })
     }
 }

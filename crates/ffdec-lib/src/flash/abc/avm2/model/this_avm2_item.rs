@@ -161,7 +161,12 @@ impl GraphTargetItem for ThisAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            avm2: self.avm2.clone(),
+            class_name: self.class_name.clone(),
+            basic_object: self.basic_object,
+            show_class_name: self.show_class_name,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

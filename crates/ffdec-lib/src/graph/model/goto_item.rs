@@ -156,6 +156,10 @@ impl GraphTargetItem for GotoItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            label_name: self.label_name.clone(),
+            target_commands: self.target_commands.clone(),
+        })
     }
 }

@@ -42,6 +42,8 @@ mod hash;
 
 use super::constant_pool::ConstantPool;
 pub use hash::push_value_to_ecma;
+
+mod clone_impl;
 use hash::{is_level_name, java_value_hash, push_value_to_number};
 
 /// Direct literal value (Java `DirectValueActionItem`).
@@ -58,17 +60,6 @@ pub struct DirectValueActionItem {
     /// Value computed through a register once resolved
     /// (Java `computedRegValue`).
     pub computed_reg_value: Option<crate::graph::item_arena::ItemId>,
-}
-
-impl Clone for DirectValueActionItem {
-    fn clone(&self) -> Self {
-        Self {
-            action_item: self.action_item.clone(),
-            value: self.value.clone(),
-            constants: self.constants.clone(),
-            computed_reg_value: self.computed_reg_value,
-        }
-    }
 }
 
 /// Printed register name (Java
@@ -358,7 +349,12 @@ impl GraphTargetItem for DirectValueActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            value: self.value.clone(),
+            constants: self.constants.clone(),
+            computed_reg_value: self.computed_reg_value,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

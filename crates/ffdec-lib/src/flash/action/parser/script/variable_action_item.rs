@@ -248,6 +248,14 @@ impl GraphTargetItem for VariableActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            boxed_value: self.boxed_value,
+            variable_name: self.variable_name.clone(),
+            store_value: self.store_value,
+            definition: self.definition,
+            resolved_member: self.resolved_member.clone(),
+            position: self.position,
+        })
     }
 }

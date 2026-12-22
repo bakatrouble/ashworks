@@ -244,7 +244,13 @@ impl GraphTargetItem for ForInActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            loop_base: self.loop_base.clone(),
+            variable_name: self.variable_name,
+            enum_variable: self.enum_variable,
+            commands: self.commands.clone(),
+            label_used: Cell::new(self.label_used.get()),
+        })
     }
 }
 

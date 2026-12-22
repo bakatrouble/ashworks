@@ -176,7 +176,15 @@ impl GraphTargetItem for CallPropertyAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            avm2: self.avm2.clone(),
+            receiver: self.receiver,
+            property_name: self.property_name,
+            arguments: self.arguments.clone(),
+            is_void: self.is_void,
+            type_item: self.type_item,
+            is_static: self.is_static,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

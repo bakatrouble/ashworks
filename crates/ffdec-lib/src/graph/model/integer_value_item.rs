@@ -107,7 +107,10 @@ impl GraphTargetItem for IntegerValueItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            int_value: self.int_value,
+        })
     }
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<IntegerValueItem>() {

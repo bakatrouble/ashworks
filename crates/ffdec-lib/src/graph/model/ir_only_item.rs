@@ -109,7 +109,10 @@ impl GraphTargetItem for IrOnlyItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            recorded_stmts: self.recorded_stmts.clone(),
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -129,7 +129,11 @@ impl GraphTargetItem for UnresolvedConstantActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            computed_reg_value: self.computed_reg_value,
+            index: self.index,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

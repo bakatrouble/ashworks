@@ -176,7 +176,14 @@ impl GraphTargetItem for GetSlotAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            avm2: self.avm2.clone(),
+            slot_name_index: self.slot_name_index,
+            scope: self.scope,
+            slot_object: self.slot_object,
+            slot_index: self.slot_index,
+            slot_type: self.slot_type,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -156,7 +156,11 @@ impl GraphTargetItem for PopItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            order: self.order,
+            resolved_value: self.resolved_value,
+        })
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

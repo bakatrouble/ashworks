@@ -255,7 +255,18 @@ impl GraphTargetItem for TryActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            try_commands: self.try_commands.as_ref().map(|list| clone_list(list)),
+            catch_exception_names: clone_list(&self.catch_exception_names),
+            catch_exception_types: self.catch_exception_types.clone(),
+            catch_commands: self
+                .catch_commands
+                .iter()
+                .map(|list| clone_list(list))
+                .collect(),
+            finally_commands: self.finally_commands.as_ref().map(|list| clone_list(list)),
+        })
     }
 }
 

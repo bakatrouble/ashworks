@@ -118,7 +118,10 @@ impl GraphTargetItem for NotCompileTimeItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            object: self.object,
+        })
     }
 
     fn get_through_not_compilable<'a>(

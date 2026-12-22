@@ -129,7 +129,11 @@ impl GraphTargetItem for InterfaceActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            name: self.name,
+            super_interfaces: self.super_interfaces.clone(),
+        })
     }
 }
 

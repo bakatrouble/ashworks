@@ -299,7 +299,14 @@ impl GraphTargetItem for BinaryOpItemBase {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            left_side: self.left_side,
+            right_side: self.right_side,
+            operator: self.operator.clone(),
+            coerce_left: self.coerce_left.clone(),
+            coerce_right: self.coerce_right.clone(),
+        })
     }
 
     fn simplify(

@@ -238,7 +238,17 @@ impl GraphTargetItem for GetVariableActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            name: self.name,
+            print_obfuscated_name: self.print_obfuscated_name,
+            // Java shallow clone shares `computedValue`.
+            computed_value: self.computed_value,
+            computed_result: self.computed_result.clone(),
+            computed_compiletime: self.computed_compiletime,
+            computed_variable_computed: self.computed_variable_computed,
+            is_simple: self.is_simple,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

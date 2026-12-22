@@ -273,6 +273,12 @@ impl GraphTargetItem for SetTemporaryItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            temp_index: self.temp_index,
+            declaration: self.declaration,
+            ref_count: self.ref_count,
+            suffix: self.suffix.clone(),
+        })
     }
 }

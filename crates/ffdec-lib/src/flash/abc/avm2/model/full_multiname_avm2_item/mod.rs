@@ -337,7 +337,14 @@ impl GraphTargetItem for FullMultinameAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            avm2: self.avm2.clone(),
+            multiname_index: self.multiname_index,
+            name: self.name,
+            namespace: self.namespace,
+            property: self.property,
+            resolved_multiname_name: self.resolved_multiname_name.clone(),
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

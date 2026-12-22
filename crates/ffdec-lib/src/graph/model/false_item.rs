@@ -113,7 +113,9 @@ impl GraphTargetItem for FalseItem {
         crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
     }
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+        })
     }
     fn invert(
         &self,

@@ -299,7 +299,16 @@ impl GraphTargetItem for TryAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            avm2: self.avm2.clone(),
+            try_commands: self.try_commands.clone(),
+            catch_exceptions: self.catch_exceptions.clone(),
+            catch_exceptions2: self.catch_exceptions2.clone(),
+            catch_commands: self.catch_commands.clone(),
+            finally_commands: self.finally_commands.clone(),
+            catch_variables: self.catch_variables.clone(),
+            fin_catch_name: self.fin_catch_name.clone(),
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

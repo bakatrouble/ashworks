@@ -102,6 +102,9 @@ impl GraphTargetItem for DocCommentItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            comment_lines: self.comment_lines.clone(),
+        })
     }
 }

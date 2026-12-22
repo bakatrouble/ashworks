@@ -158,7 +158,12 @@ impl GraphTargetItem for TernarOpItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            expression: self.expression,
+            on_true: self.on_true,
+            on_false: self.on_false,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

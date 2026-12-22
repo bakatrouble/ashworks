@@ -111,7 +111,9 @@ impl GraphTargetItem for ParenthesisItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+        })
     }
     // Java equals/hashCode are not overridden (identity).
 }

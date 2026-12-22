@@ -315,7 +315,15 @@ impl GraphTargetItem for ClassActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            extends_op: self.extends_op,
+            implements_op: self.implements_op.clone(),
+            class_name: self.class_name,
+            traits: self.traits.clone(),
+            traits_static: self.traits_static.clone(),
+            uninitialized_vars: self.uninitialized_vars.clone(),
+        })
     }
 }
 

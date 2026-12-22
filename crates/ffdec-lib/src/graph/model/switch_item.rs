@@ -244,6 +244,15 @@ impl GraphTargetItem for SwitchItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            loop_base: self.loop_base.clone(),
+            switched_object: self.switched_object,
+            case_values: self.case_values.clone(),
+            case_commands: self.case_commands.clone(),
+            values_mapping: self.values_mapping.clone(),
+            additional_default_position: self.additional_default_position,
+            additional_default_values: self.additional_default_values.clone(),
+            label_used: std::cell::Cell::new(self.label_used.get()),
+        })
     }
 }

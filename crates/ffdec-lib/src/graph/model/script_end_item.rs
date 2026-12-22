@@ -99,6 +99,8 @@ impl GraphTargetItem for ScriptEndItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+        })
     }
 }

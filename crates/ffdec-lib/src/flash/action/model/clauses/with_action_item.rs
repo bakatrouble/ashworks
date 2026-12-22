@@ -133,7 +133,11 @@ impl GraphTargetItem for WithActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            scope: self.scope,
+            items: self.items.clone(),
+        })
     }
 }
 

@@ -262,7 +262,9 @@ impl GraphTargetItem for NotItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            unary: self.unary.clone(),
+        })
     }
 
     fn invert(

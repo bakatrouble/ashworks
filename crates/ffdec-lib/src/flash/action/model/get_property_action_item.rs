@@ -152,7 +152,12 @@ impl GraphTargetItem for GetPropertyActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            target: self.target,
+            property_index: self.property_index,
+            use_get_property_function: self.use_get_property_function,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

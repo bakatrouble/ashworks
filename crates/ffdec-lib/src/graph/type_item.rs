@@ -229,7 +229,11 @@ impl GraphTargetItem for TypeItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            full_type_name: self.full_type_name.clone(),
+            ns: self.ns.clone(),
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

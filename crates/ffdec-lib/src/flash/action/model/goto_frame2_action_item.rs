@@ -153,7 +153,13 @@ impl GraphTargetItem for GotoFrame2ActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            frame: self.frame,
+            scene_bias_flag: self.scene_bias_flag,
+            play_flag: self.play_flag,
+            scene_bias: self.scene_bias,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

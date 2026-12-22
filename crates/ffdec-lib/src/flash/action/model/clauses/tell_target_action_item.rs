@@ -144,7 +144,12 @@ impl GraphTargetItem for TellTargetActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            commands: self.commands.clone(),
+            target: self.target,
+            nested: self.nested,
+        })
     }
 }
 

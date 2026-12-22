@@ -115,7 +115,11 @@ impl GraphTargetItem for PushItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            base: self.base.clone(),
+            as_comment: self.as_comment,
+            comment: self.comment.clone(),
+        })
     }
 
     fn get_not_coerced(

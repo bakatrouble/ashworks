@@ -207,7 +207,12 @@ impl GraphTargetItem for CallFunctionActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            action_item: self.action_item.clone(),
+            function_name: self.function_name,
+            arguments: self.arguments.clone(),
+            calculated_function: self.calculated_function,
+        })
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -230,6 +230,13 @@ impl GraphTargetItem for ForItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(self.clone())
+        Box::new(Self {
+            loop_base: self.loop_base.clone(),
+            first_commands: self.first_commands.clone(),
+            expression: self.expression,
+            final_commands: self.final_commands.clone(),
+            commands: self.commands.clone(),
+            label_used: std::cell::Cell::new(self.label_used.get()),
+        })
     }
 }
