@@ -31,20 +31,20 @@ use super::{
 /// Recognizes one `__setProp_*` initializer method
 /// (Java `readInitializer`); `fields` maps instance
 /// field names to component definitions.
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-pub(super) fn read_initializer(
+/// Conversion phase of [`read_initializer`]: the
+/// `__setProp_` gate, method fetch, body conversion.
+fn convert_initializer_body(
     swf: &Swf,
     abc_index: &AbcIndexing,
     pack: &ScriptPack,
     class_index: i32,
     trait_: &Trait,
-    fields: &HashMap<String, std::sync::Arc<ComponentDefinition>>,
     deobfuscation_mode: i32,
-) -> Option<Initializer> {
+) -> Option<(
+    crate::ir::Body,
+    std::sync::Arc<ash_abc_core::structured::MethodBody>,
+    Avm2ConstantPool,
+)> {
     let pool = Avm2ConstantPool::new(pack.abc.clone());
     if !name_of_trait(&pool, trait_).starts_with("__setProp_") {
         return None;
@@ -62,15 +62,15 @@ pub(super) fn read_initializer(
         method_index,
         deobfuscation_mode,
     )?;
-    let items = &converted.stmts;
     let body = std::sync::Arc::new((*find_body_rc(&pack.abc, method_index)?).clone());
-    let mut result = Initializer {
-        instance_name: None,
-        body,
-        definition: std::sync::Arc::new(ComponentDefinition::default()),
-        values: Vec::new(),
-    };
-    let mut found_definition: Option<std::sync::Arc<ComponentDefinition>> = None;
+    Some((converted, body, pool))
+}
+
+/// Definition-finding phase of [`read_initializer`].
+fn find_initializer_definition(
+    items: &[Stmt],
+    fields: &HashMap<String, std::sync::Arc<ComponentDefinition>>,
+) -> Option<std::sync::Arc<ComponentDefinition>> {
     for item in items {
         if let Some((target, _, init_property)) = stmt_assign_parts(item)
             && !init_property
@@ -82,21 +82,17 @@ pub(super) fn read_initializer(
             if let Some(instance) = instance
                 && let Some(definition) = fields.get(&instance)
             {
-                found_definition = Some(definition.clone());
-                break;
+                return Some(definition.clone());
             }
         }
     }
-    result.definition = found_definition?;
-    let runtime_parameters = result
-        .definition
-        .parameters
-        .iter()
-        .filter(|parameter| {
-            parameter.parameter_type != "Video Preview"
-                && parameter.parameter_type != "Video Cue Points"
-        })
-        .count();
+    None
+}
+
+/// Declaration-skip phase of [`read_initializer`]:
+/// returns the index after the nullish declaration
+/// prefix.
+fn skip_declaration_prefix(items: &[Stmt]) -> Option<usize> {
     let mut start = 0usize;
     while start < items.len() && is_declaration_stmt(&items[start]) {
         let (reg, value) = stmt_set_local_parts(&items[start])?;
@@ -113,6 +109,44 @@ pub(super) fn read_initializer(
         }
         start += 1;
     }
+    Some(start)
+}
+
+pub(super) fn read_initializer(
+    swf: &Swf,
+    abc_index: &AbcIndexing,
+    pack: &ScriptPack,
+    class_index: i32,
+    trait_: &Trait,
+    fields: &HashMap<String, std::sync::Arc<ComponentDefinition>>,
+    deobfuscation_mode: i32,
+) -> Option<Initializer> {
+    let (converted, body, pool) = convert_initializer_body(
+        swf,
+        abc_index,
+        pack,
+        class_index,
+        trait_,
+        deobfuscation_mode,
+    )?;
+    let items = &converted.stmts;
+    let mut result = Initializer {
+        instance_name: None,
+        body,
+        definition: std::sync::Arc::new(ComponentDefinition::default()),
+        values: Vec::new(),
+    };
+    result.definition = find_initializer_definition(items, fields)?;
+    let runtime_parameters = result
+        .definition
+        .parameters
+        .iter()
+        .filter(|parameter| {
+            parameter.parameter_type != "Video Preview"
+                && parameter.parameter_type != "Video Cue Points"
+        })
+        .count();
+    let start = skip_declaration_prefix(items)?;
     if start + 2 > items.len() {
         return None;
     }

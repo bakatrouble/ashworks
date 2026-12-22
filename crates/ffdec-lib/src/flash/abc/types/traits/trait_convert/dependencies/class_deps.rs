@@ -26,6 +26,59 @@ use super::base_dependencies;
 use super::traits_get_dependencies;
 
 /// Arguments for [`class_dependencies`].
+/// Arguments for [`class_hierarchy_deps`].
+struct ClassHierarchyDepsArgs<'a1, 'a2, 'a3, 'a4> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub script_index: i32,
+    pub outer_class_index: i32,
+    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub uses: &'a4 mut NamespaceUses,
+}
+
+/// Superclass/interface dependency phase of
+/// [`class_dependencies`].
+fn class_hierarchy_deps(
+    args: ClassHierarchyDepsArgs<'_, '_, '_, '_>,
+    instance: &ash_abc_core::structured::Instance,
+    package_name: Option<&DottedChain>,
+) {
+    let ClassHierarchyDepsArgs {
+        abc,
+        abc_index,
+        script_index,
+        outer_class_index,
+        dependencies,
+        uses,
+    } = args;
+    if instance.super_name > 0 {
+        parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
+            abc_index,
+            abc,
+            script_index,
+            class_index: outer_class_index,
+            dependencies,
+            multiname_index: i32::try_from(instance.super_name).unwrap_or(0),
+            ignore_package: package_name,
+            dependency_type: DependencyType::Inheritance,
+            uses,
+        });
+    }
+    for interface in &instance.interfaces {
+        parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
+            abc_index,
+            abc,
+            script_index,
+            class_index: outer_class_index,
+            dependencies,
+            multiname_index: i32::try_from(*interface).unwrap_or(0),
+            ignore_package: package_name,
+            dependency_type: DependencyType::Inheritance,
+            uses,
+        });
+    }
+}
+
 pub(super) struct ClassDependenciesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
     pub abc: &'a1 Rc<Abc>,
     pub abc_index: &'a2 AbcIndexing,
@@ -76,32 +129,18 @@ pub(super) fn class_dependencies(args: ClassDependenciesArgs<'_, '_, '_, '_, '_,
         .multiname_namespace(i32::try_from(instance.name).unwrap_or(0))
         .map(|(_, name_idx)| pool.namespace_name(name_idx));
     let class_index = i32::try_from(class_pos).unwrap_or(i32::MAX);
-    if instance.super_name > 0 {
-        parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
-            abc_index,
+    class_hierarchy_deps(
+        ClassHierarchyDepsArgs {
             abc,
-            script_index,
-            class_index: outer_class_index,
-            dependencies,
-            multiname_index: i32::try_from(instance.super_name).unwrap_or(0),
-            ignore_package: package_name.as_ref(),
-            dependency_type: DependencyType::Inheritance,
-            uses,
-        });
-    }
-    for interface in &instance.interfaces {
-        parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
             abc_index,
-            abc,
             script_index,
-            class_index: outer_class_index,
-            dependencies,
-            multiname_index: i32::try_from(*interface).unwrap_or(0),
-            ignore_package: package_name.as_ref(),
-            dependency_type: DependencyType::Inheritance,
-            uses,
-        });
-    }
+            outer_class_index,
+            dependencies: &mut *dependencies,
+            uses: &mut *uses,
+        },
+        &instance,
+        package_name.as_ref(),
+    );
     traits_get_dependencies(TraitsGetDependenciesArgs {
         abc,
         abc_index,

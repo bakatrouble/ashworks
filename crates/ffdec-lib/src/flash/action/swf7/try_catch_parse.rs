@@ -32,11 +32,127 @@ fn parse_register_name(text: &str) -> Option<i32> {
     text.strip_prefix("reg")?.parse().ok()
 }
 
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
+/// Branch handling of [`parse_catch_typed`]: consumes
+/// the true/false statement lists for one typed catch.
+struct CatchBranchesArgs<'a> {
+    on_true: Vec<Stmt>,
+    on_false: Vec<Stmt>,
+    on_false_pos: usize,
+    names: &'a mut Vec<ExprRef>,
+    commands: &'a mut Vec<Vec<Stmt>>,
+}
+
+/// Outcome of [`handle_catch_branches`].
+enum CatchStep {
+    /// Continue the loop with this body/position.
+    Restart(Vec<Stmt>, usize),
+    /// Continue the loop unchanged.
+    Keep,
+    /// Break out of the loop.
+    Break,
+}
+
+fn handle_catch_branches(args: CatchBranchesArgs<'_>) -> CatchStep {
+    let CatchBranchesArgs {
+        on_true,
+        on_false,
+        on_false_pos,
+        names,
+        commands,
+    } = args;
+    if !on_true.is_empty()
+        && let Some(name) = define_local_name(&on_true[0])
+    {
+        names.push(name);
+        let mut catch_body = on_true.clone();
+        catch_body.remove(0);
+        commands.push(catch_body);
+        if on_false.len() <= on_false_pos {
+            return CatchStep::Break;
+        }
+        if !matches!(on_false[on_false_pos], Stmt::Pop(..)) {
+            return CatchStep::Break;
+        }
+        return CatchStep::Restart(on_false, on_false_pos + 1);
+    }
+    if on_false.len() > on_false_pos
+        && let Some(name) = define_local_name(&on_false[on_false_pos])
+    {
+        names.push(name);
+        let mut catch_body = on_false[on_false_pos..].to_vec();
+        catch_body.remove(0);
+        commands.push(catch_body);
+        if !on_true.is_empty() && matches!(on_true[0], Stmt::Pop(..)) {
+            return CatchStep::Restart(on_true, 1);
+        }
+        return CatchStep::Keep;
+    }
+    CatchStep::Break
+}
+
+/// Header-match phase of [`parse_catch_typed`]: matches
+/// the temp/dup/cast-register pattern at `pos` and
+/// records the catch type; `false` ends the loop.
+fn match_catch_header(
+    body: &[Stmt],
+    pos: usize,
+    catch_register: i32,
+    types: &mut Vec<Option<ExprRef>>,
+) -> bool {
+    let sti_temp = match &body[pos] {
+        Stmt::TempAssign { index, .. } => *index,
+        _ => -1,
+    };
+    if pos + 1 >= body.len() {
+        return false;
+    }
+    let dup_temp = match &body[pos + 1] {
+        Stmt::Push {
+            value: Some(value), ..
+        } => match &value.kind {
+            ExprKind::Temp {
+                index,
+                dup_src: true,
+                ..
+            } => Some(*index),
+            _ => None,
+        },
+        _ => None,
+    };
+    let Some(dup_temp) = dup_temp else {
+        return false;
+    };
+    if dup_temp != sti_temp {
+        return false;
+    }
+    let Stmt::TempAssign {
+        value: Some(value_item),
+        ..
+    } = &body[pos]
+    else {
+        return false;
+    };
+    let ExprKind::Convert {
+        value: cast_object,
+        ty,
+    } = &value_item.kind
+    else {
+        return false;
+    };
+    let Some(reg_number) = cast_register_number(cast_object) else {
+        return false;
+    };
+    if reg_number != catch_register {
+        return false;
+    }
+    types.push(Some(crate::ir::Expr::new(ExprKind::NameExpr {
+        text: ty.name.clone(),
+        name: None,
+        namespace: None,
+    })));
+    true
+}
+
 pub(super) fn parse_catch_typed(
     mut body: Vec<Stmt>,
     catch_register: i32,
@@ -52,57 +168,9 @@ pub(super) fn parse_catch_typed(
         .get(pos)
         .is_some_and(|item| matches!(item, Stmt::TempAssign { .. }))
     {
-        let sti_temp = match &body[pos] {
-            Stmt::TempAssign { index, .. } => *index,
-            _ => -1,
-        };
-        if pos + 1 >= body.len() {
+        if !match_catch_header(&body, pos, catch_register, types) {
             break;
         }
-        let dup_temp = match &body[pos + 1] {
-            Stmt::Push {
-                value: Some(value), ..
-            } => match &value.kind {
-                ExprKind::Temp {
-                    index,
-                    dup_src: true,
-                    ..
-                } => Some(*index),
-                _ => None,
-            },
-            _ => None,
-        };
-        let Some(dup_temp) = dup_temp else {
-            break;
-        };
-        if dup_temp != sti_temp {
-            break;
-        }
-        let Stmt::TempAssign {
-            value: Some(value_item),
-            ..
-        } = &body[pos]
-        else {
-            break;
-        };
-        let ExprKind::Convert {
-            value: cast_object,
-            ty,
-        } = &value_item.kind
-        else {
-            break;
-        };
-        let Some(reg_number) = cast_register_number(cast_object) else {
-            break;
-        };
-        if reg_number != catch_register {
-            break;
-        }
-        types.push(Some(crate::ir::Expr::new(ExprKind::NameExpr {
-            text: ty.name.clone(),
-            name: None,
-            namespace: None,
-        })));
         if pos + 2 >= body.len() {
             break;
         }
@@ -122,34 +190,19 @@ pub(super) fn parse_catch_typed(
             on_false.clone_from(&body);
             on_false_pos = pos + 3;
         }
-        if !on_true.is_empty()
-            && let Some(name) = define_local_name(&on_true[0])
-        {
-            names.push(name);
-            let mut catch_body = on_true.clone();
-            catch_body.remove(0);
-            commands.push(catch_body);
-            if on_false.len() <= on_false_pos {
-                break 'loopex;
+        match handle_catch_branches(CatchBranchesArgs {
+            on_true,
+            on_false,
+            on_false_pos,
+            names,
+            commands,
+        }) {
+            CatchStep::Restart(new_body, new_pos) => {
+                body = new_body;
+                pos = new_pos;
             }
-            if !matches!(on_false[on_false_pos], Stmt::Pop(..)) {
-                break 'loopex;
-            }
-            pos = on_false_pos + 1;
-            body = on_false;
-        } else if on_false.len() > on_false_pos
-            && let Some(name) = define_local_name(&on_false[on_false_pos])
-        {
-            names.push(name);
-            let mut catch_body = on_false[on_false_pos..].to_vec();
-            catch_body.remove(0);
-            commands.push(catch_body);
-            if !on_true.is_empty() && matches!(on_true[0], Stmt::Pop(..)) {
-                pos = 1;
-                body = on_true;
-            }
-        } else {
-            break;
+            CatchStep::Keep => {}
+            CatchStep::Break => break 'loopex,
         }
     }
     if let Some(name) = body.get(pos).and_then(define_local_name) {

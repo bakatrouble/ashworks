@@ -56,10 +56,6 @@ impl Avm2Instruction {
     /// (pool resolution stays here; rendering is
     /// `genco_lang_avmasm::Operand`).
     #[must_use]
-    #[expect(
-        clippy::too_many_lines,
-        reason = "flat dispatch kept together so every case is auditable in one place"
-    )]
     pub fn get_operands(
         &self,
         constants: &Avm2ConstantPool,
@@ -68,118 +64,115 @@ impl Avm2Instruction {
         let mut operands = Vec::new();
         for (index, operand_kind) in self.definition.operands.iter().enumerate() {
             let operand = self.operands.get(index).copied().unwrap_or(0);
-            match *operand_kind {
-                DAT_NAMESPACE_INDEX => {
-                    operands.push(if operand == 0 {
-                        Operand::Null
-                    } else {
-                        Operand::Raw(namespace_to_string(constants, operand))
-                    });
-                }
-                DAT_MULTINAME_INDEX => {
-                    if operand == 0 {
-                        operands.push(Operand::Null);
-                    } else if constants.get_multiname(operand).is_some() {
-                        operands.push(Operand::Raw(multiname_to_string(
-                            constants,
-                            operand,
-                            fully_qualified_names,
-                        )));
-                    }
-                }
-                DAT_STRING_INDEX => {
-                    operands.push(if operand == 0 {
-                        Operand::Null
-                    } else {
-                        Operand::Str(constants.get_string(operand))
-                    });
-                }
-                DAT_INT_INDEX => {
-                    operands.push(if operand == 0 {
-                        Operand::Null
-                    } else {
-                        Operand::Raw(constants.get_int(operand).to_string())
-                    });
-                }
-                DAT_UINT_INDEX => {
-                    operands.push(if operand == 0 {
-                        Operand::Null
-                    } else {
-                        Operand::Raw(constants.get_uint(operand).to_string())
-                    });
-                }
-                DAT_DOUBLE_INDEX => {
-                    operands.push(if operand == 0 {
-                        Operand::Null
-                    } else {
-                        Operand::Raw(number_to_string(constants.get_double(operand)))
-                    });
-                }
-                DAT_FLOAT_INDEX => {
-                    operands.push(if operand == 0 {
-                        Operand::Null
-                    } else {
-                        Operand::Raw(number_to_string(f64::from(constants.get_float(operand))))
-                    });
-                }
-                DAT_FLOAT4_INDEX => {
-                    if operand == 0 {
-                        operands.push(Operand::Null);
-                    } else {
-                        let values = constants.get_float4(operand);
-                        operands.push(Operand::Float4([
-                            number_to_string(f64::from(values[0])),
-                            number_to_string(f64::from(values[1])),
-                            number_to_string(f64::from(values[2])),
-                            number_to_string(f64::from(values[3])),
-                        ]));
-                    }
-                }
-                DAT_DECIMAL_INDEX => {
-                    operands.push(if operand == 0 {
-                        Operand::Null
-                    } else {
-                        Operand::Raw(constants.get_decimal(operand))
-                    });
-                }
-                DAT_NUMBER_CONTEXT => {
-                    operands.push(Operand::Raw(NumberContext::from_param(operand).to_string()));
-                }
-                DAT_OFFSET => {
-                    operands.push(Operand::Label(format!(
-                        "ofs{}",
-                        format_address(
-                            self.get_address()
-                                + i64::from(operand)
-                                + i64::from(self.get_bytes_length()),
-                        )
-                    )));
-                }
-                DAT_CASE_BASEOFFSET => {
-                    operands.push(Operand::Label(format!(
-                        "ofs{}",
-                        format_address(self.get_address() + i64::from(operand))
-                    )));
-                }
-                OPT_CASE_OFFSETS => {
-                    operands.push(Operand::CaseLabels(
-                        self.operands[index + 1..]
-                            .iter()
-                            .map(|case_operand| {
-                                format!(
-                                    "ofs{}",
-                                    format_address(self.get_address() + i64::from(*case_operand))
-                                )
-                            })
-                            .collect(),
-                    ));
-                }
-                _ => {
-                    operands.push(Operand::Raw(operand.to_string()));
-                }
+            if let Some(rendered) = self.operand_for_kind(
+                *operand_kind,
+                operand,
+                index,
+                constants,
+                fully_qualified_names,
+            ) {
+                operands.push(rendered);
             }
         }
         operands
+    }
+
+    /// Per-kind operand rendering phase of
+    /// [`Self::get_operands`].
+    fn operand_for_kind(
+        &self,
+        operand_kind: i32,
+        operand: i32,
+        index: usize,
+        constants: &Avm2ConstantPool,
+        fully_qualified_names: &[DottedChain],
+    ) -> Option<Operand> {
+        match operand_kind {
+            DAT_NAMESPACE_INDEX => Some(if operand == 0 {
+                Operand::Null
+            } else {
+                Operand::Raw(namespace_to_string(constants, operand))
+            }),
+            DAT_MULTINAME_INDEX => {
+                if operand == 0 {
+                    return Some(Operand::Null);
+                } else if constants.get_multiname(operand).is_some() {
+                    return Some(Operand::Raw(multiname_to_string(
+                        constants,
+                        operand,
+                        fully_qualified_names,
+                    )));
+                }
+                None
+            }
+            DAT_STRING_INDEX => Some(if operand == 0 {
+                Operand::Null
+            } else {
+                Operand::Str(constants.get_string(operand))
+            }),
+            DAT_INT_INDEX => Some(if operand == 0 {
+                Operand::Null
+            } else {
+                Operand::Raw(constants.get_int(operand).to_string())
+            }),
+            DAT_UINT_INDEX => Some(if operand == 0 {
+                Operand::Null
+            } else {
+                Operand::Raw(constants.get_uint(operand).to_string())
+            }),
+            DAT_DOUBLE_INDEX => Some(if operand == 0 {
+                Operand::Null
+            } else {
+                Operand::Raw(number_to_string(constants.get_double(operand)))
+            }),
+            DAT_FLOAT_INDEX => Some(if operand == 0 {
+                Operand::Null
+            } else {
+                Operand::Raw(number_to_string(f64::from(constants.get_float(operand))))
+            }),
+            DAT_FLOAT4_INDEX => {
+                if operand == 0 {
+                    return Some(Operand::Null);
+                }
+                let values = constants.get_float4(operand);
+                Some(Operand::Float4([
+                    number_to_string(f64::from(values[0])),
+                    number_to_string(f64::from(values[1])),
+                    number_to_string(f64::from(values[2])),
+                    number_to_string(f64::from(values[3])),
+                ]))
+            }
+            DAT_DECIMAL_INDEX => Some(if operand == 0 {
+                Operand::Null
+            } else {
+                Operand::Raw(constants.get_decimal(operand))
+            }),
+            DAT_NUMBER_CONTEXT => {
+                Some(Operand::Raw(NumberContext::from_param(operand).to_string()))
+            }
+            DAT_OFFSET => Some(Operand::Label(format!(
+                "ofs{}",
+                format_address(
+                    self.get_address() + i64::from(operand) + i64::from(self.get_bytes_length()),
+                )
+            ))),
+            DAT_CASE_BASEOFFSET => Some(Operand::Label(format!(
+                "ofs{}",
+                format_address(self.get_address() + i64::from(operand))
+            ))),
+            OPT_CASE_OFFSETS => Some(Operand::CaseLabels(
+                self.operands[index + 1..]
+                    .iter()
+                    .map(|case_operand| {
+                        format!(
+                            "ofs{}",
+                            format_address(self.get_address() + i64::from(*case_operand))
+                        )
+                    })
+                    .collect(),
+            )),
+            _ => Some(Operand::Raw(operand.to_string())),
+        }
     }
 
     /// Java `getComment` rendering (the raw comment
