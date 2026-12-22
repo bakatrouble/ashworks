@@ -31,10 +31,6 @@ impl Matrix {
     /// `parseSvgMatrix` :331-441; divisors scale
     /// the result back like upstream).
     #[must_use]
-    #[expect(
-        clippy::cognitive_complexity,
-        reason = "flat dispatch kept together so every case is auditable in one place"
-    )]
     pub fn parse_svg_matrix(
         transform_str: &str,
         translate_divisor: f64,
@@ -54,66 +50,7 @@ impl Matrix {
             let params = &after_open[..close];
             remaining = after_open[close + 1..].trim();
             let args = Self::parse_svg_number_list(params);
-            let parse = |index: usize| {
-                args.get(index)
-                    .and_then(|arg| arg.trim().parse::<f64>().ok())
-            };
-            match func_name {
-                "matrix" if args.len() == 6 => {
-                    if let (Some(sx), Some(r0), Some(r1), Some(sy), Some(tx), Some(ty)) =
-                        (parse(0), parse(1), parse(2), parse(3), parse(4), parse(5))
-                    {
-                        let result = Self::from_components(sx, sy, r0, r1, tx, ty);
-                        ret = ret.concatenate(&result);
-                    }
-                }
-                "translate" if args.len() == 1 || args.len() == 2 => {
-                    if let Some(tx) = parse(0) {
-                        let ty = if args.len() == 2 {
-                            parse(1).unwrap_or(0.0)
-                        } else {
-                            0.0
-                        };
-                        let result = Self::from_components(1.0, 1.0, 0.0, 0.0, tx, ty);
-                        ret = ret.concatenate(&result);
-                    }
-                }
-                "scale" if args.len() == 1 || args.len() == 2 => {
-                    if let Some(sx) = parse(0) {
-                        let sy = if args.len() == 2 {
-                            parse(1).unwrap_or(sx)
-                        } else {
-                            sx
-                        };
-                        let result = Self::from_components(sx, sy, 0.0, 0.0, 0.0, 0.0);
-                        ret = ret.concatenate(&result);
-                    }
-                }
-                "skewX" if args.len() == 1 => {
-                    if let Some(angle) = parse(0) {
-                        let result = Self::get_skew_x_instance(angle);
-                        ret = ret.concatenate(&result);
-                    }
-                }
-                "skewY" if args.len() == 1 => {
-                    if let Some(angle) = parse(0) {
-                        let result = Self::get_skew_y_instance(angle);
-                        ret = ret.concatenate(&result);
-                    }
-                }
-                "rotate" if args.len() == 1 || args.len() == 3 => {
-                    if let Some(angle) = parse(0) {
-                        let (tx, ty) = if args.len() == 3 {
-                            (parse(1).unwrap_or(0.0), parse(2).unwrap_or(0.0))
-                        } else {
-                            (0.0, 0.0)
-                        };
-                        let result = Self::get_rotate_instance(angle, tx, ty);
-                        ret = ret.concatenate(&result);
-                    }
-                }
-                _ => {}
-            }
+            ret = Self::apply_transform(ret, func_name, &args);
         }
         ret.translate_x *= translate_divisor;
         ret.translate_y *= translate_divisor;
@@ -121,6 +58,81 @@ impl Matrix {
         ret.rotate_skew1 *= unit_divisor;
         ret.scale_x *= unit_divisor;
         ret.scale_y *= unit_divisor;
+        ret
+    }
+
+    /// Number argument parsed as `f64`, if present.
+    fn parse_arg(args: &[String], index: usize) -> Option<f64> {
+        args.get(index)
+            .and_then(|arg| arg.trim().parse::<f64>().ok())
+    }
+
+    /// Applies one SVG transform function to `ret`.
+    fn apply_transform(ret: Self, func_name: &str, args: &[String]) -> Self {
+        match func_name {
+            "matrix" if args.len() == 6 => {
+                if let (Some(sx), Some(r0), Some(r1), Some(sy), Some(tx), Some(ty)) = (
+                    Self::parse_arg(args, 0),
+                    Self::parse_arg(args, 1),
+                    Self::parse_arg(args, 2),
+                    Self::parse_arg(args, 3),
+                    Self::parse_arg(args, 4),
+                    Self::parse_arg(args, 5),
+                ) {
+                    let result = Self::from_components(sx, sy, r0, r1, tx, ty);
+                    return ret.concatenate(&result);
+                }
+            }
+            "translate" if args.len() == 1 || args.len() == 2 => {
+                if let Some(tx) = Self::parse_arg(args, 0) {
+                    let ty = if args.len() == 2 {
+                        Self::parse_arg(args, 1).unwrap_or(0.0)
+                    } else {
+                        0.0
+                    };
+                    let result = Self::from_components(1.0, 1.0, 0.0, 0.0, tx, ty);
+                    return ret.concatenate(&result);
+                }
+            }
+            "scale" if args.len() == 1 || args.len() == 2 => {
+                if let Some(sx) = Self::parse_arg(args, 0) {
+                    let sy = if args.len() == 2 {
+                        Self::parse_arg(args, 1).unwrap_or(sx)
+                    } else {
+                        sx
+                    };
+                    let result = Self::from_components(sx, sy, 0.0, 0.0, 0.0, 0.0);
+                    return ret.concatenate(&result);
+                }
+            }
+            "skewX" if args.len() == 1 => {
+                if let Some(angle) = Self::parse_arg(args, 0) {
+                    let result = Self::get_skew_x_instance(angle);
+                    return ret.concatenate(&result);
+                }
+            }
+            "skewY" if args.len() == 1 => {
+                if let Some(angle) = Self::parse_arg(args, 0) {
+                    let result = Self::get_skew_y_instance(angle);
+                    return ret.concatenate(&result);
+                }
+            }
+            "rotate" if args.len() == 1 || args.len() == 3 => {
+                if let Some(angle) = Self::parse_arg(args, 0) {
+                    let (tx, ty) = if args.len() == 3 {
+                        (
+                            Self::parse_arg(args, 1).unwrap_or(0.0),
+                            Self::parse_arg(args, 2).unwrap_or(0.0),
+                        )
+                    } else {
+                        (0.0, 0.0)
+                    };
+                    let result = Self::get_rotate_instance(angle, tx, ty);
+                    return ret.concatenate(&result);
+                }
+            }
+            _ => {}
+        }
         ret
     }
 }
