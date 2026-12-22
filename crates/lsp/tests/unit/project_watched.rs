@@ -11,11 +11,13 @@ use crate::harness::{
 use crate::project_context::{
     MAIN_SRC, UTIL_SRC, fixture_project, initialize, pos_of, session, uri_for,
 };
+use std::sync::mpsc::Receiver;
+use std::sync::mpsc::channel;
 
 /// Buffered reader fed by a channel, so a test can mutate
 /// fixture files between framed batches mid-session.
 struct ChanReader {
-    rx: std::sync::mpsc::Receiver<Vec<u8>>,
+    rx: Receiver<Vec<u8>>,
     buf: Vec<u8>,
     pos: usize,
 }
@@ -80,7 +82,7 @@ fn watched_change_and_save_reload_loaded_disk_file() {
     let util_uri = uri_for(&util_path);
     let (line, character) = pos_of(MAIN_SRC, "run", 0);
 
-    let (tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
+    let (tx, rx) = channel::<Vec<u8>>();
     let shared = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let server_shared = std::sync::Arc::clone(&shared);
     let server = std::thread::spawn(move || {

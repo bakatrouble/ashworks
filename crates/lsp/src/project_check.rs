@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind};
 use crate::positions::{self, PositionEncoding};
+use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 /// `initializationOptions` for the save-time project check.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -97,7 +98,7 @@ pub fn check_document(
         return Vec::new();
     }
     let main = PathBuf::from(&doc.path);
-    let mut args = ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs::default();
+    let mut args = MxmlcArgs::default();
     args.tokens.flexlib = Some(config.flexlib.to_string_lossy().into_owned());
     args.invocation.load_config = config
         .load_config

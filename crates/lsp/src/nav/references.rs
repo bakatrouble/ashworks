@@ -105,10 +105,7 @@ pub(super) fn occurrences<'a>(
 }
 
 /// Whether `candidate` is the same declaration as `hit`.
-fn same_declaration(
-    candidate: &ash_asc_semantics::semantics::SymbolHit,
-    hit: &ash_asc_semantics::semantics::SymbolHit,
-) -> bool {
+fn same_declaration(candidate: &SymbolHit, hit: &SymbolHit) -> bool {
     candidate.file == hit.file
         && candidate.span == hit.span
         && candidate.name == hit.name
@@ -121,7 +118,7 @@ fn collect_occurrences(
     index: usize,
     parsed: &Parsed<'_>,
     resolver: &Resolver,
-    hit: &ash_asc_semantics::semantics::SymbolHit,
+    hit: &SymbolHit,
     include_declaration: bool,
     found: &mut Vec<(usize, Span)>,
 ) {
@@ -151,7 +148,7 @@ fn collect_import_occurrences(
     index: usize,
     parsed: &Parsed<'_>,
     resolver: &Resolver,
-    hit: &ash_asc_semantics::semantics::SymbolHit,
+    hit: &SymbolHit,
     found: &mut Vec<(usize, Span)>,
 ) {
     for package in &parsed.program.packages {
@@ -184,11 +181,7 @@ fn collect_import_occurrences(
 /// right after the recorded last-separator span (after the
 /// `import` keyword for undotted paths), skipping whitespace.
 /// `None` when the token there is not spelled `name`.
-fn import_name_token(
-    text: &str,
-    import: &Import,
-    name: &str,
-) -> Option<ash_asc_parser::lexer::Span> {
+fn import_name_token(text: &str, import: &Import, name: &str) -> Option<Span> {
     let segment_at = import
         .last_dot
         .map_or_else(|| import.span.end(), |dot| dot.end());
@@ -208,7 +201,7 @@ fn import_name_token(
         }
         end = at + ch.len_utf8();
     }
-    (end > 0 && &token[..end] == name).then_some(ash_asc_parser::lexer::Span {
+    (end > 0 && &token[..end] == name).then_some(Span {
         offset: start,
         len: end,
         line: 0,
@@ -219,7 +212,7 @@ fn import_name_token(
 /// Spans of identifier tokens in `text` spelled exactly `name`.
 /// Identifiers start with a letter, `_`, or `$` and continue with
 /// alphanumeric, `_`, or `$` (Unicode letters included).
-fn identifier_spans(text: &str, name: &str) -> Vec<ash_asc_parser::lexer::Span> {
+fn identifier_spans(text: &str, name: &str) -> Vec<Span> {
     let mut spans = Vec::new();
     let mut iter = text.char_indices().peekable();
     while let Some((start, ch)) = iter.next() {
@@ -236,7 +229,7 @@ fn identifier_spans(text: &str, name: &str) -> Vec<ash_asc_parser::lexer::Span> 
             }
         }
         if &text[start..end] == name {
-            spans.push(ash_asc_parser::lexer::Span {
+            spans.push(Span {
                 offset: start,
                 len: end - start,
                 line: 0,

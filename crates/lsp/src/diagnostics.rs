@@ -42,6 +42,7 @@ use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};
 use crate::positions::{self, LspPosition, PositionEncoding};
+use ash_asc_semantics::semantics::validate::check_sources_both;
 
 /// One LSP `Diagnostic` in ready-to-send shape.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -172,8 +173,7 @@ fn check_records(doc: &Document, docs: &DocumentStore) -> Vec<Anchored> {
         .filter(|other| other.kind() == DocumentKind::ActionScript)
         .map(|other| (other.path.as_str(), other.text.as_str()))
         .collect();
-    let (errors, warnings) =
-        ash_asc_semantics::semantics::validate::check_sources_both(&siblings, true);
+    let (errors, warnings) = check_sources_both(&siblings, true);
     errors
         .iter()
         .chain(warnings.iter())
