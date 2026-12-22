@@ -2,10 +2,13 @@
 //! Switch-end fixing of `Graph` (split of
 //! `process_switches.rs`): `fixSwitchEnd`.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::graph::graph::GraphContext;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ensure_unit;
-use crate::graph::item_arena::{ItemId, current_arena};
+use crate::graph::item_arena::{ItemArena, ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::default_item::DefaultItem;
@@ -42,14 +45,27 @@ pub fn fix_switch_end(_graph: &mut GraphContext, sw: &mut SwitchItem) {
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "flat dispatch kept together so every case is auditable in one place"
-)]
 pub(super) fn fix_switch_end_ids(sw_id: ItemId, loop_id: i64) {
     let Some(arena) = current_arena() else {
         return;
     };
+    if !fix_switch_remove_defaults(&arena, sw_id, loop_id) {
+        return;
+    }
+
+    // If the last is default-empty and alone, remove it.
+    fix_switch_pop_last_break(&arena, sw_id, loop_id);
+    if !fix_switch_remove_last_empty_default(&arena, sw_id) {
+        return;
+    }
+
+    // Remove last break from the last section.
+    fix_switch_pop_last_break(&arena, sw_id, loop_id);
+}
+
+/// Empty-default removal loop of
+/// [`fix_switch_end_ids`]; `false` aborts the caller.
+fn fix_switch_remove_defaults(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId, loop_id: i64) -> bool {
     // Remove empty default clauses (Java breaks after the
     // first removal).
     let mut j = 0;
@@ -57,7 +73,7 @@ pub(super) fn fix_switch_end_ids(sw_id: ItemId, loop_id: i64) {
         let snapshot = {
             let arena = arena.borrow();
             let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
-                return;
+                return false;
             };
             if j >= swi.case_values.len() {
                 break;
@@ -102,7 +118,7 @@ pub(super) fn fix_switch_end_ids(sw_id: ItemId, loop_id: i64) {
                 .as_any_mut()
                 .downcast_mut::<SwitchItem>()
             else {
-                return;
+                return false;
             };
             swi.case_values.remove(j);
             swi.values_mapping.remove(j);
@@ -122,7 +138,7 @@ pub(super) fn fix_switch_end_ids(sw_id: ItemId, loop_id: i64) {
             let needs_break = {
                 let arena = arena.borrow();
                 let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
-                    return;
+                    return false;
                 };
                 let mp = usize::try_from(swi.values_mapping[j - 1]).unwrap_or(0);
                 !swi.case_commands[mp].last().is_some_and(|last| {
@@ -146,90 +162,11 @@ pub(super) fn fix_switch_end_ids(sw_id: ItemId, loop_id: i64) {
         }
         break;
     }
+    true
+}
 
-    // If the last is default-empty and alone, remove it.
-    {
-        let should_pop_last = {
-            let arena = arena.borrow();
-            arena
-                .get(sw_id)
-                .as_any()
-                .downcast_ref::<SwitchItem>()
-                .and_then(|swi| swi.case_commands.last())
-                .and_then(|lastc| lastc.last().copied())
-                .is_some_and(|last| {
-                    arena
-                        .get(last)
-                        .as_any()
-                        .downcast_ref::<BreakItem>()
-                        .is_some_and(|br| br.loop_id == loop_id)
-                })
-        };
-        if should_pop_last {
-            let mut arena = arena.borrow_mut();
-            if let Some(swi) = arena
-                .get_mut(sw_id)
-                .as_any_mut()
-                .downcast_mut::<SwitchItem>()
-                && let Some(lastc) = swi.case_commands.last_mut()
-            {
-                lastc.pop();
-            }
-        }
-    }
-    let last_empty_default: Option<usize> = {
-        let arena = arena.borrow();
-        let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
-            return;
-        };
-        if swi.case_commands.last().is_some_and(Vec::is_empty) {
-            let last_index = i32::try_from(swi.case_commands.len() - 1).unwrap_or(i32::MAX);
-            swi.values_mapping
-                .iter()
-                .enumerate()
-                .find(|(idx, mapped)| {
-                    **mapped == last_index
-                        && arena
-                            .get(swi.case_values[*idx])
-                            .as_any()
-                            .downcast_ref::<DefaultItem>()
-                            .is_some()
-                })
-                .map(|(idx, _)| idx)
-        } else {
-            None
-        }
-    };
-    if let Some(default_index) = last_empty_default {
-        let (cnt2, last_index) = {
-            let arena = arena.borrow();
-            let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
-                return;
-            };
-            let last_index = i32::try_from(swi.case_commands.len() - 1).unwrap_or(i32::MAX);
-            let cnt2 = swi
-                .values_mapping
-                .iter()
-                .filter(|mapped| **mapped == last_index)
-                .count();
-            (cnt2, last_index)
-        };
-        let _ = last_index;
-        let mut arena = arena.borrow_mut();
-        if let Some(swi) = arena
-            .get_mut(sw_id)
-            .as_any_mut()
-            .downcast_mut::<SwitchItem>()
-        {
-            swi.case_values.remove(default_index);
-            swi.values_mapping.remove(default_index);
-            if cnt2 == 1 {
-                swi.case_commands.pop();
-            }
-        }
-    }
-
-    // Remove last break from the last section.
+/// Last-section break pop of [`fix_switch_end_ids`].
+fn fix_switch_pop_last_break(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId, loop_id: i64) {
     let should_pop_last = {
         let arena = arena.borrow();
         arena
@@ -257,4 +194,61 @@ pub(super) fn fix_switch_end_ids(sw_id: ItemId, loop_id: i64) {
             lastc.pop();
         }
     }
+}
+
+/// Last-empty-default removal of [`fix_switch_end_ids`];
+/// `false` aborts the caller.
+fn fix_switch_remove_last_empty_default(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId) -> bool {
+    let last_empty_default: Option<usize> = {
+        let arena = arena.borrow();
+        let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
+            return false;
+        };
+        if swi.case_commands.last().is_some_and(Vec::is_empty) {
+            let last_index = i32::try_from(swi.case_commands.len() - 1).unwrap_or(i32::MAX);
+            swi.values_mapping
+                .iter()
+                .enumerate()
+                .find(|(idx, mapped)| {
+                    **mapped == last_index
+                        && arena
+                            .get(swi.case_values[*idx])
+                            .as_any()
+                            .downcast_ref::<DefaultItem>()
+                            .is_some()
+                })
+                .map(|(idx, _)| idx)
+        } else {
+            None
+        }
+    };
+    if let Some(default_index) = last_empty_default {
+        let (cnt2, last_index) = {
+            let arena = arena.borrow();
+            let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
+                return false;
+            };
+            let last_index = i32::try_from(swi.case_commands.len() - 1).unwrap_or(i32::MAX);
+            let cnt2 = swi
+                .values_mapping
+                .iter()
+                .filter(|mapped| **mapped == last_index)
+                .count();
+            (cnt2, last_index)
+        };
+        let _ = last_index;
+        let mut arena = arena.borrow_mut();
+        if let Some(swi) = arena
+            .get_mut(sw_id)
+            .as_any_mut()
+            .downcast_mut::<SwitchItem>()
+        {
+            swi.case_values.remove(default_index);
+            swi.values_mapping.remove(default_index);
+            if cnt2 == 1 {
+                swi.case_commands.pop();
+            }
+        }
+    }
+    true
 }

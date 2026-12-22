@@ -100,6 +100,153 @@ pub mod get_property_ins {
         resolution
     }
 
+    /// Dup removal rewrite of `GetPropertyIns.translate`.
+    fn get_property_remove_dup_rewrites(
+        fm_name: &mut Option<ItemId>,
+        multi_name: &mut Option<ItemId>,
+        is_namespace: bool,
+        ctx: &mut InsTranslateCtx,
+    ) {
+        let _ = is_namespace;
+        let Some(name_id) = *fm_name else {
+            return;
+        };
+        let is_dup = with_item(name_id, |item| {
+            item.as_any().downcast_ref::<DuplicateItem>().is_some()
+                || item
+                    .as_any()
+                    .downcast_ref::<DuplicateSourceItem>()
+                    .is_some()
+        })
+        .unwrap_or_default();
+        if !is_dup {
+            return;
+        }
+        let Some(multi_id) = *multi_name else {
+            return;
+        };
+        let through_fm =
+            with_item(name_id, |item| item.get_through_duplicate(name_id)).unwrap_or(name_id);
+        let through_multi =
+            with_item(multi_id, |item| item.get_through_duplicate(multi_id)).unwrap_or(multi_id);
+        if !objects_value_equals(through_fm, through_multi) {
+            return;
+        }
+        let temp_index = with_item(name_id, |item| {
+            item.as_any()
+                .downcast_ref::<DuplicateItem>()
+                .map(|dup| dup.temp_index)
+                .or_else(|| {
+                    item.as_any()
+                        .downcast_ref::<DuplicateSourceItem>()
+                        .map(|dup| dup.temp_index)
+                })
+        })
+        .unwrap_or_default();
+        *fm_name = with_item(name_id, |item| item.base().value).unwrap_or_default();
+        *multi_name = Some(through_multi);
+        let tail_temp = {
+            {
+                {
+                    ctx.output.last().and_then(|id| {
+                        current_arena().and_then(|arena| {
+                            arena
+                                .borrow()
+                                .get(*id)
+                                .as_any()
+                                .downcast_ref::<SetTemporaryItem>()
+                                .map(|st| st.temp_index)
+                        })
+                    })
+                }
+            }
+        };
+        if let Some(temp_index) = temp_index
+            && tail_temp == Some(temp_index)
+        {
+            ctx.output.pop();
+        }
+    }
+
+    /// LocalReg name dedup probe of `GetPropertyIns.translate`.
+    fn get_property_dedup_local(
+        ctx: &InsTranslateCtx,
+        fm_name: Option<ItemId>,
+        multiname_name: Option<ItemId>,
+    ) -> Option<(Option<ItemId>, Rc<Avm2Instruction>)> {
+        let name_is_local = fm_name.and_then(|name_id| {
+            with_item(name_id, |name| {
+                name.as_any()
+                    .downcast_ref::<LocalRegAvm2Item>()
+                    .map(|item| item.reg_index)
+            })
+            .unwrap_or_default()
+        });
+        let multi_is_local = multiname_name.and_then(|name_id| {
+            with_item(name_id, |name| {
+                name.as_any()
+                    .downcast_ref::<LocalRegAvm2Item>()
+                    .map(|item| item.reg_index)
+            })
+            .unwrap_or_default()
+        });
+        match (name_is_local, multi_is_local) {
+            (Some(reg1), Some(reg2)) => {
+                let tail = {
+                    {
+                        {
+                            ctx.output.last().and_then(|id| {
+                                current_arena().and_then(|arena| {
+                                    let arena = arena.borrow();
+                                    arena
+                                        .get(*id)
+                                        .as_any()
+                                        .downcast_ref::<SetLocalAvm2Item>()
+                                        .filter(|set_local| {
+                                            set_local.reg_index == reg1
+                                                && set_local.reg_index == reg2
+                                        })
+                                        .map(|set_local| {
+                                            (set_local.base().value, set_local.typed_instruction())
+                                        })
+                                })
+                            })
+                        }
+                    }
+                };
+                tail.and_then(|(value, src)| src.map(|src| (value, src)))
+            }
+            _ => None,
+        }
+    }
+
+    /// Namespace SetLocal dedup probe of `GetPropertyIns.translate`.
+    fn get_property_ns_dedup(
+        fm_namespace: Option<ItemId>,
+        multiname_namespace: Option<ItemId>,
+    ) -> Option<(Option<ItemId>, Rc<Avm2Instruction>)> {
+        let multi_ns_local = multiname_namespace.and_then(|__value_id| {
+            with_item(__value_id, |ns| {
+                ns.as_any()
+                    .downcast_ref::<LocalRegAvm2Item>()
+                    .map(|item| item.reg_index)
+            })
+            .unwrap_or_default()
+        });
+        fm_namespace
+            .and_then(|__value_id| {
+                with_item(__value_id, |ns| {
+                    ns.as_any()
+                        .downcast_ref::<SetLocalAvm2Item>()
+                        .map(SetLocalAvm2Item::arena_copy)
+                })
+                .unwrap_or_default()
+            })
+            .filter(|set_local| Some(set_local.reg_index) == multi_ns_local)
+            .map(|set_local| (set_local.base().value, set_local.typed_instruction()))
+            .and_then(|(value, src)| src.map(|src| (value, src)))
+    }
+
     /// GetProperty instruction behavior (Java
     /// `GetPropertyIns`).
     pub struct GetPropertyIns;
@@ -156,84 +303,10 @@ pub mod get_property_ins {
             Ok(false)
         }
 
-        #[expect(
-            clippy::too_many_lines,
-            reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-        )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let mut multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
-
-            // Dup removals (Java `==` identity ports as
-            // structural equality; documented clone
-            // deviation as elsewhere).
-            let remove_dup_rewrites =
-                |fm_name: &mut Option<ItemId>,
-                 multi_name: &mut Option<ItemId>,
-                 is_namespace: bool,
-                 ctx: &mut InsTranslateCtx| {
-                    let _ = is_namespace;
-                    let Some(name_id) = *fm_name else {
-                        return;
-                    };
-                    let is_dup = with_item(name_id, |item| {
-                        item.as_any().downcast_ref::<DuplicateItem>().is_some()
-                            || item
-                                .as_any()
-                                .downcast_ref::<DuplicateSourceItem>()
-                                .is_some()
-                    })
-                    .unwrap_or_default();
-                    if !is_dup {
-                        return;
-                    }
-                    let Some(multi_id) = *multi_name else {
-                        return;
-                    };
-                    let through_fm = with_item(name_id, |item| item.get_through_duplicate(name_id))
-                        .unwrap_or(name_id);
-                    let through_multi =
-                        with_item(multi_id, |item| item.get_through_duplicate(multi_id))
-                            .unwrap_or(multi_id);
-                    if !objects_value_equals(through_fm, through_multi) {
-                        return;
-                    }
-                    let temp_index = with_item(name_id, |item| {
-                        item.as_any()
-                            .downcast_ref::<DuplicateItem>()
-                            .map(|dup| dup.temp_index)
-                            .or_else(|| {
-                                item.as_any()
-                                    .downcast_ref::<DuplicateSourceItem>()
-                                    .map(|dup| dup.temp_index)
-                            })
-                    })
-                    .unwrap_or_default();
-                    *fm_name = with_item(name_id, |item| item.base().value).unwrap_or_default();
-                    *multi_name = Some(through_multi);
-                    let tail_temp = {
-                        {
-                            {
-                                ctx.output.last().and_then(|id| {
-                                    current_arena().and_then(|arena| {
-                                        arena
-                                            .borrow()
-                                            .get(*id)
-                                            .as_any()
-                                            .downcast_ref::<SetTemporaryItem>()
-                                            .map(|st| st.temp_index)
-                                    })
-                                })
-                            }
-                        }
-                    };
-                    if let Some(temp_index) = temp_index
-                        && tail_temp == Some(temp_index)
-                    {
-                        ctx.output.pop();
-                    }
-                };
 
             if let Some(property_id) = with_item(obj, |item| {
                 item.as_any()
@@ -251,55 +324,7 @@ pub mod get_property_ins {
                 if let Some((mut fm_name, mut fm_namespace)) = fm_fields {
                     // LocalReg name dedup against a SetLocal
                     // output tail with exactly two usages.
-                    let dedup_local = {
-                        let name_is_local = fm_name.and_then(|name_id| {
-                            with_item(name_id, |name| {
-                                name.as_any()
-                                    .downcast_ref::<LocalRegAvm2Item>()
-                                    .map(|item| item.reg_index)
-                            })
-                            .unwrap_or_default()
-                        });
-                        let multi_is_local = multiname.name.and_then(|name_id| {
-                            with_item(name_id, |name| {
-                                name.as_any()
-                                    .downcast_ref::<LocalRegAvm2Item>()
-                                    .map(|item| item.reg_index)
-                            })
-                            .unwrap_or_default()
-                        });
-                        match (name_is_local, multi_is_local) {
-                            (Some(reg1), Some(reg2)) => {
-                                let tail = {
-                                    {
-                                        {
-                                            ctx.output.last().and_then(|id| {
-                                                current_arena().and_then(|arena| {
-                                                    let arena = arena.borrow();
-                                                    arena
-                                                        .get(*id)
-                                                        .as_any()
-                                                        .downcast_ref::<SetLocalAvm2Item>()
-                                                        .filter(|set_local| {
-                                                            set_local.reg_index == reg1
-                                                                && set_local.reg_index == reg2
-                                                        })
-                                                        .map(|set_local| {
-                                                            (
-                                                                set_local.base().value,
-                                                                set_local.typed_instruction(),
-                                                            )
-                                                        })
-                                                })
-                                            })
-                                        }
-                                    }
-                                };
-                                tail.and_then(|(value, src)| src.map(|src| (value, src)))
-                            }
-                            _ => None,
-                        }
-                    };
+                    let dedup_local = get_property_dedup_local(ctx, fm_name, multiname.name);
                     if let Some((value, src)) = dedup_local
                         && let Some(code) = ctx.code.clone()
                         && let Ok(ip) = code.adr2pos(src.get_address())
@@ -309,33 +334,10 @@ pub mod get_property_ins {
                         ctx.output.pop();
                     }
 
-                    remove_dup_rewrites(&mut fm_name, &mut multiname.name, false, ctx);
+                    get_property_remove_dup_rewrites(&mut fm_name, &mut multiname.name, false, ctx);
 
                     // Namespace SetLocal dedup (single usage).
-                    let ns_dedup = {
-                        let multi_ns_local = multiname.namespace.and_then(|__value_id| {
-                            with_item(__value_id, |ns| {
-                                ns.as_any()
-                                    .downcast_ref::<LocalRegAvm2Item>()
-                                    .map(|item| item.reg_index)
-                            })
-                            .unwrap_or_default()
-                        });
-                        fm_namespace
-                            .and_then(|__value_id| {
-                                with_item(__value_id, |ns| {
-                                    ns.as_any()
-                                        .downcast_ref::<SetLocalAvm2Item>()
-                                        .map(SetLocalAvm2Item::arena_copy)
-                                })
-                                .unwrap_or_default()
-                            })
-                            .filter(|set_local| Some(set_local.reg_index) == multi_ns_local)
-                            .map(|set_local| {
-                                (set_local.base().value, set_local.typed_instruction())
-                            })
-                            .and_then(|(value, src)| src.map(|src| (value, src)))
-                    };
+                    let ns_dedup = get_property_ns_dedup(fm_namespace, multiname.namespace);
                     if let Some((value, src)) = ns_dedup
                         && let Some(code) = ctx.code.clone()
                         && let Ok(ip) = code.adr2pos(src.get_address())
@@ -344,7 +346,12 @@ pub mod get_property_ins {
                         fm_namespace = value;
                     }
 
-                    remove_dup_rewrites(&mut fm_namespace, &mut multiname.namespace, true, ctx);
+                    get_property_remove_dup_rewrites(
+                        &mut fm_namespace,
+                        &mut multiname.namespace,
+                        true,
+                        ctx,
+                    );
                     with_item_mut(property_id, |item| {
                         if let Some(fm) = item.as_any_mut().downcast_mut::<FullMultinameAvm2Item>()
                         {
