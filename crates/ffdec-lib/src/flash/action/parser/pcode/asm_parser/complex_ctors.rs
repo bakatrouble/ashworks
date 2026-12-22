@@ -18,6 +18,7 @@ use crate::flash::action::swf5::ActionWith;
 use crate::flash::action::swf5::field::{ActionConstantPool, ActionDefineFunction};
 use crate::flash::action::swf7::try_action::ActionTry;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
+use crate::numconv::wrap_i32;
 
 use super::super::action_parse_exception::ActionParseException;
 use super::super::asm_parsed_symbol::{ASMParsedSymbol, AsmSymbolValue};
@@ -188,11 +189,7 @@ pub(super) fn from_define_function(
 ) -> Result<Box<dyn Action>, ActionParseException> {
     let function_name = lex_string(lexer)?;
     lex_optional_comma(lexer)?;
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "wrapping narrowing of the lexed long to the ActionDefineFunction parameter count; out-of-range asm lexemes wrap"
-    )]
-    let num_params = lex_long(lexer)? as i32;
+    let num_params = wrap_i32(lex_long(lexer)?);
     let mut param_names = Vec::new();
     for _ in 0..num_params {
         lex_optional_comma(lexer)?;
