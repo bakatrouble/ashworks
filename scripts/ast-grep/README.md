@@ -320,3 +320,48 @@ failed as follows (all verified on scratch files):
   Grammar note: `&**x` parses as
   reference_expression(&) -> unary(*) -> unary(*) ->
   call (three levels, not two).
+
+## absolute_paths / unused_qualifications shortening (tier 3 evidence)
+
+The workspace-wide `clippy::absolute_paths` (max 3 segments)
+and `unused_qualifications` fix (11,359 + 1,165 unique sites,
+1,382 files) is tier 3: ast-grep-py byte-range splicing of
+clippy JSON diagnostic spans, with module scopes, existing
+`use` bindings, and local items parsed from the tree-sitter
+AST (`SgRoot`, kinds `mod_item`/`use_declaration`/item kinds).
+Tiers 1-2 cannot express it:
+
+- Tier 1 (SSR): a rule rewrites one resolved path to one
+  literal replacement workspace-wide, but the correct
+  replacement is per-scope: import the item (or its enum
+  for `Enum::Variant` spans) in the innermost module and
+  shorten only there, aliasing on per-scope name
+  collisions. SSR also cannot insert the per-file `use`
+  lines (grouped by scope) that the shortening requires.
+- Tier 2 (`ast-grep run` pattern/replacement): the span to
+  replace is only the path prefix up to the last segment
+  (generics and `::Variant`/associated suffixes stay), and
+  which segment is the importable item is semantic
+  (penultimate UpperCamel segment for variants/associated
+  items, final segment otherwise; turbofish `::<T>` and
+  generic-nested paths need span parsing, not a syntactic
+  pattern). `clippy::absolute_paths` emits no machine
+  suggestion (0/11,359), so there is no pattern instance to
+  key on; `unused_qualifications` suggestions (1,165/1,165)
+  were applied from the same JSON spans (the mechanism
+  `cargo clippy --fix` uses), judged against suggestion
+  ranges rather than diag spans so sites nested inside a
+  generic argument of an unused-qualified path still get
+  their own fix. Overlap of the two lints was resolved by
+  applying the unused suggestion and skipping the absolute
+  replacement for that prefix.
+- Collision handling is per-scope custom logic: bare name
+  when free, `use ... as ParentName`-style alias on
+  clash with an existing binding, local item, prelude
+  name, or a second same-named import; prelude-canonical
+  `std::`/`core::` paths (`HashMap`, `Vec`, ...) shorten
+  with no new import. Remaining clashes found by the
+  compiler (function-local shadow bindings such as a
+  local `const TAU`/`let part_key`) were fixed per site
+  (drop the shadow const, or a short module import such
+  as `graph_part::part_key`).
