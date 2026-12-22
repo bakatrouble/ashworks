@@ -17,6 +17,7 @@ use crate::flash::action::swf4::translate::pop_required;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 use crate::graph::model::any_item::AnyItem;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
@@ -38,21 +39,15 @@ use crate::graph::model::compoundable_binary_op::binary_op_sides;
 use crate::graph::model::compoundable_binary_op::is_compoundable_binary_op;
 use crate::graph::unit_arena::must_rc;
 
-/// Java `ActionStoreRegister.translate`.
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-pub fn store_register(
-    action: &dyn Action,
-    register_number: i32,
+/// Register-resolution phase of [`store_register`]:
+/// names the register, unwraps temporaries, and puts
+/// the value into the variables map.
+fn resolve_store_register(
     local_data: &mut dyn BaseLocalData,
-    stack: &mut TranslateStack,
-    _output: &mut Vec<ItemId>,
-) {
-    let src = super::src_of(action);
-    let line = line_of(local_data);
-    let mut value = pop_required(stack);
+    register_number: i32,
+    src: Option<SourceId>,
+    mut value: ItemId,
+) -> (RegisterNumber, ItemId, bool, String) {
     let mut register = RegisterNumber::new(register_number);
     let (reg_name, had_temporary) = match local_data.as_any_mut().downcast_mut::<ActionLocalData>()
     {
@@ -93,6 +88,22 @@ pub fn store_register(
         value = GraphTargetItem::base(temporary).value_required();
     }
     variables_put(local_data, key.clone(), value);
+    (register, value, define, key)
+}
+
+/// Java `ActionStoreRegister.translate`.
+pub fn store_register(
+    action: &dyn Action,
+    register_number: i32,
+    local_data: &mut dyn BaseLocalData,
+    stack: &mut TranslateStack,
+    _output: &mut Vec<ItemId>,
+) {
+    let src = super::src_of(action);
+    let line = line_of(local_data);
+    let value = pop_required(stack);
+    let (register, value, define, key) =
+        resolve_store_register(local_data, register_number, src, value);
     // Same-register shortcuts.
     let same_direct_register = must_rc(value)
         .as_any()

@@ -48,37 +48,24 @@ pub(super) struct HandleContainerArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
     pub end: i32,
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-pub(super) fn handle_container(
-    args: HandleContainerArgs<'_, '_, '_, '_, '_, '_>,
-) -> ContainerOutcome {
-    let HandleContainerArgs {
-        state,
-        action_rc,
-        header,
-        sizes,
-        output,
-        stack,
-        inner_cell,
-        static_operation,
-        path,
-        ip,
-        end,
-    } = args;
+/// Segment-translation phase of [`handle_container`]:
+/// translates each container segment and accumulates
+/// the per-segment statement lists.
+fn collect_container_outs(
+    args: &HandleContainerArgs<'_, '_, '_, '_, '_, '_>,
+    mut end_addr: i64,
+    any: &dyn std::any::Any,
+    is_define_function: bool,
+    is_with_or_try: bool,
+    cnt_name: Option<&String>,
+) -> (Vec<Vec<crate::ir::Stmt>>, i64) {
+    let state = args.state;
     let source = &state.source;
-    let mut end_addr = action_rc.get_address() + header;
-    let action_handle = must_source_rc(action_rc);
-    let any = action_handle.source_as_any();
-    let is_define_function = any.downcast_ref::<ActionDefineFunction>().is_some()
-        || any.downcast_ref::<ActionDefineFunction2>().is_some();
-    let is_with_or_try =
-        any.downcast_ref::<ActionWith>().is_some() || any.downcast_ref::<ActionTry>().is_some();
-    let cnt_name = container_name(any);
+    let inner_cell = args.inner_cell;
+    let path = args.path;
+    let static_operation = args.static_operation;
     let mut outs: Vec<Vec<crate::ir::Stmt>> = Vec::new();
-    for size in sizes {
+    for size in args.sizes {
         if *size == 0 {
             outs.push(Vec::new());
             continue;
@@ -116,7 +103,7 @@ pub(super) fn handle_container(
                 None
             };
             let mut full_path = path.to_string();
-            if let Some(name) = &cnt_name {
+            if let Some(name) = cnt_name {
                 full_path.push('/');
                 full_path.push_str(name);
             }
@@ -155,6 +142,43 @@ pub(super) fn handle_container(
         outs.push(out);
         end_addr += size;
     }
+    (outs, end_addr)
+}
+
+pub(super) fn handle_container(
+    args: HandleContainerArgs<'_, '_, '_, '_, '_, '_>,
+) -> ContainerOutcome {
+    let source = &args.state.source;
+    let end_addr = args.action_rc.get_address() + args.header;
+    let action_handle = must_source_rc(args.action_rc);
+    let any = action_handle.source_as_any();
+    let is_define_function = any.downcast_ref::<ActionDefineFunction>().is_some()
+        || any.downcast_ref::<ActionDefineFunction2>().is_some();
+    let is_with_or_try =
+        any.downcast_ref::<ActionWith>().is_some() || any.downcast_ref::<ActionTry>().is_some();
+    let cnt_name = container_name(any);
+    let (outs, end_addr) = collect_container_outs(
+        &args,
+        end_addr,
+        any,
+        is_define_function,
+        is_with_or_try,
+        cnt_name.as_ref(),
+    );
+    let HandleContainerArgs {
+        state: _state,
+        action_rc,
+        header: _header,
+        sizes: _sizes,
+        output,
+        stack,
+        inner_cell,
+        static_operation: _static_operation,
+        path: _path,
+        ip,
+        end,
+    } = args;
+
     let line_start = inner_cell.borrow().line_start_instruction();
     if let Some(action) = find_action_box(action_rc) {
         action.action_translate_container(TranslateContainerArgs {

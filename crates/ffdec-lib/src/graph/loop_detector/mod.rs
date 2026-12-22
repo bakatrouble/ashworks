@@ -13,6 +13,7 @@
 pub mod abrupt;
 pub mod back_edges;
 pub mod find_breaks;
+pub mod find_breaks_natural;
 pub mod parent_context;
 pub mod part_key_set;
 

@@ -70,14 +70,50 @@ struct WalkArgs<'a1, 'a2, 'a3, 'a4> {
     pub visited_containers: &'a4 mut Vec<i64>,
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
+/// Seed queues for [`walk`].
+struct PoolWalkSeed {
+    jump_queue: VecDeque<i64>,
+    pool_queue: VecDeque<Option<Vec<String>>>,
+}
+
+/// Seed phase of [`walk`]: marks the container visited
+/// and queues its start ip; `None` if already visited.
+fn seed_pool_walk(
+    ip_in: i64,
+    cpool_in: Option<Vec<String>>,
+    visited_containers: &mut Vec<i64>,
+) -> Option<PoolWalkSeed> {
+    if visited_containers.contains(&ip_in) {
+        return None;
+    }
+    visited_containers.push(ip_in);
+    let mut jump_queue: VecDeque<i64> = VecDeque::new();
+    let mut pool_queue: VecDeque<Option<Vec<String>>> = VecDeque::new();
+    jump_queue.push_back(ip_in);
+    pool_queue.push_back(cpool_in);
+    Some(PoolWalkSeed {
+        jump_queue,
+        pool_queue,
+    })
+}
+
+/// Classification phase of [`walk`] (Java else-if chain).
+fn classify_pool_action(action: &dyn Action, ip: i64, action_len: i64) -> Act {
+    if is_constant_pool_aware(action.as_any()) {
+        Act::Push
+    } else if let Some(pool_action) = action.as_any().downcast_ref::<ActionConstantPool>() {
+        Act::Pool(pool_action.constant_pool.clone())
+    } else if action.as_any().downcast_ref::<ActionIf>().is_some() {
+        Act::If(ip + action_len + jump_offset_of(action))
+    } else if is_jump_action(action) {
+        Act::Jump(ip + action_len + jump_offset_of(action))
+    } else if let Some(sizes) = container_sizes(action) {
+        Act::Container(sizes, is_try(action))
+    } else {
+        Act::Other
+    }
+}
+
 fn walk(args: WalkArgs<'_, '_, '_, '_>) -> bool {
     let WalkArgs {
         actions,
@@ -89,15 +125,12 @@ fn walk(args: WalkArgs<'_, '_, '_, '_>) -> bool {
         visited_map,
         visited_containers,
     } = args;
-    if visited_containers.contains(&ip_in) {
+    let Some(seed) = seed_pool_walk(ip_in, cpool_in, visited_containers) else {
         return false;
-    }
-    visited_containers.push(ip_in);
-    let mut cpool = cpool_in;
-    let mut jump_queue: VecDeque<i64> = VecDeque::new();
-    let mut pool_queue: VecDeque<Option<Vec<String>>> = VecDeque::new();
-    jump_queue.push_back(ip_in);
-    pool_queue.push_back(cpool.clone());
+    };
+    let mut cpool: Option<Vec<String>>;
+    let mut jump_queue = seed.jump_queue;
+    let mut pool_queue = seed.pool_queue;
     let mut ret = false;
     while let Some(mut ip) = jump_queue.pop_front() {
         cpool = pool_queue.pop_front().flatten();
@@ -118,24 +151,7 @@ fn walk(args: WalkArgs<'_, '_, '_, '_>) -> bool {
                 ret = true;
             }
             // Classify before mutating (Java else-if).
-            let act = {
-                let action = actions[index].as_ref();
-                if is_constant_pool_aware(action.as_any()) {
-                    Act::Push
-                } else if let Some(pool_action) =
-                    action.as_any().downcast_ref::<ActionConstantPool>()
-                {
-                    Act::Pool(pool_action.constant_pool.clone())
-                } else if action.as_any().downcast_ref::<ActionIf>().is_some() {
-                    Act::If(ip + action_len + jump_offset_of(action))
-                } else if is_jump_action(action) {
-                    Act::Jump(ip + action_len + jump_offset_of(action))
-                } else if let Some(sizes) = container_sizes(action) {
-                    Act::Container(sizes, is_try(action))
-                } else {
-                    Act::Other
-                }
-            };
+            let act = classify_pool_action(actions[index].as_ref(), ip, action_len);
             let mut current_len = action_len;
             let mut break_inner = false;
             match act {

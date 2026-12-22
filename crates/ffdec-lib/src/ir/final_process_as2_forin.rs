@@ -162,33 +162,18 @@ fn through_dup_enumerated(expr: &ExprRef) -> bool {
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-fn restructure_for_in_at(
+/// Branch 1 of [`restructure_for_in_at`] (set-type first
+/// body item): returns the resume index when it applies.
+fn restructure_for_in_branch1(
     list: &mut Vec<Stmt>,
     index: usize,
     ctx: &As2FinalCtx<'_>,
+    detection: &Detection,
+    first_value_register_name: Option<&String>,
+    left_store_name: Option<&String>,
+    left_value_enumerated: bool,
 ) -> Option<usize> {
-    let detection = detect_for_in(list, index)?;
-    // Branch 1: set-type first body item (Java).
-    let first_value_register_name = body_of(&list[index])
-        .and_then(|body| body.first())
-        .and_then(set_value_of_stmt)
-        .and_then(|value| match &value.kind {
-            ExprKind::NameExpr { text, .. } => Some(text.to_string()),
-            _ => None,
-        });
-    let left_store_name = store_register_name(&detection.comparison_left);
-    let left_value_enumerated = store_register_name(&detection.comparison_left).is_some()
-        && set_value_of_expr(&detection.comparison_left)
-            .is_some_and(|value| through_dup_enumerated(&value));
-    if let (Some(reg_name), Some(store_name)) = (&first_value_register_name, &left_store_name)
+    if let (Some(reg_name), Some(store_name)) = (first_value_register_name, left_store_name)
         && reg_name == store_name
         && is_null_expr(&detection.comparison_right)
         && left_value_enumerated
@@ -249,6 +234,38 @@ fn restructure_for_in_at(
             forin_index -= 1;
         }
         return Some(forin_index + 1);
+    }
+    None
+}
+
+fn restructure_for_in_at(
+    list: &mut Vec<Stmt>,
+    index: usize,
+    ctx: &As2FinalCtx<'_>,
+) -> Option<usize> {
+    let detection = detect_for_in(list, index)?;
+    // Branch 1: set-type first body item (Java).
+    let first_value_register_name = body_of(&list[index])
+        .and_then(|body| body.first())
+        .and_then(set_value_of_stmt)
+        .and_then(|value| match &value.kind {
+            ExprKind::NameExpr { text, .. } => Some(text.to_string()),
+            _ => None,
+        });
+    let left_store_name = store_register_name(&detection.comparison_left);
+    let left_value_enumerated = store_register_name(&detection.comparison_left).is_some()
+        && set_value_of_expr(&detection.comparison_left)
+            .is_some_and(|value| through_dup_enumerated(&value));
+    if let Some(next) = restructure_for_in_branch1(
+        list,
+        index,
+        ctx,
+        &detection,
+        first_value_register_name.as_ref(),
+        left_store_name.as_ref(),
+        left_value_enumerated,
+    ) {
+        return Some(next);
     }
     // Branch 2 (Java generic): checkedBody aliased.
     let mut item_box = list.remove(index);

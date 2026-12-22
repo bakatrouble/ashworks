@@ -19,6 +19,21 @@
 use super::curve::Curve;
 use crate::flash::math::area::curve_find_intersect::FindIntersectArgs;
 
+/// Setup results of `compare_to_generic`.
+struct CompareSetup {
+    y0: f64,
+    y1: f64,
+    s0: f64,
+    ys0: f64,
+    s1: f64,
+    t0: f64,
+    yt0: f64,
+    t1: f64,
+    xs0: f64,
+    xt0: f64,
+    ymin: f64,
+}
+
 impl Curve {
     /// Ordering sign (Java `orderof`).
     #[must_use]
@@ -100,24 +115,21 @@ impl Curve {
         self.compare_to_generic(that, yrange)
     }
 
-    #[expect(
-        clippy::cognitive_complexity,
-        clippy::too_many_lines,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
-    fn compare_to_generic(&self, that: &Curve, yrange: &mut [f64; 2]) -> i32 {
+    /// Setup phase of [`Self::compare_to_generic`]:
+    /// y-clamp, x-range early exits, and t-refinement.
+    fn compare_setup(&self, that: &Curve, yrange: &mut [f64; 2]) -> Result<CompareSetup, i32> {
         let y0 = yrange[0];
         let y1 = yrange[1].min(self.get_y_bot()).min(that.get_y_bot());
         assert!(y1 > yrange[0], "backstepping from {} to {}", yrange[0], y1);
         yrange[1] = y1;
         if self.get_x_max() <= that.get_x_min() {
             if self.get_x_min() == that.get_x_max() {
-                return 0;
+                return Err(0);
             }
-            return -1;
+            return Err(-1);
         }
         if self.get_x_min() >= that.get_x_max() {
-            return 1;
+            return Err(1);
         }
         let mut s0 = self.t_for_y(y0);
         let mut ys0 = self.y_for_t(s0);
@@ -139,46 +151,91 @@ impl Curve {
         if that.y_for_t(t1) < y0 {
             t1 = that.refine_t_for_y(t1, that.y_for_t(t1), y0);
         }
-        let mut xs0 = self.x_for_t(s0);
-        let mut xt0 = that.x_for_t(t0);
+        let xs0 = self.x_for_t(s0);
+        let xt0 = that.x_for_t(t0);
         let scale = y0.abs().max(y1.abs());
         let ymin = (scale * 1e-14).max(1e-300);
-        if self.fairly_close(xs0, xt0) {
-            let mut bump = ymin;
-            let maxbump = (ymin * 1e13).min((y1 - y0) * 0.1);
-            let mut y = y0 + bump;
-            if !y1.is_finite() {
-                return 0;
-            }
-            while y <= y1 {
-                if self.fairly_close(self.x_for_y(y), that.x_for_y(y)) {
-                    bump *= 2.0;
-                    if bump > maxbump {
-                        bump = maxbump;
-                    }
-                } else {
-                    y -= bump;
-                    loop {
-                        bump /= 2.0;
-                        let newy = y + bump;
-                        if newy <= y {
-                            break;
-                        }
-                        if self.fairly_close(self.x_for_y(newy), that.x_for_y(newy)) {
-                            y = newy;
-                        }
-                    }
-                    break;
-                }
-                y += bump;
-            }
-            if y > y0 {
-                if y < y1 {
-                    yrange[1] = y;
-                }
-                return 0;
-            }
+        Ok(CompareSetup {
+            y0,
+            y1,
+            s0,
+            ys0,
+            s1,
+            t0,
+            yt0,
+            t1,
+            xs0,
+            xt0,
+            ymin,
+        })
+    }
+
+    /// Bump-search phase of [`Self::compare_to_generic`]:
+    /// when the start points are fairly close, probes
+    /// nearby y values for a close pair.
+    fn bump_search_close(&self, that: &Curve, yrange: &mut [f64; 2], setup: &CompareSetup) -> bool {
+        let (y0, y1, xs0, xt0, ymin) = (setup.y0, setup.y1, setup.xs0, setup.xt0, setup.ymin);
+        if !self.fairly_close(xs0, xt0) {
+            return false;
         }
+        let mut bump = ymin;
+        let maxbump = (ymin * 1e13).min((y1 - y0) * 0.1);
+        let mut y = y0 + bump;
+        if !y1.is_finite() {
+            return true;
+        }
+        while y <= y1 {
+            if self.fairly_close(self.x_for_y(y), that.x_for_y(y)) {
+                bump *= 2.0;
+                if bump > maxbump {
+                    bump = maxbump;
+                }
+            } else {
+                y -= bump;
+                loop {
+                    bump /= 2.0;
+                    let newy = y + bump;
+                    if newy <= y {
+                        break;
+                    }
+                    if self.fairly_close(self.x_for_y(newy), that.x_for_y(newy)) {
+                        y = newy;
+                    }
+                }
+                break;
+            }
+            y += bump;
+        }
+        if y > y0 {
+            if y < y1 {
+                yrange[1] = y;
+            }
+            return true;
+        }
+        false
+    }
+
+    fn compare_to_generic(&self, that: &Curve, yrange: &mut [f64; 2]) -> i32 {
+        let setup = match self.compare_setup(that, yrange) {
+            Ok(setup) => setup,
+            Err(code) => return code,
+        };
+        if self.bump_search_close(that, yrange, &setup) {
+            return 0;
+        }
+        let CompareSetup {
+            y0: _,
+            y1: _,
+            mut s0,
+            mut ys0,
+            s1,
+            mut t0,
+            mut yt0,
+            t1,
+            mut xs0,
+            mut xt0,
+            ymin,
+        } = setup;
         while s0 < s1 && t0 < t1 {
             let sh = self.next_vertical(s0, s1);
             let xsh = self.x_for_t(sh);

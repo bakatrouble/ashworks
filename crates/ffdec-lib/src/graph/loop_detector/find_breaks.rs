@@ -11,8 +11,8 @@ use crate::graph::basic_prev_next_walker::BasicPrevNextWalker;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
+use crate::graph::loop_detector::find_breaks_natural::ClassifyAbruptNaturalArgs;
 use crate::graph::loop_detector::parent_context::CollectParentContextArgs;
-use crate::graph::loop_detector::postdominator::FindNearestCommonPostDominatorArgs;
 use crate::graph::loop_detector::reach::IsSharedPreContinueJoinArgs;
 use crate::graph::loop_detector::select_break::SelectLoopBreakArgs;
 use crate::graph::loop_detector::{LoopDetector, PartKeySet, add_edge_unique, contains_edge};
@@ -20,7 +20,6 @@ use crate::graph::prev_next_walker::PrevNextWalker;
 use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 use crate::graph::throw_state::ThrowState;
 
-/// Arguments for [`classify_abrupt`].
 struct ClassifyAbruptArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
     pub loop_ref: &'a1 LoopRef,
     pub walker: &'a2 ThrowPrevNextWalker,
@@ -256,11 +255,6 @@ impl LoopDetector {
 
     /// Phase B of `find_loop_break`: abrupt-target classification
     /// (Java inline phases of `findBreaks`).
-    #[expect(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
     fn classify_abrupt(
         self,
         args: ClassifyAbruptArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
@@ -281,41 +275,20 @@ impl LoopDetector {
         let out_part_keys = PartKeySet::from_parts(out_parts);
         let parent_break_keys = PartKeySet::from_parts(parent_breaks);
         if natural_out_parts.is_empty() {
-            for target in parent_continues {
-                if !out_part_keys.contains(target)
-                    || parent_break_keys.contains(target)
-                    || target.borrow().next_parts.len() <= 1
-                    || !LoopDetector::is_parent_pre_continue_only(loop_ref, target)
-                {
-                    continue;
-                }
-                let mut boundaries: Vec<GraphPartRef> = abrupt_targets.clone();
-                let mut boundary_keys_set = PartKeySet::from_parts(&boundaries);
-                for part in exception_targets {
-                    if boundary_keys_set.insert(part) {
-                        boundaries.push(part.clone());
-                    }
-                }
-                boundaries.retain(|part| !part_eq(part, target));
-                let mut local_exits: Vec<GraphPartRef> = out_parts.to_vec();
-                let boundary_keys = PartKeySet::from_parts(&boundaries);
-                local_exits.retain(|part| !boundary_keys.contains(part));
-                if local_exits.len() > 1
-                    && self
-                        .find_nearest_common_post_dominator(&FindNearestCommonPostDominatorArgs {
-                            start_parts: &local_exits,
-                            back_edges,
-                            stop_parts: &boundaries,
-                            pnw: walker,
-                            ignored_edges,
-                            excluded_candidates: &boundaries,
-                            direct_out_parts: out_parts,
-                        })
-                        .is_some_and(|found| part_eq(&found, target))
-                {
-                    abrupt_targets.retain(|part| !part_eq(part, target));
-                }
-            }
+            self.classify_abrupt_natural(
+                &out_part_keys,
+                &parent_break_keys,
+                ClassifyAbruptNaturalArgs {
+                    loop_ref,
+                    walker,
+                    back_edges,
+                    ignored_edges,
+                    parent_continues,
+                    exception_targets,
+                    out_parts,
+                    abrupt_targets: &mut *abrupt_targets,
+                },
+            );
         }
 
         let mut classified_abrupt_targets: Vec<GraphPartRef> = abrupt_targets.clone();
