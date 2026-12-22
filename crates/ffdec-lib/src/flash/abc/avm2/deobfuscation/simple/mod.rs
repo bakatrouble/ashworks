@@ -27,6 +27,7 @@
 //!   throwing (Java propagates).
 
 pub mod execute;
+pub mod execute_walk;
 
 use crate::flash::abc::avm2::deobfuscation::simple::execute::ExecuteInstructionsArgs;
 use std::collections::HashMap;
