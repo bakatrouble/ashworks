@@ -85,24 +85,33 @@ impl GetLexAvm2Item {
     }
 }
 
+/// Arguments for [`new`].
+pub struct GetLexAvm2ItemArgs<'a1, 'a2> {
+    pub instruction: Option<Rc<Avm2Instruction>>,
+    pub line_start_ins: Option<Rc<Avm2Instruction>>,
+    pub multiname_index: i32,
+    pub constants: &'a1 Avm2ConstantPool,
+    pub type_item: Option<ItemId>,
+    pub call_type: Option<ItemId>,
+    pub is_static: bool,
+    pub used_deobfuscations: &'a2 HashSet<String>,
+}
+
 impl GetLexAvm2Item {
     /// Constructs the item (Java constructor; resolves
     /// `fullPropertyName` through the adapter).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn new(
-        instruction: Option<Rc<Avm2Instruction>>,
-        line_start_ins: Option<Rc<Avm2Instruction>>,
-        multiname_index: i32,
-        constants: &Avm2ConstantPool,
-        type_item: Option<ItemId>,
-        call_type: Option<ItemId>,
-        is_static: bool,
-        used_deobfuscations: &HashSet<String>,
-    ) -> Self {
+    pub fn new(args: GetLexAvm2ItemArgs<'_, '_>) -> Self {
+        let GetLexAvm2ItemArgs {
+            instruction,
+            line_start_ins,
+            multiname_index,
+            constants,
+            type_item,
+            call_type,
+            is_static,
+            used_deobfuscations,
+        } = args;
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
             multiname_index,

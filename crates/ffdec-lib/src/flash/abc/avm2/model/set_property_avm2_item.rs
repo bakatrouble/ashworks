@@ -99,24 +99,33 @@ impl SetPropertyAvm2Item {
     }
 }
 
+/// Arguments for [`new`].
+pub struct SetPropertyAvm2ItemArgs {
+    pub instruction: Option<Rc<Avm2Instruction>>,
+    pub line_start_ins: Option<Rc<Avm2Instruction>>,
+    pub object: ItemId,
+    pub property_name: ItemId,
+    pub value: Option<ItemId>,
+    pub type_item: Option<ItemId>,
+    pub call_type: Option<ItemId>,
+    pub is_static: bool,
+}
+
 impl SetPropertyAvm2Item {
     /// Constructs the item (Java constructor; the value
     /// is stored in the base `value` field as in Java).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn new(
-        instruction: Option<Rc<Avm2Instruction>>,
-        line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: ItemId,
-        property_name: ItemId,
-        value: Option<ItemId>,
-        type_item: Option<ItemId>,
-        call_type: Option<ItemId>,
-        is_static: bool,
-    ) -> Self {
+    pub fn new(args: SetPropertyAvm2ItemArgs) -> Self {
+        let SetPropertyAvm2ItemArgs {
+            instruction,
+            line_start_ins,
+            object,
+            property_name,
+            value,
+            type_item,
+            call_type,
+            is_static,
+        } = args;
         Self {
             avm2: Avm2ItemBase::new_with_value(
                 instruction,

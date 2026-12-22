@@ -63,24 +63,33 @@ pub struct SetSuperAvm2Item {
     pub is_static: bool,
 }
 
+/// Arguments for [`new`].
+pub struct SetSuperAvm2ItemArgs {
+    pub instruction: Option<Rc<Avm2Instruction>>,
+    pub line_start_ins: Option<Rc<Avm2Instruction>>,
+    pub value: Option<ItemId>,
+    pub object: ItemId,
+    pub property_name: ItemId,
+    pub type_item: Option<ItemId>,
+    pub call_type: Option<ItemId>,
+    pub is_static: bool,
+}
+
 impl SetSuperAvm2Item {
     /// Constructs the item (Java constructor; the value
     /// is stored in the base `value` field as in Java).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
     #[must_use]
-    pub fn new(
-        instruction: Option<Rc<Avm2Instruction>>,
-        line_start_ins: Option<Rc<Avm2Instruction>>,
-        value: Option<ItemId>,
-        object: ItemId,
-        property_name: ItemId,
-        type_item: Option<ItemId>,
-        call_type: Option<ItemId>,
-        is_static: bool,
-    ) -> Self {
+    pub fn new(args: SetSuperAvm2ItemArgs) -> Self {
+        let SetSuperAvm2ItemArgs {
+            instruction,
+            line_start_ins,
+            value,
+            object,
+            property_name,
+            type_item,
+            call_type,
+            is_static,
+        } = args;
         Self {
             avm2: Avm2ItemBase::new_with_value(
                 instruction,

@@ -11,15 +11,18 @@
 use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
 use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::unwrap_temporary_find_property;
 use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_translate;
+use crate::flash::abc::avm2::instructions::set_type_ins::HandleResultArgs;
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_result;
 use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
 use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
 use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
 use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2Item;
+use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2ItemArgs;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
+use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2ItemArgs;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::comma_expression_item::CommaExpressionItem;
@@ -156,43 +159,43 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
 
     let resolution = resolve_property_type(ctx, obj, &multiname);
     let result_id = if init {
-        let mut item = InitPropertyAvm2Item::new(
-            Some(ctx.ins_rc()),
-            ctx.line_start_instruction.clone(),
-            obj,
-            alloc_current(Box::new(multiname.arena_copy())),
-            Some(value),
-            Some(resolution.type_item),
-            Some(resolution.call_type),
-            resolution.is_static,
-        );
+        let mut item = InitPropertyAvm2Item::new(InitPropertyAvm2ItemArgs {
+            instruction: Some(ctx.ins_rc()),
+            line_start_ins: ctx.line_start_instruction.clone(),
+            object: obj,
+            property_name: alloc_current(Box::new(multiname.arena_copy())),
+            value: Some(value),
+            type_item: Some(resolution.type_item),
+            call_type: Some(resolution.call_type),
+            is_static: resolution.is_static,
+        });
         handle_compound(ctx, obj, &mut multiname, value, &mut item);
         alloc_current(Box::new(item))
     } else {
-        let mut item = SetPropertyAvm2Item::new(
-            Some(ctx.ins_rc()),
-            ctx.line_start_instruction.clone(),
-            obj,
-            alloc_current(Box::new(multiname.arena_copy())),
-            Some(value),
-            Some(resolution.type_item),
-            Some(resolution.call_type),
-            resolution.is_static,
-        );
+        let mut item = SetPropertyAvm2Item::new(SetPropertyAvm2ItemArgs {
+            instruction: Some(ctx.ins_rc()),
+            line_start_ins: ctx.line_start_instruction.clone(),
+            object: obj,
+            property_name: alloc_current(Box::new(multiname.arena_copy())),
+            value: Some(value),
+            type_item: Some(resolution.type_item),
+            call_type: Some(resolution.call_type),
+            is_static: resolution.is_static,
+        });
         handle_compound(ctx, obj, &mut multiname, value, &mut item);
         alloc_current(Box::new(item))
     };
 
-    handle_result(
+    handle_result(HandleResultArgs {
         value,
-        ctx.stack,
-        ctx.output,
-        ctx.local_reg_types,
-        ctx.line_start_instruction.as_ref(),
-        result_id,
-        -1,
-        resolution.type_item,
-    );
+        stack: ctx.stack,
+        output: ctx.output,
+        local_reg_types: ctx.local_reg_types,
+        line_start: ctx.line_start_instruction.as_ref(),
+        result: result_id,
+        reg_id: -1,
+        type_item: resolution.type_item,
+    });
 }
 
 /// Multiname-name Comma dedup (usage count 1).

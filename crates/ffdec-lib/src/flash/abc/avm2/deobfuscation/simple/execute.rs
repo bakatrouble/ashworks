@@ -35,23 +35,39 @@ fn is_inline(inline_ins: Option<&Avm2Instruction>, ins: &Avm2Instruction) -> boo
     })
 }
 
+/// Arguments for [`execute_instructions`].
+pub struct ExecuteInstructionsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, S> {
+    pub static_regs: &'a1 mut HashMap<i32, EcmaValue, S>,
+    pub code: &'a2 mut Avm2Code,
+    pub body: &'a3 mut MethodBody,
+    pub abc: &'a4 Rc<Abc>,
+    pub local_data: &'a5 mut LocalDataArea,
+    pub start_idx: i32,
+    pub end_idx: i32,
+    pub result: Option<&'a6 mut ExecutionResult>,
+    pub inline_ins: Option<&'a7 Avm2Instruction>,
+}
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
+#[must_use]
 pub fn execute_instructions<S: std::hash::BuildHasher>(
-    static_regs: &mut HashMap<i32, EcmaValue, S>,
-    code: &mut Avm2Code,
-    body: &mut MethodBody,
-    abc: &Rc<Abc>,
-    local_data: &mut LocalDataArea,
-    start_idx: i32,
-    end_idx: i32,
-    mut result: Option<&mut ExecutionResult>,
-    inline_ins: Option<&Avm2Instruction>,
+    args: ExecuteInstructionsArgs<'_, '_, '_, '_, '_, '_, '_, S>,
 ) -> bool {
+    let ExecuteInstructionsArgs {
+        static_regs,
+        code,
+        body,
+        abc,
+        local_data,
+        start_idx,
+        end_idx,
+        mut result,
+        inline_ins,
+    } = args;
     let constants = Avm2ConstantPool::new(abc.clone());
     let refs: HashSet<i64> = code.get_important_offsets(Some(body), false);
     let mut modified = false;

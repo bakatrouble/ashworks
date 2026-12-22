@@ -2,6 +2,7 @@
 //! `AVM2Graph` branch-command,
 //! if-expression and ternar hooks.
 
+use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2ItemArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -55,18 +56,18 @@ fn graph_with_version(swf_version: i32) -> GraphContext {
 }
 
 fn new_function_item() -> Box<dyn GraphTargetItem> {
-    Box::new(NewFunctionAvm2Item::new(
-        None,
-        None,
-        String::new(),
-        String::new(),
-        false,
-        0,
-        0,
-        Rc::new(make_abc()),
-        0,
-        None,
-    ))
+    Box::new(NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        function_name: String::new(),
+        path: String::new(),
+        is_static: false,
+        script_index: 0,
+        class_index: 0,
+        abc: Rc::new(make_abc()),
+        method_index: 0,
+        scope_stack: None,
+    }))
 }
 
 #[test]

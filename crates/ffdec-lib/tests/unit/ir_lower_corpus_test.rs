@@ -7,6 +7,7 @@
 //! `other` diffs. Skipped silently when the sample SWF is
 //! absent.
 
+use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::ToGraphTargetItemsArgs;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -216,30 +217,30 @@ fn lower_corpus_matches_token_printer() {
                 );
                 let mut convert_data = ConvertData::new();
                 let mut seen_methods: HashSet<i32> = HashSet::new();
-                let body_ir = code.to_graph_target_items(
-                    HashSet::new(),
-                    10,
-                    Vec::new(),
-                    None,
-                    true,
-                    &mut convert_data,
-                    "sdt-lower-corpus",
-                    i32::try_from(body_ref.method).unwrap_or(0),
-                    false,
-                    0,
-                    -1,
-                    abc_ref.clone(),
-                    Some(Rc::new(body_ref.clone())),
-                    local_reg_names.clone(),
-                    Rc::new(RefCell::new(ScopeStack::new(true))),
-                    0,
-                    Vec::new(),
-                    None,
-                    0,
-                    Rc::new(RefCell::new(fast_hash_map())),
-                    Vec::new(),
-                    &mut seen_methods,
-                );
+                let body_ir = code.to_graph_target_items(ToGraphTargetItemsArgs {
+                    used_deobfuscations: HashSet::new(),
+                    swf_version: 10,
+                    call_stack: Vec::new(),
+                    abc_index: None,
+                    this_has_default_to_primitive: true,
+                    convert_data: &mut convert_data,
+                    path: "sdt-lower-corpus",
+                    method_index: i32::try_from(body_ref.method).unwrap_or(0),
+                    is_static: false,
+                    script_index: 0,
+                    class_index: -1,
+                    abc: abc_ref.clone(),
+                    body: Some(Rc::new(body_ref.clone())),
+                    local_reg_names: local_reg_names.clone(),
+                    scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
+                    initializer_type: 0,
+                    fully_qualified_names: Vec::new(),
+                    init_traits: None,
+                    static_operation: 0,
+                    local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+                    init_trait_classes: Vec::new(),
+                    seen_methods: &mut seen_methods,
+                });
                 let ld = LocalData::create(
                     vec![Rc::new(body_ref.clone())],
                     &abc_ref,

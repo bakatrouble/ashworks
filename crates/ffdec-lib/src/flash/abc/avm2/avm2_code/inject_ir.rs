@@ -12,6 +12,7 @@
 //! begin block and type unification in
 //! `inject_ir_begin.rs`.
 
+use crate::flash::abc::avm2::avm2_code::inject_ir_snap::ProcessSnapArgs;
 use std::collections::HashSet;
 
 use ash_abc_core::structured::{MethodBody, Trait};
@@ -121,17 +122,17 @@ fn inject_walk_stmts(
         collect_from_stmt(&items[i], false, &mut snapshot, &mut visited);
         let mut inserted = 0usize;
         for (position, snap) in snapshot.iter().enumerate() {
-            process_snap(
+            process_snap(ProcessSnapArgs {
                 snap,
-                position == 0,
-                i,
-                &mut ListCtx::Stmts(items),
-                &mut inserted,
+                is_current: position == 0,
+                index: i,
+                ctx: &mut ListCtx::Stmts(items),
+                inserted: &mut inserted,
                 state,
                 param_names,
                 trait_entries,
                 minreg,
-            );
+            });
         }
 
         if is_block_ir(&items[i]) {
@@ -174,17 +175,17 @@ fn inject_walk_exprs(
         collect_children_of_expr(&exprs[i], &mut snapshot, &mut visited);
         let mut inserted = 0usize;
         for (position, snap) in snapshot.iter().enumerate() {
-            process_snap(
+            process_snap(ProcessSnapArgs {
                 snap,
-                position == 0,
-                i,
-                &mut ListCtx::Exprs(exprs),
-                &mut inserted,
+                is_current: position == 0,
+                index: i,
+                ctx: &mut ListCtx::Exprs(exprs),
+                inserted: &mut inserted,
                 state,
                 param_names,
                 trait_entries,
                 minreg,
-            );
+            });
         }
         i += 1 + inserted;
     }

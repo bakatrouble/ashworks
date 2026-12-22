@@ -8,6 +8,7 @@
 //! evaluation behind `CallAVM2Item.getResult`
 //! (CallAVM2Item.java:64-195).
 
+use ffdec_lib::flash::abc::avm2::model::get_lex_avm2_item::GetLexAvm2ItemArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -213,16 +214,16 @@ fn bundled_call_item(name: &str, arguments: Vec<Box<dyn GraphTargetItem>>) -> Ca
     let used: HashSet<String> = HashSet::new();
     let multiname_index = abc_rc.pool.multinames.len() - 1;
     let _ = &constants;
-    let function = GetLexAvm2Item::new(
-        None,
-        None,
-        i32::try_from(multiname_index).unwrap_or(i32::MAX),
-        &constants,
-        None,
-        None,
-        false,
-        &used,
-    );
+    let function = GetLexAvm2Item::new(GetLexAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        multiname_index: i32::try_from(multiname_index).unwrap_or(i32::MAX),
+        constants: &constants,
+        type_item: None,
+        call_type: None,
+        is_static: false,
+        used_deobfuscations: &used,
+    });
     assert_eq!(function.get_raw_property_name(), name);
     CallAvm2Item::new(
         None,

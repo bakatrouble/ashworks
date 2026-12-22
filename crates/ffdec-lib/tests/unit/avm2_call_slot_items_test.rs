@@ -4,6 +4,9 @@
 //! super family (`GetSuper`/`SetSuper`), slot family
 //! (`GetSlot`/`SetSlot`).
 
+use ffdec_lib::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2ItemArgs;
+use ffdec_lib::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2ItemArgs;
+use ffdec_lib::flash::abc::avm2::model::set_super_avm2_item::SetSuperAvm2ItemArgs;
 use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::model::call_method_avm2_item::CallMethodAvm2Item;
@@ -41,21 +44,21 @@ fn call_property_and_method_printing() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let call_property = CallPropertyAvm2Item::new(
-        None,
-        None,
-        false,
-        alloc_current(local_reg(1)),
-        alloc_current(full_name()),
-        vec![
+    let call_property = CallPropertyAvm2Item::new(CallPropertyAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        is_void: false,
+        receiver: alloc_current(local_reg(1)),
+        property_name: alloc_current(full_name()),
+        arguments: vec![
             alloc_current(
                 Box::new(IntegerValueAvm2Item::new(None, None, 1)) as Box<dyn GraphTargetItem>
             ),
             alloc_current(Box::new(StringAvm2Item::new(None, None, "x".to_string()))),
         ],
-        None,
-        false,
-    );
+        type_item: None,
+        is_static: false,
+    });
     assert_eq!(
         render(&call_property, &local_data),
         "_loc1_.myProp(1,\"x\")"
@@ -130,18 +133,18 @@ fn super_family_printing() {
     );
     assert_eq!(render(&get_super, &local_data), "super.myProp");
 
-    let set_super = SetSuperAvm2Item::new(
-        None,
-        None,
-        Some(alloc_current(Box::new(IntegerValueAvm2Item::new(
+    let set_super = SetSuperAvm2Item::new(SetSuperAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        value: Some(alloc_current(Box::new(IntegerValueAvm2Item::new(
             None, None, 9,
         )))),
-        alloc_current(this_item()),
-        alloc_current(full_name()),
-        None,
-        None,
-        false,
-    );
+        object: alloc_current(this_item()),
+        property_name: alloc_current(full_name()),
+        type_item: None,
+        call_type: None,
+        is_static: false,
+    });
     assert_eq!(render(&set_super, &local_data), "super.myProp = 9");
     let set_return = set_super.return_type(alloc_current(Box::new(set_super.arena_copy())));
     let set_type_rc = must_rc(set_return);
@@ -180,33 +183,33 @@ fn slot_family_printing() {
     assert_eq!(render(&named, &local_data), "myProp");
     assert_eq!(named.get_name_as_str(&local_data), "myProp");
 
-    let set_slot = SetSlotAvm2Item::new(
-        None,
-        None,
-        alloc_current(local_reg(1)),
-        alloc_current(local_reg(2)),
-        4,
-        Some(1),
-        Some(alloc_current(Box::new(IntegerValueAvm2Item::new(
+    let set_slot = SetSlotAvm2Item::new(SetSlotAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        scope: alloc_current(local_reg(1)),
+        slot_object: alloc_current(local_reg(2)),
+        slot_index: 4,
+        slot_name_index: Some(1),
+        value: Some(alloc_current(Box::new(IntegerValueAvm2Item::new(
             None, None, 9,
         )))),
-        None,
-    );
+        type_item: None,
+    });
     assert_eq!(render(&set_slot, &local_data), "myProp = 9");
     let get_object = set_slot.get_object();
     assert_eq!(render(&**must_rc(get_object), &local_data), "myProp");
 
     // Activation-parameter self-assignment prints nothing.
     local_data.local_reg_names.insert(5, "myProp".to_string());
-    let self_assign = SetSlotAvm2Item::new(
-        None,
-        None,
-        alloc_current(local_reg(1)),
-        alloc_current(local_reg(2)),
-        4,
-        Some(1),
-        Some(alloc_current(local_reg(5))),
-        None,
-    );
+    let self_assign = SetSlotAvm2Item::new(SetSlotAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        scope: alloc_current(local_reg(1)),
+        slot_object: alloc_current(local_reg(2)),
+        slot_index: 4,
+        slot_name_index: Some(1),
+        value: Some(alloc_current(local_reg(5))),
+        type_item: None,
+    });
     assert_eq!(render(&self_assign, &local_data), "");
 }

@@ -50,68 +50,48 @@ fn init_trait_index(init_traits: Option<&[Trait]>, key: &TraitKey) -> i32 {
         .map_or(-1, |pos| i32::try_from(pos).unwrap_or(-1))
 }
 
+/// Arguments for [`finish_trait_list_ir`].
+pub struct FinishTraitListIrArgs<'a1, 'a2, 'a3, 'a4> {
+    pub list: Vec<Stmt>,
+    pub initializer_type: i32,
+    pub is_static: bool,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub method_index: i32,
+    pub abc: &'a1 Rc<Abc>,
+    pub assigned_snapshot: &'a2 [(TraitKey, AssignedValueIr)],
+    pub init_traits: Option<&'a3 [Trait]>,
+    pub script_local_initializers: &'a4 [Stmt],
+}
+
 /// Java script/class-initializer tail (conversion,
 /// grouping, rebuild) over IR statements.
 #[must_use]
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn finish_trait_list_ir(
-    mut list: Vec<Stmt>,
-    initializer_type: i32,
-    is_static: bool,
-    script_index: i32,
-    class_index: i32,
-    method_index: i32,
-    abc: &Rc<Abc>,
-    assigned_snapshot: &[(TraitKey, AssignedValueIr)],
-    init_traits: Option<&[Trait]>,
-    script_local_initializers: &[Stmt],
-) -> Vec<Stmt> {
+pub fn finish_trait_list_ir(args: FinishTraitListIrArgs<'_, '_, '_, '_>) -> Vec<Stmt> {
+    let FinishTraitListIrArgs {
+        mut list,
+        initializer_type,
+        is_static,
+        script_index,
+        class_index,
+        method_index,
+        abc,
+        assigned_snapshot,
+        init_traits,
+        script_local_initializers,
+    } = args;
     if initializer_type != TRAIT_CLASS_INITIALIZER && initializer_type != TRAIT_SCRIPT_INITIALIZER {
         return list;
     }
     let constants = Avm2ConstantPool::new(abc.clone());
-    // Command -> assigned/trait mappings by structural
-    // match (Java IdentityHashMap; IR equality).
-    let mut command_entries: Vec<(Stmt, TraitKey, AssignedValueIr)> = Vec::new();
-    for (key, asv) in assigned_snapshot {
-        if let Some(traits) = init_traits
-            && !traits.iter().any(|t| TraitKey::of(t) == *key)
-        {
-            continue;
-        }
-        if let Some(command) = &asv.command {
-            command_entries.push((
-                command.clone(),
-                key.clone(),
-                AssignedValueIr::new(
-                    asv.command.clone(),
-                    asv.value.clone(),
-                    asv.initializer,
-                    asv.method,
-                ),
-            ));
-        } else {
-            let script_init_method = abc
-                .scripts
-                .get(usize::try_from(script_index).unwrap_or(usize::MAX))
-                .map_or(0, |script| i32::try_from(script.init_method).unwrap_or(0));
-            list.push(Stmt::TraitSlotConst {
-                trait_: trait_from_key(key),
-                value: Some(asv.value.clone()),
-                is_static: true,
-                script_index,
-                class_index,
-                initializer: TRAIT_SCRIPT_INITIALIZER,
-                method_index: script_init_method,
-                trait_index: init_trait_index(init_traits, key),
-                fqn_snapshot: None,
-            });
-        }
-    }
-
+    let command_entries = collect_command_entries(
+        &mut list,
+        abc,
+        script_index,
+        class_index,
+        assigned_snapshot,
+        init_traits,
+    );
     let mut i = 0usize;
     while i < list.len() {
         let matched = command_entries
@@ -166,6 +146,58 @@ pub fn finish_trait_list_ir(
         script_local_initializers.contains(item)
     });
     list
+}
+
+/// Collection phase of [`finish_trait_list_ir`]: builds the
+/// command-entry table and pushes slot-const statements for
+/// assignments without a command.
+fn collect_command_entries(
+    list: &mut Vec<Stmt>,
+    abc: &Rc<Abc>,
+    script_index: i32,
+    class_index: i32,
+    assigned_snapshot: &[(TraitKey, AssignedValueIr)],
+    init_traits: Option<&[Trait]>,
+) -> Vec<(Stmt, TraitKey, AssignedValueIr)> {
+    // Command -> assigned/trait mappings by structural
+    // match (Java IdentityHashMap; IR equality).
+    let mut command_entries: Vec<(Stmt, TraitKey, AssignedValueIr)> = Vec::new();
+    for (key, asv) in assigned_snapshot {
+        if let Some(traits) = init_traits
+            && !traits.iter().any(|t| TraitKey::of(t) == *key)
+        {
+            continue;
+        }
+        if let Some(command) = &asv.command {
+            command_entries.push((
+                command.clone(),
+                key.clone(),
+                AssignedValueIr::new(
+                    asv.command.clone(),
+                    asv.value.clone(),
+                    asv.initializer,
+                    asv.method,
+                ),
+            ));
+        } else {
+            let script_init_method = abc
+                .scripts
+                .get(usize::try_from(script_index).unwrap_or(usize::MAX))
+                .map_or(0, |script| i32::try_from(script.init_method).unwrap_or(0));
+            list.push(Stmt::TraitSlotConst {
+                trait_: trait_from_key(key),
+                value: Some(asv.value.clone()),
+                is_static: true,
+                script_index,
+                class_index,
+                initializer: TRAIT_SCRIPT_INITIALIZER,
+                method_index: script_init_method,
+                trait_index: init_trait_index(init_traits, key),
+                fqn_snapshot: None,
+            });
+        }
+    }
+    command_entries
 }
 
 /// Whether a statement is an init-property assignment.

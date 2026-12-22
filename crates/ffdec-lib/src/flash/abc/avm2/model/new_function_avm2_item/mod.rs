@@ -109,25 +109,36 @@ pub struct NewFunctionAvm2Item {
     pub scope_stack: Option<Rc<ScopeStack>>,
 }
 
+/// Arguments for [`new`].
+pub struct NewFunctionAvm2ItemArgs {
+    pub instruction: Option<Rc<Avm2Instruction>>,
+    pub line_start_ins: Option<Rc<Avm2Instruction>>,
+    pub function_name: String,
+    pub path: String,
+    pub is_static: bool,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub abc: Rc<Abc>,
+    pub method_index: i32,
+    pub scope_stack: Option<Rc<ScopeStack>>,
+}
+
 impl NewFunctionAvm2Item {
     /// Constructs the item (Java constructor).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
     #[must_use]
-    pub fn new(
-        instruction: Option<Rc<Avm2Instruction>>,
-        line_start_ins: Option<Rc<Avm2Instruction>>,
-        function_name: String,
-        path: String,
-        is_static: bool,
-        script_index: i32,
-        class_index: i32,
-        abc: Rc<Abc>,
-        method_index: i32,
-        scope_stack: Option<Rc<ScopeStack>>,
-    ) -> Self {
+    pub fn new(args: NewFunctionAvm2ItemArgs) -> Self {
+        let NewFunctionAvm2ItemArgs {
+            instruction,
+            line_start_ins,
+            function_name,
+            path,
+            is_static,
+            script_index,
+            class_index,
+            abc,
+            method_index,
+            scope_stack,
+        } = args;
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
             function_name,

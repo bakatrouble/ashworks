@@ -135,23 +135,35 @@ fn set_result_value(result: ItemId, new_value: ItemId, wrap_coerce: bool) {
     }
 }
 
+/// Arguments for [`handle_result`].
+pub struct HandleResultArgs<'a1, 'a2, 'a3, 'a4, S> {
+    pub value: ItemId,
+    pub stack: &'a1 mut TranslateStack,
+    pub output: &'a2 mut Vec<ItemId>,
+    pub local_reg_types: &'a3 FastHashMap<i32, ItemId, S>,
+    pub line_start: Option<&'a4 Rc<Avm2Instruction>>,
+    pub result: ItemId,
+    pub reg_id: i32,
+    pub type_item: ItemId,
+}
+
 /// Java `SetTypeIns.handleResult` (reachable prefix;
 /// see module doc).
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-pub fn handle_result<S: std::hash::BuildHasher>(
-    value: ItemId,
-    stack: &mut TranslateStack,
-    output: &mut Vec<ItemId>,
-    local_reg_types: &FastHashMap<i32, ItemId, S>,
-    line_start: Option<&Rc<Avm2Instruction>>,
-    result: ItemId,
-    reg_id: i32,
-    _type_item: ItemId,
-) {
+pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultArgs<'_, '_, '_, '_, S>) {
+    let HandleResultArgs {
+        value,
+        stack,
+        output,
+        local_reg_types,
+        line_start,
+        result,
+        reg_id,
+        type_item: _type_item,
+    } = args;
     let value_rc = must_rc(value);
     let is_coerce_or_convert = value_rc.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
         || value_rc

@@ -39,6 +39,7 @@ pub mod source;
 pub mod to_source;
 pub mod write;
 
+use crate::flash::abc::avm2::avm2_code::remove_traps::RemoveTrapsArgs;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -228,7 +229,7 @@ pub fn method_body_remove_traps(
     path: &str,
 ) -> i32 {
     let method_info = i32::try_from(body.method).unwrap_or(-1);
-    code.remove_traps(
+    code.remove_traps(RemoveTrapsArgs {
         body,
         abc,
         trait_,
@@ -237,7 +238,7 @@ pub fn method_body_remove_traps(
         class_index,
         is_static,
         path,
-    )
+    })
 }
 
 /// Deobfuscation dispatch (Java

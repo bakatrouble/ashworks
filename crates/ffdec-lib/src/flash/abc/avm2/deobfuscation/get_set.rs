@@ -91,22 +91,34 @@ fn local_reserved_count(abc: &Abc, body: &MethodBody) -> i32 {
     pos
 }
 
+/// Arguments for [`execute_instructions`].
+struct ExecuteInstructionsArgs<'a1, 'a2, 'a3, 'a4> {
+    pub code: &'a1 mut Avm2Code,
+    pub body: &'a2 mut MethodBody,
+    pub abc: &'a3 Rc<Abc>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub is_static: bool,
+    pub start: usize,
+    pub code_rc: &'a4 Rc<Avm2Code>,
+}
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-fn execute_instructions(
-    code: &mut Avm2Code,
-    body: &mut MethodBody,
-    abc: &Rc<Abc>,
-    script_index: i32,
-    class_index: i32,
-    is_static: bool,
-    start: usize,
-    code_rc: &Rc<Avm2Code>,
-) {
+fn execute_instructions(args: ExecuteInstructionsArgs<'_, '_, '_, '_>) {
+    let ExecuteInstructionsArgs {
+        code,
+        body,
+        abc,
+        script_index,
+        class_index,
+        is_static,
+        start,
+        code_rc,
+    } = args;
     let end_idx = code.code.len().saturating_sub(1);
     let mut local_data = LocalData::create(
         vec![Rc::new(body.clone())],
@@ -307,16 +319,16 @@ fn remove_obfuscation_get_sets(
     let code_rc = Rc::new(code.dup());
     let mut i = 0_usize;
     while i < code.code.len() {
-        execute_instructions(
+        execute_instructions(ExecuteInstructionsArgs {
             code,
             body,
             abc,
             script_index,
             class_index,
             is_static,
-            i,
-            &code_rc,
-        );
+            start: i,
+            code_rc: &code_rc,
+        });
         i += 1;
     }
 }

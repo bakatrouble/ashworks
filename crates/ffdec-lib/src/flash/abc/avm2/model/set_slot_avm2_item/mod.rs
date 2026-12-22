@@ -70,24 +70,33 @@ pub struct SetSlotAvm2Item {
     pub type_item: Option<ItemId>,
 }
 
+/// Arguments for [`new`].
+pub struct SetSlotAvm2ItemArgs {
+    pub instruction: Option<Rc<Avm2Instruction>>,
+    pub line_start_ins: Option<Rc<Avm2Instruction>>,
+    pub scope: ItemId,
+    pub slot_object: ItemId,
+    pub slot_index: i32,
+    pub slot_name_index: Option<i32>,
+    pub value: Option<ItemId>,
+    pub type_item: Option<ItemId>,
+}
+
 impl SetSlotAvm2Item {
     /// Constructs the item (Java constructor; the value
     /// is stored in the base `value` field as in Java).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
     #[must_use]
-    pub fn new(
-        instruction: Option<Rc<Avm2Instruction>>,
-        line_start_ins: Option<Rc<Avm2Instruction>>,
-        scope: ItemId,
-        slot_object: ItemId,
-        slot_index: i32,
-        slot_name_index: Option<i32>,
-        value: Option<ItemId>,
-        type_item: Option<ItemId>,
-    ) -> Self {
+    pub fn new(args: SetSlotAvm2ItemArgs) -> Self {
+        let SetSlotAvm2ItemArgs {
+            instruction,
+            line_start_ins,
+            scope,
+            slot_object,
+            slot_index,
+            slot_name_index,
+            value,
+            type_item,
+        } = args;
         Self {
             avm2: Avm2ItemBase::new_with_value(
                 instruction,

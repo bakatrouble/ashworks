@@ -25,6 +25,7 @@ pub(super) mod substitution_guard;
 
 pub use driver::remove_obfuscation_ifs;
 
+use crate::flash::abc::avm2::deobfuscation::simple_old::driver::RemoveObfuscationIfsArgs;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -294,16 +295,16 @@ pub fn avm2_code_remove_traps(
 ) {
     code.remove_dead_code(body);
     let code_rc = Rc::new(code.dup());
-    remove_obfuscation_ifs(
+    remove_obfuscation_ifs(RemoveObfuscationIfsArgs {
         code,
-        &code_rc,
+        code_rc: &code_rc,
         body,
         abc,
         script_index,
         class_index,
         is_static,
-        &[],
-    );
+        inline_ins: &[],
+    });
     remove_zero_jumps(code, body);
     remove_null_pushes(code, body);
 }

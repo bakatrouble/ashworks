@@ -4,6 +4,7 @@
 //! the `top == inside` identity check ports as
 //! structural value equality).
 
+use crate::flash::abc::avm2::instructions::set_type_ins::HandleResultArgs;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
@@ -120,16 +121,16 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         result.directly_caused_by_dup = true;
     }
 
-    handle_result(
+    handle_result(HandleResultArgs {
         value,
-        ctx.stack,
-        ctx.output,
-        ctx.local_reg_types,
-        ctx.line_start_instruction.as_ref(),
-        alloc_current(Box::new(result)),
+        stack: ctx.stack,
+        output: ctx.output,
+        local_reg_types: ctx.local_reg_types,
+        line_start: ctx.line_start_instruction.as_ref(),
+        result: alloc_current(Box::new(result)),
         reg_id,
-        return_type,
-    );
+        type_item: return_type,
+    });
 }
 
 /// Java incremented/decremented fold branches.

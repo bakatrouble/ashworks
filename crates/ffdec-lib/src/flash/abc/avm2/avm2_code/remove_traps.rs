@@ -17,23 +17,32 @@ use crate::flash::helpers::swf_decompiler_plugin::fire_avm2_code_remove_traps;
 
 use super::Avm2Code;
 
+/// Arguments for [`remove_traps`].
+pub struct RemoveTrapsArgs<'a1, 'a2, 'a3, 'a4> {
+    pub body: &'a1 mut MethodBody,
+    pub abc: &'a2 Rc<Abc>,
+    pub trait_: Option<&'a3 Trait>,
+    pub method_info: i32,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub is_static: bool,
+    pub path: &'a4 str,
+}
+
 impl Avm2Code {
     /// Removes traps (Java `removeTraps`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    pub fn remove_traps(
-        &mut self,
-        body: &mut MethodBody,
-        abc: &Rc<Abc>,
-        trait_: Option<&Trait>,
-        method_info: i32,
-        script_index: i32,
-        class_index: i32,
-        is_static: bool,
-        path: &str,
-    ) -> i32 {
+    #[must_use]
+    pub fn remove_traps(&mut self, args: RemoveTrapsArgs<'_, '_, '_, '_>) -> i32 {
+        let RemoveTrapsArgs {
+            body,
+            abc,
+            trait_,
+            method_info,
+            script_index,
+            class_index,
+            is_static,
+            path,
+        } = args;
         fire_avm2_code_remove_traps(
             path,
             class_index,

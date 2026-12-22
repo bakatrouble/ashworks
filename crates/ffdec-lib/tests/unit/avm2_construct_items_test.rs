@@ -3,6 +3,8 @@
 //! `NewFunction`, `NewArray`, `NewObject` (+
 //! `NameValuePair`), return/throw exit items.
 
+use ffdec_lib::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2ItemArgs;
+use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2ItemArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -56,16 +58,16 @@ fn construct_family_printing() {
     );
     assert_eq!(render(&construct, &local_data), "new myProp(1)");
 
-    let call_object = CallPropertyAvm2Item::new(
-        None,
-        None,
-        false,
-        alloc_current(local_reg(1)),
-        alloc_current(full_name()),
-        Vec::new(),
-        None,
-        false,
-    );
+    let call_object = CallPropertyAvm2Item::new(CallPropertyAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        is_void: false,
+        receiver: alloc_current(local_reg(1)),
+        property_name: alloc_current(full_name()),
+        arguments: Vec::new(),
+        type_item: None,
+        is_static: false,
+    });
     let construct_call =
         ConstructAvm2Item::new(None, None, alloc_current(Box::new(call_object)), Vec::new());
     assert_eq!(
@@ -110,18 +112,18 @@ fn call_and_new_function_printing() {
     );
     assert_eq!(render(&call, &local_data), "_loc3_(2)");
 
-    let new_function = NewFunctionAvm2Item::new(
-        None,
-        None,
-        "foo".to_string(),
-        "path".to_string(),
-        false,
-        -1,
-        -1,
-        abc_rc.clone(),
-        7,
-        None,
-    );
+    let new_function = NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        function_name: "foo".to_string(),
+        path: "path".to_string(),
+        is_static: false,
+        script_index: -1,
+        class_index: -1,
+        abc: abc_rc.clone(),
+        method_index: 7,
+        scope_stack: None,
+    });
     let rendered = render(&new_function, &local_data);
     assert!(rendered.contains("function foo()"), "got: {rendered}");
     assert!(!new_function.is_empty());
@@ -138,16 +140,18 @@ fn call_and_new_function_printing() {
         None,
         alloc_current(local_reg(1)),
         alloc_current(Box::new(NewFunctionAvm2Item::new(
-            None,
-            None,
-            "bar".to_string(),
-            "path".to_string(),
-            false,
-            -1,
-            -1,
-            abc_rc.clone(),
-            8,
-            None,
+            NewFunctionAvm2ItemArgs {
+                instruction: None,
+                line_start_ins: None,
+                function_name: "bar".to_string(),
+                path: "path".to_string(),
+                is_static: false,
+                script_index: -1,
+                class_index: -1,
+                abc: abc_rc.clone(),
+                method_index: 8,
+                scope_stack: None,
+            },
         ))),
         Vec::new(),
     );
@@ -257,18 +261,18 @@ fn new_function_prints_params_and_body() {
         scripts: vec![],
         bodies: vec![body(0, vec![0x47]), body(1, vec![0x24, 5, 0x47])],
     });
-    let item = NewFunctionAvm2Item::new(
-        None,
-        None,
-        "foo".to_string(),
-        "test".to_string(),
-        false,
-        0,
-        -1,
-        abc_rc.clone(),
-        1,
-        None,
-    );
+    let item = NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        function_name: "foo".to_string(),
+        path: "test".to_string(),
+        is_static: false,
+        script_index: 0,
+        class_index: -1,
+        abc: abc_rc.clone(),
+        method_index: 1,
+        scope_stack: None,
+    });
     let mut local_data = LocalData::new();
     local_data.abc = Some(abc_rc);
     let writer = item.tokens(&local_data).render_as3();
@@ -334,18 +338,18 @@ fn new_function_render_cache_separates_seen_contexts() {
     // Method 7: `newfunction 8; returnvoid`. Method 8: `returnvoid`.
     abc.bodies = vec![body(7, vec![0x40, 8, 0x47]), body(8, vec![0x47])];
     let abc_rc = Rc::new(abc);
-    let item = NewFunctionAvm2Item::new(
-        None,
-        None,
-        "outer".to_string(),
-        "path".to_string(),
-        false,
-        -1,
-        -1,
-        abc_rc.clone(),
-        7,
-        None,
-    );
+    let item = NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        function_name: "outer".to_string(),
+        path: "path".to_string(),
+        is_static: false,
+        script_index: -1,
+        class_index: -1,
+        abc: abc_rc.clone(),
+        method_index: 7,
+        scope_stack: None,
+    });
     let plain = make_local_data(&abc_rc);
     let full = render(&item, &plain);
     assert!(full.contains("function outer"), "got: {full}");

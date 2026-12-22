@@ -81,23 +81,32 @@ impl CallPropertyAvm2Item {
     }
 }
 
+/// Arguments for [`new`].
+pub struct CallPropertyAvm2ItemArgs {
+    pub instruction: Option<Rc<Avm2Instruction>>,
+    pub line_start_ins: Option<Rc<Avm2Instruction>>,
+    pub is_void: bool,
+    pub receiver: ItemId,
+    pub property_name: ItemId,
+    pub arguments: Vec<ItemId>,
+    pub type_item: Option<ItemId>,
+    pub is_static: bool,
+}
+
 impl CallPropertyAvm2Item {
     /// Constructs the item (Java constructor).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
     #[must_use]
-    pub fn new(
-        instruction: Option<Rc<Avm2Instruction>>,
-        line_start_ins: Option<Rc<Avm2Instruction>>,
-        is_void: bool,
-        receiver: ItemId,
-        property_name: ItemId,
-        arguments: Vec<ItemId>,
-        type_item: Option<ItemId>,
-        is_static: bool,
-    ) -> Self {
+    pub fn new(args: CallPropertyAvm2ItemArgs) -> Self {
+        let CallPropertyAvm2ItemArgs {
+            instruction,
+            line_start_ins,
+            is_void,
+            receiver,
+            property_name,
+            arguments,
+            type_item,
+            is_static,
+        } = args;
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
             receiver,

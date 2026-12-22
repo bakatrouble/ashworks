@@ -5,6 +5,8 @@
 
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+use crate::flash::abc::avm2::instructions::set_type_ins::HandleResultArgs;
+use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2ItemArgs;
 
 use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::{
     search_slot_name, slot_type_of,
@@ -105,16 +107,16 @@ pub fn handle_set_slot(
 
     let slot_type = slot_type_of(ctx, slot_index, obj);
 
-    let mut result = SetSlotAvm2Item::new(
-        Some(ctx.ins_rc()),
-        ctx.line_start_instruction.clone(),
-        obj,
-        obj_no_reg,
+    let mut result = SetSlotAvm2Item::new(SetSlotAvm2ItemArgs {
+        instruction: Some(ctx.ins_rc()),
+        line_start_ins: ctx.line_start_instruction.clone(),
+        scope: obj,
+        slot_object: obj_no_reg,
         slot_index,
-        slot_name,
-        Some(value),
-        Some(slot_type),
-    );
+        slot_name_index: slot_name,
+        value: Some(value),
+        type_item: Some(slot_type),
+    });
 
     let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
     if is_compoundable_binary_op(not_coerced)
@@ -137,16 +139,16 @@ pub fn handle_set_slot(
         }
     }
 
-    handle_result(
+    handle_result(HandleResultArgs {
         value,
-        ctx.stack,
-        ctx.output,
-        ctx.local_reg_types,
-        ctx.line_start_instruction.as_ref(),
-        alloc_current(Box::new(result)),
-        -1,
-        slot_type,
-    );
+        stack: ctx.stack,
+        output: ctx.output,
+        local_reg_types: ctx.local_reg_types,
+        line_start: ctx.line_start_instruction.as_ref(),
+        result: alloc_current(Box::new(result)),
+        reg_id: -1,
+        type_item: slot_type,
+    });
 }
 
 mod fold_slot;

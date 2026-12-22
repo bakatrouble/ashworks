@@ -3,6 +3,9 @@
 //! `GetLex`, `GetDescendants`, `GetProperty`,
 //! `SetProperty`, `InitProperty` items.
 
+use ffdec_lib::flash::abc::avm2::model::get_lex_avm2_item::GetLexAvm2ItemArgs;
+use ffdec_lib::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2ItemArgs;
+use ffdec_lib::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2ItemArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -90,14 +93,41 @@ fn get_lex_and_descendants_printing() {
     let local_data = make_local_data(&abc_rc);
     let constants = Avm2ConstantPool::new(abc_rc.clone());
     let used: HashSet<String> = HashSet::new();
-    let get_lex = GetLexAvm2Item::new(None, None, 1, &constants, None, None, false, &used);
+    let get_lex = GetLexAvm2Item::new(GetLexAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        multiname_index: 1,
+        constants: &constants,
+        type_item: None,
+        call_type: None,
+        is_static: false,
+        used_deobfuscations: &used,
+    });
     assert_eq!(get_lex.get_raw_property_name(), "com.example.myProp");
     assert_eq!(render(&get_lex, &local_data), "myProp");
-    let same_lex = GetLexAvm2Item::new(None, None, 1, &constants, None, None, false, &used);
+    let same_lex = GetLexAvm2Item::new(GetLexAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        multiname_index: 1,
+        constants: &constants,
+        type_item: None,
+        call_type: None,
+        is_static: false,
+        used_deobfuscations: &used,
+    });
     assert!(get_lex.item_equals(&Rc::new(
         Box::new(same_lex.arena_copy()) as Box<dyn GraphTargetItem>
     )));
-    let other_lex = GetLexAvm2Item::new(None, None, 2, &constants, None, None, false, &used);
+    let other_lex = GetLexAvm2Item::new(GetLexAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        multiname_index: 2,
+        constants: &constants,
+        type_item: None,
+        call_type: None,
+        is_static: false,
+        used_deobfuscations: &used,
+    });
     assert!(!get_lex.item_equals(&Rc::new(
         Box::new(other_lex.arena_copy()) as Box<dyn GraphTargetItem>
     )));
@@ -187,18 +217,18 @@ fn set_and_init_property_paths() {
             true, None, None, 1, None,
         ))
     };
-    let mut set_property = SetPropertyAvm2Item::new(
-        None,
-        None,
-        alloc_current(Box::new(LocalRegAvm2Item::new(None, None, 1, None, None))),
-        alloc_current(make_full()),
-        Some(alloc_current(Box::new(IntegerValueAvm2Item::new(
+    let mut set_property = SetPropertyAvm2Item::new(SetPropertyAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        object: alloc_current(Box::new(LocalRegAvm2Item::new(None, None, 1, None, None))),
+        property_name: alloc_current(make_full()),
+        value: Some(alloc_current(Box::new(IntegerValueAvm2Item::new(
             None, None, 42,
         )))),
-        Some(alloc_current(Box::new(TypeItem::unknown()))),
-        None,
-        false,
-    );
+        type_item: Some(alloc_current(Box::new(TypeItem::unknown()))),
+        call_type: None,
+        is_static: false,
+    });
     assert_eq!(render(&set_property, &local_data), "_loc1_.myProp = 42");
     assert!(set_property.has_side_effect());
     // Untyped assignment yields the value's return type.
@@ -219,20 +249,20 @@ fn set_and_init_property_paths() {
     ))));
     assert_eq!(render(&set_property, &local_data), "_loc1_.myProp += 3");
 
-    let init_property = InitPropertyAvm2Item::new(
-        None,
-        None,
-        alloc_current(Box::new(LocalRegAvm2Item::new(None, None, 1, None, None))),
-        alloc_current(make_full()),
-        Some(alloc_current(Box::new(StringAvm2Item::new(
+    let init_property = InitPropertyAvm2Item::new(InitPropertyAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        object: alloc_current(Box::new(LocalRegAvm2Item::new(None, None, 1, None, None))),
+        property_name: alloc_current(make_full()),
+        value: Some(alloc_current(Box::new(StringAvm2Item::new(
             None,
             None,
             "hi".to_string(),
         )))),
-        None,
-        None,
-        false,
-    );
+        type_item: None,
+        call_type: None,
+        is_static: false,
+    });
     assert_eq!(
         render(&init_property, &local_data),
         "_loc1_.myProp = \"hi\""
@@ -323,7 +353,16 @@ fn get_lex_lexical_branch_records_src_data_local_name() {
     local_data.abc_index = Some(Rc::new(indexing));
     local_data.script_index = 0;
     let used: HashSet<String> = HashSet::new();
-    let get_lex = GetLexAvm2Item::new(None, None, 1, &constants, None, None, false, &used);
+    let get_lex = GetLexAvm2Item::new(GetLexAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        multiname_index: 1,
+        constants: &constants,
+        type_item: None,
+        call_type: None,
+        is_static: false,
+        used_deobfuscations: &used,
+    });
     let text = render(&get_lex, &local_data);
     assert!(text.contains("bar"), "{text:?}");
     // Java GetLexAVM2Item.appendTo (:99): lexical branch

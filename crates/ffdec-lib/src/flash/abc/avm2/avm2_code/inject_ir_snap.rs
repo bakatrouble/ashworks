@@ -5,6 +5,8 @@
 //! `visitRecursivelyNoBlock` descendants) over IR
 //! statements/expressions.
 
+use crate::flash::abc::avm2::avm2_code::inject_handlers_ir_args::HandleSetPropertyDeclarationIrArgs;
+use crate::flash::abc::avm2::avm2_code::inject_handlers_ir_args::HandleSetSlotDeclarationIrArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -173,26 +175,39 @@ fn assign_parts(snap: &Snap) -> Option<(ExprRef, Option<ExprRef>, Option<Rc<str>
     }
 }
 
+/// Arguments for [`process_snap`].
+pub(super) struct ProcessSnapArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub snap: &'a1 Snap,
+    pub is_current: bool,
+    pub index: usize,
+    pub ctx: &'a3 mut ListCtx<'a2>,
+    pub inserted: &'a4 mut usize,
+    pub state: &'a6 mut InjectState<'a5>,
+    pub param_names: &'a7 [String],
+    pub trait_entries: &'a8 [(String, Trait)],
+    pub minreg: i32,
+}
+
 /// Processes one snapshot entry (legacy snapshot loop
 /// body). A top-level `Stmt::Expr` wrapping a candidate
 /// expression is the current item (converter statement
 /// forms for set-local/set-property ride `Stmt::Expr`).
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-pub(super) fn process_snap(
-    snap: &Snap,
-    is_current: bool,
-    index: usize,
-    ctx: &mut ListCtx<'_>,
-    inserted: &mut usize,
-    state: &mut InjectState<'_>,
-    param_names: &[String],
-    trait_entries: &[(String, Trait)],
-    minreg: i32,
-) {
+pub(super) fn process_snap(args: ProcessSnapArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+    let ProcessSnapArgs {
+        snap,
+        is_current,
+        index,
+        ctx,
+        inserted,
+        state,
+        param_names,
+        trait_entries,
+        minreg,
+    } = args;
     let normalized_owned: Snap;
     let snap = match snap {
         Snap::Stmt(Stmt::Expr(e)) => {
@@ -286,38 +301,38 @@ pub(super) fn process_snap(
     if let Some((target, value, compound_op)) = assign_parts(snap) {
         match &target.kind {
             ExprKind::Member { .. } => {
-                handle_set_property_declaration_ir(
-                    &target,
-                    value.as_ref(),
-                    compound_op.as_deref(),
+                handle_set_property_declaration_ir(HandleSetPropertyDeclarationIrArgs {
+                    target: &target,
+                    value: value.as_ref(),
+                    compound_op: compound_op.as_deref(),
                     is_current,
                     index,
-                    ctx,
+                    items: ctx,
                     inserted,
                     param_names,
                     trait_entries,
-                    state.constants,
-                    state.used_deobfuscations,
-                    &mut state.declared_slots,
-                    &mut state.declared_properties,
-                );
+                    constants: state.constants,
+                    used_deobfuscations: state.used_deobfuscations,
+                    declared_slots: &mut state.declared_slots,
+                    declared_properties: &mut state.declared_properties,
+                });
             }
             ExprKind::Slot { .. } => {
-                handle_set_slot_declaration_ir(
-                    &target,
-                    value.as_ref(),
-                    compound_op.as_deref(),
+                handle_set_slot_declaration_ir(HandleSetSlotDeclarationIrArgs {
+                    target: &target,
+                    value: value.as_ref(),
+                    compound_op: compound_op.as_deref(),
                     is_current,
                     index,
-                    ctx,
+                    items: ctx,
                     inserted,
                     param_names,
                     trait_entries,
-                    state.constants,
-                    state.used_deobfuscations,
-                    &mut state.declared_slots,
-                    &mut state.declared_properties,
-                );
+                    constants: state.constants,
+                    used_deobfuscations: state.used_deobfuscations,
+                    declared_slots: &mut state.declared_slots,
+                    declared_properties: &mut state.declared_properties,
+                });
             }
             _ => {}
         }

@@ -7,6 +7,7 @@
 //! store. Multiname matching ports by resolved name
 //! string (the IR retains names, not pool indices).
 
+use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2ItemArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -139,18 +140,18 @@ pub(super) fn rename_function_ref(
     else {
         return None;
     };
-    let item = NewFunctionAvm2Item::new(
-        None,
-        None,
-        new_name.to_string(),
-        path.to_string(),
-        *is_static,
-        *script_index,
-        *class_index,
-        abc.clone(),
-        *method_index,
-        None,
-    );
+    let item = NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        function_name: new_name.to_string(),
+        path: path.to_string(),
+        is_static: *is_static,
+        script_index: *script_index,
+        class_index: *class_index,
+        abc: abc.clone(),
+        method_index: *method_index,
+        scope_stack: None,
+    });
     let rendered = item.tokens(ld).render_as3();
     Some(Expr::at(
         ExprKind::FunctionRef {

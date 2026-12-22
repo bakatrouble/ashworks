@@ -98,22 +98,35 @@ pub(crate) fn branch_targets(code: &Avm2Code, ins: &Avm2Instruction) -> Vec<i32>
     ret
 }
 
+/// Arguments for [`visit_code`].
+struct VisitCodeArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub code: &'a1 Avm2Code,
+    pub code_rc: &'a2 Rc<Avm2Code>,
+    pub body: &'a3 MethodBody,
+    pub abc: &'a4 Rc<Abc>,
+    pub local_data: &'a5 mut LocalData,
+    pub ignored: &'a6 HashSet<i32>,
+    pub ignored_gets: &'a7 HashSet<i32>,
+    pub is_static: bool,
+}
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-fn visit_code(
-    code: &Avm2Code,
-    code_rc: &Rc<Avm2Code>,
-    body: &MethodBody,
-    abc: &Rc<Abc>,
-    local_data: &mut LocalData,
-    ignored: &HashSet<i32>,
-    ignored_gets: &HashSet<i32>,
-    is_static: bool,
-) -> Option<(i32, Avm2Instruction)> {
+#[must_use]
+fn visit_code(args: VisitCodeArgs<'_, '_, '_, '_, '_, '_, '_>) -> Option<(i32, Avm2Instruction)> {
+    let VisitCodeArgs {
+        code,
+        code_rc,
+        body,
+        abc,
+        local_data,
+        ignored,
+        ignored_gets,
+        is_static,
+    } = args;
     let mut exception_targets: HashMap<i32, Vec<(Exception, i32)>> = HashMap::new();
     for exception in &body.exceptions {
         let Ok(start_ip) = code.adr2pos_nearest(i64::from(exception.from_offset), true) else {
@@ -310,16 +323,16 @@ pub fn avm2_code_remove_traps(
         let mut local_data =
             super::simple_old::new_local_data(&work_body, abc, script_index, class_index);
         let code_rc = Rc::new(work_code.dup());
-        let Some((set_reg, assignment)) = visit_code(
-            &work_code,
-            &code_rc,
-            &work_body,
+        let Some((set_reg, assignment)) = visit_code(VisitCodeArgs {
+            code: &work_code,
+            code_rc: &code_rc,
+            body: &work_body,
             abc,
-            &mut local_data,
-            &ignored_regs,
-            &ignored_gets,
+            local_data: &mut local_data,
+            ignored: &ignored_regs,
+            ignored_gets: &ignored_gets,
             is_static,
-        ) else {
+        }) else {
             break;
         };
 
@@ -342,14 +355,16 @@ pub fn avm2_code_remove_traps(
         if is_set_local(assignment.definition.code) || is_get_local(assignment.definition.code) {
             let snapshot = Rc::new(work_code.dup());
             super::simple_old::remove_obfuscation_ifs(
-                &mut work_code,
-                &snapshot,
-                &mut work_body,
-                abc,
-                script_index,
-                class_index,
-                is_static,
-                std::slice::from_ref(&assignment),
+                super::simple_old::driver::RemoveObfuscationIfsArgs {
+                    code: &mut work_code,
+                    code_rc: &snapshot,
+                    body: &mut work_body,
+                    abc,
+                    script_index,
+                    class_index,
+                    is_static,
+                    inline_ins: std::slice::from_ref(&assignment),
+                },
             );
         }
         if is_get_local(assignment.definition.code) {

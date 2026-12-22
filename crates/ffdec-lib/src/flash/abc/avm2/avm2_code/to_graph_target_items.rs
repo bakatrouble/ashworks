@@ -4,11 +4,10 @@
 //! Cutover: the legacy graph list converts to IR right
 //! after `translateViaGraph` (see `to_graph_ir_*`).
 
+use crate::flash::abc::avm2::avm2_code::to_graph_ir_finish::FinishTraitListIrArgs;
+use crate::flash::abc::avm2::avm2_code::to_graph_ir_promote_loop::PromoteTraitInitializersIrArgs;
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
-
-use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_code::inject_declare_ir::{DeclaredReg, DeclaredRegisters};
 use crate::flash::abc::avm2::avm2_code::inject_ir::{InjectState, inject_declarations_ir};
@@ -16,13 +15,11 @@ use crate::flash::abc::avm2::avm2_code::inject_ir_begin::unite_locals_declaratio
 use crate::flash::abc::avm2::graph::avm2_graph::translate_via_graph;
 use crate::flash::abc::avm2::instructions::ins_behavior::multiname_to_type::multiname_to_type;
 use crate::flash::abc::avm2::model::avm2_item::local_reg_name;
-use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_CLASS_INITIALIZER, TRAIT_SCRIPT_INITIALIZER,
 };
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::model::local_data::LocalData;
-use crate::graph::scope_stack::ScopeStack;
 use crate::graph::type_item::TypeItem;
 use crate::ir::convert::convert_ty_opt;
 use crate::ir::final_passes;
@@ -51,43 +48,41 @@ use crate::ir::resolve_pops_tree::resolve_pops_tree;
 use crate::ir::stack_finish::finish_boundary;
 use crate::ir::temp_reads::collect_temp_reads_list_visible;
 
+use super::to_graph_target_items_args::{InjectIrDeclarationsArgs, ToGraphTargetItemsArgs};
+
 impl Avm2Code {
     /// Java `toGraphTargetItems`, returning the
     /// structured IR body (the cutover happens inside this fn).
     #[expect(
-        clippy::too_many_arguments,
-        clippy::needless_pass_by_value,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    #[expect(
         clippy::too_many_lines,
         reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
-    pub fn to_graph_target_items(
-        &mut self,
-        used_deobfuscations: HashSet<String>,
-        swf_version: i32,
-        call_stack: Vec<Rc<MethodBody>>,
-        abc_index: Option<Rc<dyn std::any::Any>>,
-        this_has_default_to_primitive: bool,
-        convert_data: &mut ConvertData,
-        path: &str,
-        method_index: i32,
-        is_static: bool,
-        script_index: i32,
-        class_index: i32,
-        abc: Rc<Abc>,
-        body: Option<Rc<MethodBody>>,
-        local_reg_names: HashMap<i32, String>,
-        scope_stack: Rc<RefCell<ScopeStack>>,
-        initializer_type: i32,
-        fully_qualified_names: Vec<DottedChain>,
-        init_traits: Option<Vec<Trait>>,
-        static_operation: i32,
-        local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
-        init_trait_classes: Vec<i32>,
-        seen_methods: &mut HashSet<i32>,
-    ) -> Body {
+    #[must_use]
+    pub fn to_graph_target_items(&mut self, args: ToGraphTargetItemsArgs<'_, '_, '_>) -> Body {
+        let ToGraphTargetItemsArgs {
+            used_deobfuscations,
+            swf_version,
+            call_stack,
+            abc_index,
+            this_has_default_to_primitive,
+            convert_data,
+            path,
+            method_index,
+            is_static,
+            script_index,
+            class_index,
+            abc,
+            body,
+            local_reg_names,
+            scope_stack,
+            initializer_type,
+            fully_qualified_names,
+            init_traits,
+            static_operation,
+            local_reg_assignment_ips,
+            init_trait_classes,
+            seen_methods,
+        } = args;
         self.init_to_source();
         let constants = Avm2ConstantPool::new(abc.clone());
         let reg_count = self.get_register_count();
@@ -237,39 +232,39 @@ impl Avm2Code {
         final_passes::drop_trailing_void_returns(&mut stmts);
         let mut script_local_initializers: Vec<crate::ir::Stmt> = Vec::new();
         if let Some(init_traits_vec) = &init_traits {
-            promote_trait_initializers_ir(
-                &mut stmts,
-                &constants,
-                &used_deobfuscations,
+            promote_trait_initializers_ir(PromoteTraitInitializersIrArgs {
+                list: &mut stmts,
+                constants: &constants,
+                used_deobfuscations: &used_deobfuscations,
                 initializer_type,
                 method_index,
                 is_static,
                 class_index,
-                &abc,
-                body.as_deref(),
-                &fully_qualified_names,
-                init_traits_vec,
-                &init_trait_classes,
-                &mut convert_data.assigned_values,
-                &mut script_local_initializers,
-                &local_data,
-            );
+                abc: &abc,
+                body: body.as_deref(),
+                fully_qualified_names: &fully_qualified_names,
+                init_traits: init_traits_vec,
+                init_trait_classes: &init_trait_classes,
+                assigned: &mut convert_data.assigned_values,
+                script_local_initializers: &mut script_local_initializers,
+                ld: &local_data,
+            });
         }
 
         apply_trailing_trims_ir(&mut stmts, initializer_type);
 
-        stmts = finish_trait_list_ir(
-            stmts,
+        stmts = finish_trait_list_ir(FinishTraitListIrArgs {
+            list: stmts,
             initializer_type,
             is_static,
             script_index,
             class_index,
             method_index,
-            &abc,
-            &convert_data.assigned_values,
-            init_traits.as_deref(),
-            &script_local_initializers,
-        );
+            abc: &abc,
+            assigned_snapshot: &convert_data.assigned_values,
+            init_traits: init_traits.as_deref(),
+            script_local_initializers: &script_local_initializers,
+        });
         if stmts.is_empty()
             && (initializer_type == TRAIT_CLASS_INITIALIZER
                 || initializer_type == TRAIT_SCRIPT_INITIALIZER)
@@ -282,16 +277,16 @@ impl Avm2Code {
         }
 
         if let Some(body_ref) = &body {
-            inject_ir_declarations(
-                &mut stmts,
-                &abc,
-                body_ref,
+            inject_ir_declarations(InjectIrDeclarationsArgs {
+                stmts: &mut stmts,
+                abc: &abc,
+                body: body_ref,
                 method_index,
-                &constants,
-                &used_deobfuscations,
-                &local_reg_names,
+                constants: &constants,
+                used_deobfuscations: &used_deobfuscations,
+                local_reg_names: &local_reg_names,
                 reg_count,
-            );
+            });
         }
         // Script/class promotion may have moved a temp's
         // only readers into trait-slot-const values,
@@ -320,20 +315,17 @@ impl Avm2Code {
 /// `toGraphTargetItems`; legacy port in
 /// `to_graph_items_declarations.rs`, IR ports in
 /// `inject_ir*`).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-fn inject_ir_declarations(
-    stmts: &mut Vec<crate::ir::Stmt>,
-    abc: &Rc<Abc>,
-    body: &MethodBody,
-    method_index: i32,
-    constants: &Avm2ConstantPool,
-    used_deobfuscations: &HashSet<String>,
-    local_reg_names: &HashMap<i32, String>,
-    reg_count: i32,
-) {
+fn inject_ir_declarations(args: InjectIrDeclarationsArgs<'_, '_, '_, '_, '_, '_>) {
+    let InjectIrDeclarationsArgs {
+        stmts,
+        abc,
+        body,
+        method_index,
+        constants,
+        used_deobfuscations,
+        local_reg_names,
+        reg_count,
+    } = args;
     // Sparse registry: Java's map allocates
     // nothing per index; reg_limit only gates seeded
     // parameter slots, never an allocation size.

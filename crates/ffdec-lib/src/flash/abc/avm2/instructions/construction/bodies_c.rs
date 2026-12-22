@@ -284,7 +284,9 @@ pub mod new_function_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::NewFunction;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
-    use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
+    use crate::flash::abc::avm2::model::new_function_avm2_item::{
+        NewFunctionAvm2Item, NewFunctionAvm2ItemArgs,
+    };
     use crate::graph::item_arena::alloc_current;
     use crate::graph::scope_stack::ScopeStack;
 
@@ -317,16 +319,18 @@ pub mod new_function_ins {
             );
             ctx.stack.push_auto(
                 alloc_current(Box::new(NewFunctionAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    String::new(),
-                    ctx.path.to_string(),
-                    false,
-                    ctx.local_data.script_index,
-                    ctx.local_data.class_index,
-                    abc,
-                    method_index,
-                    Some(Rc::new(new_scope_stack)),
+                    NewFunctionAvm2ItemArgs {
+                        instruction: Some(ctx.ins_rc()),
+                        line_start_ins: ctx.line_start_instruction.clone(),
+                        function_name: String::new(),
+                        path: ctx.path.to_string(),
+                        is_static: false,
+                        script_index: ctx.local_data.script_index,
+                        class_index: ctx.local_data.class_index,
+                        abc,
+                        method_index,
+                        scope_stack: Some(Rc::new(new_scope_stack)),
+                    },
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

@@ -4,6 +4,7 @@
 //!): Java `removeObfuscationIfs`
 //! driver loop over `execute_instructions`.
 
+use crate::flash::abc::avm2::deobfuscation::simple_old::execute::ExecuteInstructionsArgs;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -40,27 +41,22 @@ fn jump_targets(code: &Avm2Code) -> Vec<i32> {
     ret
 }
 
-/// Constant-branch folding driver (Java
-/// `removeObfuscationIfs`).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn remove_obfuscation_ifs(
-    code: &mut Avm2Code,
-    code_rc: &Rc<Avm2Code>,
-    body: &mut MethodBody,
-    abc: &Rc<Abc>,
-    script_index: i32,
-    class_index: i32,
-    is_static: bool,
-    inline_ins: &[Avm2Instruction],
-) {
-    if code.code.is_empty() {
-        return;
-    }
+/// Arguments for [`remove_obfuscation_ifs`].
+pub struct RemoveObfuscationIfsArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub code: &'a1 mut Avm2Code,
+    pub code_rc: &'a2 Rc<Avm2Code>,
+    pub body: &'a3 mut MethodBody,
+    pub abc: &'a4 Rc<Abc>,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub is_static: bool,
+    pub inline_ins: &'a5 [Avm2Instruction],
+}
+
+/// Seeds the static-register table from inline getlocal
+/// instructions (setup phase of [`remove_obfuscation_ifs`]).
+fn seed_static_regs(inline_ins: &[Avm2Instruction]) -> FastHashMap<i32, ItemId> {
     let mut static_regs: FastHashMap<i32, ItemId> = fast_hash_map();
-    let mut static_reg_ir = HashMap::new();
     for ins in inline_ins {
         if is_get_local(ins.definition.code) {
             static_regs.insert(
@@ -72,6 +68,27 @@ pub fn remove_obfuscation_ifs(
             );
         }
     }
+    static_regs
+}
+
+/// Constant-branch folding driver (Java
+/// `removeObfuscationIfs`).
+pub fn remove_obfuscation_ifs(args: RemoveObfuscationIfsArgs<'_, '_, '_, '_, '_>) {
+    let RemoveObfuscationIfsArgs {
+        code,
+        code_rc,
+        body,
+        abc,
+        script_index,
+        class_index,
+        is_static,
+        inline_ins,
+    } = args;
+    if code.code.is_empty() {
+        return;
+    }
+    let mut static_regs = seed_static_regs(inline_ins);
+    let mut static_reg_ir = HashMap::new();
     if code.code.is_empty() {
         return;
     }
@@ -123,23 +140,23 @@ pub fn remove_obfuscation_ifs(
                 continue;
             }
             registers.reset();
-            let (changed, min_changed) = execute::execute_instructions(
-                &mut replacements,
-                &mut important_offsets,
-                &mut static_regs,
-                &mut static_reg_ir,
+            let (changed, min_changed) = execute::execute_instructions(ExecuteInstructionsArgs {
+                replacements: &mut replacements,
+                important_offsets: &mut important_offsets,
+                static_regs: &mut static_regs,
+                static_reg_ir: &mut static_reg_ir,
                 body,
                 abc,
-                &mut local_data,
-                &mut registers,
-                i,
+                local_data: &mut local_data,
+                registers: &mut registers,
+                start: i,
                 code_rc,
                 inline_ins,
-                &targets,
+                jump_targets: &targets,
                 is_static,
                 script_index,
                 class_index,
-            );
+            });
             if changed && min_changed >= 0 && min_changed < i32::try_from(i + 1).unwrap_or(i32::MAX)
             {
                 i = usize::try_from(min_changed).unwrap_or(0);

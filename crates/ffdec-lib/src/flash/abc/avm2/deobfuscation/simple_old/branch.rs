@@ -32,28 +32,47 @@ pub(super) enum BranchOutcome {
     EagerChanged(i32),
 }
 
+/// Arguments for [`handle_branch`].
+pub(super) struct HandleBranchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
+    pub replacements: &'a2 mut InstructionReplacements<'a1>,
+    pub important_offsets: &'a3 mut Option<HashSet<i64>>,
+    pub body: &'a4 mut MethodBody,
+    pub abc: &'a5 Rc<Abc>,
+    pub stack: &'a6 mut TranslateStack,
+    pub local_data: &'a7 LocalData,
+    pub ins: &'a8 Avm2Instruction,
+    pub idx: i32,
+    pub execution_start: i32,
+    pub linear_execution: bool,
+    pub path_invalidated: bool,
+    pub execution_path: &'a9 [i32],
+}
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::cast_possible_truncation,
     clippy::float_cmp,
     reason = "branch block arity is intentional; intValue truncates toward zero"
 )]
+#[must_use]
 pub(super) fn handle_branch(
-    replacements: &mut InstructionReplacements<'_>,
-    important_offsets: &mut Option<HashSet<i64>>,
-    body: &mut MethodBody,
-    abc: &Rc<Abc>,
-    stack: &mut TranslateStack,
-    local_data: &LocalData,
-    ins: &Avm2Instruction,
-    idx: i32,
-    execution_start: i32,
-    linear_execution: bool,
-    path_invalidated: bool,
-    execution_path: &[i32],
+    args: HandleBranchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> BranchOutcome {
+    let HandleBranchArgs {
+        replacements,
+        important_offsets,
+        body,
+        abc,
+        stack,
+        local_data,
+        ins,
+        idx,
+        execution_start,
+        linear_execution,
+        path_invalidated,
+        execution_path,
+    } = args;
     let idx_usize = usize::try_from(idx).unwrap_or(usize::MAX);
     let branch_address = replacements.code_ref().pos2adr(idx);
     if important_offsets.is_none() {

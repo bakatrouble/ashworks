@@ -17,6 +17,9 @@ use crate::ir::convert::convert_ty_opt;
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt, TypeExpr};
 
 use super::inject_declare_ir::{DeclAssign, DeclaredRegisters, handle_declare_reg_ir};
+use super::inject_handlers_ir_args::{
+    HandleSetPropertyDeclarationIrArgs, HandleSetSlotDeclarationIrArgs,
+};
 use crate::flash::abc::avm2::avm2_code::inject_declare_ir::DeclWrapped;
 use crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty;
 
@@ -184,25 +187,24 @@ impl ListCtx<'_> {
 
 /// SetProperty declaration creation (Java inline block):
 /// findproperty-object assignments to trait properties.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub(super) fn handle_set_property_declaration_ir(
-    target: &ExprRef,
-    value: Option<&ExprRef>,
-    compound_op: Option<&str>,
-    is_current: bool,
-    index: usize,
-    items: &mut ListCtx<'_>,
-    inserted: &mut usize,
-    param_names: &[String],
-    trait_entries: &[(String, Trait)],
-    constants: &Avm2ConstantPool,
-    used_deobfuscations: &HashSet<String>,
-    declared_slots: &mut Vec<DeclaredSlotIr>,
-    declared_properties: &mut Vec<String>,
+    args: HandleSetPropertyDeclarationIrArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) {
+    let HandleSetPropertyDeclarationIrArgs {
+        target,
+        value,
+        compound_op,
+        is_current,
+        index,
+        items,
+        inserted,
+        param_names,
+        trait_entries,
+        constants,
+        used_deobfuscations,
+        declared_slots,
+        declared_properties,
+    } = args;
     // FindProperty object: IR member with empty base.
     let ExprKind::Member {
         base: None,
@@ -283,25 +285,24 @@ fn replace_declared(
 
 /// SetSlot declaration creation (Java inline block):
 /// activation-scope slot assignments.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub(super) fn handle_set_slot_declaration_ir(
-    target: &ExprRef,
-    value: Option<&ExprRef>,
-    compound_op: Option<&str>,
-    is_current: bool,
-    index: usize,
-    items: &mut ListCtx<'_>,
-    inserted: &mut usize,
-    param_names: &[String],
-    trait_entries: &[(String, Trait)],
-    constants: &Avm2ConstantPool,
-    used_deobfuscations: &HashSet<String>,
-    declared_slots: &mut Vec<DeclaredSlotIr>,
-    declared_properties: &mut Vec<String>,
+    args: HandleSetSlotDeclarationIrArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) {
+    let HandleSetSlotDeclarationIrArgs {
+        target,
+        value,
+        compound_op,
+        is_current,
+        index,
+        items,
+        inserted,
+        param_names,
+        trait_entries,
+        constants,
+        used_deobfuscations,
+        declared_slots,
+        declared_properties,
+    } = args;
     let ExprKind::Slot {
         display,
         scope: Some(scope),

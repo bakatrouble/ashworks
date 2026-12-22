@@ -42,16 +42,16 @@ pub(super) fn seg4_with_result(
     else {
         return false;
     };
-    finish_dup_chain_segment(
+    finish_dup_chain_segment(FinishDupChainSegmentArgs {
         ctx,
         regs,
         name_reg,
-        &get_prop,
+        get_prop: &get_prop,
         inc_item,
         is_increment,
-        true,
-        None,
-    )
+        use_name_reg: true,
+        multiname: None,
+    })
 }
 
 pub(super) fn seg4_no_result_air(
@@ -125,24 +125,34 @@ pub(super) fn seg4_no_result_air(
     true
 }
 
+/// Arguments for [`finish_dup_chain_segment`].
+struct FinishDupChainSegmentArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub ctx: &'a1 mut InsTranslateCtx<'a5>,
+    pub regs: &'a2 LocalIncDec,
+    pub name_reg: Option<i32>,
+    pub get_prop: &'a3 GetPropertyAvm2Item,
+    pub inc_item: ItemId,
+    pub is_increment: bool,
+    pub use_name_reg: bool,
+    pub multiname: Option<&'a4 FullMultinameAvm2Item>,
+}
+
 /// Shared tail for dup-chain segments (4w/6w/10w):
 /// reg checks (+ optional compareSame), rewrites,
 /// removes the three output entries, moves to stack,
 /// pushes Post.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-fn finish_dup_chain_segment(
-    ctx: &mut InsTranslateCtx,
-    regs: &LocalIncDec,
-    name_reg: Option<i32>,
-    get_prop: &GetPropertyAvm2Item,
-    inc_item: ItemId,
-    is_increment: bool,
-    use_name_reg: bool,
-    multiname: Option<&FullMultinameAvm2Item>,
-) -> bool {
+#[must_use]
+fn finish_dup_chain_segment(args: FinishDupChainSegmentArgs<'_, '_, '_, '_, '_>) -> bool {
+    let FinishDupChainSegmentArgs {
+        ctx,
+        regs,
+        name_reg,
+        get_prop,
+        inc_item,
+        is_increment,
+        use_name_reg,
+        multiname,
+    } = args;
     let saved_reg = output_set_local(ctx, 0).map(|saved| saved.reg_index);
     let Some(set_loc_obj) = must_rc(get_prop.object)
         .as_any()
@@ -218,16 +228,16 @@ pub(super) fn seg6_with_result(
     else {
         return false;
     };
-    finish_dup_chain_segment(
+    finish_dup_chain_segment(FinishDupChainSegmentArgs {
         ctx,
         regs,
-        None,
-        &get_prop,
+        name_reg: None,
+        get_prop: &get_prop,
         inc_item,
         is_increment,
-        false,
-        Some(multiname),
-    )
+        use_name_reg: false,
+        multiname: Some(multiname),
+    })
 }
 
 pub(super) fn seg10_with_result(
@@ -246,16 +256,16 @@ pub(super) fn seg10_with_result(
     else {
         return false;
     };
-    finish_dup_chain_segment(
+    finish_dup_chain_segment(FinishDupChainSegmentArgs {
         ctx,
         regs,
-        None,
-        &get_prop,
+        name_reg: None,
+        get_prop: &get_prop,
         inc_item,
         is_increment,
-        false,
-        Some(multiname),
-    )
+        use_name_reg: false,
+        multiname: Some(multiname),
+    })
 }
 
 pub(super) fn seg5_with_result(

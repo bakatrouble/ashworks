@@ -5,13 +5,9 @@
 //! static-register substitution carries a conservative
 //! reassignment guard (see `super::substitution_guard`).
 
-use std::collections::{HashMap, HashSet};
+use crate::flash::abc::avm2::deobfuscation::simple_old::branch::HandleBranchArgs;
 use std::rc::Rc;
 
-use ash_abc_core::structured::{Abc, MethodBody};
-
-use crate::flash::abc::avm2::avm2_code::Avm2Code;
-use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behavior_for};
 use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
@@ -20,20 +16,18 @@ use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::graph::fast_hasher::{FastHashMap, FastHashSet, fast_hash_map};
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::ExprRef;
 
 use super::ir_walk::{convert_stack_item, static_ir_cached};
-use super::replacements::InstructionReplacements;
-use super::{
-    ResettableLocalRegs, is_get_local, is_set_local, make_push, register_id, required_pops,
-};
+use super::{is_get_local, is_set_local, make_push, register_id, required_pops};
 
 const EXECUTION_LIMIT: i32 = 30000;
 
+mod args;
 mod helpers;
+
+pub use args::ExecuteInstructionsArgs;
 
 use crate::flash::abc::avm2::instructions::if_type_ins::is_if_type;
 use crate::graph::item_arena::ItemId;
@@ -50,29 +44,31 @@ use helpers::contains_inline;
 pub(super) use helpers::pop_instruction;
 
 #[expect(
-    clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    clippy::implicit_hasher,
-    reason = "executeInstructions arity is positional; replacement maps are std-hasher maps stored in std-typed fields; unit arena installed by callers"
+    reason = "symbolic execution walk over the replacement table; phases interlock through shared mutable state"
 )]
+#[must_use]
 pub fn execute_instructions(
-    replacements: &mut InstructionReplacements<'_>,
-    important_offsets: &mut Option<HashSet<i64>>,
-    static_regs: &mut FastHashMap<i32, ItemId>,
-    static_reg_ir: &mut HashMap<i32, ExprRef>,
-    body: &mut MethodBody,
-    abc: &Rc<Abc>,
-    local_data: &mut LocalData,
-    registers: &mut ResettableLocalRegs,
-    start: usize,
-    code_rc: &Rc<Avm2Code>,
-    inline_ins: &[Avm2Instruction],
-    jump_targets: &[i32],
-    is_static: bool,
-    script_index: i32,
-    class_index: i32,
+    args: ExecuteInstructionsArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> (bool, i32) {
+    let ExecuteInstructionsArgs {
+        replacements,
+        important_offsets,
+        static_regs,
+        static_reg_ir,
+        body,
+        abc,
+        local_data,
+        registers,
+        start,
+        code_rc,
+        inline_ins,
+        jump_targets,
+        is_static,
+        script_index,
+        class_index,
+    } = args;
     let _ = script_index;
     let mut output: Vec<ItemId> = Vec::new();
     let mut stack = TranslateStack::new(Some(String::new()));
@@ -348,20 +344,20 @@ pub fn execute_instructions(
                 Err(_) => return (false, -1),
             }
         } else if is_if_or_switch {
-            let outcome = super::branch::handle_branch(
+            let outcome = super::branch::handle_branch(HandleBranchArgs {
                 replacements,
                 important_offsets,
                 body,
                 abc,
-                &mut stack,
+                stack: &mut stack,
                 local_data,
-                &ins,
+                ins: &ins,
                 idx,
                 execution_start,
                 linear_execution,
                 path_invalidated,
-                &execution_path,
-            );
+                execution_path: &execution_path,
+            });
             match outcome {
                 super::branch::BranchOutcome::FoldedReturn => return (false, -1),
                 super::branch::BranchOutcome::EagerChanged(new_min) => {

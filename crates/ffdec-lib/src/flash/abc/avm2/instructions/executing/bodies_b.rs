@@ -24,7 +24,9 @@ pub mod call_prop_void_ins {
     use crate::flash::abc::avm2::instructions::avm2_instructions::CallPropVoid;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
-    use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
+    use crate::flash::abc::avm2::model::call_property_avm2_item::{
+        CallPropertyAvm2Item, CallPropertyAvm2ItemArgs,
+    };
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
 
@@ -60,14 +62,16 @@ pub mod call_prop_void_ins {
 
             ctx.stack
                 .add_to_output(alloc_current(Box::new(CallPropertyAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    true,
-                    obj,
-                    alloc_current(Box::new(multiname)),
-                    args,
-                    call_type,
-                    is_static,
+                    CallPropertyAvm2ItemArgs {
+                        instruction: Some(ctx.ins_rc()),
+                        line_start_ins: ctx.line_start_instruction.clone(),
+                        is_void: true,
+                        receiver: obj,
+                        property_name: alloc_current(Box::new(multiname)),
+                        arguments: args,
+                        type_item: call_type,
+                        is_static,
+                    },
                 ))));
         }
 
@@ -123,7 +127,9 @@ pub mod call_property_ins {
     use crate::flash::abc::avm2::instructions::avm2_instructions::CallProperty;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
-    use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
+    use crate::flash::abc::avm2::model::call_property_avm2_item::{
+        CallPropertyAvm2Item, CallPropertyAvm2ItemArgs,
+    };
     use crate::flash::ecma::not_compile_time::NotCompileTime;
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
@@ -160,14 +166,16 @@ pub mod call_property_ins {
 
             ctx.stack.push_auto(
                 alloc_current(Box::new(CallPropertyAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    false,
-                    obj,
-                    alloc_current(Box::new(multiname)),
-                    args,
-                    call_type,
-                    is_static,
+                    CallPropertyAvm2ItemArgs {
+                        instruction: Some(ctx.ins_rc()),
+                        line_start_ins: ctx.line_start_instruction.clone(),
+                        is_void: false,
+                        receiver: obj,
+                        property_name: alloc_current(Box::new(multiname)),
+                        arguments: args,
+                        type_item: call_type,
+                        is_static,
+                    },
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

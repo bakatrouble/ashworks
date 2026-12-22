@@ -28,30 +28,64 @@ use super::to_graph_ir_promote_scan::{
     tree_has_method_local,
 };
 
+/// Arguments for [`promote_trait_initializers_ir`].
+pub struct PromoteTraitInitializersIrArgs<
+    'a1,
+    'a2,
+    'a3,
+    'a4,
+    'a5,
+    'a6,
+    'a7,
+    'a8,
+    'a9,
+    'a10,
+    'a11,
+    S,
+> {
+    pub list: &'a1 mut Vec<Stmt>,
+    pub constants: &'a2 Avm2ConstantPool,
+    pub used_deobfuscations: &'a3 HashSet<String, S>,
+    pub initializer_type: i32,
+    pub method_index: i32,
+    pub is_static: bool,
+    pub class_index: i32,
+    pub abc: &'a4 Rc<Abc>,
+    pub body: Option<&'a5 MethodBody>,
+    pub fully_qualified_names: &'a6 [DottedChain],
+    pub init_traits: &'a7 [Trait],
+    pub init_trait_classes: &'a8 [i32],
+    pub assigned: &'a9 mut Vec<(TraitKey, AssignedValueIr)>,
+    pub script_local_initializers: &'a10 mut Vec<Stmt>,
+    pub ld: &'a11 LocalData,
+}
+
 /// Java promotion loop (`loopi:`) over IR statements.
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn promote_trait_initializers_ir<S: std::hash::BuildHasher + Clone>(
-    list: &mut Vec<Stmt>,
-    constants: &Avm2ConstantPool,
-    used_deobfuscations: &HashSet<String, S>,
-    initializer_type: i32,
-    method_index: i32,
-    is_static: bool,
-    class_index: i32,
-    abc: &Rc<Abc>,
-    body: Option<&MethodBody>,
-    fully_qualified_names: &[DottedChain],
-    init_traits: &[Trait],
-    init_trait_classes: &[i32],
-    assigned: &mut Vec<(TraitKey, AssignedValueIr)>,
-    script_local_initializers: &mut Vec<Stmt>,
-    ld: &LocalData,
+    args: PromoteTraitInitializersIrArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, S>,
 ) {
+    let PromoteTraitInitializersIrArgs {
+        list,
+        constants,
+        used_deobfuscations,
+        initializer_type,
+        method_index,
+        is_static,
+        class_index,
+        abc,
+        body,
+        fully_qualified_names,
+        init_traits,
+        init_trait_classes,
+        assigned,
+        script_local_initializers,
+        ld,
+    } = args;
     // (class name, traits) pairs; `None` = own traits.
     let mut init_class_names: Vec<(Option<String>, Vec<Trait>)> = Vec::new();
     if initializer_type == TRAIT_SCRIPT_INITIALIZER {
