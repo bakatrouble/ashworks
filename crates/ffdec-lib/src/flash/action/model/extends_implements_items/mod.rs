@@ -21,9 +21,9 @@ use super::action_item::{
     ActionItem, ActionItemBase, items_list_equals, items_list_value_equals, strip_quotes_tokens,
 };
 
-fn needed(
-    item: &dyn GraphTargetItem,
-    children: &[&dyn GraphTargetItem],
+fn needed<T: GraphTargetItem + ?Sized>(
+    item: &T,
+    children: &[crate::graph::item_arena::ItemRc],
 ) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
     if let Some(src) = &item.base().src {
@@ -105,8 +105,8 @@ impl GraphTargetItem for ExtendsActionItem {
         needed(
             self,
             &[
-                &**crate::graph::unit_arena::must_rc(self.subclass),
-                &**crate::graph::unit_arena::must_rc(self.superclass),
+                crate::graph::unit_arena::must_rc(self.subclass),
+                crate::graph::unit_arena::must_rc(self.superclass),
             ],
         )
     }
@@ -258,7 +258,7 @@ impl GraphTargetItem for ImplementsOpActionItem {
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        let mut ret = needed(self, &[&**crate::graph::unit_arena::must_rc(self.subclass)]);
+        let mut ret = needed(self, &[crate::graph::unit_arena::must_rc(self.subclass)]);
         for superclass in &self.superclasses {
             ret.extend(
                 crate::graph::item_arena::with_item(*superclass, |item| item.get_needed_sources())

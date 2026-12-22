@@ -117,9 +117,9 @@ impl GraphTargetItem for CloneSpriteActionItem {
         needed(
             self,
             &[
-                &**crate::graph::unit_arena::must_rc(self.source),
-                &**crate::graph::unit_arena::must_rc(self.target),
-                &**crate::graph::unit_arena::must_rc(self.depth),
+                crate::graph::unit_arena::must_rc(self.source),
+                crate::graph::unit_arena::must_rc(self.target),
+                crate::graph::unit_arena::must_rc(self.depth),
             ],
         )
     }

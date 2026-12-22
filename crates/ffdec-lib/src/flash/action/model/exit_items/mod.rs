@@ -24,9 +24,9 @@ use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
 
-fn base_needed_sources(
-    item: &dyn GraphTargetItem,
-    extra: &[&dyn GraphTargetItem],
+fn base_needed_sources<T: GraphTargetItem + ?Sized>(
+    item: &T,
+    extra: &[crate::graph::item_arena::ItemRc],
 ) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
     if let Some(src) = &item.base().src {
@@ -123,7 +123,7 @@ impl GraphTargetItem for ReturnActionItem {
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         match self.value() {
-            Some(value) => base_needed_sources(self, &[&**value]),
+            Some(value) => base_needed_sources(self, &[value]),
             None => base_needed_sources(self, &[]),
         }
     }
@@ -288,7 +288,7 @@ impl GraphTargetItem for ThrowActionItem {
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        base_needed_sources(self, &[&**self.value()])
+        base_needed_sources(self, &[self.value()])
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {

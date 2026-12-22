@@ -20,9 +20,9 @@ use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
 
-pub(super) fn needed(
-    item: &dyn GraphTargetItem,
-    children: &[&dyn GraphTargetItem],
+pub(super) fn needed<T: GraphTargetItem + ?Sized>(
+    item: &T,
+    children: &[crate::graph::item_arena::ItemRc],
 ) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
     if let Some(src) = &item.base().src {
@@ -142,8 +142,8 @@ macro_rules! two_operand {
                 needed(
                     self,
                     &[
-                        &**crate::graph::unit_arena::must_rc(self.$first),
-                        &**crate::graph::unit_arena::must_rc(self.$second),
+                        crate::graph::unit_arena::must_rc(self.$first),
+                        crate::graph::unit_arena::must_rc(self.$second),
                     ],
                 )
             }

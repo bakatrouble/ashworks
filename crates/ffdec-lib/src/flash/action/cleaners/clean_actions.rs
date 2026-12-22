@@ -29,7 +29,6 @@ use crate::flash::action::action_list::ActionList;
 use crate::flash::action::action_second_pass::ActionSecondPassContext;
 use crate::flash::action::swf5::ActionDelete;
 use crate::flash::action::swf5::field::ActionDefineFunction;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::{ActionDebugResolveCleaner, ActionDefineFunctionPushRegistersCleaner};
 
@@ -169,17 +168,23 @@ pub fn actions_to_tree(
     ret
 }
 
-fn snapshot_items(cell: &SharedActionItems) -> Vec<(String, Box<dyn GraphTargetItem>)> {
+fn snapshot_items(cell: &SharedActionItems) -> Vec<(String, crate::graph::item_arena::ItemId)> {
     cell.borrow()
         .iter()
-        .map(|(key, value)| (key.clone(), crate::graph::item_arena::clone_id(*value)))
+        .map(|(key, value)| {
+            (
+                key.clone(),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(*value)),
+            )
+        })
         .collect()
 }
 
-fn restore_items(cell: &SharedActionItems, backup: Vec<(String, Box<dyn GraphTargetItem>)>) {
+fn restore_items(
+    cell: &SharedActionItems,
+    backup: Vec<(String, crate::graph::item_arena::ItemId)>,
+) {
     let mut guard = cell.borrow_mut();
     guard.clear();
-    for (key, value) in backup {
-        guard.insert(key, crate::graph::item_arena::alloc_current(value));
-    }
+    guard.extend(backup);
 }

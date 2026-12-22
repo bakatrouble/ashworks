@@ -20,9 +20,9 @@ use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase, items_list_equals, items_list_value_equals};
 
-fn needed(
-    item: &dyn GraphTargetItem,
-    children: &[&dyn GraphTargetItem],
+fn needed<T: GraphTargetItem + ?Sized>(
+    item: &T,
+    children: &[crate::graph::item_arena::ItemRc],
 ) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
     if let Some(src) = &item.base().src {
@@ -107,11 +107,11 @@ impl GraphTargetItem for FSCommandActionItem {
             Some(parameter) => needed(
                 self,
                 &[
-                    &**crate::graph::unit_arena::must_rc(self.command),
-                    &**crate::graph::unit_arena::must_rc(*parameter),
+                    crate::graph::unit_arena::must_rc(self.command),
+                    crate::graph::unit_arena::must_rc(*parameter),
                 ],
             ),
-            None => needed(self, &[&**crate::graph::unit_arena::must_rc(self.command)]),
+            None => needed(self, &[crate::graph::unit_arena::must_rc(self.command)]),
         }
     }
 
