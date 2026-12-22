@@ -23,6 +23,7 @@ use super::prepare::{
 };
 use super::prepare_partition::{Partition, partition};
 use super::types::{AssetError, AssetKind, EmbedAsset, LinkError};
+use std::sync::mpsc::channel;
 
 /// Process-wide rayon pool cache (mirrors the abc merge cache,
 /// slice 15): cached by thread count. Build failure panics
@@ -150,7 +151,7 @@ pub(super) fn prepare_assets_parallel(assets: &[EmbedAsset], jobs: usize) -> Pre
     // SVG transcode reads it — pool executor only, never a
     // lone spawned thread.
     let db_rx = if assets.iter().any(|a| matches!(a.kind, AssetKind::Svg)) {
-        let (tx, rx) = std::sync::mpsc::channel();
+        let (tx, rx) = channel();
         pool.spawn(move || {
             let _ = tx.send(load_system_font_database());
         });

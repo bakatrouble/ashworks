@@ -40,10 +40,7 @@ fn deferred_deps_enqueue_behind_remaining_seeds() {
         unit("X.as", &["X"]),
         unit("Y.as", &["Y"]),
     ];
-    let seeds: Vec<String> = ["A", "B"]
-        .iter()
-        .map(std::string::ToString::to_string)
-        .collect();
+    let seeds: Vec<String> = ["A", "B"].iter().map(ToString::to_string).collect();
     let (loader, app) = emission_order(&units, &[], &[], &seeds);
     assert!(loader.is_empty());
     assert_eq!(
@@ -74,7 +71,7 @@ fn prerequisites_and_deps_follow_recorded_order() {
         unit("X.as", &["X"]),
         unit("Y.as", &["Y"]),
     ];
-    let seeds: Vec<String> = ["A"].iter().map(std::string::ToString::to_string).collect();
+    let seeds: Vec<String> = ["A"].iter().map(ToString::to_string).collect();
     let (loader, app) = emission_order(&units, &[], &[], &seeds);
     assert!(loader.is_empty());
     // DFS over pres in recorded order: P2, then P1, then A; A's deps
@@ -156,10 +153,7 @@ fn styles_deps_enqueue_embed_units_in_recorded_order() {
         deps_insertion: Vec::new(),
         library_metadata: Vec::new(),
     }];
-    let seeds: Vec<String> = ["App"]
-        .iter()
-        .map(std::string::ToString::to_string)
-        .collect();
+    let seeds: Vec<String> = ["App"].iter().map(ToString::to_string).collect();
 
     let embed_units: [usize; 5] = [2, 3, 4, 5, 6];
     let (loader, app) = emission_order(&units, &framework, &[], &seeds);
@@ -226,8 +220,8 @@ fn visited_state_is_shared_across_frames() {
         with_edges(unit("A.as", &["A"]), &["L"], &[]),
         unit("L.as", &["L"]),
     ];
-    let loader_seeds: Vec<String> = ["L"].iter().map(std::string::ToString::to_string).collect();
-    let app_seeds: Vec<String> = ["A"].iter().map(std::string::ToString::to_string).collect();
+    let loader_seeds: Vec<String> = ["L"].iter().map(ToString::to_string).collect();
+    let app_seeds: Vec<String> = ["A"].iter().map(ToString::to_string).collect();
     let (loader, app) = emission_order(&units, &[], &loader_seeds, &app_seeds);
     assert_eq!(loader, [EmitNode::Unit(1)]);
     assert_eq!(app, [EmitNode::Unit(0)]);

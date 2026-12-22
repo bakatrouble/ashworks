@@ -7,6 +7,8 @@ use ash_linker::movie::{
     FlexFrame, FlexMovieConfig, FlexMovieSpec, current_metadata_date, current_product_date,
     debug_id, emit_movie,
 };
+use ash_swc::write::dostime::medium_date;
+use ash_swc::write::dostime::repro_epoch_millis;
 
 fn spec(debug: bool) -> FlexMovieSpec<'static> {
     FlexMovieSpec {
@@ -35,11 +37,8 @@ fn default_emission_is_byte_identical_across_runs() {
 
 #[test]
 fn volatile_stamps_are_the_reproducible_epoch() {
-    let epoch = ash_swc::write::dostime::repro_epoch_millis();
+    let epoch = repro_epoch_millis();
     assert_eq!(current_product_date(), u64::try_from(epoch).unwrap_or(0));
-    assert_eq!(
-        current_metadata_date(),
-        ash_swc::write::dostime::medium_date(epoch)
-    );
+    assert_eq!(current_metadata_date(), medium_date(epoch));
     assert_eq!(debug_id(), [0u8; 16], "DebugId must be the neutral zero");
 }

@@ -23,6 +23,7 @@
 //!   byte-identical to before.
 
 /// One runtime load entry for the SWF/link output.
+use swf::avm2::write::Writer;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RslLink {
     /// SWC path as given on the command line / config file.
@@ -118,7 +119,7 @@ pub fn rsl_abc_bytes(links: &[RslLink]) -> Vec<u8> {
     };
     let mut buf = Vec::new();
     #[expect(clippy::expect_used, reason = "writing to a Vec cannot fail")]
-    swf::avm2::write::Writer::new(&mut buf)
+    Writer::new(&mut buf)
         .write(abc)
         .expect("RSL ABC must encode");
     buf
@@ -195,7 +196,7 @@ pub fn append_pool_strings(merged: &[u8], extra: &[u8]) -> Vec<u8> {
         }
     }
     let mut buf = Vec::new();
-    if swf::avm2::write::Writer::new(&mut buf).write(file).is_err() {
+    if Writer::new(&mut buf).write(file).is_err() {
         return merged.to_vec();
     }
     buf

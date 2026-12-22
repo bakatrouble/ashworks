@@ -1,6 +1,7 @@
 //! `link::types`: split from `link.rs`.
 
 use ash_ids::{DepKinds, QName};
+use swf::avm2::write::Writer;
 
 /// Linker configuration subset (mirrors the `SimpleMovie` ctor reads of
 /// `LinkerConfiguration`: size, framerate, version, bgcolor, debug, network,
@@ -139,10 +140,7 @@ impl LinkUnit {
     pub fn new(name: &str, definitions: &[&str], abc: Vec<u8>, is_root: bool) -> Self {
         Self {
             name: name.to_string(),
-            definitions: definitions
-                .iter()
-                .map(std::string::ToString::to_string)
-                .collect(),
+            definitions: definitions.iter().map(ToString::to_string).collect(),
             inherits: Vec::new(),
             references: Vec::new(),
             dep_kinds: Vec::new(),
@@ -372,7 +370,7 @@ pub fn minimal_abc_bytes() -> Vec<u8> {
     };
     let mut buf = Vec::new();
     #[expect(clippy::expect_used, reason = "writing to a Vec cannot fail")]
-    swf::avm2::write::Writer::new(&mut buf)
+    Writer::new(&mut buf)
         .write(abc)
         .expect("empty ABC must encode");
     buf

@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 use swf::avm2::types::{ConstantPool, Multiname};
 
 use super::types::FrameworkScript;
+use swf::avm2::types::Index;
 
 /// Dotted form of a catalog def id (`mx.managers:SystemManager` →
 /// `mx.managers.SystemManager`; slash script names pass through).
@@ -73,7 +74,7 @@ pub fn referenced_qnames(abc_bytes: &[u8]) -> Vec<String> {
     out
 }
 
-fn pool_str(pool: &ConstantPool, index: swf::avm2::types::Index<String>) -> Option<String> {
+fn pool_str(pool: &ConstantPool, index: Index<String>) -> Option<String> {
     let raw = pool.strings.get(index.0.checked_sub(1)? as usize)?;
     Some(String::from_utf8_lossy(raw).into_owned())
 }

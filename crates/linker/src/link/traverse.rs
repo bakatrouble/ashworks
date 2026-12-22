@@ -108,7 +108,7 @@ impl Graph {
                 || is_version_stamp(&unit.name, &unit.definitions);
             let mut pre: Vec<String> = Vec::new();
             if !skipped {
-                pre.extend(unit.inherits.iter().map(std::string::ToString::to_string));
+                pre.extend(unit.inherits.iter().map(ToString::to_string));
                 for id in crate::unit_inheritance(&unit.abc) {
                     if !pre.iter().any(|p| dotted(p) == dotted(&id)) {
                         pre.push(id);

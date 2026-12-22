@@ -215,7 +215,7 @@ fn mixed_assets_share_one_symbolclass() {
     let expected: Vec<(&str, u16)> = ash_linker::link::symbol_class_emit_order(
         &insertion
             .iter()
-            .map(std::string::ToString::to_string)
+            .map(ToString::to_string)
             .collect::<Vec<_>>(),
     )
     .iter()
@@ -243,7 +243,7 @@ fn mixed_assets_share_one_symbolclass() {
 }
 
 fn probe_names(row: &[&str]) -> Vec<String> {
-    row.iter().map(std::string::ToString::to_string).collect()
+    row.iter().map(ToString::to_string).collect()
 }
 
 /// Per-unit Assets order (input order at every level).

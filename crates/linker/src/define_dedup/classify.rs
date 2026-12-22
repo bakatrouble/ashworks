@@ -166,7 +166,7 @@ fn sprite_key(
             .tags
             .iter()
             .filter_map(|t| match t {
-                swf::Tag::ShowFrame | swf::Tag::End => Option::None,
+                swf::Tag::ShowFrame | swf::Tag::End => None,
                 swf::Tag::PlaceObject(place) => Some(place_key(place, &child)),
                 _ => {
                     // Marker handled below via the collect error path.

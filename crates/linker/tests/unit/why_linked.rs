@@ -15,18 +15,9 @@ fn script(
         modtime: 0,
         size,
         optimized_size: size,
-        defs: definitions
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect(),
-        pres: prereqs
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect(),
-        deps: references
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect(),
+        defs: definitions.iter().map(ToString::to_string).collect(),
+        pres: prereqs.iter().map(ToString::to_string).collect(),
+        deps: references.iter().map(ToString::to_string).collect(),
     }
 }
 

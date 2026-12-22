@@ -150,7 +150,7 @@ pub fn define_content_keys(tags: &[swf::Tag<'_>]) -> Result<HashMap<u16, String>
     let mut memo: HashMap<u16, CanonKey> = HashMap::new();
     let grids: HashMap<u16, [i32; 4]> = HashMap::new();
     for id in lookup.keys().copied().collect::<Vec<_>>() {
-        walk::key_subtree(id, &lookup, &mut memo, &grids)?;
+        key_subtree(id, &lookup, &mut memo, &grids)?;
     }
     Ok(memo
         .into_iter()

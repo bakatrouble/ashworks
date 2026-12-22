@@ -18,15 +18,9 @@ fn script(
         modtime: 0,
         size,
         optimized_size,
-        defs: definitions
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect(),
+        defs: definitions.iter().map(ToString::to_string).collect(),
         pres: Vec::new(),
-        deps: references
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect(),
+        deps: references.iter().map(ToString::to_string).collect(),
     }
 }
 

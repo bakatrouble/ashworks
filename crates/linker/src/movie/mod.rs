@@ -289,7 +289,7 @@ pub fn metadata_xml(date: &str) -> String {
 /// across runs and days. Name retained for API stability.
 #[must_use]
 pub fn current_metadata_date() -> String {
-    ash_swc::write::dostime::medium_date(ash_swc::write::dostime::repro_epoch_millis())
+    medium_date(repro_epoch_millis())
 }
 
 /// `ProductInfo` compilation date in millis since the epoch: the
@@ -298,7 +298,7 @@ pub fn current_metadata_date() -> String {
 /// stability.
 #[must_use]
 pub fn current_product_date() -> u64 {
-    u64::try_from(ash_swc::write::dostime::repro_epoch_millis()).unwrap_or(0)
+    u64::try_from(repro_epoch_millis()).unwrap_or(0)
 }
 
 /// `DebugId` for a debug SWF: all-zero. Java writes a random
@@ -314,4 +314,6 @@ pub fn debug_id() -> [u8; 16] {
 mod emit;
 pub mod registration;
 
+use ash_swc::write::dostime::medium_date;
+use ash_swc::write::dostime::repro_epoch_millis;
 pub use emit::emit_movie;

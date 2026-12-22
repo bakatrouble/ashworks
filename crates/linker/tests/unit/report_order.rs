@@ -12,14 +12,11 @@ fn make(pres: &[&str], exts: &[&str], missing: &[&str]) -> LinkReport {
             size: 1,
             optimized_size: 1,
             defs: vec!["z".to_string(), "a".to_string(), "z".to_string()],
-            pres: pres.iter().map(std::string::ToString::to_string).collect(),
+            pres: pres.iter().map(ToString::to_string).collect(),
             deps: vec!["y".to_string(), "b".to_string()],
         }],
-        externals: exts.iter().map(std::string::ToString::to_string).collect(),
-        missing: missing
-            .iter()
-            .map(std::string::ToString::to_string)
-            .collect(),
+        externals: exts.iter().map(ToString::to_string).collect(),
+        missing: missing.iter().map(ToString::to_string).collect(),
     }
 }
 
