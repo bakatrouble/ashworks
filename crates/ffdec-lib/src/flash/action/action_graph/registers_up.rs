@@ -69,15 +69,25 @@ fn store_name(expr: &ExprRef) -> Option<Rc<str>> {
     }
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn make_register_defines_up<S: std::hash::BuildHasher>(
     list: &mut Vec<Stmt>,
     index: usize,
     defined_registers: &mut HashSet<String, S>,
     ri: &mut i64,
+) {
+    mark_top_define(list, index, defined_registers);
+    let mut seen: Vec<usize> = Vec::new();
+    let root = list[index].clone();
+    visit_register_define_stmt(&root, list, defined_registers, &mut seen, ri);
+    hoist_block_defines(list, defined_registers, ri);
+}
+
+/// Marks the for-in header / top-level store define
+/// of `list[index]`.
+fn mark_top_define<S: std::hash::BuildHasher>(
+    list: &mut [Stmt],
+    index: usize,
+    defined_registers: &mut HashSet<String, S>,
 ) {
     // For-in header variable (Java visitor special case).
     if let Stmt::As2ForIn {
@@ -97,9 +107,14 @@ fn make_register_defines_up<S: std::hash::BuildHasher>(
         *expr = with_define(expr, define);
         defined_registers.insert(name.to_string());
     }
-    let mut seen: Vec<usize> = Vec::new();
-    let root = list[index].clone();
-    visit_register_define_stmt(&root, list, defined_registers, &mut seen, ri);
+}
+
+/// Hoists block defines of the statement at `ri`.
+fn hoist_block_defines<S: std::hash::BuildHasher>(
+    list: &mut Vec<Stmt>,
+    defined_registers: &mut HashSet<String, S>,
+    ri: &mut i64,
+) {
     // Java holds `ti` by reference across insertions at `ri`;
     // insertions before it shift it right, so after the visit
     // it sits at the final `ri` position. Work on a clone
@@ -172,7 +187,6 @@ fn make_register_defines_up<S: std::hash::BuildHasher>(
         list[final_pos] = stmt;
     }
 }
-
 fn undefined_define(name: Rc<str>) -> Stmt {
     Stmt::Expr(Expr::new(ExprKind::As2Store {
         name,
