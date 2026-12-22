@@ -49,17 +49,11 @@ use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::unit_arena::alloc_source_box_current;
 
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "uniform result-closure signature: the macro result hook returns Option for no-result items"
-)]
-pub(crate) fn eq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> Option<EcmaValue> {
+pub(crate) fn eq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> EcmaValue {
     if version2 {
-        Some(EcmaValue::Bool(ecma_equals(left, right)))
+        EcmaValue::Bool(ecma_equals(left, right))
     } else {
-        Some(EcmaValue::Bool(
-            to_float_point(left) == to_float_point(right),
-        ))
+        EcmaValue::Bool(to_float_point(left) == to_float_point(right))
     }
 }
 
@@ -67,17 +61,11 @@ pub(crate) fn eq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> 
     clippy::float_cmp,
     reason = "inequality compares exact double values by design"
 )]
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "uniform result-closure signature: the macro result hook returns Option for no-result items"
-)]
-fn neq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> Option<EcmaValue> {
+fn neq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> EcmaValue {
     if version2 {
-        Some(EcmaValue::Bool(!ecma_equals(left, right)))
+        EcmaValue::Bool(!ecma_equals(left, right))
     } else {
-        Some(EcmaValue::Bool(
-            to_float_point(left) != to_float_point(right),
-        ))
+        EcmaValue::Bool(to_float_point(left) != to_float_point(right))
     }
 }
 

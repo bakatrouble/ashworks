@@ -164,24 +164,16 @@ fn execute_bitwise_ops(any: &dyn std::any::Any, lda: &mut LocalDataArea) -> Opti
 fn execute_comparison_ops(any: &dyn std::any::Any, lda: &mut LocalDataArea) -> Option<bool> {
     // Comparisons.
     if any.downcast_ref::<ActionEquals>().is_some() {
-        return Some(binary(lda, |l, r| {
-            eq_result(l, r, false).unwrap_or(EcmaValue::Bool(false))
-        }));
+        return Some(binary(lda, |l, r| eq_result(l, r, false)));
     }
     if any.downcast_ref::<ActionEquals2>().is_some() {
-        return Some(binary(lda, |l, r| {
-            eq_result(l, r, true).unwrap_or(EcmaValue::Bool(false))
-        }));
+        return Some(binary(lda, |l, r| eq_result(l, r, true)));
     }
     if any.downcast_ref::<ActionLess>().is_some() {
-        return Some(binary(lda, |l, r| {
-            lt_result(l, r, false).unwrap_or(EcmaValue::Undefined)
-        }));
+        return Some(binary(lda, |l, r| lt_result(l, r, false)));
     }
     if any.downcast_ref::<ActionLess2>().is_some() {
-        return Some(binary(lda, |l, r| {
-            lt_result(l, r, true).unwrap_or(EcmaValue::Undefined)
-        }));
+        return Some(binary(lda, |l, r| lt_result(l, r, true)));
     }
     if any.downcast_ref::<ActionGreater>().is_some() {
         return Some(binary(lda, |l, r| match ecma_compare(l, r) {
@@ -255,14 +247,10 @@ fn execute_unary_ops(any: &dyn std::any::Any, lda: &mut LocalDataArea) -> Option
     if any.downcast_ref::<ActionAsciiToChar>().is_some()
         || any.downcast_ref::<ActionMBAsciiToChar>().is_some()
     {
-        return Some(unary(lda, |v| {
-            ascii_to_char_result(v).unwrap_or_else(|| EcmaValue::Str(String::new()))
-        }));
+        return Some(unary(lda, ascii_to_char_result));
     }
     if any.downcast_ref::<ActionCharToAscii>().is_some() {
-        return Some(unary(lda, |v| {
-            char_to_ascii_result(v).unwrap_or(EcmaValue::Number(0.0))
-        }));
+        return Some(unary(lda, char_to_ascii_result));
     }
     if any.downcast_ref::<ActionStringLength>().is_some()
         || any.downcast_ref::<ActionMBStringLength>().is_some()

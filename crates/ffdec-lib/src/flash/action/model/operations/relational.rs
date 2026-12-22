@@ -30,38 +30,26 @@ use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::unit_arena::alloc_source_box_current;
 
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "uniform result-closure signature: the macro result hook returns Option for no-result items"
-)]
-pub(crate) fn lt_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> Option<EcmaValue> {
+pub(crate) fn lt_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> EcmaValue {
     if version2 {
-        return Some(match ecma_compare(left, right) {
+        return match ecma_compare(left, right) {
             None => EcmaValue::Undefined,
             Some(-1) => EcmaValue::Bool(true),
             Some(_) => EcmaValue::Bool(false),
-        });
+        };
     }
-    Some(EcmaValue::Bool(
-        to_float_point(left) < to_float_point(right),
-    ))
+    EcmaValue::Bool(to_float_point(left) < to_float_point(right))
 }
 
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "uniform result-closure signature: the macro result hook returns Option for no-result items"
-)]
-fn ge_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> Option<EcmaValue> {
+fn ge_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> EcmaValue {
     if version2 {
-        return Some(match ecma_compare(left, right) {
+        return match ecma_compare(left, right) {
             None => EcmaValue::Undefined,
             Some(-1) => EcmaValue::Bool(false),
             Some(_) => EcmaValue::Bool(true),
-        });
+        };
     }
-    Some(EcmaValue::Bool(
-        to_float_point(left) >= to_float_point(right),
-    ))
+    EcmaValue::Bool(to_float_point(left) >= to_float_point(right))
 }
 
 comparison_item!(

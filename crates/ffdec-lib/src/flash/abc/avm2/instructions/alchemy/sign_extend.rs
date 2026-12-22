@@ -4,7 +4,6 @@
 //! `instruction_set_at` is reached by an absolute crate path.
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions::Sxi1;
 use crate::flash::abc::avm2::instructions::avm2_instructions::Sxi8;
@@ -32,19 +31,15 @@ pub(super) fn sign_extend_sxi1_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "uniform InsBehavior execute signature returns Result"
-)]
 pub(super) fn sign_extend_sxi1_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
     _ins: &Avm2Instruction,
-) -> Result<bool, Avm2ExecutionException> {
+) -> bool {
     let value = -(pop_operand(lda).to_int32() & 0x1);
     lda.operand_stack
         .push(crate::flash::EcmaValue::Number(f64::from(value)));
-    Ok(true)
+    true
 }
 
 pub(super) fn sign_extend_sxi1_stack_pop_count(
@@ -89,19 +84,15 @@ pub(super) fn sign_extend_sxi8_translate(ctx: &mut InsTranslateCtx) {
     clippy::cast_sign_loss,
     reason = "(byte)/(short) narrowing sign-extends exactly by design"
 )]
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "uniform InsBehavior execute signature returns Result"
-)]
 pub(super) fn sign_extend_sxi8_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
     _ins: &Avm2Instruction,
-) -> Result<bool, Avm2ExecutionException> {
+) -> bool {
     let value = i32::from((pop_operand(lda).to_int32() & 0xff) as u8 as i8);
     lda.operand_stack
         .push(crate::flash::EcmaValue::Number(f64::from(value)));
-    Ok(true)
+    true
 }
 
 pub(super) fn sign_extend_sxi8_stack_pop_count(
@@ -146,19 +137,15 @@ pub(super) fn sign_extend_sxi16_translate(ctx: &mut InsTranslateCtx) {
     clippy::cast_sign_loss,
     reason = "(short) narrowing sign-extends exactly by design"
 )]
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "uniform InsBehavior execute signature returns Result"
-)]
 pub(super) fn sign_extend_sxi16_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
     _ins: &Avm2Instruction,
-) -> Result<bool, Avm2ExecutionException> {
+) -> bool {
     let value = i32::from((pop_operand(lda).to_int32() & 0xffff) as u16 as i16);
     lda.operand_stack
         .push(crate::flash::EcmaValue::Number(f64::from(value)));
-    Ok(true)
+    true
 }
 
 pub(super) fn sign_extend_sxi16_stack_pop_count(

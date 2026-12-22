@@ -206,27 +206,19 @@ macro_rules! unary_value_item {
     };
 }
 
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "uniform result-closure signature (macro result hook returns Option)"
-)]
-pub(crate) fn ascii_to_char_result(value: &EcmaValue) -> Option<EcmaValue> {
+pub(crate) fn ascii_to_char_result(value: &EcmaValue) -> EcmaValue {
     let code = value.to_int32() & 0xffff;
     if code == 0 {
-        return Some(EcmaValue::Str(String::new()));
+        return EcmaValue::Str(String::new());
     }
     let ch = char::from_u32(code.cast_unsigned()).unwrap_or('\0');
-    Some(EcmaValue::Str(ch.to_string()))
+    EcmaValue::Str(ch.to_string())
 }
 
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "uniform result-closure signature (macro result hook returns Option)"
-)]
-pub(crate) fn char_to_ascii_result(value: &EcmaValue) -> Option<EcmaValue> {
+pub(crate) fn char_to_ascii_result(value: &EcmaValue) -> EcmaValue {
     let text = value.to_string_value();
     let first = text.encode_utf16().next().map_or(0, i32::from);
-    Some(EcmaValue::Number(f64::from(first)))
+    EcmaValue::Number(f64::from(first))
 }
 
 fn char_to_ascii_compile_time(value: ItemId) -> bool {
@@ -265,28 +257,28 @@ unary_value_item!(
 unary_value_item!(
     AsciiToCharActionItem,
     "chr",
-    ascii_to_char_result,
+    |value: &EcmaValue| Some(ascii_to_char_result(value)),
     |_value: ItemId| false,
     "ASCII to char (Java `AsciiToCharActionItem`)."
 );
 unary_value_item!(
     CharToAsciiActionItem,
     "ord",
-    char_to_ascii_result,
+    |value: &EcmaValue| Some(char_to_ascii_result(value)),
     char_to_ascii_compile_time,
     "Char to ASCII (Java `CharToAsciiActionItem`)."
 );
 unary_value_item!(
     MBAsciiToCharActionItem,
     "mbchr",
-    ascii_to_char_result,
+    |value: &EcmaValue| Some(ascii_to_char_result(value)),
     |_value: ItemId| false,
     "MB ASCII to char (Java `MBAsciiToCharActionItem`)."
 );
 unary_value_item!(
     MBCharToAsciiActionItem,
     "mbord",
-    char_to_ascii_result,
+    |value: &EcmaValue| Some(char_to_ascii_result(value)),
     |_value: ItemId| false,
     "MB char to ASCII (Java `MBCharToAsciiActionItem`)."
 );

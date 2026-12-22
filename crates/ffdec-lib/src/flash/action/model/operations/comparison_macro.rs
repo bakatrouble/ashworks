@@ -140,7 +140,7 @@ macro_rules! comparison_item {
                     item.get_result()
                 })
                 .unwrap_or_default()?;
-                ($result)(&left, &right, self.version2_value())
+                Some(($result)(&left, &right, self.version2_value()))
             }
 
             fn has_side_effect(&self) -> bool {

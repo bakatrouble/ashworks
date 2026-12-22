@@ -137,9 +137,9 @@ impl InsBehavior for AlchemyBehavior {
             Self::Si32 => stores_si32_execute(lda, constants, ins),
             Self::Sf32 => stores_sf32_execute(lda, constants, ins),
             Self::Sf64 => stores_sf64_execute(lda, constants, ins),
-            Self::Sxi1 => sign_extend_sxi1_execute(lda, constants, ins),
-            Self::Sxi8 => sign_extend_sxi8_execute(lda, constants, ins),
-            Self::Sxi16 => sign_extend_sxi16_execute(lda, constants, ins),
+            Self::Sxi1 => Ok(sign_extend_sxi1_execute(lda, constants, ins)),
+            Self::Sxi8 => Ok(sign_extend_sxi8_execute(lda, constants, ins)),
+            Self::Sxi16 => Ok(sign_extend_sxi16_execute(lda, constants, ins)),
         }
     }
 
