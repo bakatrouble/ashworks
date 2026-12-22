@@ -2,6 +2,7 @@
 //! construct, plus generated arithmetic expressions.
 
 use crate::as3::support::assert_roundtrip;
+use crate::as3::support::check;
 
 const SNIPPETS: &[&str] = &[
     "",
@@ -47,9 +48,7 @@ const SNIPPETS: &[&str] = &[
 fn snippet_corpus_round_trips() {
     let mut failures = Vec::new();
     for src in SNIPPETS {
-        if let Err(report) =
-            crate::as3::support::check(src, &ash_print::as3::PrintOptions::default())
-        {
+        if let Err(report) = check(src, &ash_print::as3::PrintOptions::default()) {
             failures.push(format!("--- {src}\n{report}"));
         }
     }

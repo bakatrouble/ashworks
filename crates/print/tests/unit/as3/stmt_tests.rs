@@ -2,6 +2,7 @@
 
 use ash_print::as3::PrintOptions;
 
+use crate::as3::support::print_with;
 use crate::as3::support::{assert_prints, assert_roundtrip, assert_roundtrip_with};
 
 #[test]
@@ -49,7 +50,7 @@ fn if_else_layout() {
         ..PrintOptions::default()
     };
     assert_eq!(
-        crate::as3::support::print_with("if (a) { f(); } else { g(); }", &options),
+        print_with("if (a) { f(); } else { g(); }", &options),
         "if (a) {\n    f();\n}\nelse {\n    g();\n}\n"
     );
     assert_roundtrip_with("if (a) { f(); } else if (b) { g(); }", &options);
@@ -68,7 +69,7 @@ fn switch_statements() {
         ..PrintOptions::default()
     };
     assert_eq!(
-        crate::as3::support::print_with("switch (v) { case 1: f(); }", &flat),
+        print_with("switch (v) { case 1: f(); }", &flat),
         "switch (v) {\n    case 1:\n    f();\n}\n"
     );
     assert_roundtrip_with("switch (v) { case 1: f(); break; default: g(); }", &flat);

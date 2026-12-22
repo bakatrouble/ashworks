@@ -10,6 +10,21 @@ use ash_asc_parser::ast::{
 use ash_asc_parser::lexer::Span;
 use ash_asc_parser::parser::parse_with_trivia;
 use ash_asc_parser::visit::visit_mut::VisitMut;
+use ash_asc_parser::visit::visit_mut::walk_class_def_mut;
+use ash_asc_parser::visit::visit_mut::walk_expr_mut;
+use ash_asc_parser::visit::visit_mut::walk_function_def_mut;
+use ash_asc_parser::visit::visit_mut::walk_function_sig_mut;
+use ash_asc_parser::visit::visit_mut::walk_interface_def_mut;
+use ash_asc_parser::visit::visit_mut::walk_interface_member_mut;
+use ash_asc_parser::visit::visit_mut::walk_package_mut;
+use ash_asc_parser::visit::visit_mut::walk_param_mut;
+use ash_asc_parser::visit::visit_mut::walk_program_mut;
+use ash_asc_parser::visit::visit_mut::walk_selector_mut;
+use ash_asc_parser::visit::visit_mut::walk_stmt_mut;
+use ash_asc_parser::visit::visit_mut::walk_type_ref_mut;
+use ash_asc_parser::visit::visit_mut::walk_var_binding_mut;
+use ash_asc_parser::visit::visit_mut::walk_var_def_mut;
+use ash_asc_parser::visit::visit_mut::walk_xml_doc_mut;
 use ash_print::as3::{PrintOptions, print_program_with_trivia};
 
 struct ZeroSpans;
@@ -27,12 +42,12 @@ fn zero_opt(span: &mut Option<Span>) {
 impl VisitMut for ZeroSpans {
     fn visit_program(&mut self, node: &mut Program) {
         zero(&mut node.span);
-        ash_asc_parser::visit::visit_mut::walk_program_mut(self, node);
+        walk_program_mut(self, node);
     }
 
     fn visit_package(&mut self, node: &mut Package) {
         zero(&mut node.span);
-        ash_asc_parser::visit::visit_mut::walk_package_mut(self, node);
+        walk_package_mut(self, node);
     }
 
     fn visit_import(&mut self, node: &mut Import) {
@@ -55,7 +70,7 @@ impl VisitMut for ZeroSpans {
             }
             _ => {}
         }
-        ash_asc_parser::visit::visit_mut::walk_stmt_mut(self, node);
+        walk_stmt_mut(self, node);
     }
 
     fn visit_expr(&mut self, node: &mut Expr) {
@@ -63,63 +78,63 @@ impl VisitMut for ZeroSpans {
         if let ash_asc_parser::ast::ExprKind::Member { selector, .. } = &mut node.kind {
             zero(&mut selector.span);
         }
-        ash_asc_parser::visit::visit_mut::walk_expr_mut(self, node);
+        walk_expr_mut(self, node);
     }
 
     fn visit_selector(&mut self, node: &mut Selector) {
         zero(&mut node.span);
-        ash_asc_parser::visit::visit_mut::walk_selector_mut(self, node);
+        walk_selector_mut(self, node);
     }
 
     fn visit_class_def(&mut self, node: &mut ClassDef) {
         zero(&mut node.span);
         zero_opt(&mut node.name_span);
-        ash_asc_parser::visit::visit_mut::walk_class_def_mut(self, node);
+        walk_class_def_mut(self, node);
     }
 
     fn visit_interface_def(&mut self, node: &mut InterfaceDef) {
         zero(&mut node.span);
         zero_opt(&mut node.name_span);
-        ash_asc_parser::visit::visit_mut::walk_interface_def_mut(self, node);
+        walk_interface_def_mut(self, node);
     }
 
     fn visit_interface_member(&mut self, node: &mut InterfaceMember) {
         if let InterfaceMember::Method { name_span, .. } = node {
             zero_opt(name_span);
         }
-        ash_asc_parser::visit::visit_mut::walk_interface_member_mut(self, node);
+        walk_interface_member_mut(self, node);
     }
 
     fn visit_function_def(&mut self, node: &mut FunctionDef) {
         zero(&mut node.span);
         zero_opt(&mut node.name_span);
         zero_opt(&mut node.close_span);
-        ash_asc_parser::visit::visit_mut::walk_function_def_mut(self, node);
+        walk_function_def_mut(self, node);
     }
 
     fn visit_function_sig(&mut self, node: &mut FunctionSig) {
         zero_opt(&mut node.no_return_span);
-        ash_asc_parser::visit::visit_mut::walk_function_sig_mut(self, node);
+        walk_function_sig_mut(self, node);
     }
 
     fn visit_param(&mut self, node: &mut Param) {
         zero(&mut node.span);
-        ash_asc_parser::visit::visit_mut::walk_param_mut(self, node);
+        walk_param_mut(self, node);
     }
 
     fn visit_var_def(&mut self, node: &mut VarDef) {
         zero(&mut node.span);
-        ash_asc_parser::visit::visit_mut::walk_var_def_mut(self, node);
+        walk_var_def_mut(self, node);
     }
 
     fn visit_var_binding(&mut self, node: &mut VarBinding) {
         zero(&mut node.span);
-        ash_asc_parser::visit::visit_mut::walk_var_binding_mut(self, node);
+        walk_var_binding_mut(self, node);
     }
 
     fn visit_type_ref(&mut self, node: &mut TypeRef) {
         zero(&mut node.span);
-        ash_asc_parser::visit::visit_mut::walk_type_ref_mut(self, node);
+        walk_type_ref_mut(self, node);
     }
 
     fn visit_meta_data(&mut self, node: &mut MetaData) {
@@ -129,7 +144,7 @@ impl VisitMut for ZeroSpans {
     fn visit_xml_doc(&mut self, node: &mut ash_ast::xml::XmlDoc<Box<Expr>>) {
         node.span = ash_ast::xml::XmlRange::ZERO;
         zero_xml(&mut node.root);
-        ash_asc_parser::visit::visit_mut::walk_xml_doc_mut(self, node);
+        walk_xml_doc_mut(self, node);
     }
 }
 
