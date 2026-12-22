@@ -54,10 +54,6 @@ impl Lower<'_> {
     /// Composed raw text for a statement construct with no
     /// AS2 AST node (see module docs). Structural kinds never
     /// reach here; the default arm renders via lowering.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "exhaustive gap-construct text table kept in one match"
-    )]
     pub(super) fn gap_stmt_text(&self, stmt: &Stmt) -> String {
         match stmt {
             Stmt::AssignLocal {
@@ -120,6 +116,13 @@ impl Lower<'_> {
                 value.as_ref().map_or_else(String::new, |v| self.try_src(v))
             }
             Stmt::Return(Some(value)) => format!("return {}", self.src(value)),
+            _ => self.gap_stmt_text_rest(stmt),
+        }
+    }
+
+    /// Second dispatch group of [`Self::gap_stmt_text`].
+    fn gap_stmt_text_rest(&self, stmt: &Stmt) -> String {
+        match stmt {
             Stmt::ForIn {
                 each, expr, body, ..
             } => {
