@@ -35,11 +35,6 @@ fn yx_top_cmp(a: &Rc<Edge>, b: &Rc<Edge>) -> std::cmp::Ordering {
 }
 
 /// Scanline pruning (Java `pruneEdges`).
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(super) fn prune_edges(mut edges: Vec<Rc<Edge>>, op: &mut AreaOp) -> Vec<Rc<Curve>> {
     let numedges = i64::try_from(edges.len()).unwrap_or(i64::MAX);
     if numedges < 2 {
@@ -92,91 +87,11 @@ pub(super) fn prune_edges(mut edges: Vec<Rc<Edge>>, op: &mut AreaOp) -> Vec<Rc<C
                 yrange[1] = ynext;
             }
         }
-        let mut nexteq: i32 = 1;
-        cur = left;
-        while cur < right {
-            let e = Rc::clone(&edges[idx(cur)]);
-            e.set_equivalence(0);
-            next = cur;
-            while next > left {
-                let prevedge = Rc::clone(&edges[idx(next - 1)]);
-                let ordering = e.compare_to(&prevedge, &mut yrange);
-                assert!(
-                    yrange[1] > yrange[0],
-                    "backstepping to {} from {}",
-                    yrange[1],
-                    yrange[0]
-                );
-                if ordering >= 0 {
-                    if ordering == 0 {
-                        let mut eq = prevedge.get_equivalence();
-                        if eq == 0 {
-                            eq = nexteq;
-                            nexteq += 1;
-                            prevedge.set_equivalence(eq);
-                        }
-                        e.set_equivalence(eq);
-                    }
-                    break;
-                }
-                edges[idx(next)] = prevedge;
-                next -= 1;
-            }
-            edges[idx(next)] = e;
-            cur += 1;
-        }
+        prune_sort_equivalences(&mut edges, left, right, &mut yrange);
         op.new_row();
         let ystart = yrange[0];
         let yend = yrange[1];
-        cur = left;
-        while cur < right {
-            let mut e = Rc::clone(&edges[idx(cur)]);
-            let eq = e.get_equivalence();
-            let mut etag: i32;
-            if eq != 0 {
-                let origstate = op.get_state();
-                etag = if origstate == RSTAG_INSIDE {
-                    ETAG_EXIT
-                } else {
-                    ETAG_ENTER
-                };
-                let mut activematch: Option<Rc<Edge>> = None;
-                let mut longestmatch = Rc::clone(&e);
-                let mut furthesty = yend;
-                loop {
-                    op.classify(&e);
-                    if activematch.is_none() && e.is_active_for(ystart, etag) {
-                        activematch = Some(Rc::clone(&e));
-                    }
-                    let yb = e.curve.get_y_bot();
-                    if yb > furthesty {
-                        longestmatch = Rc::clone(&e);
-                        furthesty = yb;
-                    }
-                    cur += 1;
-                    if cur >= right {
-                        break;
-                    }
-                    e = Rc::clone(&edges[idx(cur)]);
-                    if e.get_equivalence() != eq {
-                        break;
-                    }
-                }
-                cur -= 1;
-                if op.get_state() == origstate {
-                    etag = ETAG_IGNORE;
-                } else {
-                    e = activematch.unwrap_or(longestmatch);
-                }
-            } else {
-                etag = op.classify(&e);
-            }
-            if etag != ETAG_IGNORE {
-                e.record(yend, etag);
-                links.push(CurveLink::new(Rc::clone(&e.curve), ystart, yend, etag));
-            }
-            cur += 1;
-        }
+        prune_classify_row(&edges, op, left, right, ystart, yend, &mut links);
         let _ = op.get_state() == RSTAG_OUTSIDE;
         resolve_links(&mut subcurves, &mut chains, &links);
         links.clear();
@@ -188,6 +103,108 @@ pub(super) fn prune_edges(mut edges: Vec<Rc<Edge>>, op: &mut AreaOp) -> Vec<Rc<C
     finalize_sub_curves(&mut subcurves, &mut chains);
     consume_sub_curves(&mut subcurves, &mut ret);
     ret
+}
+
+/// Equivalence insertion sort of one sweep row in
+/// [`prune_edges`].
+fn prune_sort_equivalences(edges: &mut [Rc<Edge>], left: i64, right: i64, yrange: &mut [f64; 2]) {
+    let idx = |i: i64| usize::try_from(i).unwrap_or(0);
+    let mut nexteq: i32 = 1;
+    let mut cur = left;
+    while cur < right {
+        let e = Rc::clone(&edges[idx(cur)]);
+        e.set_equivalence(0);
+        let mut next = cur;
+        while next > left {
+            let prevedge = Rc::clone(&edges[idx(next - 1)]);
+            let ordering = e.compare_to(&prevedge, yrange);
+            assert!(
+                yrange[1] > yrange[0],
+                "backstepping to {} from {}",
+                yrange[1],
+                yrange[0]
+            );
+            if ordering >= 0 {
+                if ordering == 0 {
+                    let mut eq = prevedge.get_equivalence();
+                    if eq == 0 {
+                        eq = nexteq;
+                        nexteq += 1;
+                        prevedge.set_equivalence(eq);
+                    }
+                    e.set_equivalence(eq);
+                }
+                break;
+            }
+            edges[idx(next)] = prevedge;
+            next -= 1;
+        }
+        edges[idx(next)] = e;
+        cur += 1;
+    }
+}
+
+/// Classify/record sweep of one row in
+/// [`prune_edges`].
+fn prune_classify_row(
+    edges: &[Rc<Edge>],
+    op: &mut AreaOp,
+    left: i64,
+    right: i64,
+    ystart: f64,
+    yend: f64,
+    links: &mut Vec<CurveLinkRef>,
+) {
+    let idx = |i: i64| usize::try_from(i).unwrap_or(0);
+    let mut cur = left;
+    while cur < right {
+        let mut e = Rc::clone(&edges[idx(cur)]);
+        let eq = e.get_equivalence();
+        let mut etag: i32;
+        if eq != 0 {
+            let origstate = op.get_state();
+            etag = if origstate == RSTAG_INSIDE {
+                ETAG_EXIT
+            } else {
+                ETAG_ENTER
+            };
+            let mut activematch: Option<Rc<Edge>> = None;
+            let mut longestmatch = Rc::clone(&e);
+            let mut furthesty = yend;
+            loop {
+                op.classify(&e);
+                if activematch.is_none() && e.is_active_for(ystart, etag) {
+                    activematch = Some(Rc::clone(&e));
+                }
+                let yb = e.curve.get_y_bot();
+                if yb > furthesty {
+                    longestmatch = Rc::clone(&e);
+                    furthesty = yb;
+                }
+                cur += 1;
+                if cur >= right {
+                    break;
+                }
+                e = Rc::clone(&edges[idx(cur)]);
+                if e.get_equivalence() != eq {
+                    break;
+                }
+            }
+            cur -= 1;
+            if op.get_state() == origstate {
+                etag = ETAG_IGNORE;
+            } else {
+                e = activematch.unwrap_or(longestmatch);
+            }
+        } else {
+            etag = op.classify(&e);
+        }
+        if etag != ETAG_IGNORE {
+            e.record(yend, etag);
+            links.push(CurveLink::new(Rc::clone(&e.curve), ystart, yend, etag));
+        }
+        cur += 1;
+    }
 }
 
 /// Closes paired open chains (Java static
