@@ -6,5 +6,5 @@ template|exact comparison by design at these sites|11
 template|flat dispatch kept together so every case is auditable in one place|15
 template|independent flags, each accessed separately; packing into bits would only add accessors|24
 template|sequential phases over shared mutable state; splitting would thread the same locals through helpers|76
-template|threaded values cross call layers unchanged; no bundle covers this working set|28
-template|values at these sites are exact doubles; comparison is by exact value|16
+template|threaded values cross call layers unchanged; no bundle covers this working set|27
+template|values at these sites are exact doubles; comparison is by exact value|17

@@ -233,6 +233,7 @@ clippy::float_cmp|flash/math/area/crossings_nonzero.rs|1|invariant stated in the
 clippy::float_cmp|flash/math/area/curve_compare.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/math/area/curve_crossings_path.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/math/area/curve_find_intersect.rs|1|invariant stated in the src attribute reason
+clippy::float_cmp|flash/math/area/curve_find_intersect_parts.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/math/area/curve_insert.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/math/area/curve_link.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/math/area/curve_rect_crossings.rs|1|invariant stated in the src attribute reason

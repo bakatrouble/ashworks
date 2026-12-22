@@ -22,6 +22,7 @@ pub mod curve_accumulate;
 pub mod curve_compare;
 pub mod curve_crossings_path;
 pub mod curve_find_intersect;
+pub mod curve_find_intersect_parts;
 pub mod curve_insert;
 pub mod curve_link;
 pub mod curve_rect_crossings;
