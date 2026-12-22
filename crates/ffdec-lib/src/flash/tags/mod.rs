@@ -83,6 +83,7 @@ pub mod remove_object2_tag;
 pub mod remove_object_tag;
 pub mod resolve_helpers;
 pub mod resolve_tag;
+pub mod resolve_tag_group_a;
 pub mod resolve_tag_match;
 pub mod resolve_tag_match_late;
 pub mod resolved_tag;
