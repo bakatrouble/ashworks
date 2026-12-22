@@ -39,7 +39,11 @@ use super::InsTranslateCtx;
 
 /// Operand coerces of a concrete binary-op item, read
 /// from its `BinaryOpItemBase` (`None` off-family).
-fn coerces_of(old: &dyn GraphTargetItem) -> (Option<String>, Option<String>) {
+fn coerces_of(old_id: crate::graph::item_arena::ItemId) -> (Option<String>, Option<String>) {
+    crate::graph::item_arena::with_item(old_id, |old| coerces_of_inner(old)).unwrap_or_default()
+}
+
+fn coerces_of_inner<T: GraphTargetItem + ?Sized>(old: &T) -> (Option<String>, Option<String>) {
     let any = old.as_any();
     let base: Option<&BinaryOpItemBase> = any
         .downcast_ref::<AddAvm2Item>()
@@ -149,8 +153,7 @@ impl InsTranslateCtx<'_> {
         right: ExprRef,
         old: crate::graph::item_arena::ItemId,
     ) {
-        let old_rc = crate::graph::unit_arena::must_rc(old);
-        let (coerce_left, coerce_right) = coerces_of(&**old_rc);
+        let (coerce_left, coerce_right) = coerces_of(old);
         self.push_binary_ir(op, left, right, coerce_left, coerce_right, old);
     }
 

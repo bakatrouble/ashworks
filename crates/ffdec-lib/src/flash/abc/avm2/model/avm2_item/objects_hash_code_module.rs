@@ -5,10 +5,6 @@
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one dispatch arm per ported hashCode-owning item type"
-)]
 /// Java `Objects.hashCode(item)` for the ported item
 /// types that define `hashCode`: `None` hashes to 0 and
 /// types without a Java `hashCode` override fall back
@@ -17,7 +13,19 @@ use crate::graph::graph_target_item::GraphTargetItem;
 /// only, not used for Rust hashing by callers that
 /// require Java-exact identity hashes).
 #[must_use]
-pub(crate) fn objects_hash_code(item: Option<&dyn GraphTargetItem>) -> i32 {
+pub(crate) fn objects_hash_code(item: Option<crate::graph::item_arena::ItemId>) -> i32 {
+    let Some(item_id) = item else {
+        return 0;
+    };
+    crate::graph::item_arena::with_item(item_id, |item| objects_hash_code_inner(Some(item)))
+        .unwrap_or_default()
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "concrete-type registry enumeration (Java instanceof chain)"
+)]
+fn objects_hash_code_inner<T: GraphTargetItem + ?Sized>(item: Option<&T>) -> i32 {
     use super::super::apply_type_avm2_item::ApplyTypeAvm2Item;
     use super::super::boolean_avm2_item::BooleanAvm2Item;
     use super::super::call_avm2_item::CallAvm2Item;

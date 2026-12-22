@@ -183,8 +183,7 @@ pub mod get_super_ins {
             let multiname_index = ctx.operand(0);
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
-            let resolution =
-                resolve_property_type(ctx, &**crate::graph::unit_arena::must_rc(obj), &multiname);
+            let resolution = resolve_property_type(ctx, obj, &multiname);
             ctx.stack.push_auto(
                 crate::graph::item_arena::alloc_current(Box::new(GetSuperAvm2Item::new(
                     Some(ctx.ins_rc()),

@@ -177,9 +177,10 @@ pub trait Avm2Item: GraphTargetItem {
 /// no-arg `GraphTargetItem.toString()` comparison form,
 /// used by the super items' `this` checks).
 #[must_use]
-pub(crate) fn render_item_empty(item: &dyn GraphTargetItem) -> String {
+pub(crate) fn render_item_empty(item_id: crate::graph::item_arena::ItemId) -> String {
     let local_data = LocalData::new();
-    item.tokens(&local_data).render_as3()
+    crate::graph::item_arena::with_item(item_id, |item| item.tokens(&local_data).render_as3())
+        .unwrap_or_default()
 }
 
 /// Creates an instruction (Java static `ins`): operands

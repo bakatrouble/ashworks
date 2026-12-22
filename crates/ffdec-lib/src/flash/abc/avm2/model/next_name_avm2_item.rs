@@ -85,9 +85,8 @@ impl NextNameAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 7;
-        hash =
-            89 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.index)));
-        hash = 89 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.obj)));
+        hash = 89 * hash + objects_hash_code(Some(self.index));
+        hash = 89 * hash + objects_hash_code(Some(self.obj));
         hash
     }
 }

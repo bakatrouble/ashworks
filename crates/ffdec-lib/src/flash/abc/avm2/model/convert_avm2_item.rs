@@ -22,10 +22,13 @@ use super::integer_value_avm2_item::IntegerValueAvm2Item;
 
 /// Whether a return-type item equals the expected
 /// `TypeItem` (Java `TypeItem.equals`).
-fn return_type_is(item: &dyn GraphTargetItem, expected: &TypeItem) -> bool {
-    item.as_any()
-        .downcast_ref::<TypeItem>()
-        .is_some_and(|type_item| type_item.type_eq(expected))
+fn return_type_is(item: crate::graph::item_arena::ItemId, expected: &TypeItem) -> bool {
+    crate::graph::item_arena::with_item(item, |item| {
+        item.as_any()
+            .downcast_ref::<TypeItem>()
+            .is_some_and(|type_item| type_item.type_eq(expected))
+    })
+    .unwrap_or_default()
 }
 
 /// Convert item (Java `ConvertAVM2Item`).
@@ -95,7 +98,7 @@ impl ConvertAvm2Item {
     /// `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        23 * 3 + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.type_item)))
+        23 * 3 + objects_hash_code(Some(self.type_item))
     }
 }
 
@@ -142,66 +145,37 @@ impl GraphTargetItem for ConvertAvm2Item {
             return ItemTokens::literal_as3("");
         };
         let value_return_type = value.return_type(value_id.expect("checked above"));
-        let type_name = render_item_empty(&**crate::graph::unit_arena::must_rc(self.type_item));
+        let type_name = render_item_empty(self.type_item);
         match type_name.as_str() {
             "Boolean" => {
-                display_convert = !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::boolean(),
-                );
+                display_convert = !return_type_is(value_return_type, &TypeItem::boolean());
             }
             "Number" => {
-                display_convert = !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::int(),
-                ) && !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::number(),
-                ) && !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::from_name(Some("uint")),
-                );
+                display_convert = !return_type_is(value_return_type, &TypeItem::int())
+                    && !return_type_is(value_return_type, &TypeItem::number())
+                    && !return_type_is(value_return_type, &TypeItem::from_name(Some("uint")));
             }
             "float" => {
-                display_convert = !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::int(),
-                ) && !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::from_name(Some("float")),
-                ) && !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::from_name(Some("uint")),
-                );
+                display_convert = !return_type_is(value_return_type, &TypeItem::int())
+                    && !return_type_is(value_return_type, &TypeItem::from_name(Some("float")))
+                    && !return_type_is(value_return_type, &TypeItem::from_name(Some("uint")));
             }
             "int" => {
-                display_convert = !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::int(),
-                );
+                display_convert = !return_type_is(value_return_type, &TypeItem::int());
             }
             "uint" => {
-                if return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::int(),
-                ) && let Some(int_value) = value.as_any().downcast_ref::<IntegerValueAvm2Item>()
+                if return_type_is(value_return_type, &TypeItem::int())
+                    && let Some(int_value) = value.as_any().downcast_ref::<IntegerValueAvm2Item>()
                 {
                     display_convert = int_value.value < 0;
                 } else {
-                    display_convert = !return_type_is(
-                        &**crate::graph::unit_arena::must_rc(value_return_type),
-                        &TypeItem::from_name(Some("uint")),
-                    );
+                    display_convert =
+                        !return_type_is(value_return_type, &TypeItem::from_name(Some("uint")));
                 }
             }
             "String" => {
-                display_convert = !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::string(),
-                ) && !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::from_name(Some("null")),
-                );
+                display_convert = !return_type_is(value_return_type, &TypeItem::string())
+                    && !return_type_is(value_return_type, &TypeItem::from_name(Some("null")));
             }
             _ => {}
         }
@@ -260,7 +234,7 @@ impl GraphTargetItem for ConvertAvm2Item {
         let value = self
             .get_value()
             .and_then(crate::graph::item_arena::item_rc)?;
-        let type_name = render_item_empty(&**crate::graph::unit_arena::must_rc(self.type_item));
+        let type_name = render_item_empty(self.type_item);
         match type_name.as_str() {
             "Boolean" => value
                 .get_result()

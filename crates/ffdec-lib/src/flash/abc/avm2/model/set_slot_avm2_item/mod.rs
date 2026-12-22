@@ -189,8 +189,7 @@ impl SetSlotAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 3;
-        hash =
-            29 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.scope)));
+        hash = 29 * hash + objects_hash_code(Some(self.scope));
         hash = 29 * hash + self.slot_index;
         hash
     }

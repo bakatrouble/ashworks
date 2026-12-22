@@ -70,10 +70,7 @@ impl DefaultXmlNamespace {
     /// Java `hashCode()` (`97`-based over the namespace).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        97 * 7
-            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
-                self.ns,
-            )))
+        97 * 7 + super::avm2_item::objects_hash_code(Some(self.ns))
     }
 }
 

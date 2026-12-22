@@ -296,6 +296,7 @@ pub(in crate::ir::convert) fn collect_captured_temps(
     impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Collector {
         fn visit(&mut self, visited: crate::graph::item_arena::ItemId) -> bool {
             let visited_rc = crate::graph::unit_arena::must_rc(visited);
+            let temp_idx = crate::graph::model::has_temp_index::temp_index_of(visited);
             let visited = &**visited_rc;
             if let Some(st) = visited
                 .as_any()
@@ -304,7 +305,7 @@ pub(in crate::ir::convert) fn collect_captured_temps(
                 if !self.defs.contains(&st.temp_index) {
                     self.defs.push(st.temp_index);
                 }
-            } else if let Some(idx) = crate::graph::model::has_temp_index::temp_index_of(visited) {
+            } else if let Some(idx) = temp_idx {
                 self.reads.push(idx);
             }
             visited.visit_children(&mut *self);

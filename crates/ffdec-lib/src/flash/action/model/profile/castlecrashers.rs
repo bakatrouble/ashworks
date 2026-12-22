@@ -178,7 +178,7 @@ impl GraphTargetItem for ToBooleanActionItem {
             .value
             .expect("value set by constructor");
         let value_rc = crate::graph::unit_arena::must_rc(value);
-        if crate::graph::graph::handle_loop_tail::is_logical_op_item(&**value_rc) {
+        if crate::graph::graph::handle_loop_tail::is_logical_op_item(value) {
             let value_src = value_rc.base().src;
             value_rc.invert(value_src, value)
         } else {

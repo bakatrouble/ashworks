@@ -79,9 +79,10 @@ impl NewArrayAvm2Item {
     /// see `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        let values_hash: i32 = self.values.iter().fold(1, |acc, value| {
-            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*value)))
-        });
+        let values_hash: i32 = self
+            .values
+            .iter()
+            .fold(1, |acc, value| 31 * acc + objects_hash_code(Some(*value)));
         73 * 5 + values_hash
     }
 }

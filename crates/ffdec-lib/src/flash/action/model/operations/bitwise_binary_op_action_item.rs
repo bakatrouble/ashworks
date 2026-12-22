@@ -83,26 +83,30 @@ impl BitwiseBinaryOpActionItemBase {
 /// Bitwise operand printing (Java `operandToString`):
 /// direct numeric literals above 9 print as even-length
 /// uppercase hex (`0x…`), everything else delegates.
+#[must_use]
 pub fn operand_bitwise_tokens(
-    operand: &dyn GraphTargetItem,
+    operand: crate::graph::item_arena::ItemId,
     local_data: &LocalData,
 ) -> crate::graph::item_tokens::ItemTokens {
-    if let Some(item) = operand.as_any().downcast_ref::<DirectValueActionItem>()
-        && matches!(
-            item.value,
-            PushValue::Float(_) | PushValue::Double(_) | PushValue::Int(_)
-        )
-    {
-        let value = item.get_as_long();
-        if value > 9 {
-            let mut hex = format!("{value:X}");
-            if hex.len() % 2 == 1 {
-                hex.insert(0, '0');
+    crate::graph::item_arena::with_item(operand, |operand| {
+        if let Some(item) = operand.as_any().downcast_ref::<DirectValueActionItem>()
+            && matches!(
+                item.value,
+                PushValue::Float(_) | PushValue::Double(_) | PushValue::Int(_)
+            )
+        {
+            let value = item.get_as_long();
+            if value > 9 {
+                let mut hex = format!("{value:X}");
+                if hex.len() % 2 == 1 {
+                    hex.insert(0, '0');
+                }
+                return crate::graph::item_tokens::ItemTokens::literal_as2(&format!("0x{hex}"));
             }
-            return crate::graph::item_tokens::ItemTokens::literal_as2(&format!("0x{hex}"));
         }
-    }
-    operand.tokens(local_data)
+        operand.tokens(local_data)
+    })
+    .unwrap_or_default()
 }
 
 /// `BinaryOpItem.appendTo` parenthesis rules with the
@@ -113,10 +117,7 @@ pub fn binary_bitwise_tokens(
     local_data: &LocalData,
 ) -> crate::graph::item_tokens::ItemTokens {
     let precedence = bin.get_precedence();
-    let left_toks = crate::graph::item_arena::with_item(bin.left_side, |item| {
-        operand_bitwise_tokens(item, local_data).render_as2()
-    })
-    .unwrap_or_default();
+    let left_toks = operand_bitwise_tokens(bin.left_side, local_data).render_as2();
     let left_precedence =
         crate::graph::item_arena::with_item(bin.left_side, |item| item.get_precedence())
             .unwrap_or_default();
@@ -128,10 +129,7 @@ pub fn binary_bitwise_tokens(
     let right_precedence =
         crate::graph::item_arena::with_item(bin.right_side, |item| item.get_precedence())
             .unwrap_or_default();
-    let right_toks = crate::graph::item_arena::with_item(bin.right_side, |item| {
-        operand_bitwise_tokens(item, local_data).render_as2()
-    })
-    .unwrap_or_default();
+    let right_toks = operand_bitwise_tokens(bin.right_side, local_data).render_as2();
     let right_toks: String = if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
         format!("({right_toks})")
     } else {

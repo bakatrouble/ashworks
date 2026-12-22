@@ -98,7 +98,7 @@ impl Node {
     pub fn from_id(id: ItemId) -> Self {
         let rc = crate::graph::unit_arena::must_rc(id);
         Self {
-            kind: classify_legacy(&**rc),
+            kind: classify_legacy(id),
             ir: rc.base().recorded_ir.clone(),
             id,
         }
@@ -168,7 +168,12 @@ impl fmt::Debug for Node {
 }
 
 /// Classifies a legacy item once at the storage boundary.
-fn classify_legacy(item: &dyn GraphTargetItem) -> NodeKind {
+fn classify_legacy(item_id: ItemId) -> NodeKind {
+    crate::graph::item_arena::with_item(item_id, |item| classify_legacy_inner(item))
+        .unwrap_or(NodeKind::Plain)
+}
+
+fn classify_legacy_inner<T: GraphTargetItem + ?Sized>(item: &T) -> NodeKind {
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;

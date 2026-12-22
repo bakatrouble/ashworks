@@ -86,11 +86,11 @@ impl ApplyTypeAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 3;
-        hash =
-            79 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
-        let params_hash: i32 = self.params.iter().fold(1, |acc, param| {
-            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*param)))
-        });
+        hash = 79 * hash + objects_hash_code(Some(self.object));
+        let params_hash: i32 = self
+            .params
+            .iter()
+            .fold(1, |acc, param| 31 * acc + objects_hash_code(Some(*param)));
         hash = 79 * hash + params_hash;
         hash
     }

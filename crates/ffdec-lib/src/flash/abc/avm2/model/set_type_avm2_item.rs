@@ -42,7 +42,12 @@ pub trait SetTypeAvm2Item: GraphTargetItem {
 /// Whether `item` is a set-type item (Java
 /// `instanceof SetTypeAVM2Item`).
 #[must_use]
-pub fn is_set_type_item(item: &dyn GraphTargetItem) -> bool {
+pub fn is_set_type_item(item_id: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item_id, |item| is_set_type_item_inner(item))
+        .unwrap_or_default()
+}
+
+fn is_set_type_item_inner<T: GraphTargetItem + ?Sized>(item: &T) -> bool {
     let any = item.as_any();
     any.downcast_ref::<super::init_property_avm2_item::InitPropertyAvm2Item>()
         .is_some()

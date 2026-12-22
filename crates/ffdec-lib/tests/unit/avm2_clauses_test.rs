@@ -23,6 +23,7 @@ use ffdec_lib::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementA
 use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use ffdec_lib::graph::block::is_block_item;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::type_item::TypeItem;
 
@@ -263,8 +264,9 @@ fn set_type_and_assignment_traits() {
     );
     set_local.set_declaration(Some(Box::new(declaration)));
     assert!(set_local.get_declaration().is_some());
-    assert!(ffdec_lib::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(&set_local));
-    assert!(is_assignment_item(&set_local));
+    let set_id = alloc_current(Box::new(set_local.arena_copy()));
+    assert!(ffdec_lib::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(set_id));
+    assert!(is_assignment_item(set_id));
 
     let object = AssignmentAvm2Item::get_object(&set_local);
     assert_eq!(
@@ -281,8 +283,9 @@ fn set_type_and_assignment_traits() {
         ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
         None,
     );
-    assert!(is_assignment_item(&post_inc));
-    assert!(!ffdec_lib::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(&post_inc));
+    let post_id = alloc_current(Box::new(post_inc.arena_copy()));
+    assert!(is_assignment_item(post_id));
+    assert!(!ffdec_lib::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(post_id));
     let object = AssignmentAvm2Item::get_object(&post_inc);
     assert_eq!(
         render(

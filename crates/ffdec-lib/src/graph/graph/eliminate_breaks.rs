@@ -14,7 +14,7 @@ use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::dowhile_item::DoWhileItem;
 use crate::graph::model::for_item::ForItem;
 use crate::graph::model::if_item::IfItem;
-use crate::graph::model::loop_item::{LoopItem, as_loop_item};
+use crate::graph::model::loop_item::{LoopItem, loop_info_of, loop_ref_of};
 use crate::graph::model::switch_item::SwitchItem;
 use crate::graph::model::universal_loop_item::UniversalLoopItem;
 use crate::graph::model::while_item::WhileItem;
@@ -60,8 +60,7 @@ impl Graph {
             }
             let loop_info = {
                 let arena = arena.borrow();
-                as_loop_item(arena.get(id))
-                    .map(|li| (li.loop_ref().borrow().id, li.has_base_body()))
+                loop_info_of(&arena, id)
             };
             let Some((loop_id, has_body)) = loop_info else {
                 continue;
@@ -265,7 +264,7 @@ impl Graph {
                 } else if is_block_item(id) {
                     let nested_loop_id = {
                         let arena = arena.borrow();
-                        as_loop_item(arena.get(id)).map(|li| li.loop_ref().borrow().id)
+                        loop_ref_of(&arena, id).map(|lr| lr.borrow().id)
                     };
                     let mut sub_lists: Vec<Vec<ItemId>> = {
                         let mut arena = arena.borrow_mut();

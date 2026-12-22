@@ -48,7 +48,7 @@ pub(super) fn convert_family(
                     args,
                     receiver,
                 },
-                item,
+                item_id,
             ),
         ));
     }
@@ -63,7 +63,7 @@ pub(super) fn convert_family(
                     method: Rc::from(v.method_name.as_str()),
                     args,
                 },
-                item,
+                item_id,
             ),
         ));
     }
@@ -78,7 +78,7 @@ pub(super) fn convert_family(
                     method: Rc::from(v.method_name.as_str()),
                     args,
                 },
-                item,
+                item_id,
             ),
         ));
     }
@@ -103,7 +103,7 @@ pub(super) fn convert_family(
         let args = v.args.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "ConstructAvm2Item",
-            lit(ExprKind::New { callee, args }, item),
+            lit(ExprKind::New { callee, args }, item_id),
         ));
     }
     if let Some(v) = any.downcast_ref::<ConstructPropAvm2Item>() {
@@ -135,7 +135,7 @@ pub(super) fn convert_family(
         let args = v.args.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "ConstructPropAvm2Item",
-            lit(ExprKind::New { callee, args }, item),
+            lit(ExprKind::New { callee, args }, item_id),
         ));
     }
     if let Some(v) = any.downcast_ref::<CallSuperAvm2Item>() {
@@ -144,7 +144,7 @@ pub(super) fn convert_family(
         let args = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "CallSuperAvm2Item",
-            lit(ExprKind::SuperCall { prefix, name, args }, item),
+            lit(ExprKind::SuperCall { prefix, name, args }, item_id),
         ));
     }
     if let Some(v) = any.downcast_ref::<GetSuperAvm2Item>() {
@@ -152,22 +152,20 @@ pub(super) fn convert_family(
         let name = convert_expr(ctx, v.property_name);
         return Some((
             "GetSuperAvm2Item",
-            lit(ExprKind::SuperMember { prefix, name }, item),
+            lit(ExprKind::SuperMember { prefix, name }, item_id),
         ));
     }
     if let Some(v) = any.downcast_ref::<ConstructSuperAvm2Item>() {
-        let prefix = if crate::flash::abc::avm2::model::avm2_item::render_item_empty(
-            &**crate::graph::unit_arena::must_rc(v.object),
-        ) == "this"
-        {
-            None
-        } else {
-            Some(convert_expr(ctx, v.object))
-        };
+        let prefix =
+            if crate::flash::abc::avm2::model::avm2_item::render_item_empty(v.object) == "this" {
+                None
+            } else {
+                Some(convert_expr(ctx, v.object))
+            };
         let args = v.args.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "ConstructSuperAvm2Item",
-            lit(ExprKind::SuperConstruct { prefix, args }, item),
+            lit(ExprKind::SuperConstruct { prefix, args }, item_id),
         ));
     }
     if let Some(v) = any.downcast_ref::<SetSuperAvm2Item>() {
@@ -192,7 +190,7 @@ pub(super) fn convert_family(
                     declared_ty: None,
                     init_property: false,
                 },
-                item,
+                item_id,
             ),
         ));
     }
@@ -200,7 +198,7 @@ pub(super) fn convert_family(
         let name = convert_expr(ctx, v.property_name);
         return Some((
             "FindPropertyAvm2Item",
-            lit(ExprKind::FindProperty { name }, item),
+            lit(ExprKind::FindProperty { name }, item_id),
         ));
     }
     if let Some(v) = any.downcast_ref::<FullMultinameAvm2Item>() {
@@ -216,7 +214,7 @@ pub(super) fn convert_family(
                     name,
                     namespace,
                 },
-                item,
+                item_id,
             ),
         ));
     }
@@ -239,7 +237,7 @@ pub(super) fn convert_family(
                     is_static: v.is_static,
                     path: Rc::from(v.path.as_str()),
                 },
-                item,
+                item_id,
             ),
         ));
     }

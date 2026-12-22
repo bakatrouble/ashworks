@@ -189,7 +189,7 @@ pub fn push_duplicate(
         stack.push(value);
         return;
     }
-    let temp = if let Some(existing) = temp_index_of(&**crate::graph::unit_arena::must_rc(value)) {
+    let temp = if let Some(existing) = temp_index_of(value) {
         stack.push(value);
         existing
     } else {

@@ -44,17 +44,17 @@ pub mod swap_ins {
                 .line_start_instruction
                 .clone()
                 .map(|ins| crate::graph::unit_arena::alloc_source_current(ins));
-            let simple_or_escape = |item: &dyn crate::graph::graph_target_item::GraphTargetItem| {
-                (item.is_simple_value()
+            let simple_or_escape = |item_id: crate::graph::item_arena::ItemId| {
+                crate::graph::item_arena::with_item(item_id, |item| {
+                    (item.is_simple_value()
                         && item.as_any().downcast_ref::<crate::graph::model::duplicate_item::DuplicateItem>().is_none())
                         || item.as_any().downcast_ref::<crate::flash::abc::avm2::model::escape_x_attr_avm2_item::EscapeXAttrAvm2Item>().is_some()
+                })
+                .unwrap_or_default()
             };
             let both_exceptions = crate::graph::unit_arena::must_rc(o1).as_any().downcast_ref::<crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item>().is_some()
                     && crate::graph::unit_arena::must_rc(o2).as_any().downcast_ref::<crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item>().is_some();
-            if both_exceptions
-                || (simple_or_escape(&**crate::graph::unit_arena::must_rc(o1))
-                    && simple_or_escape(&**crate::graph::unit_arena::must_rc(o2)))
-            {
+            if both_exceptions || (simple_or_escape(o1) && simple_or_escape(o2)) {
                 crate::graph::item_arena::with_item_mut(o1, |item| {
                     item.base_mut().more_src.push(
                         crate::graph::graph_source_item_pos::GraphSourceItemPos::new(

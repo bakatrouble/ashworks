@@ -57,7 +57,16 @@ pub mod get_property_ins {
     #[must_use]
     pub fn resolve_property_type(
         ctx: &InsTranslateCtx,
-        obj: &dyn GraphTargetItem,
+        obj: crate::graph::item_arena::ItemId,
+        multiname: &FullMultinameAvm2Item,
+    ) -> PropertyTypeResolution {
+        let obj_rc = crate::graph::unit_arena::must_rc(obj);
+        resolve_property_type_inner(ctx, &**obj_rc, multiname)
+    }
+
+    fn resolve_property_type_inner<T: GraphTargetItem + ?Sized>(
+        ctx: &InsTranslateCtx,
+        obj: &T,
         multiname: &FullMultinameAvm2Item,
     ) -> PropertyTypeResolution {
         let mut resolution = PropertyTypeResolution {
@@ -345,8 +354,7 @@ pub mod get_property_ins {
                 });
             }
 
-            let resolution =
-                resolve_property_type(ctx, &**crate::graph::unit_arena::must_rc(obj), &multiname);
+            let resolution = resolve_property_type(ctx, obj, &multiname);
             ctx.stack.push_auto(
                 crate::graph::item_arena::alloc_current(Box::new(GetPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),

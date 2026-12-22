@@ -234,7 +234,7 @@ impl TranslateStack {
                 let arena = self.arena.borrow();
                 let item = arena.get(id);
                 (
-                    make_branch && is_branch_stack_resistant(item),
+                    make_branch && is_branch_stack_resistant(id),
                     item.as_any().downcast_ref::<PopItem>().is_none(),
                 )
             };
@@ -323,7 +323,7 @@ impl TranslateStack {
     }
 }
 
-pub(crate) fn is_branch_stack_resistant(item: &dyn GraphTargetItem) -> bool {
+pub(crate) fn is_branch_stack_resistant(item: crate::graph::item_arena::ItemId) -> bool {
     // Java: `p instanceof BranchStackResistant`. No ported item
     // implements the marker yet (AS1/2 for..in items land with the
     // action slice); register concrete types here as they land.

@@ -49,8 +49,7 @@ pub mod set_super_ins {
             let value = ctx.pop_required();
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let obj = ctx.pop_required();
-            let resolution =
-                resolve_property_type(ctx, &**crate::graph::unit_arena::must_rc(obj), &multiname);
+            let resolution = resolve_property_type(ctx, obj, &multiname);
 
             let mut result = SetSuperAvm2Item::new(
                 Some(ctx.ins_rc()),

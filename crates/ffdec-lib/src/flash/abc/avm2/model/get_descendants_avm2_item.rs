@@ -111,15 +111,8 @@ impl GetDescendantsAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 7;
-        hash =
-            67 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
-        hash = 67 * hash
-            + objects_hash_code(
-                self.multiname
-                    .and_then(crate::graph::item_arena::item_rc)
-                    .as_ref()
-                    .map(|rc| &***rc),
-            );
+        hash = 67 * hash + objects_hash_code(Some(self.object));
+        hash = 67 * hash + objects_hash_code(self.multiname);
         hash
     }
 }

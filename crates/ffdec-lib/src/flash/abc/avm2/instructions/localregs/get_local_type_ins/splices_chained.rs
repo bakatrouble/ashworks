@@ -33,11 +33,7 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
         {
             {
                 ctx.output.iter().rposition(|id| {
-                    crate::graph::item_arena::current_arena().is_some_and(|arena| {
-                        crate::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(
-                            arena.borrow().get(*id),
-                        )
-                    })
+                    crate::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(*id)
                 })
             }
         }
@@ -155,7 +151,7 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                 ctx.output.pop();
                 ctx.output.pop();
                 ctx.stack.move_to_stack(ctx.output);
-                let get_prop_box: Box<dyn GraphTargetItem> = Box::new(get_prop_clone);
+                let get_prop_box = Box::new(get_prop_clone);
                 if is_inc {
                     ctx.stack.push_auto(
                         crate::graph::item_arena::alloc_current(Box::new(

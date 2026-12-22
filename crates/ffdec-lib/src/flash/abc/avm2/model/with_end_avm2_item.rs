@@ -70,10 +70,7 @@ impl WithEndAvm2Item {
     /// Java `hashCode()` (`53`-based over the scope).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        53 * 7
-            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
-                self.scope,
-            )))
+        53 * 7 + super::avm2_item::objects_hash_code(Some(self.scope))
     }
 }
 

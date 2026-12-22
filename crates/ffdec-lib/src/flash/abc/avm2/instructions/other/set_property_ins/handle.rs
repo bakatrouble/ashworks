@@ -84,10 +84,6 @@ pub(super) fn output_tail_set_temp(ctx: &InsTranslateCtx) -> Option<SetTemporary
 }
 
 /// Java `handleSetProperty` (InstructionDefinition).
-#[expect(
-    clippy::too_many_lines,
-    reason = "faithful port of the Java handleSetProperty segment dispatch"
-)]
 pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
     ctx.stack.allow_swap(ctx.output);
     let multiname_index = ctx.operand(0);
@@ -158,10 +154,9 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
 
     obj = unwrap_temporary_find_property(ctx, obj);
 
-    let resolution =
-        resolve_property_type(ctx, &**crate::graph::unit_arena::must_rc(obj), &multiname);
-    let mut result: Box<dyn GraphTargetItem> = if init {
-        Box::new(InitPropertyAvm2Item::new(
+    let resolution = resolve_property_type(ctx, obj, &multiname);
+    let result_id = if init {
+        let mut item = InitPropertyAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             obj,
@@ -170,9 +165,11 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
             Some(resolution.type_item),
             Some(resolution.call_type),
             resolution.is_static,
-        ))
+        );
+        handle_compound(ctx, obj, &mut multiname, value, &mut item);
+        crate::graph::item_arena::alloc_current(Box::new(item))
     } else {
-        Box::new(SetPropertyAvm2Item::new(
+        let mut item = SetPropertyAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             obj,
@@ -181,27 +178,10 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
             Some(resolution.type_item),
             Some(resolution.call_type),
             resolution.is_static,
-        ))
+        );
+        handle_compound(ctx, obj, &mut multiname, value, &mut item);
+        crate::graph::item_arena::alloc_current(Box::new(item))
     };
-    if let Some(set_prop) = result.as_any_mut().downcast_mut::<SetPropertyAvm2Item>() {
-        handle_compound(
-            ctx,
-            obj,
-            &mut multiname,
-            value,
-            set_prop
-                as &mut dyn crate::flash::abc::avm2::model::set_type_avm2_item::SetTypeAvm2Item,
-        );
-    } else if let Some(init_prop) = result.as_any_mut().downcast_mut::<InitPropertyAvm2Item>() {
-        handle_compound(
-            ctx,
-            obj,
-            &mut multiname,
-            value,
-            init_prop
-                as &mut dyn crate::flash::abc::avm2::model::set_type_avm2_item::SetTypeAvm2Item,
-        );
-    }
 
     handle_result(
         value,
@@ -209,7 +189,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         ctx.output,
         ctx.local_reg_types,
         ctx.line_start_instruction.clone(),
-        crate::graph::item_arena::alloc_current(result),
+        result_id,
         -1,
         resolution.type_item,
     );

@@ -83,7 +83,9 @@ fn as2_get_set_variable_items() {
     assert_eq!(render(&set), "x = 5");
     assert!(set.has_side_effect());
     assert!(!set.has_return_value());
-    assert!(is_set_type_action_item(&set));
+    assert!(is_set_type_action_item(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(set.arena_copy()))
+    ));
     let object = set.get_object();
     assert_eq!(
         render(&**ffdec_lib::graph::unit_arena::must_rc(object)),
@@ -120,7 +122,9 @@ fn as2_get_set_member_items() {
     assert_eq!(render(&set), "obj.field = 5");
     assert!(set.has_side_effect());
     assert!(!set.has_return_value());
-    assert!(is_set_type_action_item(&set));
+    assert!(is_set_type_action_item(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(set.arena_copy()))
+    ));
     assert_eq!(
         render(&**ffdec_lib::graph::unit_arena::must_rc(set.get_object())),
         "obj.field"
@@ -189,7 +193,9 @@ fn as2_get_set_property_items() {
     let set_empty = SetPropertyActionItem::new(None, None, str_value(""), 1, int_value(5));
     assert_eq!(render(&set_empty), "_Y = 5");
     assert!(set_empty.has_side_effect());
-    assert!(is_set_type_action_item(&set_empty));
+    assert!(is_set_type_action_item(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(set_empty.arena_copy()))
+    ));
 
     let set = SetPropertyActionItem::new(None, None, variable("obj"), 1, int_value(5));
     assert_eq!(render(&set), "setProperty(obj, _Y, 5)");
@@ -213,7 +219,9 @@ fn as2_store_register_item() {
     assert_eq!(render(&define), "var reg1 = 5");
     assert_eq!(define.get_result(), Some(EcmaValue::Number(5.0)));
     assert!(define.has_return_value());
-    assert!(is_set_type_action_item(&define));
+    assert!(is_set_type_action_item(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(define.arena_copy()))
+    ));
     assert_eq!(
         render(&**ffdec_lib::graph::unit_arena::must_rc(
             define.get_object()

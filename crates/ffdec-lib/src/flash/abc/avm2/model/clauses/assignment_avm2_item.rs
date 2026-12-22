@@ -19,7 +19,12 @@ pub trait AssignmentAvm2Item: GraphTargetItem {
 /// Whether `item` is an assignment item (Java
 /// `instanceof AssignmentAVM2Item`).
 #[must_use]
-pub fn is_assignment_item(item: &dyn GraphTargetItem) -> bool {
+pub fn is_assignment_item(item_id: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item_id, |item| is_assignment_item_inner(item))
+        .unwrap_or_default()
+}
+
+fn is_assignment_item_inner<T: GraphTargetItem + ?Sized>(item: &T) -> bool {
     use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecrementAvm2Item;
     use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 

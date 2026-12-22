@@ -87,11 +87,11 @@ impl ConstructAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 7;
-        hash =
-            59 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
-        let args_hash: i32 = self.args.iter().fold(1, |acc, arg| {
-            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*arg)))
-        });
+        hash = 59 * hash + objects_hash_code(Some(self.object));
+        let args_hash: i32 = self
+            .args
+            .iter()
+            .fold(1, |acc, arg| 31 * acc + objects_hash_code(Some(*arg)));
         hash = 59 * hash + args_hash;
         hash
     }

@@ -216,14 +216,15 @@ impl GraphTargetItem for AddAvm2Item {
             i.return_type(self.binary_base().right_side)
         })
         .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
-        let is_string = |item: &dyn GraphTargetItem| {
-            item.as_any()
-                .downcast_ref::<TypeItem>()
-                .is_some_and(|type_item| type_item.type_eq(&TypeItem::string()))
+        let is_string = |item: crate::graph::item_arena::ItemId| {
+            crate::graph::item_arena::with_item(item, |item| {
+                item.as_any()
+                    .downcast_ref::<TypeItem>()
+                    .is_some_and(|type_item| type_item.type_eq(&TypeItem::string()))
+            })
+            .unwrap_or_default()
         };
-        if is_string(&**crate::graph::unit_arena::must_rc(left_type))
-            || is_string(&**crate::graph::unit_arena::must_rc(right_type))
-        {
+        if is_string(left_type) || is_string(right_type) {
             return crate::graph::item_arena::alloc_current(Box::new(TypeItem::string()));
         }
         crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()))

@@ -123,7 +123,7 @@ impl TranslateStack {
                 let arena = self.arena.borrow();
                 let item = arena.get(id);
                 (
-                    make_branch && is_branch_stack_resistant(item),
+                    make_branch && is_branch_stack_resistant(id),
                     item.as_any().downcast_ref::<PopItem>().is_none(),
                 )
             };

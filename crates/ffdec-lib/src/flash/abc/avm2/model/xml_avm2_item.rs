@@ -80,9 +80,7 @@ impl XmlAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let list_hash = self.parts.iter().fold(1i32, |acc, part| {
             acc.wrapping_mul(31)
-                .wrapping_add(super::avm2_item::objects_hash_code(Some(
-                    &**crate::graph::unit_arena::must_rc(*part),
-                )))
+                .wrapping_add(super::avm2_item::objects_hash_code(Some(*part)))
         });
         59 * 3 + list_hash
     }

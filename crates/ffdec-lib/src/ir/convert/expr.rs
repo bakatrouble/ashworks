@@ -27,7 +27,6 @@ use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::integer_value_item::IntegerValueItem;
 use crate::graph::model::integer_value_type_item::IntegerValueTypeItem;
@@ -40,8 +39,10 @@ use crate::ir::{Expr, ExprRef};
 
 type ConvResult = Option<(&'static str, ExprRef)>;
 
-pub(super) fn lit(kind: ExprKind, item: &dyn GraphTargetItem) -> ExprRef {
-    Expr::at(kind, item.get_line())
+pub(super) fn lit(kind: ExprKind, item_id: crate::graph::item_arena::ItemId) -> ExprRef {
+    let line =
+        crate::graph::item_arena::with_item(item_id, |item| item.get_line()).unwrap_or_default();
+    Expr::at(kind, line)
 }
 
 /// Family dispatch: literals/locals/member/call/super.
@@ -70,7 +71,7 @@ pub(super) fn convert_family(
                     name: None,
                     namespace: None,
                 },
-                item,
+                item_id,
             ),
         ));
     }
@@ -85,20 +86,20 @@ pub(super) fn convert_family(
                     item.get_precedence()
                         == crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE,
                 )),
-                item,
+                item_id,
             ),
         ));
     }
     if let Some(v) = any.downcast_ref::<DoubleValueAvm2Item>() {
         return Some((
             "DoubleValueAvm2Item",
-            lit(ExprKind::Lit(Lit::Number(v.value)), item),
+            lit(ExprKind::Lit(Lit::Number(v.value)), item_id),
         ));
     }
     if let Some(v) = any.downcast_ref::<FloatValueAvm2Item>() {
         return Some((
             "FloatValueAvm2Item",
-            lit(ExprKind::Lit(Lit::Float(v.value)), item),
+            lit(ExprKind::Lit(Lit::Float(v.value)), item_id),
         ));
     }
     if let Some(v) = any.downcast_ref::<DecimalValueAvm2Item>() {
@@ -108,48 +109,48 @@ pub(super) fn convert_family(
                 ExprKind::Lit(Lit::Decimal(Rc::from(
                     v.value.to_action_script_string().as_str(),
                 ))),
-                item,
+                item_id,
             ),
         ));
     }
     if let Some(v) = any.downcast_ref::<Float4ValueAvm2Item>() {
         return Some((
             "Float4ValueAvm2Item",
-            lit(ExprKind::Lit(Lit::Float4(v.value)), item),
+            lit(ExprKind::Lit(Lit::Float4(v.value)), item_id),
         ));
     }
     if let Some(v) = any.downcast_ref::<StringAvm2Item>() {
         return Some((
             "StringAvm2Item",
-            lit(ExprKind::Lit(Lit::Str(Rc::from(v.value.as_str()))), item),
+            lit(ExprKind::Lit(Lit::Str(Rc::from(v.value.as_str()))), item_id),
         ));
     }
     if let Some(v) = any.downcast_ref::<BooleanAvm2Item>() {
         return Some((
             "BooleanAvm2Item",
-            lit(ExprKind::Lit(Lit::Bool(v.value)), item),
+            lit(ExprKind::Lit(Lit::Bool(v.value)), item_id),
         ));
     }
     if any.downcast_ref::<NullAvm2Item>().is_some() {
-        return Some(("NullAvm2Item", lit(ExprKind::Lit(Lit::Null), item)));
+        return Some(("NullAvm2Item", lit(ExprKind::Lit(Lit::Null), item_id)));
     }
     if any.downcast_ref::<UndefinedAvm2Item>().is_some() {
         return Some((
             "UndefinedAvm2Item",
-            lit(ExprKind::Lit(Lit::Undefined), item),
+            lit(ExprKind::Lit(Lit::Undefined), item_id),
         ));
     }
     if any.downcast_ref::<NanAvm2Item>().is_some() {
-        return Some(("NanAvm2Item", lit(ExprKind::Lit(Lit::NaN), item)));
+        return Some(("NanAvm2Item", lit(ExprKind::Lit(Lit::NaN), item_id)));
     }
     if any.downcast_ref::<DNanAvm2Item>().is_some() {
-        return Some(("DNanAvm2Item", lit(ExprKind::Lit(Lit::DecimalNaN), item)));
+        return Some(("DNanAvm2Item", lit(ExprKind::Lit(Lit::DecimalNaN), item_id)));
     }
     if any.downcast_ref::<TrueItem>().is_some() {
-        return Some(("TrueItem", lit(ExprKind::Lit(Lit::Bool(true)), item)));
+        return Some(("TrueItem", lit(ExprKind::Lit(Lit::Bool(true)), item_id)));
     }
     if any.downcast_ref::<FalseItem>().is_some() {
-        return Some(("FalseItem", lit(ExprKind::Lit(Lit::Bool(false)), item)));
+        return Some(("FalseItem", lit(ExprKind::Lit(Lit::Bool(false)), item_id)));
     }
     if let Some(v) = any.downcast_ref::<IntegerValueItem>() {
         return Some((
@@ -161,7 +162,7 @@ pub(super) fn convert_family(
                     item.get_precedence()
                         == crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE,
                 )),
-                item,
+                item_id,
             ),
         ));
     }
@@ -191,7 +192,7 @@ pub(super) fn convert_family(
                     ty: convert_ty_opt(v.type_item),
                     declared_ty: None,
                 },
-                item,
+                item_id,
             ),
         ));
     }
@@ -210,12 +211,12 @@ pub(super) fn convert_family(
                         .as_ref()
                         .map(|c| TypeExpr::new(&c.to_raw_string())),
                 },
-                item,
+                item_id,
             ),
         ));
     }
     if any.downcast_ref::<GlobalAvm2Item>().is_some() {
-        return Some(("GlobalAvm2Item", lit(ExprKind::Global, item)));
+        return Some(("GlobalAvm2Item", lit(ExprKind::Global, item_id)));
     }
     if let Some(v) = any.downcast_ref::<GetLexAvm2Item>() {
         let display = ctx.render_text(item_id);
@@ -229,7 +230,7 @@ pub(super) fn convert_family(
                     ty: convert_ty_opt(v.type_item),
                     call_type: convert_ty_opt(v.call_type),
                 },
-                item,
+                item_id,
             ),
         ));
     }
@@ -249,7 +250,7 @@ pub(super) fn convert_family(
                     ty: convert_ty_opt(v.slot_type),
                     declared_ty: None,
                 },
-                item,
+                item_id,
             ),
         ));
     }
@@ -272,9 +273,7 @@ pub(super) fn super_prefix(
     ctx: &mut ConvertCtx<'_>,
     receiver_id: crate::graph::item_arena::ItemId,
 ) -> Option<ExprRef> {
-    let receiver_rc = crate::graph::unit_arena::must_rc(receiver_id);
-    let receiver = &**receiver_rc;
-    if crate::flash::abc::avm2::model::avm2_item::render_item_empty(receiver) == "this" {
+    if crate::flash::abc::avm2::model::avm2_item::render_item_empty(receiver_id) == "this" {
         return None;
     }
     if unwrap_dup_ref(receiver_id)

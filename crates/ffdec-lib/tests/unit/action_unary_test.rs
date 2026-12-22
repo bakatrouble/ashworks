@@ -183,7 +183,9 @@ fn as2_pre_post_increment_items() {
     assert_eq!(post_inc.get_result(), Some(EcmaValue::Number(5.0)));
     assert_eq!(render(&post_inc), "5++");
     assert!(post_inc.has_side_effect());
-    assert!(is_set_type_action_item(&post_inc));
+    assert!(is_set_type_action_item(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(post_inc.arena_copy()))
+    ));
     assert_eq!(post_inc.get_temp_register(), -1);
     post_inc.set_temp_register(7);
     assert_eq!(post_inc.get_temp_register(), 7);

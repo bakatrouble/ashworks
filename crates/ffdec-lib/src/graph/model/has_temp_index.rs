@@ -11,7 +11,12 @@ use crate::graph::graph_target_item::GraphTargetItem;
 
 /// Temp index of an item implementing `HasTempIndex`, if any
 /// (Java `instanceof HasTempIndex` checks in the temp items).
-pub fn temp_index_of(item: &dyn GraphTargetItem) -> Option<i32> {
+#[must_use]
+pub fn temp_index_of(item_id: crate::graph::item_arena::ItemId) -> Option<i32> {
+    crate::graph::item_arena::with_item(item_id, |item| temp_index_of_inner(item)).flatten()
+}
+
+fn temp_index_of_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<i32> {
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
     use crate::graph::model::set_temporary_item::SetTemporaryItem;
@@ -40,7 +45,7 @@ pub fn unwrap_temp_chain(
     temp_index: i32,
 ) -> crate::graph::item_arena::ItemId {
     let mut current_id = item_id;
-    while temp_index_of(&**crate::graph::unit_arena::must_rc(current_id)) == Some(temp_index) {
+    while temp_index_of(current_id) == Some(temp_index) {
         match crate::graph::unit_arena::must_rc(current_id).base().value {
             Some(next_id) => {
                 current_id = next_id;

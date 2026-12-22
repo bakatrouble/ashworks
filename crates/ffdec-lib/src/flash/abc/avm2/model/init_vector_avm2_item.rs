@@ -150,14 +150,9 @@ impl InitVectorAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let list_hash = self.arguments.iter().fold(1i32, |acc, item| {
             acc.wrapping_mul(31)
-                .wrapping_add(super::avm2_item::objects_hash_code(Some(
-                    &**crate::graph::unit_arena::must_rc(*item),
-                )))
+                .wrapping_add(super::avm2_item::objects_hash_code(Some(*item)))
         });
-        let mut hash = 31 * 5
-            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
-                self.subtype,
-            )));
+        let mut hash = 31 * 5 + super::avm2_item::objects_hash_code(Some(self.subtype));
         hash = 31 * hash + list_hash;
         hash
     }

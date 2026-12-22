@@ -86,7 +86,7 @@ impl InsBehavior for DupIns {
                 || crate::graph::unit_arena::must_rc(value).as_any().downcast_ref::<crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item>().is_some()
             {
                 ctx.stack.push_ir(value, value_ir.clone());
-            } else if let Some(temp) = crate::graph::model::has_temp_index::temp_index_of(&**crate::graph::unit_arena::must_rc(value)) {
+            } else if let Some(temp) = crate::graph::model::has_temp_index::temp_index_of(value) {
                 // Alias-visible mutation (risk
                 // 1): the refcount bump through the old
                 // output list stays old-side until the

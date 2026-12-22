@@ -76,20 +76,8 @@ impl HasNextAvm2Item {
     /// Java `hashCode()` (`29`-based over index, object).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        let mut hash = 29 * 5
-            + super::avm2_item::objects_hash_code(
-                self.index
-                    .and_then(crate::graph::item_arena::item_rc)
-                    .as_ref()
-                    .map(|rc| &***rc),
-            );
-        hash = 29 * hash
-            + super::avm2_item::objects_hash_code(
-                self.obj
-                    .and_then(crate::graph::item_arena::item_rc)
-                    .as_ref()
-                    .map(|rc| &***rc),
-            );
+        let mut hash = 29 * 5 + super::avm2_item::objects_hash_code(self.index);
+        hash = 29 * hash + super::avm2_item::objects_hash_code(self.obj);
         hash
     }
 }

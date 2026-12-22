@@ -94,10 +94,7 @@ impl AlchemyStoreAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 97 * 5 + super::string_avm2_item::java_string_hash(&self.type_name);
         hash = 97 * hash + self.size;
-        hash = 97 * hash
-            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
-                self.ofs,
-            )));
+        hash = 97 * hash + super::avm2_item::objects_hash_code(Some(self.ofs));
         hash
     }
 }

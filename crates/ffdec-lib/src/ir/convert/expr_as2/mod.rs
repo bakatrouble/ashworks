@@ -72,10 +72,12 @@ fn direct_display(v: &DirectValueActionItem, ctx: &ConvertCtx<'_>) -> String {
 
 fn binary_as2(
     ctx: &mut ConvertCtx<'_>,
-    item: &dyn GraphTargetItem,
+    item_id: crate::graph::item_arena::ItemId,
     op: BinOp,
     base: &BinaryOpItemBase,
 ) -> ExprRef {
+    let line =
+        crate::graph::item_arena::with_item(item_id, |item| item.get_line()).unwrap_or_default();
     Expr::at(
         ExprKind::Binary {
             op,
@@ -84,7 +86,7 @@ fn binary_as2(
             coerce_left: base.coerce_left.clone().map(|s| Rc::from(s.as_str())),
             coerce_right: base.coerce_right.clone().map(|s| Rc::from(s.as_str())),
         },
-        item.get_line(),
+        line,
     )
 }
 
@@ -226,10 +228,16 @@ pub(super) fn convert_family(
     let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
-    binop_as2!(ctx, item, any, AddActionItem, BinOp::Add, "AddActionItem");
+    binop_as2!(
+        ctx,
+        item_id,
+        any,
+        AddActionItem,
+        BinOp::Add,
+        "AddActionItem"
+    );
     if let Some(v) = any.downcast_ref::<SubtractActionItem>()
-        && crate::graph::item_arena::with_item(v.binary_base().left_side, |i| left_is_zero(i))
-            .unwrap_or(false)
+        && left_is_zero(v.binary_base().left_side)
     {
         // `0 - x` prints as unary minus (Java SubtractActionItem).
         let operand = convert_expr(ctx, v.binary_base().right_side);
@@ -245,7 +253,7 @@ pub(super) fn convert_family(
     }
     binop_as2!(
         ctx,
-        item,
+        item_id,
         any,
         SubtractActionItem,
         BinOp::Sub,
@@ -253,7 +261,7 @@ pub(super) fn convert_family(
     );
     binop_as2!(
         ctx,
-        item,
+        item_id,
         any,
         StringAddActionItem,
         BinOp::StringAdd,
@@ -261,7 +269,7 @@ pub(super) fn convert_family(
     );
     binop_as2!(
         ctx,
-        item,
+        item_id,
         any,
         MultiplyActionItem,
         BinOp::Mul,
@@ -269,7 +277,7 @@ pub(super) fn convert_family(
     );
     binop_as2!(
         ctx,
-        item,
+        item_id,
         any,
         DivideActionItem,
         BinOp::Div,
@@ -277,7 +285,7 @@ pub(super) fn convert_family(
     );
     binop_as2!(
         ctx,
-        item,
+        item_id,
         any,
         ModuloActionItem,
         BinOp::Mod,
@@ -285,16 +293,23 @@ pub(super) fn convert_family(
     );
     binop_as2!(
         ctx,
-        item,
+        item_id,
         any,
         AndActionItem,
         BinOp::As2And,
         "AndActionItem"
     );
-    binop_as2!(ctx, item, any, OrActionItem, BinOp::As2Or, "OrActionItem");
     binop_as2!(
         ctx,
-        item,
+        item_id,
+        any,
+        OrActionItem,
+        BinOp::As2Or,
+        "OrActionItem"
+    );
+    binop_as2!(
+        ctx,
+        item_id,
         any,
         BitAndActionItem,
         BinOp::BitAnd,
@@ -302,7 +317,7 @@ pub(super) fn convert_family(
     );
     binop_as2!(
         ctx,
-        item,
+        item_id,
         any,
         BitOrActionItem,
         BinOp::BitOr,
@@ -310,17 +325,24 @@ pub(super) fn convert_family(
     );
     binop_as2!(
         ctx,
-        item,
+        item_id,
         any,
         BitXorActionItem,
         BinOp::BitXor,
         "BitXorActionItem"
     );
-    binop_as2!(ctx, item, any, EqActionItem, BinOp::Eq, "EqActionItem");
-    binop_as2!(ctx, item, any, NeqActionItem, BinOp::Neq, "NeqActionItem");
+    binop_as2!(ctx, item_id, any, EqActionItem, BinOp::Eq, "EqActionItem");
     binop_as2!(
         ctx,
-        item,
+        item_id,
+        any,
+        NeqActionItem,
+        BinOp::Neq,
+        "NeqActionItem"
+    );
+    binop_as2!(
+        ctx,
+        item_id,
         any,
         StrictEqActionItem,
         BinOp::StrictEq,
@@ -328,20 +350,20 @@ pub(super) fn convert_family(
     );
     binop_as2!(
         ctx,
-        item,
+        item_id,
         any,
         StrictNeqActionItem,
         BinOp::StrictNeq,
         "StrictNeqActionItem"
     );
-    binop_as2!(ctx, item, any, LtActionItem, BinOp::Lt, "LtActionItem");
-    binop_as2!(ctx, item, any, LeActionItem, BinOp::Le, "LeActionItem");
-    binop_as2!(ctx, item, any, GtActionItem, BinOp::Gt, "GtActionItem");
-    binop_as2!(ctx, item, any, GeActionItem, BinOp::Ge, "GeActionItem");
-    binop_as2!(ctx, item, any, InActionItem, BinOp::In, "InActionItem");
+    binop_as2!(ctx, item_id, any, LtActionItem, BinOp::Lt, "LtActionItem");
+    binop_as2!(ctx, item_id, any, LeActionItem, BinOp::Le, "LeActionItem");
+    binop_as2!(ctx, item_id, any, GtActionItem, BinOp::Gt, "GtActionItem");
+    binop_as2!(ctx, item_id, any, GeActionItem, BinOp::Ge, "GeActionItem");
+    binop_as2!(ctx, item_id, any, InActionItem, BinOp::In, "InActionItem");
     binop_as2!(
         ctx,
-        item,
+        item_id,
         any,
         InstanceOfActionItem,
         BinOp::InstanceOf,

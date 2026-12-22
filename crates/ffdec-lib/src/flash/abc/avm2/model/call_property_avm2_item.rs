@@ -109,15 +109,12 @@ impl CallPropertyAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 5;
-        hash = 17 * hash
-            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.receiver)));
-        hash = 17 * hash
-            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
-                self.property_name,
-            )));
-        let args_hash: i32 = self.arguments.iter().fold(1, |acc, arg| {
-            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*arg)))
-        });
+        hash = 17 * hash + objects_hash_code(Some(self.receiver));
+        hash = 17 * hash + objects_hash_code(Some(self.property_name));
+        let args_hash: i32 = self
+            .arguments
+            .iter()
+            .fold(1, |acc, arg| 31 * acc + objects_hash_code(Some(*arg)));
         hash = 17 * hash + args_hash;
         hash = 17 * hash + i32::from(self.is_void);
         hash

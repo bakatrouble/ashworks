@@ -92,16 +92,19 @@ impl SubtractActionItem {
 /// Zero-left check (Java `SubtractActionItem.appendTo`
 /// first branch): a direct numeric zero, or a direct
 /// string rendering as `"0"`.
-pub(crate) fn left_is_zero(left: &dyn GraphTargetItem) -> bool {
-    let Some(item) = left.as_any().downcast_ref::<DirectValueActionItem>() else {
-        return false;
-    };
-    match &item.value {
-        PushValue::Float(value) => *value == 0.0,
-        PushValue::Double(value) => *value == 0.0,
-        PushValue::Int(value) => *value == 0,
-        _ => item.is_string() && item.java_to_string() == "0",
-    }
+pub(crate) fn left_is_zero(left: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(left, |left| {
+        let Some(item) = left.as_any().downcast_ref::<DirectValueActionItem>() else {
+            return false;
+        };
+        match &item.value {
+            PushValue::Float(value) => *value == 0.0,
+            PushValue::Double(value) => *value == 0.0,
+            PushValue::Int(value) => *value == 0,
+            _ => item.is_string() && item.java_to_string() == "0",
+        }
+    })
+    .unwrap_or_default()
 }
 
 impl GraphTargetItem for SubtractActionItem {
@@ -141,61 +144,58 @@ impl GraphTargetItem for SubtractActionItem {
         // arguments of nested toString dropped, as in
         // the BinaryOpItemBase port).
         let precedence = self.bin.base().precedence;
-        let body: String =
-            if crate::graph::item_arena::with_item(self.bin.left_side, |i| left_is_zero(i))
-                .unwrap_or(false)
-            {
-                let operator = &self.bin.operator;
-                let right_precedence =
-                    crate::graph::item_arena::with_item(self.bin.right_side, |item| {
-                        item.get_precedence()
-                    })
-                    .unwrap_or_default();
-                let right_toks = crate::graph::item_arena::with_item(self.bin.right_side, |item| {
-                    item.tokens(local_data).render_as2()
+        let body: String = if left_is_zero(self.bin.left_side) {
+            let operator = &self.bin.operator;
+            let right_precedence =
+                crate::graph::item_arena::with_item(self.bin.right_side, |item| {
+                    item.get_precedence()
                 })
                 .unwrap_or_default();
-                let right_toks: String =
-                    if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
-                        format!("({right_toks})")
-                    } else {
-                        right_toks
-                    };
-                format!("{operator} {right_toks}")
-            } else if crate::graph::item_arena::with_item(self.bin.right_side, |item| {
-                item.get_precedence()
+            let right_toks = crate::graph::item_arena::with_item(self.bin.right_side, |item| {
+                item.tokens(local_data).render_as2()
             })
-            .unwrap_or_default()
-                >= precedence
-            {
-                let left_toks = crate::graph::item_arena::with_item(self.bin.left_side, |item| {
-                    item.tokens(local_data).render_as2()
+            .unwrap_or_default();
+            let right_toks: String =
+                if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
+                    format!("({right_toks})")
+                } else {
+                    right_toks
+                };
+            format!("{operator} {right_toks}")
+        } else if crate::graph::item_arena::with_item(self.bin.right_side, |item| {
+            item.get_precedence()
+        })
+        .unwrap_or_default()
+            >= precedence
+        {
+            let left_toks = crate::graph::item_arena::with_item(self.bin.left_side, |item| {
+                item.tokens(local_data).render_as2()
+            })
+            .unwrap_or_default();
+            let left_toks: String =
+                if crate::graph::item_arena::with_item(self.bin.left_side, |item| {
+                    item.get_precedence()
                 })
-                .unwrap_or_default();
-                let left_toks: String =
-                    if crate::graph::item_arena::with_item(self.bin.left_side, |item| {
-                        item.get_precedence()
-                    })
-                    .unwrap_or_default()
-                        > precedence
-                    {
-                        format!("({left_toks})")
-                    } else {
-                        left_toks
-                    };
-                let operator = &self.bin.operator;
-                format!(
-                    "{left_toks} {operator} ({})",
-                    crate::graph::item_arena::with_item(self.bin.right_side, |item| item
-                        .tokens(local_data)
-                        .render_as2())
-                    .unwrap_or_default()
-                )
-            } else {
-                // into_as2 extracts the dialect tokens: the body
-                // is assembled as dialect Tokens in this branch.
-                self.bin.tokens_binary(local_data).render_as2()
-            };
+                .unwrap_or_default()
+                    > precedence
+                {
+                    format!("({left_toks})")
+                } else {
+                    left_toks
+                };
+            let operator = &self.bin.operator;
+            format!(
+                "{left_toks} {operator} ({})",
+                crate::graph::item_arena::with_item(self.bin.right_side, |item| item
+                    .tokens(local_data)
+                    .render_as2())
+                .unwrap_or_default()
+            )
+        } else {
+            // into_as2 extracts the dialect tokens: the body
+            // is assembled as dialect Tokens in this branch.
+            self.bin.tokens_binary(local_data).render_as2()
+        };
         ItemTokens::literal_as2(&(body))
     }
 

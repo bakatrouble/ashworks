@@ -98,9 +98,9 @@ impl BinaryOpItemBase {
     /// Java `BinaryOpItem.getNeededSources`: the
     /// base item's needed sources plus both sides'.
     #[must_use]
-    pub fn needed_sources(
+    pub fn needed_sources<T: GraphTargetItem + ?Sized>(
         &self,
-        item: &dyn GraphTargetItem,
+        item: &T,
     ) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
         let mut ret = crate::graph::graph_target_item::default_needed_sources(item);
         if let Some(rc) = crate::graph::item_arena::item_rc(self.left_side) {

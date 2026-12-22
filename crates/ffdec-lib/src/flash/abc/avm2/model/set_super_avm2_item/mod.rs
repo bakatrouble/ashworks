@@ -155,12 +155,8 @@ impl SetSuperAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 5;
-        hash =
-            67 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
-        hash = 67 * hash
-            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
-                self.property_name,
-            )));
+        hash = 67 * hash + objects_hash_code(Some(self.object));
+        hash = 67 * hash + objects_hash_code(Some(self.property_name));
         hash
     }
 }
@@ -212,10 +208,7 @@ impl GraphTargetItem for SetSuperAvm2Item {
                 .is_some()
         })
         .unwrap_or_default();
-        let head: String = if render_item_empty(&**crate::graph::unit_arena::must_rc(self.object))
-            != "this"
-            && !object_is_find_prop
-        {
+        let head: String = if render_item_empty(self.object) != "this" && !object_is_find_prop {
             let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
                 item.tokens_try_with(self.object, local_data, "", false)
                     .render_as3()

@@ -72,7 +72,7 @@ pub fn convert_snapshot(ctx: &mut ConvertCtx<'_>, snap: StackSnapshot) -> Conver
             StackItemIr {
                 expr: super::convert::convert_expr(ctx, item),
                 is_pop: item_rc.as_any().downcast_ref::<PopItem>().is_some(),
-                branch_resistant: is_branch_stack_resistant(&**item_rc),
+                branch_resistant: is_branch_stack_resistant(item),
             }
         })
         .collect();

@@ -288,7 +288,7 @@ fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2I
     let src = crate::graph::item_arena::current_arena()
         .and_then(|arena| typed_src_of(arena.borrow().get(tail_id)));
     ctx.stack.move_to_stack(ctx.output);
-    let result_box: Box<dyn GraphTargetItem> = Box::new(result.arena_copy());
+    let result_box = Box::new(result.arena_copy());
     if is_inc {
         ctx.stack.push_auto(
             crate::graph::item_arena::alloc_current(Box::new(PreIncrementAvm2Item::new(

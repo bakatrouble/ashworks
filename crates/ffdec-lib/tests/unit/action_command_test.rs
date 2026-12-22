@@ -232,7 +232,9 @@ fn as2_define_local_delete_enumerate_items() {
     );
     assert_eq!(render(&define), "var x = 5");
     assert!(define.has_side_effect());
-    assert!(is_set_type_action_item(&define));
+    assert!(is_set_type_action_item(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(define.arena_copy()))
+    ));
 
     let bare = DefineLocalActionItem::new(
         None,

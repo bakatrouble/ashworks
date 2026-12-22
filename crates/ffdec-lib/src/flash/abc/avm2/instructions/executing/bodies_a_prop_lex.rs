@@ -57,7 +57,7 @@ pub mod call_prop_lex_ins {
 
             let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
                 ctx,
-                &**crate::graph::unit_arena::must_rc(obj),
+                obj,
                 &multiname,
             );
             let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));

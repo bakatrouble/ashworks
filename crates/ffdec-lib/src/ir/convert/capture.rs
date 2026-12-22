@@ -59,11 +59,11 @@ pub fn opaque(
 #[must_use]
 pub fn convert_ty(item: crate::graph::item_arena::ItemId) -> Option<TypeExpr> {
     let item_rc = crate::graph::unit_arena::must_rc(item);
+    let text = crate::flash::abc::avm2::model::avm2_item::render_item_empty(item);
     let item = &**item_rc;
     if item.as_any().downcast_ref::<UnboundedTypeItem>().is_some() {
         return None;
     }
-    let text = crate::flash::abc::avm2::model::avm2_item::render_item_empty(item);
     if text.is_empty() {
         None
     } else if let Some(type_item) = item

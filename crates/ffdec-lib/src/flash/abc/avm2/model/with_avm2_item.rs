@@ -106,14 +106,9 @@ impl WithAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let list_hash = self.items.iter().fold(1i32, |acc, item| {
             acc.wrapping_mul(31)
-                .wrapping_add(super::avm2_item::objects_hash_code(Some(
-                    &**crate::graph::unit_arena::must_rc(*item),
-                )))
+                .wrapping_add(super::avm2_item::objects_hash_code(Some(*item)))
         });
-        let mut hash = 73 * 5
-            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
-                self.scope,
-            )));
+        let mut hash = 73 * 5 + super::avm2_item::objects_hash_code(Some(self.scope));
         hash = 73 * hash + list_hash;
         hash
     }

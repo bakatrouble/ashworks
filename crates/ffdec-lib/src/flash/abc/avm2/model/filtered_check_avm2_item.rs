@@ -70,10 +70,7 @@ impl FilteredCheckAvm2Item {
     /// Java `hashCode()` (`47`-based over the object).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        47 * 3
-            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
-                self.object,
-            )))
+        47 * 3 + super::avm2_item::objects_hash_code(Some(self.object))
     }
 }
 

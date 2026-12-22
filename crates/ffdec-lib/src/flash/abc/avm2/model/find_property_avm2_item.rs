@@ -69,10 +69,7 @@ impl FindPropertyAvm2Item {
     /// child hash via `objects_hash_code`, see `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        47 * 3
-            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
-                self.property_name,
-            )))
+        47 * 3 + objects_hash_code(Some(self.property_name))
     }
 }
 

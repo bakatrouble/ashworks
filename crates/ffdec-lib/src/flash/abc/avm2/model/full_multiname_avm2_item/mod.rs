@@ -257,20 +257,8 @@ impl FullMultinameAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 3;
         hash = 29 * hash + self.multiname_index;
-        hash = 29 * hash
-            + objects_hash_code(
-                self.name
-                    .and_then(crate::graph::item_arena::item_rc)
-                    .as_ref()
-                    .map(|rc| &***rc),
-            );
-        hash = 29 * hash
-            + objects_hash_code(
-                self.namespace
-                    .and_then(crate::graph::item_arena::item_rc)
-                    .as_ref()
-                    .map(|rc| &***rc),
-            );
+        hash = 29 * hash + objects_hash_code(self.name);
+        hash = 29 * hash + objects_hash_code(self.namespace);
         hash = 29 * hash + i32::from(self.property);
         hash
     }

@@ -96,13 +96,12 @@ impl CallSuperAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 7;
-        hash = 53 * hash
-            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.receiver)));
-        hash = 53 * hash
-            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.multiname)));
-        let args_hash: i32 = self.arguments.iter().fold(1, |acc, arg| {
-            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*arg)))
-        });
+        hash = 53 * hash + objects_hash_code(Some(self.receiver));
+        hash = 53 * hash + objects_hash_code(Some(self.multiname));
+        let args_hash: i32 = self
+            .arguments
+            .iter()
+            .fold(1, |acc, arg| 31 * acc + objects_hash_code(Some(*arg)));
         hash = 53 * hash + args_hash;
         hash = 53 * hash + i32::from(self.is_void);
         hash
@@ -153,10 +152,7 @@ impl GraphTargetItem for CallSuperAvm2Item {
                 .is_some()
         })
         .unwrap_or_default();
-        let head: String = if render_item_empty(&**crate::graph::unit_arena::must_rc(self.receiver))
-            != "this"
-            && !receiver_is_find_prop
-        {
+        let head: String = if render_item_empty(self.receiver) != "this" && !receiver_is_find_prop {
             format!(
                 "{}.super.{multiname_toks}",
                 crate::graph::item_arena::with_item(self.receiver, |item| item.tokens(local_data))

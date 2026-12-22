@@ -60,8 +60,8 @@ pub fn is_get_local_type(code: i32) -> bool {
 /// casts); only the concrete item types the getlocal
 /// rewrites inspect are recognized.
 #[must_use]
-pub fn typed_src_of(
-    item: &dyn crate::graph::graph_target_item::GraphTargetItem,
+pub fn typed_src_of<T: crate::graph::graph_target_item::GraphTargetItem + ?Sized>(
+    item: &T,
 ) -> Option<Rc<Avm2Instruction>> {
     use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
     use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;

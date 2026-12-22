@@ -83,7 +83,7 @@ impl PostDecrementAvm2Item {
     /// `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        67 * 3 + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)))
+        67 * 3 + objects_hash_code(Some(self.object))
     }
 }
 

@@ -187,13 +187,16 @@ impl SetPropertyAvm2Item {
 /// Whether the item is `TypeItem.UNKNOWN` or
 /// `TypeItem.UNBOUNDED` (Java `TypeItem` constants in
 /// `SetPropertyAVM2Item.returnType`).
-fn is_unknown_or_unbounded(item: &dyn GraphTargetItem) -> bool {
-    let any = item.as_any();
-    if any.downcast_ref::<UnboundedTypeItem>().is_some() {
-        return true;
-    }
-    any.downcast_ref::<TypeItem>()
-        .is_some_and(|type_item| type_item.type_eq(&TypeItem::unknown()))
+fn is_unknown_or_unbounded(item_id: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item_id, |item| {
+        let any = item.as_any();
+        if any.downcast_ref::<UnboundedTypeItem>().is_some() {
+            return true;
+        }
+        any.downcast_ref::<TypeItem>()
+            .is_some_and(|type_item| type_item.type_eq(&TypeItem::unknown()))
+    })
+    .unwrap_or_default()
 }
 
 impl GraphTargetItem for SetPropertyAvm2Item {
@@ -289,11 +292,7 @@ impl GraphTargetItem for SetPropertyAvm2Item {
         if self.compound_operator.is_none()
             && let Some(value_id) = self.get_value()
             && let Some(value) = crate::graph::item_arena::item_rc(value_id)
-            && self
-                .type_item
-                .and_then(crate::graph::item_arena::item_rc)
-                .as_ref()
-                .is_some_and(|rc| is_unknown_or_unbounded(&***rc))
+            && self.type_item.is_some_and(is_unknown_or_unbounded)
         {
             return value.return_type(value_id);
         }

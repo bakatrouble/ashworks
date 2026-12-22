@@ -18,7 +18,7 @@ use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::exit_item::is_exit_item;
 use crate::graph::model::if_item::IfItem;
-use crate::graph::model::loop_item::as_loop_item;
+use crate::graph::model::loop_item::loop_ref_of;
 use crate::graph::model::push_item::PushItem;
 
 pub(super) fn continue_loop_id(item: crate::graph::item_arena::ItemId) -> Option<i64> {
@@ -74,7 +74,7 @@ impl Graph {
             if is_block_item(id) {
                 let loop_ref = {
                     let arena = arena.borrow();
-                    as_loop_item(arena.get(id)).map(|li| li.loop_ref().clone())
+                    loop_ref_of(&arena, id)
                 };
                 let mut sub_lists: Vec<Vec<ItemId>> = {
                     let mut arena = arena.borrow_mut();

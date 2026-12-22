@@ -3,7 +3,6 @@
 //! output list or the IR node queue (split from
 //! `output` for the layout limit).
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -30,7 +29,7 @@ impl OutputSink<'_> {
                 || {
                     std::rc::Rc::new(Box::new(
                         crate::graph::model::pop_item::PopItem::fresh_for_stack(),
-                    ) as Box<dyn GraphTargetItem>)
+                    ) as crate::graph::item_arena::ItemBox)
                 },
                 |arena| arena.borrow().get_rc(v[i]),
             ),

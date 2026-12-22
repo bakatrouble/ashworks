@@ -113,14 +113,10 @@ pub fn check_dup2(
     if !pair.0 && !pair.1 {
         return -2;
     }
-    let Some(temp) =
-        crate::graph::item_arena::with_item(item1, |item| temp_index_of(item)).flatten()
-    else {
+    let Some(temp) = temp_index_of(item1) else {
         return -2;
     };
-    if crate::graph::item_arena::with_item(item2, |item| temp_index_of(item)).flatten()
-        != Some(temp)
-    {
+    if temp_index_of(item2) != Some(temp) {
         return -2;
     }
     let st_matches = output.last().is_some_and(|id| {

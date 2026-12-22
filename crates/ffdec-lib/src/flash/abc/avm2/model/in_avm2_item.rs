@@ -76,14 +76,8 @@ impl InAvm2Item {
     /// Java `hashCode()` (`89`-based over object, collection).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        let mut hash = 89 * 3
-            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
-                self.object,
-            )));
-        hash = 89 * hash
-            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
-                self.collection,
-            )));
+        let mut hash = 89 * 3 + super::avm2_item::objects_hash_code(Some(self.object));
+        hash = 89 * hash + super::avm2_item::objects_hash_code(Some(self.collection));
         hash
     }
 }

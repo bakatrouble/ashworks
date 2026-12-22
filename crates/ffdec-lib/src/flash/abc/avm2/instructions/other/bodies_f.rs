@@ -141,7 +141,7 @@ pub mod set_global_slot_ins {
             let obj = Box::new(GlobalAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-            )) as Box<dyn crate::graph::graph_target_item::GraphTargetItem>;
+            ));
             handle_set_slot(
                 ctx,
                 slot_index,

@@ -53,15 +53,20 @@ const NUMBER_TYPES: [&str; 3] = ["int", "uint", "Number"];
 /// `TypeItem.toString` is `fullTypeName.toRawString()`,
 /// TypeItem.java:200-202); empty for non-type
 /// items (callers guard unbounded separately).
-fn return_type_name(item: &dyn GraphTargetItem) -> String {
-    match item.as_any().downcast_ref::<TypeItem>() {
-        Some(type_item) => {
-            type_item
-                .full_type_name
-                .to_string_with(&mut HashSet::new(), None, true, true, false)
+fn return_type_name(item_id: crate::graph::item_arena::ItemId) -> String {
+    crate::graph::item_arena::with_item(item_id, |item| {
+        match item.as_any().downcast_ref::<TypeItem>() {
+            Some(type_item) => type_item.full_type_name.to_string_with(
+                &mut HashSet::new(),
+                None,
+                true,
+                true,
+                false,
+            ),
+            None => String::new(),
         }
-        None => String::new(),
-    }
+    })
+    .unwrap_or_default()
 }
 
 /// Whether the implicit-coerce wrap applies (Java
@@ -81,7 +86,7 @@ fn needs_coerce(
             .as_any()
             .downcast_ref::<UnboundedTypeItem>()
             .is_some();
-        let return_type_str = return_type_name(&**crate::graph::unit_arena::must_rc(return_type));
+        let return_type_str = return_type_name(return_type);
         !(unbounded
             || implicit_coerce == return_type_str
             || (NUMBER_TYPES.contains(&implicit_coerce)

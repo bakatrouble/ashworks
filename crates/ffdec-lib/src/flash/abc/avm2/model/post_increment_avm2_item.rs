@@ -86,7 +86,7 @@ impl PostIncrementAvm2Item {
     /// `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        89 * 3 + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)))
+        89 * 3 + objects_hash_code(Some(self.object))
     }
 }
 

@@ -28,10 +28,8 @@ impl FunctionActionItem {
         let mut fname = match &self.calculated_function_name {
             Some(id) => crate::graph::item_arena::current_arena().map_or_else(
                 || self.function_name.clone(),
-                |arena| {
-                    let text = crate::flash::abc::avm2::model::avm2_item::render_item_empty(
-                        arena.borrow().get(*id),
-                    );
+                |_arena| {
+                    let text = crate::flash::abc::avm2::model::avm2_item::render_item_empty(*id);
                     text.trim_matches('"').to_string()
                 },
             ),

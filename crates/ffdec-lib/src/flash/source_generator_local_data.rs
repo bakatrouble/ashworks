@@ -19,7 +19,6 @@ use ash_abc_core::structured::{Exception, MethodBody, Script};
 
 use crate::flash::abc::avm2::parser::script::namespace_item::NamespaceItem;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 /// Local data for source generation (Java
 /// `SourceGeneratorLocalData`).
@@ -99,7 +98,7 @@ pub struct SourceGeneratorLocalData {
     /// Opened namespaces (Java `openedNamespaces`).
     pub opened_namespaces: Vec<NamespaceItem>,
     /// Current method return type (Java `returnType`).
-    pub return_type: Option<Box<dyn GraphTargetItem>>,
+    pub return_type: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl SourceGeneratorLocalData {

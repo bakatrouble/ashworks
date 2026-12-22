@@ -26,10 +26,13 @@ use super::integer_value_avm2_item::IntegerValueAvm2Item;
 
 /// Whether a return-type item equals the expected
 /// `TypeItem` (Java `TypeItem.equals`).
-fn return_type_is(item: &dyn GraphTargetItem, expected: &TypeItem) -> bool {
-    item.as_any()
-        .downcast_ref::<TypeItem>()
-        .is_some_and(|type_item| type_item.type_eq(expected))
+fn return_type_is(item: crate::graph::item_arena::ItemId, expected: &TypeItem) -> bool {
+    crate::graph::item_arena::with_item(item, |item| {
+        item.as_any()
+            .downcast_ref::<TypeItem>()
+            .is_some_and(|type_item| type_item.type_eq(expected))
+    })
+    .unwrap_or_default()
 }
 
 /// Coerce item (Java `CoerceAVM2Item`).
@@ -99,7 +102,7 @@ impl CoerceAvm2Item {
     /// `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        67 * 5 + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.type_obj)))
+        67 * 5 + objects_hash_code(Some(self.type_obj))
     }
 }
 
@@ -146,56 +149,32 @@ impl GraphTargetItem for CoerceAvm2Item {
             return ItemTokens::literal_as3("");
         };
         let value_return_type = value.return_type(value_id.expect("checked above"));
-        let type_name = render_item_empty(&**crate::graph::unit_arena::must_rc(self.type_obj));
+        let type_name = render_item_empty(self.type_obj);
         match type_name.as_str() {
             "Boolean" => {
-                display_coerce = !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::boolean(),
-                );
+                display_coerce = !return_type_is(value_return_type, &TypeItem::boolean());
             }
             "Number" => {
-                display_coerce = !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::int(),
-                ) && !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::number(),
-                ) && !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::from_name(Some("uint")),
-                );
+                display_coerce = !return_type_is(value_return_type, &TypeItem::int())
+                    && !return_type_is(value_return_type, &TypeItem::number())
+                    && !return_type_is(value_return_type, &TypeItem::from_name(Some("uint")));
             }
             "float" => {
-                display_coerce = !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::int(),
-                ) && !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::from_name(Some("float")),
-                ) && !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::from_name(Some("uint")),
-                );
+                display_coerce = !return_type_is(value_return_type, &TypeItem::int())
+                    && !return_type_is(value_return_type, &TypeItem::from_name(Some("float")))
+                    && !return_type_is(value_return_type, &TypeItem::from_name(Some("uint")));
             }
             "int" => {
-                display_coerce = !return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::int(),
-                );
+                display_coerce = !return_type_is(value_return_type, &TypeItem::int());
             }
             "uint" => {
-                if return_type_is(
-                    &**crate::graph::unit_arena::must_rc(value_return_type),
-                    &TypeItem::int(),
-                ) && let Some(int_value) = value.as_any().downcast_ref::<IntegerValueAvm2Item>()
+                if return_type_is(value_return_type, &TypeItem::int())
+                    && let Some(int_value) = value.as_any().downcast_ref::<IntegerValueAvm2Item>()
                 {
                     display_coerce = int_value.value < 0;
                 } else {
-                    display_coerce = !return_type_is(
-                        &**crate::graph::unit_arena::must_rc(value_return_type),
-                        &TypeItem::from_name(Some("uint")),
-                    );
+                    display_coerce =
+                        !return_type_is(value_return_type, &TypeItem::from_name(Some("uint")));
                 }
             }
             // "*" and "String" never display; the default
@@ -255,7 +234,7 @@ impl GraphTargetItem for CoerceAvm2Item {
     }
 
     fn is_compile_time(&self) -> bool {
-        let type_name = render_item_empty(&**crate::graph::unit_arena::must_rc(self.type_obj));
+        let type_name = render_item_empty(self.type_obj);
         match type_name.as_str() {
             "String" | "Boolean" | "int" | "uint" | "Number" | "float" | "float4" => {
                 self.get_value().is_some_and(|__value_id| {
@@ -276,7 +255,7 @@ impl GraphTargetItem for CoerceAvm2Item {
             .get_value()
             .and_then(crate::graph::item_arena::item_rc)?;
         let result = value.get_result()?;
-        let type_name = render_item_empty(&**crate::graph::unit_arena::must_rc(self.type_obj));
+        let type_name = render_item_empty(self.type_obj);
         match type_name.as_str() {
             "String" => match result {
                 EcmaValue::Null | EcmaValue::Undefined => Some(EcmaValue::Null),
@@ -303,7 +282,7 @@ impl GraphTargetItem for CoerceAvm2Item {
             return self.type_obj;
         }
         crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
-            &render_item_empty(&**crate::graph::unit_arena::must_rc(self.type_obj)),
+            &render_item_empty(self.type_obj),
         ))))
     }
 

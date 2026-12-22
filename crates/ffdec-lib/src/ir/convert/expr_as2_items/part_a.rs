@@ -3,7 +3,7 @@
 
 use super::{
     As2ClassMemberScope, ConvertCtx, DeleteActionItem, DirectValueActionItem, Expr, ExprKind,
-    ExprRef, GraphTargetItem, InitObjectActionItem, NewMethodActionItem, ObjectPair, PushValue, Rc,
+    ExprRef, InitObjectActionItem, NewMethodActionItem, ObjectPair, PushValue, Rc,
     StartDragActionItem, args, call_name, convert_expr, direct_value_expr, is_valid_name,
     name_expr, print_identifier, str_expr, to_number_as2,
 };
@@ -123,23 +123,26 @@ pub(super) fn convert_new_method(
     Expr::at(ExprKind::New { callee, args }, line)
 }
 
-pub(super) fn constraining_zero(item: &dyn GraphTargetItem) -> bool {
-    let literal = item
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
-        .is_some()
-        || item
+pub(super) fn constraining_zero(item_id: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item_id, |item| {
+        let literal = item
             .as_any()
-            .downcast_ref::<crate::graph::model::true_item::TrueItem>()
+            .downcast_ref::<DirectValueActionItem>()
             .is_some()
-        || item
-            .as_any()
-            .downcast_ref::<crate::graph::model::false_item::FalseItem>()
-            .is_some();
-    literal
-        && item
-            .get_result()
-            .is_some_and(|result| to_number_as2(&result).to_bits() == 0.0f64.to_bits())
+            || item
+                .as_any()
+                .downcast_ref::<crate::graph::model::true_item::TrueItem>()
+                .is_some()
+            || item
+                .as_any()
+                .downcast_ref::<crate::graph::model::false_item::FalseItem>()
+                .is_some();
+        literal
+            && item
+                .get_result()
+                .is_some_and(|result| to_number_as2(&result).to_bits() == 0.0f64.to_bits())
+    })
+    .unwrap_or_default()
 }
 
 pub(super) fn convert_start_drag(
@@ -151,7 +154,7 @@ pub(super) fn convert_start_drag(
         convert_expr(ctx, v.target),
         convert_expr(ctx, v.lock_center),
     ];
-    if !constraining_zero(&**crate::graph::unit_arena::must_rc(v.constrain)) {
+    if !constraining_zero(v.constrain) {
         for item in [v.x1.as_ref(), v.y1.as_ref(), v.x2.as_ref(), v.y2.as_ref()]
             .into_iter()
             .flatten()

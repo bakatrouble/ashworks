@@ -172,7 +172,7 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     ctx.output.pop();
     ctx.output.pop();
     ctx.stack.move_to_stack(ctx.output);
-    let get_prop_box: Box<dyn GraphTargetItem> = Box::new(get_prop_clone);
+    let get_prop_box = Box::new(get_prop_clone);
     if is_inc {
         ctx.stack.push_auto(
             crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(

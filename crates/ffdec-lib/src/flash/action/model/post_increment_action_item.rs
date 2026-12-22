@@ -218,7 +218,7 @@ macro_rules! post_op_item {
             }
 
             fn get_value(&self) -> crate::graph::item_arena::ItemId {
-                crate::graph::item_arena::alloc_current(($value_ctor)(self.object))
+                ($value_ctor)(self.object)
             }
 
             fn set_temp_register(&mut self, reg_index: i32) {
@@ -267,16 +267,27 @@ fn one_value() -> crate::graph::item_arena::ItemId {
 post_op_item!(
     PostIncrementActionItem,
     "++",
-    |object: crate::graph::item_arena::ItemId| -> Box<dyn GraphTargetItem> {
-        Box::new(AddActionItem::new(None, None, object, one_value(), true))
+    |object: crate::graph::item_arena::ItemId| -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(AddActionItem::new(
+            None,
+            None,
+            object,
+            one_value(),
+            true,
+        )))
     },
     "Post-increment (Java `PostIncrementActionItem`)."
 );
 post_op_item!(
     PostDecrementActionItem,
     "--",
-    |object: crate::graph::item_arena::ItemId| -> Box<dyn GraphTargetItem> {
-        Box::new(SubtractActionItem::new(None, None, object, one_value()))
+    |object: crate::graph::item_arena::ItemId| -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(SubtractActionItem::new(
+            None,
+            None,
+            object,
+            one_value(),
+        )))
     },
     "Post-decrement (Java `PostDecrementActionItem`)."
 );
@@ -284,7 +295,12 @@ post_op_item!(
 /// Whether `item` is a set-type action item (Java
 /// `instanceof SetTypeActionItem`).
 #[must_use]
-pub fn is_set_type_action_item(item: &dyn GraphTargetItem) -> bool {
+pub fn is_set_type_action_item(item_id: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item_id, |item| is_set_type_action_item_inner(item))
+        .unwrap_or_default()
+}
+
+fn is_set_type_action_item_inner<T: GraphTargetItem + ?Sized>(item: &T) -> bool {
     let any = item.as_any();
     any.downcast_ref::<PostIncrementActionItem>().is_some()
         || any.downcast_ref::<PostDecrementActionItem>().is_some()

@@ -101,7 +101,7 @@ impl NameValuePair {
     /// `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        73 * 7 + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.name)))
+        73 * 7 + objects_hash_code(Some(self.name))
     }
 }
 
@@ -144,7 +144,7 @@ impl GraphTargetItem for NameValuePair {
             .as_any()
             .downcast_ref::<StringAvm2Item>()
             .is_none()
-            && !is_number_value(&**crate::graph::unit_arena::must_rc(not_coerced));
+            && !is_number_value(not_coerced);
         // Java NameValuePair.appendTo (:63-66): a
         // ConvertAVM2Item name typed STRING unwraps to
         // its inner value before printing.
@@ -261,8 +261,11 @@ impl SimpleValue for NameValuePair {
 /// `instanceof NumberValueAVM2Item`): the ported
 /// numeric value items are the downcast targets (the
 /// marker trait itself is not `Any`-downcastable).
-fn is_number_value(item: &dyn GraphTargetItem) -> bool {
-    let any = item.as_any();
-    any.downcast_ref::<IntegerValueAvm2Item>().is_some()
-        || any.downcast_ref::<DoubleValueAvm2Item>().is_some()
+fn is_number_value(item_id: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item_id, |item| {
+        let any = item.as_any();
+        any.downcast_ref::<IntegerValueAvm2Item>().is_some()
+            || any.downcast_ref::<DoubleValueAvm2Item>().is_some()
+    })
+    .unwrap_or_default()
 }

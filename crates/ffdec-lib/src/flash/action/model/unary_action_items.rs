@@ -136,7 +136,12 @@ macro_rules! unary_value_item {
             }
 
             fn is_compile_time(&self) -> bool {
-                ($ct)(&**self.value())
+                ($ct)(
+                    self.action_item
+                        .base
+                        .value
+                        .expect("value set by constructor"),
+                )
             }
 
             fn get_result(&self) -> Option<EcmaValue> {
@@ -231,41 +236,44 @@ pub(crate) fn char_to_ascii_result(value: &EcmaValue) -> Option<EcmaValue> {
     Some(EcmaValue::Number(f64::from(first)))
 }
 
-fn char_to_ascii_compile_time(value: &dyn GraphTargetItem) -> bool {
-    match value.as_any().downcast_ref::<DirectValueActionItem>() {
-        Some(item) => {
-            matches!(&item.value, PushValue::Str(text) if !text.is_empty())
+fn char_to_ascii_compile_time(value: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(value, |value| {
+        match value.as_any().downcast_ref::<DirectValueActionItem>() {
+            Some(item) => {
+                matches!(&item.value, PushValue::Str(text) if !text.is_empty())
+            }
+            None => false,
         }
-        None => false,
-    }
+    })
+    .unwrap_or_default()
 }
 
 unary_value_item!(
     ToNumberActionItem,
     "Number",
     |value: &EcmaValue| Some(EcmaValue::Number(crate::flash::ecma::to_number_as2(value))),
-    |_value: &dyn GraphTargetItem| false,
+    |_value: crate::graph::item_arena::ItemId| false,
     "To number (Java `ToNumberActionItem`)."
 );
 unary_value_item!(
     ToStringActionItem,
     "String",
     |value: &EcmaValue| Some(EcmaValue::Str(value.to_string_value())),
-    |_value: &dyn GraphTargetItem| false,
+    |_value: crate::graph::item_arena::ItemId| false,
     "To string (Java `ToStringActionItem`)."
 );
 unary_value_item!(
     ToIntegerActionItem,
     "int",
     |value: &EcmaValue| Some(EcmaValue::Number(f64::from(value.to_int32()))),
-    |_value: &dyn GraphTargetItem| false,
+    |_value: crate::graph::item_arena::ItemId| false,
     "To integer (Java `ToIntegerActionItem`)."
 );
 unary_value_item!(
     AsciiToCharActionItem,
     "chr",
     ascii_to_char_result,
-    |_value: &dyn GraphTargetItem| false,
+    |_value: crate::graph::item_arena::ItemId| false,
     "ASCII to char (Java `AsciiToCharActionItem`)."
 );
 unary_value_item!(
@@ -279,14 +287,14 @@ unary_value_item!(
     MBAsciiToCharActionItem,
     "mbchr",
     ascii_to_char_result,
-    |_value: &dyn GraphTargetItem| false,
+    |_value: crate::graph::item_arena::ItemId| false,
     "MB ASCII to char (Java `MBAsciiToCharActionItem`)."
 );
 unary_value_item!(
     MBCharToAsciiActionItem,
     "mbord",
     char_to_ascii_result,
-    |_value: &dyn GraphTargetItem| false,
+    |_value: crate::graph::item_arena::ItemId| false,
     "MB char to ASCII (Java `MBCharToAsciiActionItem`)."
 );
 unary_value_item!(
@@ -295,13 +303,13 @@ unary_value_item!(
     |value: &EcmaValue| Some(EcmaValue::Number(f64::from(
         i32::try_from(value.to_string_value().encode_utf16().count()).unwrap_or(0)
     ))),
-    |_value: &dyn GraphTargetItem| false,
+    |_value: crate::graph::item_arena::ItemId| false,
     "String length (Java `StringLengthActionItem`)."
 );
 unary_value_item!(
     TargetPathActionItem,
     "targetPath",
     |_value: &EcmaValue| None,
-    |_value: &dyn GraphTargetItem| false,
+    |_value: crate::graph::item_arena::ItemId| false,
     "Target path (Java `TargetPathActionItem`)."
 );

@@ -87,12 +87,8 @@ pub(super) fn cleanup_temp(
     output: &mut Vec<ItemId>,
     stack: &mut TranslateStack,
 ) {
-    let index1 = crate::graph::item_arena::with_item(dup1, |item| temp_index_of(item))
-        .flatten()
-        .unwrap_or(-1);
-    let index2 = crate::graph::item_arena::with_item(dup2, |item| temp_index_of(item))
-        .flatten()
-        .unwrap_or(-1);
+    let index1 = temp_index_of(dup1).unwrap_or(-1);
+    let index2 = temp_index_of(dup2).unwrap_or(-1);
     if index1 > -1 && index2 > -1 && index1 != index2 {
         return;
     }

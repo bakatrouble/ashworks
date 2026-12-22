@@ -79,11 +79,11 @@ impl ConstructSuperAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 5;
-        hash =
-            71 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
-        let args_hash: i32 = self.args.iter().fold(1, |acc, arg| {
-            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*arg)))
-        });
+        hash = 71 * hash + objects_hash_code(Some(self.object));
+        let args_hash: i32 = self
+            .args
+            .iter()
+            .fold(1, |acc, arg| 31 * acc + objects_hash_code(Some(*arg)));
         hash = 71 * hash + args_hash;
         hash
     }
@@ -131,9 +131,7 @@ impl GraphTargetItem for ConstructSuperAvm2Item {
                 .unwrap_or_default()
             })
             .collect();
-        let head: String = if render_item_empty(&**crate::graph::unit_arena::must_rc(self.object))
-            == "this"
-        {
+        let head: String = if render_item_empty(self.object) == "this" {
             "super".to_string()
         } else {
             format!(
