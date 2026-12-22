@@ -86,30 +86,31 @@ impl As2RegistrationAnalysis {
         definition: Option<&ComponentDefinition>,
     ) -> bool {
         let flags = &record.event_flags;
-        let smart_clip_load = definition.is_some_and(|def| def.smart_clip) && flags.clip_event_load;
-        if !flags.clip_event_construct && !flags.clip_event_initialize && !smart_clip_load {
+        let smart_clip_load =
+            definition.is_some_and(|def| def.smart_clip) && flags.clip_event_load();
+        if !flags.clip_event_construct() && !flags.clip_event_initialize() && !smart_clip_load {
             return true;
         }
         // Mixed event handlers must be retained intact.
-        let mixed = (flags.clip_event_construct && flags.clip_event_initialize)
-            || (smart_clip_load && (flags.clip_event_construct || flags.clip_event_initialize))
-            || flags.clip_event_key_up
-            || flags.clip_event_key_down
-            || flags.clip_event_mouse_up
-            || flags.clip_event_mouse_down
-            || flags.clip_event_mouse_move
-            || flags.clip_event_unload
-            || flags.clip_event_enter_frame
-            || (flags.clip_event_load && !smart_clip_load)
-            || flags.clip_event_data
-            || flags.clip_event_drag_over
-            || flags.clip_event_drag_out
-            || flags.clip_event_roll_over
-            || flags.clip_event_roll_out
-            || flags.clip_event_press
-            || flags.clip_event_release
-            || flags.clip_event_release_outside
-            || flags.clip_event_key_press;
+        let mixed = (flags.clip_event_construct() && flags.clip_event_initialize())
+            || (smart_clip_load && (flags.clip_event_construct() || flags.clip_event_initialize()))
+            || flags.clip_event_key_up()
+            || flags.clip_event_key_down()
+            || flags.clip_event_mouse_up()
+            || flags.clip_event_mouse_down()
+            || flags.clip_event_mouse_move()
+            || flags.clip_event_unload()
+            || flags.clip_event_enter_frame()
+            || (flags.clip_event_load() && !smart_clip_load)
+            || flags.clip_event_data()
+            || flags.clip_event_drag_over()
+            || flags.clip_event_drag_out()
+            || flags.clip_event_roll_over()
+            || flags.clip_event_roll_out()
+            || flags.clip_event_press()
+            || flags.clip_event_release()
+            || flags.clip_event_release_outside()
+            || flags.clip_event_key_press();
         if mixed {
             return definition.is_none();
         }
@@ -119,7 +120,7 @@ impl As2RegistrationAnalysis {
             // no source representation in MX; emitting
             // on(initialize) causes compiler errors on
             // save (Java rationale).
-            if flags.clip_event_initialize
+            if flags.clip_event_initialize()
                 && record
                     .get_actions(swf.version)
                     .actions

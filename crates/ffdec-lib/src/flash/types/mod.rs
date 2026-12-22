@@ -7,6 +7,7 @@ pub mod button_cond_action;
 pub mod button_record;
 pub mod clip_actions;
 pub mod clip_event_flags;
+pub mod clip_event_header;
 pub mod color_transform;
 pub mod cxform;
 pub mod cxform_with_alpha;

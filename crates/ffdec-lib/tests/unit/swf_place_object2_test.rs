@@ -103,8 +103,8 @@ fn place_object2_clip_actions_raw_records() {
             assert!(tag.get_matrix().is_none());
             let actions = tag.clip_actions.clone().unwrap();
             assert_eq!(actions.reserved, 0);
-            assert!(actions.all_event_flags.clip_event_key_up);
-            assert!(!actions.all_event_flags.clip_event_data);
+            assert!(actions.all_event_flags.clip_event_key_up());
+            assert!(!actions.all_event_flags.clip_event_data());
             assert_eq!(actions.records_data.get_range_data(), vec![0xaa, 0xbb]);
         }
         other => panic!("expected PlaceObject2, got {other:?}"),

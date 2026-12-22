@@ -286,9 +286,10 @@ fn place_with_clip_action(action_bytes: &[u8]) -> Vec<u8> {
     place.character_id = 1;
     place.clip_actions = Some(ClipActions {
         reserved: 0,
-        all_event_flags: ClipEventFlags {
-            clip_event_load: true,
-            ..ClipEventFlags::default()
+        all_event_flags: {
+            let mut flags = ClipEventFlags::default();
+            flags.set_clip_event_load(true);
+            flags
         },
         records_data: ByteArrayRange::new(records_data.into()),
     });

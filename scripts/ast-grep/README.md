@@ -476,6 +476,17 @@ refactored or split; the per-lint ceilings in
 `tests/lint_allowlist.txt` ratchet down only. Inner
 `#![...]` attributes are not reached by the walker;
 the five remaining sites were single-site edits.
+The `ClipEventFlags` bool-field conversion used a
+tier-3 field-access surgeon: reads `.clip_event_x`
+become `.clip_event_x()` and writes become
+`.set_clip_event_x(v)` across `src`/`tests`
+(struct-literal sites fixed by hand); the struct
+itself was replaced node-wise (flags `u32` plus
+generated accessors) after the 19 fields were
+enumerated in struct order. Scripts live with the
+lane scratch (`gen_clip_flags.py`,
+`clip_flags_surgeon.py`); behavior is pinned by
+`clip_actions_test` and the place-object tests.
 
 Deleting sole-lint attributes between a doc comment
 and its item left blank lines behind

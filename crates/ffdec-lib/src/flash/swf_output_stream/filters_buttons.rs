@@ -73,22 +73,22 @@ impl SwfOutputStream {
     /// Writes CLIPEVENTFLAGS (Java
     /// `writeCLIPEVENTFLAGS`, line 989).
     pub fn write_clip_event_flags(&mut self, value: &ClipEventFlags) -> SwfOutputResult<()> {
-        self.write_ub(1, i32::from(value.clip_event_key_up).into())?;
-        self.write_ub(1, i32::from(value.clip_event_key_down).into())?;
-        self.write_ub(1, i32::from(value.clip_event_mouse_up).into())?;
-        self.write_ub(1, i32::from(value.clip_event_mouse_down).into())?;
-        self.write_ub(1, i32::from(value.clip_event_mouse_move).into())?;
-        self.write_ub(1, i32::from(value.clip_event_unload).into())?;
-        self.write_ub(1, i32::from(value.clip_event_enter_frame).into())?;
-        self.write_ub(1, i32::from(value.clip_event_load).into())?;
-        self.write_ub(1, i32::from(value.clip_event_drag_over).into())?;
-        self.write_ub(1, i32::from(value.clip_event_roll_out).into())?;
-        self.write_ub(1, i32::from(value.clip_event_roll_over).into())?;
-        self.write_ub(1, i32::from(value.clip_event_release_outside).into())?;
-        self.write_ub(1, i32::from(value.clip_event_release).into())?;
-        self.write_ub(1, i32::from(value.clip_event_press).into())?;
-        self.write_ub(1, i32::from(value.clip_event_initialize).into())?;
-        self.write_ub(1, i32::from(value.clip_event_data).into())?;
+        self.write_ub(1, i32::from(value.clip_event_key_up()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_key_down()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_mouse_up()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_mouse_down()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_mouse_move()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_unload()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_enter_frame()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_load()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_drag_over()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_roll_out()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_roll_over()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_release_outside()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_release()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_press()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_initialize()).into())?;
+        self.write_ub(1, i32::from(value.clip_event_data()).into())?;
         // Java writes the v6+ tail (reserved UB[5],
         // construct/keyPress/dragOut, reserved2
         // UB[8]) when version >= 6

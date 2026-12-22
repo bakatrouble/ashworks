@@ -277,10 +277,8 @@ fn placement_clip_actions_become_clip_actionscript() {
     records.extend(u32::try_from(actions.len()).unwrap_or(0).to_le_bytes());
     records.extend_from_slice(&actions);
     records.extend([0x00, 0x00, 0x00, 0x00]);
-    let flags = ClipEventFlags {
-        clip_event_load: true,
-        ..Default::default()
-    };
+    let mut flags = ClipEventFlags::default();
+    flags.set_clip_event_load(true);
     let clip_actions = ClipActions {
         reserved: 0,
         all_event_flags: flags,

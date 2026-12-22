@@ -22,8 +22,8 @@ fn records_v5_single_load_record() {
     let actions = clip_actions(&[0x01, 0x00, 1, 0, 0, 0, 0x00]);
     let records = actions.records(5);
     assert_eq!(records.len(), 1);
-    assert!(records[0].event_flags.clip_event_load);
-    assert!(!records[0].event_flags.clip_event_initialize);
+    assert!(records[0].event_flags.clip_event_load());
+    assert!(!records[0].event_flags.clip_event_initialize());
     assert_eq!(records[0].key_code, None);
     let list = records[0].get_actions(5);
     assert_eq!(list.actions.len(), 1);
@@ -46,7 +46,7 @@ fn records_clear_flags_terminate_list() {
     ]);
     let records = actions.records(5);
     assert_eq!(records.len(), 1);
-    assert!(records[0].event_flags.clip_event_load);
+    assert!(records[0].event_flags.clip_event_load());
 }
 
 #[test]
@@ -63,9 +63,9 @@ fn records_v6_construct_initialize_with_tail() {
     ]);
     let records = actions.records(6);
     assert_eq!(records.len(), 1);
-    assert!(records[0].event_flags.clip_event_initialize);
-    assert!(records[0].event_flags.clip_event_construct);
-    assert!(!records[0].event_flags.clip_event_key_press);
+    assert!(records[0].event_flags.clip_event_initialize());
+    assert!(records[0].event_flags.clip_event_construct());
+    assert!(!records[0].event_flags.clip_event_key_press());
     assert_eq!(records[0].action_bytes.get_range_data(), vec![0x00]);
 }
 
@@ -82,7 +82,7 @@ fn records_v6_key_press_consumes_key_code() {
     ]);
     let records = actions.records(6);
     assert_eq!(records.len(), 1);
-    assert!(records[0].event_flags.clip_event_key_press);
+    assert!(records[0].event_flags.clip_event_key_press());
     assert_eq!(records[0].key_code, Some(0x41));
     assert_eq!(records[0].action_bytes.get_range_data(), vec![0x00]);
 }
@@ -105,29 +105,23 @@ fn calculate_all_event_flags_unions_records() {
         0x00, 0x00, // terminator
     ]);
     let flags = actions.calculate_all_event_flags(5);
-    assert!(flags.clip_event_load);
-    assert!(flags.clip_event_initialize);
-    assert!(!flags.clip_event_key_up);
+    assert!(flags.clip_event_load());
+    assert!(flags.clip_event_initialize());
+    assert!(!flags.clip_event_key_up());
 }
 
 #[test]
 fn get_header_and_key_names() {
     use ffdec_lib::flash::types::clip_actions::{ClipActionRecord, key_to_string, string_to_key};
-    let load = ClipEventFlags {
-        clip_event_load: true,
-        ..ClipEventFlags::default()
-    };
+    let mut load = ClipEventFlags::default();
+    load.set_clip_event_load(true);
     assert_eq!(load.get_header(0, false), "onClipEvent(load)");
-    let multi_wins = ClipEventFlags {
-        clip_event_load: true,
-        clip_event_press: true,
-        ..ClipEventFlags::default()
-    };
+    let mut multi_wins = ClipEventFlags::default();
+    multi_wins.set_clip_event_load(true);
+    multi_wins.set_clip_event_press(true);
     assert_eq!(multi_wins.get_header(0, false), "on(press)");
-    let key_press = ClipEventFlags {
-        clip_event_key_press: true,
-        ..ClipEventFlags::default()
-    };
+    let mut key_press = ClipEventFlags::default();
+    key_press.set_clip_event_key_press(true);
     assert_eq!(key_press.get_header(13, false), "on(keyPress \"<Enter>\")");
     assert_eq!(key_press.get_header(13, true), "on(keyPress Enter)");
     assert_eq!(key_to_string(18), "<Tab>");

@@ -86,7 +86,7 @@ impl ClipActions {
                 break;
             };
             let mut key_code = None;
-            if event_flags.clip_event_key_press {
+            if event_flags.clip_event_key_press() {
                 match sis.read_ui8() {
                     Ok(code) => {
                         key_code = Some(code);
@@ -117,26 +117,7 @@ impl ClipActions {
     pub fn calculate_all_event_flags(&self, version: i32) -> ClipEventFlags {
         let mut flags = ClipEventFlags::default();
         for record in self.records(version) {
-            let record_flags = &record.event_flags;
-            flags.clip_event_key_up |= record_flags.clip_event_key_up;
-            flags.clip_event_key_down |= record_flags.clip_event_key_down;
-            flags.clip_event_mouse_up |= record_flags.clip_event_mouse_up;
-            flags.clip_event_mouse_down |= record_flags.clip_event_mouse_down;
-            flags.clip_event_mouse_move |= record_flags.clip_event_mouse_move;
-            flags.clip_event_unload |= record_flags.clip_event_unload;
-            flags.clip_event_enter_frame |= record_flags.clip_event_enter_frame;
-            flags.clip_event_load |= record_flags.clip_event_load;
-            flags.clip_event_drag_over |= record_flags.clip_event_drag_over;
-            flags.clip_event_roll_out |= record_flags.clip_event_roll_out;
-            flags.clip_event_roll_over |= record_flags.clip_event_roll_over;
-            flags.clip_event_release_outside |= record_flags.clip_event_release_outside;
-            flags.clip_event_release |= record_flags.clip_event_release;
-            flags.clip_event_press |= record_flags.clip_event_press;
-            flags.clip_event_initialize |= record_flags.clip_event_initialize;
-            flags.clip_event_data |= record_flags.clip_event_data;
-            flags.clip_event_construct |= record_flags.clip_event_construct;
-            flags.clip_event_key_press |= record_flags.clip_event_key_press;
-            flags.clip_event_drag_out |= record_flags.clip_event_drag_out;
+            flags.union(&record.event_flags);
         }
         flags
     }
@@ -295,9 +276,9 @@ fn read_record_flags(
         {
             flags.reserved = sis.read_ub(5)? as i32;
         }
-        flags.clip_event_construct = sis.read_ub(1)? == 1;
-        flags.clip_event_key_press = sis.read_ub(1)? == 1;
-        flags.clip_event_drag_out = sis.read_ub(1)? == 1;
+        flags.set_clip_event_construct(sis.read_ub(1)? == 1);
+        flags.set_clip_event_key_press(sis.read_ub(1)? == 1);
+        flags.set_clip_event_drag_out(sis.read_ub(1)? == 1);
         #[expect(
             clippy::cast_possible_truncation,
             reason = "(int) cast of the UB5/UB8 fields (always fits)"

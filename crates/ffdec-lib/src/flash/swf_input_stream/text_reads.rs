@@ -30,29 +30,26 @@ impl SwfInputStream<'_> {
     /// is not read — the port stream carries no SWF
     /// version.
     pub fn read_clip_event_flags(&mut self) -> Result<ClipEventFlags, EndOfStreamException> {
-        Ok(ClipEventFlags {
-            clip_event_key_up: self.read_ub(1)? == 1,
-            clip_event_key_down: self.read_ub(1)? == 1,
-            clip_event_mouse_up: self.read_ub(1)? == 1,
-            clip_event_mouse_down: self.read_ub(1)? == 1,
-            clip_event_mouse_move: self.read_ub(1)? == 1,
-            clip_event_unload: self.read_ub(1)? == 1,
-            clip_event_enter_frame: self.read_ub(1)? == 1,
-            clip_event_load: self.read_ub(1)? == 1,
-            clip_event_drag_over: self.read_ub(1)? == 1,
-            clip_event_roll_out: self.read_ub(1)? == 1,
-            clip_event_roll_over: self.read_ub(1)? == 1,
-            clip_event_release_outside: self.read_ub(1)? == 1,
-            clip_event_release: self.read_ub(1)? == 1,
-            clip_event_press: self.read_ub(1)? == 1,
-            clip_event_initialize: self.read_ub(1)? == 1,
-            clip_event_data: self.read_ub(1)? == 1,
-            reserved: 0,
-            clip_event_construct: false,
-            clip_event_key_press: false,
-            clip_event_drag_out: false,
-            reserved2: 0,
-        })
+        Ok(ClipEventFlags::from_raw(
+            ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::KEY_UP_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::KEY_DOWN_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::MOUSE_UP_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::MOUSE_DOWN_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::MOUSE_MOVE_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::UNLOAD_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::ENTER_FRAME_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::LOAD_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::DRAG_OVER_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::ROLL_OUT_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::ROLL_OVER_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::RELEASE_OUTSIDE_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::RELEASE_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::PRESS_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::INITIALIZE_FLAG)
+                | ClipEventFlags::bit(self.read_ub(1)? == 1, ClipEventFlags::DATA_FLAG),
+            0,
+            0,
+        ))
     }
 
     /// Reads one text-format record (Java
