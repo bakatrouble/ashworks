@@ -15,6 +15,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use ash_swc::{SwcArchive, SwcCache, SwcCatalog, SwcGroup};
+use std::os::unix::fs::symlink;
 
 fn sdk_root() -> PathBuf {
     // `FLEX_SDK_BIN` override, else the shared locator.
@@ -332,11 +333,11 @@ fn collect_swc_files_cyclic_symlink_terminates_once() {
         std::fs::write(root.join(rel), b"").expect("touch");
     }
     // Incident shape: libs/libs -> libs.
-    std::os::unix::fs::symlink(&libs, libs.join("libs")).expect("cyclic symlink");
+    symlink(&libs, libs.join("libs")).expect("cyclic symlink");
 
     let mut out = Vec::new();
     collect_swc_files(&root, &mut out);
-    let canonical: std::collections::HashSet<PathBuf> = out
+    let canonical: HashSet<PathBuf> = out
         .iter()
         .map(|p| p.canonicalize().expect("canonical"))
         .collect();

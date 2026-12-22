@@ -8,6 +8,8 @@
 use std::io::{Cursor, Write as _};
 
 use ash_swc::{LibrarySwfIndex, SwcCache};
+use quick_xml::events::attributes::AttrError;
+use quick_xml::events::attributes::Attribute;
 
 /// Sample `catalog.xml` covering versions, features, one component, one
 /// library (one script, defs+deps, metadata, digest) and one file entry.
@@ -53,14 +55,7 @@ pub(crate) const SAMPLE: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 /// (genco respell proof).
 pub(crate) fn catalog_canonical_events(xml: &str) -> Vec<String> {
     use quick_xml::events::Event;
-    fn attrs<'a>(
-        iter: impl Iterator<
-            Item = Result<
-                quick_xml::events::attributes::Attribute<'a>,
-                quick_xml::events::attributes::AttrError,
-            >,
-        >,
-    ) -> String {
+    fn attrs<'a>(iter: impl Iterator<Item = Result<Attribute<'a>, AttrError>>) -> String {
         use std::fmt::Write as _;
         let mut out = String::new();
         for attr in iter {

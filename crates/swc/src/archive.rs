@@ -209,7 +209,7 @@ impl SwcArchive {
         // Java's SAX parser faults on an empty stream (`Premature end of
         // file.`); quick-xml would return an empty catalog instead.
         if bytes.iter().all(u8::is_ascii_whitespace) {
-            return Err(ArchiveError::Catalog(crate::catalog::CatalogError::Xml(
+            return Err(ArchiveError::Catalog(CatalogError::Xml(
                 "Premature end of file.".to_string(),
             )));
         }

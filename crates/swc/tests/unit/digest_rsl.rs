@@ -43,7 +43,7 @@ fn rsl_entry_parse_arg_pairs() {
         "fail.policy",
     ]
     .iter()
-    .map(std::string::ToString::to_string)
+    .map(ToString::to_string)
     .collect::<Vec<_>>();
     let entry = RslEntry::parse_arg(&args).unwrap();
     assert_eq!(entry.swc_path, "libs/framework.swc");

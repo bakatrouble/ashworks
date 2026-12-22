@@ -99,7 +99,7 @@ pub fn note_catalog_cache_dir(dir: &Path) {
 /// catalog build in every driver flow). `None` disables the disk
 /// layer; reads/writes then degrade to the in-memory memo.
 #[must_use]
-pub fn catalog_cache_dir() -> Option<&'static std::path::Path> {
+pub fn catalog_cache_dir() -> Option<&'static Path> {
     static RESOLVED: OnceLock<Option<std::path::PathBuf>> = OnceLock::new();
     RESOLVED
         .get_or_init(|| {

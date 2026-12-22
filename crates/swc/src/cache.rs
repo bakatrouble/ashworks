@@ -340,8 +340,7 @@ pub fn read_catalog_at(path: &Path) -> Result<(SwcArchive, SwcCatalog), CacheErr
                 CacheError::Archive(ArchiveError::Io(e))
             }
         })?;
-        let catalog = crate::catalog::parse_catalog_xml(&text)
-            .map_err(crate::archive::ArchiveError::Catalog)?;
+        let catalog = crate::catalog::parse_catalog_xml(&text).map_err(ArchiveError::Catalog)?;
         // Exploded SWCs: preload library payloads (loose files) so the
         // link-side index reads from memory like zipped archives.
         let mut entries =

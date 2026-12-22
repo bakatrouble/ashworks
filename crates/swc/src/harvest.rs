@@ -223,7 +223,7 @@ pub fn interface_set_from_swc(path: &Path) -> Result<HashSet<String>, ChainsErro
 pub struct LibraryInterface {
     pub members: Vec<String>,
     pub bases: Vec<String>,
-    pub returns: std::collections::HashMap<String, String>,
+    pub returns: HashMap<String, String>,
 }
 
 /// Interface member/bases map from one `library.swf`: dotted interface

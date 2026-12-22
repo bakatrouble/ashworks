@@ -103,7 +103,7 @@ pub(crate) fn read_misses(
     paths: &[std::path::PathBuf],
     miss: &[usize],
     jobs: usize,
-) -> Vec<Result<(archive::SwcArchive, types::SwcCatalog), cache::CacheError>> {
+) -> Vec<Result<(SwcArchive, SwcCatalog), CacheError>> {
     use rayon::prelude::*;
     let threads = if jobs == 0 {
         0

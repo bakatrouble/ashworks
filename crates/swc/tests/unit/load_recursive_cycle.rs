@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use ash_swc::SwcCache;
 
 use super::support::fixture_swc;
+use std::os::unix::fs::symlink;
 
 const CATALOG: &str = "<swc><versions><swc version=\"1.2\" /></versions>\
      <libraries><library path=\"library.swf\">\
@@ -30,9 +31,9 @@ fn load_recursive_cyclic_symlink_terminates_once() {
     std::fs::write(&y, &bytes).expect("write y");
     std::fs::write(b.join("z-generated.swc"), &bytes).expect("write generated");
     // Incident shapes: a/loop -> a, a/rootlink -> root, alias -> b.
-    std::os::unix::fs::symlink(&a, a.join("loop")).expect("loop symlink");
-    std::os::unix::fs::symlink(&root, a.join("rootlink")).expect("ancestor symlink");
-    std::os::unix::fs::symlink(&b, root.join("alias")).expect("alias symlink");
+    symlink(&a, a.join("loop")).expect("loop symlink");
+    symlink(&root, a.join("rootlink")).expect("ancestor symlink");
+    symlink(&b, root.join("alias")).expect("alias symlink");
 
     let mut cache = SwcCache::new();
     let locs = cache

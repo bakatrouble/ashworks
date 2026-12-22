@@ -272,6 +272,7 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::collect_swcs;
+    use std::os::unix::fs::symlink;
 
     fn scratch(tag: &str) -> PathBuf {
         let dir =
@@ -327,10 +328,9 @@ mod tests {
         }
         // Incident shape: libs/libs -> libs, plus an ancestor cycle
         // (libs/self -> root) and a non-cyclic alias (alias -> libs).
-        std::os::unix::fs::symlink(root.join("libs"), root.join("libs/libs"))
-            .expect("libs/libs symlink");
-        std::os::unix::fs::symlink(&root, root.join("libs/self")).expect("ancestor symlink");
-        std::os::unix::fs::symlink(root.join("libs"), root.join("alias")).expect("alias symlink");
+        symlink(root.join("libs"), root.join("libs/libs")).expect("libs/libs symlink");
+        symlink(&root, root.join("libs/self")).expect("ancestor symlink");
+        symlink(root.join("libs"), root.join("alias")).expect("alias symlink");
 
         let mut out = Vec::new();
         collect_swcs(&root, &mut out);

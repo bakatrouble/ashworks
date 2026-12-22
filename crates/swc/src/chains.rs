@@ -146,7 +146,7 @@ pub fn ancestor_chain<S: BuildHasher>(
         return None;
     }
     let mut chain = vec![dotted_base.to_string()];
-    let mut seen = std::collections::HashSet::from([dotted_base.to_string()]);
+    let mut seen = HashSet::from([dotted_base.to_string()]);
     let mut cursor = dotted_base.to_string();
     for _ in 0..256 {
         let Some(next) = map.get(&cursor).cloned() else {

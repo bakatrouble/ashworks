@@ -10,6 +10,7 @@ use flate2::write::DeflateEncoder;
 
 use super::dostime::epoch_millis_to_dos;
 use super::export::{ExportArchive, ExportError};
+use crate::write::dostime::repro_epoch_millis;
 
 /// Persist the rendered catalog: ZIP rewrite through `<path>.tmp`
 /// plus rename (`SwcDynamicArchive.save`), or loose `catalog.xml`
@@ -26,7 +27,7 @@ pub fn persist_export(
         ExportArchive::Zip { entries, .. } => {
             // Reproducible epoch, never the wall clock: the
             // reference stamps the catalog entry with `new Date()`.
-            let now = crate::write::dostime::repro_epoch_millis();
+            let now = repro_epoch_millis();
             let mut zip_entries: Vec<(String, i64, Vec<u8>)> = Vec::with_capacity(files.len());
             for (name, mod_millis) in files {
                 if name.as_str() == crate::archive::CATALOG_XML {
