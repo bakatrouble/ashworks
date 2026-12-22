@@ -29,34 +29,13 @@ pub fn remove_trailing_continues(list: &mut [ItemId]) {
     remove_trailing_continues_ids(list);
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn remove_trailing_continues_ids(list: &mut [ItemId]) {
     let Some(arena) = current_arena() else {
         return;
     };
     for &id in list.iter() {
         if is_block_item(id) {
-            let mut sub_lists: Vec<Vec<ItemId>> = {
-                let mut arena = arena.borrow_mut();
-                with_block_subs_mut(arena.get_mut(id), |subs| {
-                    subs.iter().map(|s| (**s).clone()).collect()
-                })
-                .unwrap_or_default()
-            };
-            for sub in &mut sub_lists {
-                remove_trailing_continues_ids(sub);
-            }
-            if !sub_lists.is_empty() {
-                let mut arena = arena.borrow_mut();
-                with_block_subs_mut(arena.get_mut(id), |subs| {
-                    for (dst, src) in subs.iter_mut().zip(sub_lists) {
-                        **dst = src;
-                    }
-                });
-            }
+            recurse_block_subs(&arena, id);
         }
         let loop_info = {
             let arena = arena.borrow();
@@ -73,58 +52,90 @@ fn remove_trailing_continues_ids(list: &mut [ItemId]) {
         // mutable borrow; arena borrows never nest).
         let should_pop = {
             let arena = arena.borrow();
-            let item = arena.get(id);
-            let last_id = if let Some(whi) = item.as_any().downcast_ref::<WhileItem>() {
-                whi.commands.as_ref().and_then(|b| b.last().copied())
-            } else if let Some(dowhile) = item.as_any().downcast_ref::<DoWhileItem>() {
-                dowhile.commands.as_ref().and_then(|b| b.last().copied())
-            } else if let Some(fori) = item.as_any().downcast_ref::<ForItem>() {
-                fori.commands.as_ref().and_then(|b| b.last().copied())
-            } else if let Some(universal) = item.as_any().downcast_ref::<UniversalLoopItem>() {
-                universal
-                    .while_item()
-                    .commands
-                    .as_ref()
-                    .and_then(|b| b.last().copied())
-            } else {
-                None
-            };
-            last_id.is_some_and(|last| {
-                arena
-                    .get(last)
-                    .as_any()
-                    .downcast_ref::<ContinueItem>()
-                    .is_some_and(|cont| cont.loop_id == loop_id)
-            })
+            loop_should_pop(&arena, id, loop_id)
         };
         if !should_pop {
             continue;
         }
-        let mut arena = arena.borrow_mut();
-        if let Some(whi) = arena.get_mut(id).as_any_mut().downcast_mut::<WhileItem>() {
-            if let Some(body) = whi.commands.as_mut() {
-                body.pop();
-            }
-        } else if let Some(universal) = arena
-            .get_mut(id)
-            .as_any_mut()
-            .downcast_mut::<UniversalLoopItem>()
-        {
-            let mut body = universal.take_commands();
-            body.pop();
-            universal.set_commands(body);
-        } else if let Some(dowhile) = arena.get_mut(id).as_any_mut().downcast_mut::<DoWhileItem>() {
-            if let Some(body) = dowhile.commands.as_mut() {
-                body.pop();
-            }
-        } else if let Some(fori) = arena.get_mut(id).as_any_mut().downcast_mut::<ForItem>()
-            && let Some(body) = fori.commands.as_mut()
-        {
-            body.pop();
-        }
+        pop_trailing_continue(&arena, id);
     }
 }
 
+/// Recurses into block sub-lists of `id`.
+fn recurse_block_subs(arena: &Rc<RefCell<ItemArena>>, id: ItemId) {
+    let mut sub_lists: Vec<Vec<ItemId>> = {
+        let mut arena = arena.borrow_mut();
+        with_block_subs_mut(arena.get_mut(id), |subs| {
+            subs.iter().map(|s| (**s).clone()).collect()
+        })
+        .unwrap_or_default()
+    };
+    for sub in &mut sub_lists {
+        remove_trailing_continues_ids(sub);
+    }
+    if !sub_lists.is_empty() {
+        let mut arena = arena.borrow_mut();
+        with_block_subs_mut(arena.get_mut(id), |subs| {
+            for (dst, src) in subs.iter_mut().zip(sub_lists) {
+                **dst = src;
+            }
+        });
+    }
+}
+
+/// Whether the loop body's last item is a trailing
+/// continue of `loop_id`.
+fn loop_should_pop(arena: &ItemArena, id: ItemId, loop_id: i64) -> bool {
+    let item = arena.get(id);
+    let last_id = if let Some(whi) = item.as_any().downcast_ref::<WhileItem>() {
+        whi.commands.as_ref().and_then(|b| b.last().copied())
+    } else if let Some(dowhile) = item.as_any().downcast_ref::<DoWhileItem>() {
+        dowhile.commands.as_ref().and_then(|b| b.last().copied())
+    } else if let Some(fori) = item.as_any().downcast_ref::<ForItem>() {
+        fori.commands.as_ref().and_then(|b| b.last().copied())
+    } else if let Some(universal) = item.as_any().downcast_ref::<UniversalLoopItem>() {
+        universal
+            .while_item()
+            .commands
+            .as_ref()
+            .and_then(|b| b.last().copied())
+    } else {
+        None
+    };
+    last_id.is_some_and(|last| {
+        arena
+            .get(last)
+            .as_any()
+            .downcast_ref::<ContinueItem>()
+            .is_some_and(|cont| cont.loop_id == loop_id)
+    })
+}
+
+/// Pops the trailing continue of a loop body.
+fn pop_trailing_continue(arena: &Rc<RefCell<ItemArena>>, id: ItemId) {
+    let mut arena = arena.borrow_mut();
+    if let Some(whi) = arena.get_mut(id).as_any_mut().downcast_mut::<WhileItem>() {
+        if let Some(body) = whi.commands.as_mut() {
+            body.pop();
+        }
+    } else if let Some(universal) = arena
+        .get_mut(id)
+        .as_any_mut()
+        .downcast_mut::<UniversalLoopItem>()
+    {
+        let mut body = universal.take_commands();
+        body.pop();
+        universal.set_commands(body);
+    } else if let Some(dowhile) = arena.get_mut(id).as_any_mut().downcast_mut::<DoWhileItem>() {
+        if let Some(body) = dowhile.commands.as_mut() {
+            body.pop();
+        }
+    } else if let Some(fori) = arena.get_mut(id).as_any_mut().downcast_mut::<ForItem>()
+        && let Some(body) = fori.commands.as_mut()
+    {
+        body.pop();
+    }
+}
 pub fn eliminate_redundant_labeled_breaks<S>(
     commands: &mut [ItemId],
     end_targets: &HashSet<i64, S>,
