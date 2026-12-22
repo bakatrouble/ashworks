@@ -30,17 +30,13 @@ use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::must_rc;
 
 /// Shared segment inputs (Java locals).
-#[expect(
-    clippy::struct_field_names,
-    reason = "Java local names valueLocalReg/nameLocalReg/objLocalReg share the Reg suffix"
-)]
 pub(super) struct LocalIncDec {
     /// Value register (Java `valueLocalReg.regIndex`).
-    pub(super) value_reg: i32,
+    pub(super) value: i32,
     /// Name register (Java `nameLocalReg`, may be null).
-    pub(super) name_reg: Option<i32>,
+    pub(super) name: Option<i32>,
     /// Object register (Java `objLocalReg.regIndex`).
-    pub(super) obj_reg: i32,
+    pub(super) obj: i32,
 }
 
 fn inc_dec(item: ItemId) -> Option<(bool, ItemId)> {
@@ -174,7 +170,7 @@ pub(super) fn try_local_reg_incdec(
     regs: &LocalIncDec,
     multiname: &FullMultinameAvm2Item,
 ) -> bool {
-    let name_reg = regs.name_reg;
+    let name_reg = regs.name;
 
     // TestIncDec3 with result (stack peek SetLocal).
     if let Some(found) = seg3_with_result(ctx, regs, name_reg) {
@@ -243,8 +239,8 @@ fn seg3_with_result(
         .unwrap_or_default()
     })?;
     let name_reg = name_reg?;
-    if regs.value_reg != saved.reg_index
-        || regs.obj_reg != set_loc_obj.reg_index
+    if regs.value != saved.reg_index
+        || regs.obj != set_loc_obj.reg_index
         || name_reg != set_loc_name.reg_index
     {
         return None;
@@ -299,8 +295,8 @@ fn seg3_no_result(ctx: &mut InsTranslateCtx, regs: &LocalIncDec, name_reg: Optio
     let Some(name_reg) = name_reg else {
         return false;
     };
-    if regs.value_reg != saved.reg_index
-        || regs.obj_reg != set_loc_obj.reg_index
+    if regs.value != saved.reg_index
+        || regs.obj != set_loc_obj.reg_index
         || name_reg != set_loc_name.reg_index
     {
         return false;

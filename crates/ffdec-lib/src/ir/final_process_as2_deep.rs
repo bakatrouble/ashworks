@@ -29,21 +29,31 @@ pub(super) fn walk_stmt_bodies(stmt: &mut Stmt, level: i32, ctx: &mut As2FinalCt
             compound_value,
             ..
         } => {
-            if let Some(value) = value {
-                walk_expr_bodies(value, level, ctx);
-            }
-            if let Some(value) = compound_value {
-                walk_expr_bodies(value, level, ctx);
-            }
+            walk_opt_expr(value, level, ctx);
+            walk_opt_expr(compound_value, level, ctx);
         }
         Stmt::Assign { target, value, .. } => {
             walk_expr_bodies(target, level, ctx);
-            if let Some(value) = value {
-                walk_expr_bodies(value, level, ctx);
-            }
+            walk_opt_expr(value, level, ctx);
         }
         _ => {}
     }
+}
+
+fn walk_opt_expr(opt: &mut Option<ExprRef>, level: i32, ctx: &mut As2FinalCtx<'_>) {
+    if let Some(expr) = opt {
+        walk_expr_bodies(expr, level, ctx);
+    }
+}
+
+fn walk_two_opt_expr(
+    first: &mut Option<ExprRef>,
+    second: &mut Option<ExprRef>,
+    level: i32,
+    ctx: &mut As2FinalCtx<'_>,
+) {
+    walk_opt_expr(first, level, ctx);
+    walk_opt_expr(second, level, ctx);
 }
 
 fn walk_expr_bodies(expr: &mut ExprRef, level: i32, ctx: &mut As2FinalCtx<'_>) {
@@ -63,9 +73,7 @@ fn walk_expr_bodies(expr: &mut ExprRef, level: i32, ctx: &mut As2FinalCtx<'_>) {
                     members,
                     ..
                 } => {
-                    if let Some(extends) = extends {
-                        walk_expr_bodies(extends, level, ctx);
-                    }
+                    walk_opt_expr(extends, level, ctx);
                     for implementation in implements {
                         walk_expr_bodies(implementation, level, ctx);
                     }
@@ -91,15 +99,7 @@ fn walk_expr_bodies(expr: &mut ExprRef, level: i32, ctx: &mut As2FinalCtx<'_>) {
 }
 
 #[expect(
-    clippy::match_same_arms,
-    reason = "exhaustive mutable child table (symmetric optional-child arms)"
-)]
-#[expect(
     clippy::too_many_lines,
-    reason = "exhaustive mutable child table mirroring query::children"
-)]
-#[expect(
-    clippy::cognitive_complexity,
     reason = "exhaustive mutable child table mirroring query::children"
 )]
 fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>) {
@@ -115,23 +115,18 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
         | ExprKind::GetLex { .. }
         | ExprKind::FunctionRef { .. }
         | ExprKind::Local { .. }
-        | ExprKind::Temp { .. } => {}
+        | ExprKind::Temp { .. }
+        | ExprKind::As2StrictMode { .. } => {}
         ExprKind::Paren(inner) => walk_expr_bodies(inner, level, ctx),
         ExprKind::Pop(resolved, _) => {
-            if let Some(r) = resolved {
-                walk_expr_bodies(r, level, ctx);
-            }
+            walk_opt_expr(resolved, level, ctx);
         }
         ExprKind::IncAmt { value, .. } => walk_expr_bodies(value, level, ctx),
         ExprKind::Slot {
             scope, slot_object, ..
         } => {
-            if let Some(s) = scope {
-                walk_expr_bodies(s, level, ctx);
-            }
-            if let Some(o) = slot_object {
-                walk_expr_bodies(o, level, ctx);
-            }
+            walk_opt_expr(scope, level, ctx);
+            walk_opt_expr(slot_object, level, ctx);
         }
         ExprKind::Member {
             base,
@@ -139,15 +134,9 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
             namespace,
             ..
         } => {
-            if let Some(b) = base {
-                walk_expr_bodies(b, level, ctx);
-            }
-            if let Some(n) = name {
-                walk_expr_bodies(n, level, ctx);
-            }
-            if let Some(ns) = namespace {
-                walk_expr_bodies(ns, level, ctx);
-            }
+            walk_opt_expr(base, level, ctx);
+            walk_opt_expr(name, level, ctx);
+            walk_opt_expr(namespace, level, ctx);
         }
         ExprKind::Index { base, index } => {
             walk_expr_bodies(base, level, ctx);
@@ -158,9 +147,7 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
             args,
             receiver,
         } => {
-            if let Some(r) = receiver {
-                walk_expr_bodies(r, level, ctx);
-            }
+            walk_opt_expr(receiver, level, ctx);
             walk_expr_bodies(callee, level, ctx);
             for arg in args {
                 walk_expr_bodies(arg, level, ctx);
@@ -177,26 +164,22 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
                 walk_expr_bodies(arg, level, ctx);
             }
         }
-        ExprKind::GetDefByName { name, .. } => walk_expr_bodies(name, level, ctx),
+        ExprKind::GetDefByName { name, .. } | ExprKind::FindProperty { name } => {
+            walk_expr_bodies(name, level, ctx);
+        }
         ExprKind::SuperMember { prefix, name } => {
-            if let Some(p) = prefix {
-                walk_expr_bodies(p, level, ctx);
-            }
+            walk_opt_expr(prefix, level, ctx);
             walk_expr_bodies(name, level, ctx);
         }
         ExprKind::SuperCall { prefix, name, args } => {
-            if let Some(p) = prefix {
-                walk_expr_bodies(p, level, ctx);
-            }
+            walk_opt_expr(prefix, level, ctx);
             walk_expr_bodies(name, level, ctx);
             for arg in args {
                 walk_expr_bodies(arg, level, ctx);
             }
         }
         ExprKind::SuperConstruct { prefix, args } => {
-            if let Some(p) = prefix {
-                walk_expr_bodies(p, level, ctx);
-            }
+            walk_opt_expr(prefix, level, ctx);
             for arg in args {
                 walk_expr_bodies(arg, level, ctx);
             }
@@ -204,14 +187,9 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
         ExprKind::NameExpr {
             name, namespace, ..
         } => {
-            if let Some(n) = name {
-                walk_expr_bodies(n, level, ctx);
-            }
-            if let Some(ns) = namespace {
-                walk_expr_bodies(ns, level, ctx);
-            }
+            walk_opt_expr(name, level, ctx);
+            walk_opt_expr(namespace, level, ctx);
         }
-        ExprKind::FindProperty { name } => walk_expr_bodies(name, level, ctx),
         ExprKind::Binary { left, right, .. } => {
             walk_expr_bodies(left, level, ctx);
             walk_expr_bodies(right, level, ctx);
@@ -219,22 +197,13 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
         ExprKind::Unary { operand, .. } => walk_expr_bodies(operand, level, ctx),
         ExprKind::Assign { target, value, .. } => {
             walk_expr_bodies(target, level, ctx);
-            if let Some(v) = value {
-                walk_expr_bodies(v, level, ctx);
-            }
+            walk_opt_expr(value, level, ctx);
         }
         ExprKind::AssignLocal {
             value,
             compound_value,
             ..
-        } => {
-            if let Some(v) = value {
-                walk_expr_bodies(v, level, ctx);
-            }
-            if let Some(v) = compound_value {
-                walk_expr_bodies(v, level, ctx);
-            }
-        }
+        } => walk_two_opt_expr(value, compound_value, level, ctx),
         ExprKind::Conditional { cond, then_, else_ } => {
             walk_expr_bodies(cond, level, ctx);
             walk_expr_bodies(then_, level, ctx);
@@ -270,12 +239,8 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
             walk_expr_bodies(obj, level, ctx);
         }
         ExprKind::HasNext { obj, index } => {
-            if let Some(o) = obj {
-                walk_expr_bodies(o, level, ctx);
-            }
-            if let Some(i) = index {
-                walk_expr_bodies(i, level, ctx);
-            }
+            walk_opt_expr(obj, level, ctx);
+            walk_opt_expr(index, level, ctx);
         }
         ExprKind::CheckFilter { object } => walk_expr_bodies(object, level, ctx),
         ExprKind::Filter { object, predicate } => {
@@ -284,33 +249,24 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
         }
         ExprKind::GetVariable { name, computed } => {
             walk_expr_bodies(name, level, ctx);
-            if let Some(c) = computed {
-                walk_expr_bodies(c, level, ctx);
-            }
+            walk_opt_expr(computed, level, ctx);
         }
         ExprKind::As2Store {
             value,
             compound_value,
             ..
         } => {
-            if let Some(v) = value {
-                walk_expr_bodies(v, level, ctx);
-            }
-            if let Some(v) = compound_value {
-                walk_expr_bodies(v, level, ctx);
-            }
+            walk_opt_expr(value, level, ctx);
+            walk_opt_expr(compound_value, level, ctx);
         }
         ExprKind::As2VarDecl { name, value } => {
             walk_expr_bodies(name, level, ctx);
-            if let Some(v) = value {
-                walk_expr_bodies(v, level, ctx);
-            }
+            walk_opt_expr(value, level, ctx);
         }
         ExprKind::As2Function { .. }
         | ExprKind::As2Class { .. }
         | ExprKind::As2Interface { .. } => {
             unreachable!("handled by caller")
         }
-        ExprKind::As2StrictMode { .. } => {}
     }
 }

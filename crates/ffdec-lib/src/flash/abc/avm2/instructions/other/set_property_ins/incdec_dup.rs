@@ -109,8 +109,8 @@ pub(super) fn seg4_no_result_air(
     let Some(name_reg) = name_reg else {
         return false;
     };
-    if regs.value_reg != saved.reg_index
-        || regs.obj_reg != set_loc_obj.reg_index
+    if regs.value != saved.reg_index
+        || regs.obj != set_loc_obj.reg_index
         || name_reg != set_loc_name.reg_index
     {
         return false;
@@ -179,7 +179,7 @@ fn finish_dup_chain_segment(
             return false;
         }
     }
-    if regs.obj_reg != set_loc_obj.reg_index || Some(regs.value_reg) != saved_reg {
+    if regs.obj != set_loc_obj.reg_index || Some(regs.value) != saved_reg {
         return false;
     }
     let name_value = if use_name_reg {
@@ -294,8 +294,8 @@ pub(super) fn seg5_with_result(
         return false;
     };
     if !fm.compare_same(multiname)
-        || regs.value_reg != saved.reg_index
-        || regs.obj_reg != set_loc_obj.reg_index
+        || regs.value != saved.reg_index
+        || regs.obj != set_loc_obj.reg_index
     {
         return false;
     }
@@ -339,8 +339,8 @@ pub(super) fn seg5_no_result(
         return false;
     };
     if !fm.compare_same(multiname)
-        || regs.value_reg != saved.reg_index
-        || regs.obj_reg != set_loc_obj.reg_index
+        || regs.value != saved.reg_index
+        || regs.obj != set_loc_obj.reg_index
     {
         return false;
     }

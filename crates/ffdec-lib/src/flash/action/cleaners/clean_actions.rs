@@ -120,13 +120,9 @@ impl Drop for SecondPassGuard {
 /// passes under a fresh second-pass context when
 /// none is current, restoring variables/functions
 /// between passes).
-#[expect(
-    clippy::result_large_err,
-    reason = "Java SecondPassException carries the full payload by value"
-)]
 pub fn actions_to_tree(
     params: &TranslateViaGraphParams,
-) -> Result<TranslateResult, ActionSecondPassFailure> {
+) -> Result<TranslateResult, Box<ActionSecondPassFailure>> {
     let cleaned = {
         let code = params.code.borrow();
         cripple_actions_class_header(clean_actions_for_decompilation(

@@ -306,18 +306,17 @@ fn render_record(
     out
 }
 
-/// Per-record spacing tables (Java :346-420).
-#[expect(
-    clippy::type_complexity,
-    reason = "Java spacing tables (simple + pair maps) returned together"
-)]
+/// Per-record spacing tables (Java :346-420):
+/// simple per-char spacings plus pair-keyed spacings.
+type SpacingTables = (Vec<(char, i32)>, Vec<(String, i32)>);
+
 fn compute_spacings(
     record: &TextRecord,
     fnt: &FormattedFont,
     text_height: i32,
     letter_spacing: i32,
     ignore_letter_spacing: bool,
-) -> (Vec<(char, i32)>, Vec<(String, i32)>) {
+) -> SpacingTables {
     let mut spacing: Vec<(String, i32)> = Vec::new();
     let mut ignored: HashSet<String> = HashSet::new();
     let mut char_to_spacing: Vec<(char, Vec<i32>)> = Vec::new();

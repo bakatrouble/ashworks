@@ -18,13 +18,9 @@ use crate::graph::throw_state::ThrowState;
 
 impl LoopDetector {
     /// Finds loop breaks (Java `findBreaks`).
-    #[expect(
-        clippy::ptr_arg,
-        reason = "loops are mutated in place (Java List<Loop> mutation)"
-    )]
     pub(crate) fn find_breaks(
         self,
-        loops: &mut Vec<LoopRef>,
+        loops: &mut [LoopRef],
         back_edges: &[GraphPartEdge],
         throw_states: &[ThrowState],
         ignored_edges: &[GraphPartEdge],

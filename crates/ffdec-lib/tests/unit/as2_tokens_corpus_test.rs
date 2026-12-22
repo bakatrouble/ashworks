@@ -27,7 +27,6 @@ use ffdec_lib::ir::names::PrintCtx;
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    clippy::result_large_err,
     reason = "AS2 corpus dual-run probe kept sequential"
 )]
 fn as2_tokens_match_old_printer_over_corpus_subset() {

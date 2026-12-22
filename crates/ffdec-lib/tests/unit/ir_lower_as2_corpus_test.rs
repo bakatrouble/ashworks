@@ -138,10 +138,6 @@ pub(crate) fn corpus_paths() -> Option<Vec<(u32, u64, String)>> {
 
 #[test]
 #[ignore = "AS2 corpus gate: run ignored (cargo test --ignored / nextest --run-ignored all) with FFDEC_AS2_CORPUS=<index.tsv> (FFDEC_AS2_CORPUS_SKIP=1 opts out)"]
-#[expect(
-    clippy::result_large_err,
-    reason = "AS2 corpus render harness kept sequential"
-)]
 fn lower_as2_corpus_renders_without_panic() {
     let Some(paths) = corpus_paths() else {
         return;

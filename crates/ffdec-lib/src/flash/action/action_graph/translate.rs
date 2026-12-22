@@ -128,13 +128,9 @@ impl TranslateViaGraphParams {
 pub type TranslateResult = (Vec<crate::ir::Stmt>, Option<FinalProcessLocalData>);
 
 /// Translates via graph (Java `translateViaGraph`).
-#[expect(
-    clippy::result_large_err,
-    reason = "Java SecondPassException carries the full payload by value"
-)]
 pub fn translate_via_graph(
     params: &TranslateViaGraphParams,
-) -> Result<TranslateResult, ActionSecondPassFailure> {
+) -> Result<TranslateResult, Box<ActionSecondPassFailure>> {
     let context = ActionSecondPassContext::current();
     if let Some(ctx) = &context
         && params.second_pass_data.is_none()
@@ -183,13 +179,9 @@ fn restore_items(cell: &SharedActionItems, backup: Vec<(String, ItemId)>) {
 }
 
 /// One translation pass (Java `translateViaGraphOnce`).
-#[expect(
-    clippy::result_large_err,
-    reason = "Java SecondPassException carries the full payload by value"
-)]
 fn translate_via_graph_once(
     params: &TranslateViaGraphParams,
-) -> Result<TranslateResult, ActionSecondPassFailure> {
+) -> Result<TranslateResult, Box<ActionSecondPassFailure>> {
     let (mut graph, state) = ActionGraph::make_graph(
         params.needs_uninitialized_class_fields_detection,
         params.uninitialized_class_traits.clone(),
@@ -251,10 +243,10 @@ fn translate_via_graph_once(
                 .take_prepared_second_pass()
                 .unwrap_or_else(ActionSecondPassData::new);
             data.base = base;
-            Err(ActionSecondPassFailure {
+            Err(Box::new(ActionSecondPassFailure {
                 data,
                 first_pass_result: first.unwrap_or_default(),
-            })
+            }))
         }
     }
 }

@@ -214,14 +214,13 @@ fn amf_data_bytes(amf_data: Option<&Amf3Value>, version: i32) -> Option<Vec<u8>>
     Some(sos.finish())
 }
 
-#[expect(
-    clippy::type_complexity,
-    reason = "extracted place fields mirror the Java getter set"
-)]
-fn extract_place(
-    tag: &ResolvedTag,
-    version: i32,
-) -> (
+/// Extracted place fields (see [`extract_place`]):
+/// depth, character id, class name, matrix, instance
+/// name, color transform, clip actions, cache-as-bitmap,
+/// blend mode, filters, ratio, clip depth, rgba,
+/// visible, move flag, has-image, place-object number,
+/// morph data.
+type PlaceFields = (
     i32,
     i32,
     Option<String>,
@@ -240,7 +239,9 @@ fn extract_place(
     bool,
     i32,
     Option<Vec<u8>>,
-) {
+);
+
+fn extract_place(tag: &ResolvedTag, version: i32) -> PlaceFields {
     match tag {
         ResolvedTag::PlaceObject(po) => (
             po.get_depth(),

@@ -117,8 +117,8 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         must_rc(obj).as_any().downcast_ref::<LocalRegAvm2Item>(),
     ) {
         let regs = LocalIncDec {
-            value_reg: value_local.reg_index,
-            name_reg: multiname.name.and_then(|name_id| {
+            value: value_local.reg_index,
+            name: multiname.name.and_then(|name_id| {
                 with_item(name_id, |name| {
                     name.as_any()
                         .downcast_ref::<LocalRegAvm2Item>()
@@ -126,7 +126,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
                 })
                 .unwrap_or_default()
             }),
-            obj_reg: obj_local.reg_index,
+            obj: obj_local.reg_index,
         };
         if try_local_reg_incdec(ctx, &regs, &multiname) {
             return;
