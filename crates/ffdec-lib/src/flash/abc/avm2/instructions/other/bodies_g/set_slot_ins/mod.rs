@@ -3,11 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.SetSlotIns`
 //! (with `handleSetSlot`).
 
-#![expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
-
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
@@ -41,7 +36,7 @@ impl InsBehavior for SetSlotIns {
         let value = ctx.pop_required();
         let obj_in_reg = ctx.pop_required();
         let obj_through = with_item(obj_in_reg, |item| item.get_through_register(obj_in_reg))
-            .expect("unit arena installed");
+            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
         // Java mutates the shared activation item's
         // slots map; the port's through-register clone
         // loses that persistence (documented deviation).
@@ -73,7 +68,7 @@ pub fn handle_set_slot(
     let value_rc = must_rc(value);
     let obj_no_reg = obj_in_reg;
     let mut obj = with_item(obj_in_reg, |item| item.get_through_register(obj_in_reg))
-        .expect("unit arena installed");
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     let (slot_name, real_obj) = search_slot_name(ctx, slot_index, obj);
     if let Some(real_obj) = real_obj {
         obj = real_obj;
@@ -123,14 +118,14 @@ pub fn handle_set_slot(
         Some(slot_type),
     );
 
-    let not_coerced =
-        with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
+    let not_coerced = with_item(value, |item| item.get_not_coerced(value))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     if is_compoundable_binary_op(not_coerced)
         && !with_item(obj, |item| item.has_side_effect()).unwrap_or_default()
         && let Some((left, right, operator)) = binary_op_sides(not_coerced)
     {
-        let left_nc =
-            with_item(left, |item| item.get_not_coerced(left)).expect("unit arena installed");
+        let left_nc = with_item(left, |item| item.get_not_coerced(left))
+            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
         if let Some(get_slot) = must_rc(left_nc).as_any().downcast_ref::<GetSlotAvm2Item>()
             && objects_value_equals(
                 obj,

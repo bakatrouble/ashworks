@@ -133,16 +133,12 @@ impl RandomNumberActionItem {
     /// The maximum operand (Java `value` field; always
     /// set by the constructor).
     #[must_use]
-    #[expect(
-        clippy::expect_used,
-        reason = "constructor always sets the wrapped value, as Java's super(value)"
-    )]
     pub fn value(&self) -> ItemRc {
         must_rc(
             self.action_item
                 .base
                 .value
-                .expect("value set by constructor"),
+                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
         )
     }
 

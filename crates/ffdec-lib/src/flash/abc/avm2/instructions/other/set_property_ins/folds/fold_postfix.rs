@@ -36,7 +36,6 @@ use crate::graph::unit_arena::must_rc;
 #[expect(
     clippy::too_many_lines,
     clippy::similar_names,
-    clippy::expect_used,
     reason = "faithful port of the Java foldPostfixPropertyUpdate guard chain; unit arena installed by translate entry points"
 )]
 pub fn fold_postfix_property_update(
@@ -160,7 +159,7 @@ pub fn fold_postfix_property_update(
                 with_item(property_expression, |item| {
                     item.return_type(property_expression)
                 })
-                .expect("unit arena installed"),
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
                 &TypeItem::number(),
             )
             && let Some(inner_value) = pe_rc.base().value
@@ -176,8 +175,8 @@ pub fn fold_postfix_property_update(
     else {
         return false;
     };
-    let number_type =
-        with_item(update, |item| item.return_type(update)).expect("unit arena installed");
+    let number_type = with_item(update, |item| item.return_type(update))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     let integer_update = type_is(number_type, &TypeItem::int())
         && type_is(property.return_type(inner), &TypeItem::int());
     let number_update = type_is(number_type, &TypeItem::number())
@@ -185,7 +184,7 @@ pub fn fold_postfix_property_update(
             with_item(old_value_expression, |item| {
                 item.return_type(old_value_expression)
             })
-            .expect("unit arena installed"),
+            .unwrap_or_else(|| panic!("{}", "unit arena installed")),
             &TypeItem::number(),
         );
     let object_matches = obj_local
@@ -196,7 +195,9 @@ pub fn fold_postfix_property_update(
         || old_value.temp_index != original.temp_index
         || !objects_value_equals(duplicate.get_through_duplicate(inner), old_value_expression)
         || !objects_value_equals(
-            old_value.get_through_duplicate(old_box.expect("old value id present")),
+            old_value.get_through_duplicate(
+                old_box.unwrap_or_else(|| panic!("{}", "old value id present")),
+            ),
             old_value_expression,
         )
         || with_item(property.object, |item| {

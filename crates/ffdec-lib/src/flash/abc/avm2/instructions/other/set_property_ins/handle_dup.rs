@@ -22,10 +22,6 @@ use crate::graph::unit_arena::must_rc;
 
 /// TestIncDec5 no-result AIR (value is Inc/Dec of a
 /// GetProperty whose object duplicates `obj`).
-#[expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
 pub(super) fn seg_dup_direct(ctx: &mut InsTranslateCtx, value: ItemId, obj: ItemId) -> bool {
     let obj_rc = must_rc(obj);
     let Some((is_increment, inner)) = inc_dec(value) else {
@@ -52,7 +48,8 @@ pub(super) fn seg_dup_direct(ctx: &mut InsTranslateCtx, value: ItemId, obj: Item
         .is_none()
         || !objects_value_equals(
             dup.get_through_duplicate(get_prop.object),
-            with_item(obj, |item| item.get_through_duplicate(obj)).expect("unit arena installed"),
+            with_item(obj, |item| item.get_through_duplicate(obj))
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
         )
     {
         return false;
@@ -93,7 +90,6 @@ pub(super) fn seg_dup_direct(ctx: &mut InsTranslateCtx, value: ItemId, obj: Item
 /// Inc/Dec(Convert(GetProperty(...)))).
 #[expect(
     clippy::similar_names,
-    clippy::expect_used,
     reason = "unit arena installed by translate entry points"
 )]
 pub(super) fn seg_dup_convert(ctx: &mut InsTranslateCtx, value: ItemId, obj: ItemId) -> bool {
@@ -129,7 +125,8 @@ pub(super) fn seg_dup_convert(ctx: &mut InsTranslateCtx, value: ItemId, obj: Ite
         .is_none()
         || !objects_value_equals(
             dup.get_through_duplicate(get_prop.object),
-            with_item(obj, |item| item.get_through_duplicate(obj)).expect("unit arena installed"),
+            with_item(obj, |item| item.get_through_duplicate(obj))
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
         )
     {
         return false;

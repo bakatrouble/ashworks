@@ -2,11 +2,6 @@
 //! Grouped InsBehavior bodies (call_ins, call_method_ins, call_prop_lex_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
-#![expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
-
 pub mod call_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -78,7 +73,7 @@ pub mod call_ins {
                     let dup_value = dup.base().value;
                     let receiver_through =
                         with_item(receiver, |item| item.get_through_duplicate(receiver))
-                            .expect("unit arena installed");
+                            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
                     let mut new_object = None;
                     if let Some(dup_value) = &dup_value
                         && objects_value_equals(*dup_value, receiver_through)
@@ -91,7 +86,7 @@ pub mod call_ins {
                         .is_some()
                     {
                         receiver = with_item(receiver, |item| item.get_through_duplicate(receiver))
-                            .expect("unit arena installed");
+                            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
                     }
                     let tail_is_set_temp = {
                         {

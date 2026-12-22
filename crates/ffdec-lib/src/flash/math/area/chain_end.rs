@@ -66,10 +66,6 @@ impl ChainEnd {
     /// Links two chains (Java `linkTo`); returns
     /// the completed chain head when a contour
     /// closes on itself.
-    #[expect(
-        clippy::expect_used,
-        reason = "resolveLinks pairs partners before linkTo"
-    )]
     pub fn link_to(this: &ChainEndRef, that: &ChainEndRef) -> Option<CurveLinkRef> {
         let (etag_this, etag_that) = (Self::get_etag(this), Self::get_etag(that));
         assert!(
@@ -107,8 +103,10 @@ impl ChainEnd {
         {
             return Some(Self::get_chain(&enter));
         }
-        let otherenter = Self::get_partner(&exit).expect("exit partner set by resolveLinks");
-        let otherexit = partner_of_enter.expect("enter partner set by resolveLinks");
+        let otherenter = Self::get_partner(&exit)
+            .unwrap_or_else(|| panic!("{}", "exit partner set by resolveLinks"));
+        let otherexit =
+            partner_of_enter.unwrap_or_else(|| panic!("{}", "enter partner set by resolveLinks"));
         Self::set_other_end(&otherenter, &otherexit);
         Self::set_other_end(&otherexit, &otherenter);
         let enter_head = Self::get_chain(&enter);

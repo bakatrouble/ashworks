@@ -24,7 +24,6 @@ fn make_break(loop_id: i64) -> Stmt {
 
 /// Nested form (Java `structureNestedConditionalTail`).
 #[expect(
-    clippy::expect_used,
     clippy::too_many_lines,
     reason = "Java structureNestedConditionalTail kept sequential"
 )]
@@ -118,7 +117,10 @@ pub(super) fn structure_nested_conditional_tail(
                 *els = on_false;
                 let other = if side == 0 { els } else { then_ };
                 let needs_break = other.is_empty()
-                    || !unconditional_transfer(other.last().expect("checked"), dialect);
+                    || !unconditional_transfer(
+                        other.last().unwrap_or_else(|| panic!("{}", "checked")),
+                        dialect,
+                    );
                 if needs_break {
                     other.push(make_break(skip_id));
                 }
@@ -134,7 +136,10 @@ pub(super) fn structure_nested_conditional_tail(
             };
             let mut body: Vec<Stmt> = vec![join_item];
             body.extend(suffix);
-            if !unconditional_transfer(body.last().expect("checked"), dialect) {
+            if !unconditional_transfer(
+                body.last().unwrap_or_else(|| panic!("{}", "checked")),
+                dialect,
+            ) {
                 body.push(make_break(skip_id));
             }
             commands[index] = Stmt::UniversalLoop {

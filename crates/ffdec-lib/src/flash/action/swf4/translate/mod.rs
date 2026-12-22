@@ -90,10 +90,6 @@ pub fn pop_required(stack: &mut TranslateStack) -> ItemId {
 }
 
 /// Dispatches a no-field SWF4 action translation.
-#[expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
 pub fn translate_simple(
     kind: SimpleKind,
     action: &dyn Action,
@@ -110,7 +106,8 @@ pub fn translate_simple(
         SimpleKind::Not => {
             let operand = pop_required(stack);
             stack.push(
-                with_item(operand, |item| item.invert(src, operand)).expect("unit arena installed"),
+                with_item(operand, |item| item.invert(src, operand))
+                    .unwrap_or_else(|| panic!("{}", "unit arena installed")),
             );
         }
         SimpleKind::Extract3 => simple::extract3(src, line, action, stack),

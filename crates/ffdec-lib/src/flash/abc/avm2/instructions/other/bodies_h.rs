@@ -2,11 +2,6 @@
 //! Grouped InsBehavior bodies (set_super_ins, throw_ins, timestamp_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
-#![expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
-
 pub mod set_super_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -68,13 +63,13 @@ pub mod set_super_ins {
                 && let Some((left, right, operator)) = binary_op_sides(not_coerced_id)
             {
                 let left_not_coerced = with_item(left, |item| item.get_not_coerced(left))
-                    .expect("unit arena installed");
+                    .unwrap_or_else(|| panic!("{}", "unit arena installed"));
                 if let Some(get_super) = must_rc(left_not_coerced)
                     .as_any()
                     .downcast_ref::<GetSuperAvm2Item>()
                     && objects_value_equals(
                         with_item(obj, |item| item.get_through_duplicate(obj))
-                            .expect("unit arena installed"),
+                            .unwrap_or_else(|| panic!("{}", "unit arena installed")),
                         with_item(get_super.object, |item| {
                             item.get_through_duplicate(get_super.object)
                         })

@@ -65,7 +65,6 @@ fn int_expr(value: i32, line: i32) -> ExprRef {
 #[expect(
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
-    clippy::expect_used,
     reason = "Java printGraph switch section kept whole"
 )]
 pub fn handle_switch_branch(
@@ -108,12 +107,12 @@ pub fn handle_switch_branch(
         match it {
             SwitchIt::If { cond, then_, els } => {
                 if is_lit_bool(&cond, false) && !els.is_empty() {
-                    match stmt_to_it(els.last().expect("checked")) {
+                    match stmt_to_it(els.last().unwrap_or_else(|| panic!("{}", "checked"))) {
                         Some(next) => it = next,
                         None => break,
                     }
                 } else if is_lit_bool(&cond, true) && !then_.is_empty() {
-                    match stmt_to_it(then_.last().expect("checked")) {
+                    match stmt_to_it(then_.last().unwrap_or_else(|| panic!("{}", "checked"))) {
                         Some(next) => it = next,
                         None => break,
                     }

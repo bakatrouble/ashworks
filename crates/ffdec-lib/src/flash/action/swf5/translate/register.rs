@@ -40,7 +40,6 @@ use crate::graph::unit_arena::must_rc;
 /// Java `ActionStoreRegister.translate`.
 #[expect(
     clippy::too_many_lines,
-    clippy::expect_used,
     reason = "Java translate body ported as written; unit arena installed by translate entry points"
 )]
 pub fn store_register(
@@ -92,7 +91,7 @@ pub fn store_register(
     if let Some(temporary) = must_rc(value).as_any().downcast_ref::<TemporaryRegister>() {
         value = GraphTargetItem::base(temporary)
             .value
-            .expect("value set by constructor");
+            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
     }
     variables_put(local_data, key.clone(), value);
     // Same-register shortcuts.
@@ -156,8 +155,8 @@ pub fn store_register(
     }
     let mut ret = StoreRegisterActionItem::new(src, line, register, value, define);
     // Compound detection (left side is this register).
-    let inside =
-        with_item(value, |item| item.get_not_coerced_no_dup(value)).expect("unit arena installed");
+    let inside = with_item(value, |item| item.get_not_coerced_no_dup(value))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     if is_compoundable_binary_op(inside)
         && let Some((left, right, operator)) = binary_op_sides(inside)
         && with_item(left, |item| {

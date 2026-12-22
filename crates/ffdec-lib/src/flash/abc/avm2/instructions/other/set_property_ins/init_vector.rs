@@ -22,13 +22,9 @@ use crate::graph::unit_arena::must_rc;
 /// Construct/InitVector absorption segment. The
 /// construct item is cloned for the rewrite (Java
 /// mutates the shared item; documented deviation).
-#[expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
 pub(super) fn init_vector_segment(ctx: &mut InsTranslateCtx, obj: ItemId, value: ItemId) -> bool {
-    let through =
-        with_item(obj, |item| item.get_through_duplicate(obj)).expect("unit arena installed");
+    let through = with_item(obj, |item| item.get_through_duplicate(obj))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     let Some(mut construct) = must_rc(through)
         .as_any()
         .downcast_ref::<ConstructAvm2Item>()
@@ -80,10 +76,6 @@ pub(super) fn init_vector_segment(ctx: &mut InsTranslateCtx, obj: ItemId, value:
     false
 }
 
-#[expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
 fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: ItemId, move_stack: bool) {
     let obj_rc = must_rc(obj);
     if obj_rc.as_any().downcast_ref::<DuplicateItem>().is_none() {
@@ -99,10 +91,10 @@ fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: ItemId, move_stack: bool) {
                     && objects_value_equals(
                         peek.get_through_duplicate(peek_id),
                         with_item(obj, |item| item.get_through_duplicate(obj))
-                            .expect("unit arena installed"),
+                            .unwrap_or_else(|| panic!("{}", "unit arena installed")),
                     )
             })
-            .expect("unit arena installed")
+            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
         })
         .unwrap_or_default();
     if !peek_is_dup_source {

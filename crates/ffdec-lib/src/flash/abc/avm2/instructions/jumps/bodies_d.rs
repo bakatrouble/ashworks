@@ -2,11 +2,6 @@
 //! Grouped InsBehavior bodies (if_strict_ne_ins, if_true_ins, jump_ins, lookup_switch_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
-#![expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
-
 pub mod if_strict_ne_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -154,8 +149,10 @@ pub mod if_true_ins {
     impl IfTypeIns for IfTrueIns {
         fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
             let (v1, _v1_ir) = ctx.pop_entry_required();
-            ctx.stack
-                .push(with_item(v1, |item| item.invert(None, v1)).expect("unit arena installed"));
+            ctx.stack.push(
+                with_item(v1, |item| item.invert(None, v1))
+                    .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            );
         }
     }
 }

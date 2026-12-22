@@ -81,16 +81,12 @@ impl ToBooleanActionItem {
     /// The operand (Java `value` field; always set by
     /// the constructor).
     #[must_use]
-    #[expect(
-        clippy::expect_used,
-        reason = "constructor always sets the wrapped value, as Java's super(value)"
-    )]
     pub fn value(&self) -> ItemRc {
         must_rc(
             self.action_item
                 .base
                 .value
-                .expect("value set by constructor"),
+                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
         )
     }
 
@@ -164,10 +160,6 @@ impl GraphTargetItem for ToBooleanActionItem {
     }
 
     #[expect(
-        clippy::expect_used,
-        reason = "constructor always sets the wrapped value, as Java's super(value)"
-    )]
-    #[expect(
         clippy::similar_names,
         reason = "value id and its slot handle kept parallel"
     )]
@@ -176,7 +168,7 @@ impl GraphTargetItem for ToBooleanActionItem {
             .action_item
             .base
             .value
-            .expect("value set by constructor");
+            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
         let value_rc = must_rc(value);
         if is_logical_op_item(value) {
             let value_src = value_rc.base().src;

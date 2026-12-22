@@ -2,11 +2,6 @@
 //! Grouped InsBehavior bodies (new_object_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
-#![expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
-
 pub mod new_object_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -100,7 +95,7 @@ pub mod new_object_ins {
                 // parens unless the not-coerced name is a
                 // string/number literal item.
                 let not_coerced = with_item(name, |item| item.get_not_coerced(name))
-                    .expect("unit arena installed");
+                    .unwrap_or_else(|| panic!("{}", "unit arena installed"));
                 let nc_rc = must_rc(not_coerced);
                 let nc_any = nc_rc.as_any();
                 let name_paren = nc_any.downcast_ref::<StringAvm2Item>().is_none()

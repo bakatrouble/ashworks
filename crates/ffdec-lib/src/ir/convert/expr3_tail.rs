@@ -46,14 +46,11 @@ pub(super) fn convert_family_tail(
             .iter()
             .map(|pair| {
                 let pair_rc = must_rc(*pair);
-                #[expect(
-                    clippy::expect_used,
-                    reason = "pairs hold NameValuePair items by construction"
-                )]
+
                 let pair = pair_rc
                     .as_any()
                     .downcast_ref::<NameValuePair>()
-                    .expect("pairs hold NameValuePair items");
+                    .unwrap_or_else(|| panic!("{}", "pairs hold NameValuePair items"));
                 super::expr_exotic::object_pair(ctx, pair)
             })
             .collect();

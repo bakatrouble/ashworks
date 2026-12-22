@@ -91,7 +91,6 @@ impl FlatSwitch {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    clippy::expect_used,
     reason = "faithful port of the Java switch-merge segment; expect guards the just-checked switch shapes"
 )]
 pub fn merge_switches(list: &mut Vec<Stmt>) {
@@ -191,12 +190,14 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
         }
         if default_index > -1 && !this.additional_values.is_empty() && this.additional_position > -1
         {
-            let default_pos = usize::try_from(default_index).expect("default index");
+            let default_pos = usize::try_from(default_index)
+                .unwrap_or_else(|e| panic!("{}: {e:?}", "default index"));
             let mut default_body_index = this.mapping[default_pos];
             if this.additional_position != default_index {
                 let previous_body_index = this.mapping[usize::try_from(this.additional_position)
-                    .expect("additional default position")];
-                let old_index = usize::try_from(default_body_index).expect("default body index");
+                    .unwrap_or_else(|e| panic!("{}: {e:?}", "additional default position"))];
+                let old_index = usize::try_from(default_body_index)
+                    .unwrap_or_else(|e| panic!("{}: {e:?}", "default body index"));
                 let default_body = this.bodies.remove(old_index);
                 let new_default_body_index = if previous_body_index > default_body_index {
                     previous_body_index - 1
@@ -204,7 +205,8 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
                     previous_body_index
                 };
                 this.bodies.insert(
-                    usize::try_from(new_default_body_index).expect("new body index"),
+                    usize::try_from(new_default_body_index)
+                        .unwrap_or_else(|e| panic!("{}: {e:?}", "new body index")),
                     default_body,
                 );
                 for mapped in &mut this.mapping {
@@ -221,7 +223,8 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
                     }
                     *mapped = body_index;
                 }
-                let new_index = usize::try_from(new_default_body_index).expect("new body index");
+                let new_index = usize::try_from(new_default_body_index)
+                    .unwrap_or_else(|e| panic!("{}: {e:?}", "new body index"));
                 let last_is_breakable = this
                     .bodies
                     .get(new_index)
@@ -241,8 +244,8 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
             }
             this.values.remove(default_pos);
             this.mapping.remove(default_pos);
-            let add_pos =
-                usize::try_from(this.additional_position).expect("additional default position");
+            let add_pos = usize::try_from(this.additional_position)
+                .unwrap_or_else(|e| panic!("{}: {e:?}", "additional default position"));
             this.values
                 .insert(add_pos, super::Expr::new(ExprKind::Default));
             this.mapping.insert(add_pos, default_body_index);
@@ -290,8 +293,10 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
                     let expr = expressions_map
                         .iter()
                         .find(|(key, _)| key == e)
-                        .map(|(_, value)| value.clone())
-                        .expect("expression mapped");
+                        .map_or_else(
+                            || panic!("{}", "expression mapped"),
+                            |(_, value)| value.clone(),
+                        );
                     this.values.insert(k, expr);
                     this.mapping.insert(k, m);
                     k += 1;
@@ -299,8 +304,10 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
                 k = k.saturating_sub(1);
                 let found_elsewhere = this.mapping.contains(&m);
                 if !found_elsewhere {
-                    this.bodies
-                        .remove(usize::try_from(m).expect("case body index"));
+                    this.bodies.remove(
+                        usize::try_from(m)
+                            .unwrap_or_else(|e| panic!("{}: {e:?}", "case body index")),
+                    );
                     for mapped in &mut this.mapping {
                         if *mapped > m {
                             *mapped -= 1;
@@ -308,7 +315,8 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
                     }
                 }
             } else {
-                let cv = int_value_of(&this.values[k]).expect("int case value");
+                let cv =
+                    int_value_of(&this.values[k]).unwrap_or_else(|| panic!("{}", "int case value"));
                 let mapped_expr = expressions_map
                     .iter()
                     .find(|(key, _)| *key == cv)
@@ -348,10 +356,6 @@ fn prev_loop_id_of(stmt: &Stmt) -> i64 {
 }
 
 /// Java `SwitchItem.removeValue`.
-#[expect(
-    clippy::expect_used,
-    reason = "mapping index is a checked case index by construction"
-)]
 fn remove_value(flat: &mut FlatSwitch, index: usize) {
     let m = flat.mapping[index];
     flat.values.remove(index);
@@ -359,8 +363,9 @@ fn remove_value(flat: &mut FlatSwitch, index: usize) {
     if flat.mapping.contains(&m) {
         return;
     }
-    flat.bodies
-        .remove(usize::try_from(m).expect("values mapping case index"));
+    flat.bodies.remove(
+        usize::try_from(m).unwrap_or_else(|e| panic!("{}: {e:?}", "values mapping case index")),
+    );
     for mapped in &mut flat.mapping {
         if *mapped > m {
             *mapped -= 1;

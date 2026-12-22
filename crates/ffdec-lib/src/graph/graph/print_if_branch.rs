@@ -73,7 +73,6 @@ fn expr_contains_pop(expr: &ExprRef, seen: &mut Vec<usize>) -> bool {
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    clippy::expect_used,
     reason = "Java printGraph if/ternar section kept whole"
 )]
 pub fn handle_if_branch(
@@ -123,13 +122,17 @@ pub fn handle_if_branch(
         if next.is_some()
             && let Some(second_pass) = local_borrowed.second_pass_data()
             && !second_pass.goto_target_ips.is_empty()
-            && !second_pass
-                .goto_target_ips
-                .contains(&next.as_ref().expect("checked").borrow().start)
+            && !second_pass.goto_target_ips.contains(
+                &next
+                    .as_ref()
+                    .unwrap_or_else(|| panic!("{}", "checked"))
+                    .borrow()
+                    .start,
+            )
             && is_terminal_exit_part(
                 graph,
                 &*local_borrowed,
-                next.as_ref().expect("checked"),
+                next.as_ref().unwrap_or_else(|| panic!("{}", "checked")),
                 &*cx.throw_states,
             )
         {

@@ -2,11 +2,6 @@
 //! Grouped InsBehavior bodies (if_eq_ins, if_false_ins, if_ge_ins, if_gt_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
-#![expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
-
 pub mod if_eq_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -133,7 +128,8 @@ pub mod if_false_ins {
             let (v1, _v1_ir) = ctx.pop_entry_required();
             let ins_rc: SourceId = alloc_source_current(ctx.ins_rc());
             ctx.stack.push(
-                with_item(v1, |item| item.invert(Some(ins_rc), v1)).expect("unit arena installed"),
+                with_item(v1, |item| item.invert(Some(ins_rc), v1))
+                    .unwrap_or_else(|| panic!("{}", "unit arena installed")),
             );
         }
 

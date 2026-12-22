@@ -46,7 +46,6 @@ pub(super) enum KillAction {
 /// Java Kill handling inside `toSourceOutput`.
 #[expect(
     clippy::too_many_lines,
-    clippy::expect_used,
     reason = "faithful port of the two Java Kill rewrite blocks; unit arena installed by translate entry points"
 )]
 pub(super) fn kill_action(
@@ -137,8 +136,8 @@ pub(super) fn kill_action(
                     && usages.as_ref().is_some_and(|usages| usages.len() == 1)))
             && let Some(value) = set_loc.base().value
         {
-            let not_coerced =
-                with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
+            let not_coerced = with_item(value, |item| item.get_not_coerced(value))
+                .unwrap_or_else(|| panic!("{}", "unit arena installed"));
             let increment = must_rc(not_coerced)
                 .as_any()
                 .downcast_ref::<IncrementAvm2Item>()

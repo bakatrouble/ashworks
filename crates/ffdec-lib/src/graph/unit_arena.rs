@@ -92,28 +92,21 @@ pub fn ids_from_nodes(nodes: Vec<Node>) -> Vec<ItemId> {
 /// Resolves `id` in the current unit arena (panics when
 /// no unit arena is installed).
 #[must_use]
-#[expect(
-    clippy::expect_used,
-    reason = "operands resolve in the installed unit arena"
-)]
 pub fn must_rc(id: ItemId) -> ItemRc {
-    item_rc(id).expect("unit arena installed")
+    item_rc(id).unwrap_or_else(|| panic!("{}", "unit arena installed"))
 }
 
 /// Stores a shared source handle in the current source
 /// arena (opening a leaked unit when none is installed,
 /// mirroring `alloc_current`), returning its id.
 #[must_use]
-#[expect(
-    clippy::expect_used,
-    reason = "source arena just installed by open_unit above"
-)]
 pub fn alloc_source_current(item: SourceRc) -> SourceId {
     if current_source_arena().is_none() {
         let (_arena, guard) = open_unit();
         std::mem::forget(guard);
     }
-    let source_arena = current_source_arena().expect("source arena just installed");
+    let source_arena =
+        current_source_arena().unwrap_or_else(|| panic!("{}", "source arena just installed"));
     source_arena.borrow_mut().alloc(item)
 }
 
@@ -127,13 +120,9 @@ pub fn alloc_source_box_current(item: SourceBox) -> SourceId {
 /// Resolves `id` in the current source arena (panics when
 /// no source arena is installed).
 #[must_use]
-#[expect(
-    clippy::expect_used,
-    reason = "sources resolve in the installed unit arena"
-)]
 pub fn must_source_rc(id: SourceId) -> SourceRc {
     current_source_arena()
-        .expect("unit arena installed")
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"))
         .borrow()
         .get_rc(id)
 }

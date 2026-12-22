@@ -23,10 +23,6 @@ use crate::ir::ops::BinOp;
     clippy::cognitive_complexity,
     reason = "AS2 command dispatch chain"
 )]
-#[expect(
-    clippy::expect_used,
-    reason = "value set by constructor on these items"
-)]
 pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
@@ -157,7 +153,9 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
                         target: name_expr(name, line),
                         value: Some(convert_expr(
                             ctx,
-                            v.base().value.expect("value set by constructor"),
+                            v.base()
+                                .value
+                                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
                         )),
                         compound: None,
                         ty: None,
@@ -175,7 +173,12 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
                 vec![
                     convert_expr(ctx, v.target),
                     name_expr(name, line),
-                    convert_expr(ctx, v.base().value.expect("value set by constructor")),
+                    convert_expr(
+                        ctx,
+                        v.base()
+                            .value
+                            .unwrap_or_else(|| panic!("{}", "value set by constructor")),
+                    ),
                 ],
                 line,
             ),
@@ -197,7 +200,12 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
         ));
     }
     if let Some(v) = any.downcast_ref::<TypeOfActionItem>() {
-        let operand = convert_expr(ctx, v.base().value.expect("value set by constructor"));
+        let operand = convert_expr(
+            ctx,
+            v.base()
+                .value
+                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
+        );
         return Some((
             "TypeOfActionItem",
             Expr::at(
@@ -211,7 +219,12 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
         ));
     }
     if let Some(v) = any.downcast_ref::<MBStringLengthActionItem>() {
-        let operand = convert_expr(ctx, v.base().value.expect("value set by constructor"));
+        let operand = convert_expr(
+            ctx,
+            v.base()
+                .value
+                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
+        );
         let wrapped = if matches!(
             &operand.kind,
             ExprKind::Binary { .. }

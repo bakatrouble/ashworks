@@ -239,10 +239,6 @@ pub mod get_lex_ins {
                 .unwrap_or_else(|| InstructionDefinition::unknown(GetLex))
         }
 
-        #[expect(
-            clippy::expect_used,
-            reason = "Java requires localData constants for the lex item"
-        )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let resolution = resolve_lex_type(ctx, multiname_index);
@@ -250,7 +246,7 @@ pub mod get_lex_ins {
                 .local_data
                 .constants_avm2
                 .as_ref()
-                .expect("getlex requires constants in local data");
+                .unwrap_or_else(|| panic!("{}", "getlex requires constants in local data"));
             ctx.stack.push_auto(
                 alloc_current(Box::new(GetLexAvm2Item::new(
                     Some(ctx.ins_rc()),

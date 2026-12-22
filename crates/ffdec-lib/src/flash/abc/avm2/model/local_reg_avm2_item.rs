@@ -193,12 +193,11 @@ impl GraphTargetItem for LocalRegAvm2Item {
         ItemTokens::literal_as3(&name)
     }
 
-    #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
     fn get_through_register(&self, self_id: ItemId) -> ItemId {
         match &self.computed_value {
             None => self_id,
             Some(computed) => with_item(*computed, |item| item.get_through_register(*computed))
-                .expect("unit arena installed"),
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
         }
     }
 

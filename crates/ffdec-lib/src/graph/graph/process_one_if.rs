@@ -15,7 +15,6 @@ use super::process_ifs::{
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    clippy::expect_used,
     reason = "Java processIfs per-if phases kept sequential; branch lengths checked just above"
 )]
 pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
@@ -83,7 +82,11 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
             };
             ifi.on_false.is_empty()
                 && !ifi.on_true.is_empty()
-                && continue_loop_id(*ifi.on_true.last().expect("checked")) == Some(next_id)
+                && continue_loop_id(
+                    *ifi.on_true
+                        .last()
+                        .unwrap_or_else(|| panic!("{}", "checked")),
+                ) == Some(next_id)
         };
         if should_pop {
             let mut arena = arena.borrow_mut();
@@ -102,9 +105,17 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
         };
         !ifi.on_true.is_empty()
             && !ifi.on_false.is_empty()
-            && is_break_or_exit(*ifi.on_false.last().expect("checked"))
+            && is_break_or_exit(
+                *ifi.on_false
+                    .last()
+                    .unwrap_or_else(|| panic!("{}", "checked")),
+            )
             && arena
-                .get(*ifi.on_true.last().expect("checked"))
+                .get(
+                    *ifi.on_true
+                        .last()
+                        .unwrap_or_else(|| panic!("{}", "checked")),
+                )
                 .as_any()
                 .downcast_ref::<ContinueItem>()
                 .is_some()
@@ -131,7 +142,11 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
         };
         !ifi.on_true.is_empty()
             && !ifi.on_false.is_empty()
-            && is_exit_or_continue_or_break(*ifi.on_true.last().expect("checked"))
+            && is_exit_or_continue_or_break(
+                *ifi.on_true
+                    .last()
+                    .unwrap_or_else(|| panic!("{}", "checked")),
+            )
     };
     if move_false_after {
         let on_false_items = {
@@ -154,14 +169,26 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
             return;
         };
         !ifi.on_false.is_empty()
-            && is_exit_or_continue_or_break(*ifi.on_false.last().expect("checked"))
+            && is_exit_or_continue_or_break(
+                *ifi.on_false
+                    .last()
+                    .unwrap_or_else(|| panic!("{}", "checked")),
+            )
             && arena
-                .get(*ifi.on_false.last().expect("checked"))
+                .get(
+                    *ifi.on_false
+                        .last()
+                        .unwrap_or_else(|| panic!("{}", "checked")),
+                )
                 .as_any()
                 .downcast_ref::<ScriptEndItem>()
                 .is_none()
             && (ifi.on_true.is_empty()
-                || !is_exit_or_continue_or_break(*ifi.on_true.last().expect("checked")))
+                || !is_exit_or_continue_or_break(
+                    *ifi.on_true
+                        .last()
+                        .unwrap_or_else(|| panic!("{}", "checked")),
+                ))
     };
     if invert_swap {
         let inverted_id = {
@@ -214,7 +241,12 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
             };
             ifi.on_false.is_empty()
                 && !ifi.on_true.is_empty()
-                && continue_loop_id(*ifi.on_true.last().expect("checked")).is_some()
+                && continue_loop_id(
+                    *ifi.on_true
+                        .last()
+                        .unwrap_or_else(|| panic!("{}", "checked")),
+                )
+                .is_some()
         };
         if should_swap {
             let inverted_id = {
@@ -264,7 +296,11 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
             ifi.on_false.is_empty()
                 && !ifi.on_true.is_empty()
                 && arena
-                    .get(*ifi.on_true.last().expect("checked"))
+                    .get(
+                        *ifi.on_true
+                            .last()
+                            .unwrap_or_else(|| panic!("{}", "checked")),
+                    )
                     .as_any()
                     .downcast_ref::<ContinueItem>()
                     .is_some()

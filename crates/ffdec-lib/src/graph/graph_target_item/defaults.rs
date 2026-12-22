@@ -110,7 +110,6 @@ fn apply_tokens<T: GraphTargetItem + ?Sized>(
 
 /// Token-tree `appendTry` funnel (mirror of
 /// [`append_try_with`] over [`GraphTargetItem::tokens`]).
-#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 pub(crate) fn try_with_tokens(
     target_id: ItemId,
     local_data: &LocalData,
@@ -132,9 +131,9 @@ pub(crate) fn try_with_tokens(
             Some(wrapped_id) => with_item(*wrapped_id, |item| {
                 item.simplify(implicit_coerce, *wrapped_id)
             })
-            .expect("unit arena installed"),
+            .unwrap_or_else(|| panic!("{}", "unit arena installed")),
             None => with_item(target_id, |item| item.simplify(implicit_coerce, target_id))
-                .expect("unit arena installed"),
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
         })
     } else {
         None

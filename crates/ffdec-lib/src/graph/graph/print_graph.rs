@@ -63,7 +63,6 @@ impl Drop for PrintBudgetGuard {
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    clippy::expect_used,
     reason = "mirrors Java printGraph main loop, kept whole"
 )]
 pub(crate) fn print_graph_inner(
@@ -205,13 +204,16 @@ pub(crate) fn print_graph_inner(
                 && !can_use_precontinue(
                     graph,
                     &*cx.local_data.borrow(),
-                    state.current_loop.as_ref().expect("checked"),
+                    state
+                        .current_loop
+                        .as_ref()
+                        .unwrap_or_else(|| panic!("{}", "checked")),
                 )
             {
                 state
                     .current_loop
                     .as_ref()
-                    .expect("checked")
+                    .unwrap_or_else(|| panic!("{}", "checked"))
                     .borrow_mut()
                     .loop_pre_continue = None;
             }

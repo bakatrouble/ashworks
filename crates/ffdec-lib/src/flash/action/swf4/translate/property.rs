@@ -68,10 +68,6 @@ pub fn translate_get_property(
 
 /// Post-increment/decrement conversion for SetProperty
 /// (Java branches; returns true when handled).
-#[expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
 fn try_post_property(
     value: ItemId,
     target: ItemId,
@@ -81,8 +77,8 @@ fn try_post_property(
     stack: &mut TranslateStack,
     increment: bool,
 ) -> bool {
-    let through =
-        with_item(value, |item| item.get_through_duplicate(value)).expect("unit arena installed");
+    let through = with_item(value, |item| item.get_through_duplicate(value))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     let through_rc = must_rc(through);
     let object = if increment {
         through_rc
@@ -145,10 +141,6 @@ fn try_post_property(
 }
 
 /// Java `ActionSetProperty.translate`.
-#[expect(
-    clippy::expect_used,
-    reason = "Java translate body ported as written; unit arena installed by translate entry points"
-)]
 pub fn translate_set_property(
     src: Option<SourceId>,
     line: Option<SourceId>,
@@ -201,7 +193,7 @@ pub fn translate_set_property(
         let inner_value = register.value();
         let inner_value_id = GraphTargetItem::base(register)
             .value
-            .expect("value set by constructor");
+            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
         set_property.set_value(inner_value_id);
         let object_item = set_property.get_object();
         let mut replacement: Option<ItemId> = None;

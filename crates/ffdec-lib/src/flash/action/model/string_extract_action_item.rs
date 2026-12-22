@@ -119,7 +119,7 @@ macro_rules! string_extract_item {
                     self.action_item
                         .base
                         .value
-                        .expect("value set by constructor"),
+                        .unwrap_or_else(|| panic!("{}", "value set by constructor")),
                 )
             }
         }

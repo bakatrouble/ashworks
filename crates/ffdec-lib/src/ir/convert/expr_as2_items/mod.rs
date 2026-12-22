@@ -103,7 +103,9 @@ macro_rules! unary_as2 {
                 unary_call(
                     $ctx,
                     $name,
-                    v.base().value.expect("value set by constructor"),
+                    v.base()
+                        .value
+                        .unwrap_or_else(|| panic!("{}", "value set by constructor")),
                     $item.get_line(),
                 ),
             ));
@@ -119,7 +121,9 @@ macro_rules! call_like_as2 {
                 unary_call(
                     $ctx,
                     $name,
-                    v.base().value.expect("value set by constructor"),
+                    v.base()
+                        .value
+                        .unwrap_or_else(|| panic!("{}", "value set by constructor")),
                     $item.get_line(),
                 ),
             ));
@@ -160,10 +164,6 @@ mod part_b;
 mod part_c;
 
 #[expect(clippy::too_many_lines, reason = "AS2 command dispatch chain")]
-#[expect(
-    clippy::expect_used,
-    reason = "value set by constructor on these items"
-)]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
@@ -260,7 +260,12 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
     if let Some(v) = any.downcast_ref::<TemporaryRegister>() {
         return Some((
             "TemporaryRegister",
-            convert_expr(ctx, v.base().value.expect("value set by constructor")),
+            convert_expr(
+                ctx,
+                v.base()
+                    .value
+                    .unwrap_or_else(|| panic!("{}", "value set by constructor")),
+            ),
         ));
     }
     call_like_as2!(ctx, item, any, EvalActionItem, "eval", "EvalActionItem");

@@ -133,10 +133,6 @@ impl SwitchItem {
 
     /// Removes the value at `index` (Java `removeValue`, ported as
     /// written; indexes panic out of bounds as in Java).
-    #[expect(
-        clippy::expect_used,
-        reason = "case indexes in valuesMapping are non-negative by construction; Java throws on invalid state"
-    )]
     pub fn remove_value(&mut self, index: usize) {
         let m = self.values_mapping[index];
         self.case_values.remove(index);
@@ -146,7 +142,8 @@ impl SwitchItem {
                 return;
             }
         }
-        let m_usize = usize::try_from(m).expect("values mapping case index");
+        let m_usize =
+            usize::try_from(m).unwrap_or_else(|e| panic!("{}: {e:?}", "values mapping case index"));
         self.case_commands.remove(m_usize);
         for value in &mut self.values_mapping {
             if *value > m {

@@ -117,30 +117,21 @@ impl ItemArena {
 
     /// Shared view.
     #[must_use]
-    #[expect(
-        clippy::expect_used,
-        reason = "arena ids are valid and never reused after take_box"
-    )]
     pub fn get(&self, id: ItemId) -> &dyn GraphTargetItem {
         &***self.items[id.raw() as usize]
             .as_ref()
-            .expect("arena slot taken")
+            .unwrap_or_else(|| panic!("{}", "arena slot taken"))
     }
 
     /// Shared slot handle (cheap `Rc` bump).
     #[must_use]
-    #[expect(
-        clippy::expect_used,
-        reason = "arena ids are valid and never reused after take_box"
-    )]
     pub fn get_rc(&self, id: ItemId) -> ItemRc {
         self.items[id.raw() as usize]
             .clone()
-            .expect("arena slot taken")
+            .unwrap_or_else(|| panic!("{}", "arena slot taken"))
     }
 
     /// Exclusive view (COW: shared slots uniquify first).
-    #[expect(clippy::expect_used, reason = "slot uniquified above")]
     pub fn get_mut(&mut self, id: ItemId) -> &mut dyn GraphTargetItem {
         let index = id.raw() as usize;
         if Rc::strong_count(self.slot(index)) != 1 || Rc::weak_count(self.slot(index)) != 0 {
@@ -148,7 +139,8 @@ impl ItemArena {
             let copied = self.take_box(copied_id);
             self.replace_slot(index, copied);
         }
-        &mut **Rc::get_mut(self.slot_mut(index)).expect("arena slot uniquified above")
+        &mut **Rc::get_mut(self.slot_mut(index))
+            .unwrap_or_else(|| panic!("{}", "arena slot uniquified above"))
     }
 
     /// Replaces the item at `id` in place (same handle).
@@ -158,17 +150,13 @@ impl ItemArena {
 
     /// Shares `src`'s slot handle into `dst` (no copy;
     /// Java reference assignment into the slot).
-    #[expect(
-        clippy::expect_used,
-        reason = "arena ids are valid and never reused after take_box"
-    )]
     pub fn share_into(&mut self, dst: ItemId, src: ItemId) {
         let rc = self.items[src.raw() as usize]
             .clone()
-            .expect("arena slot taken");
+            .unwrap_or_else(|| panic!("{}", "arena slot taken"));
         let old = self.items[dst.raw() as usize]
             .replace(rc)
-            .expect("arena slot present");
+            .unwrap_or_else(|| panic!("{}", "arena slot present"));
         if Rc::strong_count(&old) == 1 {
             sub_live(1);
         }
@@ -176,30 +164,22 @@ impl ItemArena {
         self.nodes_created += 1;
     }
 
-    #[expect(
-        clippy::expect_used,
-        reason = "arena ids are valid and never reused after take_box"
-    )]
     fn slot(&self, index: usize) -> &ItemRc {
-        self.items[index].as_ref().expect("arena slot taken")
+        self.items[index]
+            .as_ref()
+            .unwrap_or_else(|| panic!("{}", "arena slot taken"))
     }
 
-    #[expect(
-        clippy::expect_used,
-        reason = "arena ids are valid and never reused after take_box"
-    )]
     fn slot_mut(&mut self, index: usize) -> &mut ItemRc {
-        self.items[index].as_mut().expect("arena slot taken")
+        self.items[index]
+            .as_mut()
+            .unwrap_or_else(|| panic!("{}", "arena slot taken"))
     }
 
-    #[expect(
-        clippy::expect_used,
-        reason = "arena ids are valid and never reused after take_box"
-    )]
     fn replace_slot(&mut self, index: usize, item: Box<dyn GraphTargetItem>) {
         let old = self.items[index]
             .replace(Rc::new(item))
-            .expect("arena slot present");
+            .unwrap_or_else(|| panic!("{}", "arena slot present"));
         if Rc::strong_count(&old) == 1 {
             sub_live(1);
         }
@@ -256,10 +236,6 @@ impl ItemArena {
 
     /// Takes the item out of its slot; the id must not be reused.
     #[must_use]
-    #[expect(
-        clippy::expect_used,
-        reason = "arena ids are valid and never reused after take_box"
-    )]
     pub fn take_box(&mut self, id: ItemId) -> Box<dyn GraphTargetItem> {
         let index = id.raw() as usize;
         if Rc::strong_count(self.slot(index)) != 1 || Rc::weak_count(self.slot(index)) != 0 {
@@ -268,7 +244,9 @@ impl ItemArena {
             let copied_id = self.shallow_copy(id);
             return self.take_box(copied_id);
         }
-        let slot = self.items[index].take().expect("arena slot taken");
+        let slot = self.items[index]
+            .take()
+            .unwrap_or_else(|| panic!("{}", "arena slot taken"));
         match Rc::try_unwrap(slot) {
             Ok(boxed) => {
                 sub_live(1);
@@ -377,13 +355,9 @@ pub fn alloc_current(item: Box<dyn GraphTargetItem>) -> ItemId {
 
 /// Shallow top-node copy of the item at `id` as a legacy
 /// box (panics when no unit arena is installed).
-#[expect(
-    clippy::expect_used,
-    reason = "clones resolve in the installed unit arena"
-)]
 #[must_use]
 pub fn clone_id(id: ItemId) -> Box<dyn GraphTargetItem> {
-    let arena = current_arena().expect("unit arena installed");
+    let arena = current_arena().unwrap_or_else(|| panic!("{}", "unit arena installed"));
     let mut arena = arena.borrow_mut();
     let copied = arena.shallow_copy(id);
     arena.take_box(copied)

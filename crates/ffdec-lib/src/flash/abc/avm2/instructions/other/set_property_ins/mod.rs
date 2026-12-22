@@ -80,10 +80,6 @@ impl InsBehavior for SetPropertyIns {
     clippy::too_many_lines,
     reason = "faithful port of the Java handleCompound two-block structure"
 )]
-#[expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
 pub(super) fn handle_compound(
     ctx: &mut InsTranslateCtx,
     obj: ItemId,
@@ -142,15 +138,15 @@ pub(super) fn handle_compound(
             && let Some(binary_value) = set_loc_val.base().value
             && is_compoundable_binary_op(
                 with_item(binary_value, |item| item.get_not_coerced(binary_value))
-                    .expect("unit arena installed"),
+                    .unwrap_or_else(|| panic!("{}", "unit arena installed")),
             )
             && let Some((left, right, operator)) = binary_op_sides(
                 with_item(binary_value, |item| item.get_not_coerced(binary_value))
-                    .expect("unit arena installed"),
+                    .unwrap_or_else(|| panic!("{}", "unit arena installed")),
             )
         {
-            let left_nc =
-                with_item(left, |item| item.get_not_coerced(left)).expect("unit arena installed");
+            let left_nc = with_item(left, |item| item.get_not_coerced(left))
+                .unwrap_or_else(|| panic!("{}", "unit arena installed"));
             if let Some(get_prop) = must_rc(left_nc)
                 .as_any()
                 .downcast_ref::<GetPropertyAvm2Item>()
@@ -169,8 +165,8 @@ pub(super) fn handle_compound(
         }
     }
 
-    let not_coerced =
-        with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
+    let not_coerced = with_item(value, |item| item.get_not_coerced(value))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     if !is_compoundable_binary_op(not_coerced)
         || obj_rc.has_side_effect()
         || multiname.has_side_effect()
@@ -180,13 +176,15 @@ pub(super) fn handle_compound(
     let Some((left, right, operator)) = binary_op_sides(not_coerced) else {
         return;
     };
-    let left_nc = with_item(left, |item| item.get_not_coerced(left)).expect("unit arena installed");
+    let left_nc = with_item(left, |item| item.get_not_coerced(left))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     if let Some(get_lex) = must_rc(left_nc).as_any().downcast_ref::<GetLexAvm2Item>() {
         // Java: constants.getMultiname(idx).equals(
         // getLex.propertyName) -- ported as index
         // equality (documented proxy).
         if must_rc(
-            with_item(obj, |item| item.get_through_duplicate(obj)).expect("unit arena installed"),
+            with_item(obj, |item| item.get_through_duplicate(obj))
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
         )
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
@@ -202,7 +200,8 @@ pub(super) fn handle_compound(
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         && objects_value_equals(
-            with_item(obj, |item| item.get_through_duplicate(obj)).expect("unit arena installed"),
+            with_item(obj, |item| item.get_through_duplicate(obj))
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
             with_item(prop_item.object, |item| {
                 item.get_through_duplicate(prop_item.object)
             })

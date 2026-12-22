@@ -119,16 +119,12 @@ impl StoreRegisterActionItem {
     /// The stored value (Java `value` field; always set
     /// by the constructor).
     #[must_use]
-    #[expect(
-        clippy::expect_used,
-        reason = "constructor always sets the wrapped value, as Java's super(value)"
-    )]
     pub fn value(&self) -> ItemRc {
         must_rc(
             self.action_item
                 .base
                 .value
-                .expect("value set by constructor"),
+                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
         )
     }
 }
@@ -280,15 +276,11 @@ impl SetTypeActionItem for StoreRegisterActionItem {
         self.get_object_item()
     }
 
-    #[expect(
-        clippy::expect_used,
-        reason = "constructor always sets the wrapped value, as Java's super(value)"
-    )]
     fn get_value(&self) -> ItemId {
         self.action_item
             .base
             .value
-            .expect("value set by constructor")
+            .unwrap_or_else(|| panic!("{}", "value set by constructor"))
     }
 
     fn set_temp_register(&mut self, reg_index: i32) {

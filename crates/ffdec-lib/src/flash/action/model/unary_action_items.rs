@@ -93,7 +93,7 @@ macro_rules! unary_value_item {
                     self.action_item
                         .base
                         .value
-                        .expect("value set by constructor"),
+                        .unwrap_or_else(|| panic!("{}", "value set by constructor")),
                 )
             }
         }
@@ -143,7 +143,7 @@ macro_rules! unary_value_item {
                     self.action_item
                         .base
                         .value
-                        .expect("value set by constructor"),
+                        .unwrap_or_else(|| panic!("{}", "value set by constructor")),
                 )
             }
 

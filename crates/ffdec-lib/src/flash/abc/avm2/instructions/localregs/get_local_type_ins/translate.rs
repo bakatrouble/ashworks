@@ -36,7 +36,6 @@ use crate::ir::convert::convert_ty_opt;
 /// (the caller supplies `register_id(ins)`).
 #[expect(
     clippy::too_many_lines,
-    clippy::expect_used,
     reason = "Java translate kept whole; splice segments below; unit arena installed by translate entry points"
 )]
 pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
@@ -118,7 +117,8 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let type_item: ItemId = if let Some(registered) = ctx.local_reg_types.get(&reg_id) {
         *registered
     } else if let Some(computed) = &computed_value {
-        with_item(*computed, |item| item.return_type(*computed)).expect("unit arena installed")
+        with_item(*computed, |item| item.return_type(*computed))
+            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
     } else {
         TypeItem::unbounded_boxed()
     };

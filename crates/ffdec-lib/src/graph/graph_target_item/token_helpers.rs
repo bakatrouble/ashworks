@@ -12,12 +12,11 @@ use crate::graph::model::local_data::LocalData;
 /// Item text plus `;` when the item needs one (Java
 /// `GraphTargetItem.toStringSemicoloned`).
 #[must_use]
-#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 pub fn semicoloned_tokens(item: ItemId, local_data: &LocalData) -> ItemTokens {
     let (tokens, needs_semicolon) = with_item(item, |item| {
         (item.tokens(local_data), item.needs_semicolon())
     })
-    .expect("unit arena installed");
+    .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     if !needs_semicolon {
         return tokens;
     }

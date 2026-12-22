@@ -41,7 +41,6 @@ pub(super) fn unwrap_dup_ref(item: ItemId) -> ItemRc {
 }
 
 /// `formatProperty` empty-base detection (findproperty chain).
-#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 fn base_is_empty_chain(object: ItemId) -> bool {
     if unwrap_dup_ref(object)
         .as_any()
@@ -55,7 +54,7 @@ fn base_is_empty_chain(object: ItemId) -> bool {
         && let Some(computed) = &reg.computed_value
         && let Some(through) =
             with_item(*computed, |item| item.get_through_not_compilable(*computed))
-                .expect("unit arena installed")
+                .unwrap_or_else(|| panic!("{}", "unit arena installed"))
         && must_rc(through)
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()

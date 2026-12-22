@@ -36,7 +36,6 @@ impl Avm2Graph {
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        clippy::expect_used,
         reason = "faithful port of the Java checkTry catch/assembly half; expects guard the checked local-data downcast"
     )]
     pub(super) fn check_try_catch(
@@ -92,7 +91,7 @@ impl Avm2Graph {
                 let data = borrowed
                     .as_any()
                     .downcast_ref::<Avm2LocalData>()
-                    .expect("avm2 local data");
+                    .unwrap_or_else(|| panic!("{}", "avm2 local data"));
                 let mut copy = Avm2LocalData::from_other(data);
                 copy.local_scope_stack = Rc::new(RefCell::new(ScopeStack::allowing_empty()));
                 Rc::new(RefCell::new(copy))

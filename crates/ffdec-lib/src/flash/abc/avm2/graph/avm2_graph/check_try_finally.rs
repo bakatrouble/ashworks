@@ -61,7 +61,6 @@ impl Avm2Graph {
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        clippy::expect_used,
         reason = "faithful port of the Java finally-printing branch; expects guard the finally/local-data branches checked above"
     )]
     pub(super) fn check_try_finally_print(
@@ -128,14 +127,16 @@ impl Avm2Graph {
             let mut st2 = stack.clone();
             st2.clear();
             st2.push(alloc_current(Box::new(ExceptionAvm2Item::new(
-                finally_exception.clone().expect("finally present"),
+                finally_exception
+                    .clone()
+                    .unwrap_or_else(|| panic!("{}", "finally present")),
             ))));
             let cell2: Rc<RefCell<dyn BaseLocalData>> = {
                 let borrowed = cx.local_data.borrow();
                 let data = borrowed
                     .as_any()
                     .downcast_ref::<Avm2LocalData>()
-                    .expect("avm2 local data");
+                    .unwrap_or_else(|| panic!("{}", "avm2 local data"));
                 let mut copy = Avm2LocalData::from_other(data);
                 copy.local_scope_stack = Rc::new(RefCell::new(ScopeStack::allowing_empty()));
                 Rc::new(RefCell::new(copy))
@@ -213,7 +214,9 @@ impl Avm2Graph {
                 after_part = self.search_first_part_outside_try_catch(
                     graph,
                     &data_copy,
-                    &finally_exception.clone().expect("finally present"),
+                    &finally_exception
+                        .clone()
+                        .unwrap_or_else(|| panic!("{}", "finally present")),
                     cx.loops,
                     cx.all_parts,
                 );

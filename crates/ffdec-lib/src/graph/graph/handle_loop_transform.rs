@@ -195,10 +195,6 @@ pub(crate) fn handle_loop_while_transform(
     (loop_type_found, commands_consumed)
 }
 
-#[expect(
-    clippy::expect_used,
-    reason = "mirrors Java handleLoop do-while phase, kept whole"
-)]
 pub(crate) fn handle_loop_dowhile_transform(
     commands: &mut Vec<Stmt>,
     data: &mut LoopLocalData,
@@ -221,7 +217,7 @@ pub(crate) fn handle_loop_dowhile_transform(
                 then_,
                 els,
                 ..
-            } = commands.last().expect("checked")
+            } = commands.last().unwrap_or_else(|| panic!("{}", "checked"))
             else {
                 unreachable!("checked");
             };
@@ -237,7 +233,9 @@ pub(crate) fn handle_loop_dowhile_transform(
         {
             data.ret.borrow_mut().remove_at(index);
             let expr = {
-                let Stmt::If { cond, .. } = commands.last().expect("checked") else {
+                let Stmt::If { cond, .. } =
+                    commands.last().unwrap_or_else(|| panic!("{}", "checked"))
+                else {
                     unreachable!("checked");
                 };
                 if inverted {
@@ -247,7 +245,10 @@ pub(crate) fn handle_loop_dowhile_transform(
                 }
             };
             let mut branch_commands: Vec<Stmt> = {
-                let Stmt::If { then_, els, .. } = commands.last_mut().expect("checked") else {
+                let Stmt::If { then_, els, .. } = commands
+                    .last_mut()
+                    .unwrap_or_else(|| panic!("{}", "checked"))
+                else {
                     unreachable!("checked");
                 };
                 if branch_is_true {

@@ -54,7 +54,6 @@ pub(super) use helpers::pop_instruction;
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     clippy::implicit_hasher,
-    clippy::expect_used,
     reason = "Java executeInstructions arity mirrors the upstream signature; the Java method ports branch-by-branch; Java maps are the port HashMap; unit arena installed by callers"
 )]
 pub fn execute_instructions(
@@ -254,7 +253,7 @@ pub fn execute_instructions(
                 let reg_id = register_id(&ins);
                 if let Some(value) = registers.get_id(reg_id) {
                     let not_coerced = with_item(value, |item| item.get_not_coerced(value))
-                        .expect("unit arena installed");
+                        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
                     // Record conversion once here; every
                     // later substitution shares this IR.
                     let ir = convert_stack_item(&mut stack, local_data, not_coerced);

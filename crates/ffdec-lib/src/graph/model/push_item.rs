@@ -59,13 +59,9 @@ impl PushItem {
 impl PushItem {
     /// Constructs a push item over `value` (Java constructor).
     #[must_use]
-    #[expect(
-        clippy::expect_used,
-        reason = "the pushed value resolves in the unit arena"
-    )]
     pub fn new(value: ItemId) -> Self {
         let mut base = item_rc(value)
-            .expect("unit arena")
+            .unwrap_or_else(|| panic!("{}", "unit arena"))
             .base()
             .clone_without_value();
         base.value = Some(value);

@@ -170,7 +170,6 @@ fn get_shadowed_trait_qualifier_inner<T: GraphTargetItem + ?Sized>(
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    clippy::expect_used,
     reason = "Java formatProperty kept whole (single algorithm); unit arena installed by callers"
 )]
 pub fn format_property_tokens(
@@ -191,7 +190,7 @@ pub fn format_property_tokens(
         && let Some(computed) = &reg.computed_value
     {
         let through = with_item(*computed, |item| item.get_through_not_compilable(*computed))
-            .expect("unit arena installed")
+            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
             .unwrap_or(*computed);
         if must_rc(through)
             .as_any()

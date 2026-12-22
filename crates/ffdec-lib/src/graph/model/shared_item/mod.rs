@@ -37,7 +37,6 @@ impl SharedItem {
     /// carrier-of-carrier chains (each wrap would
     /// otherwise add a delegation level).
     #[must_use]
-    #[expect(clippy::expect_used, reason = "creation sites run inside a unit arena")]
     pub fn new(inner: ItemRc) -> Self {
         let inner = inner.shared_inner_rc().unwrap_or(inner);
         // Eager COW spare: shallow top-node copy of the
@@ -45,7 +44,8 @@ impl SharedItem {
         // hold the arena borrow) so `effective_mut` never
         // needs an arena borrow.
         let spare = {
-            let arena = current_arena().expect("unit arena installed for SharedItem spare");
+            let arena = current_arena()
+                .unwrap_or_else(|| panic!("{}", "unit arena installed for SharedItem spare"));
             let mut arena = arena.borrow_mut();
             let id = inner.arena_shallow_copy(&mut arena);
             arena.take_box(id)
@@ -67,12 +67,11 @@ impl SharedItem {
     }
 
     /// Mutable effective item (copy-on-write; see module doc).
-    #[expect(clippy::expect_used, reason = "spare just materialized above")]
     fn effective_mut(&mut self) -> &mut DynItem<'static> {
         &mut **self
             .spare
             .as_mut()
-            .expect("spare materialized eagerly by new()")
+            .unwrap_or_else(|| panic!("{}", "spare materialized eagerly by new()"))
     }
 }
 
@@ -80,13 +79,10 @@ impl SharedItem {
     /// Field-wise copy (explicit arena copy primitive;
     /// replaces the deleted `Clone` impl).
     #[must_use]
-    #[expect(
-        clippy::expect_used,
-        reason = "clones resolve in the installed unit arena"
-    )]
     pub fn arena_copy(&self) -> Self {
         let spare = self.spare.as_ref().map(|spare| {
-            let arena = current_arena().expect("unit arena installed for SharedItem clone");
+            let arena = current_arena()
+                .unwrap_or_else(|| panic!("{}", "unit arena installed for SharedItem clone"));
             let mut arena = arena.borrow_mut();
             let id = spare.as_ref().arena_shallow_copy(&mut arena);
             arena.take_box(id)

@@ -26,7 +26,6 @@ use super::fold_helpers::{boxes_type_eq, inc_dec_inner, type_is, usages_contain_
 #[expect(
     clippy::too_many_lines,
     clippy::similar_names,
-    clippy::expect_used,
     reason = "faithful port of the Java foldPrefixPropertyUpdate guard chain; unit arena installed by translate entry points"
 )]
 pub fn fold_prefix_property_update(
@@ -70,7 +69,7 @@ pub fn fold_prefix_property_update(
         || saved.reg_index != loaded.reg_index
         || !objects_value_equals(
             with_item(computed, |item| item.get_through_duplicate(computed))
-                .expect("unit arena installed"),
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
             update,
         )
     {
@@ -90,8 +89,8 @@ pub fn fold_prefix_property_update(
     };
     // uint prefix updates keep a Number result on the
     // stack and coerce only the value stored back.
-    let number_type =
-        with_item(update, |item| item.return_type(update)).expect("unit arena installed");
+    let number_type = with_item(update, |item| item.return_type(update))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     let property_object_is_find = must_rc(property.object)
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()

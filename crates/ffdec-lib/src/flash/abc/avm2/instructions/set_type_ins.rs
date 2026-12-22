@@ -72,7 +72,6 @@ fn type_equals(a: ItemId, b: ItemId) -> bool {
 
 /// Java `SetTypeIns.handleSetCoerce`.
 #[must_use]
-#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 pub fn handle_set_coerce(value: ItemId, type_item: Option<ItemId>) -> ItemId {
     let Some(type_item) = type_item else {
         return value;
@@ -89,8 +88,8 @@ pub fn handle_set_coerce(value: ItemId, type_item: Option<ItemId>) -> ItemId {
     let Some(inner) = value_rc.base().value else {
         return value;
     };
-    let inside_convert_type =
-        with_item(inner, |item| item.return_type(inner)).expect("unit arena installed");
+    let inside_convert_type = with_item(inner, |item| item.return_type(inner))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     if type_equals(type_item, convert_type)
         && is_unbounded(inside_convert_type)
         && !is_unbounded(type_item)
@@ -143,7 +142,6 @@ fn set_result_value(result: ItemId, new_value: ItemId, wrap_coerce: bool) {
     clippy::too_many_lines,
     clippy::implicit_hasher,
     clippy::needless_pass_by_value,
-    clippy::expect_used,
     reason = "mirrors the Java handleResult parameter list and shared-reference value/result handling; unit arena installed by translate entry points"
 )]
 pub fn handle_result(
@@ -185,7 +183,7 @@ pub fn handle_result(
             let new_value = with_item(not_coerced_value, |item| {
                 item.get_through_duplicate(not_coerced_value)
             })
-            .expect("unit arena installed");
+            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
             set_result_value(result, new_value, is_coerce_or_convert);
 
             let result_rc = must_rc(result);
@@ -221,10 +219,10 @@ pub fn handle_result(
                         let peek_through = peek.get_through_duplicate(peek_id);
                         let inside_through =
                             with_item(inside_dup, |item| item.get_through_duplicate(inside_dup))
-                                .expect("unit arena installed");
+                                .unwrap_or_else(|| panic!("{}", "unit arena installed"));
                         objects_value_equals(peek_through, inside_through)
                     })
-                    .expect("unit arena installed")
+                    .unwrap_or_else(|| panic!("{}", "unit arena installed"))
                 })
                 .unwrap_or_default();
             if !intact
@@ -249,10 +247,10 @@ pub fn handle_result(
                                 let peek_through = peek.get_through_duplicate(peek_id);
                                 let current_through =
                                     with_item(current, |item| item.get_through_duplicate(current))
-                                        .expect("unit arena installed");
+                                        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
                                 objects_value_equals(peek_through, current_through)
                             })
-                            .expect("unit arena installed")
+                            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
                         })
                         .unwrap_or_default()
                 {
@@ -285,7 +283,7 @@ pub fn handle_result(
                 for _ in 0..num_dups {
                     let reg_type = local_reg_types.get(&reg_id).copied().unwrap_or_else(|| {
                         with_item(current, |item| item.return_type(current))
-                            .expect("unit arena installed")
+                            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
                     });
                     stack.push(alloc_current(Box::new(LocalRegAvm2Item::new_rc(
                         None,

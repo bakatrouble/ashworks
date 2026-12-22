@@ -183,10 +183,6 @@ struct UrlScheme {
     do_unload: bool,
 }
 
-#[expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
 fn url_scheme(url_string: ItemId) -> UrlScheme {
     use crate::flash::EcmaValue;
     use crate::flash::action::model::operations::StringAddActionItem;
@@ -195,7 +191,7 @@ fn url_scheme(url_string: ItemId) -> UrlScheme {
     let url_string_item = &**url_rc;
     let replace_url = |item: ItemId| {
         current_arena()
-            .expect("unit arena installed")
+            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
             .borrow_mut()
             .share_into(url_string, item);
     };

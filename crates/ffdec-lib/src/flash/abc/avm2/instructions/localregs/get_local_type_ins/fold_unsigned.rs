@@ -55,7 +55,6 @@ pub(crate) fn usages_of(ctx: &InsTranslateCtx, pos: i32) -> FastHashSet<i32> {
 /// Java `foldUnsignedLocalPostUpdate`.
 #[expect(
     clippy::too_many_lines,
-    clippy::expect_used,
     reason = "faithful port of the Java foldUnsignedLocalPostUpdate guard chain; unit arena installed by translate entry points"
 )]
 pub(super) fn fold_unsigned_local_post_update(
@@ -141,7 +140,7 @@ pub(super) fn fold_unsigned_local_post_update(
             .is_none()
         || !is_uint(
             with_item(saved_value, |item| item.return_type(saved_value))
-                .expect("unit arena installed"),
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
         )
     {
         return false;

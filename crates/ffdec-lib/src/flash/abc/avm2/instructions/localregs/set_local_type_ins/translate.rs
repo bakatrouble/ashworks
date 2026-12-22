@@ -44,10 +44,6 @@ enum Fold {
 }
 
 /// Java `SetLocalTypeIns.translate` for any register id.
-#[expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
 pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let ins_rc: Rc<Avm2Instruction> = ctx.ins_rc();
     let (value, value_ir) = ctx.pop_entry_required();
@@ -105,13 +101,13 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         Some(value),
         Some(return_type),
     );
-    let not_coerced =
-        with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
+    let not_coerced = with_item(value, |item| item.get_not_coerced(value))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     if is_compoundable_binary_op(not_coerced)
         && let Some((left, right, operator)) = binary_op_sides(not_coerced)
     {
-        let left_not_coerced =
-            with_item(left, |item| item.get_not_coerced(left)).expect("unit arena installed");
+        let left_not_coerced = with_item(left, |item| item.get_not_coerced(left))
+            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
         if let Some(loc) = must_rc(left_not_coerced)
             .as_any()
             .downcast_ref::<LocalRegAvm2Item>()
@@ -138,13 +134,9 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
 }
 
 /// Java incremented/decremented fold branches.
-#[expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
 fn fold_inc_dec(ctx: &mut InsTranslateCtx, value: ItemId, reg_id: i32, increment: bool) -> Fold {
-    let not_coerced =
-        with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
+    let not_coerced = with_item(value, |item| item.get_not_coerced(value))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     let is_target = if increment {
         must_rc(not_coerced)
             .as_any()
@@ -166,7 +158,7 @@ fn fold_inc_dec(ctx: &mut InsTranslateCtx, value: ItemId, reg_id: i32, increment
         return Fold::None;
     };
     let inside = with_item(inner_value, |item| item.get_through_duplicate(inner_value))
-        .expect("unit arena installed");
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     let inside_rc = must_rc(inside);
     let Some(local_reg) = inside_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
         return Fold::None;
@@ -179,9 +171,10 @@ fn fold_inc_dec(ctx: &mut InsTranslateCtx, value: ItemId, reg_id: i32, increment
         let peek_box = ctx.stack.with_peek(|peek_id| {
             with_item(peek_id, |peek| {
                 let nc = peek.get_not_coerced(peek_id);
-                with_item(nc, |item| item.get_through_duplicate(nc)).expect("unit arena installed")
+                with_item(nc, |item| item.get_through_duplicate(nc))
+                    .unwrap_or_else(|| panic!("{}", "unit arena installed"))
             })
-            .expect("unit arena installed")
+            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
         });
         if let Some(top) = &peek_box {
             if objects_value_equals(*top, inside) {

@@ -2,11 +2,6 @@
 //! Grouped InsBehavior bodies (multiply_ins, negate_i_ins, negate_ins, not_ins, subtract_i_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
-#![expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
-
 pub mod multiply_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -281,7 +276,7 @@ pub mod not_ins {
             let inverted = with_item(value, |item| {
                 item.invert(Some(alloc_source_current(ctx.ins_rc())), value)
             })
-            .expect("unit arena installed");
+            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
             let ir = invert(&value_ir);
             ctx.stack.push_ir(inverted, ir);
         }

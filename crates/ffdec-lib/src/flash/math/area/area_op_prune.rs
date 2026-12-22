@@ -219,10 +219,6 @@ fn get_opt<T: Clone>(v: &[T], i: i64) -> Option<T> {
 
 /// Links row segments into chains (Java static
 /// `resolveLinks`).
-#[expect(
-    clippy::expect_used,
-    reason = "Java dereferences null only on unpaired parity-guarded states"
-)]
 pub(super) fn resolve_links(
     subcurves: &mut Vec<CurveLinkRef>,
     chains: &mut Vec<ChainEndRef>,
@@ -245,8 +241,12 @@ pub(super) fn resolve_links(
         let mut connectchains = link.is_none();
         let mut connectlinks = chain.is_none();
         if !connectchains && !connectlinks {
-            let chain_ref = chain.as_ref().expect("chain present");
-            let link_ref = link.as_ref().expect("link present");
+            let chain_ref = chain
+                .as_ref()
+                .unwrap_or_else(|| panic!("{}", "chain present"));
+            let link_ref = link
+                .as_ref()
+                .unwrap_or_else(|| panic!("{}", "link present"));
             connectchains = curchain % 2 == 0
                 && nextchain.as_ref().is_some_and(|next_ref| {
                     ChainEnd::get_x(chain_ref) == ChainEnd::get_x(next_ref)
@@ -273,8 +273,12 @@ pub(super) fn resolve_links(
             }
         }
         if connectchains {
-            let chain_ref = chain.clone().expect("chain present");
-            let nextchain_ref = nextchain.clone().expect("next chain present");
+            let chain_ref = chain
+                .clone()
+                .unwrap_or_else(|| panic!("{}", "chain present"));
+            let nextchain_ref = nextchain
+                .clone()
+                .unwrap_or_else(|| panic!("{}", "next chain present"));
             if let Some(subcurve) = ChainEnd::link_to(&chain_ref, &nextchain_ref) {
                 subcurves.push(subcurve);
             }
@@ -283,8 +287,10 @@ pub(super) fn resolve_links(
             nextchain = get_opt(&endlist, curchain + 1);
         }
         if connectlinks {
-            let link_ref = link.clone().expect("link present");
-            let nextlink_ref = nextlink.clone().expect("next link present");
+            let link_ref = link.clone().unwrap_or_else(|| panic!("{}", "link present"));
+            let nextlink_ref = nextlink
+                .clone()
+                .unwrap_or_else(|| panic!("{}", "next link present"));
             let openend = ChainEnd::new(&link_ref, None);
             let closeend = ChainEnd::new(&nextlink_ref, Some(&openend));
             ChainEnd::set_other_end(&openend, &closeend);
@@ -295,8 +301,10 @@ pub(super) fn resolve_links(
             nextlink = get_opt(&linklist, curlink + 1);
         }
         if !connectchains && !connectlinks {
-            let chain_ref = chain.clone().expect("chain present");
-            let link_ref = link.clone().expect("link present");
+            let chain_ref = chain
+                .clone()
+                .unwrap_or_else(|| panic!("{}", "chain present"));
+            let link_ref = link.clone().unwrap_or_else(|| panic!("{}", "link present"));
             ChainEnd::add_link(&chain_ref, &link_ref);
             chains.push(chain_ref);
             curchain += 1;

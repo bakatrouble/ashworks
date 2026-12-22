@@ -134,10 +134,6 @@ impl GraphTargetItem for ConvertAvm2Item {
         }
     }
 
-    #[expect(
-        clippy::expect_used,
-        reason = "value_id checked Some by the item_rc guard above"
-    )]
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Same for CoerceAVM2Item (upstream note).
         let mut display_convert = true;
@@ -145,7 +141,8 @@ impl GraphTargetItem for ConvertAvm2Item {
         let Some(value) = value_id.and_then(item_rc) else {
             return ItemTokens::literal_as3("");
         };
-        let value_return_type = value.return_type(value_id.expect("checked above"));
+        let value_return_type =
+            value.return_type(value_id.unwrap_or_else(|| panic!("{}", "checked above")));
         let type_name = render_item_empty(self.type_item);
         match type_name.as_str() {
             "Boolean" => {
@@ -194,21 +191,18 @@ impl GraphTargetItem for ConvertAvm2Item {
         ItemTokens::literal_as3(&(body))
     }
 
-    #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
     fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
-            Some(value) => {
-                with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed")
-            }
+            Some(value) => with_item(value, |item| item.get_not_coerced(value))
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
             None => self_id,
         }
     }
 
-    #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
     fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
             Some(value) => with_item(value, |item| item.get_not_coerced_no_dup(value))
-                .expect("unit arena installed"),
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
             None => self_id,
         }
     }

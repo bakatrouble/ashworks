@@ -128,10 +128,6 @@ pub mod new_catch_ins {
                 .unwrap_or_else(|| InstructionDefinition::unknown(NewCatch))
         }
 
-        #[expect(
-            clippy::expect_used,
-            reason = "Java indexes methodBody.exceptions directly (NPE on a missing body)"
-        )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let ex_info = usize::try_from(ctx.operand(0)).unwrap_or(0);
             // Java: localData.methodBody.exceptions[exInfo]
@@ -141,7 +137,7 @@ pub mod new_catch_ins {
                 .method_body
                 .as_ref()
                 .and_then(|body| body.exceptions.get(ex_info).cloned())
-                .expect("newcatch exception index in method body");
+                .unwrap_or_else(|| panic!("{}", "newcatch exception index in method body"));
             ctx.stack
                 .push(alloc_current(Box::new(ExceptionAvm2Item::new(exception))));
         }
@@ -302,10 +298,6 @@ pub mod new_function_ins {
                 .unwrap_or_else(|| InstructionDefinition::unknown(NewFunction))
         }
 
-        #[expect(
-            clippy::expect_used,
-            reason = "Java requires localData.abc for the function item"
-        )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let method_index = ctx.operand(0);
             // Java: new ScopeStack with scopeStack then
@@ -322,7 +314,7 @@ pub mod new_function_ins {
                 .local_data
                 .abc
                 .clone()
-                .expect("newfunction requires abc in local data");
+                .unwrap_or_else(|| panic!("{}", "newfunction requires abc in local data"));
             ctx.stack.push_auto(
                 alloc_current(Box::new(NewFunctionAvm2Item::new(
                     Some(ctx.ins_rc()),

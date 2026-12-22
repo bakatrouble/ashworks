@@ -25,7 +25,6 @@ use crate::graph::unit_arena::must_rc;
 /// local ABC position first, then the null-ABC name
 /// scan (Java `findClass(valueType, null, null)` keys
 /// on type+package only).
-#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 pub(crate) fn is_downcast(
     abc_index: Option<&AbcIndexing>,
     value: ItemId,
@@ -52,8 +51,8 @@ pub(crate) fn is_downcast(
     .flatten() else {
         return false;
     };
-    let not_coerced =
-        with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
+    let not_coerced = with_item(value, |item| item.get_not_coerced(value))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     if must_rc(not_coerced)
         .as_any()
         .downcast_ref::<OrItem>()

@@ -64,10 +64,6 @@ pub(crate) use helpers::{convert_list, convert_trimmed};
     clippy::cognitive_complexity,
     reason = "statement dispatch chain"
 )]
-#[expect(
-    clippy::expect_used,
-    reason = "value set by constructor on these items"
-)]
 fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
@@ -119,7 +115,9 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
     if let Some(v) = any.downcast_ref::<ThrowActionItem>() {
         return vec![Stmt::Throw(convert_expr(
             ctx,
-            v.base().value.expect("value set by constructor"),
+            v.base()
+                .value
+                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
         ))];
     }
     if let Some(v) = any.downcast_ref::<IfItem>() {

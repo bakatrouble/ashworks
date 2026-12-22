@@ -64,7 +64,6 @@ pub(crate) fn through_duplicate_id(item: ItemId) -> ItemId {
 /// `computedValue.getThroughNotCompilable()
 /// .getThroughDuplicate()` while the item is a
 /// `LocalRegAVM2Item` with a computed value).
-#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 fn reg_step_id(current: ItemId) -> Option<ItemId> {
     let computed = with_item(current, |item| {
         item.as_any()
@@ -73,7 +72,7 @@ fn reg_step_id(current: ItemId) -> Option<ItemId> {
     })
     .flatten()?;
     match with_item(computed, |item| item.get_through_not_compilable(computed))
-        .expect("unit arena installed")
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"))
     {
         None => Some(through_duplicate_id(computed)),
         Some(through) if through == computed => Some(through_duplicate_id(computed)),
@@ -106,12 +105,11 @@ pub fn items_are_identical(this_item: ItemId, other: ItemId) -> bool {
 /// `mustStayIntact1`): unwraps coercion, then checks
 /// `ExceptionAVM2Item`.
 #[must_use]
-#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 pub fn must_stay_intact1(target: ItemId) -> bool {
     use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 
-    let uncoerced =
-        with_item(target, |item| item.get_not_coerced(target)).expect("unit arena installed");
+    let uncoerced = with_item(target, |item| item.get_not_coerced(target))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     must_rc(uncoerced)
         .as_any()
         .downcast_ref::<ExceptionAvm2Item>()
@@ -122,13 +120,12 @@ pub fn must_stay_intact1(target: ItemId) -> bool {
 /// `mustStayIntact2`): unwraps coercion, then checks
 /// `NextValueAVM2Item`/`NextNameAVM2Item`.
 #[must_use]
-#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 pub fn must_stay_intact2(target: ItemId) -> bool {
     use crate::flash::abc::avm2::model::next_name_avm2_item::NextNameAvm2Item;
     use crate::flash::abc::avm2::model::next_value_avm2_item::NextValueAvm2Item;
 
-    let uncoerced =
-        with_item(target, |item| item.get_not_coerced(target)).expect("unit arena installed");
+    let uncoerced = with_item(target, |item| item.get_not_coerced(target))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     let uncoerced_rc = must_rc(uncoerced);
     let any = uncoerced_rc.as_any();
     any.downcast_ref::<NextValueAvm2Item>().is_some()

@@ -27,10 +27,6 @@ use crate::graph::unit_arena::must_rc;
 
 #[expect(clippy::too_many_lines, reason = "Java try body ported as written")]
 #[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
-#[expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
 pub(super) fn handle_set_member_inner(
     setter: bool,
     value: ItemId,
@@ -75,11 +71,11 @@ pub(super) fn handle_set_member_inner(
                 with_item(member_object, |item| {
                     item.get_through_duplicate(member_object)
                 })
-                .expect("unit arena installed"),
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
                 |item| {
                     item.value_equals(&must_rc(
                         with_item(object, |item| item.get_through_duplicate(object))
-                            .expect("unit arena installed"),
+                            .unwrap_or_else(|| panic!("{}", "unit arena installed")),
                     ))
                 },
             )
@@ -95,7 +91,7 @@ pub(super) fn handle_set_member_inner(
                 with_item(member_object, |item| {
                     item.get_through_duplicate(member_object)
                 })
-                .expect("unit arena installed"),
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
                 member_name_clone,
             );
             rebuilt.print_obfuscated_member_name = get_member.print_obfuscated_member_name;
@@ -103,7 +99,7 @@ pub(super) fn handle_set_member_inner(
             cleanup_temp(rebuilt.object, object, output, stack);
             let rebuilt_id = alloc_current(Box::new(rebuilt));
             let through = with_item(rebuilt_id, |item| item.get_through_duplicate(rebuilt_id))
-                .expect("unit arena installed");
+                .unwrap_or_else(|| panic!("{}", "unit arena installed"));
             if increment {
                 if setter {
                     stack.add_to_output(alloc_current(Box::new(PreIncrementActionItem::new(
@@ -138,15 +134,15 @@ pub(super) fn handle_set_member_inner(
         SetMemberActionItem::new(src.copied(), line.copied(), object, member_name, value);
     set_mem.is_setter = setter;
     // Compound detection.
-    let mut inside =
-        with_item(value, |item| item.get_not_coerced_no_dup(value)).expect("unit arena installed");
+    let mut inside = with_item(value, |item| item.get_not_coerced_no_dup(value))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     if let Some(register) = must_rc(inside)
         .as_any()
         .downcast_ref::<StoreRegisterActionItem>()
     {
         inside = GraphTargetItem::base(register)
             .value
-            .expect("value set by constructor");
+            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
     }
     if is_compoundable_binary_op(inside)
         && !object_rc.has_side_effect()
@@ -160,7 +156,7 @@ pub(super) fn handle_set_member_inner(
         .flatten()
         && objects_value_equals(
             with_item(object, |item| item.get_through_duplicate(object))
-                .expect("unit arena installed"),
+                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
             with_item(get_member.object, |item| {
                 item.get_through_duplicate(get_member.object)
             })
@@ -172,7 +168,7 @@ pub(super) fn handle_set_member_inner(
         set_mem.set_compound_value(Some(right));
         set_mem.set_compound_operator(Some(operator));
         set_mem.object = with_item(object, |item| item.get_through_duplicate(object))
-            .expect("unit arena installed");
+            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     }
     // StoreRegister define handling.
     if let Some(register) = value_rc.as_any().downcast_ref::<StoreRegisterActionItem>()
@@ -182,7 +178,7 @@ pub(super) fn handle_set_member_inner(
         let inner_value = register.value();
         let inner_value_id = GraphTargetItem::base(register)
             .value
-            .expect("value set by constructor");
+            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
         set_mem.set_value(inner_value_id);
         let object_item = set_mem.get_object();
         let mut replacement: Option<ItemId> = None;

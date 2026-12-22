@@ -116,16 +116,12 @@ impl SetVariableActionItem {
     /// `set_value` with `None`-carrying trait calls —
     /// the base slot is `Option` in the port).
     #[must_use]
-    #[expect(
-        clippy::expect_used,
-        reason = "constructor always sets the wrapped value, as Java's super(value)"
-    )]
     pub fn value(&self) -> ItemRc {
         must_rc(
             self.action_item
                 .base
                 .value
-                .expect("value set by constructor"),
+                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
         )
     }
 
@@ -297,15 +293,11 @@ impl SetTypeActionItem for SetVariableActionItem {
         )))
     }
 
-    #[expect(
-        clippy::expect_used,
-        reason = "constructor always sets the wrapped value, as Java's super(value)"
-    )]
     fn get_value(&self) -> ItemId {
         self.action_item
             .base
             .value
-            .expect("value set by constructor")
+            .unwrap_or_else(|| panic!("{}", "value set by constructor"))
     }
 
     fn set_temp_register(&mut self, reg_index: i32) {

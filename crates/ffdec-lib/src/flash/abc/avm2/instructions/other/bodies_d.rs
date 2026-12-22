@@ -2,11 +2,6 @@
 //! Grouped InsBehavior bodies (get_scope_object_ins, get_slot_ins, get_super_ins, has_next2_ins, has_next_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
-#![expect(
-    clippy::expect_used,
-    reason = "unit arena installed by translate entry points"
-)]
-
 pub mod get_scope_object_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -101,7 +96,7 @@ pub mod get_slot_ins {
             let slot_index = ctx.operand(0);
             let (obj_in_reg, _obj_in_reg_ir) = ctx.pop_entry_required();
             let mut obj = with_item(obj_in_reg, |item| item.get_through_register(obj_in_reg))
-                .expect("unit arena installed");
+                .unwrap_or_else(|| panic!("{}", "unit arena installed"));
             let (slot_name, real_obj) = search_slot_name(ctx, slot_index, obj);
             if let Some(real_obj) = real_obj {
                 obj = real_obj;

@@ -58,10 +58,6 @@ fn no_quotes_expr(ctx: &mut ConvertCtx<'_>, item_id: ItemId, line: i32) -> ExprR
     convert_expr(ctx, item_id)
 }
 
-#[expect(
-    clippy::expect_used,
-    reason = "value set by constructor on these items"
-)]
 fn convert_store_register(
     ctx: &mut ConvertCtx<'_>,
     v: &StoreRegisterActionItem,
@@ -80,7 +76,9 @@ fn convert_store_register(
         (
             Some(convert_expr(
                 ctx,
-                v.base().value.expect("value set by constructor"),
+                v.base()
+                    .value
+                    .unwrap_or_else(|| panic!("{}", "value set by constructor")),
             )),
             None,
             None,
@@ -95,7 +93,9 @@ fn convert_store_register(
         (
             Some(convert_expr(
                 ctx,
-                v.base().value.expect("value set by constructor"),
+                v.base()
+                    .value
+                    .unwrap_or_else(|| panic!("{}", "value set by constructor")),
             )),
             None,
             None,

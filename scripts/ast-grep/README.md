@@ -423,3 +423,36 @@ map). Tier 3 because:
   compiler verifies the result (`cargo check` +
   scoped nextest + the syn graph scan at
   `EXPECTED_MAX = 0`).
+
+## Stripping one lint from combined lint attributes (tier 3 evidence)
+
+Script: `scripts/ast-grep/strip_expect_used.py`
+(removes the `clippy::expect_used` token from combined
+`#[expect(...)]` attributes, deletes sole-lint ones
+including inner `#![expect(...)]`).
+
+- Tier 2 patterns: sole-lint deletion works
+  (`#[expect(clippy::expect_used, reason = $R)]`, 81
+  sites), but multi-node patterns do not span the
+  attribute token list: `#[expect($$$A, clippy::expect_used, reason = $R)]`
+  matches 0 of the 23 remaining combined attributes,
+  and the looser `$$$A ... $$$B` form matches 2.
+  Explicit-lint patterns match only their exact shape
+  (e.g. `too_many_lines, expect_used` = 6 sites).
+- The script therefore selects `attribute_item` nodes
+  by kind + exact token text, splits the attribute
+  body on top-level commas (string-aware, since
+  reasons contain commas), drops the `expect_used`
+  segment, and splices byte ranges back-to-front.
+
+Deleting sole-lint attributes between a doc comment
+and its item left blank lines behind
+(`clippy::empty_line_after_doc_comments`, 55 sites).
+That lint emits no spans or machine-applicable
+suggestions (verified in `--message-format=json`:
+children carry 0 spans), so `cargo clippy --fix`
+cannot apply it and ast-grep patterns cannot see
+blank lines. `scripts/ast-grep/fix_doc_blank_lines.py`
+walks sibling pairs (doc `comment` node followed by
+an item node with a blank line in the gap) and
+splices the gap's blank line out by byte range.

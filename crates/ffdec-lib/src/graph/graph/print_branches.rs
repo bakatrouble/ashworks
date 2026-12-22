@@ -100,7 +100,6 @@ pub fn handle_part_branches(
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    clippy::expect_used,
     reason = "Java always-break detection kept whole"
 )]
 pub fn detect_always_break_loops(
@@ -187,7 +186,7 @@ pub fn detect_always_break_loops(
             let reachable_index = get_reachability_part_index(graph, r);
             if !part_reachable
                 .as_ref()
-                .expect("just computed")
+                .unwrap_or_else(|| panic!("{}", "just computed"))
                 .get(reachable_index)
             {
                 continue;

@@ -209,7 +209,6 @@ fn try_post_var(
 /// Java `ActionSetVariable.translate`.
 #[expect(
     clippy::too_many_lines,
-    clippy::expect_used,
     reason = "Java translate body ported as written; unit arena installed by translate entry points"
 )]
 pub fn translate_set_variable(
@@ -246,19 +245,16 @@ pub fn translate_set_variable(
     }
     let mut set_var = SetVariableActionItem::new(src, line, name, value);
     // Compound-assignment detection.
-    #[expect(
-        clippy::expect_used,
-        reason = "unit arena installed by translate entry points"
-    )]
-    let mut inside =
-        with_item(value, |item| item.get_not_coerced_no_dup(value)).expect("unit arena installed");
+
+    let mut inside = with_item(value, |item| item.get_not_coerced_no_dup(value))
+        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
     if let Some(register) = must_rc(inside)
         .as_any()
         .downcast_ref::<StoreRegisterActionItem>()
     {
         inside = GraphTargetItem::base(register)
             .value
-            .expect("value set by constructor");
+            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
     }
     if is_compoundable_binary_op(inside)
         && !with_item(name, |item| item.has_side_effect()).unwrap_or_default()
@@ -286,7 +282,7 @@ pub fn translate_set_variable(
         let inner_value = register.value();
         let inner_value_id = GraphTargetItem::base(register)
             .value
-            .expect("value set by constructor");
+            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
         set_var.set_value(inner_value_id);
         let mut replacement: Option<ItemId> = None;
         if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()

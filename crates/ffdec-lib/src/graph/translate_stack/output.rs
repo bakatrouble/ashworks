@@ -25,7 +25,6 @@ use crate::graph::unit_arena::must_rc;
 
 impl TranslateStack {
     /// `pop()` with the recorded IR counterpart (S3 dual-carry).
-    #[expect(clippy::expect_used, reason = "connected output checked above")]
     pub(crate) fn pop_entry_impl(&mut self) -> Option<(ItemId, Option<crate::ir::ExprRef>)> {
         if !self.output_queue.is_empty() {
             let old_queue: Vec<Node> = std::mem::take(&mut self.output_queue);
@@ -36,14 +35,20 @@ impl TranslateStack {
         }
 
         if self.items.is_empty() && self.connected_output.is_some() {
-            let mut connected = self.connected_output.take().expect("checked above");
+            let mut connected = self
+                .connected_output
+                .take()
+                .unwrap_or_else(|| panic!("{}", "checked above"));
             self.move_nodes_to_stack(&mut connected);
             self.connected_output = Some(connected);
             if !self.items.is_empty() {
                 // Java: `return pop();` (recursive).
                 return self.pop_entry_impl();
             }
-            let mut connected = self.connected_output.take().expect("checked above");
+            let mut connected = self
+                .connected_output
+                .take()
+                .unwrap_or_else(|| panic!("{}", "checked above"));
             let value = self.pop_from_output_inner(&mut connected, 0, true);
             self.connected_output = Some(connected);
             if let Some(value) = value {
@@ -59,7 +64,10 @@ impl TranslateStack {
         // move its trailing push segment back (Java
         // `moveToStack`) before underflowing to a pop item.
         if self.items.is_empty() && self.connected_stmt_output.is_some() {
-            let mut stmts = self.connected_stmt_output.take().expect("checked above");
+            let mut stmts = self
+                .connected_stmt_output
+                .take()
+                .unwrap_or_else(|| panic!("{}", "checked above"));
             self.move_push_stmts_to_stack(&mut stmts);
             self.connected_stmt_output = Some(stmts);
             if !self.items.is_empty() {

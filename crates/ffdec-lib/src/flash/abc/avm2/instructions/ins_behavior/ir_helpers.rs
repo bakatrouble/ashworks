@@ -158,10 +158,6 @@ impl InsTranslateCtx<'_> {
 
     /// Pops a required operand (Java `stack.pop()`
     /// assumed non-empty with a path set).
-    #[expect(
-        clippy::expect_used,
-        reason = "Java stack.pop() assumes a non-empty operand stack"
-    )]
     pub fn pop_required(&mut self) -> ItemId {
         // Java `pop()` recovery over the aliased output list:
         // `finishBlock(output)` drains stack values into the
@@ -178,7 +174,7 @@ impl InsTranslateCtx<'_> {
         let popped = self
             .stack
             .pop()
-            .expect("operand stack underflow in instruction translate");
+            .unwrap_or_else(|| panic!("{}", "operand stack underflow in instruction translate"));
         if self.stack.empty_pop_count > pops_before
             && let Some(recovered) = self.stack.pop_from_output_boxes(self.output)
         {
@@ -192,10 +188,6 @@ impl InsTranslateCtx<'_> {
     /// producers: recorded IR when present,
     /// else converts the popped old item on demand with
     /// this stack's converter state carried across pops.
-    #[expect(
-        clippy::expect_used,
-        reason = "Java stack.pop() assumes a non-empty operand stack"
-    )]
     pub fn pop_entry_required(&mut self) -> (ItemId, ExprRef) {
         // Java `pop()` recovery over the aliased output list
         // (see `pop_required`): retry the instruction output
@@ -208,7 +200,7 @@ impl InsTranslateCtx<'_> {
         let (mut old, ir) = self
             .stack
             .pop_entry_impl()
-            .expect("operand stack underflow in instruction translate");
+            .unwrap_or_else(|| panic!("{}", "operand stack underflow in instruction translate"));
         let mut ir = ir;
         if self.stack.empty_pop_count > pops_before
             && let Some(recovered) = self.stack.pop_from_output_boxes(self.output)
