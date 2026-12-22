@@ -113,7 +113,8 @@ clippy::cast_possible_truncation|graph/graph_source_item_container/mod.rs|2|inva
 clippy::cast_possible_truncation|graph/item_arena/mod.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|graph/item_arena/sources.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|graph/loop_.rs|1|invariant stated in the src attribute reason
-clippy::cast_possible_truncation|ir/eval.rs|2|invariant stated in the src attribute reason
+clippy::cast_possible_truncation|ir/eval.rs|1|invariant stated in the src attribute reason
+clippy::cast_possible_truncation|ir/eval_binary.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_truncation|ir/simplify.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_wrap|flash/abc/avm2/instructions/alchemy/loads.rs|5|invariant stated in the src attribute reason
 clippy::cast_possible_wrap|flash/abc/avm2/instructions/alchemy/sign_extend.rs|2|invariant stated in the src attribute reason
@@ -135,7 +136,7 @@ clippy::cast_possible_wrap|flash/xfl/converter/timeline/scene_layers.rs|1|invari
 clippy::cast_possible_wrap|flash/xfl/shapefixer/shape_fixer_old.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_wrap|flash/xfl/shapefixer/switched_fill_sides_fixer_float_fix.rs|1|invariant stated in the src attribute reason
 clippy::cast_possible_wrap|graph/graph_part/visited.rs|1|invariant stated in the src attribute reason
-clippy::cast_possible_wrap|ir/eval.rs|1|invariant stated in the src attribute reason
+clippy::cast_possible_wrap|ir/eval_binary.rs|1|invariant stated in the src attribute reason
 clippy::cast_precision_loss|flash/abc/avm2/instructions/avm2_instruction.rs|1|invariant stated in the src attribute reason
 clippy::cast_precision_loss|flash/abc/avm2/model/operations/bit_and_avm2_item.rs|1|invariant stated in the src attribute reason
 clippy::cast_precision_loss|flash/abc/avm2/model/operations/bit_not_avm2_item.rs|1|invariant stated in the src attribute reason
@@ -176,7 +177,8 @@ clippy::cast_precision_loss|flash/xfl/morph_shape_tween_apply.rs|2|invariant sta
 clippy::cast_precision_loss|flash/xfl/motion_tween_filter_write.rs|1|invariant stated in the src attribute reason
 clippy::cast_precision_loss|flash/xfl/shapefixer/switched_fill_sides_fixer.rs|1|invariant stated in the src attribute reason
 clippy::cast_precision_loss|ir/convert/expr_as2/mod.rs|1|invariant stated in the src attribute reason
-clippy::cast_precision_loss|ir/eval.rs|2|invariant stated in the src attribute reason
+clippy::cast_precision_loss|ir/eval.rs|1|invariant stated in the src attribute reason
+clippy::cast_precision_loss|ir/eval_binary.rs|1|invariant stated in the src attribute reason
 clippy::cast_sign_loss|flash/abc/avm2/avm2_code/decode_helpers.rs|1|invariant stated in the src attribute reason
 clippy::cast_sign_loss|flash/abc/avm2/instructions/alchemy/sign_extend.rs|2|invariant stated in the src attribute reason
 clippy::cast_sign_loss|flash/abc/avm2/model/operations/lshift_avm2_item.rs|1|invariant stated in the src attribute reason
@@ -215,7 +217,7 @@ clippy::cast_sign_loss|flash/xfl/converter/timeline/scene_layers.rs|1|invariant 
 clippy::cast_sign_loss|flash/xfl/motion_tween_filter_write.rs|2|invariant stated in the src attribute reason
 clippy::cast_sign_loss|graph/graph/make_graph.rs|1|invariant stated in the src attribute reason
 clippy::cast_sign_loss|graph/graph_part/visited.rs|2|invariant stated in the src attribute reason
-clippy::cast_sign_loss|ir/eval.rs|1|invariant stated in the src attribute reason
+clippy::cast_sign_loss|ir/eval_binary.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/abc/avm2/deobfuscation/simple_old/branch.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/abc/avm2/model/double_value_avm2_item.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/action/deobfuscation/action_deobfuscator/analysis.rs|1|invariant stated in the src attribute reason

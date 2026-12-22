@@ -33,6 +33,7 @@ pub(crate) mod cond_tails_one;
 pub mod convert;
 pub mod counters;
 pub mod eval;
+pub mod eval_binary;
 pub mod eval_ctx;
 pub mod eval_time;
 pub mod expr;

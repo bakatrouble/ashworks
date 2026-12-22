@@ -13,15 +13,16 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::flash::ecma::{ecma_compare, ecma_equals, ecma_type_of};
+use crate::flash::ecma::ecma_type_of;
 
-use super::ops::{BinOp, UnOp};
+use super::ops::UnOp;
 
+use super::eval_binary::eval_binary;
 use super::eval_time::bundled_call;
 pub use super::eval_time::{
     is_compile_time, is_converted_compile_time, result_as_boolean, result_as_string,
 };
-use super::{ExprKind, ExprRef, Lit};
+use super::{ExprKind, ExprRef, Lit, TypeExpr};
 
 /// Bundled ECMA function names (`CallAVM2Item.java`).
 pub const BUNDLED_FUNCTION_NAMES: [&str; 12] = [
@@ -43,8 +44,6 @@ pub use super::eval_ctx::{CACHE_CAP, EvalCtx};
 use crate::flash::abc::types::float4::Float4;
 use crate::flash::ecma::EcmaType;
 use crate::flash::ecma::array_type::ArrayType;
-use crate::flash::ecma::ecma_script::to_number;
-use crate::flash::ecma::ecma_script::to_primitive;
 use crate::flash::ecma::object_type::ObjectType;
 
 /// Static evaluation (Java `getResult`).
@@ -57,31 +56,9 @@ pub fn eval_const(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     result
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "(long)/(int) cast semantics; eval match kept whole"
-)]
 fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     match &expr.kind {
-        ExprKind::Lit(lit) => match lit {
-            Lit::Null => Some(EcmaValue::Null),
-            Lit::Undefined => Some(EcmaValue::Undefined),
-            Lit::Bool(b) => Some(EcmaValue::Bool(*b)),
-            Lit::Int(v, _, _) => Some(EcmaValue::Number(f64::from(*v))),
-            Lit::Number(v) => Some(EcmaValue::Number(*v)),
-            Lit::Float(v) => Some(EcmaValue::Number(f64::from(*v))),
-            // Decimal128 payload is not carried in S1
-            // (rendered text only): eval declines where
-            // Java returns the Decimal object.
-            // Decimal payloads are rendered-text only in
-            // S1; Nan/DNan have no getResult upstream.
-            Lit::Decimal(_) | Lit::DecimalNaN | Lit::NaN => None,
-            Lit::Str(s) => Some(EcmaValue::Str(s.to_string())),
-            Lit::Float4(values) => Some(EcmaValue::Float4(Float4 { values: *values })),
-        },
+        ExprKind::Lit(lit) => eval_lit_arm(lit),
         ExprKind::Local { computed, .. } => computed.as_ref().and_then(|c| eval_const(c, ctx)),
         ExprKind::This {
             class_last,
@@ -100,43 +77,13 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
         ))),
         ExprKind::Member {
             base, eval_name, ..
-        } => {
-            let object_result = base.as_ref().and_then(|b| eval_const(b, ctx));
-            let ecma_type = ecma_type_of(object_result.as_ref());
-            if ecma_type != EcmaType::Object
-                && let Some(name) = eval_name
-            {
-                return ecma_type.get_property(object_result.as_ref(), name);
-            }
-            match base.as_ref().map(|b| &b.kind) {
-                Some(ExprKind::ArrayLit(values)) if values.is_empty() => Some(EcmaValue::Undefined),
-                Some(ExprKind::ObjectLit(pairs)) if pairs.is_empty() => Some(EcmaValue::Undefined),
-                _ => None,
-            }
-        }
+        } => eval_member_arm(base.as_ref(), eval_name.as_ref(), ctx),
         ExprKind::Index { base, .. } => match &base.kind {
             ExprKind::ArrayLit(values) if values.is_empty() => Some(EcmaValue::Undefined),
             ExprKind::ObjectLit(pairs) if pairs.is_empty() => Some(EcmaValue::Undefined),
             _ => None,
         },
-        ExprKind::Call { callee, args, .. } => {
-            // Java CallAVM2Item.getResult: compile-time
-            // gate, null arg result -> Bool(false) quirk.
-            if !is_compile_time(expr) {
-                return None;
-            }
-            let mut oargs: Vec<EcmaValue> = Vec::new();
-            for arg in args {
-                match eval_const(arg, ctx) {
-                    Some(r) => oargs.push(r),
-                    None => return Some(EcmaValue::Bool(false)),
-                }
-            }
-            if let ExprKind::GetLex { raw, .. } = &callee.kind {
-                return bundled_call(raw, &oargs);
-            }
-            None
-        }
+        ExprKind::Call { callee, args, .. } => eval_call_arm(expr, callee, args, ctx),
         ExprKind::Binary {
             op, left, right, ..
         } => eval_binary(*op, left, right, ctx),
@@ -145,31 +92,7 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
             operand,
             ..
         } => Some(EcmaValue::Bool(!result_as_boolean(operand, ctx))),
-        ExprKind::Unary { op, operand, .. } => {
-            let value = eval_const(operand, ctx)?;
-            Some(match op {
-                UnOp::Neg => EcmaValue::Number(-value.to_number()),
-                UnOp::Plus => EcmaValue::Number(value.to_number()),
-                UnOp::BitNot => EcmaValue::Number(!(value.to_number() as i64) as f64),
-                UnOp::TypeOf => {
-                    return Some(EcmaValue::Str(
-                        match &value {
-                            EcmaValue::Undefined => "undefined",
-                            EcmaValue::Bool(_) => "Boolean",
-                            EcmaValue::Number(_) => "number",
-                            EcmaValue::Str(_) => "string",
-                            _ => "object",
-                        }
-                        .to_string(),
-                    ));
-                }
-                // Not handled above; inc/dec have no
-                // getResult override upstream.
-                UnOp::Not | UnOp::PreInc | UnOp::PreDec | UnOp::PostInc | UnOp::PostDec => {
-                    return None;
-                }
-            })
-        }
+        ExprKind::Unary { op, operand, .. } => eval_unary_arm(*op, operand, ctx),
         ExprKind::ArrayLit(values) => {
             let mut out = Vec::with_capacity(values.len());
             for v in values {
@@ -187,33 +110,8 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
             }
             Some(EcmaValue::Object(Rc::new(ObjectType::new(attributes))))
         }
-        ExprKind::Coerce { value, ty, .. } => {
-            let result = eval_const(value, ctx)?;
-            if ty.as_str() == "String" {
-                match result {
-                    EcmaValue::Null | EcmaValue::Undefined => Some(EcmaValue::Null),
-                    _ => Some(EcmaValue::Str(result.to_string_value())),
-                }
-            } else {
-                Some(result)
-            }
-        }
-        ExprKind::Convert { value, ty } => {
-            let result = eval_const(value, ctx);
-            match ty.as_str() {
-                "Boolean" => result.map(|r| EcmaValue::Bool(r.to_boolean())),
-                "Number" => result.map(|r| EcmaValue::Number(r.to_number())),
-                "int" => result.map(|r| EcmaValue::Number(f64::from(r.to_int32()))),
-                "uint" => {
-                    let converted = result.map(|r| f64::from(r.to_int32().cast_unsigned()));
-                    converted.map(EcmaValue::Number)
-                }
-                // Java: getResultAsString (never null).
-                "String" => Some(EcmaValue::Str(result_as_string(value, ctx))),
-                "Object" => result,
-                _ => None,
-            }
-        }
+        ExprKind::Coerce { value, ty, .. } => eval_coerce_arm(value, ty, ctx),
+        ExprKind::Convert { value, ty } => eval_convert_arm(value, ty, ctx),
         ExprKind::Swap => Some(EcmaValue::Null),
         ExprKind::Pop(resolved, _) => Some(
             resolved
@@ -226,22 +124,7 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
             increment,
             integer,
             ..
-        } => {
-            let base = eval_const(value, ctx)?;
-            if *integer {
-                let i = base.to_int32();
-                let adjusted = if *increment {
-                    i.wrapping_add(1)
-                } else {
-                    i.wrapping_sub(1)
-                };
-                Some(EcmaValue::Number(f64::from(adjusted)))
-            } else if *increment {
-                Some(EcmaValue::Number(base.to_number() + 1.0))
-            } else {
-                Some(EcmaValue::Number(base.to_number() - 1.0))
-            }
-        }
+        } => eval_inc_amt_arm(value, *increment, *integer, ctx),
         ExprKind::GetVariable { computed, .. } => {
             computed.as_ref().and_then(|c| eval_const(c, ctx))
         }
@@ -250,144 +133,153 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     }
 }
 
-/// Comparison arm group of [`eval_binary`].
-fn eval_compare(op: BinOp, left_v: &EcmaValue, right_v: &EcmaValue) -> EcmaValue {
-    match op {
-        BinOp::Eq => EcmaValue::Bool(ecma_equals(left_v, right_v)),
-        BinOp::Neq => EcmaValue::Bool(!ecma_equals(left_v, right_v)),
-        BinOp::StrictEq => EcmaValue::Bool(
-            std::mem::discriminant(left_v) == std::mem::discriminant(right_v)
-                && ecma_equals(left_v, right_v),
-        ),
-        BinOp::StrictNeq => EcmaValue::Bool(
-            std::mem::discriminant(left_v) != std::mem::discriminant(right_v)
-                || !ecma_equals(left_v, right_v),
-        ),
-        BinOp::Lt => match ecma_compare(left_v, right_v) {
-            None => EcmaValue::Undefined,
-            Some(c) => EcmaValue::Bool(c == -1),
-        },
-        BinOp::Le => match ecma_compare(right_v, left_v) {
-            None => EcmaValue::Undefined,
-            Some(c) => EcmaValue::Bool(c != -1),
-        },
-        BinOp::Gt => match ecma_compare(right_v, left_v) {
-            None => EcmaValue::Undefined,
-            Some(c) => EcmaValue::Bool(c == -1),
-        },
-        BinOp::Ge => match ecma_compare(left_v, right_v) {
-            None => EcmaValue::Undefined,
-            Some(c) => EcmaValue::Bool(c != -1),
-        },
-        _ => unreachable!("non-comparison op"),
+/// Literal arm of [`eval_uncached`].
+fn eval_lit_arm(lit: &Lit) -> Option<EcmaValue> {
+    match lit {
+        Lit::Null => Some(EcmaValue::Null),
+        Lit::Undefined => Some(EcmaValue::Undefined),
+        Lit::Bool(b) => Some(EcmaValue::Bool(*b)),
+        Lit::Int(v, _, _) => Some(EcmaValue::Number(f64::from(*v))),
+        Lit::Number(v) => Some(EcmaValue::Number(*v)),
+        Lit::Float(v) => Some(EcmaValue::Number(f64::from(*v))),
+        // Decimal128 payload is not carried in S1
+        // (rendered text only): eval declines where
+        // Java returns the Decimal object.
+        // Decimal payloads are rendered-text only in
+        // S1; Nan/DNan have no getResult upstream.
+        Lit::Decimal(_) | Lit::DecimalNaN | Lit::NaN => None,
+        Lit::Str(s) => Some(EcmaValue::Str(s.to_string())),
+        Lit::Float4(values) => Some(EcmaValue::Float4(Float4 { values: *values })),
     }
 }
 
+/// Member arm of [`eval_uncached`].
+fn eval_member_arm(
+    base: Option<&ExprRef>,
+    eval_name: Option<&Rc<str>>,
+    ctx: &mut EvalCtx,
+) -> Option<EcmaValue> {
+    let object_result = base.and_then(|b| eval_const(b, ctx));
+    let ecma_type = ecma_type_of(object_result.as_ref());
+    if ecma_type != EcmaType::Object
+        && let Some(name) = eval_name
+    {
+        return ecma_type.get_property(object_result.as_ref(), name);
+    }
+    match base.map(|b| &b.kind) {
+        Some(ExprKind::ArrayLit(values)) if values.is_empty() => Some(EcmaValue::Undefined),
+        Some(ExprKind::ObjectLit(pairs)) if pairs.is_empty() => Some(EcmaValue::Undefined),
+        _ => None,
+    }
+}
+
+/// Call arm of [`eval_uncached`].
+fn eval_call_arm(
+    expr: &ExprRef,
+    callee: &ExprRef,
+    args: &[ExprRef],
+    ctx: &mut EvalCtx,
+) -> Option<EcmaValue> {
+    // Java CallAVM2Item.getResult: compile-time
+    // gate, null arg result -> Bool(false) quirk.
+    if !is_compile_time(expr) {
+        return None;
+    }
+    let mut oargs: Vec<EcmaValue> = Vec::new();
+    for arg in args {
+        match eval_const(arg, ctx) {
+            Some(r) => oargs.push(r),
+            None => return Some(EcmaValue::Bool(false)),
+        }
+    }
+    if let ExprKind::GetLex { raw, .. } = &callee.kind {
+        return bundled_call(raw, &oargs);
+    }
+    None
+}
+
+/// Non-`!` unary arm of [`eval_uncached`].
 #[expect(
-    clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap,
-    reason = "(long)/(int)/(uint) cast semantics intentional (bitwise/shift ops)"
+    clippy::cast_precision_loss,
+    reason = "bitnot via i64 truncation; result widened to f64"
 )]
-fn eval_binary(op: BinOp, left: &ExprRef, right: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
-    // And/Or/In/As/Is/InstanceOf/NullCoalesce: no getResult upstream.
-    match op {
-        BinOp::And
-        | BinOp::Or
-        | BinOp::As2And
-        | BinOp::As2Or
-        | BinOp::In
-        | BinOp::As
-        | BinOp::Is
-        | BinOp::InstanceOf
-        | BinOp::NullCoalesce
-        | BinOp::StringAdd => {
-            if op != BinOp::StringAdd {
-                return None;
-            }
-            // AS2 StringAddActionItem: no getResult
-            // override found in-tree; keep null here and
-            // let the eval harness flag any body proving
-            // otherwise (AS2 bodies are not in the sample SWF).
+fn eval_unary_arm(op: UnOp, operand: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
+    let value = eval_const(operand, ctx)?;
+    Some(match op {
+        UnOp::Neg => EcmaValue::Number(-value.to_number()),
+        UnOp::Plus => EcmaValue::Number(value.to_number()),
+        UnOp::BitNot => EcmaValue::Number(!(value.to_number() as i64) as f64),
+        UnOp::TypeOf => {
+            return Some(EcmaValue::Str(
+                match &value {
+                    EcmaValue::Undefined => "undefined",
+                    EcmaValue::Bool(_) => "Boolean",
+                    EcmaValue::Number(_) => "number",
+                    EcmaValue::Str(_) => "string",
+                    _ => "object",
+                }
+                .to_string(),
+            ));
+        }
+        // Not handled above; inc/dec have no
+        // getResult override upstream.
+        UnOp::Not | UnOp::PreInc | UnOp::PreDec | UnOp::PostInc | UnOp::PostDec => {
             return None;
         }
-        _ => {}
-    }
-    let left_v = eval_const(left, ctx)?;
-    let right_v = eval_const(right, ctx)?;
-    let num = |v: &EcmaValue| v.to_number();
-    Some(match op {
-        BinOp::Add => {
-            let l = to_primitive(&left_v, "");
-            let r = to_primitive(&right_v, "");
-            if matches!(l, EcmaValue::Str(_)) || matches!(r, EcmaValue::Str(_)) {
-                EcmaValue::Str(format!("{}{}", l.to_string_value(), r.to_string_value()))
-            } else {
-                EcmaValue::Number(to_number(&l) + to_number(&r))
-            }
-        }
-        BinOp::Sub => EcmaValue::Number(num(&left_v) - num(&right_v)),
-        BinOp::Mul => EcmaValue::Number(num(&left_v) * num(&right_v)),
-        BinOp::Div => {
-            let l = num(&left_v);
-            let r = num(&right_v);
-            EcmaValue::Number(if r == 0.0 {
-                if l < 0.0 {
-                    f64::NEG_INFINITY
-                } else if l > 0.0 {
-                    f64::INFINITY
-                } else {
-                    f64::NAN
-                }
-            } else {
-                l / r
-            })
-        }
-        BinOp::Mod => {
-            let r = num(&right_v);
-            if r.is_nan() || r == 0.0 {
-                EcmaValue::Number(f64::NAN)
-            } else {
-                EcmaValue::Number((num(&left_v) as i64).wrapping_rem(r as i64) as f64)
-            }
-        }
-        BinOp::LShift => EcmaValue::Number(f64::from(
-            (left_v.to_number() as i32).wrapping_shl(right_v.to_number() as u32),
-        )),
-        BinOp::RShift => EcmaValue::Number(
-            (left_v.to_number() as i64).wrapping_shr(right_v.to_number() as u32) as f64,
-        ),
-        BinOp::URShift => EcmaValue::Number(
-            ((left_v.to_number() as i64) as u64).wrapping_shr(right_v.to_number() as u32) as i64
-                as f64,
-        ),
-        BinOp::BitAnd => {
-            EcmaValue::Number(((left_v.to_number() as i64) & (right_v.to_number() as i64)) as f64)
-        }
-        BinOp::BitOr => {
-            EcmaValue::Number(((left_v.to_number() as i64) | (right_v.to_number() as i64)) as f64)
-        }
-        BinOp::BitXor => {
-            EcmaValue::Number(((left_v.to_number() as i64) ^ (right_v.to_number() as i64)) as f64)
-        }
-        BinOp::Eq
-        | BinOp::Neq
-        | BinOp::StrictEq
-        | BinOp::StrictNeq
-        | BinOp::Lt
-        | BinOp::Le
-        | BinOp::Gt
-        | BinOp::Ge => eval_compare(op, &left_v, &right_v),
-        BinOp::StringAdd
-        | BinOp::And
-        | BinOp::Or
-        | BinOp::As2And
-        | BinOp::As2Or
-        | BinOp::NullCoalesce
-        | BinOp::In
-        | BinOp::InstanceOf
-        | BinOp::As
-        | BinOp::Is => unreachable!("declined above"),
     })
+}
+
+/// Coerce arm of [`eval_uncached`].
+fn eval_coerce_arm(value: &ExprRef, ty: &TypeExpr, ctx: &mut EvalCtx) -> Option<EcmaValue> {
+    let result = eval_const(value, ctx)?;
+    if ty.as_str() == "String" {
+        match result {
+            EcmaValue::Null | EcmaValue::Undefined => Some(EcmaValue::Null),
+            _ => Some(EcmaValue::Str(result.to_string_value())),
+        }
+    } else {
+        Some(result)
+    }
+}
+
+/// Convert arm of [`eval_uncached`].
+fn eval_convert_arm(value: &ExprRef, ty: &TypeExpr, ctx: &mut EvalCtx) -> Option<EcmaValue> {
+    let result = eval_const(value, ctx);
+    match ty.as_str() {
+        "Boolean" => result.map(|r| EcmaValue::Bool(r.to_boolean())),
+        "Number" => result.map(|r| EcmaValue::Number(r.to_number())),
+        "int" => result.map(|r| EcmaValue::Number(f64::from(r.to_int32()))),
+        "uint" => {
+            let converted = result.map(|r| f64::from(r.to_int32().cast_unsigned()));
+            converted.map(EcmaValue::Number)
+        }
+        // Java: getResultAsString (never null).
+        "String" => Some(EcmaValue::Str(result_as_string(value, ctx))),
+        "Object" => result,
+        _ => None,
+    }
+}
+
+/// IncAmt arm of [`eval_uncached`].
+fn eval_inc_amt_arm(
+    value: &ExprRef,
+    increment: bool,
+    integer: bool,
+    ctx: &mut EvalCtx,
+) -> Option<EcmaValue> {
+    let base = eval_const(value, ctx)?;
+    if integer {
+        let i = base.to_int32();
+        let adjusted = if increment {
+            i.wrapping_add(1)
+        } else {
+            i.wrapping_sub(1)
+        };
+        Some(EcmaValue::Number(f64::from(adjusted)))
+    } else if increment {
+        Some(EcmaValue::Number(base.to_number() + 1.0))
+    } else {
+        Some(EcmaValue::Number(base.to_number() - 1.0))
+    }
 }
