@@ -181,7 +181,7 @@ impl GraphTargetItem for ThisAvm2Item {
             Some(class_name) => crate::graph::item_arena::alloc_current(Box::new(
                 TypeItem::from_chain(class_name.clone()),
             )),
-            None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
+            None => TypeItem::unbounded_boxed(),
         }
     }
 

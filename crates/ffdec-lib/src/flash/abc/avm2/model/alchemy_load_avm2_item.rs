@@ -149,7 +149,7 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
             "f4" => crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
                 "float4",
             )))),
-            _ => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
+            _ => TypeItem::unbounded_boxed(),
         }
     }
 

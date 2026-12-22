@@ -211,19 +211,11 @@ impl GraphTargetItem for AddAvm2Item {
         let left_type = crate::graph::item_arena::with_item(self.binary_base().left_side, |i| {
             i.return_type(self.binary_base().left_side)
         })
-        .unwrap_or_else(|| {
-            crate::graph::item_arena::alloc_current(
-                crate::graph::type_item::TypeItem::unbounded_boxed(),
-            )
-        });
+        .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
         let right_type = crate::graph::item_arena::with_item(self.binary_base().right_side, |i| {
             i.return_type(self.binary_base().right_side)
         })
-        .unwrap_or_else(|| {
-            crate::graph::item_arena::alloc_current(
-                crate::graph::type_item::TypeItem::unbounded_boxed(),
-            )
-        });
+        .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
         let is_string = |item: &dyn GraphTargetItem| {
             item.as_any()
                 .downcast_ref::<TypeItem>()

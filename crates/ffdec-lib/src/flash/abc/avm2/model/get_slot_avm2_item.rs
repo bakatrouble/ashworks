@@ -187,7 +187,7 @@ impl GraphTargetItem for GetSlotAvm2Item {
     ) -> crate::graph::item_arena::ItemId {
         match &self.slot_type {
             Some(slot_type) => *slot_type,
-            None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
+            None => TypeItem::unbounded_boxed(),
         }
     }
 

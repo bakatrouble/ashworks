@@ -263,8 +263,7 @@ fn type_item_basics() {
     assert_eq!(render(&t), "Foo");
     assert!(t.type_eq(&TypeItem::from_name(Some("com.example.Foo#1"))));
     assert!(!t.type_eq(&TypeItem::from_name(Some("com.example.Bar#1"))));
-    let unbounded = TypeItem::unbounded_boxed();
-    let unbounded_id = ffdec_lib::graph::item_arena::alloc_current(unbounded);
+    let unbounded_id = TypeItem::unbounded_boxed();
     assert_eq!(
         ffdec_lib::graph::unit_arena::must_rc(unbounded_id)
             .return_type(unbounded_id)

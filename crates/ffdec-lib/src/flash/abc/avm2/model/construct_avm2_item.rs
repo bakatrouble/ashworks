@@ -206,11 +206,7 @@ impl GraphTargetItem for ConstructAvm2Item {
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         crate::graph::item_arena::with_item(self.object, |item| item.return_type(self.object))
-            .unwrap_or_else(|| {
-                crate::graph::item_arena::alloc_current(
-                    crate::graph::type_item::TypeItem::unbounded_boxed(),
-                )
-            })
+            .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed)
     }
 
     fn needs_semicolon(&self) -> bool {

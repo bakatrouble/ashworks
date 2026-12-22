@@ -38,9 +38,7 @@ pub fn multiname_to_type(
     use crate::graph::type_item::TypeItem;
 
     if index == 0 {
-        return Some(crate::graph::item_arena::alloc_current(
-            TypeItem::unbounded_boxed(),
-        ));
+        return Some(TypeItem::unbounded_boxed());
     }
     let multiname = constants.get_multiname(index)?;
     if crate::flash::abc::avm2::parser::script::abc_indexing::is_cyclic_type_name(constants, index)

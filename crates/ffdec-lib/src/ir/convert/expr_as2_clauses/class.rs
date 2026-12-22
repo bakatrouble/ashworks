@@ -13,7 +13,7 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
         let fallback = crate::graph::type_item::TypeItem::unbounded_boxed();
         return Expr::at(
             ExprKind::As2Class {
-                name: no_quotes_expr(ctx, crate::graph::item_arena::alloc_current(fallback), line),
+                name: no_quotes_expr(ctx, fallback, line),
                 extends: None,
                 implements: Vec::new(),
                 members: Vec::new(),

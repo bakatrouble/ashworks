@@ -157,6 +157,6 @@ impl std::fmt::Display for TypeFunctionItem {
 
 /// Java `TypeFunctionItem.UNBOUNDED` alias of `TypeItem.UNBOUNDED`.
 #[must_use]
-pub fn unbounded_boxed() -> Box<dyn GraphTargetItem> {
+pub fn unbounded_boxed() -> crate::graph::item_arena::ItemId {
     TypeItem::unbounded_boxed()
 }

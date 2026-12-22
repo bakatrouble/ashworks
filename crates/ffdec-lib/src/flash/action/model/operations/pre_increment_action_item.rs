@@ -157,10 +157,8 @@ macro_rules! pre_op_item {
                     Some(value_id) => crate::graph::item_arena::with_item(value_id, |item| {
                         item.return_type(value_id)
                     })
-                    .unwrap_or_else(|| {
-                        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
-                    }),
-                    None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
+                    .unwrap_or_else(|| TypeItem::unbounded_boxed()),
+                    None => TypeItem::unbounded_boxed(),
                 }
             }
 

@@ -115,7 +115,7 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
             crate::graph::item_arena::with_item(*computed, |item| item.return_type(*computed))
                 .expect("unit arena installed")
         } else {
-            crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+            TypeItem::unbounded_boxed()
         };
     let mut result = LocalRegAvm2Item::new_rc(
         Some(ins_rc.clone()),

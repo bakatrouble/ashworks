@@ -58,7 +58,7 @@ pub fn trait_type_ir(
 ) -> Option<TypeExpr> {
     let type_index = i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX);
     let item = multiname_to_type(constants, used_deobfuscations, type_index)
-        .unwrap_or_else(|| crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()));
+        .unwrap_or_else(TypeItem::unbounded_boxed);
     convert_ty_opt(Some(item))
 }
 

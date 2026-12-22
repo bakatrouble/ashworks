@@ -140,7 +140,7 @@ impl TypeItem {
 
     /// `UNBOUNDED` boxed type (Java `TypeItem.UNBOUNDED`).
     #[must_use]
-    pub fn unbounded_boxed() -> Box<dyn GraphTargetItem> {
+    pub fn unbounded_boxed() -> crate::graph::item_arena::ItemId {
         UnboundedTypeItem::boxed()
     }
 

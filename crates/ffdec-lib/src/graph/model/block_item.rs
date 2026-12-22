@@ -112,7 +112,7 @@ impl GraphTargetItem for BlockItem {
         &self,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+        TypeItem::unbounded_boxed()
     }
 
     fn arena_deep_copy(

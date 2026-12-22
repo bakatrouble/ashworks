@@ -297,3 +297,16 @@ failed as follows (all verified on scratch files):
   therefore tier-3 ast-grep-py (error-driven byte
   ranges), as are the remaining expected/found value
   wraps.
+- unbounded_boxed unwrap (`alloc_current(<expr ending in
+  unbounded_boxed()>)` -> bare call, 166 sites):
+  tier-2 metavariable patterns match 0 (probed: bare
+  type/metavariable patterns parse to ERROR nodes);
+  tier-3 ast-grep-py `sg_unbounded.py` walks
+  `call_expression` nodes (alloc_current last-segment,
+  single non-punctuation argument ending in
+  `unbounded_boxed()`), char-index edits descending.
+  20 macro token-tree sites (invisible to node walks)
+  used exact-text replaceAll (tier 2 literal pattern).
+  Grammar note: `arguments` children include `(`, `)`,
+  `,` punctuation kinds — filter them (first version
+  filtered only `,` and matched 0).

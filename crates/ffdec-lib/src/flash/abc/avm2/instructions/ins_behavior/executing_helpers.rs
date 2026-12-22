@@ -242,7 +242,7 @@ pub fn slot_type_of(
     {
         return ty;
     }
-    crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+    TypeItem::unbounded_boxed()
 }
 
 /// Java `getMultinameRequiredStackSize(abc.constants,

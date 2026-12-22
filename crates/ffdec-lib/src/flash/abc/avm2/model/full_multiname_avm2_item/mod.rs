@@ -349,7 +349,7 @@ impl GraphTargetItem for FullMultinameAvm2Item {
         &self,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+        TypeItem::unbounded_boxed()
     }
 
     fn needs_semicolon(&self) -> bool {

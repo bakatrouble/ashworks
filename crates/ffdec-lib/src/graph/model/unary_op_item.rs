@@ -225,7 +225,7 @@ impl GraphTargetItem for UnaryOpItemBase {
         &self,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(crate::graph::type_item::TypeItem::unbounded_boxed())
+        crate::graph::type_item::TypeItem::unbounded_boxed()
     }
 
     fn simplify(

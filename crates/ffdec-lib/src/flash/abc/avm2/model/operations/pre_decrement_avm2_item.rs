@@ -141,7 +141,7 @@ impl GraphTargetItem for PreDecrementAvm2Item {
     ) -> crate::graph::item_arena::ItemId {
         match &self.type_item {
             Some(type_item) => *type_item,
-            None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
+            None => TypeItem::unbounded_boxed(),
         }
     }
 
@@ -199,9 +199,7 @@ impl AssignmentAvm2Item for PreDecrementAvm2Item {
     fn get_object(&self) -> crate::graph::item_arena::ItemId {
         match self.get_object() {
             Some(object) => object,
-            None => crate::graph::item_arena::alloc_current(
-                crate::graph::type_item::TypeItem::unbounded_boxed(),
-            ),
+            None => crate::graph::type_item::TypeItem::unbounded_boxed(),
         }
     }
 }

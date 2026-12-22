@@ -144,7 +144,7 @@ impl GraphTargetItem for FSCommandActionItem {
         &self,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+        TypeItem::unbounded_boxed()
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
@@ -307,7 +307,7 @@ impl GraphTargetItem for FSCommand2ActionItem {
         &self,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+        TypeItem::unbounded_boxed()
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -267,7 +267,7 @@ impl GraphTargetItem for SetSuperAvm2Item {
                 crate::graph::item_arena::with_item(value_id, |item| item.return_type(value_id))
                     .unwrap_or(self_id)
             }
-            None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
+            None => TypeItem::unbounded_boxed(),
         }
     }
 

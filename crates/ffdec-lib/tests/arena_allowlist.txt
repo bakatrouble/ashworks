@@ -27,11 +27,8 @@ dyn-target|graph/graph_target_item/defaults.rs|1
 dyn-target|graph/model/binary_op_item/mod.rs|1
 dyn-target|graph/model/has_temp_index.rs|1
 dyn-target|graph/model/loop_item.rs|1
-dyn-target|graph/model/unbounded_type_item.rs|1
 dyn-target|graph/translate_stack/output.rs|1
 dyn-target|graph/translate_stack/sink.rs|1
-dyn-target|graph/type_function_item.rs|1
-dyn-target|graph/type_item.rs|1
 dyn-target|ir/convert/expr.rs|1
 dyn-target|ir/convert/expr2.rs|1
 dyn-target|ir/convert/expr_as2/mod.rs|1

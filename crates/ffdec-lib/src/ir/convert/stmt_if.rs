@@ -42,7 +42,7 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
         convert_expr(ctx, v.expression)
     } else {
         let fallback = crate::graph::type_item::TypeItem::unbounded_boxed();
-        convert_expr(ctx, crate::graph::item_arena::alloc_current(fallback))
+        convert_expr(ctx, fallback)
     };
     let (then_ids, else_ids) = if swap {
         (&v.on_false, &v.on_true)

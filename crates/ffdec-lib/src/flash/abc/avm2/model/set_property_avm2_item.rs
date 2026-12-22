@@ -299,7 +299,7 @@ impl GraphTargetItem for SetPropertyAvm2Item {
         }
         match &self.type_item {
             Some(type_item) => *type_item,
-            None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
+            None => TypeItem::unbounded_boxed(),
         }
     }
 

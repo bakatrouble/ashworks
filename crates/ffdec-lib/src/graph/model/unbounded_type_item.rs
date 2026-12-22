@@ -52,8 +52,8 @@ impl UnboundedTypeItem {
     /// The unbounded type as a boxed target item (Java
     /// `TypeItem.UNBOUNDED`).
     #[must_use]
-    pub fn boxed() -> Box<dyn GraphTargetItem> {
-        Box::new(Self::new())
+    pub fn boxed() -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(Self::new()))
     }
 }
 

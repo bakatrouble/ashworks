@@ -181,7 +181,7 @@ impl GraphTargetItem for CallMethodAvm2Item {
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         // Java: TypeItem.UNBOUNDED (marked FIXME upstream).
-        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+        TypeItem::unbounded_boxed()
     }
 
     fn needs_semicolon(&self) -> bool {

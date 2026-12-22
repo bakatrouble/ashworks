@@ -130,7 +130,7 @@ impl GraphTargetItem for IrOnlyItem {
         &self,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(crate::graph::type_item::TypeItem::unbounded_boxed())
+        crate::graph::type_item::TypeItem::unbounded_boxed()
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

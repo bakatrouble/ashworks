@@ -159,17 +159,15 @@ impl GraphTargetItem for PopItem {
         &self,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(self.resolved_value.map_or_else(
-            TypeItem::unbounded_boxed,
-            |resolved_id| {
-                crate::graph::item_arena::clone_id(
+        self.resolved_value
+            .map_or_else(TypeItem::unbounded_boxed, |resolved_id| {
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
                     crate::graph::item_arena::with_item(resolved_id, |resolved| {
                         resolved.return_type(resolved_id)
                     })
                     .unwrap_or(resolved_id),
-                )
-            },
-        ))
+                ))
+            })
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

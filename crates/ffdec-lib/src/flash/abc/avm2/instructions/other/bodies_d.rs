@@ -264,9 +264,7 @@ pub mod has_next2_ins {
                             ctx.line_start_instruction.clone(),
                             index_reg,
                             computed_index,
-                            Some(crate::graph::item_arena::alloc_current(
-                                TypeItem::unbounded_boxed(),
-                            )),
+                            Some(TypeItem::unbounded_boxed()),
                         ),
                     ))),
                     Some(crate::graph::item_arena::alloc_current(Box::new(
@@ -275,9 +273,7 @@ pub mod has_next2_ins {
                             ctx.line_start_instruction.clone(),
                             object_reg,
                             computed_object,
-                            Some(crate::graph::item_arena::alloc_current(
-                                TypeItem::unbounded_boxed(),
-                            )),
+                            Some(TypeItem::unbounded_boxed()),
                         ),
                     ))),
                 ))),
