@@ -265,7 +265,7 @@ pub(crate) fn parse_tlf_text(node: Node) -> Option<TextData> {
     }
     if flow
         .children()
-        .filter(roxmltree::Node::is_text)
+        .filter(Node::is_text)
         .any(|c| !c.text().unwrap_or("").trim().is_empty())
     {
         return None;

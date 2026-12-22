@@ -5,6 +5,7 @@
 
 use super::xfl::{scratch, write_zip};
 use ash_xfl::{EdgeSegment, ElementKind, FillKind, XflPackage};
+use std::f64::consts::FRAC_1_SQRT_2;
 
 fn prim_element(name: &str, inner: &str) -> ash_xfl::TimelineElement {
     let doc = format!(
@@ -311,7 +312,7 @@ fn oval_same_start_end_angle_is_full_from_start() {
     let EdgeSegment::MoveTo(mx, my) = edge.segments[0] else {
         panic!("first segment is the arc start move");
     };
-    let expect = 1000.0 + 1000.0 * std::f64::consts::FRAC_1_SQRT_2;
+    let expect = 1000.0 + 1000.0 * FRAC_1_SQRT_2;
     assert!((mx - expect).abs() < 0.001 && (my - expect).abs() < 0.001);
     let ends = curve_ends(edge);
     let (lx, ly) = ends.last().expect("curves");

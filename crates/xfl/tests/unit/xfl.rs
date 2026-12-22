@@ -316,7 +316,7 @@ fn interior_fixture_shape(name: &str) -> ash_xfl::ShapeInterior {
     let pkg = XflPackage::open(&path).unwrap();
     let doc = pkg.parse_document().unwrap();
     let element = &doc.timelines[0].layers[0].frames[0].elements[0];
-    assert_eq!(element.kind, ash_xfl::ElementKind::Shape);
+    assert_eq!(element.kind, ElementKind::Shape);
     *element.shape.clone().expect("interior")
 }
 
