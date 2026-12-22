@@ -7,10 +7,13 @@ use std::hash::BuildHasher;
 
 use crate::flash::amf::amf3::Amf3Value;
 
-use super::amf3_exporter::{byte_array_to_hex, indent};
+use super::amf3_exporter::indent;
 use super::render::render_value;
 
 use super::render_containers_args::{RenderArrayArgs, RenderDictionaryArgs, RenderObjectArgs};
+use super::render_object_branches::{
+    RenderObjectCtx, render_dynamic_members, render_serialized_members,
+};
 
 #[expect(
     clippy::too_many_lines,
@@ -92,136 +95,35 @@ pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
     ));
     ret.push(',');
     ret.push_str(new_line);
+    let mut ctx = RenderObjectCtx {
+        indent_str,
+        new_line,
+        processed,
+        level,
+        reference_count,
+        object_alias,
+    };
     if is_serialized {
-        match serialized_data {
-            None => {
-                ret.push_str(&indent(level + 1));
-                ret.push_str("\"serialized\": unknown");
-                ret.push_str(new_line);
-            }
-            Some(data) => {
-                ret.push_str(&indent(level + 1));
-                {
-                    use std::fmt::Write as _;
-                    let _ = write!(ret, "\"serialized\": \"{}\",", byte_array_to_hex(&data));
-                }
-                ret.push_str(new_line);
-                if serialized_size > 0 {
-                    ret.push_str(&indent(level + 1));
-                    ret.push_str("\"unserializedMembers\": {");
-                    ret.push_str(new_line);
-                    // Java iterates sealed keys here, bounded by
-                    // the serialized size (Amf3Exporter.java:196-208).
-                    for (index, (key, member)) in sealed_keys.iter().zip(&sealed_values).enumerate()
-                    {
-                        ret.push_str(&indent(level + 2));
-                        ret.push_str(&render_value(
-                            indent_str,
-                            new_line,
-                            processed,
-                            level + 2,
-                            &Amf3Value::Str(key.clone()),
-                            reference_count,
-                            object_alias,
-                        ));
-                        ret.push(':');
-                        ret.push_str(&render_value(
-                            indent_str,
-                            new_line,
-                            processed,
-                            level + 1,
-                            member,
-                            reference_count,
-                            object_alias,
-                        ));
-                        if index + 1 < serialized_size {
-                            ret.push(',');
-                            ret.push_str(new_line);
-                        } else {
-                            ret.push_str(new_line);
-                        }
-                    }
-                    ret.push_str(&indent(level + 1));
-                    ret.push('}');
-                    ret.push_str(new_line);
-                }
-            }
-        }
+        render_serialized_members(
+            &mut ret,
+            &mut ctx,
+            serialized_data.as_deref(),
+            serialized_size,
+            &sealed_keys,
+            &sealed_values,
+        );
     } else {
-        ret.push_str(&indent(level + 1));
-        {
-            use std::fmt::Write as _;
-            let _ = write!(ret, "\"dynamic\": {dynamic},");
-        }
-        ret.push_str(new_line);
-        ret.push_str(&indent(level + 1));
-        ret.push_str("\"sealedMembers\": {");
-        ret.push_str(new_line);
-        for (index, (key, member)) in sealed_keys.iter().zip(&sealed_values).enumerate() {
-            ret.push_str(&indent(level + 2));
-            ret.push_str(&render_value(
-                indent_str,
-                new_line,
-                processed,
-                level + 2,
-                &Amf3Value::Str(key.clone()),
-                reference_count,
-                object_alias,
-            ));
-            ret.push(':');
-            ret.push_str(&render_value(
-                indent_str,
-                new_line,
-                processed,
-                level + 1,
-                member,
-                reference_count,
-                object_alias,
-            ));
-            if index + 1 < sealed_values.len() {
-                ret.push(',');
-                ret.push_str(new_line);
-            } else {
-                ret.push_str(new_line);
-            }
-        }
-        ret.push_str(&indent(level + 1));
-        ret.push('}');
-        ret.push(',');
-        ret.push_str(new_line);
-        ret.push_str(&indent(level + 1));
-        ret.push_str("\"dynamicMembers\": {");
-        ret.push_str(new_line);
-        for (index, (key, member)) in dynamic_keys.iter().zip(&dynamic_values).enumerate() {
-            ret.push_str(&indent(level + 2));
-            ret.push_str(&render_value(
-                indent_str,
-                new_line,
-                processed,
-                level + 2,
-                &Amf3Value::Str(key.clone()),
-                reference_count,
-                object_alias,
-            ));
-            ret.push_str(": ");
-            ret.push_str(&render_value(
-                indent_str,
-                new_line,
-                processed,
-                level + 2,
-                member,
-                reference_count,
-                object_alias,
-            ));
-            if index + 1 < dynamic_values.len() {
-                ret.push(',');
-            }
-            ret.push_str(new_line);
-        }
-        ret.push_str(&indent(level + 1));
-        ret.push('}');
-        ret.push_str(new_line);
+        render_dynamic_members(
+            &mut ret,
+            &mut ctx,
+            dynamic,
+            &sealed_keys,
+            &sealed_values,
+            &dynamic_keys,
+            &dynamic_values,
+        );
     }
+
     ret.push_str(&indent(level));
     ret.push('}');
     ret
