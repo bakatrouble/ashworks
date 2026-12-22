@@ -53,10 +53,6 @@ pub(super) fn lit(kind: ExprKind, item_id: ItemId) -> ExprRef {
 }
 
 /// Family dispatch: literals/locals/member/call/super.
-#[expect(
-    clippy::too_many_lines,
-    reason = "flat dispatch kept together so every case is auditable in one place"
-)]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
@@ -151,6 +147,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
     if any.downcast_ref::<FalseItem>().is_some() {
         return Some(("FalseItem", lit(ExprKind::Lit(Lit::Bool(false)), item_id)));
     }
+    convert_family_rest(ctx, item_id)
+}
+
+/// Second downcast chain of [`convert_family`].
+fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
     if let Some(v) = any.downcast_ref::<IntegerValueItem>() {
         return Some((
             "IntegerValueItem",
@@ -194,6 +198,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
+    convert_family_tail(ctx, item_id)
+}
+
+/// Third downcast chain of [`convert_family`].
+fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
     if let Some(v) = any.downcast_ref::<ThisAvm2Item>() {
         let display = ctx.render_text(item_id);
         ctx.report.name_captured += 1;

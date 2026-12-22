@@ -32,7 +32,6 @@ use crate::ir::{Expr, ExprRef};
 type ConvResult = Option<(&'static str, ExprRef)>;
 
 /// Family dispatch: calls/constructs/super.
-#[expect(clippy::too_many_lines, reason = "converter dispatch chain")]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
@@ -107,6 +106,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             lit(ExprKind::New { callee, args }, item_id),
         ));
     }
+    convert_family_rest(ctx, item_id)
+}
+
+/// Second downcast chain of [`convert_family`].
+fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
     if let Some(v) = any.downcast_ref::<ConstructPropAvm2Item>() {
         let callee = match must_rc(v.property_name)
             .as_any()
@@ -194,6 +201,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
+    convert_family_tail(ctx, item_id)
+}
+
+/// Third downcast chain of [`convert_family`].
+fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
     if let Some(v) = any.downcast_ref::<FindPropertyAvm2Item>() {
         let name = convert_expr(ctx, v.property_name);
         return Some((

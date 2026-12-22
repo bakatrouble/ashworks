@@ -18,16 +18,11 @@ use crate::flash::amf::amf3::Amf3Value;
 use crate::flash::amf::amf3::types::basic_type::BasicType;
 
 use super::amf3_exporter::{
-    byte_array_to_hex, ecma_number_to_string, escape_action_script_string, format_date_millis,
-    indent,
+    ecma_number_to_string, escape_action_script_string, format_date_millis, indent,
 };
 
 /// Renders one level of object (Java private
 /// `amfToString(indentStr, newLine, processedObjects, level, ...)`).
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
     indent_str: &str,
     new_line: &str,
@@ -37,47 +32,16 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
     reference_count: &HashMap<usize, i32, S1>,
     object_alias: &HashMap<usize, String, S2>,
 ) -> String {
-    if let Amf3Value::Str(text) = value {
-        let mut ret = String::from("\"");
-        ret.push_str(&escape_action_script_string(text));
-        ret.push('"');
-        return ret;
-    }
-    if matches!(
-        value,
-        Amf3Value::Int(_) | Amf3Value::Double(_) | Amf3Value::Bool(_)
-    ) {
-        return ecma_number_to_string(value);
-    }
-    if value.is_basic(BasicType::Undefined) {
-        let mut ret = String::from("{");
-        ret.push_str(new_line);
-        ret.push_str(&indent(level + 1));
-        ret.push_str("\"type\": \"Undefined\"");
-        ret.push_str(new_line);
-        ret.push_str(&indent(level));
-        ret.push('}');
-        return ret;
-    }
-    if let Amf3Value::Basic(basic) = value {
-        return basic.to_string();
-    }
-
     let key = value.identity_key().unwrap_or(0);
     let ref_count = reference_count.get(&key).copied().unwrap_or(0);
-    if ref_count > 1 && processed.iter().any(|seen| seen.same_instance(value)) {
-        let mut ret = String::from("{");
-        ret.push_str(new_line);
-        ret.push_str(&indent(level + 1));
-        ret.push_str("\"type\": \"Reference\",");
-        ret.push_str(new_line);
-        ret.push_str(&indent(level + 1));
-        ret.push_str("\"referencedId\": \"");
-        ret.push_str(object_alias.get(&key).map_or("", String::as_str));
-        ret.push('"');
-        ret.push_str(new_line);
-        ret.push_str(&indent(level));
-        ret.push('}');
+    if let Some(ret) = render_value_early(
+        new_line,
+        processed,
+        level,
+        value,
+        object_alias,
+        (key, ref_count),
+    ) {
         return ret;
     }
     processed.push(value.clone());
@@ -145,6 +109,34 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
             reference_count,
             object_alias,
         }),
+        _ => render_value_rest(RenderValueRestArgs {
+            indent_str,
+            new_line,
+            processed,
+            level,
+            value,
+            add_id: &add_id,
+            reference_count,
+            object_alias,
+        }),
+    }
+}
+
+/// Remaining dispatch of [`render_value`].
+fn render_value_rest<S1: BuildHasher, S2: BuildHasher>(
+    args: RenderValueRestArgs<'_, S1, S2>,
+) -> String {
+    let RenderValueRestArgs {
+        indent_str,
+        new_line,
+        processed,
+        level,
+        value,
+        add_id,
+        reference_count,
+        object_alias,
+    } = args;
+    match value {
         Amf3Value::VectorObject(vector) => {
             let (fixed, type_name, values) = {
                 let borrowed = vector.borrow();
@@ -154,7 +146,7 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
                     borrowed.get_values().to_vec(),
                 )
             };
-            render_vector_typed(RenderVectorTypedArgs {
+            super::render_vectors::render_vector_typed(RenderVectorTypedArgs {
                 indent_str,
                 new_line,
                 processed,
@@ -162,7 +154,7 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
                 fixed,
                 type_name: &type_name,
                 values: &values,
-                add_id: &add_id,
+                add_id,
                 reference_count,
                 object_alias,
             })
@@ -173,7 +165,7 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
             processed,
             level,
             object,
-            add_id: &add_id,
+            add_id,
             reference_count,
             object_alias,
         }),
@@ -183,7 +175,7 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
             processed,
             level,
             array,
-            add_id: &add_id,
+            add_id,
             reference_count,
             object_alias,
         }),
@@ -194,14 +186,42 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
                 processed,
                 level,
                 dictionary,
-                add_id: &add_id,
+                add_id,
                 reference_count,
                 object_alias,
             })
         }
+        _ => render_value_tail(RenderValueRestArgs {
+            indent_str,
+            new_line,
+            processed,
+            level,
+            value,
+            add_id,
+            reference_count,
+            object_alias,
+        }),
+    }
+}
+
+/// Tail dispatch of [`render_value`].
+fn render_value_tail<S1: BuildHasher, S2: BuildHasher>(
+    args: RenderValueRestArgs<'_, S1, S2>,
+) -> String {
+    let RenderValueRestArgs {
+        indent_str,
+        new_line,
+        processed,
+        level,
+        value,
+        add_id,
+        reference_count,
+        object_alias,
+    } = args;
+    match value {
         Amf3Value::ByteArray(byte_array) => {
             let data = byte_array.borrow().get_data().to_vec();
-            render_byte_array(new_line, level, &add_id, &data)
+            super::render_vectors::render_byte_array(new_line, level, add_id, &data)
         }
         Amf3Value::Date(date) => {
             let millis = date.borrow().get_val();
@@ -263,24 +283,74 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
         | Amf3Value::Int(_)
         | Amf3Value::Double(_)
         | Amf3Value::Str(_) => unreachable!("handled above"),
+        _ => unreachable!("handled by earlier dispatch groups"),
     }
 }
 
-fn render_byte_array(new_line: &str, level: i32, add_id: &str, data: &[u8]) -> String {
-    let mut ret = String::from("{");
-    ret.push_str(new_line);
-    ret.push_str(&indent(level + 1));
-    ret.push_str("\"type\": \"ByteArray\",");
-    ret.push_str(new_line);
-    ret.push_str(add_id);
-    ret.push_str(&indent(level + 1));
-    ret.push_str("\"value\": \"");
-    ret.push_str(&byte_array_to_hex(data));
-    ret.push('"');
-    ret.push_str(new_line);
-    ret.push_str(&indent(level));
-    ret.push('}');
-    ret
+/// Arguments for [`render_value_rest`].
+struct RenderValueRestArgs<'a, S1: BuildHasher, S2: BuildHasher> {
+    indent_str: &'a str,
+    new_line: &'a str,
+    processed: &'a mut Vec<Amf3Value>,
+    level: i32,
+    value: &'a Amf3Value,
+    add_id: &'a str,
+    reference_count: &'a HashMap<usize, i32, S1>,
+    object_alias: &'a HashMap<usize, String, S2>,
+}
+
+/// Early-return guards of [`render_value`]: scalar,
+/// undefined, basic, and already-referenced values.
+fn render_value_early<S2: BuildHasher>(
+    new_line: &str,
+    processed: &[Amf3Value],
+    level: i32,
+    value: &Amf3Value,
+    object_alias: &HashMap<usize, String, S2>,
+    key_ref_count: (usize, i32),
+) -> Option<String> {
+    let (key, ref_count) = key_ref_count;
+    if let Amf3Value::Str(text) = value {
+        let mut ret = String::from("\"");
+        ret.push_str(&escape_action_script_string(text));
+        ret.push('"');
+        return Some(ret);
+    }
+    if matches!(
+        value,
+        Amf3Value::Int(_) | Amf3Value::Double(_) | Amf3Value::Bool(_)
+    ) {
+        return Some(ecma_number_to_string(value));
+    }
+    if value.is_basic(BasicType::Undefined) {
+        let mut ret = String::from("{");
+        ret.push_str(new_line);
+        ret.push_str(&indent(level + 1));
+        ret.push_str("\"type\": \"Undefined\"");
+        ret.push_str(new_line);
+        ret.push_str(&indent(level));
+        ret.push('}');
+        return Some(ret);
+    }
+    if let Amf3Value::Basic(basic) = value {
+        return Some(basic.to_string());
+    }
+    if ref_count > 1 && processed.iter().any(|seen| seen.same_instance(value)) {
+        let mut ret = String::from("{");
+        ret.push_str(new_line);
+        ret.push_str(&indent(level + 1));
+        ret.push_str("\"type\": \"Reference\",");
+        ret.push_str(new_line);
+        ret.push_str(&indent(level + 1));
+        ret.push_str("\"referencedId\": \"");
+        ret.push_str(object_alias.get(&key).map_or("", String::as_str));
+        ret.push('"');
+        ret.push_str(new_line);
+        ret.push_str(&indent(level));
+        ret.push('}');
+        return Some(ret);
+    }
+    None
 }
 
 fn render_vector<S1: BuildHasher, S2: BuildHasher>(
@@ -298,7 +368,7 @@ fn render_vector<S1: BuildHasher, S2: BuildHasher>(
         reference_count,
         object_alias,
     } = args;
-    render_vector_typed(RenderVectorTypedArgs {
+    super::render_vectors::render_vector_typed(RenderVectorTypedArgs {
         indent_str,
         new_line,
         processed,
@@ -310,67 +380,4 @@ fn render_vector<S1: BuildHasher, S2: BuildHasher>(
         reference_count,
         object_alias,
     })
-}
-
-fn render_vector_typed<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderVectorTypedArgs<'_, '_, '_, '_, '_, '_, '_, '_, S1, S2>,
-) -> String {
-    let RenderVectorTypedArgs {
-        indent_str,
-        new_line,
-        processed,
-        level,
-        fixed,
-        type_name,
-        values,
-        add_id,
-        reference_count,
-        object_alias,
-    } = args;
-    let mut ret = String::from("{");
-    ret.push_str(new_line);
-    ret.push_str(&indent(level + 1));
-    ret.push_str("\"type\": \"Vector\",");
-    ret.push_str(new_line);
-    ret.push_str(add_id);
-    ret.push_str(&indent(level + 1));
-    {
-        use std::fmt::Write as _;
-        let _ = write!(ret, "\"fixed\": {fixed},");
-    }
-    ret.push_str(new_line);
-    ret.push_str(&indent(level + 1));
-    ret.push_str("\"subtype\": ");
-    ret.push_str(&render_value(
-        indent_str,
-        new_line,
-        processed,
-        level,
-        &Amf3Value::Str(type_name.to_string()),
-        reference_count,
-        object_alias,
-    ));
-    ret.push(',');
-    ret.push_str(new_line);
-    ret.push_str(&indent(level + 1));
-    ret.push_str("\"values\": [");
-    for (index, item) in values.iter().enumerate() {
-        if index > 0 {
-            ret.push_str(", ");
-        }
-        ret.push_str(&render_value(
-            indent_str,
-            new_line,
-            processed,
-            level + 1,
-            item,
-            reference_count,
-            object_alias,
-        ));
-    }
-    ret.push(']');
-    ret.push_str(new_line);
-    ret.push_str(&indent(level));
-    ret.push('}');
-    ret
 }
