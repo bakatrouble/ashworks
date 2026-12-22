@@ -16,14 +16,14 @@ use crate::flash::types::kerning_record::KerningRecord;
 pub const DEFAULT_FONT_NAME: &str = "Times New Roman";
 
 /// Font style flag bits (bold/italic/small/has-layout).
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-struct FontStyleFlags(u8);
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FontStyleFlags(u8);
 
 impl FontStyleFlags {
-    const BOLD: Self = Self(1 << 0);
-    const ITALIC: Self = Self(1 << 1);
-    const SMALL: Self = Self(1 << 2);
-    const HAS_LAYOUT: Self = Self(1 << 3);
+    pub const BOLD: Self = Self(1 << 0);
+    pub const ITALIC: Self = Self(1 << 1);
+    pub const SMALL: Self = Self(1 << 2);
+    pub const HAS_LAYOUT: Self = Self(1 << 3);
 
     const fn bit(on: bool, flag: Self) -> Self {
         if on { flag } else { Self(0) }
@@ -42,23 +42,29 @@ impl std::ops::BitOr for FontStyleFlags {
     }
 }
 
+impl std::ops::BitAnd for FontStyleFlags {
+    type Output = Self;
+
+    fn bitand(self, rhs: Self) -> Self {
+        Self(self.0 & rhs.0)
+    }
+}
+
+impl std::ops::Not for FontStyleFlags {
+    type Output = Self;
+
+    fn not(self) -> Self {
+        Self(!self.0)
+    }
+}
+
 /// Font info resolved from a font character.
 #[derive(Debug, Clone, Default)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "Java FontTag flag accessors (bold/italic/small/hasLayout)"
-)]
 pub struct FontInfo {
     /// Font name (DefineFontName/intag/default chain).
     pub name: String,
-    /// Bold flag.
-    pub bold: bool,
-    /// Italic flag.
-    pub italic: bool,
-    /// Small-text flag (Java `isSmall()`).
-    pub small: bool,
-    /// Has layout tables (Java `hasLayout()`).
-    pub has_layout: bool,
+    /// Style flag bits (bold/italic/small/has-layout).
+    pub style_flags: FontStyleFlags,
     /// Ascent (layout units).
     pub ascent: i32,
     /// Descent (layout units).
@@ -71,6 +77,43 @@ pub struct FontInfo {
     pub kerning: Vec<(i32, i32, i32)>,
     /// Code table (glyph index -> code point).
     pub codes: Vec<i32>,
+}
+
+impl FontInfo {
+    #[must_use]
+    pub fn bold(&self) -> bool {
+        self.style_flags.contains(FontStyleFlags::BOLD)
+    }
+
+    #[must_use]
+    pub fn italic(&self) -> bool {
+        self.style_flags.contains(FontStyleFlags::ITALIC)
+    }
+
+    #[must_use]
+    pub fn small(&self) -> bool {
+        self.style_flags.contains(FontStyleFlags::SMALL)
+    }
+
+    #[must_use]
+    pub fn has_layout(&self) -> bool {
+        self.style_flags.contains(FontStyleFlags::HAS_LAYOUT)
+    }
+
+    pub fn set_bold(&mut self, on: bool) {
+        self.style_flags = (self.style_flags & !FontStyleFlags::BOLD)
+            | FontStyleFlags::bit(on, FontStyleFlags::BOLD);
+    }
+
+    pub fn set_italic(&mut self, on: bool) {
+        self.style_flags = (self.style_flags & !FontStyleFlags::ITALIC)
+            | FontStyleFlags::bit(on, FontStyleFlags::ITALIC);
+    }
+
+    pub fn set_small(&mut self, on: bool) {
+        self.style_flags = (self.style_flags & !FontStyleFlags::SMALL)
+            | FontStyleFlags::bit(on, FontStyleFlags::SMALL);
+    }
 }
 
 /// Resolve font info for a font character id.
@@ -131,8 +174,8 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
             if info.name == DEFAULT_FONT_NAME && !t.font_name.is_empty() {
                 info.name.clone_from(&t.font_name);
             }
-            info.bold = t.font_flags_bold;
-            info.italic = t.font_flags_italic;
+            info.set_bold(t.font_flags_bold);
+            info.set_italic(t.font_flags_italic);
         }
         ResolvedTag::DefineFont(_) => {
             info.codes = converter
@@ -141,7 +184,7 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
                 .iter()
                 .find_map(|tag| match tag {
                     ResolvedTag::DefineFontInfo(fi) if fi.font_id == font_id => {
-                        info.small = fi.font_flags_small_text;
+                        info.set_small(fi.font_flags_small_text);
                         Some(fi.code_table.clone())
                     }
                     _ => None,
@@ -177,18 +220,11 @@ fn fill_layout(
     kerning: &[KerningRecord],
     codes: &[i32],
 ) {
-    let bold = flags.contains(FontStyleFlags::BOLD);
-    let italic = flags.contains(FontStyleFlags::ITALIC);
-    let small = flags.contains(FontStyleFlags::SMALL);
-    let has_layout = flags.contains(FontStyleFlags::HAS_LAYOUT);
     if info.name == DEFAULT_FONT_NAME && !name.is_empty() {
         info.name.clear();
         info.name.push_str(name);
     }
-    info.bold = bold;
-    info.italic = italic;
-    info.small = small;
-    info.has_layout = has_layout;
+    info.style_flags = flags;
     info.ascent = ascent;
     info.descent = descent;
     info.leading = leading;
@@ -274,7 +310,7 @@ pub fn records_attributes(
             info = font_info(converter, record.font_id);
         }
         let text_height = record.text_height;
-        if info.has_layout {
+        if info.has_layout() {
             let divider = 1.0_f64;
             ascent =
                 f64::from(info.ascent) * f64::from(text_height) / 1024.0 / divider / UNIT_DIVISOR;
@@ -301,7 +337,7 @@ pub fn records_attributes(
         first_line = false;
         left_margins.push(current_left_margin);
         let mut letter_spacing = i32::MAX;
-        if info.has_layout {
+        if info.has_layout() {
             for (e, entry) in record.glyph_entries.iter().enumerate() {
                 let kerning = if e + 1 < record.glyph_entries.len() {
                     kerning_adjustment(

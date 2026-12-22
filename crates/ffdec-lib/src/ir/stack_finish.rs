@@ -38,23 +38,44 @@ pub struct StackItemIr {
 /// stack items become expressions (flags recorded
 /// from the legacy items), the output queue becomes
 /// statements.
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "flags mirror the Java finishBlock inputs one-to-one"
-)]
 pub struct ConvertedStack {
     /// Leftover stack items, bottom to top.
     pub items: Vec<StackItemIr>,
     /// Converted output-queue statements.
     pub queue: Vec<Stmt>,
+    /// Gate/flag bits (see the `*_FLAG` consts).
+    pub flags: u8,
+}
+
+impl ConvertedStack {
+    pub const CONNECTED: u8 = 1 << 0;
+    pub const DO_NO_PUSH: u8 = 1 << 1;
+    pub const PRESERVE_ON_SCRIPT_END: u8 = 1 << 2;
+    pub const QUEUE_LAST_DISCARDS: u8 = 1 << 3;
+
     /// Java `connectedOutput != null` gate.
-    pub connected: bool,
+    #[must_use]
+    pub fn connected(&self) -> bool {
+        self.flags & Self::CONNECTED != 0
+    }
+
     /// Java `doNoPushItemsToOutput`.
-    pub do_no_push: bool,
+    #[must_use]
+    pub fn do_no_push(&self) -> bool {
+        self.flags & Self::DO_NO_PUSH != 0
+    }
+
     /// Java `preserveStackOnScriptEnd`.
-    pub preserve_on_script_end: bool,
+    #[must_use]
+    pub fn preserve_on_script_end(&self) -> bool {
+        self.flags & Self::PRESERVE_ON_SCRIPT_END != 0
+    }
+
     /// Java `discardsStack` of the queue tail.
-    pub queue_last_discards: bool,
+    #[must_use]
+    pub fn queue_last_discards(&self) -> bool {
+        self.flags & Self::QUEUE_LAST_DISCARDS != 0
+    }
 }
 
 /// Converts a legacy stack snapshot with the
@@ -84,10 +105,23 @@ pub fn convert_snapshot(ctx: &mut ConvertCtx<'_>, snap: StackSnapshot) -> Conver
     ConvertedStack {
         items,
         queue,
-        connected: snap.connected,
-        do_no_push: snap.do_no_push_items_to_output,
-        preserve_on_script_end: snap.preserve_stack_on_script_end,
-        queue_last_discards,
+        flags: (if snap.connected {
+            ConvertedStack::CONNECTED
+        } else {
+            0
+        }) | (if snap.do_no_push_items_to_output {
+            ConvertedStack::DO_NO_PUSH
+        } else {
+            0
+        }) | (if snap.preserve_stack_on_script_end {
+            ConvertedStack::PRESERVE_ON_SCRIPT_END
+        } else {
+            0
+        }) | (if queue_last_discards {
+            ConvertedStack::QUEUE_LAST_DISCARDS
+        } else {
+            0
+        }),
     }
 }
 
@@ -182,18 +216,18 @@ pub fn propagate_and_finish(stmts: &mut Vec<Stmt>, converted: Option<ConvertedSt
 /// values (as pushes, or bare at exit tails) at the
 /// command tail, then append the output queue.
 pub fn finish_block_ir(stmts: &mut Vec<Stmt>, snap: ConvertedStack) {
-    if !snap.connected {
+    if !snap.connected() {
         return;
     }
-    if snap.do_no_push {
+    if snap.do_no_push() {
         stmts.extend(snap.queue);
         return;
     }
     let mut clen = stmts.len();
-    let mut is_exit = snap.queue_last_discards;
+    let mut is_exit = snap.queue_last_discards();
     if clen > 0 && matches!(stmts[clen - 1], Stmt::ScriptEnd(_)) {
         clen -= 1;
-        is_exit |= !snap.preserve_on_script_end;
+        is_exit |= !snap.preserve_on_script_end();
     }
     if clen > 0 && is_exit_stmt(&stmts[clen - 1]) {
         is_exit = true;

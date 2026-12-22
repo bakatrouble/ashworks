@@ -53,7 +53,7 @@ pub fn convert_edit_text(
         None
     };
     let info = font_id.map_or_else(FontInfo::default, |id| font_info(converter, id));
-    if info.small {
+    if info.small() {
         font_rendering_mode = "bitmap".to_string();
     }
     if !det.use_outlines {

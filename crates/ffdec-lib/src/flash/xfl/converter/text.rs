@@ -115,7 +115,7 @@ pub fn convert_static_text(
     for record in &records {
         if record.style_flags_has_font {
             let info = font_info(converter, record.font_id);
-            if info.small {
+            if info.small() {
                 font_rendering_mode = "bitmap".to_string();
                 break;
             }
