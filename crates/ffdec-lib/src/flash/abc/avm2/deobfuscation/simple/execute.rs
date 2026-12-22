@@ -39,11 +39,10 @@ fn is_inline(inline_ins: Option<&Avm2Instruction>, ins: &Avm2Instruction) -> boo
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    clippy::implicit_hasher,
     reason = "Java executeInstructions arity mirrors the upstream signature; the Java method ports branch-by-branch; Java maps are the port HashMap"
 )]
-pub fn execute_instructions(
-    static_regs: &mut HashMap<i32, EcmaValue>,
+pub fn execute_instructions<S: std::hash::BuildHasher>(
+    static_regs: &mut HashMap<i32, EcmaValue, S>,
     code: &mut Avm2Code,
     body: &mut MethodBody,
     abc: &Rc<Abc>,

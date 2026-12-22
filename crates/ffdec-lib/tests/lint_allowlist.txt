@@ -4,7 +4,7 @@ lint|clippy::cognitive_complexity|127
 lint|clippy::collapsible_if|1
 lint|clippy::fn_params_excessive_bools|9
 lint|clippy::format_push_string|2
-lint|clippy::implicit_hasher|29
+lint|clippy::implicit_hasher|19
 lint|clippy::many_single_char_names|13
 lint|clippy::match_same_arms|4
 lint|clippy::module_inception|2
@@ -26,5 +26,5 @@ lint|dead_code|1
 lint|non_upper_case_globals|1
 lint|unused_assignments|1
 lint|unused_imports|4
-parity|all|696
-total|all|824
+parity|all|689
+total|all|815

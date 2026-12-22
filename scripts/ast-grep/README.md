@@ -445,6 +445,15 @@ including inner `#![expect(...)]`).
   reasons contain commas), drops the `expect_used`
   segment, and splices byte ranges back-to-front.
 
+`scripts/ast-grep/generalize_hashers.py` generalizes
+`HashMap`/`HashSet` parameters of the functions
+carrying `clippy::implicit_hasher` expectations over a
+fresh `S: BuildHasher` type parameter (signature-node
+byte splices; tier 2 cannot add generics + bounds
+conditionally on existing generic lists). The
+`strip_expect_used.py` script (now token-parametrized)
+then removes the satisfied expectation tokens.
+
 Deleting sole-lint attributes between a doc comment
 and its item left blank lines behind
 (`clippy::empty_line_after_doc_comments`, 55 sites).

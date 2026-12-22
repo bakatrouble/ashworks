@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Strip `clippy::expect_used` from lint attributes.
+"""Strip one lint token from lint attributes.
 
 Tier-3 ast-grep-py transform (evidence in README.md):
 multi-node ast-grep patterns do not span attribute
 token lists, so this script selects `attribute_item`
 nodes by kind + exact token segment, splits the
 attribute body on top-level commas (string-aware),
-drops the `clippy::expect_used` segment, deletes
-sole-lint attributes (inner `#![...]` included), and
-splices byte ranges back-to-front per file.
+drops the named lint segment (default
+`clippy::expect_used`), deletes sole-lint attributes
+(inner `#![...]` included), and splices byte ranges
+back-to-front per file.
 """
 import sys
 from pathlib import Path
@@ -17,7 +18,7 @@ from ast_grep_py import SgRoot
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "crates/ffdec-lib/src"
-TOKEN = "clippy::expect_used"
+TOKEN = sys.argv[1] if len(sys.argv) > 1 else "clippy::expect_used"
 
 
 def split_top_level(body):

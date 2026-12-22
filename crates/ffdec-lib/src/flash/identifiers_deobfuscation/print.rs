@@ -133,14 +133,10 @@ pub fn foo_string(first_uppercase: bool, rnd_size: i32) -> String {
 /// Ensures the identifier is valid and if not,
 /// uses paragraph syntax (Java static
 /// `printIdentifier`, :688).
-#[expect(
-    clippy::implicit_hasher,
-    reason = "Java Set<String> used-deobfuscations use the default hasher in the port"
-)]
 #[must_use]
-pub fn print_identifier(
+pub fn print_identifier<S: std::hash::BuildHasher>(
     swf: Option<&Swf>,
-    used: &mut HashSet<String>,
+    used: &mut HashSet<String, S>,
     as3: bool,
     text: &str,
     valid_exceptions: &[&str],
@@ -240,13 +236,9 @@ pub fn print_identifier_detached(as3: bool, text: &str) -> String {
 /// `fully_qualified_names`, else the printable last
 /// segment. A lone `*` chain stays bare (Java
 /// `UnboundedTypeItem` prints `*` directly).
-#[expect(
-    clippy::implicit_hasher,
-    reason = "Java Set<String> used-deobfuscations use the default hasher in the port"
-)]
 #[must_use]
-pub fn print_type_text(
-    used: &mut HashSet<String>,
+pub fn print_type_text<S: std::hash::BuildHasher>(
+    used: &mut HashSet<String, S>,
     swf: Option<&Swf>,
     as3: bool,
     full: &DottedChain,
@@ -274,13 +266,9 @@ fn append_literal(out: &mut ItemTokens, text: &str) {
 
 /// Appends an obfuscated identifier (Java static
 /// `appendObfuscatedIdentifier`, :642).
-#[expect(
-    clippy::implicit_hasher,
-    reason = "Java Set<String> used-deobfuscations use the default hasher in the port"
-)]
-pub fn append_obfuscated_identifier(
+pub fn append_obfuscated_identifier<S: std::hash::BuildHasher>(
     swf: Option<&Swf>,
-    used: &mut HashSet<String>,
+    used: &mut HashSet<String, S>,
     text: &str,
     out: &mut ItemTokens,
 ) {
@@ -329,13 +317,9 @@ pub fn append_obfuscated_identifier(
 /// :947). At the shipped default
 /// (`autoDeobfuscateIdentifiers` false) this is a
 /// no-op, as upstream.
-#[expect(
-    clippy::implicit_hasher,
-    reason = "Java Set<String> used-deobfuscations use the default hasher in the port"
-)]
-pub fn write_current_script_replacements(
+pub fn write_current_script_replacements<S: std::hash::BuildHasher>(
     out: &mut ItemTokens,
-    used_deobfuscations: &HashSet<String>,
+    used_deobfuscations: &HashSet<String, S>,
     swf: &Swf,
 ) {
     if used_deobfuscations.is_empty() {

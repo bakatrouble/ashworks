@@ -97,14 +97,10 @@ fn has_non_literal_state(value: &ScriptValue) -> bool {
 /// `ActionScriptArray` values only, rejecting
 /// shared references, cycles and inheritance
 /// state.
-#[expect(
-    clippy::implicit_hasher,
-    reason = "shared seen-objects set type mirrors the Java port"
-)]
-pub fn append_literal(
+pub fn append_literal<S: std::hash::BuildHasher>(
     output: &mut Vec<Box<dyn Action>>,
     value: &ScriptValue,
-    seen_objects: &mut HashSet<usize>,
+    seen_objects: &mut HashSet<usize, S>,
     charset: &str,
 ) -> bool {
     if is_literal_push_value(value) {

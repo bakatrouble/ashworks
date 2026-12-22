@@ -139,18 +139,14 @@ pub fn append_edges(v1: &mut Vec<SwitchedEdge>, v2: &[SwitchedEdge]) {
 
 /// Builds the per-fill edge map for shapes
 /// `from..to` (Java `createEdgeMap` + `cleanEdgeMap`).
-#[expect(
-    clippy::implicit_hasher,
-    reason = "callers pass the default SipHash map built in fixSidesInLayer"
-)]
-pub fn create_edge_map(
+pub fn create_edge_map<S: std::hash::BuildHasher>(
     factory: &mut EdgeFactory,
     shapes: &[Vec<BezierEdge>],
     fill_styles0: &[i64],
     fill_styles1: &[i64],
     from: usize,
     to: usize,
-    point_to_id: &HashMap<Point2d, i64>,
+    point_to_id: &HashMap<Point2d, i64, S>,
 ) -> HashMap<i64, Vec<SwitchedEdge>> {
     let mut current_fill_edge_map: HashMap<i64, Vec<SwitchedEdge>> = HashMap::new();
     for i in from..to {
@@ -200,11 +196,9 @@ fn process_sub_path(
 /// Sorted-style concatenation (Java
 /// `createPathFromEdgeMap`).
 #[must_use]
-#[expect(
-    clippy::implicit_hasher,
-    reason = "callers pass the default SipHash map built in fixSidesInLayer"
-)]
-pub fn create_path_from_edge_map(edge_map: &HashMap<i64, Vec<SwitchedEdge>>) -> Vec<SwitchedEdge> {
+pub fn create_path_from_edge_map<S: std::hash::BuildHasher>(
+    edge_map: &HashMap<i64, Vec<SwitchedEdge>, S>,
+) -> Vec<SwitchedEdge> {
     let mut new_path: Vec<SwitchedEdge> = Vec::new();
     let mut style_idx_array: Vec<i64> = edge_map.keys().copied().collect();
     style_idx_array.sort_unstable();

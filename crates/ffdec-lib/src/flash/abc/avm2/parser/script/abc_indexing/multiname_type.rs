@@ -62,13 +62,9 @@ pub fn is_cyclic_type_name(pool: &Avm2ConstantPool, name_index: i32) -> bool {
 /// `None` (Java dereferences the null multiname
 /// there; the port guards instead).
 #[must_use]
-#[expect(
-    clippy::implicit_hasher,
-    reason = "Java Set<String> usedDeobfuscations is the port HashSet"
-)]
-pub fn multiname_to_type(
+pub fn multiname_to_type<S: std::hash::BuildHasher>(
     pool: &Avm2ConstantPool,
-    used_deobfuscations: &HashSet<String>,
+    used_deobfuscations: &HashSet<String, S>,
     m_index: i32,
 ) -> Option<TypeRef> {
     use ash_abc_core::constant_pool::Multiname;

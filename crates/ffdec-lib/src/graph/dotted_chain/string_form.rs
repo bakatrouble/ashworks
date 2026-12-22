@@ -92,9 +92,9 @@ impl DottedChain {
     /// `@` for attributes, printable identifiers
     /// unless `raw` (a trailing `*` always prints raw).
     #[must_use]
-    pub fn to_string_with(
+    pub fn to_string_with<S: std::hash::BuildHasher>(
         &self,
-        used_deobfuscations: &mut HashSet<String>,
+        used_deobfuscations: &mut HashSet<String, S>,
         swf: Option<&Swf>,
         as3: bool,
         raw: bool,
@@ -133,9 +133,9 @@ impl DottedChain {
     /// Printable string (Java `toPrintableString`,
     /// DottedChain.java:534).
     #[must_use]
-    pub fn to_printable_string(
+    pub fn to_printable_string<S: std::hash::BuildHasher>(
         &self,
-        used_deobfuscations: &mut HashSet<String>,
+        used_deobfuscations: &mut HashSet<String, S>,
         swf: Option<&Swf>,
         as3: bool,
     ) -> String {

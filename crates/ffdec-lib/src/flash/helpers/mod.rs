@@ -26,11 +26,11 @@ pub fn byte_to_hex(byte: u8) -> String {
 /// first call for a prefix puts 1 and returns the
 /// prefix (suffixed `_1` when `add_first`),
 /// later calls increment.
-#[expect(
-    clippy::implicit_hasher,
-    reason = "Java Map<String,Integer> counters use the default hasher in the port"
-)]
-pub fn get_next_id(str: &str, last_ids: &mut HashMap<String, i32>, add_first: bool) -> String {
+pub fn get_next_id<S: std::hash::BuildHasher>(
+    str: &str,
+    last_ids: &mut HashMap<String, i32, S>,
+    add_first: bool,
+) -> String {
     match last_ids.get_mut(str) {
         None => {
             last_ids.insert(str.to_string(), 1);
