@@ -166,6 +166,7 @@ unsafe_code = "forbid"
 # mechanical replacement) are compile errors, not runtime hangs
 # (a self-recursive helper once spun for 42 minutes).
 unconditional_recursion = "deny"
+unused_qualifications = "warn"
 
 # `swf` is stock crates.io 0.5.0: the former local fork
 # (a local fork checkout) only changed Java byte encodings
@@ -192,6 +193,7 @@ self_named_module_files = "warn"
 # Threshold set in clippy.toml (15). Each tracing event adds several points, so
 # keep one log per helper.
 cognitive_complexity = "warn"
+absolute_paths = "warn"
 
 # Test profile: optimized builds (large sample probes dominate
 # scoped-run and test time at opt-0), while inheriting dev's

@@ -3,3 +3,4 @@ allow-expect-in-tests = true
 allow-panic-in-tests = true
 allow-dbg-in-tests = true
 cognitive-complexity-threshold = 15
+absolute-paths-max-segments = 3
