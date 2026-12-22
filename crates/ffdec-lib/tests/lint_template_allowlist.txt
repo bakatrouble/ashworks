@@ -2,6 +2,6 @@
 template|(int) cast of the UB field long|7
 template|(int) cast of the lexed long|13
 template|casts follow EcmaScript numeric conversion (truncate toward zero, saturate)|8
-template|exact comparison by design at these sites|11
+template|exact comparison by design at these sites|10
 template|independent flags, each accessed separately; packing into bits would only add accessors|24
 template|values at these sites are exact doubles; comparison is by exact value|17

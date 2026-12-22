@@ -13,6 +13,7 @@
 use std::rc::Rc;
 
 use super::curve::Curve;
+use crate::flash::math::point2d::Point2d;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
 
 pub(super) fn set_at(v: &mut Vec<f64>, i: usize, x: f64) {
@@ -213,7 +214,7 @@ impl Crossings {
             return false;
         }
         let mut tmp: Vec<Rc<Curve>> = Vec::new();
-        Curve::insert_quad(&mut tmp, x0, y0, coords);
+        Curve::insert_quad(&mut tmp, Point2d::new(x0, y0), coords);
         for c in &tmp {
             if c.accumulate_crossings(self) {
                 return true;
@@ -242,7 +243,7 @@ impl Crossings {
             return false;
         }
         let mut tmp: Vec<Rc<Curve>> = Vec::new();
-        Curve::insert_cubic(&mut tmp, x0, y0, coords);
+        Curve::insert_cubic(&mut tmp, Point2d::new(x0, y0), coords);
         for c in &tmp {
             if c.accumulate_crossings(self) {
                 return true;

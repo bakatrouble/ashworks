@@ -5,11 +5,6 @@
 //! `FlatteningPathIterator` approximation
 //! documented in `bezier_area`).
 
-#![expect(
-    clippy::similar_names,
-    reason = "exact comparison by design at these sites"
-)]
-
 use std::rc::Rc;
 
 use super::WindingRule;
@@ -123,42 +118,37 @@ fn flatten_cubic(
 /// `pathToCurves`).
 pub(super) fn path_to_curves(segments: &[PathSegment], winding: WindingRule) -> Vec<Rc<Curve>> {
     let mut curves: Vec<Rc<Curve>> = Vec::new();
-    let (mut movx, mut movy, mut curx, mut cury) = (0.0, 0.0, 0.0, 0.0);
+    let mut move_to = Point2d::new(0.0, 0.0);
+    let mut current = Point2d::new(0.0, 0.0);
     for seg in segments {
         match *seg {
             PathSegment::MoveTo(pt) => {
-                Curve::insert_line(&mut curves, curx, cury, movx, movy);
-                curx = pt.x;
-                movx = pt.x;
-                cury = pt.y;
-                movy = pt.y;
-                Curve::insert_move(&mut curves, movx, movy);
+                Curve::insert_line(&mut curves, current, move_to);
+                current = pt;
+                move_to = pt;
+                Curve::insert_move(&mut curves, move_to);
             }
             PathSegment::LineTo(pt) => {
-                Curve::insert_line(&mut curves, curx, cury, pt.x, pt.y);
-                curx = pt.x;
-                cury = pt.y;
+                Curve::insert_line(&mut curves, current, pt);
+                current = pt;
             }
             PathSegment::QuadTo(ctrl, end) => {
                 let coords = [ctrl.x, ctrl.y, end.x, end.y];
-                Curve::insert_quad(&mut curves, curx, cury, &coords);
-                curx = end.x;
-                cury = end.y;
+                Curve::insert_quad(&mut curves, current, &coords);
+                current = end;
             }
             PathSegment::CubicTo(c1, c2, end) => {
                 let coords = [c1.x, c1.y, c2.x, c2.y, end.x, end.y];
-                Curve::insert_cubic(&mut curves, curx, cury, &coords);
-                curx = end.x;
-                cury = end.y;
+                Curve::insert_cubic(&mut curves, current, &coords);
+                current = end;
             }
             PathSegment::Close => {
-                Curve::insert_line(&mut curves, curx, cury, movx, movy);
-                curx = movx;
-                cury = movy;
+                Curve::insert_line(&mut curves, current, move_to);
+                current = move_to;
             }
         }
     }
-    Curve::insert_line(&mut curves, curx, cury, movx, movy);
+    Curve::insert_line(&mut curves, current, move_to);
     let kind = match winding {
         WindingRule::EvenOdd => AreaOpKind::EoWind,
         WindingRule::NonZero => AreaOpKind::NzWind,
