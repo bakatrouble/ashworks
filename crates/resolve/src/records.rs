@@ -152,7 +152,7 @@ pub fn strip_embed_classes<S: std::hash::BuildHasher>(
     if generated.is_empty() {
         return;
     }
-    let user: std::collections::HashSet<String> = class_qnames(original).into_iter().collect();
+    let user: HashSet<String> = class_qnames(original).into_iter().collect();
     let strip = |qname: &str| generated.contains(qname) && !user.contains(qname);
     for package in &mut patched.packages {
         let pkg = package.name.as_deref().unwrap_or("");

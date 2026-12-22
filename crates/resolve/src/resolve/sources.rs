@@ -270,11 +270,11 @@ fn source_provides(source: &Source, qname: &str) -> bool {
 
 /// Canonical-path equality with a plain-string fast path (include-set
 /// paths are canonicalized at harvest; staging candidates may not be).
-fn same_file(a: &std::path::Path, b: &str) -> bool {
-    if a == std::path::Path::new(b) {
+fn same_file(a: &Path, b: &str) -> bool {
+    if a == Path::new(b) {
         return true;
     }
-    match (a.canonicalize(), std::path::Path::new(b).canonicalize()) {
+    match (a.canonicalize(), Path::new(b).canonicalize()) {
         (Ok(x), Ok(y)) => x == y,
         _ => false,
     }

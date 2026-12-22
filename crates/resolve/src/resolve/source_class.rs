@@ -19,6 +19,7 @@ use ash_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
 use super::source_class_meta::merge_class_meta;
 use super::source_type::{TypeResolver, file_probe, fqname};
+use std::collections::hash_map::Entry;
 
 /// Change events of one metadata kind on a declaration (Java
 /// `addBindables`/`addChangeEvents`/`addNonCommittingChangeEvents`,
@@ -86,10 +87,10 @@ pub(super) fn has_meta(metas: &[MetaData], id: &str) -> bool {
 /// win on type, flags and events union — mirrors `merge_stored`).
 fn upsert_property(info: &mut ComponentInfo, name: &str, prop: PropertyInfo) {
     match info.properties.entry(name.to_string()) {
-        std::collections::hash_map::Entry::Vacant(slot) => {
+        Entry::Vacant(slot) => {
             slot.insert(prop);
         }
-        std::collections::hash_map::Entry::Occupied(mut slot) => {
+        Entry::Occupied(mut slot) => {
             let existing = slot.get_mut();
             existing.writable |= prop.writable;
             existing.bindable |= prop.bindable;

@@ -68,7 +68,7 @@ pub(super) fn collect_imports(frames: &[&FrameScript<'_>]) -> Result<Vec<A::Impo
     for frame in frames {
         let program = parse_frame(frame)?;
         for stmt in frame_statements(&program) {
-            if let A::StmtKind::Import(import) = &stmt.kind
+            if let StmtKind::Import(import) = &stmt.kind
                 && !imports.iter().any(|seen| seen.path == import.path)
             {
                 imports.push(import.clone());
@@ -90,8 +90,8 @@ fn collect_functions_and_bodies(
         let mut body: Vec<A::Stmt> = Vec::new();
         for stmt in frame_statements(&program) {
             match &stmt.kind {
-                A::StmtKind::Import(_) => {}
-                A::StmtKind::Function(func) if func.name.is_some() => {
+                StmtKind::Import(_) => {}
+                StmtKind::Function(func) if func.name.is_some() => {
                     let mut func = func.clone();
                     func.attrs.retain_words(|attr| {
                         !matches!(
@@ -151,7 +151,7 @@ fn build_program(
         functions
             .iter()
             .cloned()
-            .map(|f| A::Stmt::new(A::StmtKind::Function(f))),
+            .map(|f| A::Stmt::new(StmtKind::Function(f))),
     );
     for (index, body) in frame_bodies {
         members.push(A::Stmt::new(StmtKind::Function(A::FunctionDef {
@@ -228,7 +228,7 @@ pub(super) fn constructor(
                 span,
             ));
         }
-        Some(vec![A::Stmt::new(A::StmtKind::Expr(A::Expr::new(
+        Some(vec![A::Stmt::new(StmtKind::Expr(A::Expr::new(
             A::ExprKind::Call {
                 callee: Box::new(A::Expr::new(
                     A::ExprKind::Ident(ash_asc_parser::Symbol::intern("addFrameScript")),

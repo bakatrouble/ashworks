@@ -76,7 +76,7 @@ impl CompilationUnit {
         CompilationUnit {
             source_name: source.name.clone(),
             unit_id: None,
-            resolve_state: crate::UnitResolveState::default(),
+            resolve_state: UnitResolveState::default(),
             workflow: Workflow::default(),
             context: CompilerContext::default(),
             defs: Defs::new(),

@@ -71,8 +71,8 @@ fn collect_document_members(
         let mut body: Vec<A::Stmt> = Vec::new();
         for stmt in frame_statements(&program) {
             match &stmt.kind {
-                A::StmtKind::Import(_) => {}
-                A::StmtKind::Function(func) if func.name.is_some() => {
+                StmtKind::Import(_) => {}
+                StmtKind::Function(func) if func.name.is_some() => {
                     let mut func = func.clone();
                     func.attrs.retain_words(|attr| {
                         !matches!(
@@ -86,7 +86,7 @@ fn collect_document_members(
                     }
                     members.push(A::Stmt::new(StmtKind::Function(func)));
                 }
-                A::StmtKind::Var(def) => {
+                StmtKind::Var(def) => {
                     for binding in &def.bindings {
                         members.push(A::Stmt::new(StmtKind::Var(A::VarDef {
                             id: ash_asc_parser::ast::UNNUMBERED_NODE,

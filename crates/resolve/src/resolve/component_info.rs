@@ -15,6 +15,7 @@ use ash_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
 use super::abc_tables::AbcMemberTables;
 use super::catalog_map::StoredClass;
+use std::collections::hash_map::Entry;
 
 /// Merged [`ComponentInfo`] for `qname` (dotted or colon), walking the
 /// base chain and interfaces. Subclass entries win; styles accumulate;
@@ -202,7 +203,7 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
             continue;
         }
         match info.properties.entry(member.name.clone()) {
-            std::collections::hash_map::Entry::Vacant(slot) => {
+            Entry::Vacant(slot) => {
                 slot.insert(PropertyInfo {
                     type_name: member.type_name.clone(),
                     writable: member.writable,
@@ -219,7 +220,7 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                     is_setter: member.is_setter,
                 });
             }
-            std::collections::hash_map::Entry::Occupied(mut slot) => {
+            Entry::Occupied(mut slot) => {
                 let existing = slot.get_mut();
                 // Writability unions across the chain: Java pairs a
                 // getter found at one level with a setter found in a

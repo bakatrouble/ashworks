@@ -52,7 +52,7 @@ pub struct CompileConfig {
     /// exact spelling misses. Overlay texts join cache keys
     /// through the normal `load_text` hash, so a stale disk entry
     /// can never satisfy an overlaid buffer.
-    pub source_overlays: std::collections::BTreeMap<std::path::PathBuf, String>,
+    pub source_overlays: std::collections::BTreeMap<PathBuf, String>,
     /// Worker count for the parallelizable pipeline stages
     /// (compile-pipeline parallelization ; port-only
     /// knob, no Java counterpart). `1` (the default) is the exact

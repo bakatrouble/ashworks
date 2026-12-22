@@ -192,14 +192,14 @@ impl AbcCache {
 /// `ClassCatalog` over SWC ABC traits, located through the driver symbol table.
 #[derive(Debug)]
 pub struct AbcMemberTables<'a> {
-    index: std::sync::Arc<crate::SymbolIndex>,
+    index: Arc<crate::SymbolIndex>,
     cache: &'a AbcCache,
     source_path: Option<&'a crate::SourcePath>,
 }
 
 impl<'a> AbcMemberTables<'a> {
     #[must_use]
-    pub fn new(index: std::sync::Arc<crate::SymbolIndex>, cache: &'a AbcCache) -> Self {
+    pub fn new(index: Arc<crate::SymbolIndex>, cache: &'a AbcCache) -> Self {
         Self {
             index,
             cache,

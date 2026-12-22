@@ -61,7 +61,7 @@ fn strip_proven(program: &mut A::Program) {
         for item in &mut package.items {
             if let A::PackageItem::Stmt(stmt) = item {
                 match &mut stmt.as_mut().kind {
-                    A::StmtKind::Class(class) => {
+                    StmtKind::Class(class) => {
                         for member in &mut class.members {
                             strip_stmt(member, false);
                         }
@@ -91,27 +91,27 @@ fn strip_function(function: &mut A::FunctionDef, in_with: bool) {
 
 fn strip_stmt(stmt: &mut A::Stmt, in_with: bool) {
     if !in_with
-        && let A::StmtKind::Expr(e) = &stmt.kind
+        && let StmtKind::Expr(e) = &stmt.kind
         && is_bare_trace(e)
     {
         *stmt = A::Stmt::new(StmtKind::Empty);
         return;
     }
     match &mut stmt.kind {
-        A::StmtKind::Block(stmts) => {
+        StmtKind::Block(stmts) => {
             for inner in stmts {
                 strip_stmt(inner, in_with);
             }
         }
-        A::StmtKind::Var(var) => {
+        StmtKind::Var(var) => {
             for binding in &mut var.bindings {
                 if let Some(init) = binding.init.as_mut() {
                     strip_expr(init, in_with);
                 }
             }
         }
-        A::StmtKind::Function(function) => strip_function(function, in_with),
-        A::StmtKind::If {
+        StmtKind::Function(function) => strip_function(function, in_with),
+        StmtKind::If {
             cond,
             then_branch,
             else_branch,
@@ -122,33 +122,33 @@ fn strip_stmt(stmt: &mut A::Stmt, in_with: bool) {
                 strip_stmt(other, in_with);
             }
         }
-        A::StmtKind::While { cond, body } | A::StmtKind::DoWhile { cond, body } => {
+        StmtKind::While { cond, body } | StmtKind::DoWhile { cond, body } => {
             strip_expr(cond, in_with);
             strip_stmt(body, in_with);
         }
-        A::StmtKind::For { .. }
-        | A::StmtKind::ForIn { .. }
-        | A::StmtKind::Switch { .. }
-        | A::StmtKind::Try { .. } => strip_control(stmt, in_with),
-        A::StmtKind::Return { expr, .. } => {
+        StmtKind::For { .. }
+        | StmtKind::ForIn { .. }
+        | StmtKind::Switch { .. }
+        | StmtKind::Try { .. } => strip_control(stmt, in_with),
+        StmtKind::Return { expr, .. } => {
             if let Some(e) = expr.as_mut() {
                 strip_expr(e, in_with);
             }
         }
-        A::StmtKind::Expr(e) | A::StmtKind::Throw(e) | A::StmtKind::DefaultXmlNamespace(e) => {
+        StmtKind::Expr(e) | StmtKind::Throw(e) | StmtKind::DefaultXmlNamespace(e) => {
             strip_expr(e, in_with);
         }
-        A::StmtKind::Labeled { body, .. } => strip_stmt(body, in_with),
-        A::StmtKind::SuperCall { args, .. } => {
+        StmtKind::Labeled { body, .. } => strip_stmt(body, in_with),
+        StmtKind::SuperCall { args, .. } => {
             for arg in args {
                 strip_expr(arg, in_with);
             }
         }
-        A::StmtKind::With { target, body } => {
+        StmtKind::With { target, body } => {
             strip_expr(target, true);
             strip_stmt(body, true);
         }
-        A::StmtKind::NamespaceDef { value, .. } => {
+        StmtKind::NamespaceDef { value, .. } => {
             if let Some(e) = value.as_mut() {
                 strip_expr(e, in_with);
             }
@@ -156,19 +156,19 @@ fn strip_stmt(stmt: &mut A::Stmt, in_with: bool) {
         // Script-defined types keep everything inside them;
         // includes block stripping in the scan (see
         // `trace_blocks`), so they never owe a rewrite here.
-        A::StmtKind::Class(_)
-        | A::StmtKind::Interface(_)
-        | A::StmtKind::Empty
-        | A::StmtKind::Break { .. }
-        | A::StmtKind::Continue { .. }
-        | A::StmtKind::Import(_)
-        | A::StmtKind::Include(_)
-        | A::StmtKind::UseNamespace { .. }
-        | A::StmtKind::UsePragma(_)
-        | A::StmtKind::BinaryDef(_)
-        | A::StmtKind::RawText(_)
-        | A::StmtKind::Comment(_)
-        | A::StmtKind::Error(_) => {}
+        StmtKind::Class(_)
+        | StmtKind::Interface(_)
+        | StmtKind::Empty
+        | StmtKind::Break { .. }
+        | StmtKind::Continue { .. }
+        | StmtKind::Import(_)
+        | StmtKind::Include(_)
+        | StmtKind::UseNamespace { .. }
+        | StmtKind::UsePragma(_)
+        | StmtKind::BinaryDef(_)
+        | StmtKind::RawText(_)
+        | StmtKind::Comment(_)
+        | StmtKind::Error(_) => {}
     }
 }
 
@@ -176,7 +176,7 @@ fn strip_stmt(stmt: &mut A::Stmt, in_with: bool) {
 /// for the line budget; same `in_with` propagation).
 fn strip_control(stmt: &mut A::Stmt, in_with: bool) {
     match &mut stmt.kind {
-        A::StmtKind::For {
+        StmtKind::For {
             init,
             cond,
             step,
@@ -201,7 +201,7 @@ fn strip_control(stmt: &mut A::Stmt, in_with: bool) {
             }
             strip_stmt(body, in_with);
         }
-        A::StmtKind::ForIn {
+        StmtKind::ForIn {
             binding,
             target,
             body,
@@ -220,14 +220,14 @@ fn strip_control(stmt: &mut A::Stmt, in_with: bool) {
             strip_expr(target, in_with);
             strip_stmt(body, in_with);
         }
-        A::StmtKind::Switch { .. } | A::StmtKind::Try { .. } => strip_switch_try(stmt, in_with),
+        StmtKind::Switch { .. } | StmtKind::Try { .. } => strip_switch_try(stmt, in_with),
         _ => {}
     }
 }
 
 fn strip_switch_try(stmt: &mut A::Stmt, in_with: bool) {
     match &mut stmt.kind {
-        A::StmtKind::Switch { scrutinee, cases } => {
+        StmtKind::Switch { scrutinee, cases } => {
             strip_expr(scrutinee, in_with);
             for case in cases {
                 if let Some(value) = case.value.as_mut() {
@@ -238,7 +238,7 @@ fn strip_switch_try(stmt: &mut A::Stmt, in_with: bool) {
                 }
             }
         }
-        A::StmtKind::Try {
+        StmtKind::Try {
             body,
             catches,
             finally,
