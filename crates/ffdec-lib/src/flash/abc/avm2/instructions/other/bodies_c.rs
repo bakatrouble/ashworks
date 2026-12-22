@@ -244,86 +244,90 @@ pub mod get_property_ins {
             })
             .flatten()
             {
-                crate::graph::item_arena::with_item_mut(property_id, |item| {
-                    if let Some(fm) = item.as_any_mut().downcast_mut::<FullMultinameAvm2Item>() {
-                        // LocalReg name dedup against a SetLocal
-                        // output tail with exactly two usages.
-                        let dedup_local = {
-                            let name_is_local = fm.name.and_then(|name_id| {
-                                crate::graph::item_arena::with_item(name_id, |name| {
-                                    name.as_any()
-                                        .downcast_ref::<LocalRegAvm2Item>()
-                                        .map(|item| item.reg_index)
-                                })
-                                .unwrap_or_default()
-                            });
-                            let multi_is_local = multiname.name.and_then(|name_id| {
-                                crate::graph::item_arena::with_item(name_id, |name| {
-                                    name.as_any()
-                                        .downcast_ref::<LocalRegAvm2Item>()
-                                        .map(|item| item.reg_index)
-                                })
-                                .unwrap_or_default()
-                            });
-                            match (name_is_local, multi_is_local) {
-                                (Some(reg1), Some(reg2)) => {
-                                    let tail = {
+                let fm_fields = crate::graph::item_arena::with_item(property_id, |item| {
+                    item.as_any()
+                        .downcast_ref::<FullMultinameAvm2Item>()
+                        .map(|fm| (fm.name, fm.namespace))
+                })
+                .flatten();
+                if let Some((mut fm_name, mut fm_namespace)) = fm_fields {
+                    // LocalReg name dedup against a SetLocal
+                    // output tail with exactly two usages.
+                    let dedup_local = {
+                        let name_is_local = fm_name.and_then(|name_id| {
+                            crate::graph::item_arena::with_item(name_id, |name| {
+                                name.as_any()
+                                    .downcast_ref::<LocalRegAvm2Item>()
+                                    .map(|item| item.reg_index)
+                            })
+                            .unwrap_or_default()
+                        });
+                        let multi_is_local = multiname.name.and_then(|name_id| {
+                            crate::graph::item_arena::with_item(name_id, |name| {
+                                name.as_any()
+                                    .downcast_ref::<LocalRegAvm2Item>()
+                                    .map(|item| item.reg_index)
+                            })
+                            .unwrap_or_default()
+                        });
+                        match (name_is_local, multi_is_local) {
+                            (Some(reg1), Some(reg2)) => {
+                                let tail = {
+                                    {
                                         {
-                                            {
-                                                ctx.output.last().and_then(|id| {
-                                                    crate::graph::item_arena::current_arena()
-                                                        .and_then(|arena| {
-                                                            let arena = arena.borrow();
-                                                            arena
-                                                                .get(*id)
-                                                                .as_any()
-                                                                .downcast_ref::<SetLocalAvm2Item>()
-                                                                .filter(|set_local| {
-                                                                    set_local.reg_index == reg1
-                                                                        && set_local.reg_index
-                                                                            == reg2
-                                                                })
-                                                                .map(|set_local| {
-                                                                    (
-                                                                        set_local.base().value,
-                                                                        set_local
-                                                                            .typed_instruction(),
-                                                                    )
-                                                                })
-                                                        })
-                                                })
-                                            }
+                                            ctx.output.last().and_then(|id| {
+                                                crate::graph::item_arena::current_arena().and_then(
+                                                    |arena| {
+                                                        let arena = arena.borrow();
+                                                        arena
+                                                            .get(*id)
+                                                            .as_any()
+                                                            .downcast_ref::<SetLocalAvm2Item>()
+                                                            .filter(|set_local| {
+                                                                set_local.reg_index == reg1
+                                                                    && set_local.reg_index == reg2
+                                                            })
+                                                            .map(|set_local| {
+                                                                (
+                                                                    set_local.base().value,
+                                                                    set_local.typed_instruction(),
+                                                                )
+                                                            })
+                                                    },
+                                                )
+                                            })
                                         }
-                                    };
-                                    tail.and_then(|(value, src)| src.map(|src| (value, src)))
-                                }
-                                _ => None,
+                                    }
+                                };
+                                tail.and_then(|(value, src)| src.map(|src| (value, src)))
                             }
-                        };
-                        if let Some((value, src)) = dedup_local
+                            _ => None,
+                        }
+                    };
+                    if let Some((value, src)) = dedup_local
                         && let Some(code) = ctx.code.clone()
                         && let Ok(ip) = code.adr2pos(src.get_address())
                         && crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::fold_unsigned::usages_of(ctx, ip)
                             .len()
                             == 2
                     {
-                        fm.name = value;
+                        fm_name = value;
                         ctx.output.pop();
                     }
 
-                        remove_dup_rewrites(&mut fm.name, &mut multiname.name, false, ctx);
+                    remove_dup_rewrites(&mut fm_name, &mut multiname.name, false, ctx);
 
-                        // Namespace SetLocal dedup (single usage).
-                        let ns_dedup = {
-                            let multi_ns_local = multiname.namespace.and_then(|__value_id| {
-                                crate::graph::item_arena::with_item(__value_id, |ns| {
-                                    ns.as_any()
-                                        .downcast_ref::<LocalRegAvm2Item>()
-                                        .map(|item| item.reg_index)
-                                })
-                                .unwrap_or_default()
-                            });
-                            fm.namespace
+                    // Namespace SetLocal dedup (single usage).
+                    let ns_dedup = {
+                        let multi_ns_local = multiname.namespace.and_then(|__value_id| {
+                            crate::graph::item_arena::with_item(__value_id, |ns| {
+                                ns.as_any()
+                                    .downcast_ref::<LocalRegAvm2Item>()
+                                    .map(|item| item.reg_index)
+                            })
+                            .unwrap_or_default()
+                        });
+                        fm_namespace
                                 .and_then(|__value_id| {
                                     crate::graph::item_arena::with_item(__value_id, |ns| {
                                         ns.as_any()
@@ -337,21 +341,27 @@ pub mod get_property_ins {
                                     (set_local.base().value, set_local.typed_instruction())
                                 })
                                 .and_then(|(value, src)| src.map(|src| (value, src)))
-                        };
-                        if let Some((value, src)) = ns_dedup
+                    };
+                    if let Some((value, src)) = ns_dedup
                         && let Some(code) = ctx.code.clone()
                         && let Ok(ip) = code.adr2pos(src.get_address())
                         && crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::fold_unsigned::usages_of(ctx, ip)
                             .len()
                             == 1
                     {
-                        fm.namespace = value;
+                        fm_namespace = value;
                     }
 
-                        remove_dup_rewrites(&mut fm.namespace, &mut multiname.namespace, true, ctx);
-                        ctx.stack.move_to_stack(ctx.output);
-                    }
-                });
+                    remove_dup_rewrites(&mut fm_namespace, &mut multiname.namespace, true, ctx);
+                    crate::graph::item_arena::with_item_mut(property_id, |item| {
+                        if let Some(fm) = item.as_any_mut().downcast_mut::<FullMultinameAvm2Item>()
+                        {
+                            fm.name = fm_name;
+                            fm.namespace = fm_namespace;
+                        }
+                    });
+                    ctx.stack.move_to_stack(ctx.output);
+                }
             }
 
             let resolution = resolve_property_type(ctx, obj, &multiname);
