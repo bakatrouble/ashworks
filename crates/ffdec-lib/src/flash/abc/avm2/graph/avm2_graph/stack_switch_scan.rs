@@ -15,6 +15,7 @@ use super::finally_switch_helpers::{
     find_finally_selector_switch, is_opcode, is_set_local_ins, set_local_register_id, stack_pos,
 };
 use super::local_regs_usage::walk_local_regs_usage;
+use crate::graph::graph::make_graph::search_part;
 
 /// Scans found pop/setlocal ips for the finally
 /// dispatch switch (Java `loopFound` block).
@@ -90,7 +91,7 @@ pub(super) fn scan_stack_based_switch(
         } else if ins_is_pop {
             // In swftools try..finally, there is dup before
             // lookupswitch and pop in its branches.
-            let Some(mut pop_part) = graph.search_part(ip, all_parts) else {
+            let Some(mut pop_part) = search_part(graph, ip, all_parts) else {
                 continue;
             };
             ip -= 1;
@@ -110,7 +111,7 @@ pub(super) fn scan_stack_based_switch(
                     };
                     let _ = operand0;
                     if is_lookup {
-                        switch_part = graph.search_part(j, all_parts);
+                        switch_part = search_part(graph, j, all_parts);
                         local_data.finally_indices_with_double_push.insert(e);
                         break 'found;
                     } else if !is_label {

@@ -8,44 +8,39 @@
 //! exactly — the step-6b post-conversion reach problem
 //! no longer applies).
 
-use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::is_block_stmt;
 use crate::ir::Stmt;
 
-impl GraphContext {
-    /// Removes trailing script ends (Java
-    /// `processScriptEnd`).
-    pub fn process_script_end(ret: &mut Vec<Stmt>) {
-        if ret
-            .last()
-            .is_some_and(|last| matches!(last, Stmt::ScriptEnd(_)))
-        {
-            ret.pop();
-            Self::process_script_end(ret);
-            return;
-        }
-        let Some(last) = ret.last() else {
-            return;
-        };
-        if !is_block_stmt(last) {
-            return;
-        }
-        if matches!(
-            last,
-            Stmt::Switch { .. }
-                | Stmt::While { .. }
-                | Stmt::DoWhile { .. }
-                | Stmt::For { .. }
-                | Stmt::ForIn { .. }
-                | Stmt::UniversalLoop { .. }
-                | Stmt::As2ForIn { .. }
-        ) {
-            return;
-        }
-        if let Some(last_mut) = ret.last_mut() {
-            for sub in last_mut.subs_mut() {
-                Self::process_script_end(sub);
-            }
+pub fn process_script_end(ret: &mut Vec<Stmt>) {
+    if ret
+        .last()
+        .is_some_and(|last| matches!(last, Stmt::ScriptEnd(_)))
+    {
+        ret.pop();
+        process_script_end(ret);
+        return;
+    }
+    let Some(last) = ret.last() else {
+        return;
+    };
+    if !is_block_stmt(last) {
+        return;
+    }
+    if matches!(
+        last,
+        Stmt::Switch { .. }
+            | Stmt::While { .. }
+            | Stmt::DoWhile { .. }
+            | Stmt::For { .. }
+            | Stmt::ForIn { .. }
+            | Stmt::UniversalLoop { .. }
+            | Stmt::As2ForIn { .. }
+    ) {
+        return;
+    }
+    if let Some(last_mut) = ret.last_mut() {
+        for sub in last_mut.subs_mut() {
+            process_script_end(sub);
         }
     }
 }

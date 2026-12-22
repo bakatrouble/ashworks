@@ -16,6 +16,12 @@ use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
 use ffdec_lib::graph::fast_hasher::fast_hash_set;
 use ffdec_lib::graph::graph::GraphContext;
+use ffdec_lib::graph::graph::hooks::get_final_data;
+use ffdec_lib::graph::graph::hooks::process_other;
+use ffdec_lib::graph::graph::hooks_dispatch::backup_walked_local_data;
+use ffdec_lib::graph::graph::hooks_dispatch::prepare_branch_local_data;
+use ffdec_lib::graph::graph::hooks_dispatch::restore_walked_local_data;
+use ffdec_lib::graph::graph::new_graph_context_with_hooks;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::ir::final_process_avm2_cleanup::final_process_exception_sets;
@@ -33,7 +39,7 @@ fn avm2_graph() -> (Rc<Avm2Graph>, GraphContext) {
         swf_version: 10,
         abc_index: None,
     });
-    let graph = GraphContext::new_with_hooks(None, None, Vec::new(), 0, hooks.clone());
+    let graph = new_graph_context_with_hooks(None, None, Vec::new(), 0, hooks.clone());
     (hooks, graph)
 }
 
@@ -70,7 +76,7 @@ fn process_other_strips_try_continues() {
         ],
         finally: Some(vec![cont(5)]),
     }];
-    graph.process_other(&mut list, 5);
+    process_other(&mut graph, &mut list, 5);
     let ffdec_lib::ir::Stmt::Try {
         body,
         catches,
@@ -196,7 +202,7 @@ fn get_final_data_carries_avm2_fields() {
         .borrow_mut()
         .insert(3, expected.clone());
     local_data.bottom_set_locals.borrow_mut().push(42);
-    let data = graph.get_final_data(&local_data, Vec::new(), &[]);
+    let data = get_final_data(&graph, &local_data, Vec::new(), &[]);
     assert_eq!(
         data.avm2_local_reg_names.get(&1).map(String::as_str),
         Some("x")
@@ -214,7 +220,7 @@ fn backup_restore_walked_data() {
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data));
     let backup = {
         let borrowed = cell.borrow();
-        graph.backup_walked_local_data(&*borrowed)
+        backup_walked_local_data(&graph, &*borrowed)
     };
     assert!(backup.is_some());
     {
@@ -226,7 +232,7 @@ fn backup_restore_walked_data() {
         data.parsed_exceptions.push(exception_record(2));
         data.parsed_exception_ids.push(8);
     }
-    graph.restore_walked_local_data(&cell, backup);
+    restore_walked_local_data(&graph, &cell, backup);
     let borrowed = cell.borrow();
     let data = borrowed
         .as_any()
@@ -245,7 +251,7 @@ fn prepare_branch_freshens_local_scope_stack() {
         .borrow_mut()
         .push(alloc_current(local(4)));
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data));
-    let prepared = graph.prepare_branch_local_data(&cell);
+    let prepared = prepare_branch_local_data(&graph, &cell);
     let borrowed = prepared.borrow();
     let data = borrowed
         .as_any()

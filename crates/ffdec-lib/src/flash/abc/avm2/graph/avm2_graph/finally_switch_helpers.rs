@@ -10,6 +10,7 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::graph::GraphContext;
+use crate::graph::graph::make_graph::search_part;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 
 /// Register id of a setlocal instruction, if any
@@ -218,7 +219,7 @@ pub fn find_finally_selector_switch(
     if get_local_register_id(read) != Some(register) {
         return None;
     }
-    let mut part = graph.search_part(read_ip, all_parts)?;
+    let mut part = search_part(graph, read_ip, all_parts)?;
     let mut visited: Vec<GraphPartRef> = Vec::new();
     let mut ip = read_ip + 1;
     while !contains_part(&visited, &part) {

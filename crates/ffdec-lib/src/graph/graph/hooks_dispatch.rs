@@ -7,6 +7,24 @@ use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use super::base_backup_walked_local_data;
+use super::base_check_graph;
+use super::base_check_ip;
+use super::base_check_part;
+use super::base_get_next_parts;
+use super::base_get_sub_graphs;
+use super::base_prepare_branch_local_data;
+use super::base_restore_walked_local_data;
+use super::final_process::base_final_process_stack;
+use super::print_helpers::base_check;
+use super::print_helpers::base_check_part_output;
+use super::print_helpers::base_check_part_with_output;
+use super::print_helpers::base_get_short_circuit_right_side;
+use super::print_helpers::base_has_shared_operand_stack;
+use super::print_helpers::base_prepare_short_circuit_condition;
+use super::process_switches::base_supports_labeled_breaks_and_continues;
+use super::translate::base_prepare_second_pass;
+use super::translate_part::base_check_loop;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
@@ -19,211 +37,170 @@ use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::StmtList;
 
-impl GraphContext {
-    /// Restores a dialect-cached operand for short-circuit
-    /// matching (Java `prepareShortCircuitCondition` hook).
-    pub fn prepare_short_circuit_condition(
-        &self,
-        condition: crate::ir::ExprRef,
-        output: &mut Vec<crate::ir::Stmt>,
-        stack: &mut TranslateStack,
-    ) -> crate::ir::ExprRef {
-        match &self.hooks {
-            Some(hooks) => hooks.prepare_short_circuit_condition(self, condition, output, stack),
-            None => self.base_prepare_short_circuit_condition(condition, output, stack),
-        }
+pub fn prepare_short_circuit_condition(
+    graph: &GraphContext,
+    condition: crate::ir::ExprRef,
+    output: &mut Vec<crate::ir::Stmt>,
+    stack: &mut TranslateStack,
+) -> crate::ir::ExprRef {
+    match &graph.hooks {
+        Some(hooks) => hooks.prepare_short_circuit_condition(graph, condition, output, stack),
+        None => base_prepare_short_circuit_condition(graph, condition, output, stack),
     }
+}
 
-    /// Whether the operand stack is shared (Java
-    /// `hasSharedOperandStack` hook; base false).
-    #[must_use]
-    pub fn has_shared_operand_stack(&self) -> bool {
-        match &self.hooks {
-            Some(hooks) => hooks.has_shared_operand_stack(self),
-            None => self.base_has_shared_operand_stack(),
-        }
+#[must_use]
+pub fn has_shared_operand_stack(graph: &GraphContext) -> bool {
+    match &graph.hooks {
+        Some(hooks) => hooks.has_shared_operand_stack(graph),
+        None => base_has_shared_operand_stack(graph),
     }
+}
 
-    /// Whether labeled breaks/continues are supported
-    /// (Java `supportsLabeledBreaksAndContinues` hook;
-    /// base true).
-    #[must_use]
-    pub fn supports_labeled_breaks_and_continues(&self) -> bool {
-        match &self.hooks {
-            Some(hooks) => hooks.supports_labeled_breaks_and_continues(self),
-            None => self.base_supports_labeled_breaks_and_continues(),
-        }
+#[must_use]
+pub fn supports_labeled_breaks_and_continues(graph: &GraphContext) -> bool {
+    match &graph.hooks {
+        Some(hooks) => hooks.supports_labeled_breaks_and_continues(graph),
+        None => base_supports_labeled_breaks_and_continues(graph),
     }
+}
 
-    /// Checks an IP (Java `checkIp` hook; base identity).
-    #[must_use]
-    pub fn check_ip(&self, ip: i32) -> i32 {
-        match &self.hooks {
-            Some(hooks) => hooks.check_ip(self, ip),
-            None => self.base_check_ip(ip),
-        }
+#[must_use]
+pub fn check_ip(graph: &GraphContext, ip: i32) -> i32 {
+    match &graph.hooks {
+        Some(hooks) => hooks.check_ip(graph, ip),
+        None => base_check_ip(graph, ip),
     }
+}
 
-    /// Prepares second-pass data (Java `prepareSecondPass`
-    /// hook; base copies switch cases/breaks).
-    pub fn prepare_second_pass(
-        &mut self,
-        local_data: &dyn BaseLocalData,
-        loops: &[LoopRef],
-        throw_states: &[ThrowState],
-        list: &[crate::ir::Stmt],
-    ) -> Option<SecondPassData> {
-        if let Some(hooks) = self.hooks.clone() {
-            return hooks.prepare_second_pass(self, local_data, loops, throw_states, list);
-        }
-        self.base_prepare_second_pass(local_data, loops, throw_states, list)
+pub fn prepare_second_pass(
+    graph: &mut GraphContext,
+    local_data: &dyn BaseLocalData,
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+    list: &[crate::ir::Stmt],
+) -> Option<SecondPassData> {
+    if let Some(hooks) = graph.hooks.clone() {
+        return hooks.prepare_second_pass(graph, local_data, loops, throw_states, list);
     }
+    base_prepare_second_pass(graph, local_data, loops, throw_states, list)
+}
 
-    /// Final stack processing (Java `finalProcessStack`
-    /// hook; base no-op).
-    pub fn final_process_stack(
-        &mut self,
-        stack: &mut TranslateStack,
-        output: &mut Vec<crate::ir::Stmt>,
-        path: Option<&str>,
-    ) {
-        if let Some(hooks) = self.hooks.clone() {
-            hooks.final_process_stack(self, stack, output, path);
-        } else {
-            self.base_final_process_stack(stack, output, path);
-        }
+pub fn final_process_stack(
+    graph: &mut GraphContext,
+    stack: &mut TranslateStack,
+    output: &mut Vec<crate::ir::Stmt>,
+    path: Option<&str>,
+) {
+    if let Some(hooks) = graph.hooks.clone() {
+        hooks.final_process_stack(graph, stack, output, path);
+    } else {
+        base_final_process_stack(graph, stack, output, path);
     }
+}
 
-    /// Sub-graphs (Java `getSubGraphs` hook; base empty).
-    #[must_use]
-    pub fn get_sub_graphs(&self) -> Vec<(String, GraphContext)> {
-        match &self.hooks {
-            Some(hooks) => hooks.get_sub_graphs(self),
-            None => self.base_get_sub_graphs(),
-        }
+#[must_use]
+pub fn get_sub_graphs(graph: &GraphContext) -> Vec<(String, GraphContext)> {
+    match &graph.hooks {
+        Some(hooks) => hooks.get_sub_graphs(graph),
+        None => base_get_sub_graphs(graph),
     }
+}
 
-    /// Checks a part, possibly substituting another
-    /// (Java `checkPart` hook; base returns the part
-    /// unchanged).
-    pub fn check_part(
-        &self,
-        local_data: &dyn BaseLocalData,
-        prev: Option<&GraphPartRef>,
-        part: &GraphPartRef,
-    ) -> Option<GraphPartRef> {
-        match &self.hooks {
-            Some(hooks) => hooks.check_part(self, local_data, prev, part),
-            None => self.base_check_part(local_data, prev, part),
-        }
+pub fn check_part(
+    graph: &GraphContext,
+    local_data: &dyn BaseLocalData,
+    prev: Option<&GraphPartRef>,
+    part: &GraphPartRef,
+) -> Option<GraphPartRef> {
+    match &graph.hooks {
+        Some(hooks) => hooks.check_part(graph, local_data, prev, part),
+        None => base_check_part(graph, local_data, prev, part),
     }
+}
 
-    /// Checks the built graph (Java `checkGraph`
-    /// hook; base no-op).
-    pub fn check_graph(&self, all_blocks: &[GraphPartRef]) {
-        match &self.hooks {
-            Some(hooks) => hooks.check_graph(self, all_blocks),
-            None => self.base_check_graph(all_blocks),
-        }
+pub fn check_graph(graph: &GraphContext, all_blocks: &[GraphPartRef]) {
+    match &graph.hooks {
+        Some(hooks) => hooks.check_graph(graph, all_blocks),
+        None => base_check_graph(graph, all_blocks),
     }
+}
 
-    /// Next parts of a part (Java `getNextParts`;
-    /// base returns `part.nextParts`).
-    #[must_use]
-    pub fn get_next_parts(
-        &self,
-        local_data: &dyn BaseLocalData,
-        part: &GraphPartRef,
-    ) -> Vec<GraphPartRef> {
-        match &self.hooks {
-            Some(hooks) => hooks.get_next_parts(self, local_data, part),
-            None => self.base_get_next_parts(local_data, part),
-        }
+#[must_use]
+pub fn get_next_parts(
+    graph: &GraphContext,
+    local_data: &dyn BaseLocalData,
+    part: &GraphPartRef,
+) -> Vec<GraphPartRef> {
+    match &graph.hooks {
+        Some(hooks) => hooks.get_next_parts(graph, local_data, part),
+        None => base_get_next_parts(graph, local_data, part),
     }
+}
 
-    /// Prepares local data for a branch (Java
-    /// `prepareBranchLocalData` hook; base identity).
-    pub fn prepare_branch_local_data(
-        &self,
-        local_data: &Rc<RefCell<dyn BaseLocalData>>,
-    ) -> Rc<RefCell<dyn BaseLocalData>> {
-        match &self.hooks {
-            Some(hooks) => hooks.prepare_branch_local_data(self, local_data),
-            None => self.base_prepare_branch_local_data(local_data),
-        }
+pub fn prepare_branch_local_data(
+    graph: &GraphContext,
+    local_data: &Rc<RefCell<dyn BaseLocalData>>,
+) -> Rc<RefCell<dyn BaseLocalData>> {
+    match &graph.hooks {
+        Some(hooks) => hooks.prepare_branch_local_data(graph, local_data),
+        None => base_prepare_branch_local_data(graph, local_data),
     }
+}
 
-    /// Backs up walked local data (Java
-    /// `backupWalkedLocalData` hook; base none).
-    #[must_use]
-    pub fn backup_walked_local_data(&self, local_data: &dyn BaseLocalData) -> Option<Box<dyn Any>> {
-        match &self.hooks {
-            Some(hooks) => hooks.backup_walked_local_data(self, local_data),
-            None => self.base_backup_walked_local_data(local_data),
-        }
+#[must_use]
+pub fn backup_walked_local_data(
+    graph: &GraphContext,
+    local_data: &dyn BaseLocalData,
+) -> Option<Box<dyn Any>> {
+    match &graph.hooks {
+        Some(hooks) => hooks.backup_walked_local_data(graph, local_data),
+        None => base_backup_walked_local_data(graph, local_data),
     }
+}
 
-    /// Restores backed-up local data (Java
-    /// `restoreWalkedLocalData` hook; base no-op).
-    pub fn restore_walked_local_data(
-        &self,
-        local_data: &Rc<RefCell<dyn BaseLocalData>>,
-        backup: Option<Box<dyn Any>>,
-    ) {
-        match &self.hooks {
-            Some(hooks) => hooks.restore_walked_local_data(self, local_data, backup),
-            None => self.base_restore_walked_local_data(local_data, backup),
-        }
+pub fn restore_walked_local_data(
+    graph: &GraphContext,
+    local_data: &Rc<RefCell<dyn BaseLocalData>>,
+    backup: Option<Box<dyn Any>>,
+) {
+    match &graph.hooks {
+        Some(hooks) => hooks.restore_walked_local_data(graph, local_data, backup),
+        None => base_restore_walked_local_data(graph, local_data, backup),
     }
+}
 
-    /// Right side of a short-circuit condition (Java
-    /// `getShortCircuitRightSide` hook; base pops).
-    #[must_use]
-    pub fn get_short_circuit_right_side(
-        &self,
-        commands: &[crate::ir::Stmt],
-    ) -> Option<crate::ir::ExprRef> {
-        match &self.hooks {
-            Some(hooks) => hooks.get_short_circuit_right_side(self, commands),
-            None => self.base_get_short_circuit_right_side(commands),
-        }
+#[must_use]
+pub fn get_short_circuit_right_side(
+    graph: &GraphContext,
+    commands: &[crate::ir::Stmt],
+) -> Option<crate::ir::ExprRef> {
+    match &graph.hooks {
+        Some(hooks) => hooks.get_short_circuit_right_side(graph, commands),
+        None => base_get_short_circuit_right_side(graph, commands),
     }
+}
 
-    /// Check before decompiling the next section
-    /// (Java `check` hook; base null).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "mirrors the Java check hook signature (PrintCx-bundled)"
-    )]
-    pub fn check(
-        &mut self,
-        cx: &mut PrintCx<'_>,
-        current_ret: &StmtList,
-        code: &Rc<dyn GraphSource>,
-        stack: &mut TranslateStack,
-        parent: Option<&GraphPartRef>,
-        part: &GraphPartRef,
-        stop_part: &[GraphPartRef],
-        stop_part_kind: &[StopPartKind],
-        output: &StmtList,
-        current_loop: Option<&LoopRef>,
-    ) -> Option<Vec<crate::ir::Stmt>> {
-        if let Some(hooks) = self.hooks.clone() {
-            return hooks.check(
-                self,
-                cx,
-                current_ret,
-                code,
-                stack,
-                parent,
-                part,
-                stop_part,
-                stop_part_kind,
-                output,
-                current_loop,
-            );
-        }
-        self.base_check(
+#[expect(
+    clippy::too_many_arguments,
+    reason = "mirrors the Java check hook signature (PrintCx-bundled)"
+)]
+pub fn check(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    current_ret: &StmtList,
+    code: &Rc<dyn GraphSource>,
+    stack: &mut TranslateStack,
+    parent: Option<&GraphPartRef>,
+    part: &GraphPartRef,
+    stop_part: &[GraphPartRef],
+    stop_part_kind: &[StopPartKind],
+    output: &StmtList,
+    current_loop: Option<&LoopRef>,
+) -> Option<Vec<crate::ir::Stmt>> {
+    if let Some(hooks) = graph.hooks.clone() {
+        return hooks.check(
+            graph,
             cx,
             current_ret,
             code,
@@ -234,90 +211,98 @@ impl GraphContext {
             stop_part_kind,
             output,
             current_loop,
+        );
+    }
+    base_check(
+        graph,
+        cx,
+        current_ret,
+        code,
+        stack,
+        parent,
+        part,
+        stop_part,
+        stop_part_kind,
+        output,
+        current_loop,
+    )
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "mirrors the 21-argument Java checkPartOutput hook"
+)]
+pub fn check_part_output(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    current_ret: &StmtList,
+    stack: &mut TranslateStack,
+    parent: Option<&GraphPartRef>,
+    part: &GraphPartRef,
+    stop_part: &[GraphPartRef],
+    stop_part_kind: &[StopPartKind],
+    current_loop: Option<&LoopRef>,
+    recursion_level: i32,
+) -> bool {
+    if let Some(hooks) = graph.hooks.clone() {
+        hooks.check_part_output(
+            graph,
+            cx,
+            current_ret,
+            stack,
+            parent,
+            part,
+            stop_part,
+            stop_part_kind,
+            current_loop,
+            recursion_level,
+        )
+    } else {
+        base_check_part_output(
+            graph,
+            cx,
+            current_ret,
+            stack,
+            parent,
+            part,
+            stop_part,
+            stop_part_kind,
+            current_loop,
+            recursion_level,
         )
     }
+}
 
-    /// Check before processing with output (Java
-    /// `checkPartOutput` hook; base false).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "mirrors the 21-argument Java checkPartOutput hook"
-    )]
-    pub fn check_part_output(
-        &mut self,
-        cx: &mut PrintCx<'_>,
-        current_ret: &StmtList,
-        stack: &mut TranslateStack,
-        parent: Option<&GraphPartRef>,
-        part: &GraphPartRef,
-        stop_part: &[GraphPartRef],
-        stop_part_kind: &[StopPartKind],
-        current_loop: Option<&LoopRef>,
-        recursion_level: i32,
-    ) -> bool {
-        if let Some(hooks) = self.hooks.clone() {
-            hooks.check_part_output(
-                self,
-                cx,
-                current_ret,
-                stack,
-                parent,
-                part,
-                stop_part,
-                stop_part_kind,
-                current_loop,
-                recursion_level,
-            )
-        } else {
-            self.base_check_part_output(
-                cx,
-                current_ret,
-                stack,
-                parent,
-                part,
-                stop_part,
-                stop_part_kind,
-                current_loop,
-                recursion_level,
-            )
+#[expect(clippy::too_many_arguments, reason = "Java checkPartWithOutput arity")]
+pub fn check_part_with_output(
+    graph: &GraphContext,
+    cx: &mut PrintCx<'_>,
+    output: &StmtList,
+    stack: &mut TranslateStack,
+    local_data: &Rc<RefCell<dyn BaseLocalData>>,
+    prev: Option<&GraphPartRef>,
+    part: &GraphPartRef,
+    all_parts: &[GraphPartRef],
+) -> Option<GraphPartRef> {
+    match &graph.hooks {
+        Some(hooks) => hooks
+            .check_part_with_output(graph, cx, output, stack, local_data, prev, part, all_parts),
+        None => {
+            base_check_part_with_output(graph, cx, output, stack, local_data, prev, part, all_parts)
         }
     }
+}
 
-    /// Check of part with output (Java
-    /// `checkPartWithOutput`; base delegates to
-    /// `checkPart`).
-    #[expect(clippy::too_many_arguments, reason = "Java checkPartWithOutput arity")]
-    pub fn check_part_with_output(
-        &self,
-        cx: &mut PrintCx<'_>,
-        output: &StmtList,
-        stack: &mut TranslateStack,
-        local_data: &Rc<RefCell<dyn BaseLocalData>>,
-        prev: Option<&GraphPartRef>,
-        part: &GraphPartRef,
-        all_parts: &[GraphPartRef],
-    ) -> Option<GraphPartRef> {
-        match &self.hooks {
-            Some(hooks) => hooks
-                .check_part_with_output(self, cx, output, stack, local_data, prev, part, all_parts),
-            None => self
-                .base_check_part_with_output(cx, output, stack, local_data, prev, part, all_parts),
-        }
-    }
-
-    /// Loop check (Java `checkLoop` port-adapted;
-    /// base null).
-    pub fn check_loop(
-        &self,
-        output: &[crate::ir::Stmt],
-        part: &GraphPartRef,
-        stop_part: &[GraphPartRef],
-        loops: &[LoopRef],
-        throw_states: &[ThrowState],
-    ) -> Option<crate::ir::Stmt> {
-        match &self.hooks {
-            Some(hooks) => hooks.check_loop(self, output, part, stop_part, loops, throw_states),
-            None => self.base_check_loop(output, part, stop_part, loops, throw_states),
-        }
+pub fn check_loop(
+    graph: &GraphContext,
+    output: &[crate::ir::Stmt],
+    part: &GraphPartRef,
+    stop_part: &[GraphPartRef],
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+) -> Option<crate::ir::Stmt> {
+    match &graph.hooks {
+        Some(hooks) => hooks.check_loop(graph, output, part, stop_part, loops, throw_states),
+        None => base_check_loop(graph, output, part, stop_part, loops, throw_states),
     }
 }

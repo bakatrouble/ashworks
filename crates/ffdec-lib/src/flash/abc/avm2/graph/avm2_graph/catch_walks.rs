@@ -12,6 +12,7 @@ use super::finally_switch_helpers::{
 };
 use super::throw_states::scope_pos_after;
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::graph::graph::reachability_plumbing::invalidate_reachability_cache;
 /// Java `walkCatchPartsReg`.
 #[expect(
     clippy::needless_pass_by_value,
@@ -113,7 +114,7 @@ pub(super) fn walk_catch_parts(
             }
             if ip < end && !is_finally {
                 // split part into half
-                graph.invalidate_reachability_cache();
+                invalidate_reachability_cache(graph);
                 let second_part = GraphPart::new(ip + 1, part.borrow().end);
                 {
                     let mut borrowed = part.borrow_mut();

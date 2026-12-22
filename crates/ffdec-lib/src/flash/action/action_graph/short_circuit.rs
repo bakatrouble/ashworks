@@ -15,6 +15,7 @@ use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt, UnOp};
 
 use super::super::model::action_item::is_valid_name;
 use super::ActionGraph;
+use crate::graph::graph::print_helpers::base_get_short_circuit_right_side;
 use crate::ir::query::children;
 
 /// Whether an expression is an `§§enumerate`/
@@ -96,7 +97,7 @@ pub(super) fn get_short_circuit_right_side_impl(
             return Some(stmt_cond_expr(&commands[1]));
         }
     }
-    graph.base_get_short_circuit_right_side(commands)
+    base_get_short_circuit_right_side(graph, commands)
 }
 
 pub(super) fn prepare_short_circuit_condition_impl(

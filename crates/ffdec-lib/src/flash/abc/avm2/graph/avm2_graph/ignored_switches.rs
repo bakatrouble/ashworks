@@ -11,7 +11,7 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::GraphContext;
+use crate::graph::graph::{GraphContext, make_graph::search_part, translate_part::translate_part};
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::throw_state::ThrowState;
@@ -68,7 +68,8 @@ impl Avm2Graph {
             let mut finally_part: Option<GraphPartRef>;
             loop {
                 finally_part = handler_part.borrow().next_parts.first().cloned();
-                let translated = graph.translate_part(
+                let translated = translate_part(
+                    graph,
                     &mut target_output,
                     &cell2,
                     &handler_part,
@@ -227,7 +228,7 @@ impl Avm2Graph {
                         .unwrap_or(-1)
                         - 1
                 };
-                let mut prev_finally_end_part = graph.search_part(fin_end_ip, all_parts);
+                let mut prev_finally_end_part = search_part(graph, fin_end_ip, all_parts);
                 if let Some(prev_part) = &prev_finally_end_part {
                     let (start, end) = {
                         let borrowed = prev_part.borrow();
@@ -317,7 +318,7 @@ impl Avm2Graph {
                     code.adr2pos_nearest(i64::from(exception.from_offset), true)
                         .unwrap_or(-1)
                 };
-                if let Some(try_part) = graph.search_part(start_ip, all_parts) {
+                if let Some(try_part) = search_part(graph, start_ip, all_parts) {
                     let try_part_refs = get_real_refs(&try_part);
                     if try_part_refs.len() == 1 {
                         let before_try_part = &try_part_refs[0];

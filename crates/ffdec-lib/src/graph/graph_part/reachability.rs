@@ -17,7 +17,16 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph::GraphContext;
+use crate::graph::graph::closure_plumbing::closure_build_or_extend;
+use crate::graph::graph::closure_plumbing::closure_contains_prepared;
+use crate::graph::graph::closure_plumbing::note_effective_miss;
+use crate::graph::graph::closure_plumbing::prepare_closure_context;
+use crate::graph::graph::hooks_dispatch::check_part;
 use crate::graph::graph::reachability_cache::PartBitSet;
+use crate::graph::graph::reachability_plumbing::cache_reachability_prepared;
+use crate::graph::graph::reachability_plumbing::cached_reachability_contains_prepared;
+use crate::graph::graph::reachability_plumbing::get_reachability_part_index;
+use crate::graph::graph::reachability_plumbing::should_cache_reachability_prepared;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::part_key;
 use crate::graph::graph_part::visited::VisitedGraphParts;
@@ -124,7 +133,7 @@ pub fn has_path_to(
         //: one call can otherwise burn far past
         // the budget between `printGraph` loop-top checks.
         check_print_budget();
-        let Some(tpart) = gr.check_part(local_data, prev, &this_part) else {
+        let Some(tpart) = check_part(gr, local_data, prev, &this_part) else {
             continue;
         };
         if !Rc::ptr_eq(&tpart, &this_part) {
@@ -148,7 +157,7 @@ pub fn has_path_to(
         for next_index in 0..next_len {
             let p = this_part.borrow().next_parts[next_index].clone();
             if let Some(bits) = reachable_parts.as_deref_mut() {
-                let index = gr.get_reachability_part_index(&p);
+                let index = get_reachability_part_index(gr, &p);
                 bits.set(index);
             } else if part.is_some_and(|target| Rc::ptr_eq(&p, target)) {
                 return true;
@@ -161,7 +170,7 @@ pub fn has_path_to(
         if let Some(targets) = throw_targets.get(&part_key(&this_part)) {
             for p in targets {
                 if let Some(bits) = reachable_parts.as_deref_mut() {
-                    let index = gr.get_reachability_part_index(p);
+                    let index = get_reachability_part_index(gr, p);
                     bits.set(index);
                 } else if part.is_some_and(|target| Rc::ptr_eq(p, target)) {
                     return true;
@@ -232,26 +241,23 @@ pub fn leads_to(
             borrowed.leads_to_mark = 0;
         }
     }
-    let part_index = gr.get_reachability_part_index(part);
+    let part_index = get_reachability_part_index(gr, part);
     // Prepare the reachability context once for the
     // whole query chain below (closure layers, per-source
     // cache, priming): each helper used to re-run the
     // full context match per question.
-    if gr
-        .prepare_closure_context(local_data, loops, throw_states)
-        .is_some()
-    {
+    if prepare_closure_context(gr, local_data, loops, throw_states).is_some() {
         // Transitive closure for this context, when built
         //: answers every source in the built region;
         // a miss for an unbuilt source falls through to the
         // per-source cache / walk / closure-extension below.
         if let Some(cached) =
-            gr.closure_contains_prepared(local_data, from, first_can_be_loop_continue, part_index)
+            closure_contains_prepared(gr, local_data, from, first_can_be_loop_continue, part_index)
         {
             return cached;
         }
         if let Some(cached) =
-            gr.cached_reachability_contains_prepared(from, first_can_be_loop_continue, part_index)
+            cached_reachability_contains_prepared(gr, from, first_can_be_loop_continue, part_index)
         {
             return cached;
         }
@@ -263,8 +269,9 @@ pub fn leads_to(
         // whole context at once, so the first miss is the
         // right trigger: first-miss walks in a fresh context
         // are themselves full-region walks).
-        if gr.note_effective_miss() >= 1
-            && let Some(answer) = gr.closure_build_or_extend(
+        if note_effective_miss(gr) >= 1
+            && let Some(answer) = closure_build_or_extend(
+                gr,
                 local_data,
                 from,
                 loops,
@@ -275,7 +282,7 @@ pub fn leads_to(
         {
             return answer;
         }
-        if gr.should_cache_reachability_prepared(from, first_can_be_loop_continue) {
+        if should_cache_reachability_prepared(gr, from, first_can_be_loop_continue) {
             let reachable_parts = get_reachable_parts(
                 local_data,
                 gr,
@@ -286,7 +293,7 @@ pub fn leads_to(
                 first_can_be_loop_continue,
             );
             let result = reachable_parts.get(part_index);
-            gr.cache_reachability_prepared(from, first_can_be_loop_continue, reachable_parts);
+            cache_reachability_prepared(gr, from, first_can_be_loop_continue, reachable_parts);
             return result;
         }
     }

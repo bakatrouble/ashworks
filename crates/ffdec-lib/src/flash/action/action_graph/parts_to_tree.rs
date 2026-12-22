@@ -46,6 +46,8 @@ use crate::flash::action::action_second_pass::ActionSecondPassData;
 use crate::flash::action::skip_next_action::is_skip_next_action;
 use crate::flash::action::swf3::ActionWaitForFrame;
 use crate::flash::configuration::simplify_expressions;
+use crate::graph::graph::hooks::make_all_commands;
+use crate::graph::graph::hooks_dispatch::check_ip;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
@@ -144,7 +146,7 @@ pub fn actions_part_to_tree(
         if let Some(context) = ActionSecondPassContext::current()
             && let Some(label) = context.get_external_label(action_rc)
         {
-            graph.make_all_commands(output, stack);
+            make_all_commands(graph, output, stack);
             let line_start = inner_cell.borrow().line_start_instruction();
             output.push(alloc_current(Box::new(LabelItem::new(
                 Some(ActionGraphTargetDialect::instance()),
@@ -194,7 +196,7 @@ pub fn actions_part_to_tree(
                 }
             }
         }
-        let checked = graph.check_ip(ip);
+        let checked = check_ip(graph, ip);
         if checked != ip {
             ip = checked;
             if ip > end {
@@ -233,7 +235,7 @@ pub fn actions_part_to_tree(
         if is_set_target && !stack.is_empty() {
             stack.finish_block(output);
             if let Some(last) = output.pop() {
-                graph.make_all_commands(output, stack);
+                make_all_commands(graph, output, stack);
                 output.push(last);
             }
         }

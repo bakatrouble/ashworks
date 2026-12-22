@@ -14,6 +14,7 @@ use crate::graph::translate_stack::TranslateStack;
 use super::Avm2Graph;
 use super::finally_switch_helpers::is_opcode;
 use crate::graph::graph::GraphContext;
+use crate::graph::graph::make_graph::search_part;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::item_arena::alloc_current;
 use crate::ir::print_arena::StmtList;
@@ -226,7 +227,7 @@ impl Avm2Graph {
                 code.adr2pos(i64::from(exception.target_offset))
                     .unwrap_or(-1)
             };
-            let target_part = graph.search_part(target_pos, all_blocks);
+            let target_part = search_part(graph, target_pos, all_blocks);
             let _ = target_part;
             // The throw-part wiring below is commented
             // out upstream.

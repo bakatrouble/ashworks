@@ -22,6 +22,9 @@ use crate::avm2_property_fixture::make_abc;
 use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::fast_hasher::fast_hash_set;
+use ffdec_lib::graph::graph::hooks::part_is_switch;
+use ffdec_lib::graph::graph::new_graph_context;
+use ffdec_lib::graph::graph::new_graph_context_with_hooks;
 use ffdec_lib::graph::graph_source::GraphSourceError;
 use ffdec_lib::graph::item_arena::ItemId;
 
@@ -74,7 +77,7 @@ fn graph_source_basics_and_translate_part() {
     // translate_part through Avm2LocalData produces the
     // returnvoid item for the tail range.
     let mut output: Vec<ItemId> = Vec::new();
-    let graph = GraphContext::new(None, None, Vec::new(), 0);
+    let graph = new_graph_context(None, None, Vec::new(), 0);
     let part = GraphPart::new(1, 1);
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(Avm2LocalData::new()));
     let mut stack = TranslateStack::new(Some("test".to_string()));
@@ -109,12 +112,12 @@ impl GraphHooks for SwitchHooks {
 
 #[test]
 fn hooks_dispatch_falls_back_to_base() {
-    let plain = GraphContext::new(None, None, Vec::new(), 0);
+    let plain = new_graph_context(None, None, Vec::new(), 0);
     let part = GraphPart::new(1, 1);
-    assert!(!plain.part_is_switch(&part));
+    assert!(!part_is_switch(&plain, &part));
 
-    let hooked = GraphContext::new_with_hooks(None, None, Vec::new(), 0, Rc::new(SwitchHooks));
-    assert!(hooked.part_is_switch(&part), "hook override wins");
+    let hooked = new_graph_context_with_hooks(None, None, Vec::new(), 0, Rc::new(SwitchHooks));
+    assert!(part_is_switch(&hooked, &part), "hook override wins");
 }
 
 #[test]

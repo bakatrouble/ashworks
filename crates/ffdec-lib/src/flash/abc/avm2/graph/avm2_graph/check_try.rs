@@ -20,6 +20,9 @@ use crate::ir::print_arena::{StmtList, sl_take_items};
 
 use super::Avm2Graph;
 use super::check_try_finally::FinallyCtx;
+use crate::graph::graph::common_part::get_most_common_part;
+use crate::graph::graph::make_graph::search_part;
+use crate::graph::graph::print_graph::print_graph_inner;
 
 /// Detection-phase results handed to the catch/
 /// assembly phase (Java `checkTry` locals).
@@ -188,14 +191,15 @@ impl Avm2Graph {
                     let code = self.code.borrow();
                     code.adr2pos(i64::from(ex.target_offset)).unwrap_or(-1)
                 };
-                if let Some(found) = graph.search_part(target_pos, cx.all_parts) {
+                if let Some(found) = search_part(graph, target_pos, cx.all_parts) {
                     parts_to_cal_common.push(found);
                 }
             }
             if parts_to_cal_common.len() > 1 {
                 let borrowed = cx.local_data.borrow();
                 if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
-                    after_part = graph.get_most_common_part(
+                    after_part = get_most_common_part(
+                        graph,
                         data,
                         &parts_to_cal_common,
                         cx.loops,
@@ -261,7 +265,8 @@ impl Avm2Graph {
             } else if catch_after_parts.len() > 1 {
                 let borrowed = cx.local_data.borrow();
                 if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
-                    after_part = graph.get_most_common_part(
+                    after_part = get_most_common_part(
+                        graph,
                         data,
                         &catch_after_parts.clone(),
                         cx.loops,
@@ -305,7 +310,8 @@ impl Avm2Graph {
                 }
             }
             let mut try_stack = stack.clone();
-            let ret_cell = graph.print_graph_inner(
+            let ret_cell = print_graph_inner(
+                graph,
                 cx,
                 &mut try_stack,
                 None,

@@ -391,3 +391,35 @@ into free functions):
   --all-targets` clean afterwards; the syn graph scan
   (authoritative) confirms zero `Graph` path segments
   remain in `src`.
+
+## Dissolve `impl GraphContext` into free functions (tier 3 evidence)
+
+Scripts: `scripts/ast-grep/dissolve_graph.py` (the impl
+blocks in `graph/graph/*.rs` become free functions
+taking `graph: &GraphContext` / `&mut GraphContext` as
+the first parameter, `self` rewired to `graph`, callers
+rewired `recv.method(a)` -> `method(recv, a)` with
+per-file `use` lines computed from the method->module
+map). Tier 3 because:
+
+- Tier 2 patterns: removing the `impl` wrapper needs
+  per-function receiver insertion (`&self` ->
+  `graph: &GraphContext`, `&mut self` ->
+  `graph: &mut GraphContext`, receiverless assoc fns
+  renamed), `self.method(...)` -> `method(graph, ...)`
+  rewrites that must know each callee's defining
+  module to emit imports, and dedent of every body —
+  no single pattern/replacement pair expresses the
+  receiver-kind-dependent insertion, and a YAML rule
+  cannot compute the call graph for the `use` lines.
+- Tier 1 SSR: method-call rewrites by receiver name are
+  not type-checked patterns (`$g.translate($a)` matches
+  every `translate` receiver), and the same workspace
+  -root path-resolution failure as the rename above
+  blocks path-qualified rules.
+- The script therefore walks tree-sitter ASTs
+  (`SgRoot`, `impl_item`/`function_item` kinds),
+  splices byte-range edits back-to-front, and the
+  compiler verifies the result (`cargo check` +
+  scoped nextest + the syn graph scan at
+  `EXPECTED_MAX = 0`).

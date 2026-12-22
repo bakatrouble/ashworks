@@ -21,6 +21,11 @@ use ffdec_lib::ir::print_arena::stmt_list_new;
 use ffdec_lib::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 use crate::avm2_property_fixture::make_abc;
+use ffdec_lib::graph::graph::hooks::get_if_expression;
+use ffdec_lib::graph::graph::hooks::handle_ternar;
+use ffdec_lib::graph::graph::hooks::make_all_branch_commands_cmd;
+use ffdec_lib::graph::graph::hooks::make_all_commands;
+use ffdec_lib::graph::graph::new_graph_context_with_hooks;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::current_arena;
@@ -46,7 +51,7 @@ fn graph_with_version(swf_version: i32) -> GraphContext {
         swf_version,
         abc_index: None,
     });
-    GraphContext::new_with_hooks(None, None, Vec::new(), 0, hooks)
+    new_graph_context_with_hooks(None, None, Vec::new(), 0, hooks)
 }
 
 fn new_function_item() -> Box<dyn GraphTargetItem> {
@@ -72,7 +77,7 @@ fn make_all_commands_strips_new_function() {
     stack.push(alloc_current(new_function_item()));
     stack.push(alloc_current(local(1)));
     let mut commands: Vec<ItemId> = Vec::new();
-    graph.make_all_commands(&mut commands, &mut stack);
+    make_all_commands(&graph, &mut commands, &mut stack);
     let arena = current_arena().expect("unit arena");
     let arena = arena.borrow();
     assert!(
@@ -114,7 +119,7 @@ fn make_all_branch_commands_keeps_new_function_for_ternar() {
         static_operation: 0,
         path: None,
     };
-    graph.make_all_branch_commands_cmd(&mut cx, &list, &mut stack, true);
+    make_all_branch_commands_cmd(&graph, &mut cx, &list, &mut stack, true);
     let has_new_function = list.borrow().items().iter().any(|item| {
         matches!(item, Stmt::Push { value: Some(value), .. } | Stmt::Expr(value) if matches!(value.kind, ExprKind::FunctionRef { .. }))
     });
@@ -130,7 +135,7 @@ fn get_if_expression_dup_setlocal() {
     set_local.directly_caused_by_dup = true;
     stack.set_mark("firstSetLocal", alloc_current(Box::new(set_local)));
     let mut output: Vec<Stmt> = Vec::new();
-    let result = graph.get_if_expression(&BaseLocalDataBase::new(), &mut stack, &mut output);
+    let result = get_if_expression(&graph, &BaseLocalDataBase::new(), &mut stack, &mut output);
     let result_reg = result.map(|expr| match &expr.kind {
         ExprKind::Local { reg, .. } => *reg,
         _ => -1,
@@ -172,12 +177,17 @@ fn handle_ternar_eq_null_folds_property() {
         coerce_left: None,
         coerce_right: None,
     });
-    let old = graph_with_version(10).handle_ternar(cond.clone(), local_expr(1), member_expr(0));
+    let old = handle_ternar(
+        &graph_with_version(10),
+        cond.clone(),
+        local_expr(1),
+        member_expr(0),
+    );
     assert!(
         matches!(old.kind, ExprKind::Conditional { .. }),
         "swf < 50 keeps the ternar"
     );
-    let folded = graph_with_version(50).handle_ternar(cond, local_expr(1), member_expr(0));
+    let folded = handle_ternar(&graph_with_version(50), cond, local_expr(1), member_expr(0));
     assert!(
         matches!(
             &folded.kind,
@@ -200,7 +210,7 @@ fn handle_ternar_neq_null_folds_null_coalesce() {
         coerce_left: None,
         coerce_right: None,
     });
-    let folded = graph.handle_ternar(cond, local_expr(0), local_expr(1));
+    let folded = handle_ternar(&graph, cond, local_expr(0), local_expr(1));
     assert!(
         matches!(
             &folded.kind,

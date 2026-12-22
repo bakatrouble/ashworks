@@ -4,7 +4,12 @@
 //! continue-to-break conversion, `fixSwitchEnd`, and
 //! `processSubBlk` push replacement.
 
-use ffdec_lib::graph::graph::GraphContext;
+use ffdec_lib::graph::graph::fix_switch_end::fix_switch_end;
+use ffdec_lib::graph::graph::new_graph_context;
+use ffdec_lib::graph::graph::process_ifs::check_continue_at_the_end;
+use ffdec_lib::graph::graph::process_ifs::process_ifs;
+use ffdec_lib::graph::graph::process_ifs::process_sub_blk;
+use ffdec_lib::graph::graph::process_switches::process_switches_with_loop;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
@@ -74,9 +79,9 @@ fn as_if(item: &dyn GraphTargetItem) -> &IfItem {
 
 #[test]
 fn process_ifs_hoists_shared_continue() {
-    let mut graph = GraphContext::new(None, None, Vec::new(), 0);
+    let mut graph = new_graph_context(None, None, Vec::new(), 0);
     let mut list = ids(vec![if_item(vec![cont(7)], vec![cont(7)]), cont(99)]);
-    graph.process_ifs(&mut list);
+    process_ifs(&mut graph, &mut list);
     assert_eq!(list.len(), 3);
     let list0_rc = must_rc(list[0]);
     let ifi = as_if(&**list0_rc);
@@ -111,9 +116,9 @@ fn process_ifs_hoists_shared_continue() {
 /// not indexed at `len - 1`.
 #[test]
 fn process_ifs_empty_on_true_before_break_does_not_panic() {
-    let mut graph = GraphContext::new(None, None, Vec::new(), 0);
+    let mut graph = new_graph_context(None, None, Vec::new(), 0);
     let mut list = ids(vec![if_item(vec![], vec![]), brk(7)]);
-    graph.process_ifs(&mut list);
+    process_ifs(&mut graph, &mut list);
     assert_eq!(list.len(), 2, "if and break stay in place");
     let list0_rc = must_rc(list[0]);
     let ifi = as_if(&**list0_rc);
@@ -129,7 +134,7 @@ fn process_ifs_empty_on_true_before_break_does_not_panic() {
 
 #[test]
 fn check_continue_at_the_end_removes_trailing_match() {
-    let graph = GraphContext::new(None, None, Vec::new(), 0);
+    let graph = new_graph_context(None, None, Vec::new(), 0);
     let loop_ref = Loop::new(5, None, None);
 
     let mut commands = ids(vec![
@@ -137,7 +142,7 @@ fn check_continue_at_the_end_removes_trailing_match() {
         cont(5),
         cont(5),
     ]);
-    graph.check_continue_at_the_end(&mut commands, &loop_ref);
+    check_continue_at_the_end(&graph, &mut commands, &loop_ref);
     assert_eq!(commands.len(), 1);
     assert!(
         with_item(commands[0], |item| item
@@ -150,18 +155,18 @@ fn check_continue_at_the_end_removes_trailing_match() {
     // All-continues list: Java's scan + removal loop + final
     // pop removes both (traced against Graph.java).
     let mut commands = ids(vec![cont(5), cont(5)]);
-    graph.check_continue_at_the_end(&mut commands, &loop_ref);
+    check_continue_at_the_end(&graph, &mut commands, &loop_ref);
     assert_eq!(commands.len(), 0);
 
     // Different loop id: untouched.
     let mut commands = ids(vec![cont(9)]);
-    graph.check_continue_at_the_end(&mut commands, &loop_ref);
+    check_continue_at_the_end(&graph, &mut commands, &loop_ref);
     assert_eq!(commands.len(), 1);
 }
 
 #[test]
 fn process_switches_turns_case_continue_into_break() {
-    let mut graph = GraphContext::new(None, None, Vec::new(), 0);
+    let mut graph = new_graph_context(None, None, Vec::new(), 0);
     let switch_loop = Loop::new(3, None, None);
     let switch = SwitchItem::new(
         None,
@@ -174,7 +179,7 @@ fn process_switches_turns_case_continue_into_break() {
         vec![0],
     );
     let mut list = ids(vec![boxed(switch)]);
-    graph.process_switches_with_loop(&mut list, 42);
+    process_switches_with_loop(&mut graph, &mut list, 42);
     let list0_rc = must_rc(list[0]);
     let swi = list0_rc
         .as_any()
@@ -187,7 +192,7 @@ fn process_switches_turns_case_continue_into_break() {
 
 #[test]
 fn fix_switch_end_drops_trailing_break() {
-    let mut graph = GraphContext::new(None, None, Vec::new(), 0);
+    let mut graph = new_graph_context(None, None, Vec::new(), 0);
     let switch_loop = Loop::new(3, None, None);
     let mut switch = SwitchItem::new(
         None,
@@ -199,7 +204,7 @@ fn fix_switch_end_drops_trailing_break() {
         vec![ids(vec![boxed(TrueItem::new(None, None, None)), brk(3)])],
         vec![0],
     );
-    graph.fix_switch_end(&mut switch);
+    fix_switch_end(&mut graph, &mut switch);
     assert_eq!(switch.case_commands[0].len(), 1);
     let arena = current_arena().expect("unit arena");
     assert!(
@@ -214,13 +219,13 @@ fn fix_switch_end_drops_trailing_break() {
 
 #[test]
 fn process_sub_blk_replaces_push_value() {
-    let _graph = GraphContext::new(None, None, Vec::new(), 0);
+    let _graph = new_graph_context(None, None, Vec::new(), 0);
     let push = PushItem::new(alloc_current(boxed(IntegerValueItem::new(
         None, None, None, 41,
     ))));
     let if_id = id(if_item(vec![boxed(push)], vec![]));
     let replacement = IntegerValueItem::new(None, None, None, 7);
-    let replaced = GraphContext::process_sub_blk(if_id, Some(id(boxed(replacement))));
+    let replaced = process_sub_blk(if_id, Some(id(boxed(replacement))));
     assert!(replaced);
     let if_rc = must_rc(if_id);
     let ifi = as_if(&**if_rc);

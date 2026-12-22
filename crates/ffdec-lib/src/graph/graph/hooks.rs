@@ -8,6 +8,22 @@
 
 use std::rc::Rc;
 
+use super::base_make_all_commands;
+use super::base_make_all_commands_stmt;
+use super::handle_switch::base_get_independent_switch_case_tail;
+use super::print_branches::base_make_all_branch_commands_cmd;
+use super::print_helpers::base_can_handle_loop;
+use super::print_helpers::base_can_handle_visited;
+use super::print_helpers::base_can_use_precontinue;
+use super::print_helpers::base_get_if_expression;
+use super::print_helpers::base_is_part_return_only;
+use super::print_if_branch::base_handle_ternar;
+use super::process_switches::base_process_other;
+use super::translate::base_after_get_loops;
+use super::translate::base_before_get_loops;
+use super::translate::base_get_final_data;
+use super::translate::base_get_throw_states;
+use super::translate::base_is_part_empty;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::GraphContext;
@@ -19,264 +35,234 @@ use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::StmtList;
 
-impl GraphContext {
-    /// Whether a part can be a break candidate (Java
-    /// `canBeBreakCandidate` hook; base true).
-    pub fn can_be_break_candidate(
-        &self,
-        local_data: &dyn BaseLocalData,
-        part: &GraphPartRef,
-        throw_states: &[ThrowState],
-    ) -> bool {
-        match &self.hooks {
-            Some(hooks) => hooks.can_be_break_candidate(self, local_data, part, throw_states),
-            None => self.base_can_be_break_candidate(local_data, part, throw_states),
+pub fn can_be_break_candidate(
+    graph: &GraphContext,
+    local_data: &dyn BaseLocalData,
+    part: &GraphPartRef,
+    throw_states: &[ThrowState],
+) -> bool {
+    match &graph.hooks {
+        Some(hooks) => hooks.can_be_break_candidate(graph, local_data, part, throw_states),
+        None => base_can_be_break_candidate(graph, local_data, part, throw_states),
+    }
+}
+
+pub fn base_can_be_break_candidate(
+    _graph: &GraphContext,
+    _local_data: &dyn BaseLocalData,
+    _part: &GraphPartRef,
+    _throw_states: &[ThrowState],
+) -> bool {
+    true
+}
+
+pub fn check_get_loops_part(_graph: &GraphContext, _part: &GraphPartRef) {}
+
+#[must_use]
+pub fn part_is_switch(graph: &GraphContext, part: &GraphPartRef) -> bool {
+    match &graph.hooks {
+        Some(hooks) => hooks.part_is_switch(graph, part),
+        None => base_part_is_switch(graph, part),
+    }
+}
+
+#[must_use]
+pub fn base_part_is_switch(_graph: &GraphContext, _part: &GraphPartRef) -> bool {
+    false
+}
+
+pub fn is_part_empty(graph: &GraphContext, part: &GraphPartRef) -> bool {
+    match &graph.hooks {
+        Some(hooks) => hooks.is_part_empty(graph, part),
+        None => base_is_part_empty(graph, part),
+    }
+}
+
+pub fn before_get_loops(
+    graph: &mut GraphContext,
+    local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+    path: Option<&str>,
+    all_parts: &[GraphPartRef],
+    throw_states: &mut [ThrowState],
+) {
+    if let Some(hooks) = graph.hooks.clone() {
+        hooks.before_get_loops(graph, local_data, path, all_parts, throw_states);
+    } else {
+        base_before_get_loops(graph, &*local_data.borrow(), path, all_parts, throw_states);
+    }
+}
+
+pub fn after_get_loops(
+    graph: &GraphContext,
+    local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+    path: Option<&str>,
+    all_parts: &[GraphPartRef],
+) {
+    match &graph.hooks {
+        Some(hooks) => hooks.after_get_loops(graph, local_data, path, all_parts),
+        None => base_after_get_loops(graph, &*local_data.borrow(), path, all_parts),
+    }
+}
+
+pub fn can_handle_visited(
+    graph: &GraphContext,
+    local_data: &dyn BaseLocalData,
+    part: &GraphPartRef,
+) -> bool {
+    match &graph.hooks {
+        Some(hooks) => hooks.can_handle_visited(graph, local_data, part),
+        None => base_can_handle_visited(graph, local_data, part),
+    }
+}
+
+pub fn is_part_return_only(graph: &GraphContext, part: &GraphPartRef) -> bool {
+    match &graph.hooks {
+        Some(hooks) => hooks.is_part_return_only(graph, part),
+        None => base_is_part_return_only(graph, part),
+    }
+}
+
+pub fn can_use_precontinue(
+    graph: &GraphContext,
+    local_data: &dyn BaseLocalData,
+    loop_: &LoopRef,
+) -> bool {
+    match &graph.hooks {
+        Some(hooks) => hooks.can_use_precontinue(graph, local_data, loop_),
+        None => base_can_use_precontinue(graph, local_data, loop_),
+    }
+}
+
+pub fn can_handle_loop(
+    graph: &GraphContext,
+    local_data: &dyn BaseLocalData,
+    part: &GraphPartRef,
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+) -> bool {
+    match &graph.hooks {
+        Some(hooks) => hooks.can_handle_loop(graph, local_data, part, loops, throw_states),
+        None => base_can_handle_loop(graph, local_data, part, loops, throw_states),
+    }
+}
+
+pub fn process_other(graph: &mut GraphContext, list: &mut Vec<crate::ir::Stmt>, last_loop_id: i64) {
+    if let Some(hooks) = graph.hooks.clone() {
+        hooks.process_other(graph, list, last_loop_id);
+    } else {
+        base_process_other(graph, list, last_loop_id);
+    }
+}
+
+pub fn get_final_data(
+    graph: &GraphContext,
+    local_data: &dyn BaseLocalData,
+    loops: Vec<LoopRef>,
+    throw_states: &[ThrowState],
+) -> FinalProcessLocalData {
+    match &graph.hooks {
+        Some(hooks) => hooks.get_final_data(graph, local_data, loops, throw_states),
+        None => base_get_final_data(graph, local_data, loops, throw_states),
+    }
+}
+
+pub fn get_throw_states(
+    graph: &mut GraphContext,
+    local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+    all_parts: &[GraphPartRef],
+) -> Vec<ThrowState> {
+    if let Some(hooks) = graph.hooks.clone() {
+        hooks.get_throw_states(graph, local_data, all_parts)
+    } else {
+        base_get_throw_states(graph, &*local_data.borrow(), all_parts)
+    }
+}
+
+pub fn get_independent_switch_case_tail(
+    graph: &GraphContext,
+    cases: &[GraphPartRef],
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+) -> Option<GraphPartRef> {
+    match &graph.hooks {
+        Some(hooks) => hooks.get_independent_switch_case_tail(graph, cases, loops, throw_states),
+        None => base_get_independent_switch_case_tail(graph, cases, loops, throw_states),
+    }
+}
+
+pub fn get_if_expression(
+    graph: &GraphContext,
+    local_data: &dyn BaseLocalData,
+    stack: &mut TranslateStack,
+    output: &mut Vec<crate::ir::Stmt>,
+) -> Option<crate::ir::ExprRef> {
+    match &graph.hooks {
+        Some(hooks) => hooks.get_if_expression(graph, local_data, stack, output),
+        None => base_get_if_expression(graph, local_data, stack, output),
+    }
+}
+
+#[must_use]
+pub fn handle_ternar(
+    graph: &GraphContext,
+    condition: crate::ir::ExprRef,
+    on_true: crate::ir::ExprRef,
+    on_false: crate::ir::ExprRef,
+) -> crate::ir::ExprRef {
+    match &graph.hooks {
+        Some(hooks) => hooks.handle_ternar(graph, condition, on_true, on_false),
+        None => base_handle_ternar(graph, &condition, on_true, on_false),
+    }
+}
+
+pub fn make_all_commands(
+    graph: &GraphContext,
+    commands: &mut Vec<ItemId>,
+    stack: &mut TranslateStack,
+) {
+    match &graph.hooks {
+        Some(hooks) => hooks.make_all_commands(graph, commands, stack),
+        None => base_make_all_commands(graph, commands, stack),
+    }
+}
+
+pub fn make_all_commands_stmt(
+    graph: &GraphContext,
+    cx: &mut PrintCx<'_>,
+    commands: &mut Vec<crate::ir::Stmt>,
+    stack: &mut TranslateStack,
+) {
+    match &graph.hooks {
+        Some(hooks) => hooks.make_all_commands_stmt(graph, cx, commands, stack),
+        None => base_make_all_commands_stmt(graph, cx, commands, stack),
+    }
+}
+
+pub fn make_all_branch_commands_cmd(
+    graph: &GraphContext,
+    cx: &mut PrintCx<'_>,
+    list: &StmtList,
+    stack: &mut TranslateStack,
+    branches_leave_values: bool,
+) {
+    match &graph.hooks {
+        Some(hooks) => {
+            hooks.make_all_branch_commands_cmd(graph, cx, list, stack, branches_leave_values);
+        }
+        None => {
+            base_make_all_branch_commands_cmd(graph, cx, list, stack, branches_leave_values);
         }
     }
+}
 
-    /// Base `canBeBreakCandidate` (Java base body).
-    pub fn base_can_be_break_candidate(
-        &self,
-        _local_data: &dyn BaseLocalData,
-        _part: &GraphPartRef,
-        _throw_states: &[ThrowState],
-    ) -> bool {
-        true
+pub(crate) fn clear_loops(loops: &[LoopRef]) {
+    for loop_ref in loops {
+        loop_ref.borrow_mut().phase = 0;
     }
+}
 
-    /// Hook run for each walked part (Java `checkGetLoopsPart`;
-    /// base no-op).
-    pub fn check_get_loops_part(&self, _part: &GraphPartRef) {}
-
-    /// Whether a part is a switch (Java `partIsSwitch` hook;
-    /// base false).
-    #[must_use]
-    pub fn part_is_switch(&self, part: &GraphPartRef) -> bool {
-        match &self.hooks {
-            Some(hooks) => hooks.part_is_switch(self, part),
-            None => self.base_part_is_switch(part),
-        }
-    }
-
-    /// Base `partIsSwitch` (Java base body).
-    #[must_use]
-    pub fn base_part_is_switch(&self, _part: &GraphPartRef) -> bool {
-        false
-    }
-
-    /// Whether a part can be empty (Java
-    /// `isPartEmpty` hook; base false).
-    pub fn is_part_empty(&self, part: &GraphPartRef) -> bool {
-        match &self.hooks {
-            Some(hooks) => hooks.is_part_empty(self, part),
-            None => self.base_is_part_empty(part),
-        }
-    }
-
-    /// Hook run before the loop walk (Java
-    /// `beforeGetLoops`; base no-op).
-    pub fn before_get_loops(
-        &mut self,
-        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
-        path: Option<&str>,
-        all_parts: &[GraphPartRef],
-        throw_states: &mut [ThrowState],
-    ) {
-        if let Some(hooks) = self.hooks.clone() {
-            hooks.before_get_loops(self, local_data, path, all_parts, throw_states);
-        } else {
-            self.base_before_get_loops(&*local_data.borrow(), path, all_parts, throw_states);
-        }
-    }
-
-    /// Hook run after the loop walk (Java
-    /// `afterGetLoops`; base no-op).
-    pub fn after_get_loops(
-        &self,
-        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
-        path: Option<&str>,
-        all_parts: &[GraphPartRef],
-    ) {
-        match &self.hooks {
-            Some(hooks) => hooks.after_get_loops(self, local_data, path, all_parts),
-            None => self.base_after_get_loops(&*local_data.borrow(), path, all_parts),
-        }
-    }
-
-    /// Whether a visited part can be handled (Java
-    /// `canHandleVisited` hook; base true).
-    pub fn can_handle_visited(&self, local_data: &dyn BaseLocalData, part: &GraphPartRef) -> bool {
-        match &self.hooks {
-            Some(hooks) => hooks.can_handle_visited(self, local_data, part),
-            None => self.base_can_handle_visited(local_data, part),
-        }
-    }
-
-    /// Whether a part is return-only (Java
-    /// `isPartReturnOnly` hook; base false).
-    pub fn is_part_return_only(&self, part: &GraphPartRef) -> bool {
-        match &self.hooks {
-            Some(hooks) => hooks.is_part_return_only(self, part),
-            None => self.base_is_part_return_only(part),
-        }
-    }
-
-    /// Whether a loop can use a precontinue (Java
-    /// `canUsePrecontinue` hook; base true).
-    pub fn can_use_precontinue(&self, local_data: &dyn BaseLocalData, loop_: &LoopRef) -> bool {
-        match &self.hooks {
-            Some(hooks) => hooks.can_use_precontinue(self, local_data, loop_),
-            None => self.base_can_use_precontinue(local_data, loop_),
-        }
-    }
-
-    /// Whether a loop can be handled (Java
-    /// `canHandleLoop` hook; base true).
-    pub fn can_handle_loop(
-        &self,
-        local_data: &dyn BaseLocalData,
-        part: &GraphPartRef,
-        loops: &[LoopRef],
-        throw_states: &[ThrowState],
-    ) -> bool {
-        match &self.hooks {
-            Some(hooks) => hooks.can_handle_loop(self, local_data, part, loops, throw_states),
-            None => self.base_can_handle_loop(local_data, part, loops, throw_states),
-        }
-    }
-
-    /// Processes other items (Java `processOther`
-    /// hook; base no-op).
-    pub fn process_other(&mut self, list: &mut Vec<crate::ir::Stmt>, last_loop_id: i64) {
-        if let Some(hooks) = self.hooks.clone() {
-            hooks.process_other(self, list, last_loop_id);
-        } else {
-            self.base_process_other(list, last_loop_id);
-        }
-    }
-
-    /// Final-process data (Java `getFinalData` hook).
-    pub fn get_final_data(
-        &self,
-        local_data: &dyn BaseLocalData,
-        loops: Vec<LoopRef>,
-        throw_states: &[ThrowState],
-    ) -> FinalProcessLocalData {
-        match &self.hooks {
-            Some(hooks) => hooks.get_final_data(self, local_data, loops, throw_states),
-            None => self.base_get_final_data(local_data, loops, throw_states),
-        }
-    }
-
-    /// Throw states for the graph (Java
-    /// `getThrowStates`; base empty).
-    pub fn get_throw_states(
-        &mut self,
-        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
-        all_parts: &[GraphPartRef],
-    ) -> Vec<ThrowState> {
-        if let Some(hooks) = self.hooks.clone() {
-            hooks.get_throw_states(self, local_data, all_parts)
-        } else {
-            self.base_get_throw_states(&*local_data.borrow(), all_parts)
-        }
-    }
-
-    /// Independent switch-case tail (Java
-    /// `getIndependentSwitchCaseTail` hook; base
-    /// null).
-    pub fn get_independent_switch_case_tail(
-        &self,
-        cases: &[GraphPartRef],
-        loops: &[LoopRef],
-        throw_states: &[ThrowState],
-    ) -> Option<GraphPartRef> {
-        match &self.hooks {
-            Some(hooks) => hooks.get_independent_switch_case_tail(self, cases, loops, throw_states),
-            None => self.base_get_independent_switch_case_tail(cases, loops, throw_states),
-        }
-    }
-
-    /// If expression (Java `getIfExpression` hook;
-    /// base pops).
-    pub fn get_if_expression(
-        &self,
-        local_data: &dyn BaseLocalData,
-        stack: &mut TranslateStack,
-        output: &mut Vec<crate::ir::Stmt>,
-    ) -> Option<crate::ir::ExprRef> {
-        match &self.hooks {
-            Some(hooks) => hooks.get_if_expression(self, local_data, stack, output),
-            None => self.base_get_if_expression(local_data, stack, output),
-        }
-    }
-
-    /// Handles a ternar (Java `handleTernar` hook).
-    #[must_use]
-    pub fn handle_ternar(
-        &self,
-        condition: crate::ir::ExprRef,
-        on_true: crate::ir::ExprRef,
-        on_false: crate::ir::ExprRef,
-    ) -> crate::ir::ExprRef {
-        match &self.hooks {
-            Some(hooks) => hooks.handle_ternar(self, condition, on_true, on_false),
-            None => self.base_handle_ternar(&condition, on_true, on_false),
-        }
-    }
-
-    /// Moves all commands (Java `makeAllCommands`
-    /// hook).
-    pub fn make_all_commands(&self, commands: &mut Vec<ItemId>, stack: &mut TranslateStack) {
-        match &self.hooks {
-            Some(hooks) => hooks.make_all_commands(self, commands, stack),
-            None => self.base_make_all_commands(commands, stack),
-        }
-    }
-
-    /// Moves all commands on IR statements (Java
-    /// `makeAllCommands` hook, step-7 flip).
-    pub fn make_all_commands_stmt(
-        &self,
-        cx: &mut PrintCx<'_>,
-        commands: &mut Vec<crate::ir::Stmt>,
-        stack: &mut TranslateStack,
-    ) {
-        match &self.hooks {
-            Some(hooks) => hooks.make_all_commands_stmt(self, cx, commands, stack),
-            None => self.base_make_all_commands_stmt(cx, commands, stack),
-        }
-    }
-
-    /// Moves branch commands (Java
-    /// `makeAllBranchCommands` hook; base =
-    /// `makeAllCommands`).
-    pub fn make_all_branch_commands_cmd(
-        &self,
-        cx: &mut PrintCx<'_>,
-        list: &StmtList,
-        stack: &mut TranslateStack,
-        branches_leave_values: bool,
-    ) {
-        match &self.hooks {
-            Some(hooks) => {
-                hooks.make_all_branch_commands_cmd(self, cx, list, stack, branches_leave_values);
-            }
-            None => {
-                self.base_make_all_branch_commands_cmd(cx, list, stack, branches_leave_values);
-            }
-        }
-    }
-
-    pub(crate) fn clear_loops(loops: &[LoopRef]) {
-        for loop_ref in loops {
-            loop_ref.borrow_mut().phase = 0;
-        }
-    }
-
-    pub(crate) fn clear_throw_states(throw_states: &mut [ThrowState]) {
-        for ts in throw_states.iter_mut() {
-            ts.state = 0;
-        }
+pub(crate) fn clear_throw_states(throw_states: &mut [ThrowState]) {
+    for ts in throw_states.iter_mut() {
+        ts.state = 0;
     }
 }

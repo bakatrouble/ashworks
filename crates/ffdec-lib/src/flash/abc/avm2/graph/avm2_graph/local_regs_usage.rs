@@ -22,6 +22,7 @@ use super::finally_switch_helpers::{
 };
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::fast_hash_map;
+use crate::graph::graph::make_graph::search_part;
 use crate::graph::graph_part;
 
 /// Walks register usages from a part (Java
@@ -213,7 +214,7 @@ pub(super) fn calculate_local_regs_usage(
 
     let set_local_ips: Vec<i32> = set_local_pos_to_get_local_pos.keys().copied().collect();
     for ip in set_local_ips {
-        let Some(part) = graph.search_part(ip + 1, all_parts) else {
+        let Some(part) = search_part(graph, ip + 1, all_parts) else {
             // might be last part of script
             continue;
         };

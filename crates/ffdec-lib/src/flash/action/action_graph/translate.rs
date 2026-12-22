@@ -26,6 +26,9 @@ use super::ActionGraph;
 use super::registers_up::make_define_registers_up;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::GraphContext;
+use crate::graph::graph::hooks_dispatch::has_shared_operand_stack;
+use crate::graph::graph::init;
+use crate::graph::graph::translate::translate;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
@@ -227,7 +230,7 @@ fn translate_via_graph_once(
         .map(ActionSecondPassData::clone_payload);
     state.seed_max_temp_index(local_data.max_temp_index().get_val());
     let local_cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data));
-    graph.init(&*local_cell.borrow());
+    init(&mut graph, &*local_cell.borrow());
     match action_translate(
         &mut graph,
         &state,
@@ -266,7 +269,7 @@ pub fn action_translate(
     static_operation: i32,
     path: Option<&str>,
 ) -> Result<Vec<crate::ir::Stmt>, SecondPassException> {
-    let mut ret = graph.translate(local_data, static_operation, path)?;
+    let mut ret = translate(graph, local_data, static_operation, path)?;
     if state.inside_do_init_action && !state.inside_function {
         // Java ActionGraph.translate: detector.checkClass,
         // then promoteUnpoppedPushItemsToCommands(ret) again.
@@ -276,7 +279,7 @@ pub fn action_translate(
         // legacy item tree; its IR port is pending and
         // the detection is skipped until then. The
         // re-promotion below runs on the IR tree.
-        promote_unpopped_pushes(&mut ret, graph.has_shared_operand_stack());
+        promote_unpopped_pushes(&mut ret, has_shared_operand_stack(graph));
         // Configuration.skipDetectionOfUninitializedClassFields
         // defaults false upstream (no comment item).
     }

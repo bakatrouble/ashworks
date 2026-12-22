@@ -61,6 +61,8 @@ pub mod translate_part;
 
 use std::rc::Rc;
 
+use self::make_graph::make_graph;
+use self::reachability_plumbing::invalidate_reachability_cache;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
@@ -149,223 +151,187 @@ pub struct GraphContext {
     >,
 }
 
-impl GraphContext {
-    /// Constructs a new graph (Java constructor).
-    #[must_use]
-    pub fn new(
-        dialect: Option<Rc<dyn GraphTargetDialect>>,
-        code: Option<Rc<dyn GraphSource>>,
-        exceptions: Vec<GraphException>,
-        start_ip: i32,
-    ) -> Self {
-        Self {
-            heads: None,
-            dialect,
-            code,
-            exceptions,
-            start_ip,
-            do_not_process_ifs: false,
-            captured_final_data: None,
-            goto_target_ips: std::collections::HashSet::new(),
-            hooks: None,
-            reachability_caches: Vec::new(),
-            reachability_cache_index: None,
-            reachability_context: None,
-            reachability_part_indices: Vec::new(),
-            reachability_part_index_by_ptr: fast_hash_map(),
-            reachability_cache_words: 0,
-            closure_tick: 0,
-            closure_words: 0,
-            effective_contexts: Vec::new(),
-            effective_by_hash: fast_hash_map(),
-            slot_effective: Vec::new(),
-            effective_misses: Vec::new(),
-            closures: fast_hash_map(),
-            closure_tried: std::collections::HashSet::default(),
-            closure_eff_current: None,
-            graphreach_memo: fast_hash_map(),
-            graphreach_memo_refs: 0,
-            common_part_cache: fast_hash_map(),
-        }
-    }
-
-    /// Constructs a graph with subclass hooks installed
-    /// (Java subclass constructor, e.g. `AVM2Graph`).
-    #[must_use]
-    pub fn new_with_hooks(
-        dialect: Option<Rc<dyn GraphTargetDialect>>,
-        code: Option<Rc<dyn GraphSource>>,
-        exceptions: Vec<GraphException>,
-        start_ip: i32,
-        hooks: Rc<dyn hooks_trait::GraphHooks>,
-    ) -> Self {
-        let mut graph = Self::new(dialect, code, exceptions, start_ip);
-        graph.hooks = Some(hooks);
-        graph
-    }
-
-    /// The graph source (Java `getGraphCode`).
-    #[must_use]
-    pub fn get_graph_code(&self) -> Option<&Rc<dyn GraphSource>> {
-        self.code.as_ref()
-    }
-
-    /// Graph exceptions (Java `getExceptions`).
-    #[must_use]
-    pub fn get_exceptions(&self) -> &Vec<GraphException> {
-        &self.exceptions
-    }
-
-    /// Base `getSubGraphs` (Java base body: empty).
-    #[must_use]
-    pub fn base_get_sub_graphs(&self) -> Vec<(String, GraphContext)> {
-        Vec::new()
-    }
-
-    /// Initializes the graph (Java `init`): builds entry parts
-    /// via `make_graph`.
-    pub fn init(&mut self, _local_data: &dyn BaseLocalData) {
-        if self.heads.is_some() {
-            return;
-        }
-        let heads = match &self.code {
-            Some(code) => {
-                let code = code.clone();
-                let exceptions = self.exceptions.clone();
-                self.make_graph(&code, &mut Vec::new(), &exceptions)
-            }
-            None => Vec::new(),
-        };
-        self.heads = Some(heads);
-        self.invalidate_reachability_cache();
-    }
-
-    /// Checks a part, possibly substituting another (Java
-    /// `checkPart` hook; base returns the part unchanged).
-    pub fn base_check_part(
-        &self,
-        _local_data: &dyn BaseLocalData,
-        _prev: Option<&GraphPartRef>,
-        part: &GraphPartRef,
-    ) -> Option<GraphPartRef> {
-        Some(part.clone())
-    }
-
-    /// Base `checkIp` (Java base body: identity).
-    #[must_use]
-    pub fn base_check_ip(&self, ip: i32) -> i32 {
-        ip
-    }
-
-    /// Checks the built graph (Java `checkGraph` hook; base
-    /// no-op). `&self` here; Java is instance-level too.
-    pub fn base_check_graph(&self, _all_blocks: &[GraphPartRef]) {}
-
-    /// Next parts of a part (Java `getNextParts`; base returns
-    /// `part.nextParts`).
-    #[must_use]
-    pub fn base_get_next_parts(
-        &self,
-        _local_data: &dyn BaseLocalData,
-        part: &GraphPartRef,
-    ) -> Vec<GraphPartRef> {
-        part.borrow().next_parts.clone()
-    }
-
-    /// Prepares local data for a branch (Java
-    /// `prepareBranchLocalData` hook; base identity:
-    /// the same shared cell).
-    pub fn base_prepare_branch_local_data(
-        &self,
-        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
-    ) -> Rc<std::cell::RefCell<dyn BaseLocalData>> {
-        let _ = self;
-        local_data.clone()
-    }
-
-    /// Backs up walked local data (Java
-    /// `backupWalkedLocalData` hook returning
-    /// `Object`; base has no backup).
-    #[must_use]
-    pub fn base_backup_walked_local_data(
-        &self,
-        _local_data: &dyn BaseLocalData,
-    ) -> Option<Box<dyn std::any::Any>> {
-        None
-    }
-
-    /// Restores backed-up local data (Java
-    /// `restoreWalkedLocalData` hook; base no-op).
-    pub fn base_restore_walked_local_data(
-        &self,
-        _local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
-        _backup: Option<Box<dyn std::any::Any>>,
-    ) {
-    }
-
-    /// Source items of a part, following single-ref chains
-    /// (Java `getPartItems`).
-    #[must_use]
-    pub fn get_part_items(&self, part: &GraphPartRef) -> Vec<SourceId> {
-        let mut ret: Vec<SourceId> = Vec::new();
-        let Some(code) = &self.code else {
-            return ret;
-        };
-        let mut current = part.clone();
-        loop {
-            let (height, next) = {
-                let borrowed = current.borrow();
-                let next = if borrowed.next_parts.len() == 1
-                    && borrowed.next_parts[0].borrow().refs.len() == 1
-                {
-                    Some(borrowed.next_parts[0].clone())
-                } else {
-                    None
-                };
-                (borrowed.get_height(), next)
-            };
-            for i in 0..height {
-                let pos = current.borrow().get_pos_at(i);
-                if pos < code.size() && pos >= 0 {
-                    let item = code.get(pos);
-                    if !item.is_jump() {
-                        ret.push(item);
-                    }
-                }
-            }
-            match next {
-                Some(next_part) => current = next_part,
-                None => break,
-            }
-        }
-        ret
-    }
-
-    /// Moves all stack items to commands (Java `makeAllCommands`).
-    pub fn base_make_all_commands(&self, commands: &mut Vec<ItemId>, stack: &mut TranslateStack) {
-        stack.finish_block_make_branch(commands, true);
-    }
-
-    /// Moves all stack items to IR statements (Java
-    /// `makeAllCommands`, step-7 flip).
-    pub fn base_make_all_commands_stmt(
-        &self,
-        cx: &print_state::PrintCx<'_>,
-        commands: &mut Vec<crate::ir::Stmt>,
-        stack: &mut TranslateStack,
-    ) {
-        let ld = cx.ir_ld();
-        let dialect = cx.dialect();
-        stack.finish_block_stmts(commands, true, &ld, dialect);
+#[must_use]
+pub fn new_graph_context(
+    dialect: Option<Rc<dyn GraphTargetDialect>>,
+    code: Option<Rc<dyn GraphSource>>,
+    exceptions: Vec<GraphException>,
+    start_ip: i32,
+) -> GraphContext {
+    GraphContext {
+        heads: None,
+        dialect,
+        code,
+        exceptions,
+        start_ip,
+        do_not_process_ifs: false,
+        captured_final_data: None,
+        goto_target_ips: std::collections::HashSet::new(),
+        hooks: None,
+        reachability_caches: Vec::new(),
+        reachability_cache_index: None,
+        reachability_context: None,
+        reachability_part_indices: Vec::new(),
+        reachability_part_index_by_ptr: fast_hash_map(),
+        reachability_cache_words: 0,
+        closure_tick: 0,
+        closure_words: 0,
+        effective_contexts: Vec::new(),
+        effective_by_hash: fast_hash_map(),
+        slot_effective: Vec::new(),
+        effective_misses: Vec::new(),
+        closures: fast_hash_map(),
+        closure_tried: std::collections::HashSet::default(),
+        closure_eff_current: None,
+        graphreach_memo: fast_hash_map(),
+        graphreach_memo_refs: 0,
+        common_part_cache: fast_hash_map(),
     }
 }
 
-impl std::fmt::Debug for GraphContext {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("GraphContext")
-            .field("heads", &self.heads.as_ref().map(Vec::len))
-            .field("start_ip", &self.start_ip)
-            .field("exceptions", &self.exceptions.len())
-            .finish_non_exhaustive()
+#[must_use]
+pub fn new_graph_context_with_hooks(
+    dialect: Option<Rc<dyn GraphTargetDialect>>,
+    code: Option<Rc<dyn GraphSource>>,
+    exceptions: Vec<GraphException>,
+    start_ip: i32,
+    hooks: Rc<dyn hooks_trait::GraphHooks>,
+) -> GraphContext {
+    let mut graph = new_graph_context(dialect, code, exceptions, start_ip);
+    graph.hooks = Some(hooks);
+    graph
+}
+
+#[must_use]
+pub fn get_graph_code(graph: &GraphContext) -> Option<&Rc<dyn GraphSource>> {
+    graph.code.as_ref()
+}
+
+#[must_use]
+pub fn get_exceptions(graph: &GraphContext) -> &Vec<GraphException> {
+    &graph.exceptions
+}
+
+#[must_use]
+pub fn base_get_sub_graphs(_graph: &GraphContext) -> Vec<(String, GraphContext)> {
+    Vec::new()
+}
+
+pub fn init(graph: &mut GraphContext, _local_data: &dyn BaseLocalData) {
+    if graph.heads.is_some() {
+        return;
     }
+    let heads = match &graph.code {
+        Some(code) => {
+            let code = code.clone();
+            let exceptions = graph.exceptions.clone();
+            make_graph(graph, &code, &mut Vec::new(), &exceptions)
+        }
+        None => Vec::new(),
+    };
+    graph.heads = Some(heads);
+    invalidate_reachability_cache(graph);
+}
+
+pub fn base_check_part(
+    _graph: &GraphContext,
+    _local_data: &dyn BaseLocalData,
+    _prev: Option<&GraphPartRef>,
+    part: &GraphPartRef,
+) -> Option<GraphPartRef> {
+    Some(part.clone())
+}
+
+#[must_use]
+pub fn base_check_ip(_graph: &GraphContext, ip: i32) -> i32 {
+    ip
+}
+
+pub fn base_check_graph(_graph: &GraphContext, _all_blocks: &[GraphPartRef]) {}
+
+#[must_use]
+pub fn base_get_next_parts(
+    _graph: &GraphContext,
+    _local_data: &dyn BaseLocalData,
+    part: &GraphPartRef,
+) -> Vec<GraphPartRef> {
+    part.borrow().next_parts.clone()
+}
+
+pub fn base_prepare_branch_local_data(
+    graph: &GraphContext,
+    local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+) -> Rc<std::cell::RefCell<dyn BaseLocalData>> {
+    let _ = graph;
+    local_data.clone()
+}
+
+#[must_use]
+pub fn base_backup_walked_local_data(
+    _graph: &GraphContext,
+    _local_data: &dyn BaseLocalData,
+) -> Option<Box<dyn std::any::Any>> {
+    None
+}
+
+pub fn base_restore_walked_local_data(
+    _graph: &GraphContext,
+    _local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+    _backup: Option<Box<dyn std::any::Any>>,
+) {
+}
+
+#[must_use]
+pub fn get_part_items(graph: &GraphContext, part: &GraphPartRef) -> Vec<SourceId> {
+    let mut ret: Vec<SourceId> = Vec::new();
+    let Some(code) = &graph.code else {
+        return ret;
+    };
+    let mut current = part.clone();
+    loop {
+        let (height, next) = {
+            let borrowed = current.borrow();
+            let next = if borrowed.next_parts.len() == 1
+                && borrowed.next_parts[0].borrow().refs.len() == 1
+            {
+                Some(borrowed.next_parts[0].clone())
+            } else {
+                None
+            };
+            (borrowed.get_height(), next)
+        };
+        for i in 0..height {
+            let pos = current.borrow().get_pos_at(i);
+            if pos < code.size() && pos >= 0 {
+                let item = code.get(pos);
+                if !item.is_jump() {
+                    ret.push(item);
+                }
+            }
+        }
+        match next {
+            Some(next_part) => current = next_part,
+            None => break,
+        }
+    }
+    ret
+}
+
+pub fn base_make_all_commands(
+    _graph: &GraphContext,
+    commands: &mut Vec<ItemId>,
+    stack: &mut TranslateStack,
+) {
+    stack.finish_block_make_branch(commands, true);
+}
+
+pub fn base_make_all_commands_stmt(
+    _graph: &GraphContext,
+    cx: &print_state::PrintCx<'_>,
+    commands: &mut Vec<crate::ir::Stmt>,
+    stack: &mut TranslateStack,
+) {
+    let ld = cx.ir_ld();
+    let dialect = cx.dialect();
+    stack.finish_block_stmts(commands, true, &ld, dialect);
 }

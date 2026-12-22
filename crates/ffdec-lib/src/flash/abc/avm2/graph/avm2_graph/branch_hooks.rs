@@ -12,7 +12,10 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::{BinOp, Dialect, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 use super::Avm2Graph;
+use crate::graph::graph::base_make_all_commands;
+use crate::graph::graph::base_make_all_commands_stmt;
 use crate::graph::graph::print_state::PrintCx;
+use crate::graph::graph::print_stmt_connected::make_all_commands_cmd;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item_mut;
 use crate::ir::print_arena::StmtList;
@@ -36,7 +39,7 @@ impl Avm2Graph {
     ) {
         let _ = self;
         strip_new_functions(stack);
-        graph.base_make_all_commands(commands, stack);
+        base_make_all_commands(graph, commands, stack);
     }
 
     /// Java `makeAllCommands` on IR statements (step-7
@@ -50,7 +53,7 @@ impl Avm2Graph {
     ) {
         let _ = self;
         strip_new_functions(stack);
-        graph.base_make_all_commands_stmt(cx, commands, stack);
+        base_make_all_commands_stmt(graph, cx, commands, stack);
     }
 
     /// Java `makeAllBranchCommands`: ternar candidates
@@ -66,11 +69,11 @@ impl Avm2Graph {
     ) {
         let _ = self;
         if branches_leave_values {
-            graph.make_all_commands_cmd(cx, list, stack);
+            make_all_commands_cmd(graph, cx, list, stack);
             return;
         }
         strip_new_functions(stack);
-        graph.make_all_commands_cmd(cx, list, stack);
+        make_all_commands_cmd(graph, cx, list, stack);
     }
 
     /// Java `getIfExpression`: pop the result; a

@@ -21,6 +21,10 @@ use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
 use super::check_hook_helpers::{opt_part_eq, register_sides, strict_sides};
+use crate::graph::graph::handle_switch::handle_switch;
+use crate::graph::graph::hooks::make_all_commands_stmt;
+use crate::graph::graph::print_graph::print_graph_inner;
+use crate::graph::graph::print_helpers::part_is_loop_cont_bre_pre;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::loop_::LoopRef;
 
@@ -287,7 +291,7 @@ impl Avm2Graph {
         };
         if default_is_jump
             && default_part.borrow().refs.len() == 1
-            && !graph.part_is_loop_cont_bre_pre(&default_part, cx.loops, cx.throw_states)
+            && !part_is_loop_cont_bre_pre(graph, &default_part, cx.loops, cx.throw_states)
         {
             let next_part = default_part.borrow().next_parts.first().cloned();
             if let Some(next) = next_part {
@@ -298,10 +302,11 @@ impl Avm2Graph {
         // makeAllCommands(output, stack)
         {
             let mut items = sl_take_items(output);
-            graph.make_all_commands_stmt(cx, &mut items, stack);
+            make_all_commands_stmt(graph, cx, &mut items, stack);
             sl_extend_plain(output, items);
         }
-        let (switch_stmt, next_ref, ti_ref) = graph.handle_switch(
+        let (switch_stmt, next_ref, ti_ref) = handle_switch(
+            graph,
             cx,
             switched_object.unwrap_or_else(|| {
                 Expr::new(ExprKind::Opaque {
@@ -324,7 +329,8 @@ impl Avm2Graph {
             if let Some(ti_item) = ti_ref {
                 ret_items.push(ti_item);
             } else {
-                let ret_cell = graph.print_graph_inner(
+                let ret_cell = print_graph_inner(
+                    graph,
                     cx,
                     stack,
                     None,

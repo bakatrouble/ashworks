@@ -50,6 +50,9 @@ use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::graph::GraphContext;
+use crate::graph::graph::init;
+use crate::graph::graph::new_graph_context_with_hooks;
+use crate::graph::graph::translate::translate;
 use crate::graph::graph_exception::GraphException;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::item_arena::ItemId;
@@ -162,7 +165,7 @@ impl Avm2Graph {
             swf_version,
             abc_index,
         });
-        let graph = GraphContext::new_with_hooks(
+        let graph = new_graph_context_with_hooks(
             Some(Avm2GraphTargetDialect::instance()),
             Some(Rc::new(source) as Rc<dyn GraphSource>),
             exceptions,
@@ -259,8 +262,8 @@ pub fn translate_via_graph(
     local_data.code_stats = Some(Rc::new(RefCell::new(CodeStats::new())));
 
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data));
-    graph.init(&*cell.borrow());
-    match graph.translate(&cell, static_operation, Some(path)) {
+    init(&mut graph, &*cell.borrow());
+    match translate(&mut graph, &cell, static_operation, Some(path)) {
         Ok(items) => Ok((items, graph.captured_final_data.take())),
         Err(failure) => Err(failure),
     }

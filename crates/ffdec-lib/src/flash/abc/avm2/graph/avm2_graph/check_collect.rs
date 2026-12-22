@@ -14,6 +14,7 @@ use crate::ir::{ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
 use super::check_hook_helpers::{StrictSides, opt_part_eq, strict_sides};
+use crate::graph::graph::translate_part::translate_part_get_stack_with_output_ir;
 use crate::graph::graph_part::reachability::leads_to;
 
 /// Collected dispatch-chain state (Java `check`
@@ -163,7 +164,8 @@ impl Avm2Graph {
             let dispatch_part = next_parts[branch_num].clone();
             // Java catches GraphPartChangeException and
             // ignores it (falls out of the collect loop).
-            let Ok((top, translated_out)) = graph.translate_part_get_stack_with_output_ir(
+            let Ok((top, translated_out)) = translate_part_get_stack_with_output_ir(
+                graph,
                 cx.local_data,
                 &dispatch_part,
                 stack,

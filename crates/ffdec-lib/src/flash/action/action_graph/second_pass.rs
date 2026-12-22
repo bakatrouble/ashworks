@@ -20,6 +20,7 @@ use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 
 use super::super::action_second_pass::ActionSecondPassData;
 use super::ActionGraph;
+use crate::graph::graph::common_part::get_most_common_part;
 
 /// Java `prepareSecondPass`.
 #[expect(
@@ -342,7 +343,7 @@ fn check_if_switch_chain(
         data.switch_case_expressions.push(switch_expressions);
         data.base.switch_cases.push(cases_present.clone());
         if let Some(common) =
-            graph.get_most_common_part(local_data, &cases_present, loops, throw_states, &[])
+            get_most_common_part(graph, local_data, &cases_present, loops, throw_states, &[])
         {
             data.base.switch_breaks.push(common);
         }

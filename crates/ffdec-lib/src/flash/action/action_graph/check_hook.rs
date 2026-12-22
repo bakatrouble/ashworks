@@ -30,6 +30,10 @@ use super::super::action_local_data::ActionLocalData;
 use super::super::swf4::ActionJump;
 use super::ActionGraph;
 use crate::flash::action::action_second_pass::ActionSecondPassData;
+use crate::graph::graph::handle_switch::handle_switch;
+use crate::graph::graph::hooks::make_all_commands_stmt;
+use crate::graph::graph::print_helpers::part_is_loop_cont_bre_pre;
+use crate::graph::graph::print_stack_ref::print_graph;
 use crate::graph::unit_arena::must_source_rc;
 use crate::ir::process_switches::fix_switch_end;
 
@@ -221,15 +225,16 @@ pub(super) fn check_impl(
             .downcast_ref::<ActionJump>()
             .is_some()
         && default_part.borrow().refs.len() == 1
-        && !graph.part_is_loop_cont_bre_pre(&default_part, cx.loops, cx.throw_states);
+        && !part_is_loop_cont_bre_pre(graph, &default_part, cx.loops, cx.throw_states);
     let following_part = default_part.borrow().next_parts.first().cloned();
     if skip_jump_default && following_part.is_some() {
         default_part = following_part.unwrap_or_else(|| default_part.clone());
     }
     let mut items = sl_take_items(output);
-    graph.make_all_commands_stmt(cx, &mut items, stack);
+    make_all_commands_stmt(graph, cx, &mut items, stack);
     sl_extend_plain(output, items);
-    let (mut switch_stmt, next, ti) = graph.handle_switch(
+    let (mut switch_stmt, next, ti) = handle_switch(
+        graph,
         cx,
         switched_object,
         stack,
@@ -252,7 +257,8 @@ pub(super) fn check_impl(
             ret.push(ti_item);
         } else {
             let cell = stmt_list_from(ret);
-            let printed = graph.print_graph(
+            let printed = print_graph(
+                graph,
                 cx,
                 stack,
                 None,

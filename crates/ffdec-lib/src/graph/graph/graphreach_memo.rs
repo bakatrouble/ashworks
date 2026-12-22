@@ -232,82 +232,70 @@ fn memo_key(source: &GraphPartRef, stop_parts: &[GraphPartRef]) -> (usize, Vec<u
     (part_ptr(source), stops)
 }
 
-impl GraphContext {
-    /// Memoized reachable parts for this exact effective
-    /// input snapshot, if computed. Resets
-    /// loop reachable marks best-effort first (as the
-    /// walk's first node does); bails to `None` when a
-    /// loop is borrowed so the walk keeps its exact
-    /// behavior.
-    pub fn graphreach_memo_get(
-        &mut self,
-        local_data: &dyn BaseLocalData,
-        part: &GraphPartRef,
-        loops: &[LoopRef],
-        throw_states: &[ThrowState],
-        stop_parts: &[GraphPartRef],
-    ) -> Option<Vec<GraphPartRef>> {
-        for loop_ref in loops {
-            match loop_ref.try_borrow_mut() {
-                Ok(mut borrowed) => borrowed.reachable_mark = 0,
-                Err(_) => return None,
-            }
+pub fn graphreach_memo_get(
+    graph: &mut GraphContext,
+    local_data: &dyn BaseLocalData,
+    part: &GraphPartRef,
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+    stop_parts: &[GraphPartRef],
+) -> Option<Vec<GraphPartRef>> {
+    for loop_ref in loops {
+        match loop_ref.try_borrow_mut() {
+            Ok(mut borrowed) => borrowed.reachable_mark = 0,
+            Err(_) => return None,
         }
-        let snapshot = normalize(local_data, loops, throw_states);
-        let hash = snapshot_hash(&snapshot);
-        let key = memo_key(part, stop_parts);
-        let bucket = self.graphreach_memo.get(&hash)?;
-        for (known, entries) in bucket {
-            if *known == snapshot
-                && let Some(result) = entries.get(&key)
-            {
-                return Some(result.clone());
-            }
-        }
-        None
     }
+    let snapshot = normalize(local_data, loops, throw_states);
+    let hash = snapshot_hash(&snapshot);
+    let key = memo_key(part, stop_parts);
+    let bucket = graph.graphreach_memo.get(&hash)?;
+    for (known, entries) in bucket {
+        if *known == snapshot
+            && let Some(result) = entries.get(&key)
+        {
+            return Some(result.clone());
+        }
+    }
+    None
+}
 
-    /// Stores a reachable result under the normalized
-    /// input snapshot; clears the memo
-    /// wholesale when the retained-ref cap would be
-    /// exceeded.
-    pub fn graphreach_memo_insert(
-        &mut self,
-        local_data: &dyn BaseLocalData,
-        part: &GraphPartRef,
-        loops: &[LoopRef],
-        throw_states: &[ThrowState],
-        stop_parts: &[GraphPartRef],
-        result: &[GraphPartRef],
-    ) {
-        if result.len() > MAX_GRAPHR_MEMO_REFS {
+pub fn graphreach_memo_insert(
+    graph: &mut GraphContext,
+    local_data: &dyn BaseLocalData,
+    part: &GraphPartRef,
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+    stop_parts: &[GraphPartRef],
+    result: &[GraphPartRef],
+) {
+    if result.len() > MAX_GRAPHR_MEMO_REFS {
+        return;
+    }
+    if graph.graphreach_memo_refs + result.len() > MAX_GRAPHR_MEMO_REFS
+        || graph.graphreach_memo.len() > 4096
+    {
+        graph.graphreach_memo.clear();
+        graph.graphreach_memo_refs = 0;
+    }
+    let snapshot = normalize(local_data, loops, throw_states);
+    let hash = snapshot_hash(&snapshot);
+    let key = memo_key(part, stop_parts);
+    let bucket = graph.graphreach_memo.entry(hash).or_default();
+    for (known, entries) in bucket.iter_mut() {
+        if *known == snapshot {
+            if entries.insert(key, result.to_vec()).is_none() {
+                graph.graphreach_memo_refs += result.len();
+            }
             return;
         }
-        if self.graphreach_memo_refs + result.len() > MAX_GRAPHR_MEMO_REFS
-            || self.graphreach_memo.len() > 4096
-        {
-            self.graphreach_memo.clear();
-            self.graphreach_memo_refs = 0;
-        }
-        let snapshot = normalize(local_data, loops, throw_states);
-        let hash = snapshot_hash(&snapshot);
-        let key = memo_key(part, stop_parts);
-        let bucket = self.graphreach_memo.entry(hash).or_default();
-        for (known, entries) in bucket.iter_mut() {
-            if *known == snapshot {
-                if entries.insert(key, result.to_vec()).is_none() {
-                    self.graphreach_memo_refs += result.len();
-                }
-                return;
-            }
-        }
-        let mut entries: std::collections::HashMap<
-            (usize, Vec<usize>),
-            Vec<GraphPartRef>,
-            FastBuildHasher,
-        > = fast_hash_map();
-        entries.insert(key, result.to_vec());
-        bucket.push((snapshot, entries));
-        self.graphreach_memo_refs += result.len();
     }
+    let mut entries: std::collections::HashMap<
+        (usize, Vec<usize>),
+        Vec<GraphPartRef>,
+        FastBuildHasher,
+    > = fast_hash_map();
+    entries.insert(key, result.to_vec());
+    bucket.push((snapshot, entries));
+    graph.graphreach_memo_refs += result.len();
 }

@@ -14,6 +14,9 @@ use crate::graph::loop_::LoopRef;
 
 use super::Avm2Graph;
 use super::throw_states::is_catch_all;
+use crate::graph::graph::hooks::is_part_empty;
+use crate::graph::graph::make_graph::search_part;
+use crate::graph::graph::reachability::get_reachable_parts;
 
 impl Avm2Graph {
     /// Java `searchFirstPartOutSideTryCatch`.
@@ -34,7 +37,7 @@ impl Avm2Graph {
                     .unwrap_or(-1),
             )
         };
-        let start_part = graph.search_part(start_ip, all_parts)?;
+        let start_part = search_part(graph, start_ip, all_parts)?;
         let mut sub_local_data = Avm2LocalData::from_other(local_data);
         sub_local_data.default_parts.clear();
         sub_local_data.default_ways.clear();
@@ -45,7 +48,14 @@ impl Avm2Graph {
         sub_local_data.finally_throw_parts.clear();
         sub_local_data.ignored_switches.clear();
         let mut reachable: Vec<GraphPartRef> = Vec::new();
-        graph.get_reachable_parts(&sub_local_data, &start_part, &mut reachable, loops, &[]);
+        get_reachable_parts(
+            graph,
+            &sub_local_data,
+            &start_part,
+            &mut reachable,
+            loops,
+            &[],
+        );
         for part in &reachable {
             let start = part.borrow().start;
             if start < start_ip || start >= end_ip {
@@ -66,7 +76,7 @@ impl Avm2Graph {
         part: &GraphPartRef,
     ) -> GraphPartRef {
         let mut current = part.clone();
-        while graph.is_part_empty(&current) {
+        while is_part_empty(graph, &current) {
             let next = current.borrow().next_parts.first().cloned();
             match next {
                 Some(next_part) => current = next_part,

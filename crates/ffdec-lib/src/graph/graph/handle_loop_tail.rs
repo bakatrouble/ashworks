@@ -2,34 +2,31 @@
 //! Loop-item write-back helpers of `handleLoop` (split of
 //! `Graph.java`; step-7 flip onto `StmtList`).
 
-use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 use crate::ir::Stmt;
 use crate::ir::print_arena::StmtList;
 
-impl GraphContext {
-    pub(crate) fn put_back_loop_item(ret: &StmtList, index: usize, loop_item: Option<&Stmt>) {
-        if let Some(item) = loop_item {
-            ret.borrow_mut().add_at(index, item.clone());
-        }
+pub(crate) fn put_back_loop_item(ret: &StmtList, index: usize, loop_item: Option<&Stmt>) {
+    if let Some(item) = loop_item {
+        ret.borrow_mut().add_at(index, item.clone());
     }
+}
 
-    pub(crate) fn write_back_commands(ret: &StmtList, commands: Vec<Stmt>) {
-        let mut borrowed = ret.borrow_mut();
-        let Some(index) = borrowed
-            .items()
-            .iter()
-            .rposition(|item| matches!(item, Stmt::UniversalLoop { .. }))
-        else {
-            return;
-        };
-        let mut stmt = borrowed.remove_at(index);
-        if let Stmt::UniversalLoop { body, .. } = &mut stmt {
-            *body = commands;
-        }
-        borrowed.add_at(index, stmt);
+pub(crate) fn write_back_commands(ret: &StmtList, commands: Vec<Stmt>) {
+    let mut borrowed = ret.borrow_mut();
+    let Some(index) = borrowed
+        .items()
+        .iter()
+        .rposition(|item| matches!(item, Stmt::UniversalLoop { .. }))
+    else {
+        return;
+    };
+    let mut stmt = borrowed.remove_at(index);
+    if let Stmt::UniversalLoop { body, .. } = &mut stmt {
+        *body = commands;
     }
+    borrowed.add_at(index, stmt);
 }
 
 /// Whether an item is a logical-op item (Java `instanceof

@@ -14,6 +14,7 @@ use super::super::action_register_usage::ActionRegisterUsage;
 use super::super::swf5::field::ActionDefineFunction;
 use super::super::swf7::field::ActionDefineFunction2;
 use super::ActionGraph;
+use crate::graph::graph::make_graph::search_part;
 use crate::graph::unit_arena::must_source_rc;
 
 pub(super) fn before_get_loops_impl(
@@ -41,7 +42,7 @@ pub(super) fn before_get_loops_impl(
                 if body_start <= start_address
                     && body_start + sizes.first().copied().unwrap_or(0) >= end_address
                 {
-                    if let Some(header_part) = graph.search_part(ip, all_parts) {
+                    if let Some(header_part) = search_part(graph, ip, all_parts) {
                         let mut pending = vec![header_part];
                         while let Some(found) = pending.pop() {
                             if state.add_recursive_function_entry(&found) {

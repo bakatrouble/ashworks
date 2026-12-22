@@ -13,6 +13,7 @@ use super::finally_switch_helpers::{
     get_real_refs, is_opcode, is_set_local_ins, set_local_register_id,
 };
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::graph::reachability_plumbing::invalidate_reachability_cache;
 
 /// Applies a detected finally switch (Java tail of
 /// the `getIgnoredSwitches` loop body).
@@ -83,7 +84,7 @@ pub(super) fn apply_finally_switch(
                         .unwrap_or_else(|| next_parts[0].clone())
                 };
                 local_data.finally_throw_parts.insert(e, throw_part);
-                graph.invalidate_reachability_cache();
+                invalidate_reachability_cache(graph);
             }
         }
 

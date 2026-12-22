@@ -16,6 +16,7 @@ use crate::graph::throw_state::ThrowState;
 
 use super::Avm2Graph;
 use super::finally_switch_helpers::{is_get_local_ins, is_opcode, set_local_register_id};
+use crate::graph::graph::make_graph::search_part;
 
 /// Whether an exception is a catch-all (Java
 /// `isCatchAll`): finally-shaped exception whose
@@ -125,8 +126,8 @@ impl Avm2Graph {
                     .unwrap_or(-1);
                 (target, start, end)
             };
-            throw_state.target_part = graph.search_part(target_ip_v, all_parts);
-            throw_state.start_part = graph.search_part(start_ip, all_parts);
+            throw_state.target_part = search_part(graph, target_ip_v, all_parts);
+            throw_state.start_part = search_part(graph, start_ip, all_parts);
             let catch_setup_end =
                 get_catch_scope_setup_end(&self.code.borrow(), &body.exceptions, e);
             for part in all_parts {

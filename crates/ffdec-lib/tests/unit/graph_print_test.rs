@@ -9,7 +9,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph::loop_local_data::LoopLocalData;
 use ffdec_lib::graph::graph::print_state::PrintCx;
 use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef};
@@ -21,6 +20,11 @@ use ffdec_lib::ir::print_arena::{StmtList, sl_push, sl_snapshot, stmt_list_new};
 use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
 
 use crate::graph_test::{StubCode, StubInsn, link};
+use ffdec_lib::graph::graph::finalize::get_loops;
+use ffdec_lib::graph::graph::handle_loop::handle_loop;
+use ffdec_lib::graph::graph::handle_switch::handle_switch;
+use ffdec_lib::graph::graph::new_graph_context;
+use ffdec_lib::graph::graph::print_stack_ref::print_graph;
 
 /// Builds the `printGraph` context with test-owned storage;
 /// the storage outlives the call in each test via locals kept
@@ -76,7 +80,7 @@ fn local_data_cell() -> Rc<RefCell<dyn BaseLocalData>> {
 #[test]
 fn print_graph_linear_appends_script_end() {
     let code = StubCode::rc(vec![StubInsn::nop(), StubInsn::nop(), StubInsn::exit()]);
-    let mut graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
+    let mut graph = new_graph_context(None, Some(code.clone()), Vec::new(), 0);
     let p0 = GraphPart::new(0, 0);
     let p1 = GraphPart::new(1, 1);
     let p2 = GraphPart::new(2, 2);
@@ -89,7 +93,8 @@ fn print_graph_linear_appends_script_end() {
 
     let ret = {
         let mut cx = storage.cx(&local_data, &all_parts);
-        graph.print_graph(
+        print_graph(
+            &mut graph,
             &mut cx,
             &mut stack,
             None,
@@ -113,7 +118,7 @@ fn print_graph_linear_appends_script_end() {
 #[test]
 fn print_graph_self_loop_wraps_body_in_loop_item() {
     let code = StubCode::rc_emitting(vec![StubInsn::nop(), StubInsn::exit()]);
-    let mut graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
+    let mut graph = new_graph_context(None, Some(code.clone()), Vec::new(), 0);
     let p0 = GraphPart::new(0, 0);
     let p1 = GraphPart::new(1, 1);
     // p0 -> p1 -> p1 (self-edge loop, no exit part).
@@ -124,7 +129,7 @@ fn print_graph_self_loop_wraps_body_in_loop_item() {
     let ld = BaseLocalDataBase::new();
     let mut loops: Vec<LoopRef> = Vec::new();
     let mut throw_states: Vec<ThrowState> = Vec::new();
-    graph.get_loops(&ld, &p0, &mut loops, &mut throw_states, None);
+    get_loops(&mut graph, &ld, &p0, &mut loops, &mut throw_states, None);
     assert_eq!(loops.len(), 1, "self-edge detected as one loop");
 
     let local_data = local_data_cell();
@@ -133,7 +138,8 @@ fn print_graph_self_loop_wraps_body_in_loop_item() {
     let mut stack = TranslateStack::new(None);
     let ret = {
         let mut cx = storage.cx(&local_data, &all_parts);
-        graph.print_graph(
+        print_graph(
+            &mut graph,
             &mut cx,
             &mut stack,
             None,
@@ -195,7 +201,7 @@ fn print_graph_self_loop_wraps_body_in_loop_item() {
 fn handle_loop_break_walk_nested_precontinue_restore() {
     let insns: Vec<StubInsn> = (0..9).map(|_| StubInsn::nop()).collect();
     let code = StubCode::rc_pushing(insns);
-    let mut graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
+    let mut graph = new_graph_context(None, Some(code.clone()), Vec::new(), 0);
     let b_part = GraphPart::new(0, 0);
     let inner_head = GraphPart::new(1, 1);
     let inner_body = GraphPart::new(2, 2);
@@ -255,7 +261,7 @@ fn handle_loop_break_walk_nested_precontinue_restore() {
     storage.loops = vec![outer.clone(), inner.clone()];
     {
         let mut cx = storage.cx(&local_data, &all_parts);
-        graph.handle_loop(&mut cx, data, 0);
+        handle_loop(&mut graph, &mut cx, data, 0);
     }
     assert_eq!(outer.borrow().phase, 2, "outer loop finalized");
 }
@@ -263,7 +269,7 @@ fn handle_loop_break_walk_nested_precontinue_restore() {
 #[test]
 fn handle_switch_independent_terminal_cases() {
     let code = StubCode::rc(vec![StubInsn::exit(), StubInsn::exit(), StubInsn::exit()]);
-    let mut graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
+    let mut graph = new_graph_context(None, Some(code.clone()), Vec::new(), 0);
     let default_part = GraphPart::new(0, 0);
     let case1 = GraphPart::new(1, 1);
     let case2 = GraphPart::new(2, 2);
@@ -280,7 +286,8 @@ fn handle_switch_independent_terminal_cases() {
 
     let (switch_stmt, _next, _ti) = {
         let mut cx = storage.cx(&local_data, &all_parts);
-        graph.handle_switch(
+        handle_switch(
+            &mut graph,
             &mut cx,
             true_expr,
             &mut stack,

@@ -22,6 +22,7 @@ use crate::ir::print_arena::{StmtList, sl_push};
 use crate::ir::{Catch, Stmt};
 
 use super::Avm2Graph;
+use crate::graph::graph::print_graph::print_graph_inner;
 use crate::graph::item_arena::alloc_current;
 use crate::ir::process_ifs::process_ifs;
 
@@ -273,7 +274,8 @@ impl Avm2Graph {
                 stack.push(alloc_current(Box::new(AnyItem::new())));
             }
             let after_clone = after.clone();
-            graph.print_graph_inner(
+            print_graph_inner(
+                graph,
                 cx,
                 stack,
                 None,

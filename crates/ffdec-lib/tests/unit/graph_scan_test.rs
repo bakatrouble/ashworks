@@ -32,7 +32,7 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 /// Total violations permitted by the current step.
-const EXPECTED_MAX: usize = 48;
+const EXPECTED_MAX: usize = 0;
 
 struct Collector {
     file: String,

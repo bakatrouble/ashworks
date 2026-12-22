@@ -11,6 +11,16 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use super::hooks::after_get_loops;
+use super::hooks::before_get_loops;
+use super::hooks::clear_loops;
+use super::hooks::get_final_data;
+use super::hooks::get_throw_states;
+use super::hooks_dispatch::final_process_stack;
+use super::hooks_dispatch::prepare_second_pass;
+use super::print_helpers::create_translate_stack;
+use super::print_stack_ref::print_graph;
+use super::script_end::process_script_end;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::GraphContext;
@@ -29,309 +39,290 @@ use crate::graph::throw_state::ThrowState;
 use crate::helpers::reference::Reference;
 use crate::ir::print_arena::{StmtList, sl_take_items, stmt_list_new};
 
-impl GraphContext {
-    /// Translates the graph (Java `translate`).
-    pub fn translate(
-        &mut self,
-        local_data: &Rc<RefCell<dyn BaseLocalData>>,
-        static_operation: i32,
-        path: Option<&str>,
-    ) -> Result<Vec<crate::ir::Stmt>, SecondPassException> {
-        self.goto_target_ips.clear();
-        let Some(heads) = self.heads.clone() else {
-            return Ok(Vec::new());
-        };
-        let mut all_parts: Vec<GraphPartRef> = Vec::new();
-        for head in &heads {
-            populate_parts(head, &mut all_parts);
+pub fn translate(
+    graph: &mut GraphContext,
+    local_data: &Rc<RefCell<dyn BaseLocalData>>,
+    static_operation: i32,
+    path: Option<&str>,
+) -> Result<Vec<crate::ir::Stmt>, SecondPassException> {
+    graph.goto_target_ips.clear();
+    let Some(heads) = graph.heads.clone() else {
+        return Ok(Vec::new());
+    };
+    let mut all_parts: Vec<GraphPartRef> = Vec::new();
+    for head in &heads {
+        populate_parts(head, &mut all_parts);
+    }
+    after_populate_all_parts(graph, &all_parts);
+    let mut stack = create_translate_stack(graph, path);
+    let mut throw_states = get_throw_states(graph, local_data, &all_parts);
+    before_get_loops(graph, local_data, path, &all_parts, &mut throw_states);
+    let code_size = graph.code.as_ref().map_or(0, |code| code.size());
+    let detector = LoopDetector::with_code_size(code_size);
+    let mut loops: Vec<LoopRef> = Vec::new();
+    let (switch_cases, switch_breaks, second_pass_present) = {
+        let borrowed = local_data.borrow();
+        match borrowed.second_pass_data() {
+            Some(data) => (data.switch_cases.clone(), data.switch_breaks.clone(), true),
+            None => (Vec::new(), Vec::new(), false),
         }
-        self.after_populate_all_parts(&all_parts);
-        let mut stack = self.create_translate_stack(path);
-        let mut throw_states = self.get_throw_states(local_data, &all_parts);
-        self.before_get_loops(local_data, path, &all_parts, &mut throw_states);
-        let code_size = self.code.as_ref().map_or(0, |code| code.size());
-        let detector = LoopDetector::with_code_size(code_size);
-        let mut loops: Vec<LoopRef> = Vec::new();
-        let (switch_cases, switch_breaks, second_pass_present) = {
-            let borrowed = local_data.borrow();
-            match borrowed.second_pass_data() {
-                Some(data) => (data.switch_cases.clone(), data.switch_breaks.clone(), true),
-                None => (Vec::new(), Vec::new(), false),
-            }
+    };
+    detector.detect_loops(
+        &heads,
+        &mut loops,
+        &throw_states,
+        &all_parts,
+        &switch_cases,
+        &switch_breaks,
+        second_pass_present,
+    );
+    after_get_loops(graph, local_data, path, &all_parts);
+    graph.do_not_process_ifs = !second_pass_present;
+
+    // First pass print.
+    let has_empty_stack_pops = Reference::new(false);
+    let mut gotos: Vec<Option<String>> = Vec::new();
+    let mut part_codes: Vec<(GraphPartRef, StmtList)> = Vec::new();
+    let mut part_code_pos: Vec<(GraphPartRef, i32)> = Vec::new();
+    let mut visited: Vec<GraphPartRef> = Vec::new();
+    let ret_cell = stmt_list_new();
+    {
+        // Nested prints (newfunction renders) budget
+        // against this graph's own size; see
+        // `BudgetSessionGuard`.
+        let _budget_session = BudgetSessionGuard::enter(all_parts.len());
+        let mut cx = PrintCx {
+            has_empty_stack_pops: &has_empty_stack_pops,
+            found_gotos: &mut gotos,
+            part_codes: &mut part_codes,
+            part_code_pos: &mut part_code_pos,
+            visited: &mut visited,
+            local_data,
+            all_parts: &all_parts,
+            loops: &mut loops,
+            throw_states: &mut throw_states,
+            static_operation,
+            path,
         };
-        detector.detect_loops(
-            &heads,
-            &mut loops,
-            &throw_states,
-            &all_parts,
-            &switch_cases,
-            &switch_breaks,
-            second_pass_present,
+        print_graph(
+            graph,
+            &mut cx,
+            &mut stack,
+            None,
+            heads.first().cloned(),
+            None,
+            None,
+            Some(ret_cell.clone()),
+            0,
         );
-        self.after_get_loops(local_data, path, &all_parts);
-        self.do_not_process_ifs = !second_pass_present;
+    }
+    let mut ret = sl_take_items(&ret_cell);
 
-        // First pass print.
-        let has_empty_stack_pops = Reference::new(false);
-        let mut gotos: Vec<Option<String>> = Vec::new();
-        let mut part_codes: Vec<(GraphPartRef, StmtList)> = Vec::new();
-        let mut part_code_pos: Vec<(GraphPartRef, i32)> = Vec::new();
-        let mut visited: Vec<GraphPartRef> = Vec::new();
-        let ret_cell = stmt_list_new();
-        {
-            // Nested prints (newfunction renders) budget
-            // against this graph's own size; see
-            // `BudgetSessionGuard`.
-            let _budget_session = BudgetSessionGuard::enter(all_parts.len());
-            let mut cx = PrintCx {
-                has_empty_stack_pops: &has_empty_stack_pops,
-                found_gotos: &mut gotos,
-                part_codes: &mut part_codes,
-                part_code_pos: &mut part_code_pos,
-                visited: &mut visited,
-                local_data,
-                all_parts: &all_parts,
-                loops: &mut loops,
-                throw_states: &mut throw_states,
-                static_operation,
-                path,
-            };
-            self.print_graph(
-                &mut cx,
-                &mut stack,
-                None,
-                heads.first().cloned(),
-                None,
-                None,
-                Some(ret_cell.clone()),
-                0,
-            );
+    if !second_pass_present {
+        let prepared =
+            prepare_second_pass(graph, &*local_data.borrow(), &loops, &throw_states, &ret);
+        if let Some(mut second_pass_data) = prepared {
+            second_pass_data
+                .goto_target_ips
+                .extend(graph.goto_target_ips.iter().copied());
+            return Err(SecondPassException::with_first_pass_result(
+                second_pass_data,
+                Some(ret),
+            ));
         }
-        let mut ret = sl_take_items(&ret_cell);
+    }
 
-        if !second_pass_present {
-            let prepared =
-                self.prepare_second_pass(&*local_data.borrow(), &loops, &throw_states, &ret);
-            if let Some(mut second_pass_data) = prepared {
-                second_pass_data
-                    .goto_target_ips
-                    .extend(self.goto_target_ips.iter().copied());
-                return Err(SecondPassException::with_first_pass_result(
-                    second_pass_data,
-                    Some(ret),
-                ));
-            }
+    //  step 6d: `processIfGotos2` runs on
+    // the IR at the conversion boundaries.
+    //  step 6c: `processIfGotos` and the
+    // single-use label un-naming run on the IR at
+    // the conversion boundaries; the print-phase
+    // goto labels ride along in the captured data.
+    // Step-7 flip: `processScriptEnd` runs on the
+    // direct-IR tree here (legacy position; see
+    // script_end.rs).
+    process_script_end(&mut ret);
+    let goto_labels: Vec<Option<String>> = gotos;
+
+    //  step 6a: `expandGotos` runs on the
+    // IR at the conversion boundaries.
+    //  step 5c: `mergeDuplicatedConditionals`
+    // runs on the IR at the conversion boundaries.
+    //  step 5b: `processIfs` runs on the
+    // IR at the conversion boundaries (the legacy
+    // fn remains for building-phase callers).
+    //  step 5a: `propagateBreaks` and
+    // `makeAllCommands` (`stack.finishBlock`) run on
+    // the IR at the conversion boundaries; the stack
+    // snapshot below carries their inputs. The
+    // `finalProcessStack` hook stays here (AS2
+    // frame-loaded scope capture reads the legacy
+    // list; the capture position moves before the
+    // boundary passes, under which the captured
+    // direct-value string set is invariant).
+    final_process_stack(graph, &mut stack, &mut ret, path);
+    //  step 4: resolvePopsAfterExitIfs and
+    // promoteUnpoppedPushItems run on the IR at the
+    // conversion boundaries (legacy pre-final
+    // position preserved).
+    let mut final_data = get_final_data(graph, &*local_data.borrow(), loops.clone(), &throw_states);
+    // the IR final process at the
+    // conversion boundary consumes this data.
+    final_data.do_not_process_ifs = graph.do_not_process_ifs;
+    final_data.goto_labels = goto_labels;
+    {
+        let mut harvest = stack.conversion_harvest.borrow_mut();
+        final_data.conversion_dup_reads = std::mem::take(&mut harvest.dup_reads);
+        final_data.conversion_expr_addrs = std::mem::take(&mut harvest.expr_addrs);
+        final_data.conversion_expr_positions = std::mem::take(&mut harvest.expr_positions);
+    }
+    final_data.stack_snapshot = Some(stack.take_snapshot());
+    graph.captured_final_data = Some(final_data);
+    // `structureSharedConditionalTails` and
+    // `removeUnreachableCommands`,
+    // `removeUnreadSetTemporaries`,
+    // `handleSetTemporaryDeclarations` (Java
+    // Graph.java:1276-1279 tail calls) now run on the
+    // IR tree at the conversion boundary
+    // (`ir::cond_tails` / `ir::final_passes`, applied in
+    // `method_body_tokens_with_names` /
+    // `convert_actions_body`); the legacy tree returned
+    // here is the pre-tail-pass tree.
+    Ok(ret)
+}
+
+pub fn base_prepare_second_pass(
+    _graph: &GraphContext,
+    local_data: &dyn BaseLocalData,
+    _loops: &[LoopRef],
+    _throw_states: &[ThrowState],
+    _list: &[crate::ir::Stmt],
+) -> Option<SecondPassData> {
+    let mut data = SecondPassData::new();
+    data.switch_cases = local_data.switch_cases().to_vec();
+    data.switch_breaks = local_data.switch_breaks().to_vec();
+    Some(data)
+}
+
+pub fn base_get_final_data(
+    _graph: &GraphContext,
+    _local_data: &dyn BaseLocalData,
+    loops: Vec<LoopRef>,
+    _throw_states: &[ThrowState],
+) -> FinalProcessLocalData {
+    FinalProcessLocalData::new(loops)
+}
+
+pub fn after_populate_all_parts(_graph: &GraphContext, _all_parts: &[GraphPartRef]) {}
+
+pub fn base_get_throw_states(
+    _graph: &GraphContext,
+    _local_data: &dyn BaseLocalData,
+    _all_parts: &[GraphPartRef],
+) -> Vec<ThrowState> {
+    Vec::new()
+}
+
+pub fn base_before_get_loops(
+    _graph: &GraphContext,
+    _local_data: &dyn BaseLocalData,
+    _path: Option<&str>,
+    _all_parts: &[GraphPartRef],
+    _throw_states: &mut [ThrowState],
+) {
+}
+
+pub fn base_after_get_loops(
+    _graph: &GraphContext,
+    _local_data: &dyn BaseLocalData,
+    _path: Option<&str>,
+    _all_parts: &[GraphPartRef],
+) {
+}
+
+pub fn base_is_part_empty(_graph: &GraphContext, _part: &GraphPartRef) -> bool {
+    false
+}
+
+#[must_use]
+pub fn path_to_string<T: std::fmt::Display>(list: &[T]) -> String {
+    let strs: Vec<String> = list.iter().map(ToString::to_string).collect();
+    format!("[{}]", strs.join(", "))
+}
+
+#[must_use]
+pub fn get_unique_part_list(list: &[GraphPartRef]) -> Vec<GraphPartRef> {
+    let mut result: Vec<GraphPartRef> = Vec::new();
+    for part in list {
+        if !contains_part(&result, part) {
+            result.push(part.clone());
         }
+    }
+    result
+}
 
-        //  step 6d: `processIfGotos2` runs on
-        // the IR at the conversion boundaries.
-        //  step 6c: `processIfGotos` and the
-        // single-use label un-naming run on the IR at
-        // the conversion boundaries; the print-phase
-        // goto labels ride along in the captured data.
-        // Step-7 flip: `processScriptEnd` runs on the
-        // direct-IR tree here (legacy position; see
-        // script_end.rs).
-        Self::process_script_end(&mut ret);
-        let goto_labels: Vec<Option<String>> = gotos;
-
-        //  step 6a: `expandGotos` runs on the
-        // IR at the conversion boundaries.
-        //  step 5c: `mergeDuplicatedConditionals`
-        // runs on the IR at the conversion boundaries.
-        //  step 5b: `processIfs` runs on the
-        // IR at the conversion boundaries (the legacy
-        // fn remains for building-phase callers).
-        //  step 5a: `propagateBreaks` and
-        // `makeAllCommands` (`stack.finishBlock`) run on
-        // the IR at the conversion boundaries; the stack
-        // snapshot below carries their inputs. The
-        // `finalProcessStack` hook stays here (AS2
-        // frame-loaded scope capture reads the legacy
-        // list; the capture position moves before the
-        // boundary passes, under which the captured
-        // direct-value string set is invariant).
-        self.final_process_stack(&mut stack, &mut ret, path);
-        //  step 4: resolvePopsAfterExitIfs and
-        // promoteUnpoppedPushItems run on the IR at the
-        // conversion boundaries (legacy pre-final
-        // position preserved).
-        let mut final_data =
-            self.get_final_data(&*local_data.borrow(), loops.clone(), &throw_states);
-        // the IR final process at the
-        // conversion boundary consumes this data.
-        final_data.do_not_process_ifs = self.do_not_process_ifs;
-        final_data.goto_labels = goto_labels;
-        {
-            let mut harvest = stack.conversion_harvest.borrow_mut();
-            final_data.conversion_dup_reads = std::mem::take(&mut harvest.dup_reads);
-            final_data.conversion_expr_addrs = std::mem::take(&mut harvest.expr_addrs);
-            final_data.conversion_expr_positions = std::mem::take(&mut harvest.expr_positions);
+#[must_use]
+pub fn get_unique_refs_no_throw(
+    part: &GraphPartRef,
+    throw_edges: &[GraphPartEdge],
+) -> Vec<GraphPartRef> {
+    let mut result: Vec<GraphPartRef> = Vec::new();
+    for r in part.borrow().refs.clone() {
+        let edge = GraphPartEdge::new(r.clone(), part.clone());
+        if !throw_edges.iter().any(|known| known.edge_eq(&edge)) && !contains_part(&result, &r) {
+            result.push(r);
         }
-        final_data.stack_snapshot = Some(stack.take_snapshot());
-        self.captured_final_data = Some(final_data);
-        // `structureSharedConditionalTails` and
-        // `removeUnreachableCommands`,
-        // `removeUnreadSetTemporaries`,
-        // `handleSetTemporaryDeclarations` (Java
-        // Graph.java:1276-1279 tail calls) now run on the
-        // IR tree at the conversion boundary
-        // (`ir::cond_tails` / `ir::final_passes`, applied in
-        // `method_body_tokens_with_names` /
-        // `convert_actions_body`); the legacy tree returned
-        // here is the pre-tail-pass tree.
-        Ok(ret)
     }
+    result
+}
 
-    /// Prepares second-pass data (Java `prepareSecondPass`;
-    /// base always prepares one).
-    pub fn base_prepare_second_pass(
-        &self,
-        local_data: &dyn BaseLocalData,
-        _loops: &[LoopRef],
-        _throw_states: &[ThrowState],
-        _list: &[crate::ir::Stmt],
-    ) -> Option<SecondPassData> {
-        let mut data = SecondPassData::new();
-        data.switch_cases = local_data.switch_cases().to_vec();
-        data.switch_breaks = local_data.switch_breaks().to_vec();
-        Some(data)
-    }
-
-    /// Final-process data (Java `getFinalData` hook).
-    pub fn base_get_final_data(
-        &self,
-        _local_data: &dyn BaseLocalData,
-        loops: Vec<LoopRef>,
-        _throw_states: &[ThrowState],
-    ) -> FinalProcessLocalData {
-        FinalProcessLocalData::new(loops)
-    }
-
-    /// After-populate hook (Java `afterPopulateAllParts`;
-    /// base no-op).
-    pub fn after_populate_all_parts(&self, _all_parts: &[GraphPartRef]) {}
-
-    /// Throw states hook (Java `getThrowStates`; base empty).
-    pub fn base_get_throw_states(
-        &self,
-        _local_data: &dyn BaseLocalData,
-        _all_parts: &[GraphPartRef],
-    ) -> Vec<ThrowState> {
-        Vec::new()
-    }
-
-    /// Before-loops hook (Java `beforeGetLoops`; base no-op).
-    pub fn base_before_get_loops(
-        &self,
-        _local_data: &dyn BaseLocalData,
-        _path: Option<&str>,
-        _all_parts: &[GraphPartRef],
-        _throw_states: &mut [ThrowState],
-    ) {
-    }
-
-    /// After-loops hook (Java `afterGetLoops`; base no-op).
-    pub fn base_after_get_loops(
-        &self,
-        _local_data: &dyn BaseLocalData,
-        _path: Option<&str>,
-        _all_parts: &[GraphPartRef],
-    ) {
-    }
-
-    /// Whether a part is empty (Java `isPartEmpty` hook;
-    /// base false).
-    pub fn base_is_part_empty(&self, _part: &GraphPartRef) -> bool {
-        false
-    }
-
-    /// Formats a list as `[a, b]` (Java `pathToString`).
-    #[must_use]
-    pub fn path_to_string<T: std::fmt::Display>(list: &[T]) -> String {
-        let strs: Vec<String> = list.iter().map(ToString::to_string).collect();
-        format!("[{}]", strs.join(", "))
-    }
-
-    /// Unique parts in order (Java `getUniquePartList`).
-    #[must_use]
-    pub fn get_unique_part_list(list: &[GraphPartRef]) -> Vec<GraphPartRef> {
-        let mut result: Vec<GraphPartRef> = Vec::new();
-        for part in list {
-            if !contains_part(&result, part) {
-                result.push(part.clone());
-            }
-        }
-        result
-    }
-
-    /// Unique refs of a part whose edge is not a throw edge
-    /// (Java `getUniqueRefsNoThrow`).
-    #[must_use]
-    pub fn get_unique_refs_no_throw(
-        part: &GraphPartRef,
-        throw_edges: &[GraphPartEdge],
-    ) -> Vec<GraphPartRef> {
-        let mut result: Vec<GraphPartRef> = Vec::new();
-        for r in part.borrow().refs.clone() {
-            let edge = GraphPartEdge::new(r.clone(), part.clone());
-            if !throw_edges.iter().any(|known| known.edge_eq(&edge)) && !contains_part(&result, &r)
-            {
-                result.push(r);
-            }
-        }
-        result
-    }
-
-    /// Computes loop back edges (Java `getBackEdges`).
-    pub fn get_back_edges(
-        &mut self,
-        local_data: &dyn BaseLocalData,
-        loops: &[LoopRef],
-        throw_states: &[ThrowState],
-    ) {
-        Self::clear_loops(loops);
-        let Some(code) = self.code.clone() else {
-            return;
+pub fn get_back_edges(
+    graph: &mut GraphContext,
+    local_data: &dyn BaseLocalData,
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+) {
+    clear_loops(loops);
+    let Some(code) = graph.code.clone() else {
+        return;
+    };
+    for el in loops {
+        el.borrow_mut().back_edges.clear();
+        let Some(loop_continue) = el.borrow().loop_continue.clone() else {
+            continue;
         };
-        for el in loops {
-            el.borrow_mut().back_edges.clear();
-            let Some(loop_continue) = el.borrow().loop_continue.clone() else {
-                continue;
-            };
-            let unique_refs = Self::get_unique_part_list(&loop_continue.borrow().refs.clone());
-            for r in &unique_refs {
-                let mut skip = false;
-                for el2 in loops {
-                    let borrowed = el2.borrow();
-                    if borrowed.phase == 1
-                        && borrowed
-                            .loop_continue
-                            .as_ref()
-                            .is_some_and(|cont| Rc::ptr_eq(cont, r))
-                    {
-                        skip = true;
-                        break;
-                    }
-                }
-                if skip {
-                    continue;
-                }
-                if leads_to(
-                    local_data,
-                    self,
-                    code.as_ref(),
-                    &loop_continue,
-                    r,
-                    loops,
-                    throw_states,
-                    false,
-                ) {
-                    el.borrow_mut().back_edges.push(r.clone());
+        let unique_refs = get_unique_part_list(&loop_continue.borrow().refs.clone());
+        for r in &unique_refs {
+            let mut skip = false;
+            for el2 in loops {
+                let borrowed = el2.borrow();
+                if borrowed.phase == 1
+                    && borrowed
+                        .loop_continue
+                        .as_ref()
+                        .is_some_and(|cont| Rc::ptr_eq(cont, r))
+                {
+                    skip = true;
+                    break;
                 }
             }
-            el.borrow_mut().phase = 1;
+            if skip {
+                continue;
+            }
+            if leads_to(
+                local_data,
+                graph,
+                code.as_ref(),
+                &loop_continue,
+                r,
+                loops,
+                throw_states,
+                false,
+            ) {
+                el.borrow_mut().back_edges.push(r.clone());
+            }
         }
-        Self::clear_loops(loops);
+        el.borrow_mut().phase = 1;
     }
+    clear_loops(loops);
 }

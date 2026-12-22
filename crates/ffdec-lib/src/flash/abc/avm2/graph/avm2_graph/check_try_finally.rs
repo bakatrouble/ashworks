@@ -20,6 +20,9 @@ use super::Avm2Graph;
 use super::FINALLY_KIND_STACK_BASED;
 use super::FINALLY_KIND_UNKNOWN;
 use super::selector_saves::remove_finally_selector_saves;
+use crate::graph::graph::hooks::make_all_commands_stmt;
+use crate::graph::graph::print_graph::print_graph_inner;
+use crate::graph::graph::translate_part::translate_part;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::scope_stack::ScopeStack;
@@ -138,7 +141,8 @@ impl Avm2Graph {
                 Rc::new(RefCell::new(copy))
             };
             let mut target_boxes: Vec<ItemId> = Vec::new();
-            let translated = graph.translate_part(
+            let translated = translate_part(
+                graph,
                 &mut target_boxes,
                 &cell2,
                 finally_target,
@@ -245,7 +249,8 @@ impl Avm2Graph {
             }
         }
 
-        let ret_cell = graph.print_graph_inner(
+        let ret_cell = print_graph_inner(
+            graph,
             cx,
             stack,
             None,
@@ -256,7 +261,7 @@ impl Avm2Graph {
             0,
         );
         try_commands = sl_take_items(&ret_cell);
-        graph.make_all_commands_stmt(cx, &mut try_commands, stack);
+        make_all_commands_stmt(graph, cx, &mut try_commands, stack);
         process_ifs(&mut try_commands, graph.do_not_process_ifs);
         if try_commands.last().is_some_and(|item| {
             matches!(item, Stmt::Push { value: Some(value), .. } if matches!(value.kind, ExprKind::Lit(Lit::Int(..))))
@@ -271,7 +276,8 @@ impl Avm2Graph {
             finally_stop_part_kind.push(StopPartKind::Other);
         }
         if let Some(finally_ref) = &finally_part {
-            let ret_cell = graph.print_graph_inner(
+            let ret_cell = print_graph_inner(
+                graph,
                 cx,
                 stack,
                 None,
@@ -307,7 +313,8 @@ impl Avm2Graph {
                 }
             }
             let mut switch_boxes: Vec<ItemId> = Vec::new();
-            let translated = graph.translate_part(
+            let translated = translate_part(
+                graph,
                 &mut switch_boxes,
                 cx.local_data,
                 switch_ref,

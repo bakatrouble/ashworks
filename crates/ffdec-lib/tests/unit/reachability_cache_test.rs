@@ -8,6 +8,7 @@ use std::rc::Rc;
 use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
 use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph::reachability_cache::PartBitSet;
+use ffdec_lib::graph::graph::reachability_plumbing::get_reachability_part_index;
 use ffdec_lib::graph::graph_part::GraphPart;
 use ffdec_lib::graph::graph_part::GraphPartRef;
 use ffdec_lib::graph::graph_part::part_key;
@@ -19,6 +20,8 @@ use ffdec_lib::graph::loop_::LoopRef;
 use ffdec_lib::graph::throw_state::ThrowState;
 
 use crate::graph_test::{StubCode, StubInsn, link};
+use ffdec_lib::graph::graph::new_graph_context;
+use ffdec_lib::graph::graph::reachability::get_reachable_parts;
 
 #[test]
 fn all_set_covers_exact_range() {
@@ -59,7 +62,7 @@ fn build_fixture() -> (
     ThrowState,
 ) {
     let code = StubCode::rc(vec![StubInsn::nop(); 6]);
-    let graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
+    let graph = new_graph_context(None, Some(code.clone()), Vec::new(), 0);
     let parts: Vec<GraphPartRef> = (0..6).map(|i| GraphPart::new(i, i)).collect();
     link(&parts[0], &[parts[1].clone(), parts[2].clone()]);
     link(&parts[1], std::slice::from_ref(&parts[3]));
@@ -102,8 +105,10 @@ fn closure_answers_match_walks_on_blocked_and_throw_graph() {
                 first,
             );
             for to in 0..6 {
-                let expected =
-                    expected_bits.get(walk_graph.get_reachability_part_index(&walk_parts[to]));
+                let expected = expected_bits.get(get_reachability_part_index(
+                    &mut walk_graph,
+                    &walk_parts[to],
+                ));
                 // Query twice: closure build on the first
                 // miss, closure hit afterwards; both must
                 // equal the walk bit set.
@@ -165,7 +170,7 @@ fn graphreach_memo_repeats_and_invalidates_on_phase_flip() {
     let throws = vec![throw_state];
     let keys_of = |graph: &mut GraphContext, phase_loops: &[LoopRef]| {
         let mut ret: Vec<GraphPartRef> = Vec::new();
-        graph.get_reachable_parts(&ld, &parts[0], &mut ret, phase_loops, &throws);
+        get_reachable_parts(graph, &ld, &parts[0], &mut ret, phase_loops, &throws);
         ret.iter().map(part_key).collect::<Vec<_>>()
     };
     let first = keys_of(&mut graph, &loops);
@@ -193,7 +198,7 @@ fn closure_truncated_chain_matches_walks() {
     const N: i32 = 9000;
     let build = || {
         let code = StubCode::rc(vec![StubInsn::nop(); N as usize]);
-        let graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
+        let graph = new_graph_context(None, Some(code.clone()), Vec::new(), 0);
         let parts: Vec<GraphPartRef> = (0..N).map(|i| GraphPart::new(i, i)).collect();
         for pair in parts.windows(2) {
             link(&pair[0], std::slice::from_ref(&pair[1]));
@@ -213,8 +218,10 @@ fn closure_truncated_chain_matches_walks() {
             false,
         );
         for &to in &[0usize, 4096, 8191, 8192, 8999] {
-            let expected =
-                expected_bits.get(walk_graph.get_reachability_part_index(&walk_parts[to]));
+            let expected = expected_bits.get(get_reachability_part_index(
+                &mut walk_graph,
+                &walk_parts[to],
+            ));
             for _ in 0..2 {
                 let got = leads_to(
                     &closure_ld,

@@ -7,6 +7,10 @@
 //! over hand-built item lists (no SWF needed).
 
 use ffdec_lib::graph::graph::GraphContext;
+use ffdec_lib::graph::graph::eliminate_breaks::remove_trailing_continues;
+use ffdec_lib::graph::graph::new_graph_context;
+use ffdec_lib::graph::graph::restructure_while::restructure_while_true_continue_outer;
+use ffdec_lib::graph::graph::script_end::process_script_end;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::current_arena;
@@ -27,7 +31,7 @@ use ffdec_lib::ir::merge_conditionals::merge_duplicated_conditionals;
 use ffdec_lib::ir::propagate_breaks::propagate_breaks;
 
 fn graph() -> GraphContext {
-    GraphContext::new(None, None, Vec::new(), 0)
+    new_graph_context(None, None, Vec::new(), 0)
 }
 
 fn true_box() -> Box<dyn GraphTargetItem> {
@@ -102,7 +106,7 @@ fn process_script_end_strips_trailing() {
         ffdec_lib::ir::Stmt::ScriptEnd("return;".into()),
         ffdec_lib::ir::Stmt::ScriptEnd("return;".into()),
     ];
-    GraphContext::process_script_end(&mut list);
+    process_script_end(&mut list);
     assert_eq!(list.len(), 1);
     assert!(
         matches!(&list[0], ffdec_lib::ir::Stmt::Expr(e) if matches!(e.kind, ffdec_lib::ir::ExprKind::Lit(ffdec_lib::ir::Lit::Bool(true))))
@@ -244,7 +248,7 @@ fn restructure_while_true_outer_continue() {
         Some(ids(vec![Box::new(ifi)])),
     );
     let mut list = ids(vec![Box::new(whi), false_box()]);
-    graph.restructure_while_true_continue_outer(&mut list);
+    restructure_while_true_continue_outer(&mut graph, &mut list);
     assert_eq!(list.len(), 1, "trailing statements dropped (no breaks)");
     let list0_rc = must_rc(list[0]);
     let whi = list0_rc
@@ -284,7 +288,7 @@ fn remove_trailing_continues_strips_body_end() {
         ])),
     );
     let mut list = ids(vec![Box::new(whi)]);
-    GraphContext::remove_trailing_continues(&mut list);
+    remove_trailing_continues(&mut list);
     let list0_rc = must_rc(list[0]);
     let whi = list0_rc
         .as_any()

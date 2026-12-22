@@ -32,6 +32,8 @@ use super::super::swf4::{ActionEquals, ActionIf, ActionJump, ActionNot};
 use super::super::swf5::ActionEquals2;
 use super::super::swf6::ActionStrictEquals;
 use super::ActionGraph;
+use crate::graph::graph::hooks::make_all_commands_stmt;
+use crate::graph::graph::print_helpers::base_check_part_with_output;
 use crate::graph::item_arena::ItemId;
 use crate::graph::unit_arena::must_source_rc;
 use crate::ir::print_arena::StmtList;
@@ -88,7 +90,7 @@ impl GraphHooksCheck for ActionGraph {
                 None => format!("addr{}", format_address(target.get_address())),
             };
             let mut items = sl_take_items(output);
-            graph.make_all_commands_stmt(cx, &mut items, stack);
+            make_all_commands_stmt(graph, cx, &mut items, stack);
             sl_extend_plain(output, items);
             sl_push(
                 output,
@@ -100,7 +102,7 @@ impl GraphHooksCheck for ActionGraph {
             return None;
         }
         let _ = (prev, all_parts);
-        graph.base_check_part_with_output(cx, output, stack, local_data, prev, part, all_parts)
+        base_check_part_with_output(graph, cx, output, stack, local_data, prev, part, all_parts)
     }
 }
 

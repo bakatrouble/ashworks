@@ -16,6 +16,11 @@ use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::StmtList;
 
+use super::print_helpers::base_check;
+use super::print_helpers::base_check_part_output;
+use super::print_helpers::base_check_part_with_output;
+use super::translate_part::base_check_loop;
+
 /// `check`-family hooks (Java `check` /
 /// `checkPartOutput` / `checkPartWithOutput` /
 /// `checkLoop`).
@@ -38,7 +43,8 @@ pub trait GraphHooksCheck {
         current_loop: Option<&LoopRef>,
         recursion_level: i32,
     ) -> bool {
-        graph.base_check_part_output(
+        base_check_part_output(
+            graph,
             cx,
             current_ret,
             stack,
@@ -70,7 +76,8 @@ pub trait GraphHooksCheck {
         output: &StmtList,
         current_loop: Option<&LoopRef>,
     ) -> Option<Vec<crate::ir::Stmt>> {
-        graph.base_check(
+        base_check(
+            graph,
             cx,
             current_ret,
             code,
@@ -100,7 +107,7 @@ pub trait GraphHooksCheck {
         part: &GraphPartRef,
         all_parts: &[GraphPartRef],
     ) -> Option<GraphPartRef> {
-        graph.base_check_part_with_output(cx, output, stack, local_data, prev, part, all_parts)
+        base_check_part_with_output(graph, cx, output, stack, local_data, prev, part, all_parts)
     }
 
     /// Java `checkLoop` (port-adapted signature).
@@ -113,6 +120,6 @@ pub trait GraphHooksCheck {
         loops: &[LoopRef],
         throw_states: &[ThrowState],
     ) -> Option<crate::ir::Stmt> {
-        graph.base_check_loop(output, part, stop_part, loops, throw_states)
+        base_check_loop(graph, output, part, stop_part, loops, throw_states)
     }
 }

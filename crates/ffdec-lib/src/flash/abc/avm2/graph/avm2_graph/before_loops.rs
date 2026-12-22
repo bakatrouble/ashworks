@@ -21,6 +21,7 @@ use super::local_regs_usage::calculate_local_regs_usage;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::FastHashSet;
 use crate::graph::fast_hasher::fast_hash_map;
+use crate::graph::graph::make_graph::search_part;
 
 impl Avm2Graph {
     /// Java `beforeGetLoops`.
@@ -44,7 +45,7 @@ impl Avm2Graph {
             let e = i32::try_from(index).unwrap_or(i32::MAX);
             if is_finally_exception(exception)
                 && let Ok(pos) = code.adr2pos(i64::from(exception.target_offset))
-                && let Some(part) = graph.search_part(pos, all_parts)
+                && let Some(part) = search_part(graph, pos, all_parts)
             {
                 avm2_local_data.finally_target_parts.insert(e, part);
             }

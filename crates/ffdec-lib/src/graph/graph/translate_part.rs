@@ -26,272 +26,257 @@ use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::node::Node;
 
-impl GraphContext {
-    /// Translates a part and pops the stack top (Java final
-    /// `translatePartGetStack`): the stack is cloned first.
-    pub fn translate_part_get_stack(
-        &self,
-        local_data: &Rc<RefCell<dyn BaseLocalData>>,
-        part: &GraphPartRef,
-        stack: &TranslateStack,
-        static_operation: i32,
-    ) -> Result<Option<ItemId>, GraphPartChangeException> {
-        let mut stack = stack.clone();
-        let mut output: Vec<ItemId> = Vec::new();
-        self.translate_part(
-            &mut output,
-            local_data,
-            part,
-            &mut stack,
-            static_operation,
-            None,
-        )?;
-        Ok(stack.pop())
-    }
+pub fn translate_part_get_stack(
+    graph: &GraphContext,
+    local_data: &Rc<RefCell<dyn BaseLocalData>>,
+    part: &GraphPartRef,
+    stack: &TranslateStack,
+    static_operation: i32,
+) -> Result<Option<ItemId>, GraphPartChangeException> {
+    let mut stack = stack.clone();
+    let mut output: Vec<ItemId> = Vec::new();
+    translate_part(
+        graph,
+        &mut output,
+        local_data,
+        part,
+        &mut stack,
+        static_operation,
+        None,
+    )?;
+    Ok(stack.pop())
+}
 
-    /// Translates a part (following single-next/single-ref
-    /// chains) and pops the stack top (Java final
-    /// `translatePartGetStack` with output; output is cleared
-    /// first). Returns the popped item, if any.
-    pub fn translate_part_get_stack_with_output(
-        &self,
-        local_data: &Rc<RefCell<dyn BaseLocalData>>,
-        part: &GraphPartRef,
-        stack: &TranslateStack,
-        static_operation: i32,
-        output: &mut Vec<ItemId>,
-    ) -> Result<Option<ItemId>, GraphPartChangeException> {
-        let mut stack = stack.clone();
-        output.clear();
-        let mut part = part.clone();
-        self.translate_part(
-            output,
-            local_data,
-            &part,
-            &mut stack,
-            static_operation,
-            None,
-        )?;
-        loop {
-            let next = {
-                let borrowed = part.borrow();
-                if borrowed.next_parts.len() == 1 && borrowed.next_parts[0].borrow().refs.len() == 1
-                {
-                    Some(borrowed.next_parts[0].clone())
-                } else {
-                    None
-                }
-            };
-            match next {
-                Some(next_part) => {
-                    part = next_part;
-                    self.translate_part(
-                        output,
-                        local_data,
-                        &part,
-                        &mut stack,
-                        static_operation,
-                        None,
-                    )?;
-                }
-                None => break,
+pub fn translate_part_get_stack_with_output(
+    graph: &GraphContext,
+    local_data: &Rc<RefCell<dyn BaseLocalData>>,
+    part: &GraphPartRef,
+    stack: &TranslateStack,
+    static_operation: i32,
+    output: &mut Vec<ItemId>,
+) -> Result<Option<ItemId>, GraphPartChangeException> {
+    let mut stack = stack.clone();
+    output.clear();
+    let mut part = part.clone();
+    translate_part(
+        graph,
+        output,
+        local_data,
+        &part,
+        &mut stack,
+        static_operation,
+        None,
+    )?;
+    loop {
+        let next = {
+            let borrowed = part.borrow();
+            if borrowed.next_parts.len() == 1 && borrowed.next_parts[0].borrow().refs.len() == 1 {
+                Some(borrowed.next_parts[0].clone())
+            } else {
+                None
             }
-        }
-        Ok(stack.pop())
-    }
-
-    /// IR variant of `translate_part_get_stack_with_output`
-    /// (step-7 flip): returns the popped top as IR and
-    /// the translated output as statements.
-    pub fn translate_part_get_stack_with_output_ir(
-        &self,
-        local_data: &Rc<RefCell<dyn BaseLocalData>>,
-        part: &GraphPartRef,
-        stack: &TranslateStack,
-        static_operation: i32,
-    ) -> Result<(Option<crate::ir::ExprRef>, Vec<crate::ir::Stmt>), GraphPartChangeException> {
-        let mut cloned_stack = stack.clone();
-        let mut output: Vec<ItemId> = Vec::new();
-        let mut part = part.clone();
-        self.translate_part(
-            &mut output,
-            local_data,
-            &part,
-            &mut cloned_stack,
-            static_operation,
-            None,
-        )?;
-        loop {
-            let next = {
-                let borrowed = part.borrow();
-                if borrowed.next_parts.len() == 1 && borrowed.next_parts[0].borrow().refs.len() == 1
-                {
-                    Some(borrowed.next_parts[0].clone())
-                } else {
-                    None
-                }
-            };
-            match next {
-                Some(next_part) => {
-                    part = next_part;
-                    self.translate_part(
-                        &mut output,
-                        local_data,
-                        &part,
-                        &mut cloned_stack,
-                        static_operation,
-                        None,
-                    )?;
-                }
-                None => break,
-            }
-        }
-        let ld = local_data.borrow().ir_local_data();
-        let dialect = dialect_of(&*local_data.borrow());
-        let top = cloned_stack.pop_ir(&ld, dialect);
-        let stmts = cloned_stack.convert_queue_ir(&output, &ld, dialect);
-        Ok((top, stmts))
-    }
-
-    /// Translates one part (Java final `translatePart`): each
-    /// sub-part range is handed to `GraphSource::translate_part`.
-    pub fn translate_part(
-        &self,
-        output: &mut Vec<ItemId>,
-        local_data: &Rc<RefCell<dyn BaseLocalData>>,
-        part: &GraphPartRef,
-        stack: &mut TranslateStack,
-        static_operation: i32,
-        path: Option<&str>,
-    ) -> Result<(), GraphPartChangeException> {
-        let Some(code) = &self.code else {
-            return Ok(());
         };
-        let code = code.clone();
-        let sub = GraphPart::sub_parts(part);
-        let owned_output: Vec<Node> = std::mem::take(output)
-            .into_iter()
-            .map(Node::from_id)
-            .collect();
-        stack.set_connected_output(0, owned_output, Some(local_data.clone()));
-        let mut result: Result<(), GraphPartChangeException> = Ok(());
-        for p in &sub {
-            let (start, end) = {
-                let mut borrowed = p.borrow_mut();
-                if borrowed.end == -1 {
-                    borrowed.end = code.size() - 1;
-                }
-                if borrowed.start == code.size() {
-                    continue;
-                }
-                if borrowed.end == code.size() {
-                    borrowed.end -= 1;
-                }
-                (borrowed.start, borrowed.end)
-            };
-            // Java passes the same list object as both the stack's
-            // connected output and `output`. Rust cannot alias, so
-            // the connected output stays in the stack and items the
-            // source appends directly go to a scratch list merged
-            // back after each sub-part (documented deviation;
-            // within one instruction the two routes' items keep
-            // their relative order per route).
-            let mut scratch: Vec<ItemId> = Vec::new();
-            if let Err(ex) = code.translate_part(
-                &mut scratch,
-                self,
-                part,
-                local_data,
-                stack,
-                start,
-                end,
-                static_operation,
-                path,
-            ) {
-                result = Err(ex);
-                break;
+        match next {
+            Some(next_part) => {
+                part = next_part;
+                translate_part(
+                    graph,
+                    output,
+                    local_data,
+                    &part,
+                    &mut stack,
+                    static_operation,
+                    None,
+                )?;
             }
-            if !scratch.is_empty()
-                && let Some(mut connected) = stack.take_connected_output()
-            {
-                connected.extend(scratch.into_iter().map(Node::from_id));
-                stack.set_connected_output(0, connected, Some(local_data.clone()));
-            }
+            None => break,
         }
-        if let Some(connected) = stack.take_connected_output() {
-            *output = connected.into_iter().map(Node::into_id).collect();
-        }
-        result
     }
+    Ok(stack.pop())
+}
 
-    /// Source item at the end of a part, following single-ref
-    /// chains (Java `getLastPartSourceItem`).
-    #[must_use]
-    pub fn get_last_part_source_item(&self, part: &GraphPartRef) -> Option<SourceId> {
-        let code = self.code.as_ref()?;
-        let mut part = part.clone();
-        loop {
-            let next = {
-                let borrowed = part.borrow();
-                if borrowed.next_parts.len() == 1 && borrowed.next_parts[0].borrow().refs.len() == 1
-                {
-                    Some(borrowed.next_parts[0].clone())
-                } else {
-                    None
-                }
-            };
-            match next {
-                Some(next_part) => part = next_part,
-                None => break,
+pub fn translate_part_get_stack_with_output_ir(
+    graph: &GraphContext,
+    local_data: &Rc<RefCell<dyn BaseLocalData>>,
+    part: &GraphPartRef,
+    stack: &TranslateStack,
+    static_operation: i32,
+) -> Result<(Option<crate::ir::ExprRef>, Vec<crate::ir::Stmt>), GraphPartChangeException> {
+    let mut cloned_stack = stack.clone();
+    let mut output: Vec<ItemId> = Vec::new();
+    let mut part = part.clone();
+    translate_part(
+        graph,
+        &mut output,
+        local_data,
+        &part,
+        &mut cloned_stack,
+        static_operation,
+        None,
+    )?;
+    loop {
+        let next = {
+            let borrowed = part.borrow();
+            if borrowed.next_parts.len() == 1 && borrowed.next_parts[0].borrow().refs.len() == 1 {
+                Some(borrowed.next_parts[0].clone())
+            } else {
+                None
             }
+        };
+        match next {
+            Some(next_part) => {
+                part = next_part;
+                translate_part(
+                    graph,
+                    &mut output,
+                    local_data,
+                    &part,
+                    &mut cloned_stack,
+                    static_operation,
+                    None,
+                )?;
+            }
+            None => break,
         }
-        let mut end = part.borrow().end;
-        if end >= code.size() {
-            end = code.size() - 1;
-        }
-        Some(code.get(end))
     }
+    let ld = local_data.borrow().ir_local_data();
+    let dialect = dialect_of(&*local_data.borrow());
+    let top = cloned_stack.pop_ir(&ld, dialect);
+    let stmts = cloned_stack.convert_queue_ir(&output, &ld, dialect);
+    Ok((top, stmts))
+}
 
-    /// Continue/break item for the current part, if any (Java
-    /// final `checkLoop`).
-    pub fn base_check_loop(
-        &self,
-        _output: &[crate::ir::Stmt],
-        part: &GraphPartRef,
-        stop_part: &[GraphPartRef],
-        loops: &[LoopRef],
-        _throw_states: &[ThrowState],
-    ) -> Option<crate::ir::Stmt> {
-        if contains_part(stop_part, part) {
-            return None;
-        }
-        for loop_ref in loops {
-            let borrowed = loop_ref.borrow();
-            if borrowed.phase != 1 {
+pub fn translate_part(
+    graph: &GraphContext,
+    output: &mut Vec<ItemId>,
+    local_data: &Rc<RefCell<dyn BaseLocalData>>,
+    part: &GraphPartRef,
+    stack: &mut TranslateStack,
+    static_operation: i32,
+    path: Option<&str>,
+) -> Result<(), GraphPartChangeException> {
+    let Some(code) = &graph.code else {
+        return Ok(());
+    };
+    let code = code.clone();
+    let sub = GraphPart::sub_parts(part);
+    let owned_output: Vec<Node> = std::mem::take(output)
+        .into_iter()
+        .map(Node::from_id)
+        .collect();
+    stack.set_connected_output(0, owned_output, Some(local_data.clone()));
+    let mut result: Result<(), GraphPartChangeException> = Ok(());
+    for p in &sub {
+        let (start, end) = {
+            let mut borrowed = p.borrow_mut();
+            if borrowed.end == -1 {
+                borrowed.end = code.size() - 1;
+            }
+            if borrowed.start == code.size() {
                 continue;
             }
-            if borrowed
-                .loop_continue
-                .as_ref()
-                .is_some_and(|p| Rc::ptr_eq(p, part))
-            {
-                return Some(crate::ir::Stmt::Continue {
-                    label: None,
-                    loop_id: borrowed.id,
-                });
+            if borrowed.end == code.size() {
+                borrowed.end -= 1;
             }
-            if borrowed
-                .loop_break
-                .as_ref()
-                .is_some_and(|p| Rc::ptr_eq(p, part))
-            {
-                return Some(crate::ir::Stmt::Break {
-                    label: None,
-                    script_end_return: false,
-                    loop_id: borrowed.id,
-                });
-            }
+            (borrowed.start, borrowed.end)
+        };
+        // Java passes the same list object as both the stack's
+        // connected output and `output`. Rust cannot alias, so
+        // the connected output stays in the stack and items the
+        // source appends directly go to a scratch list merged
+        // back after each sub-part (documented deviation;
+        // within one instruction the two routes' items keep
+        // their relative order per route).
+        let mut scratch: Vec<ItemId> = Vec::new();
+        if let Err(ex) = code.translate_part(
+            &mut scratch,
+            graph,
+            part,
+            local_data,
+            stack,
+            start,
+            end,
+            static_operation,
+            path,
+        ) {
+            result = Err(ex);
+            break;
         }
-        None
+        if !scratch.is_empty()
+            && let Some(mut connected) = stack.take_connected_output()
+        {
+            connected.extend(scratch.into_iter().map(Node::from_id));
+            stack.set_connected_output(0, connected, Some(local_data.clone()));
+        }
     }
+    if let Some(connected) = stack.take_connected_output() {
+        *output = connected.into_iter().map(Node::into_id).collect();
+    }
+    result
+}
+
+#[must_use]
+pub fn get_last_part_source_item(graph: &GraphContext, part: &GraphPartRef) -> Option<SourceId> {
+    let code = graph.code.as_ref()?;
+    let mut part = part.clone();
+    loop {
+        let next = {
+            let borrowed = part.borrow();
+            if borrowed.next_parts.len() == 1 && borrowed.next_parts[0].borrow().refs.len() == 1 {
+                Some(borrowed.next_parts[0].clone())
+            } else {
+                None
+            }
+        };
+        match next {
+            Some(next_part) => part = next_part,
+            None => break,
+        }
+    }
+    let mut end = part.borrow().end;
+    if end >= code.size() {
+        end = code.size() - 1;
+    }
+    Some(code.get(end))
+}
+
+pub fn base_check_loop(
+    _graph: &GraphContext,
+    _output: &[crate::ir::Stmt],
+    part: &GraphPartRef,
+    stop_part: &[GraphPartRef],
+    loops: &[LoopRef],
+    _throw_states: &[ThrowState],
+) -> Option<crate::ir::Stmt> {
+    if contains_part(stop_part, part) {
+        return None;
+    }
+    for loop_ref in loops {
+        let borrowed = loop_ref.borrow();
+        if borrowed.phase != 1 {
+            continue;
+        }
+        if borrowed
+            .loop_continue
+            .as_ref()
+            .is_some_and(|p| Rc::ptr_eq(p, part))
+        {
+            return Some(crate::ir::Stmt::Continue {
+                label: None,
+                loop_id: borrowed.id,
+            });
+        }
+        if borrowed
+            .loop_break
+            .as_ref()
+            .is_some_and(|p| Rc::ptr_eq(p, part))
+        {
+            return Some(crate::ir::Stmt::Break {
+                label: None,
+                script_end_return: false,
+                loop_id: borrowed.id,
+            });
+        }
+    }
+    None
 }

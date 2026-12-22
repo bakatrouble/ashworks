@@ -14,6 +14,8 @@ use super::super::model::store_register_action_item::StoreRegisterActionItem;
 use super::super::model::temporary_register::TemporaryRegister;
 use super::super::model::temporary_register_mark::TemporaryRegisterMark;
 use super::ActionGraph;
+use crate::graph::graph::base_make_all_commands;
+use crate::graph::graph::base_make_all_commands_stmt;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::with_item_mut;
@@ -54,7 +56,7 @@ pub(super) fn make_all_commands_impl(
     } else {
         None
     };
-    graph.base_make_all_commands(commands, stack);
+    base_make_all_commands(graph, commands, stack);
     let var_names: Vec<String> = state
         .source
         .variables
@@ -162,7 +164,7 @@ pub(super) fn make_all_commands_stmt_impl(
     } else {
         None
     };
-    graph.base_make_all_commands_stmt(cx, commands, stack);
+    base_make_all_commands_stmt(graph, cx, commands, stack);
     let var_names: Vec<String> = state
         .source
         .variables

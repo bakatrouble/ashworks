@@ -4,6 +4,7 @@
 
 use std::rc::Rc;
 
+use super::print_graph::print_graph_inner;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
@@ -32,33 +33,30 @@ impl StackRef<'_> {
     }
 }
 
-impl GraphContext {
-    /// Walks graph parts converting them to target items
-    /// (Java final `printGraph`): the no-`ret` overload.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "mirrors the 18-argument Java printGraph overload"
-    )]
-    pub fn print_graph(
-        &mut self,
-        cx: &mut PrintCx<'_>,
-        stack: &mut TranslateStack,
-        parent: Option<GraphPartRef>,
-        part: Option<GraphPartRef>,
-        stop_part: Option<Vec<GraphPartRef>>,
-        stop_part_kind: Option<Vec<StopPartKind>>,
-        ret: Option<StmtList>,
-        recursion_level: i32,
-    ) -> StmtList {
-        self.print_graph_inner(
-            cx,
-            stack,
-            parent,
-            part,
-            stop_part,
-            stop_part_kind,
-            ret,
-            recursion_level,
-        )
-    }
+#[expect(
+    clippy::too_many_arguments,
+    reason = "mirrors the 18-argument Java printGraph overload"
+)]
+pub fn print_graph(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stack: &mut TranslateStack,
+    parent: Option<GraphPartRef>,
+    part: Option<GraphPartRef>,
+    stop_part: Option<Vec<GraphPartRef>>,
+    stop_part_kind: Option<Vec<StopPartKind>>,
+    ret: Option<StmtList>,
+    recursion_level: i32,
+) -> StmtList {
+    print_graph_inner(
+        graph,
+        cx,
+        stack,
+        parent,
+        part,
+        stop_part,
+        stop_part_kind,
+        ret,
+        recursion_level,
+    )
 }

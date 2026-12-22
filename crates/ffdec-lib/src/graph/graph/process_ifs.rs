@@ -9,6 +9,7 @@
 //! `checkContinueAtTheEnd` removal loop removes while
 //! iterating (skipping elements) — replicated literally.
 
+use super::process_one_if::process_one_if;
 use crate::graph::block::{is_block_item, with_block_subs_mut};
 use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::ensure_unit;
@@ -55,221 +56,208 @@ pub(super) fn is_exit_or_continue_or_break(item: ItemId) -> bool {
         .unwrap_or_default()
 }
 
-impl GraphContext {
-    /// Processes ifs (Java final `processIfs`): hoists shared
-    /// continues/breaks out of branches and normalizes branch
-    /// control flow.
-    pub fn process_ifs(&mut self, list: &mut Vec<ItemId>) {
-        if self.do_not_process_ifs {
-            return;
-        }
-        let (_unit, _unit_guard) = ensure_unit();
-        Self::process_ifs_ids(list);
+pub fn process_ifs(graph: &mut GraphContext, list: &mut Vec<ItemId>) {
+    if graph.do_not_process_ifs {
+        return;
     }
+    let (_unit, _unit_guard) = ensure_unit();
+    process_ifs_ids(list);
+}
 
-    fn process_ifs_ids(list: &mut Vec<ItemId>) {
-        let Some(arena) = current_arena() else {
-            return;
-        };
-        let mut i = 0;
-        while i < list.len() {
-            let id = list[i];
-            if is_block_item(id) {
-                let loop_ref = {
-                    let arena = arena.borrow();
-                    loop_ref_of(&arena, id)
-                };
-                let mut sub_lists: Vec<Vec<ItemId>> = {
-                    let mut arena = arena.borrow_mut();
-                    with_block_subs_mut(arena.get_mut(id), |subs| {
-                        subs.iter().map(|s| (**s).clone()).collect()
-                    })
-                    .unwrap_or_default()
-                };
-                for sub in &mut sub_lists {
-                    Self::process_ifs_ids(sub);
-                    if let Some(loop_ref) = &loop_ref {
-                        Self::check_continue_at_the_end_ids(sub, loop_ref);
+fn process_ifs_ids(list: &mut Vec<ItemId>) {
+    let Some(arena) = current_arena() else {
+        return;
+    };
+    let mut i = 0;
+    while i < list.len() {
+        let id = list[i];
+        if is_block_item(id) {
+            let loop_ref = {
+                let arena = arena.borrow();
+                loop_ref_of(&arena, id)
+            };
+            let mut sub_lists: Vec<Vec<ItemId>> = {
+                let mut arena = arena.borrow_mut();
+                with_block_subs_mut(arena.get_mut(id), |subs| {
+                    subs.iter().map(|s| (**s).clone()).collect()
+                })
+                .unwrap_or_default()
+            };
+            for sub in &mut sub_lists {
+                process_ifs_ids(sub);
+                if let Some(loop_ref) = &loop_ref {
+                    check_continue_at_the_end_ids(sub, loop_ref);
+                }
+            }
+            if !sub_lists.is_empty() {
+                let mut arena = arena.borrow_mut();
+                with_block_subs_mut(arena.get_mut(id), |subs| {
+                    for (dst, src) in subs.iter_mut().zip(sub_lists) {
+                        **dst = src;
                     }
-                }
-                if !sub_lists.is_empty() {
-                    let mut arena = arena.borrow_mut();
-                    with_block_subs_mut(arena.get_mut(id), |subs| {
-                        for (dst, src) in subs.iter_mut().zip(sub_lists) {
-                            **dst = src;
-                        }
-                    });
-                }
+                });
             }
-            let is_if = arena
-                .borrow()
-                .get(list[i])
-                .as_any()
-                .downcast_ref::<IfItem>()
-                .is_some();
-            if is_if {
-                let if_id = list.remove(i);
-                Self::process_one_if(if_id, list, i);
-                list.insert(i, if_id);
-            }
-            i += 1;
         }
+        let is_if = arena
+            .borrow()
+            .get(list[i])
+            .as_any()
+            .downcast_ref::<IfItem>()
+            .is_some();
+        if is_if {
+            let if_id = list.remove(i);
+            process_one_if(if_id, list, i);
+            list.insert(i, if_id);
+        }
+        i += 1;
     }
+}
 
-    /// One if item (Java inline phases of `processIfs`); `list`
-    /// currently lacks the if item (logically at index `i`), so
-    /// Java index `i+1` maps to Rust index `i`, `i+2` to `i+1`.
-    #[expect(clippy::expect_used, reason = "branch lengths checked just above")]
-    fn check_continue_at_the_end_ids(commands: &mut Vec<ItemId>, loop_ref: &LoopRef) {
-        if commands.is_empty() {
-            return;
-        }
-        let Some(arena) = current_arena() else {
-            return;
-        };
-        let loop_id = loop_ref.borrow().id;
-        let mut index = i32::try_from(commands.len()).unwrap_or(i32::MAX) - 1;
-        while index >= 0 {
-            let item_id = commands[usize::try_from(index).unwrap_or(0)];
-            let arena_ref = arena.borrow();
-            if arena_ref
+#[expect(clippy::expect_used, reason = "branch lengths checked just above")]
+fn check_continue_at_the_end_ids(commands: &mut Vec<ItemId>, loop_ref: &LoopRef) {
+    if commands.is_empty() {
+        return;
+    }
+    let Some(arena) = current_arena() else {
+        return;
+    };
+    let loop_id = loop_ref.borrow().id;
+    let mut index = i32::try_from(commands.len()).unwrap_or(i32::MAX) - 1;
+    while index >= 0 {
+        let item_id = commands[usize::try_from(index).unwrap_or(0)];
+        let arena_ref = arena.borrow();
+        if arena_ref
+            .get(item_id)
+            .as_any()
+            .downcast_ref::<ContinueItem>()
+            .is_some()
+            || arena_ref
                 .get(item_id)
-                .as_any()
-                .downcast_ref::<ContinueItem>()
-                .is_some()
-                || arena_ref
-                    .get(item_id)
-                    .as_any()
-                    .downcast_ref::<BreakItem>()
-                    .is_some()
-            {
-                index -= 1;
-                continue;
-            }
-            break;
-        }
-        if index < i32::try_from(commands.len()).unwrap_or(i32::MAX) - 1 {
-            let mut k = usize::try_from((index + 2).max(0)).unwrap_or(0);
-            while k < commands.len() {
-                commands.remove(k);
-                k += 1;
-            }
-        }
-        if !commands.is_empty() {
-            let _arena_ref = arena.borrow();
-            if continue_loop_id(*commands.last().expect("checked")) == Some(loop_id) {
-                commands.pop();
-            }
-        }
-    }
-
-    /// Checks continue at the end of a block and removes it
-    /// when from the nearest loop (Java `checkContinueAtTheEnd`).
-    pub fn check_continue_at_the_end(&self, commands: &mut Vec<ItemId>, loop_ref: &LoopRef) {
-        let (_unit, _unit_guard) = ensure_unit();
-        Self::check_continue_at_the_end_ids(commands, loop_ref);
-    }
-
-    /// Whether a command list is empty (Java final `isEmpty`):
-    /// empty, or a single `MarkItem`.
-    #[must_use]
-    pub fn is_empty_list(list: &[ItemId]) -> bool {
-        if list.is_empty() {
-            return true;
-        }
-        list.len() == 1
-            && with_item(list[0], |item| {
-                item.as_any().downcast_ref::<MarkItem>().is_some()
-            })
-            .unwrap_or_default()
-    }
-
-    /// Processes a block's subs for push replacement (Java
-    /// `processSubBlk`): when every sub ends in a push (or a
-    /// nested block that does), the replacement's value is
-    /// installed; returns whether all subs qualified and at
-    /// least one push was seen.
-    #[must_use]
-    pub fn process_sub_blk(block_id: ItemId, replacement_id: Option<ItemId>) -> bool {
-        let (_arena, _unit_guard) = ensure_unit();
-        Self::process_sub_blk_ids(block_id, replacement_id)
-    }
-
-    fn process_sub_blk_ids(block_id: ItemId, replacement_id: Option<ItemId>) -> bool {
-        let Some(arena) = current_arena() else {
-            return false;
-        };
-        let mut sub_lists: Vec<Vec<ItemId>> = {
-            let mut arena = arena.borrow_mut();
-            with_block_subs_mut(arena.get_mut(block_id), |subs| {
-                subs.iter().map(|s| (**s).clone()).collect()
-            })
-            .unwrap_or_default()
-        };
-        if sub_lists.is_empty() {
-            return false;
-        }
-        let mut all_sub_push = true;
-        let mut at_least_one = false;
-        for sub in &mut sub_lists {
-            if sub.is_empty() {
-                continue;
-            }
-            let mut last_pos = sub.len() - 1;
-            let mut has_break = false;
-            if arena
-                .borrow()
-                .get(sub[last_pos])
                 .as_any()
                 .downcast_ref::<BreakItem>()
                 .is_some()
-                && sub.len() >= 2
-            {
-                has_break = true;
-                last_pos -= 1;
-            }
-            if is_block_item(sub[last_pos]) {
-                if Self::process_sub_blk_ids(sub[last_pos], replacement_id) {
-                    at_least_one = true;
-                } else {
-                    all_sub_push = false;
-                }
-            } else if arena
-                .borrow()
-                .get(sub[last_pos])
-                .as_any()
-                .downcast_ref::<PushItem>()
-                .is_some()
-            {
-                if let Some(rid) = replacement_id {
-                    let push_value = {
-                        let arena = arena.borrow();
-                        arena
-                            .get(sub[last_pos])
-                            .as_any()
-                            .downcast_ref::<PushItem>()
-                            .and_then(PushItem::value)
-                    };
-                    let new_id = arena.borrow_mut().copy_subtree(rid);
-                    with_item_mut(new_id, |item| {
-                        item.base_mut().value = push_value;
-                    });
-                    sub[last_pos] = new_id;
-                    if has_break {
-                        sub.pop();
-                    }
-                }
-                at_least_one = true;
-            } else if !is_exit_item(sub[last_pos]) {
-                all_sub_push = false;
-            }
+        {
+            index -= 1;
+            continue;
         }
+        break;
+    }
+    if index < i32::try_from(commands.len()).unwrap_or(i32::MAX) - 1 {
+        let mut k = usize::try_from((index + 2).max(0)).unwrap_or(0);
+        while k < commands.len() {
+            commands.remove(k);
+            k += 1;
+        }
+    }
+    if !commands.is_empty() {
+        let _arena_ref = arena.borrow();
+        if continue_loop_id(*commands.last().expect("checked")) == Some(loop_id) {
+            commands.pop();
+        }
+    }
+}
+
+pub fn check_continue_at_the_end(
+    _graph: &GraphContext,
+    commands: &mut Vec<ItemId>,
+    loop_ref: &LoopRef,
+) {
+    let (_unit, _unit_guard) = ensure_unit();
+    check_continue_at_the_end_ids(commands, loop_ref);
+}
+
+#[must_use]
+pub fn is_empty_list(list: &[ItemId]) -> bool {
+    if list.is_empty() {
+        return true;
+    }
+    list.len() == 1
+        && with_item(list[0], |item| {
+            item.as_any().downcast_ref::<MarkItem>().is_some()
+        })
+        .unwrap_or_default()
+}
+
+#[must_use]
+pub fn process_sub_blk(block_id: ItemId, replacement_id: Option<ItemId>) -> bool {
+    let (_arena, _unit_guard) = ensure_unit();
+    process_sub_blk_ids(block_id, replacement_id)
+}
+
+fn process_sub_blk_ids(block_id: ItemId, replacement_id: Option<ItemId>) -> bool {
+    let Some(arena) = current_arena() else {
+        return false;
+    };
+    let mut sub_lists: Vec<Vec<ItemId>> = {
         let mut arena = arena.borrow_mut();
         with_block_subs_mut(arena.get_mut(block_id), |subs| {
-            for (dst, src) in subs.iter_mut().zip(sub_lists) {
-                **dst = src;
-            }
-        });
-        all_sub_push && at_least_one
+            subs.iter().map(|s| (**s).clone()).collect()
+        })
+        .unwrap_or_default()
+    };
+    if sub_lists.is_empty() {
+        return false;
     }
+    let mut all_sub_push = true;
+    let mut at_least_one = false;
+    for sub in &mut sub_lists {
+        if sub.is_empty() {
+            continue;
+        }
+        let mut last_pos = sub.len() - 1;
+        let mut has_break = false;
+        if arena
+            .borrow()
+            .get(sub[last_pos])
+            .as_any()
+            .downcast_ref::<BreakItem>()
+            .is_some()
+            && sub.len() >= 2
+        {
+            has_break = true;
+            last_pos -= 1;
+        }
+        if is_block_item(sub[last_pos]) {
+            if process_sub_blk_ids(sub[last_pos], replacement_id) {
+                at_least_one = true;
+            } else {
+                all_sub_push = false;
+            }
+        } else if arena
+            .borrow()
+            .get(sub[last_pos])
+            .as_any()
+            .downcast_ref::<PushItem>()
+            .is_some()
+        {
+            if let Some(rid) = replacement_id {
+                let push_value = {
+                    let arena = arena.borrow();
+                    arena
+                        .get(sub[last_pos])
+                        .as_any()
+                        .downcast_ref::<PushItem>()
+                        .and_then(PushItem::value)
+                };
+                let new_id = arena.borrow_mut().copy_subtree(rid);
+                with_item_mut(new_id, |item| {
+                    item.base_mut().value = push_value;
+                });
+                sub[last_pos] = new_id;
+                if has_break {
+                    sub.pop();
+                }
+            }
+            at_least_one = true;
+        } else if !is_exit_item(sub[last_pos]) {
+            all_sub_push = false;
+        }
+    }
+    let mut arena = arena.borrow_mut();
+    with_block_subs_mut(arena.get_mut(block_id), |subs| {
+        for (dst, src) in subs.iter_mut().zip(sub_lists) {
+            **dst = src;
+        }
+    });
+    all_sub_push && at_least_one
 }

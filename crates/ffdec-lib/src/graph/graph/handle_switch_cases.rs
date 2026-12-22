@@ -4,6 +4,9 @@
 
 use std::rc::Rc;
 
+use super::hooks_dispatch::check_part;
+use super::hooks_dispatch::prepare_branch_local_data;
+use super::print_stack_ref::print_graph;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_switch::unique_parts;
@@ -18,280 +21,273 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
 use crate::ir::print_arena::sl_take_items;
 
-impl GraphContext {
-    /// Sorts case bodies by leadsTo (Java loopi phase).
-    pub(crate) fn sort_switch_case_bodies(
-        &mut self,
-        cx: &mut PrintCx<'_>,
-        case_bodies: &mut Vec<GraphPartRef>,
-        break_part: Option<&GraphPartRef>,
-        cases_reaching_tail: Option<&Vec<GraphPartRef>>,
-        independent_cases: bool,
-    ) {
-        // Sort bodies by leadsTo (Java loopi phase).
-        if !independent_cases {
-            let mut i = 0;
-            while i < case_bodies.len() {
-                let mut advance = true;
-                'inner: for j in (i + 1)..case_bodies.len() {
-                    let b = case_bodies[i].clone();
-                    let b2 = case_bodies[j].clone();
-                    if self.switch_case_leads_to(
+pub(crate) fn sort_switch_case_bodies(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    case_bodies: &mut Vec<GraphPartRef>,
+    break_part: Option<&GraphPartRef>,
+    cases_reaching_tail: Option<&Vec<GraphPartRef>>,
+    independent_cases: bool,
+) {
+    // Sort bodies by leadsTo (Java loopi phase).
+    if !independent_cases {
+        let mut i = 0;
+        while i < case_bodies.len() {
+            let mut advance = true;
+            'inner: for j in (i + 1)..case_bodies.len() {
+                let b = case_bodies[i].clone();
+                let b2 = case_bodies[j].clone();
+                if switch_case_leads_to(
+                    graph,
+                    &*cx.local_data.borrow(),
+                    &b2,
+                    &b,
+                    break_part,
+                    cases_reaching_tail.map(Vec::as_slice),
+                    cx.loops.as_slice(),
+                    &*cx.throw_states,
+                ) {
+                    if switch_case_leads_to(
+                        graph,
                         &*cx.local_data.borrow(),
-                        &b2,
                         &b,
+                        &b2,
                         break_part,
                         cases_reaching_tail.map(Vec::as_slice),
                         cx.loops.as_slice(),
                         &*cx.throw_states,
                     ) {
-                        if self.switch_case_leads_to(
-                            &*cx.local_data.borrow(),
-                            &b,
-                            &b2,
-                            break_part,
-                            cases_reaching_tail.map(Vec::as_slice),
-                            cx.loops.as_slice(),
-                            &*cx.throw_states,
-                        ) {
-                            continue;
-                        }
-                        case_bodies.remove(j);
-                        case_bodies.insert(i, b2);
-                        advance = false;
-                        break 'inner;
-                    } else if j > i + 1
-                        && self.switch_case_leads_to(
-                            &*cx.local_data.borrow(),
-                            &b,
-                            &b2,
-                            break_part,
-                            cases_reaching_tail.map(Vec::as_slice),
-                            cx.loops.as_slice(),
-                            &*cx.throw_states,
-                        )
-                    {
-                        case_bodies.remove(j);
-                        case_bodies.insert(i + 1, b2);
-                        break 'inner;
+                        continue;
                     }
-                }
-                if advance {
-                    i += 1;
-                }
-            }
-        }
-    }
-
-    /// Prints each case body (Java per-case phase of
-    /// `handleSwitch`).
-    #[expect(clippy::too_many_arguments, reason = "Java handleSwitch locals")]
-    pub(crate) fn print_switch_case_commands(
-        &mut self,
-        cx: &mut PrintCx<'_>,
-        case_bodies: &[GraphPartRef],
-        break_part: Option<&GraphPartRef>,
-        cases_reaching_tail: Option<&Vec<GraphPartRef>>,
-        independent_cases: bool,
-        stop_part: &[GraphPartRef],
-        stop_part_kind: &[StopPartKind],
-        stack: &mut TranslateStack,
-        current_loop: &LoopRef,
-        local_line_start: Option<&SourceId>,
-    ) -> Vec<Vec<Stmt>> {
-        let _ = local_line_start;
-        let mut case_commands: Vec<Vec<Stmt>> = Vec::new();
-        for i in 0..case_bodies.len() {
-            let mut will_have_break = false;
-            if i + 1 < case_bodies.len()
-                && (independent_cases
-                    || !self.switch_case_leads_to(
+                    case_bodies.remove(j);
+                    case_bodies.insert(i, b2);
+                    advance = false;
+                    break 'inner;
+                } else if j > i + 1
+                    && switch_case_leads_to(
+                        graph,
                         &*cx.local_data.borrow(),
-                        &case_bodies[i].clone(),
-                        &case_bodies[i + 1].clone(),
+                        &b,
+                        &b2,
                         break_part,
                         cases_reaching_tail.map(Vec::as_slice),
                         cx.loops.as_slice(),
                         &*cx.throw_states,
-                    ))
-            {
-                will_have_break = true;
-            }
-            let mut stop2x = stop_part.to_vec();
-            let mut kinds2x = stop_part_kind.to_vec();
-            if !independent_cases {
-                for b in case_bodies {
-                    if !Rc::ptr_eq(b, &case_bodies[i]) {
-                        stop2x.push(b.clone());
-                        kinds2x.push(StopPartKind::Other);
-                    }
+                    )
+                {
+                    case_bodies.remove(j);
+                    case_bodies.insert(i + 1, b2);
+                    break 'inner;
                 }
             }
-            if let Some(break_part_ref) = break_part {
-                stop2x.push((*break_part_ref).clone());
-                kinds2x.push(StopPartKind::Other);
-            }
-            let mut sub_stack = stack.clone();
-            // Java uses the convenience printGraph overload here
-            // (recursion level resets to 0) and passes
-            // prepareBranchLocalData(localData) (Graph.java:6742),
-            // so each case gets its own local scope stack copy.
-            let branch_data = self.prepare_branch_local_data(cx.local_data);
-            let mut branch_cx = PrintCx {
-                has_empty_stack_pops: cx.has_empty_stack_pops,
-                found_gotos: &mut *cx.found_gotos,
-                part_codes: &mut *cx.part_codes,
-                part_code_pos: &mut *cx.part_code_pos,
-                visited: &mut *cx.visited,
-                local_data: &branch_data,
-                all_parts: cx.all_parts,
-                loops: &mut *cx.loops,
-                throw_states: &mut *cx.throw_states,
-                static_operation: cx.static_operation,
-                path: cx.path,
-            };
-            let commands_cell = self.print_graph(
-                &mut branch_cx,
-                &mut sub_stack,
-                None,
-                Some(case_bodies[i].clone()),
-                Some(stop2x),
-                Some(kinds2x),
-                None,
-                0,
-            );
-            let mut items = sl_take_items(&commands_cell);
-            // Java `handleSwitch`: `printGraph` has already
-            // drained leftover stack values into the case
-            // list (index-only stub bodies keep their
-            // `PushItem`), the synthetic break appends after
-            // them, and `finishBlock` then only splices the
-            // output queue. Drain first to match: the flip's
-            // `printGraph` stops without draining.
-            {
-                let ld = branch_cx.ir_ld();
-                let dialect = branch_cx.dialect();
-                sub_stack.finish_block_stmts(&mut items, true, &ld, dialect);
-            }
-            if will_have_break
-                && !items.is_empty()
-                && let Some(last) = items.last()
-            {
-                let last_is_control = matches!(
-                    last,
-                    Stmt::Continue { .. }
-                        | Stmt::Break { .. }
-                        | Stmt::Goto { .. }
-                        | Stmt::ScriptEnd(_)
-                ) || is_exit_stmt(last);
-                if !last_is_control {
-                    items.push(Stmt::Break {
-                        label: None,
-                        script_end_return: false,
-                        loop_id: current_loop.borrow().id,
-                    });
-                }
-            }
-            case_commands.push(items);
-        }
-        case_commands
-    }
-
-    /// Merges single-break case runs (Java trailing
-    /// phase of `handleSwitch`).
-    pub(crate) fn merge_single_break_case_runs(case_commands: &mut [Vec<Stmt>], loop_id: i64) {
-        // Merge single-break case runs (Java trailing phase).
-        for i in 0..case_commands.len() {
-            let single_break = case_commands[i].len() == 1
-                && matches!(&case_commands[i][0], Stmt::Break { loop_id: id, .. } if *id == loop_id);
-            if single_break {
-                for j in (i + 1)..case_commands.len() {
-                    let next_single = case_commands[j].len() == 1
-                        && matches!(&case_commands[j][0], Stmt::Break { loop_id: id, .. } if *id == loop_id);
-                    if next_single {
-                        case_commands[j - 1].remove(0);
-                    } else {
-                        break;
-                    }
-                }
+            if advance {
+                i += 1;
             }
         }
     }
+}
 
-    /// Java `haveIndependentSwitchCases`.
-    pub(crate) fn have_independent_switch_cases(
-        &self,
-        local_data: &dyn BaseLocalData,
-        cases: &[GraphPartRef],
-        shared_tail: Option<&GraphPartRef>,
-        throw_states: &[ThrowState],
-    ) -> bool {
-        if !throw_states.is_empty() {
+#[expect(clippy::too_many_arguments, reason = "Java handleSwitch locals")]
+pub(crate) fn print_switch_case_commands(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    case_bodies: &[GraphPartRef],
+    break_part: Option<&GraphPartRef>,
+    cases_reaching_tail: Option<&Vec<GraphPartRef>>,
+    independent_cases: bool,
+    stop_part: &[GraphPartRef],
+    stop_part_kind: &[StopPartKind],
+    stack: &mut TranslateStack,
+    current_loop: &LoopRef,
+    local_line_start: Option<&SourceId>,
+) -> Vec<Vec<Stmt>> {
+    let _ = local_line_start;
+    let mut case_commands: Vec<Vec<Stmt>> = Vec::new();
+    for i in 0..case_bodies.len() {
+        let mut will_have_break = false;
+        if i + 1 < case_bodies.len()
+            && (independent_cases
+                || !switch_case_leads_to(
+                    graph,
+                    &*cx.local_data.borrow(),
+                    &case_bodies[i].clone(),
+                    &case_bodies[i + 1].clone(),
+                    break_part,
+                    cases_reaching_tail.map(Vec::as_slice),
+                    cx.loops.as_slice(),
+                    &*cx.throw_states,
+                ))
+        {
+            will_have_break = true;
+        }
+        let mut stop2x = stop_part.to_vec();
+        let mut kinds2x = stop_part_kind.to_vec();
+        if !independent_cases {
+            for b in case_bodies {
+                if !Rc::ptr_eq(b, &case_bodies[i]) {
+                    stop2x.push(b.clone());
+                    kinds2x.push(StopPartKind::Other);
+                }
+            }
+        }
+        if let Some(break_part_ref) = break_part {
+            stop2x.push((*break_part_ref).clone());
+            kinds2x.push(StopPartKind::Other);
+        }
+        let mut sub_stack = stack.clone();
+        // Java uses the convenience printGraph overload here
+        // (recursion level resets to 0) and passes
+        // prepareBranchLocalData(localData) (Graph.java:6742),
+        // so each case gets its own local scope stack copy.
+        let branch_data = prepare_branch_local_data(graph, cx.local_data);
+        let mut branch_cx = PrintCx {
+            has_empty_stack_pops: cx.has_empty_stack_pops,
+            found_gotos: &mut *cx.found_gotos,
+            part_codes: &mut *cx.part_codes,
+            part_code_pos: &mut *cx.part_code_pos,
+            visited: &mut *cx.visited,
+            local_data: &branch_data,
+            all_parts: cx.all_parts,
+            loops: &mut *cx.loops,
+            throw_states: &mut *cx.throw_states,
+            static_operation: cx.static_operation,
+            path: cx.path,
+        };
+        let commands_cell = print_graph(
+            graph,
+            &mut branch_cx,
+            &mut sub_stack,
+            None,
+            Some(case_bodies[i].clone()),
+            Some(stop2x),
+            Some(kinds2x),
+            None,
+            0,
+        );
+        let mut items = sl_take_items(&commands_cell);
+        // Java `handleSwitch`: `printGraph` has already
+        // drained leftover stack values into the case
+        // list (index-only stub bodies keep their
+        // `PushItem`), the synthetic break appends after
+        // them, and `finishBlock` then only splices the
+        // output queue. Drain first to match: the flip's
+        // `printGraph` stops without draining.
+        {
+            let ld = branch_cx.ir_ld();
+            let dialect = branch_cx.dialect();
+            sub_stack.finish_block_stmts(&mut items, true, &ld, dialect);
+        }
+        if will_have_break
+            && !items.is_empty()
+            && let Some(last) = items.last()
+        {
+            let last_is_control = matches!(
+                last,
+                Stmt::Continue { .. } | Stmt::Break { .. } | Stmt::Goto { .. } | Stmt::ScriptEnd(_)
+            ) || is_exit_stmt(last);
+            if !last_is_control {
+                items.push(Stmt::Break {
+                    label: None,
+                    script_end_return: false,
+                    loop_id: current_loop.borrow().id,
+                });
+            }
+        }
+        case_commands.push(items);
+    }
+    case_commands
+}
+
+pub(crate) fn merge_single_break_case_runs(case_commands: &mut [Vec<Stmt>], loop_id: i64) {
+    // Merge single-break case runs (Java trailing phase).
+    for i in 0..case_commands.len() {
+        let single_break = case_commands[i].len() == 1
+            && matches!(&case_commands[i][0], Stmt::Break { loop_id: id, .. } if *id == loop_id);
+        if single_break {
+            for j in (i + 1)..case_commands.len() {
+                let next_single = case_commands[j].len() == 1
+                    && matches!(&case_commands[j][0], Stmt::Break { loop_id: id, .. } if *id == loop_id);
+                if next_single {
+                    case_commands[j - 1].remove(0);
+                } else {
+                    break;
+                }
+            }
+        }
+    }
+}
+
+pub(crate) fn have_independent_switch_cases(
+    graph: &GraphContext,
+    local_data: &dyn BaseLocalData,
+    cases: &[GraphPartRef],
+    shared_tail: Option<&GraphPartRef>,
+    throw_states: &[ThrowState],
+) -> bool {
+    if !throw_states.is_empty() {
+        return false;
+    }
+    let mut entries = unique_parts(cases);
+    if let Some(shared) = shared_tail
+        && contains_part(&entries, shared)
+        && !cases.iter().any(|entry| Rc::ptr_eq(entry, shared))
+    {
+        return false;
+    }
+    let mut visited: Vec<GraphPartRef> = entries.clone();
+    let mut pending: Vec<GraphPartRef> = entries.clone();
+    if let Some(shared) = shared_tail
+        && let Some(pos) = entries.iter().position(|known| part_eq(known, shared))
+    {
+        entries.remove(pos);
+    }
+    while let Some(part) = pending.pop() {
+        let checked = check_part(graph, local_data, None, &part);
+        if !checked.is_some_and(|checked_part| Rc::ptr_eq(&checked_part, &part)) {
             return false;
         }
-        let mut entries = unique_parts(cases);
-        if let Some(shared) = shared_tail
-            && contains_part(&entries, shared)
-            && !cases.iter().any(|entry| Rc::ptr_eq(entry, shared))
-        {
-            return false;
-        }
-        let mut visited: Vec<GraphPartRef> = entries.clone();
-        let mut pending: Vec<GraphPartRef> = entries.clone();
-        if let Some(shared) = shared_tail
-            && let Some(pos) = entries.iter().position(|known| part_eq(known, shared))
-        {
-            entries.remove(pos);
-        }
-        while let Some(part) = pending.pop() {
-            let checked = self.check_part(local_data, None, &part);
-            if !checked.is_some_and(|checked_part| Rc::ptr_eq(&checked_part, &part)) {
+        for next in part.borrow().next_parts.clone() {
+            if contains_part(&entries, &next) {
                 return false;
             }
-            for next in part.borrow().next_parts.clone() {
-                if contains_part(&entries, &next) {
-                    return false;
-                }
-                if !contains_part(&visited, &next) {
-                    visited.push(next.clone());
-                    pending.push(next);
-                }
+            if !contains_part(&visited, &next) {
+                visited.push(next.clone());
+                pending.push(next);
             }
         }
-        true
     }
+    true
+}
 
-    /// Java `switchCaseLeadsTo`.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "Java switchCaseLeadsTo signature"
-    )]
-    pub(crate) fn switch_case_leads_to(
-        &mut self,
-        local_data: &dyn BaseLocalData,
-        from: &GraphPartRef,
-        to: &GraphPartRef,
-        shared_tail: Option<&GraphPartRef>,
-        cases_reaching_tail: Option<&[GraphPartRef]>,
-        loops: &[LoopRef],
-        throw_states: &[ThrowState],
-    ) -> bool {
-        if let Some(reaching) = cases_reaching_tail {
-            return shared_tail.is_some_and(|shared| Rc::ptr_eq(to, shared))
-                && contains_part(reaching, from);
-        }
-        let Some(code) = self.code.clone() else {
-            return false;
-        };
-        leads_to(
-            local_data,
-            self,
-            code.as_ref(),
-            from,
-            to,
-            loops,
-            throw_states,
-            false,
-        )
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Java switchCaseLeadsTo signature"
+)]
+pub(crate) fn switch_case_leads_to(
+    graph: &mut GraphContext,
+    local_data: &dyn BaseLocalData,
+    from: &GraphPartRef,
+    to: &GraphPartRef,
+    shared_tail: Option<&GraphPartRef>,
+    cases_reaching_tail: Option<&[GraphPartRef]>,
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+) -> bool {
+    if let Some(reaching) = cases_reaching_tail {
+        return shared_tail.is_some_and(|shared| Rc::ptr_eq(to, shared))
+            && contains_part(reaching, from);
     }
+    let Some(code) = graph.code.clone() else {
+        return false;
+    };
+    leads_to(
+        local_data,
+        graph,
+        code.as_ref(),
+        from,
+        to,
+        loops,
+        throw_states,
+        false,
+    )
 }

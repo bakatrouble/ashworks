@@ -23,6 +23,7 @@ use super::Avm2Graph;
 use super::FINALLY_KIND_STACK_BASED;
 use super::check_try::TryDetection;
 use super::check_try_assembly::AssemblyCtx;
+use crate::graph::graph::print_graph::print_graph_inner;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
 use crate::graph::scope_stack::ScopeStack;
@@ -129,7 +130,8 @@ impl Avm2Graph {
                 static_operation: cx.static_operation,
                 path: cx.path,
             };
-            let ret_cell = graph.print_graph_inner(
+            let ret_cell = print_graph_inner(
+                graph,
                 &mut catch_cx,
                 &mut st2,
                 None,

@@ -52,6 +52,7 @@ use super::action_second_pass::ActionSecondPassData;
 use super::swf5::field::ActionDefineFunction;
 use super::swf7::field::ActionDefineFunction2;
 use crate::graph::graph::hooks_trait::GraphHooks;
+use crate::graph::graph::new_graph_context_with_hooks;
 
 /// AS1/2 graph hooks/state (Java `ActionGraph extends
 /// Graph`; the port's `Graph` carries this as its
@@ -143,7 +144,7 @@ impl ActionGraph {
             prepared_second_pass: RefCell::new(None),
         });
         let hooks: Rc<dyn GraphHooks> = state.clone();
-        let graph = GraphContext::new_with_hooks(
+        let graph = new_graph_context_with_hooks(
             Some(ActionGraphTargetDialect::instance()),
             Some(source as Rc<dyn GraphSource>),
             Vec::new(),
