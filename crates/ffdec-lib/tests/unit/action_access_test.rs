@@ -148,16 +148,13 @@ fn as2_get_set_member_items() {
 fn as2_class_member_scope_shortening() {
     let mut members = HashSet::new();
     members.insert("field".to_string());
-    let scope = As2ClassMemberScope::new(
-        &**ffdec_lib::graph::unit_arena::must_rc(variable("MyClass")),
-        members,
-    );
+    let scope = As2ClassMemberScope::new(variable("MyClass"), members);
     let mut local_data = LocalData::new();
     local_data.as2_class_member_scope = Some(scope.clone());
     let get = GetMemberActionItem::new(None, None, variable("MyClass"), str_value("field"));
     assert!(As2ClassMemberScope::can_shorten(
-        &**ffdec_lib::graph::unit_arena::must_rc(variable("MyClass")),
-        &**ffdec_lib::graph::unit_arena::must_rc(str_value("field")),
+        variable("MyClass"),
+        str_value("field"),
         &local_data
     ));
     assert_eq!(render_with(&get, &local_data), "field");

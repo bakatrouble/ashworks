@@ -46,7 +46,6 @@ use crate::flash::action::model::new_method_action_item::NewMethodActionItem;
 use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
 use crate::flash::action::model::set_variable_action_item::SetVariableActionItem;
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 /// Detector entry point (Java
 /// `UninitializedClassFieldsDetector`).
@@ -73,98 +72,100 @@ impl UninitializedClassFieldsDetector {
     }
 }
 
-fn direct_string(item: &dyn GraphTargetItem) -> Option<String> {
-    let dv = item.as_any().downcast_ref::<DirectValueActionItem>()?;
-    if dv.is_string() {
-        dv.get_as_string()
-    } else {
-        None
-    }
+fn direct_string(item: crate::graph::item_arena::ItemId) -> Option<String> {
+    crate::graph::item_arena::with_item(item, |item| {
+        let dv = item.as_any().downcast_ref::<DirectValueActionItem>()?;
+        if dv.is_string() {
+            dv.get_as_string()
+        } else {
+            None
+        }
+    })
+    .flatten()
 }
 
 /// Members path including the `this` register root
 /// (Java `getMembersPath` of this class).
 #[must_use]
-#[expect(
-    unused_assignments,
-    reason = "reset ends the arena holder borrow before reassignment"
-)]
-pub fn get_members_path(item: &dyn GraphTargetItem) -> Option<Vec<String>> {
+pub fn get_members_path(item: crate::graph::item_arena::ItemId) -> Option<Vec<String>> {
     let mut ret: Vec<String> = Vec::new();
-    let mut current: &dyn GraphTargetItem = item;
-    let mut holder: Option<crate::graph::item_arena::ItemRc> = None;
-    while let Some(mem) = current.as_any().downcast_ref::<GetMemberActionItem>() {
-        let member_name = direct_string(&**crate::graph::unit_arena::must_rc(mem.member_name))?;
-        ret.insert(0, member_name);
-        let object_id = mem.object;
-        current = item;
-        holder = Some(crate::graph::unit_arena::must_rc(object_id));
-        if let Some(rc) = holder.as_ref() {
-            current = &***rc;
-        }
-    }
-    if let Some(dv) = current.as_any().downcast_ref::<DirectValueActionItem>()
-        && let PushValue::Register(rn) = &dv.value
-        && rn.name.as_deref() == Some("this")
+    let mut current = item;
+    while let Some((member_name_id, object_id)) =
+        crate::graph::item_arena::with_item(current, |item| {
+            item.as_any()
+                .downcast_ref::<GetMemberActionItem>()
+                .map(|mem| (mem.member_name, mem.object))
+        })
+        .flatten()
     {
+        let member_name = direct_string(member_name_id)?;
+        ret.insert(0, member_name);
+        current = object_id;
+    }
+    let is_this = crate::graph::item_arena::with_item(current, |item| {
+        item.as_any()
+            .downcast_ref::<DirectValueActionItem>()
+            .is_some_and(|dv| {
+                matches!(&dv.value, PushValue::Register(rn) if rn.name.as_deref() == Some("this"))
+            })
+    })
+    .unwrap_or_default();
+    if is_this {
         ret.insert(0, "this".to_string());
         return Some(ret);
     }
-    let var = current.as_any().downcast_ref::<GetVariableActionItem>()?;
-    let var_name = direct_string(&**crate::graph::unit_arena::must_rc(var.name))?;
+    let var_name_id = crate::graph::item_arena::with_item(current, |item| {
+        item.as_any()
+            .downcast_ref::<GetVariableActionItem>()
+            .map(|var| var.name)
+    })
+    .flatten()?;
+    let var_name = direct_string(var_name_id)?;
     ret.insert(0, var_name);
     Some(ret)
 }
 
 /// Full assignment path of an item (Java `getFullPath`).
-#[expect(
-    clippy::question_mark,
-    reason = "Java else-if classification kept sequential"
-)]
 #[must_use]
-pub fn get_full_path(item: &dyn GraphTargetItem) -> Option<Vec<String>> {
-    if item
-        .as_any()
-        .downcast_ref::<GetMemberActionItem>()
-        .is_some()
-    {
-        return get_members_path(item);
+pub fn get_full_path(item: crate::graph::item_arena::ItemId) -> Option<Vec<String>> {
+    enum Kind {
+        MembersPath,
+        Name(crate::graph::item_arena::ItemId),
+        Member(
+            crate::graph::item_arena::ItemId,
+            Option<crate::graph::item_arena::ItemId>,
+        ),
+        Other,
     }
-    if let Some(sv) = item.as_any().downcast_ref::<SetVariableActionItem>() {
-        let name = direct_string(&**crate::graph::unit_arena::must_rc(sv.name))?;
-        return Some(vec![name]);
-    }
-    let (name_item, object_name): (&dyn GraphTargetItem, Option<Box<dyn GraphTargetItem>>) =
-        if let Some(sm) = item.as_any().downcast_ref::<SetMemberActionItem>() {
-            (
-                &**crate::graph::unit_arena::must_rc(sm.object_name),
-                Some(crate::graph::item_arena::clone_id(sm.object)),
-            )
-        } else if let Some(cm) = item.as_any().downcast_ref::<CallMethodActionItem>() {
-            (
-                &**crate::graph::unit_arena::must_rc(cm.method_name),
-                Some(crate::graph::item_arena::clone_id(cm.script_object)),
-            )
-        } else if let Some(nm) = item.as_any().downcast_ref::<NewMethodActionItem>() {
-            (
-                &**crate::graph::unit_arena::must_rc(nm.method_name),
-                Some(crate::graph::item_arena::clone_id(nm.script_object)),
-            )
-        } else if let Some(d) = item.as_any().downcast_ref::<DeleteActionItem>() {
-            (
-                &**crate::graph::unit_arena::must_rc(d.property_name),
-                d.object
-                    .as_ref()
-                    .map(|o| crate::graph::item_arena::clone_id(*o)),
-            )
+    let kind = crate::graph::item_arena::with_item(item, |item| {
+        let any = item.as_any();
+        if any.downcast_ref::<GetMemberActionItem>().is_some() {
+            Kind::MembersPath
+        } else if let Some(sv) = any.downcast_ref::<SetVariableActionItem>() {
+            Kind::Name(sv.name)
+        } else if let Some(sm) = any.downcast_ref::<SetMemberActionItem>() {
+            Kind::Member(sm.object_name, Some(sm.object))
+        } else if let Some(cm) = any.downcast_ref::<CallMethodActionItem>() {
+            Kind::Member(cm.method_name, Some(cm.script_object))
+        } else if let Some(nm) = any.downcast_ref::<NewMethodActionItem>() {
+            Kind::Member(nm.method_name, Some(nm.script_object))
+        } else if let Some(d) = any.downcast_ref::<DeleteActionItem>() {
+            Kind::Member(d.property_name, d.object)
         } else {
-            return None;
-        };
-    let current_member_name = direct_string(name_item)?;
-    let object = object_name?;
-    let mut path = get_members_path(object.as_ref())?;
-    path.push(current_member_name);
-    Some(path)
+            Kind::Other
+        }
+    });
+    match kind? {
+        Kind::MembersPath => get_members_path(item),
+        Kind::Name(name_id) => Some(vec![direct_string(name_id)?]),
+        Kind::Member(name_id, object) => {
+            let current_member_name = direct_string(name_id)?;
+            let mut path = get_members_path(object?)?;
+            path.push(current_member_name);
+            Some(path)
+        }
+        Kind::Other => None,
+    }
 }
 
 /// Whether the class (or one parent level) declares the

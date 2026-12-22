@@ -13,11 +13,7 @@ pub(super) fn convert_member(
     v: &GetMemberActionItem,
     line: i32,
 ) -> ExprRef {
-    if As2ClassMemberScope::can_shorten(
-        &**crate::graph::unit_arena::must_rc(v.object),
-        &**crate::graph::unit_arena::must_rc(v.member_name),
-        ctx.ld(),
-    ) {
+    if As2ClassMemberScope::can_shorten(v.object, v.member_name, ctx.ld()) {
         let member_rc = crate::graph::unit_arena::must_rc(v.member_name);
         let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
         let text = direct
@@ -83,11 +79,7 @@ pub(super) fn convert_set_member(
     v: &SetMemberActionItem,
     line: i32,
 ) -> ExprRef {
-    let target = if As2ClassMemberScope::can_shorten(
-        &**crate::graph::unit_arena::must_rc(v.object),
-        &**crate::graph::unit_arena::must_rc(v.object_name),
-        ctx.ld(),
-    ) {
+    let target = if As2ClassMemberScope::can_shorten(v.object, v.object_name, ctx.ld()) {
         let text = crate::graph::unit_arena::must_rc(v.object_name)
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
@@ -198,11 +190,7 @@ pub(super) fn convert_call_method(
                 line,
             );
         }
-        if As2ClassMemberScope::can_shorten(
-            &**crate::graph::unit_arena::must_rc(v.script_object),
-            &**crate::graph::unit_arena::must_rc(v.method_name),
-            ctx.ld(),
-        ) {
+        if As2ClassMemberScope::can_shorten(v.script_object, v.method_name, ctx.ld()) {
             let text = direct_display(d, ctx);
             return Expr::at(
                 ExprKind::Call {

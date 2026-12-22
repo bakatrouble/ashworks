@@ -50,7 +50,7 @@ fn full_path_variants() {
     }));
     let this_member = get_member(Box::new(this_reg), "fieldX");
     assert_eq!(
-        get_members_path(this_member.as_ref()),
+        get_members_path(ffdec_lib::graph::item_arena::alloc_current(this_member)),
         Some(vec!["this".to_string(), "fieldX".to_string()])
     );
 
@@ -63,7 +63,7 @@ fn full_path_variants() {
         ffdec_lib::graph::item_arena::alloc_current(dv_str("1")),
     );
     assert_eq!(
-        get_full_path(&set),
+        get_full_path(ffdec_lib::graph::item_arena::alloc_current(Box::new(set))),
         Some(vec!["Array".to_string(), "customThing".to_string()])
     );
 
@@ -76,7 +76,7 @@ fn full_path_variants() {
         Vec::new(),
     );
     assert_eq!(
-        get_full_path(&call),
+        get_full_path(ffdec_lib::graph::item_arena::alloc_current(Box::new(call))),
         Some(vec!["Array".to_string(), "push".to_string()])
     );
 
@@ -88,7 +88,9 @@ fn full_path_variants() {
         ffdec_lib::graph::item_arena::alloc_current(dv_str("push")),
     );
     assert_eq!(
-        get_full_path(&delete),
+        get_full_path(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            delete
+        ))),
         Some(vec!["Array".to_string(), "push".to_string()])
     );
 
@@ -99,7 +101,12 @@ fn full_path_variants() {
         None,
         ffdec_lib::graph::item_arena::alloc_current(dv_str("push")),
     );
-    assert_eq!(get_full_path(&delete_no_object), None);
+    assert_eq!(
+        get_full_path(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            delete_no_object
+        ))),
+        None
+    );
 }
 
 #[expect(

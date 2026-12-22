@@ -144,56 +144,53 @@ impl GraphTargetItem for NewMethodActionItem {
             matches!(item.value, PushValue::Undefined)
                 || matches!(&item.value, PushValue::Str(text) if text.is_empty())
         });
-        let head: String = if As2ClassMemberScope::can_shorten(
-            &**crate::graph::unit_arena::must_rc(self.script_object),
-            &**crate::graph::unit_arena::must_rc(self.method_name),
-            local_data,
-        ) {
-            append_no_quotes_tokens(
-                &**crate::graph::unit_arena::must_rc(self.method_name),
-                local_data,
-            )
-            .render_as2()
-        } else {
-            let object_toks = crate::graph::item_arena::with_item(self.script_object, |item| {
-                item.tokens(local_data).render_as2()
-            })
-            .unwrap_or_default();
-            let tail: String = if blank_method {
-                String::new()
+        let head: String =
+            if As2ClassMemberScope::can_shorten(self.script_object, self.method_name, local_data) {
+                append_no_quotes_tokens(
+                    &**crate::graph::unit_arena::must_rc(self.method_name),
+                    local_data,
+                )
+                .render_as2()
             } else {
-                match direct {
-                    Some(item) if matches!(item.value, PushValue::Undefined) => String::new(),
-                    Some(item)
-                        if matches!(&item.value, PushValue::Str(_))
-                            && super::action_item::is_valid_name(
-                                &to_string_no_quotes_text(
-                                    &**crate::graph::unit_arena::must_rc(self.method_name),
-                                    local_data,
-                                ),
-                                &[],
-                            ) =>
-                    {
-                        let name_toks = append_no_quotes_tokens(
-                            &**crate::graph::unit_arena::must_rc(self.method_name),
-                            local_data,
-                        )
-                        .render_as2();
-                        format!(".{name_toks}")
+                let object_toks = crate::graph::item_arena::with_item(self.script_object, |item| {
+                    item.tokens(local_data).render_as2()
+                })
+                .unwrap_or_default();
+                let tail: String = if blank_method {
+                    String::new()
+                } else {
+                    match direct {
+                        Some(item) if matches!(item.value, PushValue::Undefined) => String::new(),
+                        Some(item)
+                            if matches!(&item.value, PushValue::Str(_))
+                                && super::action_item::is_valid_name(
+                                    &to_string_no_quotes_text(
+                                        &**crate::graph::unit_arena::must_rc(self.method_name),
+                                        local_data,
+                                    ),
+                                    &[],
+                                ) =>
+                        {
+                            let name_toks = append_no_quotes_tokens(
+                                &**crate::graph::unit_arena::must_rc(self.method_name),
+                                local_data,
+                            )
+                            .render_as2();
+                            format!(".{name_toks}")
+                        }
+                        _ => {
+                            format!(
+                                "[{}]",
+                                crate::graph::item_arena::with_item(self.method_name, |item| item
+                                    .tokens(local_data)
+                                    .render_as2())
+                                .unwrap_or_default()
+                            )
+                        }
                     }
-                    _ => {
-                        format!(
-                            "[{}]",
-                            crate::graph::item_arena::with_item(self.method_name, |item| item
-                                .tokens(local_data)
-                                .render_as2())
-                            .unwrap_or_default()
-                        )
-                    }
-                }
+                };
+                format!("{object_toks}{tail}")
             };
-            format!("{object_toks}{tail}")
-        };
         let args_toks: Vec<String> = self
             .arguments
             .iter()

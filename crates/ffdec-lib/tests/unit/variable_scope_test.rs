@@ -158,12 +158,17 @@ fn scope_path_variable_root() {
         ffdec_lib::graph::item_arena::alloc_current(dv_str("My")),
     );
     assert_eq!(
-        path(&chained),
+        path(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            chained
+        ))),
         Some(vec!["com".to_string(), "My".to_string()])
     );
     let global_var: Box<dyn GraphTargetItem> =
         Box::new(VariableActionItem::new("_global", None, false));
-    assert_eq!(path(global_var.as_ref()), Some(Vec::new()));
+    assert_eq!(
+        path(ffdec_lib::graph::item_arena::alloc_current(global_var)),
+        Some(Vec::new())
+    );
 }
 
 #[test]
@@ -182,7 +187,10 @@ fn scope_for_function_shadows_params_and_locals() {
     members.insert("foo".to_string());
     members.insert("bar".to_string());
     members.insert("baz".to_string());
-    let scope = As2ClassMemberScope::new(&class_name, members);
+    let scope = As2ClassMemberScope::new(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(class_name)),
+        members,
+    );
     assert_eq!(
         scope.class_path(),
         Some(["My".to_string(), "Cls".to_string()].as_slice())
@@ -222,14 +230,15 @@ fn scope_for_function_shadows_params_and_locals() {
         ))),
         ffdec_lib::graph::item_arena::alloc_current(dv_str("Cls")),
     );
+    let object_id = ffdec_lib::graph::item_arena::alloc_current(Box::new(object));
     assert!(!As2ClassMemberScope::can_shorten(
-        &object,
-        dv_str("foo").as_ref(),
+        object_id,
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("foo")),
         &local_data
     ));
     assert!(As2ClassMemberScope::can_shorten(
-        &object,
-        dv_str("baz").as_ref(),
+        object_id,
+        ffdec_lib::graph::item_arena::alloc_current(dv_str("baz")),
         &local_data
     ));
 }

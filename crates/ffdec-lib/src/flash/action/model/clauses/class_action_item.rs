@@ -294,9 +294,8 @@ impl GraphTargetItem for ClassActionItem {
             }
         }
         let mut owned = local_data.clone();
-        owned.as2_class_member_scope = crate::graph::item_arena::current_arena().map(|arena| {
-            As2ClassMemberScope::new(arena.borrow().get(self.class_name), static_members)
-        });
+        owned.as2_class_member_scope = crate::graph::item_arena::current_arena()
+            .map(|_arena| As2ClassMemberScope::new(self.class_name, static_members));
         self.class_tokens(&owned)
     }
 

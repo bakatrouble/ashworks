@@ -4,7 +4,6 @@
 
 use std::collections::HashSet;
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 
 use crate::flash::action::parser::script::variable_action_item::VariableActionItem;
@@ -31,7 +30,7 @@ impl As2ClassMemberScope {
     /// set (Java `(GraphTargetItem, Set<String>)`
     /// constructor).
     #[must_use]
-    pub fn new(class_name: &dyn GraphTargetItem, members: HashSet<String>) -> Self {
+    pub fn new(class_name: crate::graph::item_arena::ItemId, members: HashSet<String>) -> Self {
         Self {
             class_path: path(class_name),
             members,
@@ -98,20 +97,20 @@ impl As2ClassMemberScope {
     /// (Java static `canShorten`).
     #[must_use]
     pub fn can_shorten(
-        object: &dyn GraphTargetItem,
-        member: &dyn GraphTargetItem,
+        object: crate::graph::item_arena::ItemId,
+        member: crate::graph::item_arena::ItemId,
         local_data: &LocalData,
     ) -> bool {
         let Some(scope) = &local_data.as2_class_member_scope else {
             return false;
         };
-        let Some(direct) = member.as_any().downcast_ref::<DirectValueActionItem>() else {
-            return false;
-        };
-        if !direct.is_string() {
-            return false;
-        }
-        let Some(name) = direct.get_as_string() else {
+        let Some(name) = crate::graph::item_arena::with_item(member, |item| {
+            item.as_any()
+                .downcast_ref::<DirectValueActionItem>()
+                .filter(|direct| direct.is_string())
+                .and_then(DirectValueActionItem::get_as_string)
+        })
+        .flatten() else {
             return false;
         };
         is_valid_name(&name, &[])
@@ -155,41 +154,42 @@ impl GraphTargetVisitorInterface for ShadowVisitor<'_> {
 /// Dotted path of an item chain (Java private static
 /// `path`); `None` where Java returns `null`.
 #[must_use]
-#[expect(
-    unused_assignments,
-    reason = "reset ends the arena holder borrow before reassignment"
-)]
-pub fn path(item: &dyn GraphTargetItem) -> Option<Vec<String>> {
+pub fn path(item: crate::graph::item_arena::ItemId) -> Option<Vec<String>> {
     let mut result: Vec<String> = Vec::new();
-    let mut current: &dyn GraphTargetItem = item;
-    let mut holder: Option<crate::graph::item_arena::ItemRc> = None;
-    while let Some(member) = current.as_any().downcast_ref::<GetMemberActionItem>() {
-        let name_rc = crate::graph::unit_arena::must_rc(member.member_name);
-        let name_item = name_rc.as_any().downcast_ref::<DirectValueActionItem>()?;
-        if !name_item.is_string() {
-            return None;
-        }
-        result.insert(0, name_item.get_as_string()?);
-        let object_id = member.object;
-        current = item;
-        holder = Some(crate::graph::unit_arena::must_rc(object_id));
-        if let Some(rc) = holder.as_ref() {
-            current = &***rc;
-        }
+    let mut current = item;
+    while let Some((member_name, object_id)) =
+        crate::graph::item_arena::with_item(current, |item| {
+            item.as_any()
+                .downcast_ref::<GetMemberActionItem>()
+                .map(|member| (member.member_name, member.object))
+        })
+        .flatten()
+    {
+        let name_opt = crate::graph::item_arena::with_item(member_name, |item| {
+            item.as_any()
+                .downcast_ref::<DirectValueActionItem>()
+                .filter(|direct| direct.is_string())
+                .and_then(DirectValueActionItem::get_as_string)
+        })
+        .flatten()?;
+        result.insert(0, name_opt);
+        current = object_id;
     }
-    let root = if let Some(variable) = current.as_any().downcast_ref::<VariableActionItem>() {
-        variable.get_variable_name().to_string()
-    } else {
-        let variable = current.as_any().downcast_ref::<GetVariableActionItem>()?;
-        let var_name_rc = crate::graph::unit_arena::must_rc(variable.name);
-        let name_item = var_name_rc
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()?;
-        if !name_item.is_string() {
-            return None;
+    let root = crate::graph::item_arena::with_item(current, |item| {
+        if let Some(variable) = item.as_any().downcast_ref::<VariableActionItem>() {
+            return Some(variable.get_variable_name().to_string());
         }
-        name_item.get_as_string()?
-    };
+        let variable = item.as_any().downcast_ref::<GetVariableActionItem>()?;
+        crate::graph::item_arena::with_item(variable.name, |name_item| {
+            name_item
+                .as_any()
+                .downcast_ref::<DirectValueActionItem>()
+                .filter(|direct| direct.is_string())
+                .and_then(DirectValueActionItem::get_as_string)
+        })
+        .flatten()
+    })
+    .flatten()?;
     if root != "_global" {
         result.insert(0, root);
     }

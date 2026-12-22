@@ -129,11 +129,7 @@ impl GraphTargetItem for GetMemberActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        if As2ClassMemberScope::can_shorten(
-            &**crate::graph::unit_arena::must_rc(self.object),
-            &**crate::graph::unit_arena::must_rc(self.member_name),
-            local_data,
-        ) {
+        if As2ClassMemberScope::can_shorten(self.object, self.member_name, local_data) {
             let name_toks = strip_quotes_tokens(
                 &**crate::graph::unit_arena::must_rc(self.member_name),
                 local_data,

@@ -38,10 +38,7 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
         }
     }
     let mut scoped = ctx.ld().clone();
-    scoped.as2_class_member_scope = Some(As2ClassMemberScope::new(
-        arena.get(v.class_name),
-        static_members,
-    ));
+    scoped.as2_class_member_scope = Some(As2ClassMemberScope::new(v.class_name, static_members));
     let previous = ctx.set_scoped_ld(scoped);
     let name = no_quotes_expr(ctx, v.class_name, line);
     let extends = v.extends_op.map(|e| no_quotes_expr(ctx, e, line));

@@ -142,11 +142,7 @@ impl GraphTargetItem for DeleteActionItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if let Some(object) = &self.object
-            && As2ClassMemberScope::can_shorten(
-                &**crate::graph::unit_arena::must_rc(*object),
-                &**crate::graph::unit_arena::must_rc(self.property_name),
-                local_data,
-            )
+            && As2ClassMemberScope::can_shorten(*object, self.property_name, local_data)
         {
             let name_toks = append_no_quotes_tokens(
                 &**crate::graph::unit_arena::must_rc(self.property_name),

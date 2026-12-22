@@ -151,8 +151,8 @@ impl GraphTargetItem for CallMethodActionItem {
                 })
                 .unwrap_or_default()
             } else if As2ClassMemberScope::can_shorten(
-                &**crate::graph::unit_arena::must_rc(self.script_object),
-                &**crate::graph::unit_arena::must_rc(self.method_name),
+                self.script_object,
+                self.method_name,
                 local_data,
             ) {
                 append_no_quotes_tokens(

@@ -357,9 +357,7 @@ dyn-target|flash/abc/avm2/model/with_end_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/with_object_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/xml_avm2_item.rs|1
 dyn-target|flash/action/action_graph/translate.rs|3
-dyn-target|flash/action/as2/uninitialized_class_fields_detector/mod.rs|6
 dyn-target|flash/action/cleaners/clean_actions.rs|2
-dyn-target|flash/action/model/as2_class_member_scope.rs|5
 dyn-target|flash/action/model/call_function_action_item.rs|1
 dyn-target|flash/action/model/call_method_action_item.rs|1
 dyn-target|flash/action/model/cast_op_action_item.rs|1

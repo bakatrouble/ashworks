@@ -170,54 +170,52 @@ impl GraphTargetItem for SetMemberActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let head: String = if As2ClassMemberScope::can_shorten(
-            &**crate::graph::unit_arena::must_rc(self.object),
-            &**crate::graph::unit_arena::must_rc(self.object_name),
-            local_data,
-        ) {
-            strip_quotes_tokens(
-                &**crate::graph::unit_arena::must_rc(self.object_name),
-                local_data,
-            )
-            .render_as2()
-        } else {
-            let long_object = crate::graph::unit_arena::must_rc(self.object)
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
-                .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
-            let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
-                item.tokens(local_data).render_as2()
-            })
-            .unwrap_or_default();
-            let object_toks: String = if long_object {
-                format!("({object_toks})")
-            } else {
-                object_toks
-            };
-            let bracket = match crate::graph::unit_arena::must_rc(self.object_name)
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
-            {
-                None => true,
-                Some(item) => {
-                    !item.is_string() || !is_valid_name(&item.to_string_no_quotes(local_data), &[])
-                }
-            };
-            if bracket {
-                let name_toks = crate::graph::item_arena::with_item(self.object_name, |item| {
-                    item.tokens(local_data).render_as2()
-                })
-                .unwrap_or_default();
-                format!("{object_toks}[{name_toks}]")
-            } else {
-                let name_toks = strip_quotes_tokens(
+        let head: String =
+            if As2ClassMemberScope::can_shorten(self.object, self.object_name, local_data) {
+                strip_quotes_tokens(
                     &**crate::graph::unit_arena::must_rc(self.object_name),
                     local_data,
                 )
-                .render_as2();
-                format!("{object_toks}.{name_toks}")
-            }
-        };
+                .render_as2()
+            } else {
+                let long_object = crate::graph::unit_arena::must_rc(self.object)
+                    .as_any()
+                    .downcast_ref::<DirectValueActionItem>()
+                    .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
+                let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
+                    item.tokens(local_data).render_as2()
+                })
+                .unwrap_or_default();
+                let object_toks: String = if long_object {
+                    format!("({object_toks})")
+                } else {
+                    object_toks
+                };
+                let bracket = match crate::graph::unit_arena::must_rc(self.object_name)
+                    .as_any()
+                    .downcast_ref::<DirectValueActionItem>()
+                {
+                    None => true,
+                    Some(item) => {
+                        !item.is_string()
+                            || !is_valid_name(&item.to_string_no_quotes(local_data), &[])
+                    }
+                };
+                if bracket {
+                    let name_toks = crate::graph::item_arena::with_item(self.object_name, |item| {
+                        item.tokens(local_data).render_as2()
+                    })
+                    .unwrap_or_default();
+                    format!("{object_toks}[{name_toks}]")
+                } else {
+                    let name_toks = strip_quotes_tokens(
+                        &**crate::graph::unit_arena::must_rc(self.object_name),
+                        local_data,
+                    )
+                    .render_as2();
+                    format!("{object_toks}.{name_toks}")
+                }
+            };
         let tail: String = if let Some(operator) = &self.compound_operator {
             let value_toks: String = self.compound_value.map_or_default(|__value_id| {
                 crate::graph::item_arena::with_item(__value_id, |compound| {

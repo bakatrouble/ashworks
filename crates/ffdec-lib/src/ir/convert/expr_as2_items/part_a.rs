@@ -74,11 +74,7 @@ pub(super) fn convert_new_method(
         matches!(d.value, PushValue::Undefined)
             || matches!(&d.value, PushValue::Str(text) if text.is_empty())
     });
-    let callee = if As2ClassMemberScope::can_shorten(
-        &**crate::graph::unit_arena::must_rc(v.script_object),
-        &**crate::graph::unit_arena::must_rc(v.method_name),
-        ctx.ld(),
-    ) {
+    let callee = if As2ClassMemberScope::can_shorten(v.script_object, v.method_name, ctx.ld()) {
         let text = direct.map_or_default(|d| d.to_string_no_quotes(ctx.ld()));
         name_expr(&text, line)
     } else if blank {
@@ -168,11 +164,7 @@ pub(super) fn convert_start_drag(
 
 pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, line: i32) -> ExprRef {
     let target = if let Some(object) = &v.object {
-        if As2ClassMemberScope::can_shorten(
-            &**crate::graph::unit_arena::must_rc(*object),
-            &**crate::graph::unit_arena::must_rc(v.property_name),
-            ctx.ld(),
-        ) {
+        if As2ClassMemberScope::can_shorten(*object, v.property_name, ctx.ld()) {
             let text = crate::graph::unit_arena::must_rc(v.property_name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
