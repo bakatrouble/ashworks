@@ -3,10 +3,6 @@
 //! `getHorizontalParams`/`split` statics split
 //! from `order3.rs` (Java `Order3`).
 #![expect(
-    clippy::similar_names,
-    reason = "exact comparison by design at these sites"
-)]
-#![expect(
     clippy::cast_sign_loss,
     reason = "exact comparison by design at these sites"
 )]
@@ -176,23 +172,23 @@ impl Order3Curve {
     #[must_use]
     pub fn get_horizontal_params(
         c0: f64,
-        cp0_in: f64,
-        cp1_in: f64,
+        near_control: f64,
+        far_control: f64,
         c1_in: f64,
         ret: &mut [f64],
     ) -> i32 {
-        if c0 <= cp0_in && cp0_in <= cp1_in && cp1_in <= c1_in {
+        if c0 <= near_control && near_control <= far_control && far_control <= c1_in {
             return 0;
         }
         let mut c1 = c1_in;
-        let mut cp1 = cp1_in;
-        let mut cp0 = cp0_in;
-        c1 -= cp1;
-        cp1 -= cp0;
-        cp0 -= c0;
-        ret[0] = cp0;
-        ret[1] = (cp1 - cp0) * 2.0;
-        ret[2] = c1 - cp1 - cp1 + cp0;
+        let mut far_delta = far_control;
+        let mut near_delta = near_control;
+        c1 -= far_delta;
+        far_delta -= near_delta;
+        near_delta -= c0;
+        ret[0] = near_delta;
+        ret[1] = (far_delta - near_delta) * 2.0;
+        ret[2] = c1 - far_delta - far_delta + near_delta;
         let mut eqn = [ret[0], ret[1], ret[2]];
         let mut res = [0.0_f64; 3];
         let numroots = QuadraticEquation::solve(&mut eqn, &mut res);
@@ -214,31 +210,38 @@ impl Order3Curve {
     pub fn split(coords: &mut [f64], pos: usize, t: f64) {
         coords[pos + 12] = coords[pos + 6];
         coords[pos + 13] = coords[pos + 7];
-        let mut cx1 = coords[pos + 4];
-        let mut cy1 = coords[pos + 5];
-        let x1n = cx1 + (coords[pos + 12] - cx1) * t;
-        let y1n = cy1 + (coords[pos + 13] - cy1) * t;
-        let x0 = coords[pos];
-        let y0 = coords[pos + 1];
-        let cx0src = coords[pos + 2];
-        let cy0src = coords[pos + 3];
-        let x0n = x0 + (cx0src - x0) * t;
-        let y0n = y0 + (cy0src - y0) * t;
-        let cx0n = cx0src + (cx1 - cx0src) * t;
-        let cy0n = cy0src + (cy1 - cy0src) * t;
-        cx1 = cx0n + (x1n - cx0n) * t;
-        cy1 = cy0n + (y1n - cy0n) * t;
-        let cx0f = x0n + (cx0n - x0n) * t;
-        let cy0f = y0n + (cy0n - y0n) * t;
-        coords[pos + 2] = x0n;
-        coords[pos + 3] = y0n;
-        coords[pos + 4] = cx0f;
-        coords[pos + 5] = cy0f;
-        coords[pos + 6] = cx0f + (cx1 - cx0f) * t;
-        coords[pos + 7] = cy0f + (cy1 - cy0f) * t;
-        coords[pos + 8] = cx1;
-        coords[pos + 9] = cy1;
-        coords[pos + 10] = x1n;
-        coords[pos + 11] = y1n;
+        let mut tail_ctrl = [coords[pos + 4], coords[pos + 5]];
+        let end_blend = [
+            tail_ctrl[0] + (coords[pos + 12] - tail_ctrl[0]) * t,
+            tail_ctrl[1] + (coords[pos + 13] - tail_ctrl[1]) * t,
+        ];
+        let start_pt = [coords[pos], coords[pos + 1]];
+        let src_ctrl = [coords[pos + 2], coords[pos + 3]];
+        let start_blend = [
+            start_pt[0] + (src_ctrl[0] - start_pt[0]) * t,
+            start_pt[1] + (src_ctrl[1] - start_pt[1]) * t,
+        ];
+        let ctrl_blend = [
+            src_ctrl[0] + (tail_ctrl[0] - src_ctrl[0]) * t,
+            src_ctrl[1] + (tail_ctrl[1] - src_ctrl[1]) * t,
+        ];
+        tail_ctrl = [
+            ctrl_blend[0] + (end_blend[0] - ctrl_blend[0]) * t,
+            ctrl_blend[1] + (end_blend[1] - ctrl_blend[1]) * t,
+        ];
+        let ctrl_final = [
+            start_blend[0] + (ctrl_blend[0] - start_blend[0]) * t,
+            start_blend[1] + (ctrl_blend[1] - start_blend[1]) * t,
+        ];
+        coords[pos + 2] = start_blend[0];
+        coords[pos + 3] = start_blend[1];
+        coords[pos + 4] = ctrl_final[0];
+        coords[pos + 5] = ctrl_final[1];
+        coords[pos + 6] = ctrl_final[0] + (tail_ctrl[0] - ctrl_final[0]) * t;
+        coords[pos + 7] = ctrl_final[1] + (tail_ctrl[1] - ctrl_final[1]) * t;
+        coords[pos + 8] = tail_ctrl[0];
+        coords[pos + 9] = tail_ctrl[1];
+        coords[pos + 10] = end_blend[0];
+        coords[pos + 11] = end_blend[1];
     }
 }

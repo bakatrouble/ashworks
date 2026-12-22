@@ -2,10 +2,6 @@
 //! `enlarge`/`getSegment`/debug rendering split
 //! from `curve.rs` (Java `Curve`).
 #![expect(
-    clippy::similar_names,
-    reason = "exact comparison by design at these sites"
-)]
-#![expect(
     clippy::float_cmp,
     reason = "values at these sites are exact doubles; comparison is by exact value"
 )]
@@ -140,34 +136,22 @@ impl Curve {
             Self::Order0(_) | Self::Order1(_) => String::new(),
             Self::Order2(c) => format!("({}, {}), ", java_num(c.cx0), java_num(c.cy0)),
             Self::Order3(c) => {
-                let (cx0v, cy0v, cx1v, cy1v) = (
-                    if c.direction == INCREASING {
-                        c.cx0
-                    } else {
-                        c.cx1
-                    },
-                    if c.direction == INCREASING {
-                        c.cy0
-                    } else {
-                        c.cy1
-                    },
-                    if c.direction == DECREASING {
-                        c.cx0
-                    } else {
-                        c.cx1
-                    },
-                    if c.direction == DECREASING {
-                        c.cy0
-                    } else {
-                        c.cy1
-                    },
-                );
+                let first_ctrl = if c.direction == INCREASING {
+                    Point2d::new(c.cx0, c.cy0)
+                } else {
+                    Point2d::new(c.cx1, c.cy1)
+                };
+                let second_ctrl = if c.direction == DECREASING {
+                    Point2d::new(c.cx0, c.cy0)
+                } else {
+                    Point2d::new(c.cx1, c.cy1)
+                };
                 format!(
                     "({}, {}), ({}, {}), ",
-                    java_num(cx0v),
-                    java_num(cy0v),
-                    java_num(cx1v),
-                    java_num(cy1v)
+                    java_num(first_ctrl.x),
+                    java_num(first_ctrl.y),
+                    java_num(second_ctrl.x),
+                    java_num(second_ctrl.y)
                 )
             }
         }

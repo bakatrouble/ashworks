@@ -3,9 +3,8 @@ lint|clippy::approx_constant|1
 lint|clippy::cognitive_complexity|2
 lint|clippy::implicit_hasher|1
 lint|clippy::module_inception|2
-lint|clippy::similar_names|2
 lint|clippy::struct_excessive_bools|24
 lint|clippy::too_many_lines|3
 lint|non_upper_case_globals|1
 parity|all|0
-total|all|339
+total|all|337
