@@ -10,6 +10,7 @@ pub mod effective_context;
 pub mod eliminate_breaks;
 pub mod final_process;
 pub mod finalize;
+pub mod finalize_phases;
 pub mod fix_switch_end;
 pub mod form_if;
 pub mod get_loops;
