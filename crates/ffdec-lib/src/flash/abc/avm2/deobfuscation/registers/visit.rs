@@ -50,10 +50,6 @@ fn is_branch(code: i32) -> bool {
     is_if_type(code) || code == op::LookupSwitch
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn visit_code(
     code: &Avm2Code,
     body: &MethodBody,
@@ -102,28 +98,8 @@ fn visit_code(
                 let _ = behavior.execute(&mut local_data, &constants, ins);
             }
 
-            if is_set_local(def_code) {
-                let reg_id = register_id(ins);
-                if !ignored.contains(&reg_id) {
-                    return Some((reg_id, ins.dup()));
-                }
-            } else if is_get_local(def_code) {
-                let reg_id = register_id(ins);
-                if !ignored.contains(&reg_id) && !ignored_gets.contains(&reg_id) {
-                    return Some((reg_id, ins.dup()));
-                }
-            } else if !matches!(
-                def_code,
-                op::Kill | op::Debug | op::DebugLine | op::DebugFile
-            ) {
-                for (operand_pos, operand_kind) in ins.definition.operands.iter().enumerate() {
-                    if *operand_kind == DAT_LOCAL_REG_INDEX {
-                        let reg_id = ins.operands.get(operand_pos).copied().unwrap_or(0);
-                        if !ignored.contains(&reg_id) {
-                            return Some((reg_id, ins.dup()));
-                        }
-                    }
-                }
+            if let Some(hit) = visit_reg_hit(ins, ignored, ignored_gets) {
+                return Some(hit);
             }
 
             idx += 1;
@@ -150,6 +126,39 @@ fn visit_code(
             }
             if matches!(def_code, op::ReturnValue | op::Throw | op::ReturnVoid) {
                 break;
+            }
+        }
+    }
+    None
+}
+
+/// Register-hit probe of [`visit_code`].
+fn visit_reg_hit(
+    ins: &Avm2Instruction,
+    ignored: &HashSet<i32>,
+    ignored_gets: &HashSet<i32>,
+) -> Option<(i32, Avm2Instruction)> {
+    let def_code = ins.definition.code;
+    if is_set_local(def_code) {
+        let reg_id = register_id(ins);
+        if !ignored.contains(&reg_id) {
+            return Some((reg_id, ins.dup()));
+        }
+    } else if is_get_local(def_code) {
+        let reg_id = register_id(ins);
+        if !ignored.contains(&reg_id) && !ignored_gets.contains(&reg_id) {
+            return Some((reg_id, ins.dup()));
+        }
+    } else if !matches!(
+        def_code,
+        op::Kill | op::Debug | op::DebugLine | op::DebugFile
+    ) {
+        for (operand_pos, operand_kind) in ins.definition.operands.iter().enumerate() {
+            if *operand_kind == DAT_LOCAL_REG_INDEX {
+                let reg_id = ins.operands.get(operand_pos).copied().unwrap_or(0);
+                if !ignored.contains(&reg_id) {
+                    return Some((reg_id, ins.dup()));
+                }
             }
         }
     }

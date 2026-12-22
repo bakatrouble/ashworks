@@ -33,7 +33,9 @@ use crate::flash::EcmaValue;
 
 pub mod mxml_methods;
 pub mod mxml_tag;
-use mxml_tag::{get_tag_name_for_member, get_tag_name_named, matching_method_traits_by_name};
+pub mod trait_content;
+use mxml_tag::get_tag_name_for_member;
+use trait_content::{MxmlTraitCtx, mxml_trait_content};
 pub mod xml_pretty;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -42,15 +44,11 @@ use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, find_body_rc};
 use crate::flash::ecma::number_to_string;
-use crate::flash::xfl::initializer_analysis::stmt_assign_parts;
-use crate::ir::query::call_parts;
-use crate::ir::query::const_ecma_value;
-use mxml_methods::{handle_mxml_arr_method, handle_mxml_method};
 use xml_pretty::pretty_format_xml;
 
 /// Insertion-ordered namespace map (Java
 /// `Map<String, String>` namespaces).
-type Namespaces = Vec<(String, String)>;
+pub(super) type Namespaces = Vec<(String, String)>;
 
 pub(super) fn ns_put(namespaces: &mut Namespaces, key: &str, value: &str) {
     namespaces.push((key.to_string(), value.to_string()));
@@ -221,11 +219,6 @@ pub(super) fn render_element(name: &str, attrs: &[(String, String)], body: Optio
 
 /// MXML for one method's constructed object (Java
 #[must_use]
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn generate_mxml(
     swf_version: i32,
     abc_index: &AbcIndexing,
@@ -237,125 +230,91 @@ pub fn generate_mxml(
         "fx".to_string(),
         "http://ns.adobe.com/mxml/2009".to_string(),
     )];
+    if pack
+        .abc
+        .scripts
+        .get(usize::try_from(pack.script_index).unwrap_or(usize::MAX))
+        .is_none()
+    {
+        return out;
+    }
+    let _pool = Avm2ConstantPool::new(pack.abc.clone());
+    for ti in &pack.trait_indices {
+        generate_mxml_trait(
+            &mut out,
+            &mut namespaces,
+            abc_index,
+            pack,
+            *ti,
+            swf_version,
+            deobfuscation_mode,
+        );
+    }
+    let hdr = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n";
+    format!("{hdr}{}", pretty_format_xml(&out, 5))
+}
+
+/// One class trait of [`generate_mxml`].
+fn generate_mxml_trait(
+    out: &mut String,
+    namespaces: &mut Namespaces,
+    abc_index: &AbcIndexing,
+    pack: &ScriptPack,
+    ti: usize,
+    swf_version: i32,
+    deobfuscation_mode: i32,
+) {
     let Some(script) = pack
         .abc
         .scripts
         .get(usize::try_from(pack.script_index).unwrap_or(usize::MAX))
     else {
-        return out;
+        return;
     };
-    let _pool = Avm2ConstantPool::new(pack.abc.clone());
-    for ti in &pack.trait_indices {
-        let Some(trait_) = script.traits.get(*ti) else {
-            continue;
-        };
-        if trait_.tag() != 4 {
-            continue;
-        }
-        let class_index = i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX);
-        let Some(instance) = pack
-            .abc
-            .instances
-            .get(usize::try_from(class_index).unwrap_or(usize::MAX))
-        else {
-            continue;
-        };
-        let super_index = i32::try_from(instance.super_name).unwrap_or(i32::MAX);
-        let tag_name = get_tag_name(pack, super_index, super_index, &mut namespaces);
-        let mut tag_prop: Vec<(String, String)> = Vec::new();
-        let mut tag_content = String::new();
-        let items = convert_for_mxml(
-            abc_index,
-            pack,
-            instance.init_method,
-            class_index,
-            trait_,
-            swf_version,
-            deobfuscation_mode,
-        );
-        for item in &items.stmts {
-            let Some((target, value, init_property)) = stmt_assign_parts(item) else {
-                continue;
-            };
-            if !init_property {
-                continue;
-            }
-            let crate::ir::ExprKind::Member {
-                base: Some(base),
-                eval_name: Some(prop_name),
-                ..
-            } = &target.kind
-            else {
-                continue;
-            };
-            if !matches!(base.kind, crate::ir::ExprKind::This { .. }) {
-                continue;
-            }
-            let prop_name = prop_name.to_string();
-            let Some(val) = value.as_ref() else {
-                continue;
-            };
-            if let Some((_receiver, Some(call_name), _args)) = call_parts(val) {
-                let subtag = get_tag_name_named(pack, super_index, &prop_name, &mut namespaces);
-                let mut inner = String::new();
-                for matched in matching_method_traits_by_name(pack, class_index, &call_name) {
-                    inner.push_str(&handle_mxml_method(
-                        swf_version,
-                        abc_index,
-                        &mut namespaces,
-                        pack,
-                        class_index,
-                        matched,
-                        deobfuscation_mode,
-                    ));
-                }
-                tag_content.push_str(&render_element(&subtag, &[], Some(&inner)));
-            } else if let crate::ir::ExprKind::New { callee, args } = &val.kind {
-                if let crate::ir::ExprKind::Member { display, .. } = &callee.kind {
-                    let qualified = display.replace("::", ".");
-                    if qualified == "mx.core.DeferredInstanceFromFunction"
-                        && let Some(arg) = args.first()
-                        && let crate::ir::ExprKind::Member {
-                            base: Some(arg_base),
-                            eval_name: Some(gp_name),
-                            ..
-                        } = &arg.kind
-                        && matches!(arg_base.kind, crate::ir::ExprKind::This { .. })
-                    {
-                        for matched in matching_method_traits_by_name(pack, class_index, gp_name) {
-                            tag_content.push_str(&handle_mxml_arr_method(
-                                swf_version,
-                                abc_index,
-                                &mut namespaces,
-                                pack,
-                                class_index,
-                                matched,
-                                deobfuscation_mode,
-                            ));
-                        }
-                    }
-                }
-            } else {
-                tag_prop.push((prop_name.clone(), ecma_to_string(const_ecma_value(val))));
-            }
-        }
-        let mut attrs: Vec<(String, String)> = namespaces
-            .iter()
-            .map(|(ns, uri)| (format!("xmlns:{ns}"), uri.clone()))
-            .collect();
-        if !tag_content.is_empty() {
-            attrs.extend(tag_prop.iter().cloned());
-        }
-        out.push_str(&render_element(
-            &tag_name,
-            &attrs,
-            if tag_content.is_empty() {
-                None
-            } else {
-                Some(&tag_content)
-            },
-        ));
+    let Some(trait_) = script.traits.get(ti) else {
+        return;
+    };
+    if trait_.tag() != 4 {
+        return;
     }
-    let hdr = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n";
-    format!("{hdr}{}", pretty_format_xml(&out, 5))
+    let class_index = i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX);
+    let Some(instance) = pack
+        .abc
+        .instances
+        .get(usize::try_from(class_index).unwrap_or(usize::MAX))
+    else {
+        return;
+    };
+    let super_index = i32::try_from(instance.super_name).unwrap_or(i32::MAX);
+    let tag_name = get_tag_name(pack, super_index, super_index, namespaces);
+    let mut ctx = MxmlTraitCtx {
+        abc_index,
+        namespaces,
+        pack,
+        swf_version,
+        deobfuscation_mode,
+    };
+    let (tag_prop, tag_content) = mxml_trait_content(
+        &mut ctx,
+        class_index,
+        super_index,
+        instance.init_method,
+        trait_,
+    );
+    let mut attrs: Vec<(String, String)> = namespaces
+        .iter()
+        .map(|(ns, uri)| (format!("xmlns:{ns}"), uri.clone()))
+        .collect();
+    if !tag_content.is_empty() {
+        attrs.extend(tag_prop.iter().cloned());
+    }
+    out.push_str(&render_element(
+        &tag_name,
+        &attrs,
+        if tag_content.is_empty() {
+            None
+        } else {
+            Some(&tag_content)
+        },
+    ));
 }

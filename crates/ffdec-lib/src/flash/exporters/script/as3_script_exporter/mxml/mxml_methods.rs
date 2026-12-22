@@ -13,10 +13,8 @@ use crate::flash::xfl::initializer_analysis::{stmt_assign_parts, uncoerced};
 use crate::ir::query;
 use crate::ir::{ExprKind, ExprRef, Stmt};
 
-use super::{
-    Namespaces, convert_for_mxml, ecma_to_string, get_tag_name_for_member,
-    matching_method_traits_by_name,
-};
+use super::mxml_tag::matching_method_traits_by_name;
+use super::{Namespaces, convert_for_mxml, ecma_to_string, get_tag_name_for_member};
 
 /// Declared set-local `(reg, value)` of a statement.
 fn declared_set_local(stmt: &Stmt) -> Option<(i32, ExprRef)> {
