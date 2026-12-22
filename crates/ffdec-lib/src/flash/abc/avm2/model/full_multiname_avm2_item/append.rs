@@ -11,7 +11,6 @@ use crate::flash::abc::avm2::avm2_constant_pool::{
     Avm2ConstantPool, KIND_NAMESPACE, namespace_kind_to_prefix,
 };
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 
@@ -36,7 +35,7 @@ impl FullMultinameAvm2Item {
         &self,
         local_data: &LocalData,
         after_dot: bool,
-        parent_type: Option<&dyn GraphTargetItem>,
+        parent_type: Option<&crate::graph::type_item::TypeItem>,
         _is_static: bool,
     ) -> ItemTokens {
         let constants = local_data.constants_avm2.as_deref();
@@ -152,28 +151,22 @@ impl FullMultinameAvm2Item {
             // Java isAmbiguous via AbcIndexing when the
             // parent type is a TypeItem
             // (FullMultinameAVM2Item.java:259-264).
-            let is_ambiguous: Option<bool> = parent_type
-                .and_then(|parent| {
-                    parent
-                        .as_any()
-                        .downcast_ref::<crate::graph::type_item::TypeItem>()
-                })
-                .and_then(|parent_item| {
-                    let raw_name = constants.multiname_get_name(
-                        self.multiname_index,
-                        &local_data.used_deobfuscations,
-                        fully_qualified_names,
-                        true,
-                        true,
-                    );
-                    let parent_name = parent_item.full_type_name.to_string();
-                    let abc_index = local_data.abc_index.as_ref()?;
-                    let abc_pos = local_data
-                        .abc
-                        .as_ref()
-                        .and_then(|abc| abc_index.abc_pos_of(abc));
-                    abc_index.is_property_ambiguous(abc_pos, &raw_name, &parent_name, true, true)
-                });
+            let is_ambiguous: Option<bool> = parent_type.and_then(|parent_item| {
+                let raw_name = constants.multiname_get_name(
+                    self.multiname_index,
+                    &local_data.used_deobfuscations,
+                    fully_qualified_names,
+                    true,
+                    true,
+                );
+                let parent_name = parent_item.full_type_name.to_string();
+                let abc_index = local_data.abc_index.as_ref()?;
+                let abc_pos = local_data
+                    .abc
+                    .as_ref()
+                    .and_then(|abc| abc_index.abc_pos_of(abc));
+                abc_index.is_property_ambiguous(abc_pos, &raw_name, &parent_name, true, true)
+            });
             let mut prefix_toks: String = String::new();
             if local_namespace || is_ambiguous.is_none() || is_ambiguous == Some(true) {
                 if let Some(custom) = &custom_ns {

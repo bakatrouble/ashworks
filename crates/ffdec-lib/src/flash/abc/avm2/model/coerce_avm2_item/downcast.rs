@@ -11,7 +11,6 @@ use ash_abc_core::structured::Abc;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::{AbcIndexing, ClassIndexRec};
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::and_or_items::AndItem;
 use crate::graph::model::and_or_items::OrItem;
 use crate::graph::model::ternar_op_item::TernarOpItem;
@@ -27,17 +26,27 @@ use crate::graph::type_item::TypeItem;
 pub(crate) fn is_downcast(
     abc_index: Option<&AbcIndexing>,
     value: crate::graph::item_arena::ItemId,
-    value_type: &dyn GraphTargetItem,
-    type_item: &dyn GraphTargetItem,
+    value_type: crate::graph::item_arena::ItemId,
+    type_item: crate::graph::item_arena::ItemId,
     abc: Option<&Rc<Abc>>,
 ) -> bool {
     let Some(abc_index) = abc_index else {
         return false;
     };
-    let Some(value_type_item) = value_type.as_any().downcast_ref::<TypeItem>() else {
+    let Some(value_type_name_owned) = crate::graph::item_arena::with_item(value_type, |item| {
+        item.as_any()
+            .downcast_ref::<TypeItem>()
+            .map(|t| t.full_type_name.clone())
+    })
+    .flatten() else {
         return false;
     };
-    let Some(target_item) = type_item.as_any().downcast_ref::<TypeItem>() else {
+    let Some(type_name_owned) = crate::graph::item_arena::with_item(type_item, |item| {
+        item.as_any()
+            .downcast_ref::<TypeItem>()
+            .map(|t| t.full_type_name.clone())
+    })
+    .flatten() else {
         return false;
     };
     let not_coerced =
@@ -59,8 +68,8 @@ pub(crate) fn is_downcast(
         // AS3 gives them any type.
         return false;
     }
-    let type_name = &target_item.full_type_name;
-    let value_type_name = &value_type_item.full_type_name;
+    let type_name = &type_name_owned;
+    let value_type_name = &value_type_name_owned;
     if type_name == value_type_name || type_name.to_raw_string() == "Object" {
         return false;
     }

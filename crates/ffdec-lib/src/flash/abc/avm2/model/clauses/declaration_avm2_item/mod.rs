@@ -107,11 +107,9 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.reg_index = local_reg.reg_index;
             }
             let type_toks: String = (if let Some(type_item) = &self.type_item
-                && type_is_bounded(&**crate::graph::unit_arena::must_rc(*type_item))
+                && type_is_bounded(*type_item)
             {
-                self.base().src_data_mut().declared_type = Some(declared_type_of(Some(
-                    &**crate::graph::unit_arena::must_rc(*type_item),
-                )));
+                self.base().src_data_mut().declared_type = Some(declared_type_of(Some(*type_item)));
                 Some(format!(
                     ":{}",
                     crate::graph::item_arena::with_item(*type_item, |item| item
@@ -134,11 +132,9 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.declaration = true;
             }
             let type_toks: String = (if let Some(type_item) = &self.type_item
-                && type_is_bounded(&**crate::graph::unit_arena::must_rc(*type_item))
+                && type_is_bounded(*type_item)
             {
-                self.base().src_data_mut().declared_type = Some(declared_type_of(Some(
-                    &**crate::graph::unit_arena::must_rc(*type_item),
-                )));
+                self.base().src_data_mut().declared_type = Some(declared_type_of(Some(*type_item)));
                 Some(format!(
                     ":{}",
                     crate::graph::item_arena::with_item(*type_item, |item| item
@@ -168,12 +164,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.local_name = Some(local_name.clone());
                 src_data.declaration = true;
                 src_data.reg_index = set_local.reg_index;
-                src_data.declared_type = Some(declared_type_of(
-                    self.type_item
-                        .and_then(crate::graph::item_arena::item_rc)
-                        .as_ref()
-                        .map(|rc| &***rc),
-                ));
+                src_data.declared_type = Some(declared_type_of(self.type_item));
             }
             let set_item = set_local;
             let type_toks: String = self.type_item.as_ref().map_or_default(|type_item| {
@@ -212,12 +203,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 let mut src_data = self.base().src_data_mut();
                 src_data.local_name = Some(set_slot.get_name_as_str(local_data));
                 src_data.declaration = true;
-                src_data.declared_type = Some(declared_type_of(
-                    self.type_item
-                        .and_then(crate::graph::item_arena::item_rc)
-                        .as_ref()
-                        .map(|rc| &***rc),
-                ));
+                src_data.declared_type = Some(declared_type_of(self.type_item));
             }
             let set_item = set_slot;
             let type_toks: String = self.type_item.as_ref().map_or_default(|type_item| {
@@ -265,12 +251,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 let mut src_data = self.base().src_data_mut();
                 src_data.local_name.clone_from(&resolved_name);
                 src_data.declaration = true;
-                src_data.declared_type = Some(declared_type_of(
-                    self.type_item
-                        .and_then(crate::graph::item_arena::item_rc)
-                        .as_ref()
-                        .map(|rc| &***rc),
-                ));
+                src_data.declared_type = Some(declared_type_of(self.type_item));
             }
             let mut used = local_data.used_deobfuscations.clone();
             let printed = crate::flash::identifiers_deobfuscation::print::print_identifier(

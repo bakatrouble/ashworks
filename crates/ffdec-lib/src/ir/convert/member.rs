@@ -188,10 +188,13 @@ pub(super) fn convert_member_like(
     let display = {
         let mut ld = ctx.ld().clone();
         ld.generated_namespaces = Some(ctx.gen_ns.clone());
+        let parent_rc = crate::graph::unit_arena::must_rc(parent_type);
         full.tokens_full(
             &ld,
             true,
-            Some(&**crate::graph::unit_arena::must_rc(parent_type)),
+            parent_rc
+                .as_any()
+                .downcast_ref::<crate::graph::type_item::TypeItem>(),
             false,
         )
         .render_as3()

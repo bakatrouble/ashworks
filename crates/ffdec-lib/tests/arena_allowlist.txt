@@ -13,15 +13,11 @@ dyn-target|flash/abc/avm2/instructions/other/bodies_c.rs|1
 dyn-target|flash/abc/avm2/instructions/other/bodies_f.rs|1
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/handle.rs|1
 dyn-target|flash/abc/avm2/instructions/stack/bodies_e.rs|1
-dyn-target|flash/abc/avm2/model/avm2_item/format_property.rs|2
 dyn-target|flash/abc/avm2/model/avm2_item/mod.rs|1
 dyn-target|flash/abc/avm2/model/avm2_item/objects_hash_code_module.rs|1
 dyn-target|flash/abc/avm2/model/clauses/assignment_avm2_item.rs|1
-dyn-target|flash/abc/avm2/model/clauses/declaration_traits.rs|2
-dyn-target|flash/abc/avm2/model/coerce_avm2_item/downcast.rs|2
 dyn-target|flash/abc/avm2/model/coerce_avm2_item/mod.rs|1
 dyn-target|flash/abc/avm2/model/convert_avm2_item.rs|1
-dyn-target|flash/abc/avm2/model/full_multiname_avm2_item/append.rs|1
 dyn-target|flash/abc/avm2/model/name_value_pair.rs|1
 dyn-target|flash/abc/avm2/model/operations/add_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/set_property_avm2_item.rs|1

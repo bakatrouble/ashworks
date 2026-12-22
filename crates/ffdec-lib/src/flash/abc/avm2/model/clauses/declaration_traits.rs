@@ -3,7 +3,6 @@
 //! `declaration_avm2_item` for the layout limit.
 
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -14,22 +13,34 @@ use super::declaration_avm2_item::DeclarationAvm2Item;
 /// Whether a declared type is bounded (Java
 /// `type != null && !type.equals(TypeItem.UNBOUNDED) &&
 /// !type.equals(TypeItem.UNKNOWN)`).
-pub(super) fn type_is_bounded(item: &dyn GraphTargetItem) -> bool {
-    match item.as_any().downcast_ref::<TypeItem>() {
-        None => true,
-        Some(type_item) => {
-            !type_item.type_eq(&TypeItem::unknown())
-                && !type_item.type_eq(&TypeItem::from_name(Some("*")))
+pub(super) fn type_is_bounded(item: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item, |item| {
+        match item.as_any().downcast_ref::<TypeItem>() {
+            None => true,
+            Some(type_item) => {
+                !type_item.type_eq(&TypeItem::unknown())
+                    && !type_item.type_eq(&TypeItem::from_name(Some("*")))
+            }
         }
-    }
+    })
+    .unwrap_or_default()
 }
 
 /// Declared type for src-data (Java
 /// `(type instanceof TypeItem) ? ((TypeItem) type)
 /// .fullTypeName: DottedChain.ALL`).
-pub(super) fn declared_type_of(type_item: Option<&dyn GraphTargetItem>) -> DottedChain {
-    match type_item.and_then(|item| item.as_any().downcast_ref::<TypeItem>()) {
-        Some(type_item) => type_item.full_type_name.clone(),
+pub(super) fn declared_type_of(type_item: Option<crate::graph::item_arena::ItemId>) -> DottedChain {
+    let found = type_item
+        .and_then(|id| {
+            crate::graph::item_arena::with_item(id, |item| {
+                item.as_any()
+                    .downcast_ref::<TypeItem>()
+                    .map(|t| t.full_type_name.clone())
+            })
+        })
+        .flatten();
+    match found {
+        Some(name) => name,
         None => DottedChain::all(),
     }
 }

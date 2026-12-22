@@ -252,8 +252,8 @@ pub(super) fn convert_family(
             crate::flash::abc::avm2::model::coerce_avm2_item::downcast::is_downcast(
                 ctx.ld().abc_index.as_deref(),
                 vid,
-                &**crate::graph::unit_arena::must_rc(ret),
-                &**crate::graph::unit_arena::must_rc(v.type_obj),
+                ret,
+                v.type_obj,
                 ctx.ld().abc.as_ref(),
             )
         });

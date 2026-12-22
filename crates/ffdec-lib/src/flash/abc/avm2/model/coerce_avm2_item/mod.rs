@@ -205,8 +205,8 @@ impl GraphTargetItem for CoerceAvm2Item {
                     downcast::is_downcast(
                         local_data.abc_index.as_deref(),
                         value_id,
-                        &**crate::graph::unit_arena::must_rc(value_return_type),
-                        &**crate::graph::unit_arena::must_rc(self.type_obj),
+                        value_return_type,
+                        self.type_obj,
                         local_data.abc.as_ref(),
                     )
                 });

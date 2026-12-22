@@ -91,7 +91,17 @@ pub fn get_lexical_package_property_name(
 /// name, or `None` when no qualification is needed.
 fn get_shadowed_trait_qualifier(
     local_data: &LocalData,
-    property_name: &dyn GraphTargetItem,
+    property_name: crate::graph::item_arena::ItemId,
+) -> Option<String> {
+    crate::graph::item_arena::with_item(property_name, |property_name| {
+        get_shadowed_trait_qualifier_inner(local_data, property_name)
+    })
+    .flatten()
+}
+
+fn get_shadowed_trait_qualifier_inner<T: GraphTargetItem + ?Sized>(
+    local_data: &LocalData,
+    property_name: &T,
 ) -> Option<String> {
     let full = property_name
         .as_any()
@@ -247,7 +257,7 @@ pub fn format_property_tokens(
             );
             parent_type = Some(TypeItem::from_chain(chain));
         }
-        let qualifier_toks: String = get_shadowed_trait_qualifier(local_data, &**effective_rc)
+        let qualifier_toks: String = get_shadowed_trait_qualifier(local_data, effective_name)
             .map_or_else(String::new, |qualifier| format!("{qualifier}."));
         // Java casts here for the name; unreachable when
         // `empty` came from a findproperty chain. Defensive
@@ -256,15 +266,8 @@ pub fn format_property_tokens(
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
         {
-            full.tokens_full(
-                local_data,
-                false,
-                parent_type
-                    .as_ref()
-                    .map(|item| item as &dyn GraphTargetItem),
-                is_static,
-            )
-            .render_as3()
+            full.tokens_full(local_data, false, parent_type.as_ref(), is_static)
+                .render_as3()
         } else {
             effective_rc.tokens(local_data).render_as3()
         };
@@ -359,11 +362,12 @@ pub fn format_property_tokens(
             } else {
                 String::new()
             };
+        let return_type_rc = crate::graph::unit_arena::must_rc(return_type);
         let full_toks = full
             .tokens_full(
                 local_data,
                 true,
-                Some(&**crate::graph::unit_arena::must_rc(return_type)),
+                return_type_rc.as_any().downcast_ref::<TypeItem>(),
                 is_static,
             )
             .render_as3();
