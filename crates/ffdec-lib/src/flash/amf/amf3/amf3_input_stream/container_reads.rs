@@ -85,10 +85,6 @@ pub(crate) fn read_array(
     Ok(ret_value)
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(crate) fn read_object(
     input: &mut Amf3InputStream<'_>,
     serializers: &Serializers,
@@ -101,33 +97,8 @@ pub(crate) fn read_object(
         return Ok(object_ref(object_table, u));
     }
     let traits: Traits = if ((u >> 1) & 1) == 1 {
-        let externalized = ((u >> 2) & 1) == 1;
-        if externalized {
-            let class_name = input.read_utf8_vr(string_table)?;
-            let Some(handler) = serializers.get(&class_name) else {
-                let incomplete = ObjectType::new_serialized(
-                    Traits::new(&class_name, false, Vec::new()),
-                    None,
-                    ListMap::new(),
-                );
-                return Err(Amf3ReadError::no_serializer(
-                    NoSerializerExistsException::new(
-                        &class_name,
-                        Some(Amf3Value::Object(Rc::new(RefCell::new(incomplete)))),
-                    ),
-                ));
-            };
-            let start_pos = input.get_pos();
-            let members = handler.read_object(&class_name, input)?;
-            let end_pos = input.get_pos();
-            let serialized_data = input.read_bytes_range(start_pos, end_pos);
-            let ret = Amf3Value::Object(Rc::new(RefCell::new(ObjectType::new_serialized(
-                Traits::new(&class_name, false, Vec::new()),
-                Some(serialized_data),
-                members,
-            ))));
-            object_table.push(ret.clone());
-            return Ok(ret);
+        if ((u >> 2) & 1) == 1 {
+            return read_externalized_object(input, serializers, object_table, string_table);
         }
         let dynamic = ((u >> 3) & 1) == 1;
         let num_sealed = usize::try_from(u >> 4).unwrap_or(0);
@@ -204,6 +175,41 @@ pub(crate) fn read_object(
         ret_object.borrow_mut().set_dynamic_members(dynamic_members);
     }
     Ok(ret_value)
+}
+
+/// Externalized-object branch of [`read_object`]
+/// (Java `readObject` with the externalized bit set).
+fn read_externalized_object(
+    input: &mut Amf3InputStream<'_>,
+    serializers: &Serializers,
+    object_table: &mut Vec<Amf3Value>,
+    string_table: &mut Vec<String>,
+) -> Amf3ReadResult<Amf3Value> {
+    let class_name = input.read_utf8_vr(string_table)?;
+    let Some(handler) = serializers.get(&class_name) else {
+        let incomplete = ObjectType::new_serialized(
+            Traits::new(&class_name, false, Vec::new()),
+            None,
+            ListMap::new(),
+        );
+        return Err(Amf3ReadError::no_serializer(
+            NoSerializerExistsException::new(
+                &class_name,
+                Some(Amf3Value::Object(Rc::new(RefCell::new(incomplete)))),
+            ),
+        ));
+    };
+    let start_pos = input.get_pos();
+    let members = handler.read_object(&class_name, input)?;
+    let end_pos = input.get_pos();
+    let serialized_data = input.read_bytes_range(start_pos, end_pos);
+    let ret = Amf3Value::Object(Rc::new(RefCell::new(ObjectType::new_serialized(
+        Traits::new(&class_name, false, Vec::new()),
+        Some(serialized_data),
+        members,
+    ))));
+    object_table.push(ret.clone());
+    Ok(ret)
 }
 
 pub(crate) fn read_vector_object(

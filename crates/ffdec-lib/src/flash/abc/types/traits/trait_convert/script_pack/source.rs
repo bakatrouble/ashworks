@@ -8,6 +8,8 @@ use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDe
 use crate::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
 use std::collections::HashSet;
 
+use ash_abc_core::structured::Script;
+
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
@@ -34,10 +36,6 @@ impl ScriptPack {
     /// otherwise), populating shared `ConvertData` before
     /// `to_source_pack_source` prints. Returns whether the script
     /// initializer is empty.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     pub fn convert_pack(
         &self,
         abc_index: &AbcIndexing,
@@ -52,54 +50,15 @@ impl ScriptPack {
         else {
             return true;
         };
-        let mut script_initializer_is_empty = true;
         let prev_prepass = convert_data.prepass;
         convert_data.prepass = true;
-        if (self.is_simple || self.trait_indices.is_empty())
-            && let Some(body_rc) = find_body_rc(&self.abc, script.init_method)
-        {
-            let key = MethodCacheKey {
-                method: script.init_method,
-                class_index: -1,
-                script_index: self.script_index,
-                is_static: true,
-                initializer: TRAIT_SCRIPT_INITIALIZER,
-            };
-            let cached = if let Some(cached) = convert_data.cached_method(&key) {
-                cached
-            } else {
-                let mut seen: HashSet<i32> = HashSet::new();
-                let (items, local_reg_names) =
-                    convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
-                        abc: &self.abc,
-                        abc_index,
-                        body: &body_rc,
-                        swf_version,
-                        script_index: self.script_index,
-                        class_index: -1,
-                        convert_data,
-                        call_stack: vec![body_rc.clone()],
-                        path: "",
-                        fully_qualified_names: &[],
-                        is_static: true,
-                        initializer_type: TRAIT_SCRIPT_INITIALIZER,
-                        init_traits: Some(script.traits.clone()),
-                        seen_methods: &mut seen,
-                        used_deobfuscations,
-                    });
-                convert_data.store_method(
-                    key,
-                    CachedMethod {
-                        body: items,
-                        seen_methods: seen,
-                        used_deobfuscations: used_deobfuscations.clone(),
-                        local_reg_names,
-                    },
-                )
-            };
-            script_initializer_is_empty =
-                cached.body.stmts.iter().all(crate::ir::Stmt::is_empty_stmt);
-        }
+        let script_initializer_is_empty = self.prepass_initializer_empty(
+            abc_index,
+            convert_data,
+            swf_version,
+            used_deobfuscations,
+            script,
+        );
         let pool = Avm2ConstantPool::new(self.abc.clone());
         let mut generated = GeneratedNamespaces::new();
         for trait_index in &self.trait_indices {
@@ -154,6 +113,66 @@ impl ScriptPack {
             }
         }
         convert_data.prepass = prev_prepass;
+        script_initializer_is_empty
+    }
+
+    /// Prepass conversion of the script initializer
+    /// (Java `ScriptPack.convert` cache probe):
+    /// true when the initializer is empty.
+    fn prepass_initializer_empty(
+        &self,
+        abc_index: &AbcIndexing,
+        convert_data: &mut ConvertData,
+        swf_version: i32,
+        used_deobfuscations: &HashSet<String>,
+        script: &Script,
+    ) -> bool {
+        let mut script_initializer_is_empty = true;
+        if (self.is_simple || self.trait_indices.is_empty())
+            && let Some(body_rc) = find_body_rc(&self.abc, script.init_method)
+        {
+            let key = MethodCacheKey {
+                method: script.init_method,
+                class_index: -1,
+                script_index: self.script_index,
+                is_static: true,
+                initializer: TRAIT_SCRIPT_INITIALIZER,
+            };
+            let cached = if let Some(cached) = convert_data.cached_method(&key) {
+                cached
+            } else {
+                let mut seen: HashSet<i32> = HashSet::new();
+                let (items, local_reg_names) =
+                    convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
+                        abc: &self.abc,
+                        abc_index,
+                        body: &body_rc,
+                        swf_version,
+                        script_index: self.script_index,
+                        class_index: -1,
+                        convert_data,
+                        call_stack: vec![body_rc.clone()],
+                        path: "",
+                        fully_qualified_names: &[],
+                        is_static: true,
+                        initializer_type: TRAIT_SCRIPT_INITIALIZER,
+                        init_traits: Some(script.traits.clone()),
+                        seen_methods: &mut seen,
+                        used_deobfuscations,
+                    });
+                convert_data.store_method(
+                    key,
+                    CachedMethod {
+                        body: items,
+                        seen_methods: seen,
+                        used_deobfuscations: used_deobfuscations.clone(),
+                        local_reg_names,
+                    },
+                )
+            };
+            script_initializer_is_empty =
+                cached.body.stmts.iter().all(crate::ir::Stmt::is_empty_stmt);
+        }
         script_initializer_is_empty
     }
 

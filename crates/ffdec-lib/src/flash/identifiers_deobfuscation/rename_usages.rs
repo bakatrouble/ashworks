@@ -79,107 +79,12 @@ pub(super) fn collect_string_usages(abc: &Abc) -> HashSet<u32> {
 /// Usage types (Java `getStringUsageTypes`,
 /// `ABC.java:539-620`): `class` wins conflicts,
 /// else `name` (:543-547).
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(super) fn collect_usage_types(abc: &Abc) -> HashMap<u32, String> {
-    fn set_type(ret: &mut HashMap<u32, String>, index: u32, usage: &str) {
-        if index == 0 {
-            return;
-        }
-        match ret.get(&index) {
-            None => {
-                ret.insert(index, usage.to_string());
-            }
-            Some(existing) if usage != "name" && existing != usage => {
-                let winner = if usage == "class" || existing == "class" {
-                    "class"
-                } else {
-                    "name"
-                };
-                ret.insert(index, winner.to_string());
-            }
-            _ => {}
-        }
-    }
-    fn mn_name(abc: &Abc, mn_index: u32) -> u32 {
-        abc.pool
-            .multinames
-            .get(usize::try_from(mn_index).unwrap_or(usize::MAX))
-            .map_or(0, mn_name_index)
-    }
-    fn walk(
-        abc: &Abc,
-        traits: &[Trait],
-        ret: &mut HashMap<u32, String>,
-        visited_classes: &mut HashSet<usize>,
-        visited_bodies: &mut HashSet<usize>,
-    ) {
-        for tr in traits {
-            let str_index = mn_name(abc, tr.name);
-            let usage_type = match tr.tag() {
-                4 => {
-                    let ci = usize::try_from(tr.type_or_target).unwrap_or(usize::MAX);
-                    if visited_classes.insert(ci) {
-                        if let Some(class) = abc.classes.get(ci) {
-                            walk(abc, &class.traits, ret, visited_classes, visited_bodies);
-                        }
-                        if let Some(instance) = abc.instances.get(ci) {
-                            walk(abc, &instance.traits, ret, visited_classes, visited_bodies);
-                            set_type(ret, mn_name(abc, instance.name), "class");
-                            set_type(ret, mn_name(abc, instance.super_name), "class");
-                            for &iface in &instance.interfaces {
-                                set_type(ret, mn_name(abc, iface), "class");
-                            }
-                        }
-                    }
-                    "class"
-                }
-                1..=3 => {
-                    walk_body(abc, tr.method_info(), ret, visited_classes, visited_bodies);
-                    "method"
-                }
-                5 => {
-                    walk_body(abc, tr.method_info(), ret, visited_classes, visited_bodies);
-                    "function"
-                }
-                0 => "var",
-                6 => "const",
-                _ => "",
-            };
-            set_type(ret, str_index, usage_type);
-        }
-    }
-    fn walk_body(
-        abc: &Abc,
-        method_index: u32,
-        ret: &mut HashMap<u32, String>,
-        visited_classes: &mut HashSet<usize>,
-        visited_bodies: &mut HashSet<usize>,
-    ) {
-        let Some(pos) = abc
-            .bodies
-            .iter()
-            .position(|body| body.method == method_index)
-        else {
-            return;
-        };
-        if visited_bodies.insert(pos) {
-            walk(
-                abc,
-                &abc.bodies[pos].traits,
-                ret,
-                visited_classes,
-                visited_bodies,
-            );
-        }
-    }
     let mut ret: HashMap<u32, String> = HashMap::new();
     let mut visited_classes = HashSet::new();
     let mut visited_bodies = HashSet::new();
     for script in &abc.scripts {
-        walk(
+        usage_walk_traits(
             abc,
             &script.traits,
             &mut ret,
@@ -188,4 +93,104 @@ pub(super) fn collect_usage_types(abc: &Abc) -> HashMap<u32, String> {
         );
     }
     ret
+}
+
+/// Records one string-index usage kind, keeping
+/// `class` over `name` on conflict.
+fn usage_set_type(ret: &mut HashMap<u32, String>, index: u32, usage: &str) {
+    if index == 0 {
+        return;
+    }
+    match ret.get(&index) {
+        None => {
+            ret.insert(index, usage.to_string());
+        }
+        Some(existing) if usage != "name" && existing != usage => {
+            let winner = if usage == "class" || existing == "class" {
+                "class"
+            } else {
+                "name"
+            };
+            ret.insert(index, winner.to_string());
+        }
+        _ => {}
+    }
+}
+fn usage_mn_name(abc: &Abc, mn_index: u32) -> u32 {
+    abc.pool
+        .multinames
+        .get(usize::try_from(mn_index).unwrap_or(usize::MAX))
+        .map_or(0, mn_name_index)
+}
+fn usage_walk_traits(
+    abc: &Abc,
+    traits: &[Trait],
+    ret: &mut HashMap<u32, String>,
+    visited_classes: &mut HashSet<usize>,
+    visited_bodies: &mut HashSet<usize>,
+) {
+    for tr in traits {
+        let str_index = usage_mn_name(abc, tr.name);
+        let usage_type = match tr.tag() {
+            4 => {
+                let ci = usize::try_from(tr.type_or_target).unwrap_or(usize::MAX);
+                if visited_classes.insert(ci) {
+                    if let Some(class) = abc.classes.get(ci) {
+                        usage_walk_traits(abc, &class.traits, ret, visited_classes, visited_bodies);
+                    }
+                    if let Some(instance) = abc.instances.get(ci) {
+                        usage_walk_traits(
+                            abc,
+                            &instance.traits,
+                            ret,
+                            visited_classes,
+                            visited_bodies,
+                        );
+                        usage_set_type(ret, usage_mn_name(abc, instance.name), "class");
+                        usage_set_type(ret, usage_mn_name(abc, instance.super_name), "class");
+                        for &iface in &instance.interfaces {
+                            usage_set_type(ret, usage_mn_name(abc, iface), "class");
+                        }
+                    }
+                }
+                "class"
+            }
+            1..=3 => {
+                usage_walk_body(abc, tr.method_info(), ret, visited_classes, visited_bodies);
+                "method"
+            }
+            5 => {
+                usage_walk_body(abc, tr.method_info(), ret, visited_classes, visited_bodies);
+                "function"
+            }
+            0 => "var",
+            6 => "const",
+            _ => "",
+        };
+        usage_set_type(ret, str_index, usage_type);
+    }
+}
+fn usage_walk_body(
+    abc: &Abc,
+    method_index: u32,
+    ret: &mut HashMap<u32, String>,
+    visited_classes: &mut HashSet<usize>,
+    visited_bodies: &mut HashSet<usize>,
+) {
+    let Some(pos) = abc
+        .bodies
+        .iter()
+        .position(|body| body.method == method_index)
+    else {
+        return;
+    };
+    if visited_bodies.insert(pos) {
+        usage_walk_traits(
+            abc,
+            &abc.bodies[pos].traits,
+            ret,
+            visited_classes,
+            visited_bodies,
+        );
+    }
 }

@@ -69,6 +69,7 @@ fn register_ids(ins: &Avm2Instruction) -> Vec<i32> {
     regs
 }
 
+#[derive(Clone, Copy)]
 struct WalkCodeWindow {
     pos: i32,
     stack: i32,
@@ -79,11 +80,6 @@ impl Avm2Code {
     /// Walks code filling stats (Java `walkCode`).
     /// Returns `false` when a jump target is invalid
     /// (Java `ConvertException` → false).
-    #[expect(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     fn walk_code(
         &self,
         stats: &mut CodeStats,
@@ -100,101 +96,134 @@ impl Avm2Code {
         });
         let code_len = i32::try_from(self.code.len()).unwrap_or(i32::MAX);
 
-        'loopq: while let Some(window) = queue.pop_front() {
-            let mut pos = window.pos;
-            let mut stack = window.stack;
-            let mut scope = window.scope;
-            while pos < code_len {
-                let Some(ins) = self.code.get(usize::try_from(pos).unwrap_or(0)) else {
-                    break;
-                };
-                if stats
-                    .instruction_stats
-                    .get(usize::try_from(pos).unwrap_or(0))
-                    .is_some_and(|entry| entry.seen)
-                {
-                    continue 'loopq;
-                }
-                // NewFunctionIns autoFill branch: skipped
-                // (see module doc).
-                {
-                    let entry = &mut stats.instruction_stats[usize::try_from(pos).unwrap_or(0)];
-                    entry.seen = true;
-                    entry.stack_pos = stack;
-                    entry.scope_pos = scope;
-                }
-                let stack_delta = ins_stack_delta(ins, Some(abc));
-                let scope_delta = ins_scope_delta(ins, Some(abc));
-                stack += stack_delta;
-                scope += scope_delta;
-                {
-                    let entry = &mut stats.instruction_stats[usize::try_from(pos).unwrap_or(0)];
-                    entry.stack_pos_after = stack;
-                    entry.scope_pos_after = scope;
-                }
-                if stack > stats.max_stack {
-                    stats.max_stack = stack;
-                }
-                if scope > stats.max_scope {
-                    stats.max_scope = scope;
-                }
-                if ins.definition.code == avm2_instructions::DXNS
-                    || ins.definition.code == avm2_instructions::DXNSLate
-                {
-                    stats.has_set_dxns = true;
-                }
-                if ins.definition.code == avm2_instructions::NewActivation {
-                    stats.has_activation = true;
-                }
-                for reg in register_ids(ins) {
-                    handle_register(stats, reg);
-                }
-                let code_op = ins.definition.code;
-                if code_op == avm2_instructions::ReturnValue
-                    || code_op == avm2_instructions::ReturnVoid
-                    || code_op == avm2_instructions::Throw
-                {
-                    continue 'loopq;
-                }
-                if code_op == avm2_instructions::Jump {
-                    match self.adr2pos(ins.get_target_address()) {
-                        Ok(new_pos) => {
-                            pos = new_pos;
-                            continue;
-                        }
-                        Err(_) => return false,
+        while let Some(window) = queue.pop_front() {
+            if !self.walk_window(stats, abc, &mut queue, code_len, window) {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// One queued window of [`Self::walk_code`]: walks
+    /// straight-line code until a terminator, a seen
+    /// instruction, or the end of the code.
+    fn walk_window(
+        &self,
+        stats: &mut CodeStats,
+        abc: &Abc,
+        queue: &mut VecDeque<WalkCodeWindow>,
+        code_len: i32,
+        window: WalkCodeWindow,
+    ) -> bool {
+        let mut pos = window.pos;
+        let mut stack = window.stack;
+        let mut scope = window.scope;
+        while pos < code_len {
+            let Some(ins) = self.code.get(usize::try_from(pos).unwrap_or(0)) else {
+                return true;
+            };
+            if stats
+                .instruction_stats
+                .get(usize::try_from(pos).unwrap_or(0))
+                .is_some_and(|entry| entry.seen)
+            {
+                return true;
+            }
+            // NewFunctionIns autoFill branch: skipped
+            // (see module doc).
+            {
+                let entry = &mut stats.instruction_stats[usize::try_from(pos).unwrap_or(0)];
+                entry.seen = true;
+                entry.stack_pos = stack;
+                entry.scope_pos = scope;
+            }
+            let stack_delta = ins_stack_delta(ins, Some(abc));
+            let scope_delta = ins_scope_delta(ins, Some(abc));
+            stack += stack_delta;
+            scope += scope_delta;
+            {
+                let entry = &mut stats.instruction_stats[usize::try_from(pos).unwrap_or(0)];
+                entry.stack_pos_after = stack;
+                entry.scope_pos_after = scope;
+            }
+            if stack > stats.max_stack {
+                stats.max_stack = stack;
+            }
+            if scope > stats.max_scope {
+                stats.max_scope = scope;
+            }
+            if ins.definition.code == avm2_instructions::DXNS
+                || ins.definition.code == avm2_instructions::DXNSLate
+            {
+                stats.has_set_dxns = true;
+            }
+            if ins.definition.code == avm2_instructions::NewActivation {
+                stats.has_activation = true;
+            }
+            for reg in register_ids(ins) {
+                handle_register(stats, reg);
+            }
+            let code_op = ins.definition.code;
+            if code_op == avm2_instructions::ReturnValue
+                || code_op == avm2_instructions::ReturnVoid
+                || code_op == avm2_instructions::Throw
+            {
+                return true;
+            }
+            if code_op == avm2_instructions::Jump {
+                match self.adr2pos(ins.get_target_address()) {
+                    Ok(new_pos) => {
+                        pos = new_pos;
+                        continue;
                     }
-                } else if ins.definition.if_type {
-                    match self.adr2pos(ins.get_target_address()) {
-                        Ok(new_pos) => {
-                            queue.push_back(WalkCodeWindow {
-                                pos: new_pos,
-                                stack,
-                                scope,
-                            });
-                        }
-                        Err(_) => return false,
-                    }
+                    Err(_) => return false,
                 }
-                if code_op == avm2_instructions::LookupSwitch {
-                    for (i, operand) in ins.operands.iter().enumerate() {
-                        if i == 1 {
-                            continue;
-                        }
-                        let target_addr = self.pos2adr(pos) + i64::from(*operand);
-                        match self.adr2pos(target_addr) {
-                            Ok(new_pos) => {
-                                queue.push_back(WalkCodeWindow {
-                                    pos: new_pos,
-                                    stack,
-                                    scope,
-                                });
-                            }
-                            Err(_) => return false,
-                        }
+            } else if ins.definition.if_type {
+                match self.adr2pos(ins.get_target_address()) {
+                    Ok(new_pos) => {
+                        queue.push_back(WalkCodeWindow {
+                            pos: new_pos,
+                            stack,
+                            scope,
+                        });
                     }
+                    Err(_) => return false,
                 }
-                pos += 1;
+            }
+            if code_op == avm2_instructions::LookupSwitch
+                && !self.queue_switch_targets(ins, pos, stack, scope, queue)
+            {
+                return false;
+            }
+            pos += 1;
+        }
+        true
+    }
+
+    /// LookupSwitch branch of [`Self::walk_window`]:
+    /// queues every case target except operand 1.
+    fn queue_switch_targets(
+        &self,
+        ins: &Avm2Instruction,
+        pos: i32,
+        stack: i32,
+        scope: i32,
+        queue: &mut VecDeque<WalkCodeWindow>,
+    ) -> bool {
+        for (i, operand) in ins.operands.iter().enumerate() {
+            if i == 1 {
+                continue;
+            }
+            let target_addr = self.pos2adr(pos) + i64::from(*operand);
+            match self.adr2pos(target_addr) {
+                Ok(new_pos) => {
+                    queue.push_back(WalkCodeWindow {
+                        pos: new_pos,
+                        stack,
+                        scope,
+                    });
+                }
+                Err(_) => return false,
             }
         }
         true
