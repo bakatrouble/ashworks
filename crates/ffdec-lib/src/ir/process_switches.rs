@@ -234,15 +234,16 @@ fn move_default_loop_control(
 
 /// Fixes switch ends (Java `fixSwitchEnd`): drops empty
 /// default clauses and trailing case breaks.
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "flat dispatch kept together so every case is auditable in one place"
-)]
 pub fn fix_switch_end(cases: &mut Vec<SwitchCase>, loop_id: i64) {
-    // Remove empty default clauses (Java breaks after
-    // the first removal). Legacy walks flattened
-    // case_values with a mapping; grouped cases walk
-    // value slots in the same order.
+    remove_empty_default_clause(cases, loop_id);
+    pop_last_switch_break(cases, loop_id);
+    remove_lone_empty_default(cases);
+    pop_last_switch_break(cases, loop_id);
+}
+
+/// Removes one empty default clause (Java breaks after
+/// the first removal).
+fn remove_empty_default_clause(cases: &mut Vec<SwitchCase>, loop_id: i64) {
     'outer: for case_index in 0..cases.len() {
         let mut value_index = 0;
         while value_index < cases[case_index].values.len() {
@@ -277,8 +278,10 @@ pub fn fix_switch_end(cases: &mut Vec<SwitchCase>, loop_id: i64) {
             value_index += 1;
         }
     }
+}
 
-    // If the last is default-empty and alone, remove it.
+/// Pops a trailing switch break from the last case.
+fn pop_last_switch_break(cases: &mut [SwitchCase], loop_id: i64) {
     if let Some(last_case) = cases.last_mut()
         && matches!(
             last_case.body.last(),
@@ -287,6 +290,10 @@ pub fn fix_switch_end(cases: &mut Vec<SwitchCase>, loop_id: i64) {
     {
         last_case.body.pop();
     }
+}
+
+/// Removes the last case when it is a lone empty default.
+fn remove_lone_empty_default(cases: &mut Vec<SwitchCase>) {
     if cases.last().is_some_and(|case| case.body.is_empty()) {
         let last_index = cases.len() - 1;
         if let Some(at) = cases[last_index].values.iter().position(is_default_value) {
@@ -296,15 +303,5 @@ pub fn fix_switch_end(cases: &mut Vec<SwitchCase>, loop_id: i64) {
                 cases.pop();
             }
         }
-    }
-
-    // Remove last break from the last section.
-    if let Some(last_case) = cases.last_mut()
-        && matches!(
-            last_case.body.last(),
-            Some(Stmt::Break { loop_id: id, .. }) if *id == loop_id
-        )
-    {
-        last_case.body.pop();
     }
 }
