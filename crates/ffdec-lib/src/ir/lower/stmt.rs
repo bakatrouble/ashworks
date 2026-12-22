@@ -60,10 +60,6 @@ impl Lower<'_> {
 
     /// Lower one IR statement. Constructs without a structural
     /// mapping yet render through the token printer raw.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "exhaustive Stmt dispatch table kept in one match"
-    )]
     pub(crate) fn stmt(&self, stmt: &Stmt) -> ast::Stmt {
         match stmt {
             Stmt::Expr(expr) => self.expr_stmt(stmt, expr),
@@ -153,6 +149,13 @@ impl Lower<'_> {
                     )),
                 }),
             )),
+            _ => self.stmt_rest(stmt),
+        }
+    }
+
+    /// Second dispatch group of [`Self::stmt`].
+    fn stmt_rest(&self, stmt: &Stmt) -> ast::Stmt {
+        match stmt {
             Stmt::If {
                 cond, then_, els, ..
             } => self.if_stmt(cond, then_, els),
@@ -231,6 +234,13 @@ impl Lower<'_> {
                     })
                 }
             }
+            _ => self.stmt_rest2(stmt),
+        }
+    }
+
+    /// Third dispatch group of [`Self::stmt`].
+    fn stmt_rest2(&self, stmt: &Stmt) -> ast::Stmt {
+        match stmt {
             Stmt::Continue { label, .. } => ast::Stmt::new(ast::StmtKind::Continue {
                 label: label.map(loop_symbol),
                 span: ash_ast::as3::Span::ZERO,

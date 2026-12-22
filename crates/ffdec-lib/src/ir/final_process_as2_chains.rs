@@ -146,14 +146,6 @@ pub(super) fn resolve_duplicated_comparison_chains(list: &mut Vec<Stmt>) {
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn resolve_chain_at(list: &mut Vec<Stmt>, i: usize) -> bool {
     let snapshot_temp = match &list[i - 1] {
         Stmt::TempAssign { index, .. } | Stmt::TempDecl { index, .. } => *index,
@@ -184,76 +176,11 @@ fn resolve_chain_at(list: &mut Vec<Stmt>, i: usize) -> bool {
         return false;
     }
     let mut aliases: HashSet<i32> = HashSet::from([snapshot_temp]);
-    let mut paths: Vec<RestorePath> = Vec::new();
-    let mut current_temp = snapshot_temp;
-    let valid: bool;
     // Walk the chain through owned clones (read-only).
-    let mut current_if: Option<Stmt> = Some(list[i + 1].clone());
-    loop {
-        let Some(current) = &current_if else {
-            valid = false;
-            break;
-        };
-        if !is_cached_comparison(current, current_temp, snapshot_temp) {
-            valid = false;
-            break;
-        }
-        let Stmt::If {
-            then_: on_true,
-            els: on_false,
-            ..
-        } = current
-        else {
-            unreachable!("checked above")
-        };
-        let restore_true = is_restored_comparison(on_true);
-        let restore_false = is_restored_comparison(on_false);
-        if restore_true == restore_false {
-            valid = !restore_true
-                && leaves_preserved_stack_alone(on_true, snapshot_temp)
-                && leaves_preserved_stack_alone(on_false, snapshot_temp);
-            break;
-        }
-        let on_true_side = restore_true;
-        let unmatched: &[Stmt] = if on_true_side { on_true } else { on_false };
-        let matched: &[Stmt] = if on_true_side { on_false } else { on_true };
-        if !leaves_preserved_stack_alone(matched, snapshot_temp) {
-            valid = false;
-            break;
-        }
-        let restore_temp = match &unmatched[0] {
-            Stmt::TempAssign { index, .. } | Stmt::TempDecl { index, .. } => *index,
-            _ => {
-                valid = false;
-                break;
-            }
-        };
-        let restore_value_is_unresolved_pop = temp_value(&unmatched[0])
-            .is_some_and(|value| matches!(value.kind, ExprKind::Pop(None, _)));
-        let unmatched_push_is_cached = match &unmatched[1] {
-            Stmt::Push {
-                value: Some(value), ..
-            } => is_cached_temporary(value, restore_temp),
-            _ => false,
-        };
-        if !restore_value_is_unresolved_pop
-            || restore_temp <= 0
-            || !aliases.insert(restore_temp)
-            || !unmatched_push_is_cached
-        {
-            valid = false;
-            break;
-        }
-        paths.push(RestorePath {
-            on_true: on_true_side,
-        });
-        current_temp = restore_temp;
-        current_if = match &unmatched[2] {
-            stmt @ Stmt::If { .. } => Some(stmt.clone()),
-            _ => None,
-        };
-    }
-    if !valid || paths.is_empty() {
+    let Some(paths) = walk_restore_chain(&list[i + 1], snapshot_temp, &mut aliases) else {
+        return false;
+    };
+    if paths.is_empty() {
         return false;
     }
     let cached: ExprRef = Expr::new(ExprKind::Temp {
@@ -268,6 +195,74 @@ fn resolve_chain_at(list: &mut Vec<Stmt>, i: usize) -> bool {
     list.remove(i + 2);
     list.remove(i);
     true
+}
+
+/// Chain-walk phase of [`resolve_chain_at`]:
+/// follows restore comparisons collecting the
+/// per-level sides; `None` on an invalid chain.
+fn walk_restore_chain(
+    first_if: &Stmt,
+    snapshot_temp: i32,
+    aliases: &mut HashSet<i32>,
+) -> Option<Vec<RestorePath>> {
+    let mut paths: Vec<RestorePath> = Vec::new();
+    let mut current_temp = snapshot_temp;
+    let mut current_if: Option<Stmt> = Some(first_if.clone());
+    loop {
+        let current = current_if.as_ref()?;
+        if !is_cached_comparison(current, current_temp, snapshot_temp) {
+            return None;
+        }
+        let Stmt::If {
+            then_: on_true,
+            els: on_false,
+            ..
+        } = current
+        else {
+            unreachable!("checked above")
+        };
+        let restore_true = is_restored_comparison(on_true);
+        let restore_false = is_restored_comparison(on_false);
+        if restore_true == restore_false {
+            return (!restore_true
+                && leaves_preserved_stack_alone(on_true, snapshot_temp)
+                && leaves_preserved_stack_alone(on_false, snapshot_temp))
+            .then_some(paths);
+        }
+        let on_true_side = restore_true;
+        let unmatched: &[Stmt] = if on_true_side { on_true } else { on_false };
+        let matched: &[Stmt] = if on_true_side { on_false } else { on_true };
+        if !leaves_preserved_stack_alone(matched, snapshot_temp) {
+            return None;
+        }
+        let restore_temp = match &unmatched[0] {
+            Stmt::TempAssign { index, .. } | Stmt::TempDecl { index, .. } => *index,
+            _ => return None,
+        };
+        let restore_value_is_unresolved_pop = temp_value(&unmatched[0])
+            .is_some_and(|value| matches!(value.kind, ExprKind::Pop(None, _)));
+        let unmatched_push_is_cached = match &unmatched[1] {
+            Stmt::Push {
+                value: Some(value), ..
+            } => is_cached_temporary(value, restore_temp),
+            _ => false,
+        };
+        if !restore_value_is_unresolved_pop
+            || restore_temp <= 0
+            || !aliases.insert(restore_temp)
+            || !unmatched_push_is_cached
+        {
+            return None;
+        }
+        paths.push(RestorePath {
+            on_true: on_true_side,
+        });
+        current_temp = restore_temp;
+        current_if = match &unmatched[2] {
+            stmt @ Stmt::If { .. } => Some(stmt.clone()),
+            _ => None,
+        };
+    }
 }
 
 fn apply_restore_level(current: &mut Stmt, level: usize, paths: &[RestorePath], cached: &ExprRef) {

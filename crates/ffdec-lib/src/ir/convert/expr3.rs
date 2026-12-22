@@ -25,7 +25,6 @@ use crate::ir::{Expr, ExprRef};
 
 type ConvResult = Option<(&'static str, ExprRef)>;
 
-#[expect(clippy::too_many_lines, reason = "converter dispatch chain")]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
@@ -114,6 +113,15 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
+    convert_family_rest(ctx, item_id)
+}
+
+/// Second downcast chain of [`convert_family`].
+fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
+    let line = item.get_line();
     if let Some(v) = any.downcast_ref::<SetSlotAvm2Item>() {
         let scope = Some(convert_expr(ctx, v.scope));
         let target = Expr::new(ExprKind::Slot {
@@ -188,6 +196,15 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
+    convert_family_tail(ctx, item_id)
+}
+
+/// Third downcast chain of [`convert_family`].
+fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
+    let line = item.get_line();
     if let Some(v) = any.downcast_ref::<DecLocalAvm2Item>() {
         return Some((
             "DecLocalAvm2Item",

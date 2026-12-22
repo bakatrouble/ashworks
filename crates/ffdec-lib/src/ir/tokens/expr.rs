@@ -64,10 +64,6 @@ impl Printer<'_> {
     }
 
     /// Text for an expression.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "exhaustive ExprKind dispatch table kept in one match"
-    )]
     pub(super) fn expr(&self, expr: &ExprRef) -> String {
         match &expr.kind {
             ExprKind::Lit(lit) => Self::lit(lit),
@@ -111,6 +107,13 @@ impl Printer<'_> {
                 op, left, right, ..
             } => self.binary(*op, left, right),
             ExprKind::Unary { op, operand, .. } => self.unary(*op, operand),
+            _ => self.expr_rest(expr),
+        }
+    }
+
+    /// Second dispatch group of [`Self::expr`].
+    fn expr_rest(&self, expr: &ExprRef) -> String {
+        match &expr.kind {
             ExprKind::Assign {
                 target,
                 value,
@@ -197,6 +200,7 @@ impl Printer<'_> {
             | ExprKind::As2Interface { .. }
             | ExprKind::As2StrictMode { .. }
             | ExprKind::Empty => String::new(),
+            _ => unreachable!("first-group variants handled by expr"),
         }
     }
 
