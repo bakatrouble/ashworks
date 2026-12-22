@@ -142,7 +142,6 @@ pub struct ShapePlane {
     clippy::too_many_lines,
     clippy::float_cmp,
     clippy::cast_possible_truncation,
-    clippy::similar_names,
     reason = "convertShapeLayer segmentation loop"
 )]
 pub fn convert_shape_planes(
@@ -170,19 +169,19 @@ pub fn convert_shape_planes(
     let mut group_start = (0.0_f64, 0.0_f64);
     let mut last_move = (0.0_f64, 0.0_f64);
     let mut group_has_move = false;
-    let (mut fill0, mut fill1, mut stroke) = (-1_i32, -1_i32, -1_i32);
+    let (mut primary_fill, mut secondary_fill, mut stroke) = (-1_i32, -1_i32, -1_i32);
 
     let flush = |pending: &mut Vec<EdgeSegment>,
                  current: &mut ShapeInterior,
                  has_edge: &mut bool,
-                 style0: i32,
-                 style1: i32,
+                 first_style: i32,
+                 second_style: i32,
                  stroke_idx: i32,
                  needs_move: bool,
                  prefix: (f64, f64),
                  close: bool,
                  close_point: (f64, f64)| {
-        if pending.is_empty() || !(style0 > 0 || style1 > 0 || stroke_idx > 0) {
+        if pending.is_empty() || !(first_style > 0 || second_style > 0 || stroke_idx > 0) {
             pending.clear();
             return;
         }
@@ -192,7 +191,7 @@ pub fn convert_shape_planes(
         }
         // Stroke-only duplicate suppression
         // (XFLConverter.java:469-479 #2031).
-        let stroke_only = style0 == 0 && style1 == 0 && stroke_idx != 0;
+        let stroke_only = first_style == 0 && second_style == 0 && stroke_idx != 0;
         for segment in pending.drain(..) {
             if stroke_only && segments.contains(&segment) {
                 continue;
@@ -203,8 +202,8 @@ pub fn convert_shape_planes(
             segments.push(EdgeSegment::LineTo(close_point.0, close_point.1));
         }
         current.edges.push(ShapeEdge {
-            fill_style_0: u16::try_from(style0.max(0)).unwrap_or(u16::MAX),
-            fill_style_1: u16::try_from(style1.max(0)).unwrap_or(u16::MAX),
+            fill_style_0: u16::try_from(first_style.max(0)).unwrap_or(u16::MAX),
+            fill_style_1: u16::try_from(second_style.max(0)).unwrap_or(u16::MAX),
             stroke_style: u16::try_from(stroke_idx.max(0)).unwrap_or(u16::MAX),
             segments,
             edges_raw: None,
@@ -221,7 +220,7 @@ pub fn convert_shape_planes(
             ShapeRecord::StyleChange(scr) => {
                 if scr.state_new_styles {
                     let close = morphshape
-                        && (fill0 > 0 || fill1 > 0)
+                        && (primary_fill > 0 || secondary_fill > 0)
                         && (last_move.0 != x || last_move.1 != y);
                     let close_point =
                         transform_point(mat, last_move.0 * scale, last_move.1 * scale);
@@ -230,8 +229,8 @@ pub fn convert_shape_planes(
                         &mut pending,
                         &mut current,
                         &mut has_edge,
-                        fill0,
-                        fill1,
+                        primary_fill,
+                        secondary_fill,
                         stroke,
                         needs_move,
                         (group_start.0 * scale, group_start.1 * scale),
@@ -258,14 +257,14 @@ pub fn convert_shape_planes(
                         }),
                         edges: Vec::new(),
                     };
-                    fill0 = -1;
-                    fill1 = -1;
+                    primary_fill = -1;
+                    secondary_fill = -1;
                     stroke = -1;
                     group_start = (x, y);
                 }
                 if !pending.is_empty() {
                     let close = morphshape
-                        && (fill0 > 0 || fill1 > 0)
+                        && (primary_fill > 0 || secondary_fill > 0)
                         && (last_move.0 != x || last_move.1 != y);
                     let close_point =
                         transform_point(mat, last_move.0 * scale, last_move.1 * scale);
@@ -274,8 +273,8 @@ pub fn convert_shape_planes(
                         &mut pending,
                         &mut current,
                         &mut has_edge,
-                        fill0,
-                        fill1,
+                        primary_fill,
+                        secondary_fill,
                         stroke,
                         needs_move,
                         (group_start.0 * scale, group_start.1 * scale),
@@ -286,10 +285,10 @@ pub fn convert_shape_planes(
                     group_start = (x, y);
                 }
                 if scr.state_fill_style0 {
-                    fill0 = scr.fill_style0;
+                    primary_fill = scr.fill_style0;
                 }
                 if scr.state_fill_style1 {
-                    fill1 = scr.fill_style1;
+                    secondary_fill = scr.fill_style1;
                 }
                 if scr.state_line_style {
                     stroke = scr.line_style;
@@ -329,15 +328,17 @@ pub fn convert_shape_planes(
             ShapeRecord::End(_) => {}
         }
     }
-    let close = morphshape && (fill0 > 0 || fill1 > 0) && (last_move.0 != x || last_move.1 != y);
+    let close = morphshape
+        && (primary_fill > 0 || secondary_fill > 0)
+        && (last_move.0 != x || last_move.1 != y);
     let close_point = transform_point(mat, last_move.0 * scale, last_move.1 * scale);
     let needs_move = !pending.is_empty() && !group_has_move;
     flush(
         &mut pending,
         &mut current,
         &mut has_edge,
-        fill0,
-        fill1,
+        primary_fill,
+        secondary_fill,
         stroke,
         needs_move,
         (group_start.0 * scale, group_start.1 * scale),

@@ -36,7 +36,6 @@ use crate::graph::unit_arena::must_rc;
 /// Java `foldPostfixPropertyUpdate`.
 #[expect(
     clippy::too_many_lines,
-    clippy::similar_names,
     reason = "faithful port of the Java foldPostfixPropertyUpdate guard chain; unit arena installed by translate entry points"
 )]
 pub fn fold_postfix_property_update(
@@ -222,7 +221,7 @@ pub fn fold_postfix_property_update(
         ctx.output.pop();
     }
     ctx.stack.move_to_stack(ctx.output);
-    let update_src = update_rc
+    let update_source = update_rc
         .as_any()
         .downcast_ref::<IncrementAvm2Item>()
         .map_or_else(
@@ -249,7 +248,7 @@ pub fn fold_postfix_property_update(
     if is_increment {
         ctx.stack
             .push(alloc_current(Box::new(PostIncrementAvm2Item::new(
-                update_src,
+                update_source,
                 update_line,
                 alloc_current(Box::new(property)),
                 Some(number_type),
@@ -257,7 +256,7 @@ pub fn fold_postfix_property_update(
     } else {
         ctx.stack
             .push(alloc_current(Box::new(PostDecrementAvm2Item::new(
-                update_src,
+                update_source,
                 update_line,
                 alloc_current(Box::new(property)),
                 Some(number_type),

@@ -172,10 +172,6 @@ fn stream_range_name(range: &SoundStreamFrameRange) -> String {
 /// Convert a timeline into scene timelines
 /// (Java `convertTimelines` scene split;
 /// sprites produce a single scene timeline).
-#[expect(
-    clippy::similar_names,
-    reason = "scene start/end pairs mirror the Java scene records"
-)]
 pub fn convert_timeline_scenes(
     converter: &mut Converter<'_>,
     timeline: &Timeline,
@@ -219,9 +215,10 @@ pub fn convert_timeline_scenes(
     scenes
         .into_iter()
         .map(|(start, end, name)| {
-            let mut converted = convert_scene(converter, timeline, start, end, is_main, sprite_id);
-            converted.name = Some(name);
-            converted
+            let mut scene_value =
+                convert_scene(converter, timeline, start, end, is_main, sprite_id);
+            scene_value.name = Some(name);
+            scene_value
         })
         .collect()
 }

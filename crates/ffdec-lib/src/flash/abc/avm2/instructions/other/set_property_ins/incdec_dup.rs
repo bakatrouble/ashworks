@@ -54,10 +54,6 @@ pub(super) fn seg4_with_result(
     )
 }
 
-#[expect(
-    clippy::similar_names,
-    reason = "inner/inner2 ids and their slot handles kept parallel"
-)]
 pub(super) fn seg4_no_result_air(
     ctx: &mut InsTranslateCtx,
     regs: &LocalIncDec,
@@ -77,8 +73,8 @@ pub(super) fn seg4_no_result_air(
     let Some(inner2) = convert.base().value else {
         return false;
     };
-    let inner2_rc = must_rc(inner2);
-    let Some(get_prop) = inner2_rc
+    let second_rc = must_rc(inner2);
+    let Some(get_prop) = second_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .map(GetPropertyAvm2Item::arena_copy)

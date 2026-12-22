@@ -157,7 +157,6 @@ pub fn matches_position(actual: f64, predicted: f64, map: Option<&NativeTimeMap>
 /// [`BudgetExhausted`] on budget exhaustion.
 #[expect(
     clippy::cast_possible_truncation,
-    clippy::similar_names,
     reason = "quadratic strength intersection"
 )]
 pub fn fit_quadratic(
@@ -176,8 +175,8 @@ pub fn fit_quadratic(
     let duration = samples[end].index - first_frame;
     let mut lower = -100.0_f64;
     let mut upper = 100.0_f64;
-    let mut sum_hh = 0.0;
-    let mut sum_hy = 0.0;
+    let mut basis_sq_sum = 0.0;
+    let mut residual_sum = 0.0;
     for (offset, sample) in samples[start..=end].iter().enumerate() {
         budget.consume(1)?;
         let last = if start + offset == end {
@@ -203,20 +202,20 @@ pub fn fit_quadratic(
             if lower > upper {
                 return Ok(None);
             }
-            sum_hh += h * h;
-            sum_hy += h * residual;
+            basis_sq_sum += h * h;
+            residual_sum += h * residual;
         }
     }
     let minimum = lower.ceil();
     let maximum = upper.floor();
-    if minimum > maximum || sum_hh == 0.0 {
+    if minimum > maximum || basis_sq_sum == 0.0 {
         return Ok(None);
     }
     #[expect(
         clippy::cast_possible_truncation,
         reason = "strength bounded by [-100, 100]"
     )]
-    let strength = (sum_hy / sum_hh).round() as i32;
+    let strength = (residual_sum / basis_sq_sum).round() as i32;
     Ok(Some(strength.clamp(minimum as i32, maximum as i32)))
 }
 
@@ -227,7 +226,6 @@ pub fn fit_quadratic(
 /// [`BudgetExhausted`] on budget exhaustion.
 #[expect(
     clippy::cast_possible_truncation,
-    clippy::similar_names,
     reason = "dual-quadratic intersection"
 )]
 pub fn fit_dual_quadratic(
@@ -244,8 +242,8 @@ pub fn fit_dual_quadratic(
     }
     let mut minimum = -100.0_f64;
     let mut maximum = 100.0_f64;
-    let mut sum_hh = 0.0;
-    let mut sum_hy = 0.0;
+    let mut basis_sq_sum = 0.0;
+    let mut residual_sum = 0.0;
     let first_frame = samples[start].index;
     let duration = samples[end].index - first_frame;
     for (offset, sample) in samples[start..=end].iter().enumerate() {
@@ -274,20 +272,20 @@ pub fn fit_dual_quadratic(
             if minimum > maximum {
                 return Ok(None);
             }
-            sum_hh += h * h;
-            sum_hy += h * residual;
+            basis_sq_sum += h * h;
+            residual_sum += h * residual;
         }
     }
     let lower = minimum.ceil();
     let upper = maximum.floor();
-    if lower > upper || sum_hh == 0.0 {
+    if lower > upper || basis_sq_sum == 0.0 {
         return Ok(None);
     }
     #[expect(
         clippy::cast_possible_truncation,
         reason = "strength bounded by [-100, 100]"
     )]
-    let strength = (sum_hy / sum_hh).round() as i32;
+    let strength = (residual_sum / basis_sq_sum).round() as i32;
     let strength = strength.clamp(lower as i32, upper as i32);
     let curve = [
         begin,

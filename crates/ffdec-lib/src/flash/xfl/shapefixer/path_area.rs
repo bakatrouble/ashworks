@@ -14,11 +14,6 @@
 //! along the curve, not the orientation
 //! outcome).
 
-#![expect(
-    clippy::many_single_char_names,
-    reason = "Java local variable names preserved in the port"
-)]
-
 use crate::flash::math::bezier_edge::BezierEdge;
 use crate::flash::math::point2d::Point2d;
 
@@ -71,11 +66,14 @@ fn flatten_quad(p0: Point2d, p1: Point2d, p2: Point2d, depth: u32, out: &mut Vec
         out.push(p2);
         return;
     }
-    let a = Point2d::new(f64::midpoint(p0.x, p1.x), f64::midpoint(p0.y, p1.y));
-    let b = Point2d::new(f64::midpoint(p1.x, p2.x), f64::midpoint(p1.y, p2.y));
-    let m = Point2d::new(f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y));
-    flatten_quad(p0, a, m, depth + 1, out);
-    flatten_quad(m, b, p2, depth + 1, out);
+    let alpha = Point2d::new(f64::midpoint(p0.x, p1.x), f64::midpoint(p0.y, p1.y));
+    let beta = Point2d::new(f64::midpoint(p1.x, p2.x), f64::midpoint(p1.y, p2.y));
+    let middle_val = Point2d::new(
+        f64::midpoint(alpha.x, beta.x),
+        f64::midpoint(alpha.y, beta.y),
+    );
+    flatten_quad(p0, alpha, middle_val, depth + 1, out);
+    flatten_quad(middle_val, beta, p2, depth + 1, out);
 }
 
 fn flatten_cubic(
@@ -95,16 +93,20 @@ fn flatten_cubic(
         out.push(p3);
         return;
     }
-    let mid =
-        |a: Point2d, b: Point2d| Point2d::new(f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y));
-    let a = mid(p0, p1);
-    let b = mid(p1, p2);
-    let c = mid(p2, p3);
-    let d = mid(a, b);
-    let e = mid(b, c);
-    let m = mid(d, e);
-    flatten_cubic(p0, a, d, m, depth + 1, out);
-    flatten_cubic(m, e, c, p3, depth + 1, out);
+    let mid = |alpha: Point2d, beta: Point2d| {
+        Point2d::new(
+            f64::midpoint(alpha.x, beta.x),
+            f64::midpoint(alpha.y, beta.y),
+        )
+    };
+    let alpha = mid(p0, p1);
+    let beta = mid(p1, p2);
+    let gamma = mid(p2, p3);
+    let delta = mid(alpha, beta);
+    let epsilon = mid(beta, gamma);
+    let middle_val = mid(delta, epsilon);
+    flatten_cubic(p0, alpha, delta, middle_val, depth + 1, out);
+    flatten_cubic(middle_val, epsilon, gamma, p3, depth + 1, out);
 }
 
 /// Flattens segments to move/line/close points
@@ -150,11 +152,11 @@ fn orientation_of_closed_ring(pts: &[Point2d]) -> (Orientation, f64) {
         return (Orientation::Degenerate, 0.0);
     }
     let mut area2 = 0.0;
-    let n = pts.len();
-    for i in 0..n {
-        let a = &pts[i];
-        let b = &pts[(i + 1) % n];
-        area2 += (a.x * b.y) - (b.x * a.y);
+    let term_count = pts.len();
+    for outer_idx in 0..term_count {
+        let alpha = &pts[outer_idx];
+        let beta = &pts[(outer_idx + 1) % term_count];
+        area2 += (alpha.x * beta.y) - (beta.x * alpha.y);
     }
     let eps = 1e-9;
     if area2.abs() <= eps {
@@ -226,9 +228,9 @@ pub fn orientation_single_closed(segments: &[PathSegment]) -> (Orientation, f64)
     if result.is_empty() {
         return (Orientation::Degenerate, 0.0);
     }
-    for (i, orientation) in result.iter().enumerate() {
+    for (outer_idx, orientation) in result.iter().enumerate() {
         if *orientation != Orientation::OpenContour {
-            return (*orientation, areas[i]);
+            return (*orientation, areas[outer_idx]);
         }
     }
     (Orientation::OpenContour, 0.0)

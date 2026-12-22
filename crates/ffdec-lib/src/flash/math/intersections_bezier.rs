@@ -8,10 +8,6 @@
     clippy::float_cmp,
     reason = "values at these sites are exact doubles; comparison is by exact value"
 )]
-#![expect(
-    clippy::many_single_char_names,
-    reason = "Java local variable names preserved in the port"
-)]
 
 use super::intersections::{FLATNESS, Intersections, add, dot, lerp, max_pt, min_pt, multiply};
 use super::point2d::Point2d;
@@ -31,8 +27,8 @@ impl Intersections {
     ) -> Vec<Point2d> {
         let mut result: Vec<Point2d> = Vec::new();
         let pa = multiply(a2, -2.0);
-        let x = add(&pa, a3);
-        let c12 = add(a1, &x);
+        let horizontal_pos = add(&pa, a3);
+        let c12 = add(a1, &horizontal_pos);
         let pa2 = multiply(a1, -2.0);
         let pb = multiply(a2, 2.0);
         let c11 = add(&pa2, &pb);
@@ -43,29 +39,35 @@ impl Intersections {
         let pb2 = multiply(b2, 2.0);
         let c21 = add(&pa4, &pb2);
         let c20 = Point2d::new(b1.x, b1.y);
-        let a = c12.x * c11.y - c11.x * c12.y;
-        let b = c22.x * c11.y - c11.x * c22.y;
-        let c = c21.x * c11.y - c11.x * c21.y;
-        let d = c11.x * (c10.y - c20.y) + c11.y * (-c10.x + c20.x);
-        let e = c22.x * c12.y - c12.x * c22.y;
-        let f = c21.x * c12.y - c12.x * c21.y;
-        let g = c12.x * (c10.y - c20.y) + c12.y * (-c10.x + c20.x);
+        let alpha = c12.x * c11.y - c11.x * c12.y;
+        let beta = c22.x * c11.y - c11.x * c22.y;
+        let gamma = c21.x * c11.y - c11.x * c21.y;
+        let delta = c11.x * (c10.y - c20.y) + c11.y * (-c10.x + c20.x);
+        let epsilon = c22.x * c12.y - c12.x * c22.y;
+        let factor = c21.x * c12.y - c12.x * c21.y;
+        let gain = c12.x * (c10.y - c20.y) + c12.y * (-c10.x + c20.x);
         let mut poly = Polynomial::new(&[
-            -e * e,
-            -2.0 * e * f,
-            a * b - f * f - 2.0 * e * g,
-            a * c - 2.0 * f * g,
-            a * d - g * g,
+            -epsilon * epsilon,
+            -2.0 * epsilon * factor,
+            alpha * beta - factor * factor - 2.0 * epsilon * gain,
+            alpha * gamma - 2.0 * factor * gain,
+            alpha * delta - gain * gain,
         ]);
         let roots = poly.get_roots();
-        for s in roots {
-            if (0.0..=1.0).contains(&s) {
-                let mut xp =
-                    Polynomial::new(&[c12.x, c11.x, c10.x - c20.x - s * c21.x - s * s * c22.x]);
+        for sum_val in roots {
+            if (0.0..=1.0).contains(&sum_val) {
+                let mut xp = Polynomial::new(&[
+                    c12.x,
+                    c11.x,
+                    c10.x - c20.x - sum_val * c21.x - sum_val * sum_val * c22.x,
+                ]);
                 xp.simplify_equals();
                 let x_roots = xp.get_roots();
-                let mut yp =
-                    Polynomial::new(&[c12.y, c11.y, c10.y - c20.y - s * c21.y - s * s * c22.y]);
+                let mut yp = Polynomial::new(&[
+                    c12.y,
+                    c11.y,
+                    c10.y - c20.y - sum_val * c21.y - sum_val * sum_val * c22.y,
+                ]);
                 yp.simplify_equals();
                 let y_roots = yp.get_roots();
                 if !x_roots.is_empty() && !y_roots.is_empty() {
@@ -74,8 +76,10 @@ impl Intersections {
                         if (0.0..=1.0).contains(x_root) {
                             for y_root in &y_roots {
                                 if (x_root - y_root).abs() < tolerance {
-                                    let res =
-                                        add(&multiply(&c22, s * s), &add(&multiply(&c21, s), &c20));
+                                    let res = add(
+                                        &multiply(&c22, sum_val * sum_val),
+                                        &add(&multiply(&c21, sum_val), &c20),
+                                    );
                                     if !result.contains(&res) {
                                         result.push(res);
                                     }
@@ -112,8 +116,8 @@ impl Intersections {
         a1: &Point2d,
         a2: &Point2d,
     ) -> Vec<Point2d> {
-        let p = Self::quadratic_bezier_to_polyline_flat(p1, p2, p3, Some(FLATNESS));
-        Self::intersect_line_polyline(a1, a2, &p)
+        let point_val = Self::quadratic_bezier_to_polyline_flat(p1, p2, p3, Some(FLATNESS));
+        Self::intersect_line_polyline(a1, a2, &point_val)
     }
 
     /// Bezier/line intersection (Java
@@ -129,21 +133,25 @@ impl Intersections {
         let min = min_pt(a1, a2);
         let max = max_pt(a1, a2);
         let mut result: Vec<Point2d> = Vec::new();
-        let a = multiply(p2, -2.0);
-        let c2 = add(p1, &add(&a, p3));
+        let alpha = multiply(p2, -2.0);
+        let c2 = add(p1, &add(&alpha, p3));
         let a1m = multiply(p1, -2.0);
-        let b = multiply(p2, 2.0);
-        let c1 = add(&a1m, &b);
+        let beta = multiply(p2, 2.0);
+        let c1 = add(&a1m, &beta);
         let c0 = Point2d::new(p1.x, p1.y);
-        let n = Point2d::new(a1.y - a2.y, a2.x - a1.x);
+        let term_count = Point2d::new(a1.y - a2.y, a2.x - a1.x);
         let cl = a1.x * a2.y - a2.x * a1.y;
-        let mut poly = Polynomial::new(&[dot(&n, &c2), dot(&n, &c1), dot(&n, &c0) + cl]);
+        let mut poly = Polynomial::new(&[
+            dot(&term_count, &c2),
+            dot(&term_count, &c1),
+            dot(&term_count, &c0) + cl,
+        ]);
         let roots = poly.get_roots();
-        for t in roots {
-            if (0.0..=1.0).contains(&t) {
-                let p4 = lerp(p1, p2, t);
-                let p5 = lerp(p2, p3, t);
-                let p6 = lerp(&p4, &p5, t);
+        for time_param in roots {
+            if (0.0..=1.0).contains(&time_param) {
+                let p4 = lerp(p1, p2, time_param);
+                let p5 = lerp(p2, p3, time_param);
+                let p6 = lerp(&p4, &p5, time_param);
                 if a1.x == a2.x {
                     if min.y <= p6.y && p6.y <= max.y {
                         result.push(p6);

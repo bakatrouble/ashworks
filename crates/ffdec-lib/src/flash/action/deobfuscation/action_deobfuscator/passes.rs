@@ -94,10 +94,6 @@ pub fn remove_immediately_exited_try_headers(fast: &mut FastActionList) {
 /// Folds `GetTime, If` (and the `Increment`
 /// variant) into unconditional jumps (Java
 /// `removeGetTimes`).
-#[expect(
-    clippy::similar_names,
-    reason = "Java a/a1/a2 iterator locals ported as written"
-)]
 pub fn remove_get_times(fast: &mut FastActionList) -> bool {
     if fast.is_empty() {
         return false;
@@ -114,18 +110,18 @@ pub fn remove_get_times(fast: &mut FastActionList) -> bool {
         {
             let mut iterator = fast.iterator();
             while iterator.has_next() {
-                let a_item = iterator.next_item();
-                let Some(a2_item) = iterator.peek(0) else {
+                let head_item = iterator.next_item();
+                let Some(following_item) = iterator.peek(0) else {
                     break;
                 };
-                let a_any = iterator.action_of(a_item).as_any();
-                let a2_any = iterator.action_of(a2_item).as_any();
-                let is_get_time = a_any.downcast_ref::<ActionGetTime>().is_some();
+                let head_any = iterator.action_of(head_item).as_any();
+                let following_any = iterator.action_of(following_item).as_any();
+                let is_get_time = head_any.downcast_ref::<ActionGetTime>().is_some();
                 if is_get_time {
                     get_time_count += 1;
                 }
-                if is_get_time && a2_any.downcast_ref::<ActionIf>().is_some() {
-                    let target = iterator.jump_target_of(a2_item);
+                if is_get_time && following_any.downcast_ref::<ActionIf>().is_some() {
+                    let target = iterator.jump_target_of(following_item);
                     iterator.next_item();
                     let inserted = iterator.add_action(Box::new(ActionJump::new(0, &charset)));
                     iterator.set_jump_target_of(inserted, target);
@@ -144,18 +140,19 @@ pub fn remove_get_times(fast: &mut FastActionList) -> bool {
         if !changed && get_time_count > 0 {
             let mut iterator = fast.iterator();
             while iterator.has_next() {
-                let a_item = iterator.next_item();
-                let (Some(a1_item), Some(a2_item)) = (iterator.peek(0), iterator.peek(1)) else {
+                let head_item = iterator.next_item();
+                let (Some(next_item), Some(following_item)) = (iterator.peek(0), iterator.peek(1))
+                else {
                     break;
                 };
-                let a_any = iterator.action_of(a_item).as_any();
-                let a1_any = iterator.action_of(a1_item).as_any();
-                let a2_any = iterator.action_of(a2_item).as_any();
-                if a_any.downcast_ref::<ActionGetTime>().is_some()
-                    && a1_any.downcast_ref::<ActionIncrement>().is_some()
-                    && a2_any.downcast_ref::<ActionIf>().is_some()
+                let head_any = iterator.action_of(head_item).as_any();
+                let next_any = iterator.action_of(next_item).as_any();
+                let following_any = iterator.action_of(following_item).as_any();
+                if head_any.downcast_ref::<ActionGetTime>().is_some()
+                    && next_any.downcast_ref::<ActionIncrement>().is_some()
+                    && following_any.downcast_ref::<ActionIf>().is_some()
                 {
-                    let target = iterator.jump_target_of(a2_item);
+                    let target = iterator.jump_target_of(following_item);
                     iterator.next_item();
                     iterator.next_item();
                     let inserted = iterator.add_action(Box::new(ActionJump::new(0, &charset)));

@@ -8,10 +8,6 @@
     clippy::float_cmp,
     reason = "values at these sites are exact doubles; comparison is by exact value"
 )]
-#![expect(
-    clippy::many_single_char_names,
-    reason = "Java parameter names (x, y, w, h) preserved"
-)]
 
 use super::bezier_area::BezierArea;
 use super::crossings::Crossings;
@@ -20,7 +16,7 @@ impl BezierArea {
     /// All-line geometry (Java `isPolygonal`).
     #[must_use]
     pub fn is_polygonal(&self) -> bool {
-        self.curves.iter().all(|c| c.get_order() <= 1)
+        self.curves.iter().all(|gamma| gamma.get_order() <= 1)
     }
 
     /// Rectangular geometry (Java
@@ -56,23 +52,26 @@ impl BezierArea {
         if self.curves.len() < 3 {
             return true;
         }
-        self.curves.iter().skip(1).all(|c| c.get_order() != 0)
+        self.curves
+            .iter()
+            .skip(1)
+            .all(|gamma| gamma.get_order() != 0)
     }
 
     /// Point containment (Java `contains(x,y)`).
     #[must_use]
-    pub fn contains(&self, x: f64, y: f64) -> bool {
+    pub fn contains(&self, horizontal_pos: f64, vertical_pos: f64) -> bool {
         let bounds = self.get_cached_bounds();
-        if !(x >= bounds.x
-            && x < bounds.x + bounds.width
-            && y >= bounds.y
-            && y < bounds.y + bounds.height)
+        if !(horizontal_pos >= bounds.x
+            && horizontal_pos < bounds.x + bounds.width
+            && vertical_pos >= bounds.y
+            && vertical_pos < bounds.y + bounds.height)
         {
             return false;
         }
         let mut crossings = 0_i32;
-        for c in &self.curves {
-            crossings += c.crossings_for(x, y);
+        for gamma in &self.curves {
+            crossings += gamma.crossings_for(horizontal_pos, vertical_pos);
         }
         crossings & 1 == 1
     }
@@ -80,20 +79,32 @@ impl BezierArea {
     /// Rect containment (Java
     /// `contains(x,y,w,h)`).
     #[must_use]
-    pub fn contains_rect(&self, x: f64, y: f64, w: f64, h: f64) -> bool {
-        if w < 0.0 || h < 0.0 {
+    pub fn contains_rect(
+        &self,
+        horizontal_pos: f64,
+        vertical_pos: f64,
+        weight_val: f64,
+        height: f64,
+    ) -> bool {
+        if weight_val < 0.0 || height < 0.0 {
             return false;
         }
         let bounds = self.get_cached_bounds();
-        if !(x >= bounds.x
-            && x + w <= bounds.x + bounds.width
-            && y >= bounds.y
-            && y + h <= bounds.y + bounds.height)
+        if !(horizontal_pos >= bounds.x
+            && horizontal_pos + weight_val <= bounds.x + bounds.width
+            && vertical_pos >= bounds.y
+            && vertical_pos + height <= bounds.y + bounds.height)
         {
             return false;
         }
-        match Crossings::find_crossings(&self.curves, x, y, x + w, y + h) {
-            Some(c) => c.covers(y, y + h),
+        match Crossings::find_crossings(
+            &self.curves,
+            horizontal_pos,
+            vertical_pos,
+            horizontal_pos + weight_val,
+            vertical_pos + height,
+        ) {
+            Some(gamma) => gamma.covers(vertical_pos, vertical_pos + height),
             None => false,
         }
     }
@@ -101,20 +112,32 @@ impl BezierArea {
     /// Rect intersection (Java
     /// `intersects(x,y,w,h)`).
     #[must_use]
-    pub fn intersects_rect(&self, x: f64, y: f64, w: f64, h: f64) -> bool {
-        if w < 0.0 || h < 0.0 {
+    pub fn intersects_rect(
+        &self,
+        horizontal_pos: f64,
+        vertical_pos: f64,
+        weight_val: f64,
+        height: f64,
+    ) -> bool {
+        if weight_val < 0.0 || height < 0.0 {
             return false;
         }
         let bounds = self.get_cached_bounds();
-        if !(x + w > bounds.x
-            && x < bounds.x + bounds.width
-            && y + h > bounds.y
-            && y < bounds.y + bounds.height)
+        if !(horizontal_pos + weight_val > bounds.x
+            && horizontal_pos < bounds.x + bounds.width
+            && vertical_pos + height > bounds.y
+            && vertical_pos < bounds.y + bounds.height)
         {
             return false;
         }
-        match Crossings::find_crossings(&self.curves, x, y, x + w, y + h) {
-            Some(c) => c.is_empty(),
+        match Crossings::find_crossings(
+            &self.curves,
+            horizontal_pos,
+            vertical_pos,
+            horizontal_pos + weight_val,
+            vertical_pos + height,
+        ) {
+            Some(gamma) => gamma.is_empty(),
             None => true,
         }
     }

@@ -37,10 +37,6 @@ fn matches(predicted: i32, actual: i32) -> bool {
 /// `fit`, lines 474-536). Returns XFL
 /// acceleration (opposite sign to SWF ease).
 #[must_use]
-#[expect(
-    clippy::many_single_char_names,
-    reason = "mirrors the Java fit local names (a/b/c curves, x/y points)"
-)]
 pub fn fit(
     samples: &BTreeMap<usize, MorphSample>,
     first_index: usize,
@@ -64,10 +60,10 @@ pub fn fit(
             return None;
         }
         #[expect(clippy::cast_precision_loss, reason = "frame positions as f64")]
-        let t = (frame - first_index) as f64 / (last_index - first_index) as f64;
-        let q = t * (1.0 - t);
-        numerator += q * (f64::from(sample.ratio - first.ratio) / delta - t);
-        denominator += q * q;
+        let time_param = (frame - first_index) as f64 / (last_index - first_index) as f64;
+        let quad_val = time_param * (1.0 - time_param);
+        numerator += quad_val * (f64::from(sample.ratio - first.ratio) / delta - time_param);
+        denominator += quad_val * quad_val;
     }
     #[expect(
         clippy::cast_possible_truncation,
@@ -79,8 +75,8 @@ pub fn fit(
     }
     for frame in first_index + 1..last_index {
         #[expect(clippy::cast_precision_loss, reason = "frame positions as f64")]
-        let t = (frame - first_index) as f64 / (last_index - first_index) as f64;
-        let mut progress = t + f64::from(ease) / 100.0 * t * (1.0 - t);
+        let time_param = (frame - first_index) as f64 / (last_index - first_index) as f64;
+        let mut progress = time_param + f64::from(ease) / 100.0 * time_param * (1.0 - time_param);
         let sample = &samples[&frame];
         if first.styles_key != last.styles_key
             && (f64::from(first.ratio) + delta * progress - f64::from(sample.ratio)).abs() > 2.0
@@ -90,28 +86,28 @@ pub fn fit(
         // Predict the compiled tween's rounding
         // per edge delta (Java line 508).
         progress = (progress * 65535.0).round() / 65535.0;
-        let mut x = blend(first.curves[0].x, last.curves[0].x, progress);
-        let mut y = blend(first.curves[0].y, last.curves[0].y, progress);
-        for v in 0..first.curves.len() {
-            let a = &first.curves[v];
-            let b = &last.curves[v];
-            let c = &sample.curves[v];
-            if !matches(x, c.x) || !matches(y, c.y) {
+        let mut horizontal_pos = blend(first.curves[0].x, last.curves[0].x, progress);
+        let mut vertical_pos = blend(first.curves[0].y, last.curves[0].y, progress);
+        for v_input in 0..first.curves.len() {
+            let alpha = &first.curves[v_input];
+            let beta = &last.curves[v_input];
+            let gamma = &sample.curves[v_input];
+            if !matches(horizontal_pos, gamma.x) || !matches(vertical_pos, gamma.y) {
                 return None;
             }
-            if a.line {
-                x += blend(a.ex - a.x, b.ex - b.x, progress);
-                y += blend(a.ey - a.y, b.ey - b.y, progress);
+            if alpha.line {
+                horizontal_pos += blend(alpha.ex - alpha.x, beta.ex - beta.x, progress);
+                vertical_pos += blend(alpha.ey - alpha.y, beta.ey - beta.y, progress);
             } else {
-                x += blend(a.cx - a.x, b.cx - b.x, progress);
-                y += blend(a.cy - a.y, b.cy - b.y, progress);
-                if !matches(x, c.cx) || !matches(y, c.cy) {
+                horizontal_pos += blend(alpha.cx - alpha.x, beta.cx - beta.x, progress);
+                vertical_pos += blend(alpha.cy - alpha.y, beta.cy - beta.y, progress);
+                if !matches(horizontal_pos, gamma.cx) || !matches(vertical_pos, gamma.cy) {
                     return None;
                 }
-                x += blend(a.ex - a.cx, b.ex - b.cx, progress);
-                y += blend(a.ey - a.cy, b.ey - b.cy, progress);
+                horizontal_pos += blend(alpha.ex - alpha.cx, beta.ex - beta.cx, progress);
+                vertical_pos += blend(alpha.ey - alpha.cy, beta.ey - beta.cy, progress);
             }
-            if !matches(x, c.ex) || !matches(y, c.ey) {
+            if !matches(horizontal_pos, gamma.ex) || !matches(vertical_pos, gamma.ey) {
                 return None;
             }
         }
@@ -198,22 +194,23 @@ pub fn detect_ranges<S: std::hash::BuildHasher>(
         previous = Some(pose);
         previous_frame = frame_i;
     }
-    let mut i = 0_usize;
-    while i < indices.len() {
+    let mut outer_idx = 0_usize;
+    while outer_idx < indices.len() {
         let ends_ref = &ends;
         let duration_at = |pos: usize| -> usize {
             let frame = indices[pos];
             ends_ref[&frame] - frame
         };
-        match find_tween(&indices, samples, instance_starts, i, &duration_at) {
-            None => i += 1,
-            Some(m) => {
+        match find_tween(&indices, samples, instance_starts, outer_idx, &duration_at) {
+            None => outer_idx += 1,
+            Some(middle_val) => {
                 ranges.push(TweenRange {
-                    start_position: i32::try_from(indices[i]).unwrap_or(i32::MAX),
-                    end_position: i32::try_from(indices[m.end_pos]).unwrap_or(i32::MAX) - 1,
+                    start_position: i32::try_from(indices[outer_idx]).unwrap_or(i32::MAX),
+                    end_position: i32::try_from(indices[middle_val.end_pos]).unwrap_or(i32::MAX)
+                        - 1,
                     shape_tween: true,
                 });
-                i = m.end_pos;
+                outer_idx = middle_val.end_pos;
             }
         }
     }
@@ -245,18 +242,18 @@ pub fn apply_shape_tweens<S: std::hash::BuildHasher>(
     // Frame positions of sampled indices, in order.
     let positions: Vec<usize> = indices
         .iter()
-        .filter_map(|index| work.iter().position(|f| &f.index == index))
+        .filter_map(|index| work.iter().position(|factor| &factor.index == index))
         .collect();
     let mut out: Vec<XflFrame> = Vec::with_capacity(work.len());
-    let mut i = 0_usize;
+    let mut outer_idx = 0_usize;
     // Sample-list cursor aligned with work positions.
     let mut sample_cursor = 0_usize;
-    while i < work.len() {
+    while outer_idx < work.len() {
         // Advance sample cursor to this work position if sampled.
-        while sample_cursor < positions.len() && positions[sample_cursor] < i {
+        while sample_cursor < positions.len() && positions[sample_cursor] < outer_idx {
             sample_cursor += 1;
         }
-        let matched = if sample_cursor < positions.len() && positions[sample_cursor] == i {
+        let matched = if sample_cursor < positions.len() && positions[sample_cursor] == outer_idx {
             let work_ref = &work;
             let duration_at = |sample_pos: usize| -> usize {
                 let work_pos = positions[sample_pos];
@@ -276,43 +273,44 @@ pub fn apply_shape_tweens<S: std::hash::BuildHasher>(
         } else {
             None
         };
-        let Some(m) = matched else {
-            out.push(work[i].clone());
-            i += 1;
+        let Some(middle_val) = matched else {
+            out.push(work[outer_idx].clone());
+            outer_idx += 1;
             continue;
         };
-        let end_work_pos = positions[m.end_pos];
+        let end_work_pos = positions[middle_val.end_pos];
         let first_sample = samples[&indices[sample_cursor]].clone();
-        let last_sample = samples[&indices[m.end_pos]].clone();
-        let first_index = work[i].index;
+        let last_sample = samples[&indices[middle_val.end_pos]].clone();
+        let first_index = work[outer_idx].index;
         let end_index = work[end_work_pos].index;
         // Endpoint elements become the rotated end pose (Java line 376).
         work[end_work_pos].elements = vec![sample_element(&last_sample)];
-        let mut frame = work[i].clone();
+        let mut frame = work[outer_idx].clone();
         frame.duration = u32::try_from(end_index - first_index).unwrap_or(u32::MAX);
         frame.tween_type = Some("shape".to_string());
         frame
             .raw_attrs
             .insert("keyMode".to_string(), KEY_MODE_SHAPE_TWEEN.to_string());
-        frame
-            .raw_attrs
-            .insert("acceleration".to_string(), m.acceleration.to_string());
+        frame.raw_attrs.insert(
+            "acceleration".to_string(),
+            middle_val.acceleration.to_string(),
+        );
         frame.has_morph_hints = true;
         frame.morph_hints = first_sample
             .curves
             .iter()
             .zip(&last_sample.curves)
             .enumerate()
-            .map(|(v, (a, b))| MorphHint {
-                start_point: Some(hint_point(a, first_sample.tx, first_sample.ty)),
-                end_point: Some(hint_point(b, last_sample.tx, last_sample.ty)),
-                key: v.to_string(),
+            .map(|(v_input, (alpha, beta))| MorphHint {
+                start_point: Some(hint_point(alpha, first_sample.tx, first_sample.ty)),
+                end_point: Some(hint_point(beta, last_sample.tx, last_sample.ty)),
+                key: v_input.to_string(),
                 raw_attrs: RawAttrs::new(),
             })
             .collect();
         frame.elements = vec![sample_element(&first_sample)];
         out.push(frame);
-        i = end_work_pos; // Endpoint stays as the next keyframe.
+        outer_idx = end_work_pos; // Endpoint stays as the next keyframe.
     }
     out
 }

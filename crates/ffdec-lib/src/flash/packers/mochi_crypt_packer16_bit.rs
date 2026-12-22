@@ -23,38 +23,39 @@ const KEY_LEN: usize = 16;
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    clippy::many_single_char_names,
     reason = "int table indices are masked to 0..255; variable names are the local names"
 )]
 fn handle_xor(payload: &mut [u8]) -> bool {
     if payload.len() < KEY_LEN {
         return false;
     }
-    let mut s = [0i32; 256];
-    for (i, slot) in s.iter_mut().enumerate() {
-        *slot = i as i32;
+    let mut sum_val = [0i32; 256];
+    for (outer_idx, slot) in sum_val.iter_mut().enumerate() {
+        *slot = outer_idx as i32;
     }
-    let n = payload.len() - KEY_LEN;
-    let mut j = 0i32;
-    let mut i = 0usize;
-    while i < 256 {
-        j = (j + s[i] + i32::from(payload[n + (i & 15)])) & 255;
-        s.swap(i, j as usize);
-        i += 1;
+    let term_count = payload.len() - KEY_LEN;
+    let mut inner_idx = 0i32;
+    let mut outer_idx = 0usize;
+    while outer_idx < 256 {
+        inner_idx =
+            (inner_idx + sum_val[outer_idx] + i32::from(payload[term_count + (outer_idx & 15)]))
+                & 255;
+        sum_val.swap(outer_idx, inner_idx as usize);
+        outer_idx += 1;
     }
-    let mut n = payload.len() - KEY_LEN;
-    if n > 0x2_0000 {
-        n = 0x2_0000;
+    let mut term_count = payload.len() - KEY_LEN;
+    if term_count > 0x2_0000 {
+        term_count = 0x2_0000;
     }
-    let (mut i, mut j) = (0i32, 0i32);
-    let mut k = 0usize;
-    while k < n {
-        i = (i + 1) & 255;
-        let u = s[i as usize];
-        j = (j + u) & 255;
-        let v = s[j as usize];
-        payload[k] ^= s[((u + v) & 255) as usize] as u8;
-        k += 1;
+    let (mut outer_idx, mut inner_idx) = (0i32, 0i32);
+    let mut third_idx = 0usize;
+    while third_idx < term_count {
+        outer_idx = (outer_idx + 1) & 255;
+        let u_input = sum_val[outer_idx as usize];
+        inner_idx = (inner_idx + u_input) & 255;
+        let v_input = sum_val[inner_idx as usize];
+        payload[third_idx] ^= sum_val[((u_input + v_input) & 255) as usize] as u8;
+        third_idx += 1;
     }
     true
 }

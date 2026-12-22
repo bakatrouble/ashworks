@@ -14,10 +14,6 @@
     clippy::float_cmp,
     reason = "values at these sites are exact doubles; comparison is by exact value"
 )]
-#![expect(
-    clippy::many_single_char_names,
-    reason = "Java local variable names preserved in the port"
-)]
 
 use super::polynomial_quartic::quartic_roots;
 
@@ -75,9 +71,9 @@ impl Polynomial {
 
     fn get_linear_root(&self) -> Vec<f64> {
         let mut result = Vec::new();
-        let a = self.coefs[1];
-        if a != 0.0 {
-            result.push(-self.coefs[0] / a);
+        let alpha = self.coefs[1];
+        if alpha != 0.0 {
+            result.push(-self.coefs[0] / alpha);
         }
         result
     }
@@ -85,16 +81,16 @@ impl Polynomial {
     fn get_quadratic_roots(&self) -> Vec<f64> {
         let mut results = Vec::new();
         if self.get_degree() == 2 {
-            let a = self.coefs[2];
-            let b = self.coefs[1] / a;
-            let c = self.coefs[0] / a;
-            let d = b * b - 4.0 * c;
-            if d > 0.0 {
-                let e = d.sqrt();
-                results.push(f64::midpoint(-b, e));
-                results.push(0.5 * (-b - e));
-            } else if d == 0.0 {
-                results.push(0.5 * -b);
+            let alpha = self.coefs[2];
+            let beta = self.coefs[1] / alpha;
+            let gamma = self.coefs[0] / alpha;
+            let delta = beta * beta - 4.0 * gamma;
+            if delta > 0.0 {
+                let epsilon = delta.sqrt();
+                results.push(f64::midpoint(-beta, epsilon));
+                results.push(0.5 * (-beta - epsilon));
+            } else if delta == 0.0 {
+                results.push(0.5 * -beta);
             }
         }
         results
@@ -102,31 +98,35 @@ impl Polynomial {
 
     fn bounds_upper_real_fujiwara(&self) -> [f64; 2] {
         let ax = &self.coefs;
-        let n = ax.len() - 1;
-        let an = ax[n];
-        let a: Vec<f64> = if an == 1.0 {
+        let term_count = ax.len() - 1;
+        let an = ax[term_count];
+        let alpha: Vec<f64> = if an == 1.0 {
             ax.clone()
         } else {
-            ax.iter().map(|v| v / an).collect()
+            ax.iter().map(|v_input| v_input / an).collect()
         };
-        let mut b: Vec<f64> = Vec::with_capacity(a.len());
-        for (i, v) in a.iter().enumerate() {
-            if i < n {
-                let base = if i == 0 { *v / 2.0 } else { *v };
+        let mut beta: Vec<f64> = Vec::with_capacity(alpha.len());
+        for (outer_idx, v_input) in alpha.iter().enumerate() {
+            if outer_idx < term_count {
+                let base = if outer_idx == 0 {
+                    *v_input / 2.0
+                } else {
+                    *v_input
+                };
                 #[expect(
                     clippy::cast_precision_loss,
                     reason = "exponent is a small coefficient index"
                 )]
-                let exponent = 1.0 / (n - i) as f64;
-                b.push(base.abs().powf(exponent));
+                let exponent = 1.0 / (term_count - outer_idx) as f64;
+                beta.push(base.abs().powf(exponent));
             } else {
-                b.push(*v);
+                beta.push(*v_input);
             }
         }
         let mut max_pos = 0.0;
         let mut nearmax_pos = 0.0;
-        for (i, bi) in b.iter().enumerate() {
-            if i < n && a[i] < 0.0 {
+        for (outer_idx, bi) in beta.iter().enumerate() {
+            if outer_idx < term_count && alpha[outer_idx] < 0.0 {
                 if max_pos < *bi {
                     nearmax_pos = max_pos;
                     max_pos = *bi;
@@ -137,8 +137,11 @@ impl Polynomial {
         }
         let mut max_neg = 0.0;
         let mut nearmax_neg = 0.0;
-        for (i, bi) in b.iter().enumerate() {
-            if i < n && ((n % 2 == i % 2 && a[i] < 0.0) || (n % 2 != i % 2 && a[i] > 0.0)) {
+        for (outer_idx, bi) in beta.iter().enumerate() {
+            if outer_idx < term_count
+                && ((term_count % 2 == outer_idx % 2 && alpha[outer_idx] < 0.0)
+                    || (term_count % 2 != outer_idx % 2 && alpha[outer_idx] > 0.0))
+            {
                 if max_neg < *bi {
                     nearmax_neg = max_neg;
                     max_neg = *bi;
@@ -187,10 +190,10 @@ impl Polynomial {
     /// Evaluates the polynomial (Java `eval`;
     /// the NaN throw is dropped, NaN propagates).
     #[must_use]
-    pub fn eval(&self, x: f64) -> f64 {
+    pub fn eval(&self, horizontal_pos: f64) -> f64 {
         let mut result = 0.0;
-        for i in (0..self.coefs.len()).rev() {
-            result = result * x + self.coefs[i];
+        for outer_idx in (0..self.coefs.len()).rev() {
+            result = result * horizontal_pos + self.coefs[outer_idx];
         }
         result
     }
@@ -207,8 +210,8 @@ impl Polynomial {
     #[must_use]
     pub fn zero_error_estimate_max(&self, max_abs_x: Option<f64>) -> f64 {
         let errf = 1e-15;
-        let max_abs_x = if let Some(v) = max_abs_x {
-            v
+        let max_abs_x = if let Some(v_input) = max_abs_x {
+            v_input
         } else {
             let rb = self.bounds();
             rb.min_x.abs().max(rb.max_x.abs())
@@ -216,19 +219,19 @@ impl Polynomial {
         if max_abs_x < 0.001 {
             return 2.0 * self.eval(errf).abs();
         }
-        let n = self.coefs.len() - 1;
-        let an = self.coefs[n];
-        let mut m = 0.0;
-        for (i, v) in self.coefs.iter().enumerate() {
+        let term_count = self.coefs.len() - 1;
+        let an = self.coefs[term_count];
+        let mut middle_val = 0.0;
+        for (outer_idx, v_input) in self.coefs.iter().enumerate() {
             #[expect(
                 clippy::cast_precision_loss,
                 reason = "exponent is a small coefficient index"
             )]
-            let power = i as f64;
-            let nm = v / an * max_abs_x.powf(power);
-            m = if nm > m { nm } else { m };
+            let power = outer_idx as f64;
+            let nm = v_input / an * max_abs_x.powf(power);
+            middle_val = if nm > middle_val { nm } else { middle_val };
         }
-        10.0 * errf * m
+        10.0 * errf * middle_val
     }
 
     /// Cubic roots (Java `getCubicRoots`).
@@ -240,25 +243,25 @@ impl Polynomial {
             let c2 = self.coefs[2] / c3;
             let c1 = self.coefs[1] / c3;
             let c0 = self.coefs[0] / c3;
-            let a = (3.0 * c1 - c2 * c2) / 3.0;
-            let b = (2.0 * c2 * c2 * c2 - 9.0 * c1 * c2 + 27.0 * c0) / 27.0;
+            let alpha = (3.0 * c1 - c2 * c2) / 3.0;
+            let beta = (2.0 * c2 * c2 * c2 - 9.0 * c1 * c2 + 27.0 * c0) / 27.0;
             let offset = c2 / 3.0;
-            let mut discrim = b * b / 4.0 + a * a * a / 27.0;
-            let half_b = b / 2.0;
+            let mut discrim = beta * beta / 4.0 + alpha * alpha * alpha / 27.0;
+            let half_b = beta / 2.0;
             let zero_epsilon = self.zero_error_estimate();
             if discrim.abs() <= zero_epsilon {
                 discrim = 0.0;
             }
             if discrim > 0.0 {
-                let e = discrim.sqrt();
+                let epsilon = discrim.sqrt();
                 let mut root;
-                let tmp = -half_b + e;
+                let tmp = -half_b + epsilon;
                 root = if tmp >= 0.0 {
                     tmp.powf(1.0 / 3.0)
                 } else {
                     -(-tmp).powf(1.0 / 3.0)
                 };
-                let tmp = -half_b - e;
+                let tmp = -half_b - epsilon;
                 root += if tmp >= 0.0 {
                     tmp.powf(1.0 / 3.0)
                 } else {
@@ -266,7 +269,7 @@ impl Polynomial {
                 };
                 results.push(root - offset);
             } else if discrim < 0.0 {
-                let distance = (-a / 3.0).sqrt();
+                let distance = (-alpha / 3.0).sqrt();
                 let angle = (-discrim).sqrt().atan2(-half_b) / 3.0;
                 let cos = angle.cos();
                 let sin = angle.sin();
@@ -333,13 +336,13 @@ impl Polynomial {
     pub fn get_derivative(&self) -> Self {
         let mut pol = Polynomial::empty();
         pol.coefs = vec![0.0; self.coefs.len().saturating_sub(1)];
-        for i in 1..self.coefs.len() {
+        for outer_idx in 1..self.coefs.len() {
             #[expect(
                 clippy::cast_precision_loss,
                 reason = "coefficient index fits f64 exactly"
             )]
-            let factor = i as f64;
-            pol.coefs[i - 1] = factor * self.coefs[i];
+            let factor = outer_idx as f64;
+            pol.coefs[outer_idx - 1] = factor * self.coefs[outer_idx];
         }
         pol
     }

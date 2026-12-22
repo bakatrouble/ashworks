@@ -6,10 +6,6 @@
     clippy::float_cmp,
     reason = "exact comparison by design at these sites"
 )]
-#![expect(
-    clippy::many_single_char_names,
-    reason = "Java source preserved verbatim in this port"
-)]
 
 use super::order2::Order2Curve;
 use super::order3::Order3Curve;
@@ -19,87 +15,105 @@ impl Order3Curve {
     /// Parameter at `y` (Java `TforY`, with the
     /// 3-entry memo cache).
     #[must_use]
-    pub fn t_for_y(&self, y: f64) -> f64 {
-        if y <= self.y0 {
+    pub fn t_for_y(&self, vertical_pos: f64) -> f64 {
+        if vertical_pos <= self.y0 {
             return 0.0;
         }
-        if y >= self.y1 {
+        if vertical_pos >= self.y1 {
             return 1.0;
         }
-        if y == self.yfort1.get() {
+        if vertical_pos == self.yfort1.get() {
             return self.tfory1.get();
         }
-        if y == self.yfort2.get() {
+        if vertical_pos == self.yfort2.get() {
             return self.tfory2.get();
         }
-        if y == self.yfort3.get() {
+        if vertical_pos == self.yfort3.get() {
             return self.tfory3.get();
         }
         let (_, ycoeff1, ycoeff2, ycoeff3) = self.ycoeffs();
         let ycoeff0 = self.ycoeff0_pub();
         if ycoeff3 == 0.0 {
-            return Order2Curve::t_for_y_coeffs(y, ycoeff0, ycoeff1, ycoeff2);
+            return Order2Curve::t_for_y_coeffs(vertical_pos, ycoeff0, ycoeff1, ycoeff2);
         }
-        let a = ycoeff2 / ycoeff3;
-        let b = ycoeff1 / ycoeff3;
-        let c = (ycoeff0 - y) / ycoeff3;
-        let q = (a * a - 3.0 * b) / 9.0;
-        let r = (2.0 * a * a * a - 9.0 * a * b + 27.0 * c) / 54.0;
-        let r2 = r * r;
-        let q3 = q * q * q;
-        let a_3 = a / 3.0;
-        let mut t: f64;
+        let alpha = ycoeff2 / ycoeff3;
+        let beta = ycoeff1 / ycoeff3;
+        let gamma = (ycoeff0 - vertical_pos) / ycoeff3;
+        let quad_val = (alpha * alpha - 3.0 * beta) / 9.0;
+        let radius_val = (2.0 * alpha * alpha * alpha - 9.0 * alpha * beta + 27.0 * gamma) / 54.0;
+        let r2 = radius_val * radius_val;
+        let q3 = quad_val * quad_val * quad_val;
+        let a_3 = alpha / 3.0;
+        let mut time_param: f64;
         if r2 < q3 {
-            let theta = (r / q3.sqrt()).acos();
-            let qn = -2.0 * q.sqrt();
-            t = self.refine(a, b, c, y, qn * (theta / 3.0).cos() - a_3);
-            if t < 0.0 {
-                t = self.refine(a, b, c, y, qn * ((theta + PI * 2.0) / 3.0).cos() - a_3);
+            let theta = (radius_val / q3.sqrt()).acos();
+            let qn = -2.0 * quad_val.sqrt();
+            time_param = self.refine(
+                alpha,
+                beta,
+                gamma,
+                vertical_pos,
+                qn * (theta / 3.0).cos() - a_3,
+            );
+            if time_param < 0.0 {
+                time_param = self.refine(
+                    alpha,
+                    beta,
+                    gamma,
+                    vertical_pos,
+                    qn * ((theta + PI * 2.0) / 3.0).cos() - a_3,
+                );
             }
-            if t < 0.0 {
-                t = self.refine(a, b, c, y, qn * ((theta - PI * 2.0) / 3.0).cos() - a_3);
+            if time_param < 0.0 {
+                time_param = self.refine(
+                    alpha,
+                    beta,
+                    gamma,
+                    vertical_pos,
+                    qn * ((theta - PI * 2.0) / 3.0).cos() - a_3,
+                );
             }
         } else {
-            let mut rn = r;
+            let mut rn = radius_val;
             let neg = rn < 0.0;
-            let s = (r2 - q3).sqrt();
+            let sum_val = (r2 - q3).sqrt();
             if neg {
                 rn = -rn;
             }
-            let mut big_a = (rn + s).powf(1.0 / 3.0);
+            let mut big_a = (rn + sum_val).powf(1.0 / 3.0);
             if !neg {
                 big_a = -big_a;
             }
-            let big_b = if big_a == 0.0 { 0.0 } else { q / big_a };
-            t = self.refine(a, b, c, y, (big_a + big_b) - a_3);
+            let big_b = if big_a == 0.0 { 0.0 } else { quad_val / big_a };
+            time_param = self.refine(alpha, beta, gamma, vertical_pos, (big_a + big_b) - a_3);
         }
-        if t < 0.0 {
+        if time_param < 0.0 {
             let mut t0 = 0.0;
             let mut t1 = 1.0;
             loop {
-                t = f64::midpoint(t0, t1);
-                if t == t0 || t == t1 {
+                time_param = f64::midpoint(t0, t1);
+                if time_param == t0 || time_param == t1 {
                     break;
                 }
-                let yt = self.y_for_t(t);
-                if yt < y {
-                    t0 = t;
-                } else if yt > y {
-                    t1 = t;
+                let yt = self.y_for_t(time_param);
+                if yt < vertical_pos {
+                    t0 = time_param;
+                } else if yt > vertical_pos {
+                    t1 = time_param;
                 } else {
                     break;
                 }
             }
         }
-        if t >= 0.0 {
+        if time_param >= 0.0 {
             self.tfory3.set(self.tfory2.get());
             self.yfort3.set(self.yfort2.get());
             self.tfory2.set(self.tfory1.get());
             self.yfort2.set(self.yfort1.get());
-            self.tfory1.set(t);
-            self.yfort1.set(y);
+            self.tfory1.set(time_param);
+            self.yfort1.set(vertical_pos);
         }
-        t
+        time_param
     }
 
     /// ycoeff0 accessor for the degenerate case
@@ -116,51 +130,55 @@ impl Order3Curve {
         if t_in < -0.1 || t_in > 1.1 {
             return -1.0;
         }
-        let mut t = t_in;
-        let mut y = self.y_for_t(t);
-        let (mut t0, mut t1) = if y < target { (t, 1.0) } else { (0.0, t) };
+        let mut time_param = t_in;
+        let mut vertical_pos = self.y_for_t(time_param);
+        let (mut t0, mut t1) = if vertical_pos < target {
+            (time_param, 1.0)
+        } else {
+            (0.0, time_param)
+        };
         let mut useslope = true;
-        while y != target {
+        while vertical_pos != target {
             if useslope {
-                let slope = self.dy_for_t(t, 1);
+                let slope = self.dy_for_t(time_param, 1);
                 if slope == 0.0 {
                     useslope = false;
                     continue;
                 }
-                let t2 = t + (target - y) / slope;
-                if t2 == t || t2 <= t0 || t2 >= t1 {
+                let t2 = time_param + (target - vertical_pos) / slope;
+                if t2 == time_param || t2 <= t0 || t2 >= t1 {
                     useslope = false;
                     continue;
                 }
-                t = t2;
+                time_param = t2;
             } else {
                 let t2 = f64::midpoint(t0, t1);
                 if t2 == t0 || t2 == t1 {
                     break;
                 }
-                t = t2;
+                time_param = t2;
             }
-            y = self.y_for_t(t);
-            if y < target {
-                t0 = t;
-            } else if y > target {
-                t1 = t;
+            vertical_pos = self.y_for_t(time_param);
+            if vertical_pos < target {
+                t0 = time_param;
+            } else if vertical_pos > target {
+                t1 = time_param;
             } else {
                 break;
             }
         }
-        if t > 1.0 { -1.0 } else { t }
+        if time_param > 1.0 { -1.0 } else { time_param }
     }
 
     /// X at `y` (Java `XforY`).
     #[must_use]
-    pub fn x_for_y(&self, y: f64) -> f64 {
-        if y <= self.y0 {
+    pub fn x_for_y(&self, vertical_pos: f64) -> f64 {
+        if vertical_pos <= self.y0 {
             return self.x0;
         }
-        if y >= self.y1 {
+        if vertical_pos >= self.y1 {
             return self.x1;
         }
-        self.x_for_t(self.t_for_y(y))
+        self.x_for_t(self.t_for_y(vertical_pos))
     }
 }

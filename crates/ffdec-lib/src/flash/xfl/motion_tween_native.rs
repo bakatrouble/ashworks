@@ -87,7 +87,6 @@ pub struct NativeCurve {
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[expect(clippy::similar_names, reason = "mirrors the Java sumPV/sumPP names")]
 pub fn fit_native_wave(
     samples: &[Sample],
     start: usize,
@@ -110,8 +109,8 @@ pub fn fit_native_wave(
             let map = NativeTimeMap::with_intervals(type_, strength, intervals);
             let mut lower = f64::NEG_INFINITY;
             let mut upper = f64::INFINITY;
-            let mut sum_pv = 0.0;
-            let mut sum_pp = 0.0;
+            let mut weighted_sum = 0.0;
+            let mut squared_sum = 0.0;
             let mut valid = true;
             for (offset, sample) in samples[start..=end].iter().enumerate() {
                 budget.consume(1)?;
@@ -147,12 +146,12 @@ pub fn fit_native_wave(
                             break;
                         }
                     }
-                    sum_pv += p * value;
-                    sum_pp += p * p;
+                    weighted_sum += p * value;
+                    squared_sum += p * p;
                 }
             }
-            if valid && sum_pp > 0.0 {
-                let mut delta = (sum_pv / sum_pp).clamp(lower, upper);
+            if valid && squared_sum > 0.0 {
+                let mut delta = (weighted_sum / squared_sum).clamp(lower, upper);
                 // Prefer recoverable SWF-grid endpoints.
                 let unit = if component < 2 {
                     20.0

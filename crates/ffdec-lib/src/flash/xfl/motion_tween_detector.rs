@@ -56,7 +56,6 @@ pub fn fit(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::too_many_arguments,
-    clippy::similar_names,
     clippy::float_cmp,
     reason = "motionTweenDetector.fit orchestration"
 )]
@@ -181,25 +180,25 @@ fn fit_inner(
     // full least-squares pass.
     let left = start + (end - start) / 3;
     let right = start + 2 * (end - start) / 3;
-    let ta = f64::from(samples[left].index - first_frame) / f64::from(frame_count);
-    let tb = f64::from(samples[right].index - first_frame) / f64::from(frame_count);
-    let aa = ta * (1.0 - ta);
-    let ab = aa * (2.0 * ta - 1.0);
-    let ba = tb * (1.0 - tb);
-    let bb = ba * (2.0 * tb - 1.0);
-    let det = aa * bb - ab * ba;
+    let t_left = f64::from(samples[left].index - first_frame) / f64::from(frame_count);
+    let t_right = f64::from(samples[right].index - first_frame) / f64::from(frame_count);
+    let left_basis = t_left * (1.0 - t_left);
+    let left_slope = left_basis * (2.0 * t_left - 1.0);
+    let right_basis = t_right * (1.0 - t_right);
+    let right_slope = right_basis * (2.0 * t_right - 1.0);
+    let det = left_basis * right_slope - left_slope * right_basis;
     let mut cubic_candidates = vec![true; width];
     for (component, candidate) in cubic_candidates.iter_mut().enumerate() {
         let delta =
             channel_value(&samples[end], component) - channel_value(&samples[start], component);
         let ya = channel_value(&samples[left], component)
             - channel_value(&samples[start], component)
-            - delta * ta;
+            - delta * t_left;
         let yb = channel_value(&samples[right], component)
             - channel_value(&samples[start], component)
-            - delta * tb;
-        let quadratic = (ya * bb - yb * ab) / det;
-        let cubic = (yb * aa - ya * ba) / det;
+            - delta * t_right;
+        let quadratic = (ya * right_slope - yb * left_slope) / det;
+        let cubic = (yb * left_basis - ya * right_basis) / det;
         let span = (end - start - 1).min(4);
         for offset in 1..=span {
             for f in [start + offset, end - offset] {
@@ -300,8 +299,13 @@ fn fit_inner(
             ];
             continue;
         }
-        let (mut sum_aa, mut sum_bb, mut sum_ab, mut sum_ay, mut sum_by) =
-            (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+        let (
+            mut left_basis_sum,
+            mut right_basis_sum,
+            mut left_slope_sum,
+            mut left_residual_sum,
+            mut right_residual_sum,
+        ) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
         for sample in &samples[start..end] {
             budget.consume(1)?;
             let value = channel_value(sample, component);
@@ -312,16 +316,18 @@ fn fit_inner(
                 let a = t * (1.0 - t);
                 let b = a * (2.0 * t - 1.0);
                 let residual = value - begin - (finish - begin) * t;
-                sum_aa += a * a;
-                sum_bb += b * b;
-                sum_ab += a * b;
-                sum_ay += a * residual;
-                sum_by += b * residual;
+                left_basis_sum += a * a;
+                right_basis_sum += b * b;
+                left_slope_sum += a * b;
+                left_residual_sum += a * residual;
+                right_residual_sum += b * residual;
             }
         }
-        let determinant = sum_aa * sum_bb - sum_ab * sum_ab;
-        let quadratic = (sum_ay * sum_bb - sum_by * sum_ab) / determinant;
-        let cubic = (sum_by * sum_aa - sum_ay * sum_ab) / determinant;
+        let determinant = left_basis_sum * right_basis_sum - left_slope_sum * left_slope_sum;
+        let quadratic = (left_residual_sum * right_basis_sum - right_residual_sum * left_slope_sum)
+            / determinant;
+        let cubic = (right_residual_sum * left_basis_sum - left_residual_sum * left_slope_sum)
+            / determinant;
         *curve = [
             begin,
             begin + (finish - begin + quadratic - cubic) / 3.0,

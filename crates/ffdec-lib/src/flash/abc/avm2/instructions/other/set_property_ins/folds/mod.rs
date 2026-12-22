@@ -25,7 +25,6 @@ use super::fold_helpers::{boxes_type_eq, inc_dec_inner, type_is, usages_contain_
 /// Java `foldPrefixPropertyUpdate`.
 #[expect(
     clippy::too_many_lines,
-    clippy::similar_names,
     reason = "faithful port of the Java foldPrefixPropertyUpdate guard chain; unit arena installed by translate entry points"
 )]
 pub fn fold_prefix_property_update(
@@ -114,7 +113,7 @@ pub fn fold_prefix_property_update(
         return false;
     }
 
-    let update_src = update_rc
+    let update_source = update_rc
         .as_any()
         .downcast_ref::<IncrementAvm2Item>()
         .map_or_else(
@@ -142,7 +141,7 @@ pub fn fold_prefix_property_update(
     if is_increment {
         ctx.stack
             .push(alloc_current(Box::new(PreIncrementAvm2Item::new(
-                update_src,
+                update_source,
                 update_line,
                 alloc_current(Box::new(property)),
                 Some(number_type),
@@ -150,7 +149,7 @@ pub fn fold_prefix_property_update(
     } else {
         ctx.stack
             .push(alloc_current(Box::new(PreDecrementAvm2Item::new(
-                update_src,
+                update_source,
                 update_line,
                 alloc_current(Box::new(property)),
                 Some(number_type),

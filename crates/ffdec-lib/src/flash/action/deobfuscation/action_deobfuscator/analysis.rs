@@ -237,10 +237,6 @@ pub(super) fn get_push_values(fast: &FastActionList) -> HashMap<String, i32> {
 /// Removes `Push name; Push value; DefineLocal`
 /// triples for fake names used exactly once
 /// (Java `removeObfuscatedUnusedVariables`).
-#[expect(
-    clippy::similar_names,
-    reason = "Java a/a1/a2 iterator locals ported as written"
-)]
 pub(super) fn remove_obfuscated_unused_variables(fast: &mut FastActionList) -> bool {
     if fast.is_empty() {
         return false;
@@ -249,20 +245,20 @@ pub(super) fn remove_obfuscated_unused_variables(fast: &mut FastActionList) -> b
     let mut ret = false;
     let mut iterator = fast.iterator();
     while iterator.has_next() {
-        let a_item = iterator.next_item();
-        let (Some(a1_item), Some(a2_item)) = (iterator.peek(0), iterator.peek(1)) else {
+        let head_item = iterator.next_item();
+        let (Some(next_item), Some(following_item)) = (iterator.peek(0), iterator.peek(1)) else {
             break;
         };
-        let a_any = iterator.action_of(a_item).as_any();
-        let a1_any = iterator.action_of(a1_item).as_any();
-        let a2_any = iterator.action_of(a2_item).as_any();
+        let head_any = iterator.action_of(head_item).as_any();
+        let next_any = iterator.action_of(next_item).as_any();
+        let following_any = iterator.action_of(following_item).as_any();
         let (Some(name_push), Some(value_push)) = (
-            a_any.downcast_ref::<ActionPush>(),
-            a1_any.downcast_ref::<ActionPush>(),
+            head_any.downcast_ref::<ActionPush>(),
+            next_any.downcast_ref::<ActionPush>(),
         ) else {
             continue;
         };
-        if a2_any.downcast_ref::<ActionDefineLocal>().is_some()
+        if following_any.downcast_ref::<ActionDefineLocal>().is_some()
             && name_push.values.len() == 1
             && value_push.values.len() == 1
         {

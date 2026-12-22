@@ -28,7 +28,6 @@ pub struct AlphaCurve {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    clippy::similar_names,
     clippy::float_cmp,
     reason = "alpha interval search with exact quantization checks"
 )]
@@ -133,16 +132,18 @@ pub fn fit_alpha(
             continue;
         }
         let count_f = f64::from(u32::try_from(count).unwrap_or(u32::MAX));
-        let (mut sum_x, mut sum_y, mut sum_xx, mut sum_xy) = (0.0, 0.0, 0.0, 0.0);
+        let (mut horizontal_moment, mut vertical_moment, mut horizontal_square, mut cross_moment) =
+            (0.0, 0.0, 0.0, 0.0);
         for f in 0..count {
             let x = progress[f];
             let y = lower[f].midpoint(upper[f]);
-            sum_x += x;
-            sum_y += y;
-            sum_xx += x * x;
-            sum_xy += x * y;
+            horizontal_moment += x;
+            vertical_moment += y;
+            horizontal_square += x * x;
+            cross_moment += x * y;
         }
-        let slope_ls = (sum_xy - sum_x * sum_y / count_f) / (sum_xx - sum_x * sum_x / count_f);
+        let slope_ls = (cross_moment - horizontal_moment * vertical_moment / count_f)
+            / (horizontal_square - horizontal_moment * horizontal_moment / count_f);
         let slope = slope_ls.clamp(minimum_slope, maximum_slope);
         let mut minimum_intercept = f64::NEG_INFINITY;
         let mut maximum_intercept = f64::INFINITY;
@@ -150,7 +151,7 @@ pub fn fit_alpha(
             minimum_intercept = minimum_intercept.max(lower[f] - slope * progress[f]);
             maximum_intercept = maximum_intercept.min(upper[f] - slope * progress[f]);
         }
-        let mut intercept = (sum_y - slope * sum_x) / count_f;
+        let mut intercept = (vertical_moment - slope * horizontal_moment) / count_f;
         intercept = intercept.clamp(minimum_intercept, maximum_intercept);
         // Prefer exact whole-percent endpoints when feasible.
         let rounded_begin = intercept.round();

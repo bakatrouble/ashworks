@@ -154,16 +154,12 @@ impl GraphTargetItem for ToBooleanActionItem {
         alloc_current(Box::new(TypeItem::boolean()))
     }
 
-    #[expect(
-        clippy::similar_names,
-        reason = "value id and its slot handle kept parallel"
-    )]
     fn invert(&self, src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         let value = self.action_item.base.value_required();
         let value_rc = must_rc(value);
         if is_logical_op_item(value) {
-            let value_src = value_rc.base().src;
-            value_rc.invert(value_src, value)
+            let value_source = value_rc.base().src;
+            value_rc.invert(value_source, value)
         } else {
             alloc_current(Box::new(NotItem::new(
                 Some(ActionGraphTargetDialect::instance()),

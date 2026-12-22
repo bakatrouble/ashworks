@@ -204,10 +204,6 @@ impl Intersections {
     /// Line/line intersection (Java
     /// `intersectLineLine`).
     #[must_use]
-    #[expect(
-        clippy::similar_names,
-        reason = "ua_t/ub_t mirror the Java parameter names"
-    )]
     pub fn intersect_line_line(
         a1in: &Point2d,
         a2in: &Point2d,
@@ -220,19 +216,19 @@ impl Intersections {
         let mut a2 = *a2in;
         let mut b1 = *b1in;
         let mut b2 = *b2in;
-        let ua_t = (b2.x - b1.x) * (a1.y - b1.y) - (b2.y - b1.y) * (a1.x - b1.x);
-        let ub_t = (a2.x - a1.x) * (a1.y - b1.y) - (a2.y - a1.y) * (a1.x - b1.x);
+        let alpha_param = (b2.x - b1.x) * (a1.y - b1.y) - (b2.y - b1.y) * (a1.x - b1.x);
+        let beta_param = (a2.x - a1.x) * (a1.y - b1.y) - (a2.y - a1.y) * (a1.x - b1.x);
         let u_b = (b2.y - b1.y) * (a2.x - a1.x) - (b2.x - b1.x) * (a2.y - a1.y);
         if u_b != 0.0 {
-            let ua = ua_t / u_b;
-            let ub = ub_t / u_b;
-            if (0.0..=1.0).contains(&ua) && (0.0..=1.0).contains(&ub) {
+            let alpha = alpha_param / u_b;
+            let beta = beta_param / u_b;
+            if (0.0..=1.0).contains(&alpha) && (0.0..=1.0).contains(&beta) {
                 result.push(Point2d::new(
-                    a1.x + ua * (a2.x - a1.x),
-                    a1.y + ua * (a2.y - a1.y),
+                    a1.x + alpha * (a2.x - a1.x),
+                    a1.y + alpha * (a2.y - a1.y),
                 ));
             }
-        } else if ua_t == 0.0 || ub_t == 0.0 {
+        } else if alpha_param == 0.0 || beta_param == 0.0 {
             if !add_coincident {
                 return result;
             }

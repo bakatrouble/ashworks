@@ -284,10 +284,7 @@ impl Crossings {
         Self::find_crossings_path_inner(segments, winding_nonzero, xlo, ylo, xhi, yhi)
     }
 
-    #[expect(
-        clippy::similar_names,
-        reason = "movx/curx mirror the Java local names"
-    )]
+    #[expect(clippy::similar_names, reason = "movx/curx local names")]
     fn find_crossings_path_inner(
         segments: &[PathSegment],
         nonzero: bool,

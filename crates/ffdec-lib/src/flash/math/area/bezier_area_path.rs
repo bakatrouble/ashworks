@@ -4,13 +4,10 @@
 //! static `pathToCurves` and the
 //! `FlatteningPathIterator` approximation
 //! documented in `bezier_area`).
-#![expect(
-    clippy::many_single_char_names,
-    reason = "Java source preserved verbatim in this port"
-)]
+
 #![expect(
     clippy::similar_names,
-    reason = "Java source preserved verbatim in this port"
+    reason = "exact comparison by design at these sites"
 )]
 
 use std::rc::Rc;
@@ -79,13 +76,17 @@ fn flatten_quad(
         out.push(p2);
         return;
     }
-    let mid =
-        |a: Point2d, b: Point2d| Point2d::new(f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y));
-    let a = mid(p0, p1);
-    let b = mid(p1, p2);
-    let m = mid(a, b);
-    flatten_quad(p0, a, m, flatness, depth + 1, out);
-    flatten_quad(m, b, p2, flatness, depth + 1, out);
+    let mid = |alpha: Point2d, beta: Point2d| {
+        Point2d::new(
+            f64::midpoint(alpha.x, beta.x),
+            f64::midpoint(alpha.y, beta.y),
+        )
+    };
+    let alpha = mid(p0, p1);
+    let beta = mid(p1, p2);
+    let middle_val = mid(alpha, beta);
+    flatten_quad(p0, alpha, middle_val, flatness, depth + 1, out);
+    flatten_quad(middle_val, beta, p2, flatness, depth + 1, out);
 }
 
 fn flatten_cubic(
@@ -102,16 +103,20 @@ fn flatten_cubic(
         out.push(p3);
         return;
     }
-    let mid =
-        |a: Point2d, b: Point2d| Point2d::new(f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y));
-    let a = mid(p0, p1);
-    let b = mid(p1, p2);
-    let c = mid(p2, p3);
-    let d = mid(a, b);
-    let e = mid(b, c);
-    let m = mid(d, e);
-    flatten_cubic(p0, a, d, m, flatness, depth + 1, out);
-    flatten_cubic(m, e, c, p3, flatness, depth + 1, out);
+    let mid = |alpha: Point2d, beta: Point2d| {
+        Point2d::new(
+            f64::midpoint(alpha.x, beta.x),
+            f64::midpoint(alpha.y, beta.y),
+        )
+    };
+    let alpha = mid(p0, p1);
+    let beta = mid(p1, p2);
+    let gamma = mid(p2, p3);
+    let delta = mid(alpha, beta);
+    let epsilon = mid(beta, gamma);
+    let middle_val = mid(delta, epsilon);
+    flatten_cubic(p0, alpha, delta, middle_val, flatness, depth + 1, out);
+    flatten_cubic(middle_val, epsilon, gamma, p3, flatness, depth + 1, out);
 }
 
 /// Path segments to curves (Java static

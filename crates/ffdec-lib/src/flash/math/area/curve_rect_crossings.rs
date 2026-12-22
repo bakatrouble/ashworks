@@ -4,7 +4,7 @@
 //! rectangle-crossing statics).
 #![expect(
     clippy::similar_names,
-    reason = "Java source preserved verbatim in this port"
+    reason = "exact comparison by design at these sites"
 )]
 #![expect(
     clippy::float_cmp,

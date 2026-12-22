@@ -8,7 +8,6 @@
 
 #![expect(
     clippy::cast_sign_loss,
-    clippy::many_single_char_names,
     reason = "DDSReader keeps variable names (c0/c1/a/t) and u32 mask indexing"
 )]
 
@@ -31,50 +30,51 @@ fn u16le(data: &[u8], at: usize) -> u32 {
 }
 
 // Java getDXTColor1 (DDSReader.java:496-501), ARGB order.
-fn color1(c: u32, a: u32) -> u32 {
-    let r = BIT5[((c & 0xFC00) >> 11) as usize];
-    let g = BIT6[((c & 0x07E0) >> 5) as usize];
-    let b = BIT5[(c & 0x001F) as usize];
-    (a << 24) | (r << 16) | (g << 8) | b
+fn color1(gamma: u32, alpha: u32) -> u32 {
+    let radius_val = BIT5[((gamma & 0xFC00) >> 11) as usize];
+    let gain = BIT6[((gamma & 0x07E0) >> 5) as usize];
+    let beta = BIT5[(gamma & 0x001F) as usize];
+    (alpha << 24) | (radius_val << 16) | (gain << 8) | beta
 }
 
 // Java getDXTColor2_1 (DDSReader.java:480-486): 2*c0/3 + c1/3.
-fn color2_1(c0: u32, c1: u32, a: u32) -> u32 {
-    let r = (2 * BIT5[((c0 & 0xFC00) >> 11) as usize] + BIT5[((c1 & 0xFC00) >> 11) as usize]) / 3;
-    let g = (2 * BIT6[((c0 & 0x07E0) >> 5) as usize] + BIT6[((c1 & 0x07E0) >> 5) as usize]) / 3;
-    let b = (2 * BIT5[(c0 & 0x001F) as usize] + BIT5[(c1 & 0x001F) as usize]) / 3;
-    (a << 24) | (r << 16) | (g << 8) | b
+fn color2_1(c0: u32, c1: u32, alpha: u32) -> u32 {
+    let radius_val =
+        (2 * BIT5[((c0 & 0xFC00) >> 11) as usize] + BIT5[((c1 & 0xFC00) >> 11) as usize]) / 3;
+    let gain = (2 * BIT6[((c0 & 0x07E0) >> 5) as usize] + BIT6[((c1 & 0x07E0) >> 5) as usize]) / 3;
+    let beta = (2 * BIT5[(c0 & 0x001F) as usize] + BIT5[(c1 & 0x001F) as usize]) / 3;
+    (alpha << 24) | (radius_val << 16) | (gain << 8) | beta
 }
 
 // Java getDXTColor1_1 (DDSReader.java:488-494): (c0+c1)/2.
-fn color1_1(c0: u32, c1: u32, a: u32) -> u32 {
-    let r = u32::midpoint(
+fn color1_1(c0: u32, c1: u32, alpha: u32) -> u32 {
+    let radius_val = u32::midpoint(
         BIT5[((c0 & 0xFC00) >> 11) as usize],
         BIT5[((c1 & 0xFC00) >> 11) as usize],
     );
-    let g = u32::midpoint(
+    let gain = u32::midpoint(
         BIT6[((c0 & 0x07E0) >> 5) as usize],
         BIT6[((c1 & 0x07E0) >> 5) as usize],
     );
-    let b = u32::midpoint(BIT5[(c0 & 0x001F) as usize], BIT5[(c1 & 0x001F) as usize]);
-    (a << 24) | (r << 16) | (g << 8) | b
+    let beta = u32::midpoint(BIT5[(c0 & 0x001F) as usize], BIT5[(c1 & 0x001F) as usize]);
+    (alpha << 24) | (radius_val << 16) | (gain << 8) | beta
 }
 
 // Java getDXTColor (DDSReader.java:470-478).
-fn dxt_color(c0: u32, c1: u32, a: u32, t: u32) -> u32 {
-    match t {
-        0 => color1(c0, a),
-        1 => color1(c1, a),
+fn dxt_color(c0: u32, c1: u32, alpha: u32, time_param: u32) -> u32 {
+    match time_param {
+        0 => color1(c0, alpha),
+        1 => color1(c1, alpha),
         2 => {
             if c0 > c1 {
-                color2_1(c0, c1, a)
+                color2_1(c0, c1, alpha)
             } else {
-                color1_1(c0, c1, a)
+                color1_1(c0, c1, alpha)
             }
         }
         _ => {
             if c0 > c1 {
-                color2_1(c1, c0, a)
+                color2_1(c1, c0, alpha)
             } else {
                 0
             }
@@ -83,9 +83,9 @@ fn dxt_color(c0: u32, c1: u32, a: u32, t: u32) -> u32 {
 }
 
 // Java getDXT5Alpha (DDSReader.java:503-527).
-fn dxt5_alpha(a0: u32, a1: u32, t: u32) -> u32 {
+fn dxt5_alpha(a0: u32, a1: u32, time_param: u32) -> u32 {
     if a0 > a1 {
-        match t {
+        match time_param {
             0 => a0,
             1 => a1,
             2 => (6 * a0 + a1) / 7,
@@ -96,7 +96,7 @@ fn dxt5_alpha(a0: u32, a1: u32, t: u32) -> u32 {
             _ => (a0 + 6 * a1) / 7,
         }
     } else {
-        match t {
+        match time_param {
             0 => a0,
             1 => a1,
             2 => (4 * a0 + a1) / 5,
@@ -117,21 +117,21 @@ pub fn decode_dxt1(width: i32, height: i32, data: &[u8]) -> Option<Vec<u32>> {
     if width <= 0 || height <= 0 {
         return None;
     }
-    let (w, h) = (width as usize, height as usize);
-    let mut pixels = vec![0u32; w * h];
+    let (weight_val, height) = (width as usize, height as usize);
+    let mut pixels = vec![0u32; weight_val * height];
     let mut index = 0usize;
-    let blocks_w = w.div_ceil(4);
-    let blocks_h = h.div_ceil(4);
-    for i in 0..blocks_h {
-        for j in 0..blocks_w {
+    let blocks_w = weight_val.div_ceil(4);
+    let blocks_h = height.div_ceil(4);
+    for outer_idx in 0..blocks_h {
+        for inner_idx in 0..blocks_w {
             if index + 8 > data.len() {
                 return None;
             }
             let c0 = u16le(data, index);
             let c1 = u16le(data, index + 2);
             index += 4;
-            for k in 0..4 {
-                if 4 * i + k >= h {
+            for third_idx in 0..4 {
+                if 4 * outer_idx + third_idx >= height {
                     break;
                 }
                 if index >= data.len() {
@@ -145,12 +145,13 @@ pub fn decode_dxt1(width: i32, height: i32, data: &[u8]) -> Option<Vec<u32>> {
                     u32::from((byte & 0x30) >> 4),
                     u32::from((byte & 0xC0) >> 6),
                 ];
-                for (t, px) in ts.iter().enumerate() {
-                    let x = 4 * j + t;
-                    if x >= w {
+                for (time_param, px) in ts.iter().enumerate() {
+                    let horizontal_pos = 4 * inner_idx + time_param;
+                    if horizontal_pos >= weight_val {
                         continue;
                     }
-                    pixels[w * (4 * i + k) + x] = dxt_color(c0, c1, 0xFF, *px);
+                    pixels[weight_val * (4 * outer_idx + third_idx) + horizontal_pos] =
+                        dxt_color(c0, c1, 0xFF, *px);
                 }
             }
         }
@@ -165,13 +166,13 @@ pub fn decode_dxt5(width: i32, height: i32, data: &[u8]) -> Option<Vec<u32>> {
     if width <= 0 || height <= 0 {
         return None;
     }
-    let (w, h) = (width as usize, height as usize);
-    let mut pixels = vec![0u32; w * h];
+    let (weight_val, height) = (width as usize, height as usize);
+    let mut pixels = vec![0u32; weight_val * height];
     let mut index = 0usize;
-    let blocks_w = w.div_ceil(4);
-    let blocks_h = h.div_ceil(4);
-    for i in 0..blocks_h {
-        for j in 0..blocks_w {
+    let blocks_w = weight_val.div_ceil(4);
+    let blocks_h = height.div_ceil(4);
+    for outer_idx in 0..blocks_h {
+        for inner_idx in 0..blocks_w {
             if index + 16 > data.len() {
                 return None;
             }
@@ -184,16 +185,16 @@ pub fn decode_dxt5(width: i32, height: i32, data: &[u8]) -> Option<Vec<u32>> {
                 | (u32::from(data[index + 6]) << 8)
                 | (u32::from(data[index + 7]) << 16);
             let mut alpha_table = [0u32; 16];
-            for n in 0..8 {
-                alpha_table[n] = (b0 >> (3 * n)) & 0x07;
-                alpha_table[n + 8] = (b1 >> (3 * n)) & 0x07;
+            for term_count in 0..8 {
+                alpha_table[term_count] = (b0 >> (3 * term_count)) & 0x07;
+                alpha_table[term_count + 8] = (b1 >> (3 * term_count)) & 0x07;
             }
             index += 8;
             let c0 = u16le(data, index);
             let c1 = u16le(data, index + 2);
             index += 4;
-            for k in 0..4 {
-                if 4 * i + k >= h {
+            for third_idx in 0..4 {
+                if 4 * outer_idx + third_idx >= height {
                     break;
                 }
                 if index >= data.len() {
@@ -207,13 +208,14 @@ pub fn decode_dxt5(width: i32, height: i32, data: &[u8]) -> Option<Vec<u32>> {
                     u32::from((byte & 0x30) >> 4),
                     u32::from((byte & 0xC0) >> 6),
                 ];
-                for (t, px) in ts.iter().enumerate() {
-                    let x = 4 * j + t;
-                    if x >= w {
+                for (time_param, px) in ts.iter().enumerate() {
+                    let horizontal_pos = 4 * inner_idx + time_param;
+                    if horizontal_pos >= weight_val {
                         continue;
                     }
-                    let a = dxt5_alpha(a0, a1, alpha_table[4 * k + t]);
-                    pixels[w * (4 * i + k) + x] = dxt_color(c0, c1, a, *px);
+                    let alpha = dxt5_alpha(a0, a1, alpha_table[4 * third_idx + time_param]);
+                    pixels[weight_val * (4 * outer_idx + third_idx) + horizontal_pos] =
+                        dxt_color(c0, c1, alpha, *px);
                 }
             }
         }

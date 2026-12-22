@@ -3,21 +3,19 @@
 //! `bezier_edge.rs` (Java `findXCriticalT`,
 //! `yAt`, `quadraticBBox`, `evalQuad`, `quad`).
 
-#![expect(
-    clippy::many_single_char_names,
-    reason = "Java local variable names preserved in the port"
-)]
-
 use super::bezier_edge::BezierEdge;
 use super::point2d::{Point2d, Rect2d};
 
-fn quad(p0: f64, p1: f64, p2: f64, t: f64) -> f64 {
-    let u = 1.0 - t;
-    u * u * p0 + 2.0 * u * t * p1 + t * t * p2
+fn quad(p0: f64, p1: f64, p2: f64, time_param: f64) -> f64 {
+    let u_input = 1.0 - time_param;
+    u_input * u_input * p0 + 2.0 * u_input * time_param * p1 + time_param * time_param * p2
 }
 
-fn eval_quad(p0: &Point2d, p1: &Point2d, p2: &Point2d, t: f64) -> Point2d {
-    Point2d::new(quad(p0.x, p1.x, p2.x, t), quad(p0.y, p1.y, p2.y, t))
+fn eval_quad(p0: &Point2d, p1: &Point2d, p2: &Point2d, time_param: f64) -> Point2d {
+    Point2d::new(
+        quad(p0.x, p1.x, p2.x, time_param),
+        quad(p0.y, p1.y, p2.y, time_param),
+    )
 }
 
 /// Quadratic Bezier bounding box including
@@ -44,8 +42,8 @@ pub fn quadratic_bbox(p0: &Point2d, p1: &Point2d, p2: &Point2d) -> Rect2d {
     let mut min_y = f64::INFINITY;
     let mut max_x = f64::NEG_INFINITY;
     let mut max_y = f64::NEG_INFINITY;
-    for t in candidates {
-        let tt = t.clamp(0.0, 1.0);
+    for time_param in candidates {
+        let tt = time_param.clamp(0.0, 1.0);
         let pt = eval_quad(p0, p1, p2, tt);
         if pt.x < min_x {
             min_x = pt.x;
@@ -73,21 +71,21 @@ impl BezierEdge {
         if self.points.len() < 3 {
             return None;
         }
-        let a = self.points[2].x - 2.0 * self.points[1].x + self.points[0].x;
-        let b = self.points[1].x - self.points[0].x;
-        if a.abs() < eps {
+        let alpha = self.points[2].x - 2.0 * self.points[1].x + self.points[0].x;
+        let beta = self.points[1].x - self.points[0].x;
+        if alpha.abs() < eps {
             return None;
         }
-        let t = -b / a;
-        if t > eps && t < 1.0 - eps {
-            return Some(t);
+        let time_param = -beta / alpha;
+        if time_param > eps && time_param < 1.0 - eps {
+            return Some(time_param);
         }
         None
     }
 
     /// Y at a given X (Java `yAt`).
     #[must_use]
-    pub fn y_at(&self, x: f64) -> f64 {
+    pub fn y_at(&self, horizontal_pos: f64) -> f64 {
         let eps = 1e-12;
         if self.points.len() == 2 {
             let (x0, y0) = (self.points[0].x, self.points[0].y);
@@ -96,23 +94,28 @@ impl BezierEdge {
             if dx.abs() < eps {
                 return f64::midpoint(y0, y1);
             }
-            let t = ((x - x0) / dx).clamp(0.0, 1.0);
-            return y0 + t * (y1 - y0);
+            let time_param = ((horizontal_pos - x0) / dx).clamp(0.0, 1.0);
+            return y0 + time_param * (y1 - y0);
         }
-        let t = quad_t_for_x(&self.points, x).clamp(0.0, 1.0);
-        quad(self.points[0].y, self.points[1].y, self.points[2].y, t)
+        let time_param = quad_t_for_x(&self.points, horizontal_pos).clamp(0.0, 1.0);
+        quad(
+            self.points[0].y,
+            self.points[1].y,
+            self.points[2].y,
+            time_param,
+        )
     }
 }
 
-fn quad_t_for_x(points: &[Point2d], x: f64) -> f64 {
+fn quad_t_for_x(points: &[Point2d], horizontal_pos: f64) -> f64 {
     let eps = 1e-12;
-    let a = points[0].x - 2.0 * points[1].x + points[2].x;
-    let b = 2.0 * (points[1].x - points[0].x);
-    let c = points[0].x - x;
-    if a.abs() < eps {
-        return if b.abs() < eps { 0.5 } else { -c / b };
+    let alpha = points[0].x - 2.0 * points[1].x + points[2].x;
+    let beta = 2.0 * (points[1].x - points[0].x);
+    let gamma = points[0].x - horizontal_pos;
+    if alpha.abs() < eps {
+        return if beta.abs() < eps { 0.5 } else { -gamma / beta };
     }
-    let mut disc = b * b - 4.0 * a * c;
+    let mut disc = beta * beta - 4.0 * alpha * gamma;
     if disc < 0.0 && disc > -1e-14 {
         disc = 0.0;
     }
@@ -120,9 +123,13 @@ fn quad_t_for_x(points: &[Point2d], x: f64) -> f64 {
         return 0.5;
     }
     let sqrt_d = disc.sqrt();
-    let q = -0.5 * (b + sqrt_d.copysign(b));
-    let t1 = q / a;
-    let t2 = if q.abs() < eps { t1 } else { c / q };
+    let quad_val = -0.5 * (beta + sqrt_d.copysign(beta));
+    let t1 = quad_val / alpha;
+    let t2 = if quad_val.abs() < eps {
+        t1
+    } else {
+        gamma / quad_val
+    };
     let t1_in = t1 > -1e-9 && t1 < 1.0 + 1e-9;
     let t2_in = t2 > -1e-9 && t2 < 1.0 + 1e-9;
     if t1_in && !t2_in {
@@ -142,7 +149,7 @@ fn quad_t_for_x(points: &[Point2d], x: f64) -> f64 {
     let c2 = t2.clamp(0.0, 1.0);
     let xv1 = quad(points[0].x, points[1].x, points[2].x, c1);
     let xv2 = quad(points[0].x, points[1].x, points[2].x, c2);
-    if (xv1 - x).abs() <= (xv2 - x).abs() {
+    if (xv1 - horizontal_pos).abs() <= (xv2 - horizontal_pos).abs() {
         c1
     } else {
         c2

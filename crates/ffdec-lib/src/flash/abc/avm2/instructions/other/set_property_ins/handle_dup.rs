@@ -87,10 +87,6 @@ pub(super) fn seg_dup_direct(ctx: &mut InsTranslateCtx, value: ItemId, obj: Item
 
 /// TestIncDec6 no-result AIR (value is
 /// Inc/Dec(Convert(GetProperty(...)))).
-#[expect(
-    clippy::similar_names,
-    reason = "unit arena installed by translate entry points"
-)]
 pub(super) fn seg_dup_convert(ctx: &mut InsTranslateCtx, value: ItemId, obj: ItemId) -> bool {
     let obj_rc = must_rc(obj);
     let Some((is_increment, inner)) = inc_dec(value) else {
@@ -103,8 +99,8 @@ pub(super) fn seg_dup_convert(ctx: &mut InsTranslateCtx, value: ItemId, obj: Ite
     let Some(inner2) = convert.base().value else {
         return false;
     };
-    let inner2_rc = must_rc(inner2);
-    let Some(mut get_prop) = inner2_rc
+    let second_rc = must_rc(inner2);
+    let Some(mut get_prop) = second_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .map(GetPropertyAvm2Item::arena_copy)

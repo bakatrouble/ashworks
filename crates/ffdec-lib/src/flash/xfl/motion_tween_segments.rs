@@ -113,10 +113,6 @@ impl SegmentSearch {
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[expect(
-    clippy::similar_names,
-    reason = "mirrors the Java sumAA/sumBB least-squares names"
-)]
 pub fn fit_cubic_segment(
     samples: &[Sample],
     start: usize,
@@ -130,17 +126,17 @@ pub fn fit_cubic_segment(
     let duration = f64::from(samples[end].index - first_frame);
     let left = start + (end - start) / 3;
     let right = start + 2 * (end - start) / 3;
-    let ta = f64::from(samples[left].index - first_frame) / duration;
-    let tb = f64::from(samples[right].index - first_frame) / duration;
-    let aa = ta * (1.0 - ta);
-    let ab = aa * (2.0 * ta - 1.0);
-    let ba = tb * (1.0 - tb);
-    let bb = ba * (2.0 * tb - 1.0);
-    let det = aa * bb - ab * ba;
-    let ya = channel_value(&samples[left], component) - begin - (finish - begin) * ta;
-    let yb = channel_value(&samples[right], component) - begin - (finish - begin) * tb;
-    let quadratic0 = (ya * bb - yb * ab) / det;
-    let cubic0 = (yb * aa - ya * ba) / det;
+    let t_left = f64::from(samples[left].index - first_frame) / duration;
+    let t_right = f64::from(samples[right].index - first_frame) / duration;
+    let left_basis = t_left * (1.0 - t_left);
+    let left_slope = left_basis * (2.0 * t_left - 1.0);
+    let right_basis = t_right * (1.0 - t_right);
+    let right_slope = right_basis * (2.0 * t_right - 1.0);
+    let det = left_basis * right_slope - left_slope * right_basis;
+    let ya = channel_value(&samples[left], component) - begin - (finish - begin) * t_left;
+    let yb = channel_value(&samples[right], component) - begin - (finish - begin) * t_right;
+    let quadratic0 = (ya * right_slope - yb * left_slope) / det;
+    let cubic0 = (yb * left_basis - ya * right_basis) / det;
     let span = (end - start).min(4);
     for offset in 1..=span {
         for f in [start + offset, end - offset] {
@@ -156,8 +152,13 @@ pub fn fit_cubic_segment(
             }
         }
     }
-    let (mut sum_aa, mut sum_bb, mut sum_ab, mut sum_ay, mut sum_by) =
-        (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (
+        mut left_basis_sum,
+        mut right_basis_sum,
+        mut left_slope_sum,
+        mut left_residual_sum,
+        mut right_residual_sum,
+    ) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
     for sample in &samples[start..end] {
         budget.consume(1)?;
         for frame in sample.index..sample.index + sample.duration {
@@ -165,16 +166,18 @@ pub fn fit_cubic_segment(
             let a = t * (1.0 - t);
             let b = a * (2.0 * t - 1.0);
             let residual = channel_value(sample, component) - begin - (finish - begin) * t;
-            sum_aa += a * a;
-            sum_bb += b * b;
-            sum_ab += a * b;
-            sum_ay += a * residual;
-            sum_by += b * residual;
+            left_basis_sum += a * a;
+            right_basis_sum += b * b;
+            left_slope_sum += a * b;
+            left_residual_sum += a * residual;
+            right_residual_sum += b * residual;
         }
     }
-    let determinant = sum_aa * sum_bb - sum_ab * sum_ab;
-    let quadratic = (sum_ay * sum_bb - sum_by * sum_ab) / determinant;
-    let cubic = (sum_by * sum_aa - sum_ay * sum_ab) / determinant;
+    let determinant = left_basis_sum * right_basis_sum - left_slope_sum * left_slope_sum;
+    let quadratic =
+        (left_residual_sum * right_basis_sum - right_residual_sum * left_slope_sum) / determinant;
+    let cubic =
+        (right_residual_sum * left_basis_sum - left_residual_sum * left_slope_sum) / determinant;
     let curve = [
         begin,
         begin + (finish - begin + quadratic - cubic) / 3.0,
