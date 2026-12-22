@@ -28,42 +28,80 @@ fn charge(budget: &mut TweenDetectionBudget) -> Result<(), BudgetExhausted> {
 /// [`BudgetExhausted`] when the work budget
 /// runs out (Java tracked-list charging,
 /// approximated per sample read).
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn fit(
     samples: &[Sample],
     start: usize,
     end: usize,
     budget: &mut TweenDetectionBudget,
 ) -> Result<Option<i32>, BudgetExhausted> {
+    let first = &samples[start].values;
+    let last = &samples[end].values;
+    let width = match fit_gates(samples, start, end, budget, first, last)? {
+        FitGate::Done(result) => return result,
+        FitGate::Width(width) => width,
+    };
+    // Intersect the easing intervals allowed by
+    // the quantized samples.
+    let Some((minimum_ease, maximum_ease)) =
+        ease_interval(samples, start, end, budget, first, last, width)?
+    else {
+        return Ok(None);
+    };
+    let ease = minimum_ease.midpoint(maximum_ease).round();
+    if ease < minimum_ease - 1e-7 || ease > maximum_ease + 1e-7 {
+        return Ok(None);
+    }
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "ease bounded by [-100, 100]"
+    )]
+    let ease_i = ease as i32;
+    if !verify_tween(samples, start, end, budget, (first, last, width), ease)? {
+        return Ok(None);
+    }
+    // XFL acceleration has the opposite sign to
+    // SWF progress easing (Java `return -ease`).
+    Ok(Some(-ease_i))
+}
+
+/// Gate outcome of [`fit`].
+enum FitGate {
+    Done(Result<Option<i32>, BudgetExhausted>),
+    Width(usize),
+}
+
+/// Pre-fit gates of [`fit`].
+fn fit_gates(
+    samples: &[Sample],
+    start: usize,
+    end: usize,
+    budget: &mut TweenDetectionBudget,
+    first: &[f64],
+    last: &[f64],
+) -> Result<FitGate, BudgetExhausted> {
     // Animated filters need native motion-object
     // channels, not an implicit classic tween.
     let values: Vec<&[f64]> = samples.iter().map(|s| s.values.as_slice()).collect();
     if filter_tween_detector::changing(&values, start, end) {
-        return Ok(None);
+        return Ok(FitGate::Done(Ok(None)));
     }
     // Native CS6 classic tweens also distort
     // rotated/skewed matrices; use the rotated fit.
     for sample in &samples[start..=end] {
         charge(budget)?;
         if sample.matrix[1] != 0.0 || sample.matrix[2] != 0.0 {
-            return fit_rotated(samples, start, end, budget);
+            return Ok(FitGate::Done(fit_rotated(samples, start, end, budget)));
         }
     }
     for sample in &samples[start..end] {
         charge(budget)?;
         if sample.duration != 1 {
-            return Ok(None);
+            return Ok(FitGate::Done(Ok(None)));
         }
     }
-    let first = &samples[start].values;
-    let last = &samples[end].values;
     // Automatic rotation uses the shortest path.
     if (last[4] - first[4]).abs() >= PI || (last[5] - first[5]).abs() >= PI {
-        return Ok(None);
+        return Ok(FitGate::Done(Ok(None)));
     }
     let width = first.len().min(last.len());
     let mut largest_change = 0.0_f64;
@@ -83,10 +121,21 @@ pub fn fit(
         }
     }
     if largest_change < 4.0 {
-        return Ok(None);
+        return Ok(FitGate::Done(Ok(None)));
     }
-    // Intersect the easing intervals allowed by
-    // the quantized samples.
+    Ok(FitGate::Width(width))
+}
+
+/// Easing-interval intersection of [`fit`].
+fn ease_interval(
+    samples: &[Sample],
+    start: usize,
+    end: usize,
+    budget: &mut TweenDetectionBudget,
+    first: &[f64],
+    last: &[f64],
+    width: usize,
+) -> Result<Option<(f64, f64)>, BudgetExhausted> {
     let mut minimum_ease = -100.0_f64;
     let mut maximum_ease = 100.0_f64;
     for (offset, sample) in samples[start + 1..end].iter().enumerate() {
@@ -124,15 +173,19 @@ pub fn fit(
             }
         }
     }
-    let ease = minimum_ease.midpoint(maximum_ease).round();
-    if ease < minimum_ease - 1e-7 || ease > maximum_ease + 1e-7 {
-        return Ok(None);
-    }
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "ease bounded by [-100, 100]"
-    )]
-    let ease_i = ease as i32;
+    Ok(Some((minimum_ease, maximum_ease)))
+}
+
+/// Sample verification of [`fit`].
+fn verify_tween(
+    samples: &[Sample],
+    start: usize,
+    end: usize,
+    budget: &mut TweenDetectionBudget,
+    first_last_width: (&[f64], &[f64], usize),
+    ease: f64,
+) -> Result<bool, BudgetExhausted> {
+    let (first, last, width) = first_last_width;
     for (offset, sample) in samples[start + 1..end].iter().enumerate() {
         let f = start + 1 + offset;
         charge(budget)?;
@@ -152,7 +205,7 @@ pub fn fit(
                 1.0
             };
             if (sample.values[i] - expected).abs() > tolerance {
-                return Ok(None);
+                return Ok(false);
             }
         }
         let angle4 = expected_scale(first, last, 4, progress);
@@ -165,13 +218,11 @@ pub fn fit(
         ];
         for i in 0..4 {
             if (sample.matrix[i] - matrix[i]).abs() > MATRIX_TOLERANCE {
-                return Ok(None);
+                return Ok(false);
             }
         }
     }
-    // XFL acceleration has the opposite sign to
-    // SWF progress easing (Java `return -ease`).
-    Ok(Some(-ease_i))
+    Ok(true)
 }
 
 fn expected_scale(first: &[f64], last: &[f64], index: usize, progress: f64) -> f64 {
