@@ -392,110 +392,40 @@ into free functions):
   (authoritative) confirms zero `Graph` path segments
   remain in `src`.
 
-## Dissolve `impl GraphContext` into free functions (tier 3 evidence)
+## One-off tier-3 migration scripts (removed)
 
-Scripts: `scripts/ast-grep/dissolve_graph.py` (the impl
-blocks in `graph/graph/*.rs` become free functions
-taking `graph: &GraphContext` / `&mut GraphContext` as
-the first parameter, `self` rewired to `graph`, callers
-rewired `recv.method(a)` -> `method(recv, a)` with
-per-file `use` lines computed from the method->module
-map). Tier 3 because:
+The Graph dissolution and lint burn-down were driven
+by one-off ast-grep-py migration scripts. They were
+history, not repo tooling, and have been deleted;
+recover any of them from the commit history of the
+commits that ran them on `lane/graph399`:
 
-- Tier 2 patterns: removing the `impl` wrapper needs
-  per-function receiver insertion (`&self` ->
-  `graph: &GraphContext`, `&mut self` ->
-  `graph: &mut GraphContext`, receiverless assoc fns
-  renamed), `self.method(...)` -> `method(graph, ...)`
-  rewrites that must know each callee's defining
-  module to emit imports, and dedent of every body —
-  no single pattern/replacement pair expresses the
-  receiver-kind-dependent insertion, and a YAML rule
-  cannot compute the call graph for the `use` lines.
-- Tier 1 SSR: method-call rewrites by receiver name are
-  not type-checked patterns (`$g.translate($a)` matches
-  every `translate` receiver), and the same workspace
-  -root path-resolution failure as the rename above
-  blocks path-qualified rules.
-- The script therefore walks tree-sitter ASTs
-  (`SgRoot`, `impl_item`/`function_item` kinds),
-  splices byte-range edits back-to-front, and the
-  compiler verifies the result (`cargo check` +
-  scoped nextest + the syn graph scan at
-  `EXPECTED_MAX = 0`).
+- `dissolve_graph.py` — `impl GraphContext` blocks to
+  free functions (`self` -> `graph` param, callers
+  rewired, `use` lines computed from the
+  method->module map), byte-range splices verified by
+  `cargo check` + scoped nextest + the syn graph scan.
+- `strip_expect_used.py` (later token-parametrized) —
+  removed one lint token from combined
+  `#[expect(...)]` attributes; sole-lint ones deleted
+  (tier-2 multi-node patterns cannot span the token
+  list).
+- `generalize_hashers.py` — added `S: BuildHasher`
+  generics at `implicit_hasher` sites.
+- `rewrite_cast_reasons.py`,
+  `rewrite_structural_reasons.py` — spliced only
+  reason literals to invariant statements via
+  reviewed tables, asserting no parity word survives.
+  Cast/float attributes stay as the justified-keep
+  floor tracked in `tests/lint_justified_keep.txt`;
+  structural ceilings live in
+  `tests/lint_allowlist.txt` (shrink-only). Five
+  inner `#![...]` sites were single-site edits (the
+  walker does not reach inner attributes).
+- `fix_doc_blank_lines.py` — removed blank lines left
+  by sole-lint attribute deletion (that lint emits no
+  spans, so `cargo clippy --fix` cannot apply it).
 
-## Stripping one lint from combined lint attributes (tier 3 evidence)
-
-Script: `scripts/ast-grep/strip_expect_used.py`
-(removes the `clippy::expect_used` token from combined
-`#[expect(...)]` attributes, deletes sole-lint ones
-including inner `#![expect(...)]`).
-
-- Tier 2 patterns: sole-lint deletion works
-  (`#[expect(clippy::expect_used, reason = $R)]`, 81
-  sites), but multi-node patterns do not span the
-  attribute token list: `#[expect($$$A, clippy::expect_used, reason = $R)]`
-  matches 0 of the 23 remaining combined attributes,
-  and the looser `$$$A ... $$$B` form matches 2.
-  Explicit-lint patterns match only their exact shape
-  (e.g. `too_many_lines, expect_used` = 6 sites).
-- The script therefore selects `attribute_item` nodes
-  by kind + exact token text, splits the attribute
-  body on top-level commas (string-aware, since
-  reasons contain commas), drops the `expect_used`
-  segment, and splices byte ranges back-to-front.
-
-`scripts/ast-grep/generalize_hashers.py` generalizes
-`HashMap`/`HashSet` parameters of the functions
-carrying `clippy::implicit_hasher` expectations over a
-fresh `S: BuildHasher` type parameter (signature-node
-byte splices; tier 2 cannot add generics + bounds
-conditionally on existing generic lists). The
-`strip_expect_used.py` script (now token-parametrized)
-then removes the satisfied expectation tokens.
-
-`scripts/ast-grep/rewrite_cast_reasons.py` rewrites
-parity-worded `cast_*`/`float_cmp` reasons to
-invariant statements (bounds/exactness clauses kept,
-Java framing dropped) via a reviewed exact/rule table
-in the script; it asserts no parity word survives.
-The cast/float attributes themselves stay as the
-justified-keep floor (intentional casts), tracked in
-`tests/lint_justified_keep.txt`.
-
-`scripts/ast-grep/rewrite_structural_reasons.py`
-rewrites parity-worded `too_many_arguments` /
-`too_many_lines` / `cognitive_complexity` /
-`struct_excessive_bools` reasons the same way: only
-the reason literal is spliced, chosen by lint family
-(threaded-value forwarding, dispatch-contract arity,
-sequential phases over shared state, independently
-accessed flags); it asserts no parity word survives.
-The attributes themselves stay until their sites are
-refactored or split; the per-lint ceilings in
-`tests/lint_allowlist.txt` ratchet down only. Inner
-`#![...]` attributes are not reached by the walker;
-the five remaining sites were single-site edits.
-The `ClipEventFlags` bool-field conversion used a
-tier-3 field-access surgeon: reads `.clip_event_x`
-become `.clip_event_x()` and writes become
-`.set_clip_event_x(v)` across `src`/`tests`
-(struct-literal sites fixed by hand); the struct
-itself was replaced node-wise (flags `u32` plus
-generated accessors) after the 19 fields were
-enumerated in struct order. Scripts live with the
-lane scratch (`gen_clip_flags.py`,
-`clip_flags_surgeon.py`); behavior is pinned by
-`clip_actions_test` and the place-object tests.
-
-Deleting sole-lint attributes between a doc comment
-and its item left blank lines behind
-(`clippy::empty_line_after_doc_comments`, 55 sites).
-That lint emits no spans or machine-applicable
-suggestions (verified in `--message-format=json`:
-children carry 0 spans), so `cargo clippy --fix`
-cannot apply it and ast-grep patterns cannot see
-blank lines. `scripts/ast-grep/fix_doc_blank_lines.py`
-walks sibling pairs (doc `comment` node followed by
-an item node with a blank line in the gap) and
-splices the gap's blank line out by byte range.
+The tier-2 rename rules above
+(`rules/rename-graph-*.yml`) and the other YAML rules
+remain in tree.
