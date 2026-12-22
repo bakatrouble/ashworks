@@ -2,6 +2,8 @@
 //! Script pack declaration conversion to IR statements
 //! (Java `ScriptPack.appendTo` output).
 
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDeclStmtArgs;
+use crate::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -55,31 +57,31 @@ fn packaged_trait_stmt(
     let pkg_chain = pool
         .multiname_get_name_with_namespace(name_idx, &HashSet::new(), true)
         .get_without_last();
-    let block = build_imports(
-        &pack.abc,
+    let block = build_imports(BuildImportsArgs {
+        abc: &pack.abc,
         abc_index,
-        std::slice::from_ref(trait_),
-        -1,
-        pack.script_index,
-        -1,
-        false,
-        Some(&pkg_chain),
+        traits: std::slice::from_ref(trait_),
+        method_index: -1,
+        script_index: pack.script_index,
+        class_index: -1,
+        is_static: false,
+        ignore_package: Some(&pkg_chain),
         fully_qualified_names,
         generated,
-    );
-    let body = trait_decl_stmt(
-        &pack.abc,
+    });
+    let body = trait_decl_stmt(TraitDeclStmtArgs {
+        abc: &pack.abc,
         abc_index,
         trait_,
         convert_data,
         swf_version,
-        false,
-        -1,
-        pack.script_index,
-        false,
-        fully_qualified_names.as_slice(),
+        is_static: false,
+        class_index: -1,
+        script_index: pack.script_index,
+        inside_interface: false,
+        fully_qualified_names: fully_qualified_names.as_slice(),
         generated,
-    );
+    });
     Some(Stmt::As3Package {
         name: Rc::from(nsname.as_str()),
         imports: block
@@ -206,18 +208,18 @@ pub fn script_pack_stmts(
         } else {
             -1
         };
-        let block = build_imports(
+        let block = build_imports(BuildImportsArgs {
             abc,
             abc_index,
-            &remaining.clone(),
+            traits: &remaining.clone(),
             method_index,
-            pack.script_index,
-            -1,
-            true,
-            None,
-            &mut fully_qualified_names,
+            script_index: pack.script_index,
+            class_index: -1,
+            is_static: true,
+            ignore_package: None,
+            fully_qualified_names: &mut fully_qualified_names,
             generated,
-        );
+        });
         out.extend(directive_stmts(&block));
     }
     let mut index = 0_usize;
@@ -227,19 +229,19 @@ pub fn script_pack_stmts(
             continue;
         }
         let trait_ = remaining.remove(index);
-        out.extend(trait_decl_stmt(
+        out.extend(trait_decl_stmt(TraitDeclStmtArgs {
             abc,
             abc_index,
-            &trait_,
+            trait_: &trait_,
             convert_data,
             swf_version,
-            false,
-            -1,
-            pack.script_index,
-            false,
-            fully_qualified_names.as_slice(),
+            is_static: false,
+            class_index: -1,
+            script_index: pack.script_index,
+            inside_interface: false,
+            fully_qualified_names: fully_qualified_names.as_slice(),
             generated,
-        ));
+        }));
     }
     for trait_ in &remaining {
         if convert_data.has_assigned_value(&TraitKey::of(trait_)) {
@@ -258,19 +260,19 @@ pub fn script_pack_stmts(
                 out.push(stmt);
             }
         } else {
-            out.extend(trait_decl_stmt(
+            out.extend(trait_decl_stmt(TraitDeclStmtArgs {
                 abc,
                 abc_index,
                 trait_,
                 convert_data,
                 swf_version,
-                false,
-                -1,
-                pack.script_index,
-                false,
-                fully_qualified_names.as_slice(),
+                is_static: false,
+                class_index: -1,
+                script_index: pack.script_index,
+                inside_interface: false,
+                fully_qualified_names: fully_qualified_names.as_slice(),
                 generated,
-            ));
+            }));
         }
     }
     if prints_sinit

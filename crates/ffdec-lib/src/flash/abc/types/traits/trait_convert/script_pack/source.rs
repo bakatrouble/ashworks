@@ -3,6 +3,8 @@
 //! declaration tokens (Java ScriptPack.java; trait text
 //! writer replaced by `decl_tokens`).
 
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDeclStmtArgs;
+use crate::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
 use std::collections::HashSet;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -108,45 +110,45 @@ impl ScriptPack {
                     .multiname_get_name_with_namespace(name_idx, &HashSet::new(), true)
                     .get_without_last();
                 let mut fresh_fqn: Vec<DottedChain> = Vec::new();
-                let _ = build_imports(
-                    &self.abc,
+                let _ = build_imports(BuildImportsArgs {
+                    abc: &self.abc,
                     abc_index,
-                    std::slice::from_ref(&trait_),
-                    -1,
-                    self.script_index,
-                    -1,
-                    false,
-                    Some(&pkg_chain),
-                    &mut fresh_fqn,
-                    &mut generated,
-                );
-                let _ = trait_decl_stmt(
-                    &self.abc,
+                    traits: std::slice::from_ref(&trait_),
+                    method_index: -1,
+                    script_index: self.script_index,
+                    class_index: -1,
+                    is_static: false,
+                    ignore_package: Some(&pkg_chain),
+                    fully_qualified_names: &mut fresh_fqn,
+                    generated: &mut generated,
+                });
+                let _ = trait_decl_stmt(TraitDeclStmtArgs {
+                    abc: &self.abc,
                     abc_index,
-                    &trait_,
+                    trait_: &trait_,
                     convert_data,
                     swf_version,
-                    false,
-                    -1,
-                    self.script_index,
-                    false,
-                    &fresh_fqn,
-                    &mut generated,
-                );
+                    is_static: false,
+                    class_index: -1,
+                    script_index: self.script_index,
+                    inside_interface: false,
+                    fully_qualified_names: &fresh_fqn,
+                    generated: &mut generated,
+                });
             } else {
-                let _ = trait_decl_stmt(
-                    &self.abc,
+                let _ = trait_decl_stmt(TraitDeclStmtArgs {
+                    abc: &self.abc,
                     abc_index,
-                    &trait_,
+                    trait_: &trait_,
                     convert_data,
                     swf_version,
-                    false,
-                    -1,
-                    self.script_index,
-                    false,
-                    &[],
-                    &mut generated,
-                );
+                    is_static: false,
+                    class_index: -1,
+                    script_index: self.script_index,
+                    inside_interface: false,
+                    fully_qualified_names: &[],
+                    generated: &mut generated,
+                });
             }
         }
         convert_data.prepass = prev_prepass;

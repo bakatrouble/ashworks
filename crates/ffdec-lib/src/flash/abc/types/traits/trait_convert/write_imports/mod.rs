@@ -2,10 +2,12 @@
 //! Port (core) of `Trait.writeImports` +
 //! `getAllClassTraitNames`.
 
+use crate::flash::abc::types::traits::trait_convert::dependencies::TraitGetDependenciesArgs;
+use crate::flash::abc::types::traits::trait_convert::write_imports::helpers::ApplyMethodIndexFilterArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use ash_abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::Abc;
 
 use super::namespaces::GeneratedNamespaces;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -15,6 +17,7 @@ use crate::flash::exporters::script::dependency::Dependency;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
 use crate::graph::dotted_chain::DottedChain;
 
+pub mod args;
 pub mod helpers;
 
 use super::dependencies::{trait_get_dependencies, trait_package};
@@ -312,22 +315,20 @@ fn phase_render_import_block(
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn build_imports(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    traits: &[Trait],
-    method_index: i32,
-    script_index: i32,
-    class_index: i32,
-    is_static: bool,
-    ignore_package: Option<&DottedChain>,
-    fully_qualified_names: &mut Vec<DottedChain>,
-    generated: &mut GeneratedNamespaces,
-) -> ImportBlock {
+#[must_use]
+pub fn build_imports(args: args::BuildImportsArgs<'_, '_, '_, '_, '_, '_>) -> ImportBlock {
+    let args::BuildImportsArgs {
+        abc,
+        abc_index,
+        traits,
+        method_index,
+        script_index,
+        class_index,
+        is_static,
+        ignore_package,
+        fully_qualified_names,
+        generated,
+    } = args;
     let pool = Avm2ConstantPool::new(abc.clone());
     let names = phase_collect_names(abc, abc_index, &pool, script_index, ignore_package);
     // Collect dependencies.
@@ -343,33 +344,33 @@ pub fn build_imports(
                 .multiname_simple_namespace_name(name_idx)
                 .map(|chain| chain.to_raw_string());
         }
-        trait_get_dependencies(
+        trait_get_dependencies(TraitGetDependenciesArgs {
             abc,
             abc_index,
             trait_,
             script_index,
             class_index,
             is_static,
-            custom_ns.as_deref(),
-            &mut dependencies,
+            custom_namespace: custom_ns.as_deref(),
+            dependencies: &mut dependencies,
             ignore_package,
-            &mut uses,
-            &mut number_context,
-        );
+            uses: &mut uses,
+            number_context: &mut number_context,
+        });
     }
-    apply_method_index_filter(
+    apply_method_index_filter(ApplyMethodIndexFilterArgs {
         abc,
         abc_index,
-        &pool,
-        &mut dependencies,
+        pool: &pool,
+        dependencies: &mut dependencies,
         method_index,
         script_index,
         class_index,
         is_static,
         ignore_package,
-        &mut uses,
-        &mut number_context,
-    );
+        uses: &mut uses,
+        number_context: &mut number_context,
+    });
     let (imports, imported_names) = phase_filter_imports(
         abc,
         abc_index,

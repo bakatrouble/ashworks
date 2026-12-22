@@ -10,23 +10,33 @@ use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::script_pack::method_prefetch::prefetch_method_bodies;
 use crate::graph::dotted_chain::DottedChain;
 
+/// Arguments for [`prefetch_class_methods`].
+pub(crate) struct PrefetchClassMethodsArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub abc: &'a1 Rc<Abc>,
+    pub convert_data: &'a2 mut ConvertData,
+    pub class: &'a3 ash_abc_core::structured::Class,
+    pub instance: &'a4 ash_abc_core::structured::Instance,
+    pub is_interface: bool,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub swf_version: i32,
+    pub fully_qualified_names: &'a5 [DottedChain],
+}
+
 /// Collects the class's method trait bodies and pre-renders them
 /// on the batch pool during the pre-pass.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "class conversion arity mirrors the upstream signature"
-)]
-pub(crate) fn prefetch_class_methods(
-    abc: &Rc<Abc>,
-    convert_data: &mut ConvertData,
-    class: &ash_abc_core::structured::Class,
-    instance: &ash_abc_core::structured::Instance,
-    is_interface: bool,
-    script_index: i32,
-    class_index: i32,
-    swf_version: i32,
-    fully_qualified_names: &[DottedChain],
-) {
+pub(crate) fn prefetch_class_methods(args: PrefetchClassMethodsArgs<'_, '_, '_, '_, '_>) {
+    let PrefetchClassMethodsArgs {
+        abc,
+        convert_data,
+        class,
+        instance,
+        is_interface,
+        script_index,
+        class_index,
+        swf_version,
+        fully_qualified_names,
+    } = args;
     if !convert_data.prepass || is_interface {
         return;
     }

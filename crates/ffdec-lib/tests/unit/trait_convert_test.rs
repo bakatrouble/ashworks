@@ -3,6 +3,7 @@
 //! conversion (modifiers, name/type, constant
 //! values, metadata lines).
 
+use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDeclStmtArgs;
 use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
@@ -79,19 +80,19 @@ fn render_slot_text(abc: &Rc<Abc>, trait_: &Trait) -> String {
     let index = AbcIndexing::new();
     let mut convert_data = ConvertData::new();
     let mut generated = GeneratedNamespaces::new();
-    let stmts = trait_decl_stmt(
+    let stmts = trait_decl_stmt(TraitDeclStmtArgs {
         abc,
-        &index,
+        abc_index: &index,
         trait_,
-        &mut convert_data,
-        10,
-        false,
-        0,
-        0,
-        false,
-        &[],
-        &mut generated,
-    );
+        convert_data: &mut convert_data,
+        swf_version: 10,
+        is_static: false,
+        class_index: 0,
+        script_index: 0,
+        inside_interface: false,
+        fully_qualified_names: &[],
+        generated: &mut generated,
+    });
     let ctx = PrintCtx {
         reg_names: std::collections::HashMap::new(),
         has_abc: true,

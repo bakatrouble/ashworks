@@ -30,6 +30,7 @@
 //!   (Java maps codes through the font charset in
 //!   `getCharacters`, DefineFont2Tag.java:670-677).
 
+use crate::flash::abc::types::traits::trait_convert::class_trait::embed::font::FontEmbedLinesArgs;
 use std::collections::{HashMap, HashSet};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -253,40 +254,40 @@ fn embed_lines_for_character(
                 )])
             }
         }
-        ResolvedTag::DefineFont2(tag) => Some(font_embed_lines(
+        ResolvedTag::DefineFont2(tag) => Some(font_embed_lines(&FontEmbedLinesArgs {
             swf,
             assets_dir,
-            &stem,
-            tag.font_id,
-            &tag.font_name,
-            tag.font_flags_bold,
-            tag.font_flags_italic,
-            &tag.code_table,
-        )),
-        ResolvedTag::DefineFont3(tag) => Some(font_embed_lines(
+            stem: &stem,
+            font_id: tag.font_id,
+            intag_name: &tag.font_name,
+            bold: tag.font_flags_bold,
+            italic: tag.font_flags_italic,
+            codes: &tag.code_table,
+        })),
+        ResolvedTag::DefineFont3(tag) => Some(font_embed_lines(&FontEmbedLinesArgs {
             swf,
             assets_dir,
-            &stem,
-            tag.font_id,
-            &tag.font_name,
-            tag.font_flags_bold,
-            tag.font_flags_italic,
-            &tag.code_table,
-        )),
+            stem: &stem,
+            font_id: tag.font_id,
+            intag_name: &tag.font_name,
+            bold: tag.font_flags_bold,
+            italic: tag.font_flags_italic,
+            codes: &tag.code_table,
+        })),
         ResolvedTag::DefineFont(tag) => {
             // Java DefineFontTag takes name/flags/codes
             // from its DefineFontInfo companion tag.
             let info = font_info_parts(swf, tag.font_id);
-            Some(font_embed_lines(
+            Some(font_embed_lines(&FontEmbedLinesArgs {
                 swf,
                 assets_dir,
-                &stem,
-                tag.font_id,
-                &info.0,
-                info.1,
-                info.2,
-                &info.3,
-            ))
+                stem: &stem,
+                font_id: tag.font_id,
+                intag_name: &info.0,
+                bold: info.1,
+                italic: info.2,
+                codes: &info.3,
+            }))
         }
         ResolvedTag::DefineFont4(tag) => Some(font4_embed_lines(assets_dir, &stem, tag)),
         tag => image_tag_ref(tag).map(|image| {

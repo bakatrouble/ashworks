@@ -9,26 +9,36 @@ use crate::flash::swf::Swf;
 use crate::flash::tags::define_font4_tag::DefineFont4Tag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 
+/// Arguments for [`font_embed_lines`].
+pub(super) struct FontEmbedLinesArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub swf: &'a1 Swf,
+    pub assets_dir: &'a2 str,
+    pub stem: &'a3 str,
+    pub font_id: i32,
+    pub intag_name: &'a4 str,
+    pub bold: bool,
+    pub italic: bool,
+    pub codes: &'a5 [i32],
+}
+
 /// Font (DefineFont/2/3) embed lines (Java
 /// InstanceInfo.java:237-281); the `_fontName`
 /// stem suffix is appended unconditionally
 /// (Java `FontTag.getCharacterExportFileName`,
 /// FontTag.java:789), matching the file the
 /// font exporter writes.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub(super) fn font_embed_lines(
-    swf: &Swf,
-    assets_dir: &str,
-    stem: &str,
-    font_id: i32,
-    intag_name: &str,
-    bold: bool,
-    italic: bool,
-    codes: &[i32],
-) -> Vec<String> {
+#[must_use]
+pub(super) fn font_embed_lines(args: &FontEmbedLinesArgs<'_, '_, '_, '_, '_>) -> Vec<String> {
+    let FontEmbedLinesArgs {
+        swf,
+        assets_dir,
+        stem,
+        font_id,
+        intag_name,
+        bold,
+        italic,
+        codes,
+    } = *args;
     // Java getFontNameIntag truncates at NUL.
     let intag_name = intag_name.split('\0').next().unwrap_or(intag_name);
     let stem = format!("{stem}_{intag_name}");

@@ -49,27 +49,38 @@ fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
     )
 }
 
+/// Arguments for [`method_trait_body`].
+pub struct MethodTraitBodyArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub trait_: &'a3 Trait,
+    pub convert_data: &'a4 mut ConvertData,
+    pub swf_version: i32,
+    pub is_static: bool,
+    pub class_index: i32,
+    pub script_index: i32,
+    pub fully_qualified_names: &'a5 [DottedChain],
+}
+
 /// Converted method body with its naming context (Java
 /// `TraitMethodGetterSetter` body part, with cache reuse
 /// and prepass conversion). `None` when the method has no
 /// body. During the prepass the returned body is empty
 /// (conversion side effects only; the statement is
 /// discarded by the prepass caller).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn method_trait_body(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    trait_: &Trait,
-    convert_data: &mut ConvertData,
-    swf_version: i32,
-    is_static: bool,
-    class_index: i32,
-    script_index: i32,
-    fully_qualified_names: &[DottedChain],
-) -> Option<As3MethodBody> {
+#[must_use]
+pub fn method_trait_body(args: MethodTraitBodyArgs<'_, '_, '_, '_, '_>) -> Option<As3MethodBody> {
+    let MethodTraitBodyArgs {
+        abc,
+        abc_index,
+        trait_,
+        convert_data,
+        swf_version,
+        is_static,
+        class_index,
+        script_index,
+        fully_qualified_names,
+    } = args;
     let key = MethodCacheKey {
         method: trait_.method_info(),
         class_index,
@@ -128,21 +139,23 @@ pub fn method_trait_body(
     })
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`signature_parts`].
+struct SignaturePartsArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub abc: &'a1 Rc<Abc>,
+    pub pool: &'a2 Avm2ConstantPool,
+    pub trait_: &'a3 Trait,
+    pub is_static: bool,
+    pub inside_interface: bool,
+    pub class_index: i32,
+    pub script_index: i32,
+    pub fully_qualified_names: &'a4 [DottedChain],
+    pub add_kind: &'a5 str,
+    pub native_first: bool,
+}
+
+#[must_use]
 fn signature_parts(
-    abc: &Rc<Abc>,
-    pool: &Avm2ConstantPool,
-    trait_: &Trait,
-    is_static: bool,
-    inside_interface: bool,
-    class_index: i32,
-    script_index: i32,
-    fully_qualified_names: &[DottedChain],
-    add_kind: &str,
-    native_first: bool,
+    args: &SignaturePartsArgs<'_, '_, '_, '_, '_>,
 ) -> (
     String,
     String,
@@ -150,6 +163,18 @@ fn signature_parts(
     Option<String>,
     bool,
 ) {
+    let SignaturePartsArgs {
+        abc,
+        pool,
+        trait_,
+        is_static,
+        inside_interface,
+        class_index,
+        script_index,
+        fully_qualified_names,
+        add_kind,
+        native_first,
+    } = *args;
     let method = abc
         .methods
         .get(usize::try_from(trait_.method_info()).unwrap_or(usize::MAX));
@@ -205,25 +230,37 @@ fn signature_parts(
     )
 }
 
+/// Arguments for [`method_trait_stmt`].
+pub struct MethodTraitStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub trait_: &'a3 Trait,
+    pub convert_data: &'a4 mut ConvertData,
+    pub swf_version: i32,
+    pub is_static: bool,
+    pub class_index: i32,
+    pub script_index: i32,
+    pub inside_interface: bool,
+    pub fully_qualified_names: &'a5 [DottedChain],
+    pub generated: &'a6 mut GeneratedNamespaces,
+}
+
 /// Method/getter/setter trait declaration statement.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 #[must_use]
-pub fn method_trait_stmt(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    trait_: &Trait,
-    convert_data: &mut ConvertData,
-    swf_version: i32,
-    is_static: bool,
-    class_index: i32,
-    script_index: i32,
-    inside_interface: bool,
-    fully_qualified_names: &[DottedChain],
-    generated: &mut GeneratedNamespaces,
-) -> Stmt {
+pub fn method_trait_stmt(args: MethodTraitStmtArgs<'_, '_, '_, '_, '_, '_>) -> Stmt {
+    let MethodTraitStmtArgs {
+        abc,
+        abc_index,
+        trait_,
+        convert_data,
+        swf_version,
+        is_static,
+        class_index,
+        script_index,
+        inside_interface,
+        fully_qualified_names,
+        generated,
+    } = args;
     let _ = generated;
     let pool = Avm2ConstantPool::new(abc.clone());
     let (kind, add_kind) = match trait_.tag() {
@@ -231,23 +268,24 @@ pub fn method_trait_stmt(
         3 => (As3MethodKind::Setter, "set "),
         _ => (As3MethodKind::Function, ""),
     };
-    let (modifiers, name, parameters, return_type, has_body) = signature_parts(
-        abc,
-        &pool,
-        trait_,
-        is_static,
-        inside_interface,
-        class_index,
-        script_index,
-        fully_qualified_names,
-        add_kind,
-        false,
-    );
+    let (modifiers, name, parameters, return_type, has_body) =
+        signature_parts(&SignaturePartsArgs {
+            abc,
+            pool: &pool,
+            trait_,
+            is_static,
+            inside_interface,
+            class_index,
+            script_index,
+            fully_qualified_names,
+            add_kind,
+            native_first: false,
+        });
     let body = if is_interface_class(abc, class_index) || !has_body {
         None
     } else {
         Some(
-            method_trait_body(
+            method_trait_body(MethodTraitBodyArgs {
                 abc,
                 abc_index,
                 trait_,
@@ -257,7 +295,7 @@ pub fn method_trait_stmt(
                 class_index,
                 script_index,
                 fully_qualified_names,
-            )
+            })
             .unwrap_or_default(),
         )
     };
@@ -280,40 +318,52 @@ pub fn method_trait_stmt(
     }
 }
 
+/// Arguments for [`function_trait_stmt`].
+pub struct FunctionTraitStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub trait_: &'a3 Trait,
+    pub convert_data: &'a4 mut ConvertData,
+    pub swf_version: i32,
+    pub is_static: bool,
+    pub class_index: i32,
+    pub script_index: i32,
+    pub inside_interface: bool,
+    pub fully_qualified_names: &'a5 [DottedChain],
+    pub generated: &'a6 mut GeneratedNamespaces,
+}
+
 /// Function trait declaration statement.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 #[must_use]
-pub fn function_trait_stmt(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    trait_: &Trait,
-    convert_data: &mut ConvertData,
-    swf_version: i32,
-    is_static: bool,
-    class_index: i32,
-    script_index: i32,
-    inside_interface: bool,
-    fully_qualified_names: &[DottedChain],
-    generated: &mut GeneratedNamespaces,
-) -> Stmt {
+pub fn function_trait_stmt(args: FunctionTraitStmtArgs<'_, '_, '_, '_, '_, '_>) -> Stmt {
+    let FunctionTraitStmtArgs {
+        abc,
+        abc_index,
+        trait_,
+        convert_data,
+        swf_version,
+        is_static,
+        class_index,
+        script_index,
+        inside_interface,
+        fully_qualified_names,
+        generated,
+    } = args;
     let _ = generated;
     let pool = Avm2ConstantPool::new(abc.clone());
-    let (modifiers, name, parameters, return_type, _) = signature_parts(
+    let (modifiers, name, parameters, return_type, _) = signature_parts(&SignaturePartsArgs {
         abc,
-        &pool,
+        pool: &pool,
         trait_,
         is_static,
         inside_interface,
         class_index,
         script_index,
         fully_qualified_names,
-        "",
-        true,
-    );
-    let body = method_trait_body(
+        add_kind: "",
+        native_first: true,
+    });
+    let body = method_trait_body(MethodTraitBodyArgs {
         abc,
         abc_index,
         trait_,
@@ -323,7 +373,7 @@ pub fn function_trait_stmt(
         class_index,
         script_index,
         fully_qualified_names,
-    )
+    })
     .unwrap_or_default();
     Stmt::As3Method {
         modifiers: Rc::from(modifiers.as_str()),

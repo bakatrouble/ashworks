@@ -18,6 +18,7 @@
 //!   `ApplyType` unwrapping collapses to the
 //!   base chain.
 
+use crate::flash::abc::types::traits::trait_convert::dependencies::TraitsGetDependenciesArgs;
 use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
@@ -149,19 +150,19 @@ pub fn parse_dependencies_from_method_info(
     let Some(body) = find_body(abc, method_u32).cloned() else {
         return;
     };
-    traits_get_dependencies(
+    traits_get_dependencies(TraitsGetDependenciesArgs {
         abc,
         abc_index,
-        &body.traits,
+        traits: &body.traits,
         script_index,
         class_index,
         is_static,
-        None,
+        custom_namespace: None,
         dependencies,
         ignore_package,
         uses,
         number_context,
-    );
+    });
     for exception in &body.exceptions {
         super::parse_dependencies_from_multiname(
             abc_index,

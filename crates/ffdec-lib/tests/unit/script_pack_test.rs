@@ -2,6 +2,7 @@
 //! ScriptInfo.getPacks
 //! grouping + ScriptPack source core.
 
+use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDeclStmtArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -244,19 +245,19 @@ fn class_trait_emits_swf_metadata_line() {
             .to_string(),
     );
     let mut generated = GeneratedNamespaces::new();
-    let stmts = trait_decl_stmt(
-        &abc_rc,
-        &index,
-        &trait_,
-        &mut convert_data,
-        10,
-        false,
-        -1,
-        0,
-        false,
-        &[],
-        &mut generated,
-    );
+    let stmts = trait_decl_stmt(TraitDeclStmtArgs {
+        abc: &abc_rc,
+        abc_index: &index,
+        trait_: &trait_,
+        convert_data: &mut convert_data,
+        swf_version: 10,
+        is_static: false,
+        class_index: -1,
+        script_index: 0,
+        inside_interface: false,
+        fully_qualified_names: &[],
+        generated: &mut generated,
+    });
     let ctx = PrintCtx {
         reg_names: std::collections::HashMap::new(),
         has_abc: true,

@@ -31,63 +31,124 @@ type InitializerCaches = (
     Option<CachedMethodRef>,
 );
 
-/// Pre-converted class/instance initializer caches (Java
-/// `convert()` prepass reuse).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "class conversion arity mirrors the upstream signature"
-)]
-pub(super) fn cached_initializers(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    class: &ash_abc_core::structured::Class,
-    instance: &ash_abc_core::structured::Instance,
-    is_interface: bool,
+/// Arguments for [`cached_initializers`].
+pub(super) struct CachedInitializersArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub class: &'a3 ash_abc_core::structured::Class,
+    pub instance: &'a4 ash_abc_core::structured::Instance,
+    pub is_interface: bool,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub swf_version: i32,
+    pub fully_qualified_names: &'a5 [DottedChain],
+    pub convert_data: &'a6 mut ConvertData,
+}
+
+/// Shared conversion for one cached initializer body.
+struct CachedInitializerConvert<'a> {
+    abc: &'a Rc<Abc>,
+    abc_index: &'a AbcIndexing,
+    body_rc: &'a Rc<ash_abc_core::structured::MethodBody>,
+    swf_version: i32,
     script_index: i32,
     class_index: i32,
-    swf_version: i32,
-    fully_qualified_names: &[DottedChain],
-    convert_data: &mut ConvertData,
+    convert_data: &'a mut ConvertData,
+    key: MethodCacheKey,
+    traits: Vec<ash_abc_core::structured::Trait>,
+    fully_qualified_names: &'a [DottedChain],
+    is_class: bool,
+}
+
+fn cached_initializer_convert(args: CachedInitializerConvert<'_>) -> CachedMethodRef {
+    let CachedInitializerConvert {
+        abc,
+        abc_index,
+        body_rc,
+        swf_version,
+        script_index,
+        class_index,
+        convert_data,
+        key,
+        traits,
+        fully_qualified_names,
+        is_class,
+    } = args;
+    cached_or_convert(convert_data, key, |cd| {
+        let mut seen: HashSet<i32> = HashSet::new();
+        let used = HashSet::new();
+        let (items, local_reg_names) = convert_method_body_items_with_names(
+            abc,
+            abc_index,
+            body_rc,
+            swf_version,
+            script_index,
+            class_index,
+            cd,
+            vec![body_rc.clone()],
+            "",
+            fully_qualified_names,
+            is_class,
+            if is_class {
+                TRAIT_CLASS_INITIALIZER
+            } else {
+                TRAIT_INSTANCE_INITIALIZER
+            },
+            Some(traits),
+            &mut seen,
+            &used,
+        );
+        CachedMethod {
+            body: items,
+            seen_methods: seen,
+            used_deobfuscations: used,
+            local_reg_names,
+        }
+    })
+}
+
+/// Pre-converted class/instance initializer caches (Java
+/// `convert()` prepass reuse).
+#[must_use]
+pub(super) fn cached_initializers(
+    args: CachedInitializersArgs<'_, '_, '_, '_, '_, '_>,
 ) -> InitializerCaches {
+    let CachedInitializersArgs {
+        abc,
+        abc_index,
+        class,
+        instance,
+        is_interface,
+        script_index,
+        class_index,
+        swf_version,
+        fully_qualified_names,
+        convert_data,
+    } = args;
     let cinit_rc = abc
         .bodies
         .iter()
         .find(|body| body.method == class.init_method)
         .map(|body| Rc::new(body.clone()));
     let cinit_cached = cinit_rc.as_ref().map(|body_rc| {
-        let key = MethodCacheKey {
-            method: class.init_method,
-            class_index,
+        cached_initializer_convert(CachedInitializerConvert {
+            abc,
+            abc_index,
+            body_rc,
+            swf_version,
             script_index,
-            is_static: true,
-            initializer: TRAIT_CLASS_INITIALIZER,
-        };
-        cached_or_convert(convert_data, key, |cd| {
-            let mut seen: HashSet<i32> = HashSet::new();
-            let used = HashSet::new();
-            let (items, local_reg_names) = convert_method_body_items_with_names(
-                abc,
-                abc_index,
-                body_rc,
-                swf_version,
-                script_index,
+            class_index,
+            convert_data,
+            key: MethodCacheKey {
+                method: class.init_method,
                 class_index,
-                cd,
-                vec![body_rc.clone()],
-                "",
-                fully_qualified_names,
-                true,
-                TRAIT_CLASS_INITIALIZER,
-                Some(class.traits.clone()),
-                &mut seen,
-                &used,
-            );
-            CachedMethod {
-                body: items,
-                seen_methods: seen,
-                used_deobfuscations: used,
-                local_reg_names,
-            }
+                script_index,
+                is_static: true,
+                initializer: TRAIT_CLASS_INITIALIZER,
+            },
+            traits: class.traits.clone(),
+            fully_qualified_names,
+            is_class: true,
         })
     });
     let class_initializer_is_empty = cinit_cached
@@ -102,39 +163,24 @@ pub(super) fn cached_initializers(
         None
     } else {
         iinit_rc.as_ref().map(|body_rc| {
-            let key = MethodCacheKey {
-                method: instance.init_method,
-                class_index,
+            cached_initializer_convert(CachedInitializerConvert {
+                abc,
+                abc_index,
+                body_rc,
+                swf_version,
                 script_index,
-                is_static: false,
-                initializer: TRAIT_INSTANCE_INITIALIZER,
-            };
-            cached_or_convert(convert_data, key, |cd| {
-                let mut seen: HashSet<i32> = HashSet::new();
-                let used = HashSet::new();
-                let (items, local_reg_names) = convert_method_body_items_with_names(
-                    abc,
-                    abc_index,
-                    body_rc,
-                    swf_version,
-                    script_index,
+                class_index,
+                convert_data,
+                key: MethodCacheKey {
+                    method: instance.init_method,
                     class_index,
-                    cd,
-                    vec![body_rc.clone()],
-                    "",
-                    fully_qualified_names,
-                    false,
-                    TRAIT_INSTANCE_INITIALIZER,
-                    Some(instance.traits.clone()),
-                    &mut seen,
-                    &used,
-                );
-                CachedMethod {
-                    body: items,
-                    seen_methods: seen,
-                    used_deobfuscations: used,
-                    local_reg_names,
-                }
+                    script_index,
+                    is_static: false,
+                    initializer: TRAIT_INSTANCE_INITIALIZER,
+                },
+                traits: instance.traits.clone(),
+                fully_qualified_names,
+                is_class: false,
             })
         })
     };

@@ -3,6 +3,9 @@
 //! (split from `decl_tokens::class` for the layout limit;
 //! Java `TraitClass.toString`).
 
+use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::PrefetchClassMethodsArgs;
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitsStmtsArgs;
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::class_setup::CachedInitializersArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -24,24 +27,36 @@ use super::class_setup::{
 use super::common::metadata_entries;
 use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::prefetch_class_methods;
 
+/// Arguments for [`class_trait_stmt`].
+pub struct ClassTraitStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub trait_: &'a3 Trait,
+    pub convert_data: &'a4 mut ConvertData,
+    pub swf_version: i32,
+    pub script_index: i32,
+    pub fully_qualified_names: &'a5 [DottedChain],
+    pub generated: &'a6 mut GeneratedNamespaces,
+}
+
 /// Class/interface trait declaration statement.
 #[allow(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 #[must_use]
-pub fn class_trait_stmt(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    trait_: &Trait,
-    convert_data: &mut ConvertData,
-    swf_version: i32,
-    script_index: i32,
-    fully_qualified_names: &[DottedChain],
-    generated: &mut GeneratedNamespaces,
-) -> Stmt {
+pub fn class_trait_stmt(args: ClassTraitStmtArgs<'_, '_, '_, '_, '_, '_>) -> Stmt {
+    let ClassTraitStmtArgs {
+        abc,
+        abc_index,
+        trait_,
+        convert_data,
+        swf_version,
+        script_index,
+        fully_qualified_names,
+        generated,
+    } = args;
     let class_pos = usize::try_from(trait_.type_or_target).unwrap_or(usize::MAX);
     let Some(instance) = abc.instances.get(class_pos) else {
         return Stmt::Empty;
@@ -61,46 +76,46 @@ pub fn class_trait_stmt(
             false,
         )
         .to_raw_string();
-    prefetch_class_methods(
+    prefetch_class_methods(PrefetchClassMethodsArgs {
         abc,
         convert_data,
-        &class,
-        &instance,
+        class: &class,
+        instance: &instance,
         is_interface,
         script_index,
         class_index,
         swf_version,
         fully_qualified_names,
-    );
+    });
     let (cinit_rc, cinit_cached, class_initializer_is_empty, iinit_rc, iinit_cached) =
-        cached_initializers(
+        cached_initializers(CachedInitializersArgs {
             abc,
             abc_index,
-            &class,
-            &instance,
+            class: &class,
+            instance: &instance,
             is_interface,
             script_index,
             class_index,
             swf_version,
             fully_qualified_names,
             convert_data,
-        );
+        });
     let mut members: Vec<Stmt> = Vec::new();
-    members.extend(traits_stmts(
-        &class.traits,
-        &[TraitKindFilter::SlotConst],
+    members.extend(traits_stmts(TraitsStmtsArgs {
+        traits: &class.traits,
+        filter: &[TraitKindFilter::SlotConst],
         abc,
         abc_index,
         convert_data,
         swf_version,
-        true,
+        is_static: true,
         class_index,
         script_index,
-        is_interface,
-        &[],
+        inside_interface: is_interface,
+        ignored_trait_names: &[],
         fully_qualified_names,
         generated,
-    ));
+    }));
     if !convert_data.prepass
         && let (Some(body_rc), Some(cached)) = (&cinit_rc, &cinit_cached)
         && !class_initializer_is_empty
@@ -113,21 +128,21 @@ pub fn class_trait_stmt(
     }
     let ignored_vars =
         ignored_instance_variable_names(abc, &instance, convert_data, &pool, &instance.traits);
-    members.extend(traits_stmts(
-        &instance.traits,
-        &[TraitKindFilter::SlotConst],
+    members.extend(traits_stmts(TraitsStmtsArgs {
+        traits: &instance.traits,
+        filter: &[TraitKindFilter::SlotConst],
         abc,
         abc_index,
         convert_data,
         swf_version,
-        false,
+        is_static: false,
         class_index,
         script_index,
-        is_interface,
-        &ignored_vars,
+        inside_interface: is_interface,
+        ignored_trait_names: &ignored_vars,
         fully_qualified_names,
         generated,
-    ));
+    }));
     if !is_interface && !convert_data.prepass {
         members.push(constructor_stmt(
             abc,
@@ -139,9 +154,9 @@ pub fn class_trait_stmt(
             fully_qualified_names,
         ));
     }
-    members.extend(traits_stmts(
-        &class.traits,
-        &[
+    members.extend(traits_stmts(TraitsStmtsArgs {
+        traits: &class.traits,
+        filter: &[
             TraitKindFilter::Class,
             TraitKindFilter::Function,
             TraitKindFilter::MethodGetterSetter,
@@ -150,14 +165,14 @@ pub fn class_trait_stmt(
         abc_index,
         convert_data,
         swf_version,
-        true,
+        is_static: true,
         class_index,
         script_index,
-        is_interface,
-        &[],
+        inside_interface: is_interface,
+        ignored_trait_names: &[],
         fully_qualified_names,
         generated,
-    ));
+    }));
     let mut ignored_instance_names: Vec<String> = Vec::new();
     for trait_ in &instance.traits {
         let ignored = convert_data
@@ -179,9 +194,9 @@ pub fn class_trait_stmt(
             }
         }
     }
-    members.extend(traits_stmts(
-        &instance.traits,
-        &[
+    members.extend(traits_stmts(TraitsStmtsArgs {
+        traits: &instance.traits,
+        filter: &[
             TraitKindFilter::Class,
             TraitKindFilter::Function,
             TraitKindFilter::MethodGetterSetter,
@@ -190,14 +205,14 @@ pub fn class_trait_stmt(
         abc_index,
         convert_data,
         swf_version,
-        false,
+        is_static: false,
         class_index,
         script_index,
-        is_interface,
-        &ignored_instance_names,
+        inside_interface: is_interface,
+        ignored_trait_names: &ignored_instance_names,
         fully_qualified_names,
         generated,
-    ));
+    }));
     let (modifiers, name, extends, interfaces) =
         class_header_parts(&pool, &instance, is_interface, fully_qualified_names);
     let metadata = metadata_entries(abc, &pool, trait_);

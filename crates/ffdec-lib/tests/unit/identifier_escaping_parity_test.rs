@@ -8,6 +8,7 @@
 //! (names `catch`, `44`, `33`, `2+`, `09`, ` 5`,
 //! `in`, invalid-UTF-8 markers).
 
+use ffdec_lib::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -42,18 +43,18 @@ fn render_imports(
     use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
     use ffdec_lib::flash::abc::types::traits::trait_convert::write_imports::build_imports;
     let mut generated = GeneratedNamespaces::new();
-    let block = build_imports(
+    let block = build_imports(BuildImportsArgs {
         abc,
-        index,
+        abc_index: index,
         traits,
-        -1,
-        0,
-        -1,
-        false,
+        method_index: -1,
+        script_index: 0,
+        class_index: -1,
+        is_static: false,
         ignore_package,
-        fqn,
-        &mut generated,
-    );
+        fully_qualified_names: fqn,
+        generated: &mut generated,
+    });
     let mut lines: Vec<String> = Vec::new();
     for imp in &block.import_names {
         lines.push(format!("import {imp};"));

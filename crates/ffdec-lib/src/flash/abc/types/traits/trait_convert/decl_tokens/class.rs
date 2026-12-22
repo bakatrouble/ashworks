@@ -15,8 +15,10 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::ir::Stmt;
 
 use super::super::namespaces::GeneratedNamespaces;
-use super::class_decl::class_trait_stmt;
-use super::method::{function_trait_stmt, method_trait_stmt};
+use super::class_decl::{ClassTraitStmtArgs, class_trait_stmt};
+use super::method::{
+    FunctionTraitStmtArgs, MethodTraitStmtArgs, function_trait_stmt, method_trait_stmt,
+};
 
 fn kind_matches(filter: &[TraitKindFilter], trait_: &Trait) -> bool {
     if filter.is_empty() {
@@ -66,25 +68,37 @@ fn slot_const_stmt(
     }
 }
 
+/// Arguments for [`trait_decl_stmt`].
+pub struct TraitDeclStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub trait_: &'a3 Trait,
+    pub convert_data: &'a4 mut ConvertData,
+    pub swf_version: i32,
+    pub is_static: bool,
+    pub class_index: i32,
+    pub script_index: i32,
+    pub inside_interface: bool,
+    pub fully_qualified_names: &'a5 [DottedChain],
+    pub generated: &'a6 mut GeneratedNamespaces,
+}
+
 /// Per-trait declaration statement dispatch.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 #[must_use]
-pub fn trait_decl_stmt(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    trait_: &Trait,
-    convert_data: &mut ConvertData,
-    swf_version: i32,
-    is_static: bool,
-    class_index: i32,
-    script_index: i32,
-    inside_interface: bool,
-    fully_qualified_names: &[DottedChain],
-    generated: &mut GeneratedNamespaces,
-) -> Vec<Stmt> {
+pub fn trait_decl_stmt(args: TraitDeclStmtArgs<'_, '_, '_, '_, '_, '_>) -> Vec<Stmt> {
+    let TraitDeclStmtArgs {
+        abc,
+        abc_index,
+        trait_,
+        convert_data,
+        swf_version,
+        is_static,
+        class_index,
+        script_index,
+        inside_interface,
+        fully_qualified_names,
+        generated,
+    } = args;
     match trait_.tag() {
         0 | 6 => vec![slot_const_stmt(
             trait_,
@@ -95,7 +109,7 @@ pub fn trait_decl_stmt(
             0,
             fully_qualified_names,
         )],
-        1..=3 => vec![method_trait_stmt(
+        1..=3 => vec![method_trait_stmt(MethodTraitStmtArgs {
             abc,
             abc_index,
             trait_,
@@ -107,8 +121,8 @@ pub fn trait_decl_stmt(
             inside_interface,
             fully_qualified_names,
             generated,
-        )],
-        5 => vec![function_trait_stmt(
+        })],
+        5 => vec![function_trait_stmt(FunctionTraitStmtArgs {
             abc,
             abc_index,
             trait_,
@@ -120,8 +134,8 @@ pub fn trait_decl_stmt(
             inside_interface,
             fully_qualified_names,
             generated,
-        )],
-        4 => vec![class_trait_stmt(
+        })],
+        4 => vec![class_trait_stmt(ClassTraitStmtArgs {
             abc,
             abc_index,
             trait_,
@@ -130,31 +144,46 @@ pub fn trait_decl_stmt(
             script_index,
             fully_qualified_names,
             generated,
-        )],
+        })],
         _ => Vec::new(),
     }
 }
 
+/// Arguments for [`traits_stmts`].
+pub struct TraitsStmtsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub traits: &'a1 [Trait],
+    pub filter: &'a2 [TraitKindFilter],
+    pub abc: &'a3 Rc<Abc>,
+    pub abc_index: &'a4 AbcIndexing,
+    pub convert_data: &'a5 mut ConvertData,
+    pub swf_version: i32,
+    pub is_static: bool,
+    pub class_index: i32,
+    pub script_index: i32,
+    pub inside_interface: bool,
+    pub ignored_trait_names: &'a6 [String],
+    pub fully_qualified_names: &'a7 [DottedChain],
+    pub generated: &'a8 mut GeneratedNamespaces,
+}
+
 /// Filtered trait list statements (Java `Traits.toString`).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn traits_stmts(
-    traits: &[Trait],
-    filter: &[TraitKindFilter],
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    convert_data: &mut ConvertData,
-    swf_version: i32,
-    is_static: bool,
-    class_index: i32,
-    script_index: i32,
-    inside_interface: bool,
-    ignored_trait_names: &[String],
-    fully_qualified_names: &[DottedChain],
-    generated: &mut GeneratedNamespaces,
-) -> Vec<Stmt> {
+#[must_use]
+pub fn traits_stmts(args: TraitsStmtsArgs<'_, '_, '_, '_, '_, '_, '_, '_>) -> Vec<Stmt> {
+    let TraitsStmtsArgs {
+        traits,
+        filter,
+        abc,
+        abc_index,
+        convert_data,
+        swf_version,
+        is_static,
+        class_index,
+        script_index,
+        inside_interface,
+        ignored_trait_names,
+        fully_qualified_names,
+        generated,
+    } = args;
     let pool = Avm2ConstantPool::new(abc.clone());
     let mut out = Vec::new();
     for (index, trait_) in traits.iter().enumerate() {
@@ -179,7 +208,7 @@ pub fn traits_stmts(
                 fully_qualified_names,
             ));
         } else {
-            out.extend(trait_decl_stmt(
+            out.extend(trait_decl_stmt(TraitDeclStmtArgs {
                 abc,
                 abc_index,
                 trait_,
@@ -191,7 +220,7 @@ pub fn traits_stmts(
                 inside_interface,
                 fully_qualified_names,
                 generated,
-            ));
+            }));
         }
     }
     out

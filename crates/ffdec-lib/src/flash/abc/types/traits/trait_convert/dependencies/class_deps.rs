@@ -2,6 +2,8 @@
 //! `TraitClass.getDependencies` (split of
 //! `dependencies` for the layout limit).
 
+use crate::flash::abc::types::traits::trait_convert::dependencies::BaseDependenciesArgs;
+use crate::flash::abc::types::traits::trait_convert::dependencies::TraitsGetDependenciesArgs;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
@@ -21,32 +23,45 @@ use crate::graph::dotted_chain::DottedChain;
 use super::base_dependencies;
 use super::traits_get_dependencies;
 
+/// Arguments for [`class_dependencies`].
+pub(super) struct ClassDependenciesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub trait_: &'a3 Trait,
+    pub script_index: i32,
+    pub outer_class_index: i32,
+    pub dependencies: &'a4 mut Vec<Dependency>,
+    pub effective_ignore: Option<&'a5 DottedChain>,
+    pub uses: &'a6 mut NamespaceUses,
+    pub number_context: &'a7 mut Option<i32>,
+}
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-pub(super) fn class_dependencies(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    trait_: &Trait,
-    script_index: i32,
-    outer_class_index: i32,
-    dependencies: &mut Vec<Dependency>,
-    effective_ignore: Option<&DottedChain>,
-    uses: &mut NamespaceUses,
-    number_context: &mut Option<i32>,
-) {
-    base_dependencies(
+pub(super) fn class_dependencies(args: ClassDependenciesArgs<'_, '_, '_, '_, '_, '_, '_>) {
+    let ClassDependenciesArgs {
+        abc,
+        abc_index,
+        trait_,
+        script_index,
+        outer_class_index,
+        dependencies,
+        effective_ignore,
+        uses,
+        number_context,
+    } = args;
+    base_dependencies(BaseDependenciesArgs {
         abc_index,
         abc,
         trait_,
         script_index,
-        -1,
+        class_index: -1,
         dependencies,
-        effective_ignore,
+        ignore_package: effective_ignore,
         uses,
-    );
+    });
     let class_pos = usize::try_from(trait_.type_or_target).unwrap_or(usize::MAX);
     let (Some(instance), Some(class)) = (abc.instances.get(class_pos), abc.classes.get(class_pos))
     else {
@@ -85,86 +100,96 @@ pub(super) fn class_dependencies(
             uses,
         );
     }
-    traits_get_dependencies(
+    traits_get_dependencies(TraitsGetDependenciesArgs {
         abc,
         abc_index,
-        &class.traits,
+        traits: &class.traits,
         script_index,
         class_index,
-        true,
-        None,
+        is_static: true,
+        custom_namespace: None,
         dependencies,
-        package_name.as_ref(),
+        ignore_package: package_name.as_ref(),
         uses,
         number_context,
-    );
+    });
     // Static initializer.
-    parse_initialiser(
+    parse_initialiser(ParseInitialiserArgs {
         abc,
         abc_index,
         script_index,
         class_index,
-        true,
-        class.init_method,
+        is_static: true,
+        method: class.init_method,
         dependencies,
-        package_name.as_ref(),
+        ignore_package: package_name.as_ref(),
         uses,
         number_context,
-    );
-    traits_get_dependencies(
+    });
+    traits_get_dependencies(TraitsGetDependenciesArgs {
         abc,
         abc_index,
-        &instance.traits,
+        traits: &instance.traits,
         script_index,
         class_index,
-        false,
-        None,
+        is_static: false,
+        custom_namespace: None,
         dependencies,
-        package_name.as_ref(),
+        ignore_package: package_name.as_ref(),
         uses,
         number_context,
-    );
+    });
     // Instance initializer.
-    parse_initialiser(
+    parse_initialiser(ParseInitialiserArgs {
         abc,
         abc_index,
         script_index,
         class_index,
-        false,
-        instance.init_method,
+        is_static: false,
+        method: instance.init_method,
         dependencies,
-        package_name.as_ref(),
+        ignore_package: package_name.as_ref(),
         uses,
         number_context,
-    );
-    parse_script_init_static_vars(
+    });
+    parse_script_init_static_vars(ParseScriptInitStaticVarsArgs {
         abc,
         abc_index,
         script_index,
         class_index,
-        &class.traits,
+        traits: &class.traits,
         dependencies,
-        package_name.as_ref(),
+        ignore_package: package_name.as_ref(),
         uses,
         number_context,
-    );
+    });
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-fn parse_script_init_static_vars(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    script_index: i32,
-    class_index: i32,
-    traits: &[Trait],
-    dependencies: &mut Vec<Dependency>,
-    ignore_package: Option<&DottedChain>,
-    uses: &mut NamespaceUses,
-    number_context: &mut Option<i32>,
-) {
+/// Arguments for [`parse_script_init_static_vars`].
+struct ParseScriptInitStaticVarsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub traits: &'a3 [Trait],
+    pub dependencies: &'a4 mut Vec<Dependency>,
+    pub ignore_package: Option<&'a5 DottedChain>,
+    pub uses: &'a6 mut NamespaceUses,
+    pub number_context: &'a7 mut Option<i32>,
+}
+
+fn parse_script_init_static_vars(args: ParseScriptInitStaticVarsArgs<'_, '_, '_, '_, '_, '_, '_>) {
+    let ParseScriptInitStaticVarsArgs {
+        abc,
+        abc_index,
+        script_index,
+        class_index,
+        traits,
+        dependencies,
+        ignore_package,
+        uses,
+        number_context,
+    } = args;
     // Haxe initializes static vars in the
     // script initializer.
     if let Some(script) = abc
@@ -189,22 +214,33 @@ fn parse_script_init_static_vars(
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-fn parse_initialiser(
-    abc: &Rc<Abc>,
-    abc_index: &AbcIndexing,
-    script_index: i32,
-    class_index: i32,
-    is_static: bool,
-    method: u32,
-    dependencies: &mut Vec<Dependency>,
-    ignore_package: Option<&DottedChain>,
-    uses: &mut NamespaceUses,
-    number_context: &mut Option<i32>,
-) {
+/// Arguments for [`parse_initialiser`].
+struct ParseInitialiserArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub is_static: bool,
+    pub method: u32,
+    pub dependencies: &'a3 mut Vec<Dependency>,
+    pub ignore_package: Option<&'a4 DottedChain>,
+    pub uses: &'a5 mut NamespaceUses,
+    pub number_context: &'a6 mut Option<i32>,
+}
+
+fn parse_initialiser(args: ParseInitialiserArgs<'_, '_, '_, '_, '_, '_>) {
+    let ParseInitialiserArgs {
+        abc,
+        abc_index,
+        script_index,
+        class_index,
+        is_static,
+        method,
+        dependencies,
+        ignore_package,
+        uses,
+        number_context,
+    } = args;
     let mut visited: Vec<i32> = Vec::new();
     parse_dependencies_from_method_info(
         abc_index,
