@@ -247,11 +247,11 @@ fn cc_push_set_member_execute_and_translate() {
         "obj",
     )));
     run(&action, &mut data, &mut stack, &mut output);
-    let arena = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
-    let arena = arena.borrow();
+    let arena_handle = ffdec_lib::graph::item_arena::current_arena().expect("unit arena");
+    let borrowed = arena_handle.borrow();
     let text = output
         .iter()
-        .map(|id| render(arena.get(*id)))
+        .map(|id| render(borrowed.get(*id)))
         .collect::<Vec<_>>()
         .join(" ");
     assert!(text.contains(".field"), "{text}");

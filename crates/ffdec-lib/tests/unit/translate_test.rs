@@ -10,7 +10,6 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use ffdec_lib::graph::graph::Graph;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::model::true_item::TrueItem;
 

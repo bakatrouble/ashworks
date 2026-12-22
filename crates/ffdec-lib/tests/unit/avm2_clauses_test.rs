@@ -146,11 +146,6 @@ fn ensure_unit() {
     }
 }
 
-fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
-    ensure_unit();
-    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
-}
-
 fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ffdec_lib::graph::item_arena::ItemId> {
     ensure_unit();
     ffdec_lib::graph::item_arena::ids_from_boxes(boxes)

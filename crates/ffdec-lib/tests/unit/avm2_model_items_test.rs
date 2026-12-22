@@ -137,13 +137,13 @@ fn this_item_rendering() {
 
 #[test]
 fn dialect_val_to_item_arms() {
-    let dialect = Avm2GraphTargetDialect::instance();
     fn is_variant<T: 'static>(id: ffdec_lib::graph::item_arena::ItemId) -> bool {
         ffdec_lib::graph::item_arena::with_item(id, |item| {
             item.as_any().downcast_ref::<T>().is_some()
         })
         .unwrap_or_default()
     }
+    let dialect = Avm2GraphTargetDialect::instance();
     let int_item = dialect.val_to_item(&EcmaValue::Number(7.0));
     assert!(is_variant::<IntegerValueAvm2Item>(int_item));
     let double_item = dialect.val_to_item(&EcmaValue::Number(7.5));

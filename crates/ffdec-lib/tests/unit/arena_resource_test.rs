@@ -18,6 +18,10 @@ use ffdec_lib::graph::model::local_data::LocalData;
 /// Peak RSS in KiB (Linux `VmHWM` high-water mark, the
 /// same quantity `getrusage(RUSAGE_SELF).ru_maxrss`
 /// reports; read via `/proc` to stay in safe std).
+#[expect(
+    clippy::expect_used,
+    reason = "test helper: /proc/self/status is readable on the test host"
+)]
 fn peak_rss_kib() -> i64 {
     let status = std::fs::read_to_string("/proc/self/status").expect("/proc/self/status readable");
     for line in status.lines() {
@@ -46,19 +50,19 @@ fn nested_functions_pattern_shares_without_deep_copies() {
     let start = Instant::now();
     let root = builders::nested_functions(400);
     let nodes_at_build = arena.borrow().nodes_created();
-    let copies_at_build = copy_subtree_calls();
-    let copied_at_build = copied_items();
+    let subtree_calls_before = copy_subtree_calls();
+    let copied_before = copied_items();
     let text = render(root);
     let elapsed = start.elapsed();
     let rss_delta = peak_rss_kib() - rss_before;
     eprintln!(
         "nested: nodes={nodes_at_build} subtree_calls={} copied={} wall={elapsed:?} rss_delta_kib={rss_delta} out_len={}",
-        copy_subtree_calls() - copies_at_build,
-        copied_items() - copied_at_build,
+        copy_subtree_calls() - subtree_calls_before,
+        copied_items() - copied_before,
         text.len()
     );
     assert_eq!(nodes_at_build, 800);
-    assert_eq!(copy_subtree_calls() - copies_at_build, 0);
+    assert_eq!(copy_subtree_calls() - subtree_calls_before, 0);
     assert!(elapsed.as_secs() < 10, "wall ceiling: {elapsed:?}");
     assert!(rss_delta < 512 * 1024, "rss delta ceiling: {rss_delta} KiB");
     assert!(!text.is_empty());
@@ -102,18 +106,18 @@ fn straight_line_scale_completes_bounded() {
     let start = Instant::now();
     let roots = builders::straight_line(106_000);
     let nodes_at_build = arena.borrow().nodes_created();
-    let copies_at_build = copy_subtree_calls();
+    let subtree_calls_before = copy_subtree_calls();
     let text =
         ffdec_lib::graph::graph::Graph::graph_to_tokens(&roots, &LocalData::empty()).render_as2();
     let elapsed = start.elapsed();
     let rss_delta = peak_rss_kib() - rss_before;
     eprintln!(
         "straight: nodes={nodes_at_build} subtree_calls={} wall={elapsed:?} rss_delta_kib={rss_delta} out_len={}",
-        copy_subtree_calls() - copies_at_build,
+        copy_subtree_calls() - subtree_calls_before,
         text.len()
     );
     assert_eq!(nodes_at_build, 106_000);
-    assert_eq!(copy_subtree_calls() - copies_at_build, 0);
+    assert_eq!(copy_subtree_calls() - subtree_calls_before, 0);
     assert!(elapsed.as_secs() < 10, "wall ceiling: {elapsed:?}");
     assert!(rss_delta < 512 * 1024, "rss delta ceiling: {rss_delta} KiB");
     assert!(!text.is_empty());

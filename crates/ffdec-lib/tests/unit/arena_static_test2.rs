@@ -19,7 +19,6 @@ use static_assertions::assert_not_impl_any;
     clippy::too_many_lines,
     reason = "one assertion per concrete item type (generated enumeration)"
 )]
-
 fn all_item_types_are_not_clone_b() {
     assert_not_impl_any!(ffdec_lib::flash::action::model::load_items::LoadVariablesNumActionItem: Clone);
     assert_not_impl_any!(ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item: Clone);

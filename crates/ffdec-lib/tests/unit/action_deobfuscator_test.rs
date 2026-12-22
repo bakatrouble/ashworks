@@ -14,7 +14,6 @@ use ffdec_lib::flash::action::swf4::jump_if::ActionIf;
 use ffdec_lib::flash::action::swf4::push::{ActionPush, PushValue};
 use ffdec_lib::flash::action::swf5::ActionCallFunction;
 use ffdec_lib::flash::action::swf5::field::ActionDefineFunction;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::false_item::FalseItem;
 use ffdec_lib::graph::model::push_item::PushItem;
 
