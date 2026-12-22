@@ -11,21 +11,21 @@ use crate::flash::abc::types::traits::trait_convert::script_pack::method_prefetc
 use crate::graph::dotted_chain::DottedChain;
 
 /// Arguments for [`prefetch_class_methods`].
-pub(crate) struct PrefetchClassMethodsArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub abc: &'a1 Rc<Abc>,
-    pub convert_data: &'a2 mut ConvertData,
-    pub class: &'a3 ash_abc_core::structured::Class,
-    pub instance: &'a4 ash_abc_core::structured::Instance,
+pub(crate) struct PrefetchClassMethodsArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub convert_data: &'a mut ConvertData,
+    pub class: &'a ash_abc_core::structured::Class,
+    pub instance: &'a ash_abc_core::structured::Instance,
     pub is_interface: bool,
     pub script_index: i32,
     pub class_index: i32,
     pub swf_version: i32,
-    pub fully_qualified_names: &'a5 [DottedChain],
+    pub fully_qualified_names: &'a [DottedChain],
 }
 
 /// Collects the class's method trait bodies and pre-renders them
 /// on the batch pool during the pre-pass.
-pub(crate) fn prefetch_class_methods(args: PrefetchClassMethodsArgs<'_, '_, '_, '_, '_>) {
+pub(crate) fn prefetch_class_methods(args: PrefetchClassMethodsArgs) {
     let PrefetchClassMethodsArgs {
         abc,
         convert_data,

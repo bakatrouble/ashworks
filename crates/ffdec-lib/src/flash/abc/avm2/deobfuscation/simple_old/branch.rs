@@ -33,25 +33,23 @@ pub(super) enum BranchOutcome {
 }
 
 /// Arguments for [`handle_branch`].
-pub(super) struct HandleBranchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
-    pub replacements: &'a2 mut InstructionReplacements<'a1>,
-    pub important_offsets: &'a3 mut Option<HashSet<i64>>,
-    pub body: &'a4 mut MethodBody,
-    pub abc: &'a5 Rc<Abc>,
-    pub stack: &'a6 mut TranslateStack,
-    pub local_data: &'a7 LocalData,
-    pub ins: &'a8 Avm2Instruction,
+pub(super) struct HandleBranchArgs<'b, 'a> {
+    pub replacements: &'a mut InstructionReplacements<'b>,
+    pub important_offsets: &'a mut Option<HashSet<i64>>,
+    pub body: &'a mut MethodBody,
+    pub abc: &'a Rc<Abc>,
+    pub stack: &'a mut TranslateStack,
+    pub local_data: &'a LocalData,
+    pub ins: &'a Avm2Instruction,
     pub idx: i32,
     pub execution_start: i32,
     pub linear_execution: bool,
     pub path_invalidated: bool,
-    pub execution_path: &'a9 [i32],
+    pub execution_path: &'a [i32],
 }
 
 #[must_use]
-pub(super) fn handle_branch(
-    mut args: HandleBranchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> BranchOutcome {
+pub(super) fn handle_branch(mut args: HandleBranchArgs) -> BranchOutcome {
     let idx_usize = usize::try_from(args.idx).unwrap_or(usize::MAX);
     let branch_address = args.replacements.code_ref().pos2adr(args.idx);
     if args.important_offsets.is_none() {
@@ -186,10 +184,7 @@ fn branch_switch_address(
 }
 
 /// Path-fold gate of [`handle_branch`].
-fn branch_path_folded(
-    args: &mut HandleBranchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    branch_address: i64,
-) -> bool {
+fn branch_path_folded(args: &mut HandleBranchArgs, branch_address: i64) -> bool {
     let Some(offsets) = args.important_offsets.as_ref() else {
         return true;
     };

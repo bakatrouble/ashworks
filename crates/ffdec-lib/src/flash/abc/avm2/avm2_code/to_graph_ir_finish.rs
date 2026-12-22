@@ -51,23 +51,23 @@ fn init_trait_index(init_traits: Option<&[Trait]>, key: &TraitKey) -> i32 {
 }
 
 /// Arguments for [`finish_trait_list_ir`].
-pub struct FinishTraitListIrArgs<'a1, 'a2, 'a3, 'a4> {
+pub struct FinishTraitListIrArgs<'a> {
     pub list: Vec<Stmt>,
     pub initializer_type: i32,
     pub is_static: bool,
     pub script_index: i32,
     pub class_index: i32,
     pub method_index: i32,
-    pub abc: &'a1 Rc<Abc>,
-    pub assigned_snapshot: &'a2 [(TraitKey, AssignedValueIr)],
-    pub init_traits: Option<&'a3 [Trait]>,
-    pub script_local_initializers: &'a4 [Stmt],
+    pub abc: &'a Rc<Abc>,
+    pub assigned_snapshot: &'a [(TraitKey, AssignedValueIr)],
+    pub init_traits: Option<&'a [Trait]>,
+    pub script_local_initializers: &'a [Stmt],
 }
 
 /// Java script/class-initializer tail (conversion,
 /// grouping, rebuild) over IR statements.
 #[must_use]
-pub fn finish_trait_list_ir(args: FinishTraitListIrArgs<'_, '_, '_, '_>) -> Vec<Stmt> {
+pub fn finish_trait_list_ir(args: FinishTraitListIrArgs) -> Vec<Stmt> {
     let FinishTraitListIrArgs {
         mut list,
         initializer_type,

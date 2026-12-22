@@ -198,12 +198,12 @@ pub(super) enum DecodeStoreOutcome {
 }
 
 /// Shared state of [`decode_store`].
-pub(super) struct DecodeStoreWalk<'a, 'b, 'c, 'd, 'e> {
+pub(super) struct DecodeStoreWalk<'a> {
     pub(super) code_map: &'a mut HashMap<i64, Rc<Avm2Instruction>, FastBuildHasher>,
-    pub(super) addresses: &'b mut VecDeque<i64>,
-    pub(super) un_addresses: &'c mut VecDeque<i64>,
-    pub(super) actual_operands: &'d mut Vec<i32>,
-    pub(super) lookup_operands: &'e mut Option<Vec<i32>>,
+    pub(super) addresses: &'a mut VecDeque<i64>,
+    pub(super) un_addresses: &'a mut VecDeque<i64>,
+    pub(super) actual_operands: &'a mut Vec<i32>,
+    pub(super) lookup_operands: &'a mut Option<Vec<i32>>,
     pub(super) start_offset: i64,
     pub(super) end_offset: i64,
     pub(super) handle_jumps: bool,
@@ -211,7 +211,7 @@ pub(super) struct DecodeStoreWalk<'a, 'b, 'c, 'd, 'e> {
 
 /// Instruction store/jump recording of the decode loop.
 pub(super) fn decode_store(
-    walk: &mut DecodeStoreWalk<'_, '_, '_, '_, '_>,
+    walk: &mut DecodeStoreWalk,
     instr: &InstructionDefinition,
     instruction_code: i32,
 ) -> DecodeStoreOutcome {

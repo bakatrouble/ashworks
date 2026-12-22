@@ -136,12 +136,12 @@ fn set_result_value(result: ItemId, new_value: ItemId, wrap_coerce: bool) {
 }
 
 /// Arguments for [`handle_result`].
-pub struct HandleResultArgs<'a1, 'a2, 'a3, 'a4, S> {
+pub struct HandleResultArgs<'a, S> {
     pub value: ItemId,
-    pub stack: &'a1 mut TranslateStack,
-    pub output: &'a2 mut Vec<ItemId>,
-    pub local_reg_types: &'a3 FastHashMap<i32, ItemId, S>,
-    pub line_start: Option<&'a4 Rc<Avm2Instruction>>,
+    pub stack: &'a mut TranslateStack,
+    pub output: &'a mut Vec<ItemId>,
+    pub local_reg_types: &'a FastHashMap<i32, ItemId, S>,
+    pub line_start: Option<&'a Rc<Avm2Instruction>>,
     pub result: ItemId,
     pub reg_id: i32,
     pub type_item: ItemId,
@@ -149,7 +149,7 @@ pub struct HandleResultArgs<'a1, 'a2, 'a3, 'a4, S> {
 
 /// Java `SetTypeIns.handleResult` (reachable prefix;
 /// see module doc).
-pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultArgs<'_, '_, '_, '_, S>) {
+pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultArgs<S>) {
     let HandleResultArgs {
         value,
         stack,
@@ -203,18 +203,18 @@ fn not_coerced_of(value: ItemId) -> (ItemId, bool) {
 }
 
 /// Shared state of the handle-result phases.
-struct ResultWalk<'a1, 'a2, 'a3, 'a4, S: std::hash::BuildHasher> {
-    stack: &'a1 mut TranslateStack,
-    output: &'a2 mut Vec<ItemId>,
-    local_reg_types: &'a3 FastHashMap<i32, ItemId, S>,
-    line_start: Option<&'a4 Rc<Avm2Instruction>>,
+struct ResultWalk<'a, S: std::hash::BuildHasher> {
+    stack: &'a mut TranslateStack,
+    output: &'a mut Vec<ItemId>,
+    local_reg_types: &'a FastHashMap<i32, ItemId, S>,
+    line_start: Option<&'a Rc<Avm2Instruction>>,
     not_coerced_value: ItemId,
     is_coerce_or_convert: bool,
     result: ItemId,
     reg_id: i32,
 }
 
-impl<S: std::hash::BuildHasher> ResultWalk<'_, '_, '_, '_, S> {
+impl<S: std::hash::BuildHasher> ResultWalk<'_, S> {
     /// Peek-match phase; `true` when handled.
     fn peek_match(&mut self) -> bool {
         let peek_id = self.stack.peek_id();

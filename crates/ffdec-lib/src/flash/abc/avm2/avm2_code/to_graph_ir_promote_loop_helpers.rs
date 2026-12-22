@@ -38,7 +38,7 @@ pub(super) struct PromotePrep {
 
 /// Prep phase of [`promote_trait_initializers_ir`].
 pub(super) fn promote_prep<S: std::hash::BuildHasher + Clone>(
-    args: &PromoteTraitInitializersIrArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, S>,
+    args: &PromoteTraitInitializersIrArgs<S>,
 ) -> PromotePrep {
     // (class name, traits) pairs; `None` = own traits.
     let mut init_class_names: Vec<(Option<String>, Vec<Trait>)> = Vec::new();
@@ -91,19 +91,19 @@ pub(super) fn promote_prep<S: std::hash::BuildHasher + Clone>(
 }
 
 /// Shared state of the promotion helpers.
-pub(super) struct PromoteWalk<'a1, 'a2, 'a3, 'a4, 'a6, 'a7, 'a9, 'a10, 'a11, S> {
-    pub(super) list: &'a1 mut Vec<Stmt>,
-    pub(super) constants: &'a2 Avm2ConstantPool,
-    pub(super) used_deobfuscations: &'a3 HashSet<String, S>,
+pub(super) struct PromoteWalk<'a, S> {
+    pub(super) list: &'a mut Vec<Stmt>,
+    pub(super) constants: &'a Avm2ConstantPool,
+    pub(super) used_deobfuscations: &'a HashSet<String, S>,
     pub(super) initializer_type: i32,
     pub(super) method_index: i32,
     pub(super) is_static: bool,
-    pub(super) abc: &'a4 Rc<Abc>,
-    pub(super) fully_qualified_names: &'a6 [DottedChain],
-    pub(super) init_traits: &'a7 [Trait],
-    pub(super) assigned: &'a9 mut Vec<(TraitKey, AssignedValueIr)>,
-    pub(super) script_local_initializers: &'a10 mut Vec<Stmt>,
-    pub(super) ld: &'a11 LocalData,
+    pub(super) abc: &'a Rc<Abc>,
+    pub(super) fully_qualified_names: &'a [DottedChain],
+    pub(super) init_traits: &'a [Trait],
+    pub(super) assigned: &'a mut Vec<(TraitKey, AssignedValueIr)>,
+    pub(super) script_local_initializers: &'a mut Vec<Stmt>,
+    pub(super) ld: &'a LocalData,
     pub(super) init_class_names: Vec<(Option<String>, Vec<Trait>)>,
     pub(super) activation_names: Vec<String>,
     pub(super) uninitialized_inherited_names: HashSet<String>,
@@ -112,7 +112,7 @@ pub(super) struct PromoteWalk<'a1, 'a2, 'a3, 'a4, 'a6, 'a7, 'a9, 'a10, 'a11, S> 
 /// Global setslot script promotion; `true` when the
 /// statement was promoted.
 pub(super) fn promote_set_slot<S: std::hash::BuildHasher + Clone>(
-    walk: &mut PromoteWalk<'_, '_, '_, '_, '_, '_, '_, '_, '_, S>,
+    walk: &mut PromoteWalk<S>,
     i: usize,
 ) -> bool {
     // Global setslot script promotion.
@@ -182,7 +182,7 @@ pub(super) enum PropOutcome {
 
 /// InitProperty/SetProperty promotion of one statement.
 pub(super) fn promote_prop<S: std::hash::BuildHasher + Clone>(
-    walk: &mut PromoteWalk<'_, '_, '_, '_, '_, '_, '_, '_, '_, S>,
+    walk: &mut PromoteWalk<S>,
     i: usize,
 ) -> PropOutcome {
     let prop_info = assign_parts(&walk.list[i])
@@ -266,7 +266,7 @@ pub(super) fn promote_prop<S: std::hash::BuildHasher + Clone>(
 
 /// Trait key resolution of [`promote_prop`].
 pub(super) fn promote_prop_key<S: std::hash::BuildHasher + Clone>(
-    walk: &PromoteWalk<'_, '_, '_, '_, '_, '_, '_, '_, '_, S>,
+    walk: &PromoteWalk<S>,
     target: &ExprRef,
 ) -> Option<(TraitKey, bool, usize)> {
     let prop_name: Option<String> = match &target.kind {

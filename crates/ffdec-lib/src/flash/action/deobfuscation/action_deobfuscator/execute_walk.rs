@@ -23,14 +23,14 @@ use super::whitelist::is_whitelist_action;
 use super::{AS12_DEOBFUSCATOR_EXECUTION_LIMIT, is_fake_name};
 
 /// Shared state of [`execute_actions`].
-pub(super) struct ExecuteWalk<'a1, 'a2, 'a4, 'a5, 'a6, S1, S2> {
-    pub(super) fast: &'a1 FastActionList,
-    pub(super) local_data: &'a2 mut LocalDataArea,
-    pub(super) result: &'a4 mut ExecutionResult,
-    pub(super) fake_functions: Option<&'a5 HashMap<String, ScriptValue, S1>>,
+pub(super) struct ExecuteWalk<'a, S1, S2> {
+    pub(super) fast: &'a FastActionList,
+    pub(super) local_data: &'a mut LocalDataArea,
+    pub(super) result: &'a mut ExecutionResult,
+    pub(super) fake_functions: Option<&'a HashMap<String, ScriptValue, S1>>,
     pub(super) use_variables: bool,
     pub(super) starts_at_entry: bool,
-    pub(super) loop_headers: &'a6 HashSet<usize, S2>,
+    pub(super) loop_headers: &'a HashSet<usize, S2>,
     pub(super) instructions_processed: i32,
     pub(super) skipped_instructions: i32,
     pub(super) last_constant_pool: Option<Vec<String>>,
@@ -38,7 +38,7 @@ pub(super) struct ExecuteWalk<'a1, 'a2, 'a4, 'a5, 'a6, S1, S2> {
     pub(super) entered_loops: HashSet<usize>,
 }
 
-impl<S1, S2> ExecuteWalk<'_, '_, '_, '_, '_, S1, S2> {
+impl<S1, S2> ExecuteWalk<'_, S1, S2> {
     fn skipped_unknown(&self) -> bool {
         self.flags & 1 != 0
     }
@@ -83,7 +83,7 @@ impl<S1, S2> ExecuteWalk<'_, '_, '_, '_, '_, S1, S2> {
 /// Loop-entry phase of [`execute_actions`]; `true`
 /// breaks the loop.
 pub(super) fn execute_loop_entry<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &mut ExecuteWalk<'_, '_, '_, '_, '_, S1, S2>,
+    walk: &mut ExecuteWalk<S1, S2>,
     item: usize,
 ) -> bool {
     if walk.fast.item(item).is_excluded() {
@@ -120,7 +120,7 @@ pub(super) fn execute_loop_entry<S1: std::hash::BuildHasher, S2: std::hash::Buil
 
 /// Push-unresolved probe of [`execute_actions`].
 pub(super) fn execute_push_unresolved<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &ExecuteWalk<'_, '_, '_, '_, '_, S1, S2>,
+    walk: &ExecuteWalk<S1, S2>,
     any: &dyn std::any::Any,
 ) -> bool {
     if let Some(push) = any.downcast_ref::<ActionPush>() {
@@ -150,7 +150,7 @@ pub(super) fn execute_push_unresolved<S1: std::hash::BuildHasher, S2: std::hash:
 /// Whitelist phase of [`execute_actions`]; `true`
 /// breaks the loop.
 pub(super) fn execute_whitelist<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &mut ExecuteWalk<'_, '_, '_, '_, '_, S1, S2>,
+    walk: &mut ExecuteWalk<S1, S2>,
     item: usize,
     action: &dyn Action,
     any: &dyn std::any::Any,
@@ -220,7 +220,7 @@ pub(super) fn execute_whitelist<S1: std::hash::BuildHasher, S2: std::hash::Build
 /// Pre-action phase of [`execute_actions`]; `true`
 /// breaks the loop.
 pub(super) fn execute_pre_actions<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &mut ExecuteWalk<'_, '_, '_, '_, '_, S1, S2>,
+    walk: &mut ExecuteWalk<S1, S2>,
     action: &dyn Action,
     any: &dyn std::any::Any,
 ) -> bool {
@@ -277,7 +277,7 @@ pub(super) fn execute_pre_actions<S1: std::hash::BuildHasher, S2: std::hash::Bui
 /// Advance phase of [`execute_actions`]; `true` breaks
 /// the loop.
 pub(super) fn execute_advance<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &mut ExecuteWalk<'_, '_, '_, '_, '_, S1, S2>,
+    walk: &mut ExecuteWalk<S1, S2>,
     item: &mut usize,
     any: &dyn std::any::Any,
     is_end: bool,
@@ -333,7 +333,7 @@ pub(super) fn execute_advance<S1: std::hash::BuildHasher, S2: std::hash::BuildHa
 /// Capture phase of [`execute_actions`]; `true` breaks
 /// the loop.
 pub(super) fn execute_capture<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &mut ExecuteWalk<'_, '_, '_, '_, '_, S1, S2>,
+    walk: &mut ExecuteWalk<S1, S2>,
     item: usize,
     any: &dyn std::any::Any,
     is_end: bool,

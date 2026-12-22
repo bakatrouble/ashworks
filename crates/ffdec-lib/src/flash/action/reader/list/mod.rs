@@ -125,25 +125,25 @@ fn classify(action: &dyn Action, ip: i64, len: i64) -> Classified {
 }
 
 /// Arguments for [`read_at_pos`].
-pub(crate) struct ReadAtPosArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub sis: &'a2 mut SwfInputStream<'a1>,
+pub(crate) struct ReadAtPosArgs<'a, 'b> {
+    pub sis: &'a mut SwfInputStream<'b>,
     pub version: i32,
-    pub actions: &'a3 mut BTreeMap<i64, ActionBox>,
-    pub next_offsets: &'a4 mut HashMap<i64, i64>,
+    pub actions: &'a mut BTreeMap<i64, ActionBox>,
+    pub next_offsets: &'a mut HashMap<i64, i64>,
     pub ip_in: i64,
     pub start_ip: i64,
     pub end_ip: i64,
-    pub visited_containers: &'a5 mut Vec<i64>,
-    pub outer_queue: Option<&'a6 mut VecDeque<PendingRead>>,
+    pub visited_containers: &'a mut Vec<i64>,
+    pub outer_queue: Option<&'a mut VecDeque<PendingRead>>,
     pub cpool_in: Option<Vec<String>>,
-    pub boolean: Option<&'a7 mut BooleanReadContext>,
+    pub boolean: Option<&'a mut BooleanReadContext>,
 }
 
 /// Queue-driven reader (Java `readActionListAtPos`
 /// with the boolean-context variant when
 /// `boolean` is present). Returns the entry
 /// action address.
-pub(crate) fn read_at_pos(args: ReadAtPosArgs<'_, '_, '_, '_, '_, '_, '_>) -> Option<i64> {
+pub(crate) fn read_at_pos(args: ReadAtPosArgs) -> Option<i64> {
     let ReadAtPosArgs {
         sis,
         version,

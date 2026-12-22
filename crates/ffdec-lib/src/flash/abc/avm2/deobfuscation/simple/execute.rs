@@ -27,22 +27,20 @@ pub(crate) fn is_inline(inline_ins: Option<&Avm2Instruction>, ins: &Avm2Instruct
 }
 
 /// Arguments for [`execute_instructions`].
-pub struct ExecuteInstructionsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, S> {
-    pub static_regs: &'a1 mut HashMap<i32, EcmaValue, S>,
-    pub code: &'a2 mut Avm2Code,
-    pub body: &'a3 mut MethodBody,
-    pub abc: &'a4 Rc<Abc>,
-    pub local_data: &'a5 mut LocalDataArea,
+pub struct ExecuteInstructionsArgs<'a, S> {
+    pub static_regs: &'a mut HashMap<i32, EcmaValue, S>,
+    pub code: &'a mut Avm2Code,
+    pub body: &'a mut MethodBody,
+    pub abc: &'a Rc<Abc>,
+    pub local_data: &'a mut LocalDataArea,
     pub start_idx: i32,
     pub end_idx: i32,
-    pub result: Option<&'a6 mut ExecutionResult>,
-    pub inline_ins: Option<&'a7 Avm2Instruction>,
+    pub result: Option<&'a mut ExecutionResult>,
+    pub inline_ins: Option<&'a Avm2Instruction>,
 }
 
 #[must_use]
-pub fn execute_instructions<S: std::hash::BuildHasher>(
-    args: ExecuteInstructionsArgs<'_, '_, '_, '_, '_, '_, '_, S>,
-) -> bool {
+pub fn execute_instructions<S: std::hash::BuildHasher>(args: ExecuteInstructionsArgs<S>) -> bool {
     let mut walk = ExecuteWalk::new(args);
     walk.run()
 }

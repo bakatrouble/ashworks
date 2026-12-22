@@ -32,10 +32,10 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 /// Lifetime-parameter offenders permitted now.
-const EXPECTED_LIFETIME: usize = 69;
+const EXPECTED_LIFETIME: usize = 0;
 
 /// Big-bundle-struct offenders permitted now.
-const EXPECTED_BIGSTRUCT: usize = 160;
+const EXPECTED_BIGSTRUCT: usize = 159;
 
 struct Collector {
     file: String,

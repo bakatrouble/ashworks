@@ -10,15 +10,15 @@ use crate::flash::tags::define_font4_tag::DefineFont4Tag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 
 /// Arguments for [`font_embed_lines`].
-pub(super) struct FontEmbedLinesArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub swf: &'a1 Swf,
-    pub assets_dir: &'a2 str,
-    pub stem: &'a3 str,
+pub(super) struct FontEmbedLinesArgs<'a> {
+    pub swf: &'a Swf,
+    pub assets_dir: &'a str,
+    pub stem: &'a str,
     pub font_id: i32,
-    pub intag_name: &'a4 str,
+    pub intag_name: &'a str,
     pub bold: bool,
     pub italic: bool,
-    pub codes: &'a5 [i32],
+    pub codes: &'a [i32],
 }
 
 /// Font (DefineFont/2/3) embed lines (Java
@@ -28,7 +28,7 @@ pub(super) struct FontEmbedLinesArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
 /// FontTag.java:789), matching the file the
 /// font exporter writes.
 #[must_use]
-pub(super) fn font_embed_lines(args: &FontEmbedLinesArgs<'_, '_, '_, '_, '_>) -> Vec<String> {
+pub(super) fn font_embed_lines(args: &FontEmbedLinesArgs) -> Vec<String> {
     let FontEmbedLinesArgs {
         swf,
         assets_dir,

@@ -19,21 +19,21 @@ use crate::flash::helpers::swf_decompiler_plugin::fire_avm2_code_remove_traps;
 use super::Avm2Code;
 
 /// Arguments for [`remove_traps`].
-pub struct RemoveTrapsArgs<'a1, 'a2, 'a3, 'a4> {
-    pub body: &'a1 mut MethodBody,
-    pub abc: &'a2 Rc<Abc>,
-    pub trait_: Option<&'a3 Trait>,
+pub struct RemoveTrapsArgs<'a> {
+    pub body: &'a mut MethodBody,
+    pub abc: &'a Rc<Abc>,
+    pub trait_: Option<&'a Trait>,
     pub method_info: i32,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub path: &'a4 str,
+    pub path: &'a str,
 }
 
 impl Avm2Code {
     /// Removes traps (Java `removeTraps`).
     #[must_use]
-    pub fn remove_traps(&mut self, args: RemoveTrapsArgs<'_, '_, '_, '_>) -> i32 {
+    pub fn remove_traps(&mut self, args: RemoveTrapsArgs) -> i32 {
         let RemoveTrapsArgs {
             body,
             abc,

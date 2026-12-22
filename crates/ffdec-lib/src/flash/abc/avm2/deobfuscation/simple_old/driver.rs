@@ -42,15 +42,15 @@ fn jump_targets(code: &Avm2Code) -> Vec<i32> {
 }
 
 /// Arguments for [`remove_obfuscation_ifs`].
-pub struct RemoveObfuscationIfsArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub code: &'a1 mut Avm2Code,
-    pub code_rc: &'a2 Rc<Avm2Code>,
-    pub body: &'a3 mut MethodBody,
-    pub abc: &'a4 Rc<Abc>,
+pub struct RemoveObfuscationIfsArgs<'a> {
+    pub code: &'a mut Avm2Code,
+    pub code_rc: &'a Rc<Avm2Code>,
+    pub body: &'a mut MethodBody,
+    pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub inline_ins: &'a5 [Avm2Instruction],
+    pub inline_ins: &'a [Avm2Instruction],
 }
 
 /// Seeds the static-register table from inline getlocal
@@ -73,7 +73,7 @@ fn seed_static_regs(inline_ins: &[Avm2Instruction]) -> FastHashMap<i32, ItemId> 
 
 /// Constant-branch folding driver (Java
 /// `removeObfuscationIfs`).
-pub fn remove_obfuscation_ifs(args: RemoveObfuscationIfsArgs<'_, '_, '_, '_, '_>) {
+pub fn remove_obfuscation_ifs(args: RemoveObfuscationIfsArgs) {
     let RemoveObfuscationIfsArgs {
         code,
         code_rc,

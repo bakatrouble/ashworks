@@ -176,15 +176,14 @@ fn assign_parts(snap: &Snap) -> Option<(ExprRef, Option<ExprRef>, Option<Rc<str>
 }
 
 /// Arguments for [`process_snap`].
-pub(super) struct ProcessSnapArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub snap: &'a1 Snap,
+pub(super) struct ProcessSnapArgs<'a, 'b> {
+    pub snap: &'a Snap,
     pub is_current: bool,
     pub index: usize,
-    pub ctx: &'a3 mut ListCtx<'a2>,
-    pub inserted: &'a4 mut usize,
-    pub state: &'a6 mut InjectState<'a5>,
-    pub param_names: &'a7 [String],
-    pub trait_entries: &'a8 [(String, Trait)],
+    pub ctx: &'a mut ListCtx<'b>,
+    pub inserted: &'a mut usize,
+    pub param_names: &'a [String],
+    pub trait_entries: &'a [(String, Trait)],
     pub minreg: i32,
 }
 
@@ -239,14 +238,13 @@ fn snap_set_local_forms(snap: &Snap) -> Option<DeclAssign> {
 /// body). A top-level `Stmt::Expr` wrapping a candidate
 /// expression is the current item (converter statement
 /// forms for set-local/set-property ride `Stmt::Expr`).
-pub(super) fn process_snap(args: ProcessSnapArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+pub(super) fn process_snap(args: ProcessSnapArgs, state: &mut InjectState<'_>) {
     let ProcessSnapArgs {
         snap,
         is_current,
         index,
         ctx,
         inserted,
-        state,
         param_names,
         trait_entries,
         minreg,

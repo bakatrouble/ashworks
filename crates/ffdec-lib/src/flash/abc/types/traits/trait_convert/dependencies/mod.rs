@@ -38,20 +38,20 @@ pub fn trait_package(pool: &Avm2ConstantPool, trait_: &Trait) -> Option<DottedCh
 }
 
 /// Arguments for [`base_dependencies`].
-pub(super) struct BaseDependenciesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc_index: &'a1 AbcIndexing,
-    pub abc: &'a2 Rc<Abc>,
-    pub trait_: &'a3 Trait,
+pub(super) struct BaseDependenciesArgs<'a> {
+    pub abc_index: &'a AbcIndexing,
+    pub abc: &'a Rc<Abc>,
+    pub trait_: &'a Trait,
     pub script_index: i32,
     pub class_index: i32,
-    pub dependencies: &'a4 mut Vec<Dependency>,
-    pub ignore_package: Option<&'a5 DottedChain>,
-    pub uses: &'a6 mut NamespaceUses,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub ignore_package: Option<&'a DottedChain>,
+    pub uses: &'a mut NamespaceUses,
 }
 
 /// Base `Trait.getDependencies` (name
 /// namespace dep).
-pub(super) fn base_dependencies(args: BaseDependenciesArgs<'_, '_, '_, '_, '_, '_>) {
+pub(super) fn base_dependencies(args: BaseDependenciesArgs) {
     let BaseDependenciesArgs {
         abc_index,
         abc,
@@ -76,20 +76,20 @@ pub(super) fn base_dependencies(args: BaseDependenciesArgs<'_, '_, '_, '_, '_, '
 }
 
 /// Arguments for [`method_info_dependencies`].
-struct MethodInfoDependenciesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub abc_index: &'a1 AbcIndexing,
-    pub abc: &'a2 Rc<Abc>,
+struct MethodInfoDependenciesArgs<'a> {
+    pub abc_index: &'a AbcIndexing,
+    pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub trait_: &'a3 Trait,
-    pub dependencies: &'a4 mut Vec<Dependency>,
-    pub ignore_package: Option<&'a5 DottedChain>,
-    pub uses: &'a6 mut NamespaceUses,
-    pub number_context: &'a7 mut Option<i32>,
+    pub trait_: &'a Trait,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub ignore_package: Option<&'a DottedChain>,
+    pub uses: &'a mut NamespaceUses,
+    pub number_context: &'a mut Option<i32>,
 }
 
-fn method_info_dependencies(args: MethodInfoDependenciesArgs<'_, '_, '_, '_, '_, '_, '_>) {
+fn method_info_dependencies(args: MethodInfoDependenciesArgs) {
     let MethodInfoDependenciesArgs {
         abc_index,
         abc,
@@ -119,23 +119,23 @@ fn method_info_dependencies(args: MethodInfoDependenciesArgs<'_, '_, '_, '_, '_,
 }
 
 /// Arguments for [`trait_get_dependencies`].
-pub struct TraitGetDependenciesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub trait_: &'a3 Trait,
+pub struct TraitGetDependenciesArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub trait_: &'a Trait,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub custom_namespace: Option<&'a4 str>,
-    pub dependencies: &'a5 mut Vec<Dependency>,
-    pub ignore_package: Option<&'a6 DottedChain>,
-    pub uses: &'a7 mut NamespaceUses,
-    pub number_context: &'a8 mut Option<i32>,
+    pub custom_namespace: Option<&'a str>,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub ignore_package: Option<&'a DottedChain>,
+    pub uses: &'a mut NamespaceUses,
+    pub number_context: &'a mut Option<i32>,
 }
 
 /// Dependencies of one trait (Java polymorphic
 /// `Trait.getDependencies`).
-pub fn trait_get_dependencies(args: TraitGetDependenciesArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+pub fn trait_get_dependencies(args: TraitGetDependenciesArgs) {
     let TraitGetDependenciesArgs {
         abc,
         abc_index,
@@ -226,23 +226,23 @@ pub fn trait_get_dependencies(args: TraitGetDependenciesArgs<'_, '_, '_, '_, '_,
 }
 
 /// Arguments for [`traits_get_dependencies`].
-pub struct TraitsGetDependenciesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub traits: &'a3 [Trait],
+pub struct TraitsGetDependenciesArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub traits: &'a [Trait],
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub custom_namespace: Option<&'a4 str>,
-    pub dependencies: &'a5 mut Vec<Dependency>,
-    pub ignore_package: Option<&'a6 DottedChain>,
-    pub uses: &'a7 mut NamespaceUses,
-    pub number_context: &'a8 mut Option<i32>,
+    pub custom_namespace: Option<&'a str>,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub ignore_package: Option<&'a DottedChain>,
+    pub uses: &'a mut NamespaceUses,
+    pub number_context: &'a mut Option<i32>,
 }
 
 /// Dependencies of a trait list (Java
 /// `Traits.getDependencies`).
-pub fn traits_get_dependencies(args: TraitsGetDependenciesArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+pub fn traits_get_dependencies(args: TraitsGetDependenciesArgs) {
     let TraitsGetDependenciesArgs {
         abc,
         abc_index,

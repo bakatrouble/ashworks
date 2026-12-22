@@ -69,14 +69,14 @@ fn byte_array_to_hex_lines(data: &[u8]) -> Vec<genco_lang_avmasm::Line> {
 }
 
 /// Arguments for [`to_asm_source_into`].
-pub struct ToAsmSourceIntoArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc: &'a1 Rc<Abc>,
-    pub constants: &'a2 Avm2ConstantPool,
-    pub info: Option<&'a3 Method>,
-    pub body: Option<&'a4 MethodBody>,
-    pub output_map: &'a5 mut Vec<i32>,
+pub struct ToAsmSourceIntoArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub constants: &'a Avm2ConstantPool,
+    pub info: Option<&'a Method>,
+    pub body: Option<&'a MethodBody>,
+    pub output_map: &'a mut Vec<i32>,
     pub export_mode: ScriptExportMode,
-    pub out: &'a6 mut genco_lang_avmasm::Tokens,
+    pub out: &'a mut genco_lang_avmasm::Tokens,
 }
 
 impl Avm2Code {
@@ -101,7 +101,7 @@ impl Avm2Code {
     }
 
     /// Java `toASMSource` writer form.
-    pub fn to_asm_source_into(&self, args: ToAsmSourceIntoArgs<'_, '_, '_, '_, '_, '_>) {
+    pub fn to_asm_source_into(&self, args: ToAsmSourceIntoArgs) {
         let ToAsmSourceIntoArgs {
             abc,
             constants,

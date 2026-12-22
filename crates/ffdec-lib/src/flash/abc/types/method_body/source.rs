@@ -18,16 +18,16 @@ use crate::ir::lower::body_source;
 use crate::ir::names::PrintCtx;
 
 /// Arguments for [`method_print_ctx`].
-pub(super) struct MethodPrintCtxArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub abc: &'a1 Rc<Abc>,
-    pub body: &'a2 MethodBody,
+pub(super) struct MethodPrintCtxArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub body: &'a MethodBody,
     pub swf_version: i32,
     pub script_index: i32,
     pub class_index: i32,
     pub call_stack: Vec<Rc<MethodBody>>,
-    pub fully_qualified_names: &'a3 [DottedChain],
-    pub seen_methods: &'a4 HashSet<i32>,
-    pub used_deobfuscations: &'a5 HashSet<String>,
+    pub fully_qualified_names: &'a [DottedChain],
+    pub seen_methods: &'a HashSet<i32>,
+    pub used_deobfuscations: &'a HashSet<String>,
     pub local_reg_names: HashMap<i32, String>,
 }
 
@@ -36,7 +36,7 @@ pub(super) struct MethodPrintCtxArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
 /// Java `toString` adjustment; shared by the token and AST
 /// print paths).
 #[must_use]
-pub(super) fn method_print_ctx(args: MethodPrintCtxArgs<'_, '_, '_, '_, '_>) -> PrintCtx {
+pub(super) fn method_print_ctx(args: MethodPrintCtxArgs) -> PrintCtx {
     let MethodPrintCtxArgs {
         abc,
         body,
@@ -77,17 +77,17 @@ pub(super) fn method_print_ctx(args: MethodPrintCtxArgs<'_, '_, '_, '_, '_>) -> 
 }
 
 /// Arguments for [`method_body_source_full`].
-pub struct MethodBodySourceFullArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc: &'a1 Rc<Abc>,
-    pub body: &'a2 MethodBody,
-    pub converted: &'a3 crate::ir::Body,
+pub struct MethodBodySourceFullArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub body: &'a MethodBody,
+    pub converted: &'a crate::ir::Body,
     pub swf_version: i32,
     pub script_index: i32,
     pub class_index: i32,
     pub call_stack: Vec<Rc<MethodBody>>,
-    pub fully_qualified_names: &'a4 [DottedChain],
-    pub seen_methods: &'a5 HashSet<i32>,
-    pub used_deobfuscations: &'a6 HashSet<String>,
+    pub fully_qualified_names: &'a [DottedChain],
+    pub seen_methods: &'a HashSet<i32>,
+    pub used_deobfuscations: &'a HashSet<String>,
     pub heuristic_local_names: bool,
     pub deobfuscation_mode: i32,
 }
@@ -95,7 +95,7 @@ pub struct MethodBodySourceFullArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
 /// The method body printed by lowering to the asc AST
 /// (the former token-text entry point's successor).
 #[must_use]
-pub fn method_body_source_full(args: MethodBodySourceFullArgs<'_, '_, '_, '_, '_, '_>) -> String {
+pub fn method_body_source_full(args: MethodBodySourceFullArgs) -> String {
     let MethodBodySourceFullArgs {
         abc,
         body,
@@ -133,25 +133,23 @@ pub fn method_body_source_full(args: MethodBodySourceFullArgs<'_, '_, '_, '_, '_
 }
 
 /// Arguments for [`method_body_source_full_with_names`].
-pub struct MethodBodySourceFullWithNamesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc: &'a1 Rc<Abc>,
-    pub body: &'a2 MethodBody,
-    pub converted: &'a3 crate::ir::Body,
+pub struct MethodBodySourceFullWithNamesArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub body: &'a MethodBody,
+    pub converted: &'a crate::ir::Body,
     pub swf_version: i32,
     pub script_index: i32,
     pub class_index: i32,
     pub call_stack: Vec<Rc<MethodBody>>,
-    pub fully_qualified_names: &'a4 [DottedChain],
-    pub seen_methods: &'a5 HashSet<i32>,
-    pub used_deobfuscations: &'a6 HashSet<String>,
+    pub fully_qualified_names: &'a [DottedChain],
+    pub seen_methods: &'a HashSet<i32>,
+    pub used_deobfuscations: &'a HashSet<String>,
     pub local_reg_names: HashMap<i32, String>,
 }
 
 /// [`method_body_source_full`] with caller-computed local names.
 #[must_use]
-pub fn method_body_source_full_with_names(
-    args: MethodBodySourceFullWithNamesArgs<'_, '_, '_, '_, '_, '_>,
-) -> String {
+pub fn method_body_source_full_with_names(args: MethodBodySourceFullWithNamesArgs) -> String {
     let MethodBodySourceFullWithNamesArgs {
         abc,
         body,

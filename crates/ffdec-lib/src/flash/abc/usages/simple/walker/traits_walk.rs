@@ -17,24 +17,24 @@ use super::{
 };
 
 /// Arguments for [`walk_traits`].
-pub struct WalkTraitsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, S> {
-    pub walker: &'a1 mut dyn AbcWalker,
-    pub abc: &'a2 Abc,
-    pub traits: &'a3 [Trait],
+pub struct WalkTraitsArgs<'a, S> {
+    pub walker: &'a mut dyn AbcWalker,
+    pub abc: &'a Abc,
+    pub traits: &'a [Trait],
     pub script_index: i32,
     pub script_trait_index: i32,
     pub class_index: i32,
     pub trait_index: i32,
     pub body_index: i32,
-    pub handled_bodies: &'a4 mut HashSet<i32, S>,
-    pub handled_infos: &'a5 mut HashSet<i32, S>,
-    pub handled_classes: &'a6 HashSet<i32, S>,
+    pub handled_bodies: &'a mut HashSet<i32, S>,
+    pub handled_infos: &'a mut HashSet<i32, S>,
+    pub handled_classes: &'a HashSet<i32, S>,
     pub walk_type: WalkType,
-    pub call_stack: &'a7 mut [i32],
+    pub call_stack: &'a mut [i32],
 }
 
 /// Trait walk (Java `walkTraits`, ABCWalker.java:214-255).
-pub fn walk_traits<S: BuildHasher + Clone>(args: WalkTraitsArgs<'_, '_, '_, '_, '_, '_, '_, S>) {
+pub fn walk_traits<S: BuildHasher + Clone>(args: WalkTraitsArgs<S>) {
     let mut args = args;
     let traits = args.traits;
     let mut indices = TraitWalkIndices {
@@ -56,7 +56,7 @@ struct TraitWalkIndices {
 
 /// One trait of [`walk_traits`].
 fn walk_one_trait<S: BuildHasher + Clone>(
-    args: &mut WalkTraitsArgs<'_, '_, '_, '_, '_, '_, '_, S>,
+    args: &mut WalkTraitsArgs<S>,
     indices: &mut TraitWalkIndices,
     pos: usize,
     trait_: &Trait,
@@ -161,7 +161,7 @@ fn walk_one_trait<S: BuildHasher + Clone>(
 
 /// Metadata walk of one trait in [`walk_one_trait`].
 fn walk_trait_metadata<S: BuildHasher + Clone>(
-    args: &mut WalkTraitsArgs<'_, '_, '_, '_, '_, '_, '_, S>,
+    args: &mut WalkTraitsArgs<S>,
     indices: &TraitWalkIndices,
     i: i32,
     trait_: &Trait,

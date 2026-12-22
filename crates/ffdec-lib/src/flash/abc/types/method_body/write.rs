@@ -43,14 +43,14 @@ pub fn to_source_method_body(
 }
 
 /// Arguments for [`to_source_method_body_with_heuristic`].
-pub struct ToSourceMethodBodyWithHeuristicArgs<'a1, 'a2, 'a3, 'a4> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub body: &'a3 MethodBody,
+pub struct ToSourceMethodBodyWithHeuristicArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub body: &'a MethodBody,
     pub swf_version: i32,
     pub script_index: i32,
     pub class_index: i32,
-    pub call_stack: &'a4 [Rc<MethodBody>],
+    pub call_stack: &'a [Rc<MethodBody>],
     pub heuristic_local_names: bool,
 }
 
@@ -58,9 +58,7 @@ pub struct ToSourceMethodBodyWithHeuristicArgs<'a1, 'a2, 'a3, 'a4> {
 ///  heuristic local naming (port
 /// extension; `false` is byte-identical).
 #[must_use]
-pub fn to_source_method_body_with_heuristic(
-    args: &ToSourceMethodBodyWithHeuristicArgs<'_, '_, '_, '_>,
-) -> String {
+pub fn to_source_method_body_with_heuristic(args: &ToSourceMethodBodyWithHeuristicArgs) -> String {
     let ToSourceMethodBodyWithHeuristicArgs {
         abc,
         abc_index,

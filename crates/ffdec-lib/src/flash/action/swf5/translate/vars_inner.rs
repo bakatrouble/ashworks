@@ -28,16 +28,16 @@ use crate::graph::model::compoundable_binary_op::is_compoundable_binary_op;
 use crate::graph::unit_arena::must_rc;
 
 /// Arguments for [`handle_set_member_inner`].
-pub(super) struct HandleSetMemberInnerArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+pub(super) struct HandleSetMemberInnerArgs<'a> {
     pub setter: bool,
     pub value: ItemId,
     pub member_name: ItemId,
     pub object: ItemId,
-    pub src: Option<&'a1 SourceId>,
-    pub line: Option<&'a2 SourceId>,
-    pub local_data: &'a3 mut dyn BaseLocalData,
-    pub stack: &'a4 mut TranslateStack,
-    pub output: &'a5 mut Vec<ItemId>,
+    pub src: Option<&'a SourceId>,
+    pub line: Option<&'a SourceId>,
+    pub local_data: &'a mut dyn BaseLocalData,
+    pub stack: &'a mut TranslateStack,
+    pub output: &'a mut Vec<ItemId>,
 }
 
 /// Shared state of the set-member helpers.
@@ -56,7 +56,7 @@ struct SetMemberWalk<'a> {
     member_name_rc: ItemRc,
 }
 
-pub(super) fn handle_set_member_inner(args: HandleSetMemberInnerArgs<'_, '_, '_, '_, '_>) {
+pub(super) fn handle_set_member_inner(args: HandleSetMemberInnerArgs) {
     let HandleSetMemberInnerArgs {
         setter,
         value,

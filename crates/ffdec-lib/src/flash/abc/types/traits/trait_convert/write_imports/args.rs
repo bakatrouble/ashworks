@@ -13,15 +13,15 @@ use crate::graph::dotted_chain::DottedChain;
 use super::super::namespaces::GeneratedNamespaces;
 
 /// Arguments for [`super::build_imports`].
-pub struct BuildImportsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub traits: &'a3 [Trait],
+pub struct BuildImportsArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub traits: &'a [Trait],
     pub method_index: i32,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub ignore_package: Option<&'a4 DottedChain>,
-    pub fully_qualified_names: &'a5 mut Vec<DottedChain>,
-    pub generated: &'a6 mut GeneratedNamespaces,
+    pub ignore_package: Option<&'a DottedChain>,
+    pub fully_qualified_names: &'a mut Vec<DottedChain>,
+    pub generated: &'a mut GeneratedNamespaces,
 }

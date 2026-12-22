@@ -28,15 +28,15 @@ use super::common::metadata_entries;
 use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::prefetch_class_methods;
 
 /// Arguments for [`class_trait_stmt`].
-pub struct ClassTraitStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub trait_: &'a3 Trait,
-    pub convert_data: &'a4 mut ConvertData,
+pub struct ClassTraitStmtArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub trait_: &'a Trait,
+    pub convert_data: &'a mut ConvertData,
     pub swf_version: i32,
     pub script_index: i32,
-    pub fully_qualified_names: &'a5 [DottedChain],
-    pub generated: &'a6 mut GeneratedNamespaces,
+    pub fully_qualified_names: &'a [DottedChain],
+    pub generated: &'a mut GeneratedNamespaces,
 }
 
 /// Class/interface trait declaration statement.
@@ -46,7 +46,7 @@ pub struct ClassTraitStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 #[must_use]
-pub fn class_trait_stmt(args: ClassTraitStmtArgs<'_, '_, '_, '_, '_, '_>) -> Stmt {
+pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
     let ClassTraitStmtArgs {
         abc,
         abc_index,

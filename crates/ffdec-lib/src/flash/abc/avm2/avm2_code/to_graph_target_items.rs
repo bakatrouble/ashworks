@@ -42,7 +42,7 @@ impl Avm2Code {
     /// Java `toGraphTargetItems`, returning the
     /// structured IR body (the cutover happens inside this fn).
     #[must_use]
-    pub fn to_graph_target_items(&mut self, mut args: ToGraphTargetItemsArgs<'_, '_, '_>) -> Body {
+    pub fn to_graph_target_items(&mut self, mut args: ToGraphTargetItemsArgs) -> Body {
         let (constants, local_regs, local_reg_types) =
             super::to_graph_target_items_init::init_local_regs(
                 self,
@@ -123,7 +123,7 @@ impl Avm2Code {
 
     /// Runs graph translation with the second-pass retry.
     fn translate_items(
-        args: &ToGraphTargetItemsArgs<'_, '_, '_>,
+        args: &ToGraphTargetItemsArgs,
         code_cell: &Rc<RefCell<Avm2Code>>,
         local_regs_cell: &Rc<RefCell<FastHashMap<i32, ItemId>>>,
         local_reg_types_cell: &Rc<RefCell<FastHashMap<i32, ItemId>>>,
@@ -167,7 +167,7 @@ impl Avm2Code {
 /// `toGraphTargetItems`; legacy port in
 /// `to_graph_items_declarations.rs`, IR ports in
 /// `inject_ir*`).
-fn inject_ir_declarations(args: InjectIrDeclarationsArgs<'_, '_, '_, '_, '_, '_>) {
+fn inject_ir_declarations(args: InjectIrDeclarationsArgs) {
     let InjectIrDeclarationsArgs {
         stmts,
         abc,

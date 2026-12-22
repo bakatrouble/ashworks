@@ -51,16 +51,16 @@ fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
 }
 
 /// Arguments for [`method_trait_body`].
-pub struct MethodTraitBodyArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub trait_: &'a3 Trait,
-    pub convert_data: &'a4 mut ConvertData,
+pub struct MethodTraitBodyArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub trait_: &'a Trait,
+    pub convert_data: &'a mut ConvertData,
     pub swf_version: i32,
     pub is_static: bool,
     pub class_index: i32,
     pub script_index: i32,
-    pub fully_qualified_names: &'a5 [DottedChain],
+    pub fully_qualified_names: &'a [DottedChain],
 }
 
 /// Converted method body with its naming context (Java
@@ -70,7 +70,7 @@ pub struct MethodTraitBodyArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
 /// (conversion side effects only; the statement is
 /// discarded by the prepass caller).
 #[must_use]
-pub fn method_trait_body(args: MethodTraitBodyArgs<'_, '_, '_, '_, '_>) -> Option<As3MethodBody> {
+pub fn method_trait_body(args: MethodTraitBodyArgs) -> Option<As3MethodBody> {
     let MethodTraitBodyArgs {
         abc,
         abc_index,
@@ -142,22 +142,22 @@ pub fn method_trait_body(args: MethodTraitBodyArgs<'_, '_, '_, '_, '_>) -> Optio
 }
 
 /// Arguments for [`signature_parts`].
-struct SignaturePartsArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub abc: &'a1 Rc<Abc>,
-    pub pool: &'a2 Avm2ConstantPool,
-    pub trait_: &'a3 Trait,
+struct SignaturePartsArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub pool: &'a Avm2ConstantPool,
+    pub trait_: &'a Trait,
     pub is_static: bool,
     pub inside_interface: bool,
     pub class_index: i32,
     pub script_index: i32,
-    pub fully_qualified_names: &'a4 [DottedChain],
-    pub add_kind: &'a5 str,
+    pub fully_qualified_names: &'a [DottedChain],
+    pub add_kind: &'a str,
     pub native_first: bool,
 }
 
 #[must_use]
 fn signature_parts(
-    args: &SignaturePartsArgs<'_, '_, '_, '_, '_>,
+    args: &SignaturePartsArgs,
 ) -> (
     String,
     String,
@@ -233,23 +233,23 @@ fn signature_parts(
 }
 
 /// Arguments for [`method_trait_stmt`].
-pub struct MethodTraitStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub trait_: &'a3 Trait,
-    pub convert_data: &'a4 mut ConvertData,
+pub struct MethodTraitStmtArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub trait_: &'a Trait,
+    pub convert_data: &'a mut ConvertData,
     pub swf_version: i32,
     pub is_static: bool,
     pub class_index: i32,
     pub script_index: i32,
     pub inside_interface: bool,
-    pub fully_qualified_names: &'a5 [DottedChain],
-    pub generated: &'a6 mut GeneratedNamespaces,
+    pub fully_qualified_names: &'a [DottedChain],
+    pub generated: &'a mut GeneratedNamespaces,
 }
 
 /// Method/getter/setter trait declaration statement.
 #[must_use]
-pub fn method_trait_stmt(args: MethodTraitStmtArgs<'_, '_, '_, '_, '_, '_>) -> Stmt {
+pub fn method_trait_stmt(args: MethodTraitStmtArgs) -> Stmt {
     let MethodTraitStmtArgs {
         abc,
         abc_index,
@@ -321,23 +321,23 @@ pub fn method_trait_stmt(args: MethodTraitStmtArgs<'_, '_, '_, '_, '_, '_>) -> S
 }
 
 /// Arguments for [`function_trait_stmt`].
-pub struct FunctionTraitStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub trait_: &'a3 Trait,
-    pub convert_data: &'a4 mut ConvertData,
+pub struct FunctionTraitStmtArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub trait_: &'a Trait,
+    pub convert_data: &'a mut ConvertData,
     pub swf_version: i32,
     pub is_static: bool,
     pub class_index: i32,
     pub script_index: i32,
     pub inside_interface: bool,
-    pub fully_qualified_names: &'a5 [DottedChain],
-    pub generated: &'a6 mut GeneratedNamespaces,
+    pub fully_qualified_names: &'a [DottedChain],
+    pub generated: &'a mut GeneratedNamespaces,
 }
 
 /// Function trait declaration statement.
 #[must_use]
-pub fn function_trait_stmt(args: FunctionTraitStmtArgs<'_, '_, '_, '_, '_, '_>) -> Stmt {
+pub fn function_trait_stmt(args: FunctionTraitStmtArgs) -> Stmt {
     let FunctionTraitStmtArgs {
         abc,
         abc_index,

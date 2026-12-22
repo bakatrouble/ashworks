@@ -77,18 +77,18 @@ pub(crate) fn local_reserved_count(abc: &Abc, body: &MethodBody) -> i32 {
 }
 
 /// Arguments for [`execute_instructions`].
-pub(crate) struct ExecuteInstructionsArgs<'a1, 'a2, 'a3, 'a4> {
-    pub code: &'a1 mut Avm2Code,
-    pub body: &'a2 mut MethodBody,
-    pub abc: &'a3 Rc<Abc>,
+pub(crate) struct ExecuteInstructionsArgs<'a> {
+    pub code: &'a mut Avm2Code,
+    pub body: &'a mut MethodBody,
+    pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
     pub start: usize,
-    pub code_rc: &'a4 Rc<Avm2Code>,
+    pub code_rc: &'a Rc<Avm2Code>,
 }
 
-fn execute_instructions(args: ExecuteInstructionsArgs<'_, '_, '_, '_>) {
+fn execute_instructions(args: ExecuteInstructionsArgs) {
     let mut walk = GetSetWalk::new(args);
     walk.run();
 }

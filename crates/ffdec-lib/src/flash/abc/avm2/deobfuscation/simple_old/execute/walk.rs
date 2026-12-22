@@ -84,9 +84,7 @@ pub(crate) struct ExecuteWalk<'a, 'r> {
 
 impl<'a, 'r> ExecuteWalk<'a, 'r> {
     /// Seeds walk state from the execute arguments.
-    pub(crate) fn new(
-        args: ExecuteInstructionsArgs<'r, 'a, 'a, 'a, 'a, 'a, 'a, 'a, 'a, 'a, 'a, 'a>,
-    ) -> Self {
+    pub(crate) fn new(args: ExecuteInstructionsArgs<'r, 'a>) -> Self {
         let ExecuteInstructionsArgs {
             replacements,
             important_offsets,

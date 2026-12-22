@@ -16,14 +16,14 @@ use crate::graph::scope_stack::ScopeStack;
 
 /// Arguments for
 /// [`super::to_graph_target_items::Avm2Code::to_graph_target_items`].
-pub struct ToGraphTargetItemsArgs<'a1, 'a2, 'a3> {
+pub struct ToGraphTargetItemsArgs<'a> {
     pub used_deobfuscations: HashSet<String>,
     pub swf_version: i32,
     pub call_stack: Vec<Rc<MethodBody>>,
     pub abc_index: Option<Rc<dyn std::any::Any>>,
     pub this_has_default_to_primitive: bool,
-    pub convert_data: &'a1 mut ConvertData,
-    pub path: &'a2 str,
+    pub convert_data: &'a mut ConvertData,
+    pub path: &'a str,
     pub method_index: i32,
     pub is_static: bool,
     pub script_index: i32,
@@ -38,18 +38,18 @@ pub struct ToGraphTargetItemsArgs<'a1, 'a2, 'a3> {
     pub static_operation: i32,
     pub local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
     pub init_trait_classes: Vec<i32>,
-    pub seen_methods: &'a3 mut HashSet<i32>,
+    pub seen_methods: &'a mut HashSet<i32>,
 }
 
 /// Arguments for
 /// [`super::to_graph_target_items::inject_ir_declarations`].
-pub(super) struct InjectIrDeclarationsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub stmts: &'a1 mut Vec<crate::ir::Stmt>,
-    pub abc: &'a2 Rc<Abc>,
-    pub body: &'a3 MethodBody,
+pub(super) struct InjectIrDeclarationsArgs<'a> {
+    pub stmts: &'a mut Vec<crate::ir::Stmt>,
+    pub abc: &'a Rc<Abc>,
+    pub body: &'a MethodBody,
     pub method_index: i32,
-    pub constants: &'a4 Avm2ConstantPool,
-    pub used_deobfuscations: &'a5 HashSet<String>,
-    pub local_reg_names: &'a6 HashMap<i32, String>,
+    pub constants: &'a Avm2ConstantPool,
+    pub used_deobfuscations: &'a HashSet<String>,
+    pub local_reg_names: &'a HashMap<i32, String>,
     pub reg_count: i32,
 }

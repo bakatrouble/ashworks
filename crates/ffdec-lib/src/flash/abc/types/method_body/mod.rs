@@ -213,21 +213,21 @@ pub fn remove_invalid_exception_handlers(
 }
 
 /// Arguments for [`method_body_remove_traps`].
-pub struct MethodBodyRemoveTrapsArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub code: &'a1 mut Avm2Code,
-    pub body: &'a2 mut MethodBody,
-    pub abc: &'a3 Rc<Abc>,
-    pub trait_: Option<&'a4 Trait>,
+pub struct MethodBodyRemoveTrapsArgs<'a> {
+    pub code: &'a mut Avm2Code,
+    pub body: &'a mut MethodBody,
+    pub abc: &'a Rc<Abc>,
+    pub trait_: Option<&'a Trait>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub path: &'a5 str,
+    pub path: &'a str,
 }
 
 /// Trap removal on a body (Java
 /// `MethodBody.removeTraps`).
 #[must_use]
-pub fn method_body_remove_traps(args: MethodBodyRemoveTrapsArgs<'_, '_, '_, '_, '_>) -> i32 {
+pub fn method_body_remove_traps(args: MethodBodyRemoveTrapsArgs) -> i32 {
     let MethodBodyRemoveTrapsArgs {
         code,
         body,
@@ -252,22 +252,22 @@ pub fn method_body_remove_traps(args: MethodBodyRemoveTrapsArgs<'_, '_, '_, '_, 
 }
 
 /// Arguments for [`method_body_deobfuscate`].
-pub struct MethodBodyDeobfuscateArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub code: &'a1 mut Avm2Code,
-    pub body: &'a2 mut MethodBody,
-    pub abc: &'a3 Rc<Abc>,
+pub struct MethodBodyDeobfuscateArgs<'a> {
+    pub code: &'a mut Avm2Code,
+    pub body: &'a mut MethodBody,
+    pub abc: &'a Rc<Abc>,
     pub level: DeobfuscationLevel,
-    pub trait_: Option<&'a4 Trait>,
+    pub trait_: Option<&'a Trait>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub path: &'a5 str,
+    pub path: &'a str,
 }
 
 /// Deobfuscation dispatch (Java
 /// `MethodBody.deobfuscate`; the parent-tag
 /// modified flag has no port counterpart).
-pub fn method_body_deobfuscate(args: MethodBodyDeobfuscateArgs<'_, '_, '_, '_, '_>) {
+pub fn method_body_deobfuscate(args: MethodBodyDeobfuscateArgs) {
     let MethodBodyDeobfuscateArgs {
         code,
         body,
@@ -299,15 +299,15 @@ pub fn method_body_deobfuscate(args: MethodBodyDeobfuscateArgs<'_, '_, '_, '_, '
 }
 
 /// Arguments for [`convert_method_body`].
-pub struct ConvertMethodBodyArgs<'a1, 'a2, 'a3, 'a4> {
-    pub abc: &'a1 Rc<Abc>,
-    pub body: &'a2 MethodBody,
-    pub path: &'a3 str,
+pub struct ConvertMethodBodyArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub body: &'a MethodBody,
+    pub path: &'a str,
     pub level: Option<DeobfuscationLevel>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub trait_: Option<&'a4 Trait>,
+    pub trait_: Option<&'a Trait>,
 }
 
 /// Conversion-copy preparation (Java
@@ -335,9 +335,7 @@ pub struct ConvertMethodBodyArgs<'a1, 'a2, 'a3, 'a4> {
 /// redone on a fresh clone, undeobfuscated
 /// body returned.
 #[must_use]
-pub fn convert_method_body(
-    args: &ConvertMethodBodyArgs<'_, '_, '_, '_>,
-) -> (MethodBody, Avm2Code, Vec<String>) {
+pub fn convert_method_body(args: &ConvertMethodBodyArgs) -> (MethodBody, Avm2Code, Vec<String>) {
     let ConvertMethodBodyArgs {
         abc,
         body,

@@ -28,30 +28,28 @@ use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::scope_stack::ScopeStack;
 
 /// Arguments for [`convert_method_body_items`].
-pub struct ConvertMethodBodyItemsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub body: &'a3 MethodBody,
+pub struct ConvertMethodBodyItemsArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub body: &'a MethodBody,
     pub swf_version: i32,
     pub script_index: i32,
     pub class_index: i32,
-    pub convert_data: &'a4 mut ConvertData,
+    pub convert_data: &'a mut ConvertData,
     pub call_stack: Vec<Rc<MethodBody>>,
-    pub path: &'a5 str,
-    pub fully_qualified_names: &'a6 [DottedChain],
+    pub path: &'a str,
+    pub fully_qualified_names: &'a [DottedChain],
     pub is_static: bool,
     pub initializer_type: i32,
     pub init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
-    pub seen_methods: &'a7 mut HashSet<i32>,
-    pub used_deobfuscations: &'a8 HashSet<String>,
+    pub seen_methods: &'a mut HashSet<i32>,
+    pub used_deobfuscations: &'a HashSet<String>,
 }
 
 /// Converts a method body to graph items (Java
 /// `MethodBody.convert` AS branch core).
 #[must_use]
-pub fn convert_method_body_items(
-    args: ConvertMethodBodyItemsArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
-) -> crate::ir::Body {
+pub fn convert_method_body_items(args: ConvertMethodBodyItemsArgs) -> crate::ir::Body {
     let ConvertMethodBodyItemsArgs {
         abc,
         abc_index,
@@ -90,29 +88,29 @@ pub fn convert_method_body_items(
 }
 
 /// Arguments for [`convert_method_body_items_with_names`].
-pub struct ConvertMethodBodyItemsWithNamesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub body: &'a3 MethodBody,
+pub struct ConvertMethodBodyItemsWithNamesArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub body: &'a MethodBody,
     pub swf_version: i32,
     pub script_index: i32,
     pub class_index: i32,
-    pub convert_data: &'a4 mut ConvertData,
+    pub convert_data: &'a mut ConvertData,
     pub call_stack: Vec<Rc<MethodBody>>,
-    pub path: &'a5 str,
-    pub fully_qualified_names: &'a6 [DottedChain],
+    pub path: &'a str,
+    pub fully_qualified_names: &'a [DottedChain],
     pub is_static: bool,
     pub initializer_type: i32,
     pub init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
-    pub seen_methods: &'a7 mut HashSet<i32>,
-    pub used_deobfuscations: &'a8 HashSet<String>,
+    pub seen_methods: &'a mut HashSet<i32>,
+    pub used_deobfuscations: &'a HashSet<String>,
 }
 
 /// [`convert_method_body_items`] returning the local register
 /// names computed during conversion for reuse when printing.
 #[must_use]
 pub fn convert_method_body_items_with_names(
-    args: ConvertMethodBodyItemsWithNamesArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
+    args: ConvertMethodBodyItemsWithNamesArgs,
 ) -> (crate::ir::Body, HashMap<i32, String>) {
     let ConvertMethodBodyItemsWithNamesArgs {
         abc,

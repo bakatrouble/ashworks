@@ -122,17 +122,19 @@ fn inject_walk_stmts(
         collect_from_stmt(&items[i], false, &mut snapshot, &mut visited);
         let mut inserted = 0usize;
         for (position, snap) in snapshot.iter().enumerate() {
-            process_snap(ProcessSnapArgs {
-                snap,
-                is_current: position == 0,
-                index: i,
-                ctx: &mut ListCtx::Stmts(items),
-                inserted: &mut inserted,
+            process_snap(
+                ProcessSnapArgs {
+                    snap,
+                    is_current: position == 0,
+                    index: i,
+                    ctx: &mut ListCtx::Stmts(items),
+                    inserted: &mut inserted,
+                    param_names,
+                    trait_entries,
+                    minreg,
+                },
                 state,
-                param_names,
-                trait_entries,
-                minreg,
-            });
+            );
         }
 
         if is_block_ir(&items[i]) {
@@ -175,17 +177,19 @@ fn inject_walk_exprs(
         collect_children_of_expr(&exprs[i], &mut snapshot, &mut visited);
         let mut inserted = 0usize;
         for (position, snap) in snapshot.iter().enumerate() {
-            process_snap(ProcessSnapArgs {
-                snap,
-                is_current: position == 0,
-                index: i,
-                ctx: &mut ListCtx::Exprs(exprs),
-                inserted: &mut inserted,
+            process_snap(
+                ProcessSnapArgs {
+                    snap,
+                    is_current: position == 0,
+                    index: i,
+                    ctx: &mut ListCtx::Exprs(exprs),
+                    inserted: &mut inserted,
+                    param_names,
+                    trait_entries,
+                    minreg,
+                },
                 state,
-                param_names,
-                trait_entries,
-                minreg,
-            });
+            );
         }
         i += 1 + inserted;
     }

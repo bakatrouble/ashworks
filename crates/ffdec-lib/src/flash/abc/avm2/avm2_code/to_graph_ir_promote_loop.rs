@@ -20,40 +20,27 @@ use super::to_graph_ir_promote_loop_helpers::{
 };
 
 /// Arguments for [`promote_trait_initializers_ir`].
-pub struct PromoteTraitInitializersIrArgs<
-    'a1,
-    'a2,
-    'a3,
-    'a4,
-    'a5,
-    'a6,
-    'a7,
-    'a8,
-    'a9,
-    'a10,
-    'a11,
-    S,
-> {
-    pub list: &'a1 mut Vec<Stmt>,
-    pub constants: &'a2 Avm2ConstantPool,
-    pub used_deobfuscations: &'a3 HashSet<String, S>,
+pub struct PromoteTraitInitializersIrArgs<'a, S> {
+    pub list: &'a mut Vec<Stmt>,
+    pub constants: &'a Avm2ConstantPool,
+    pub used_deobfuscations: &'a HashSet<String, S>,
     pub initializer_type: i32,
     pub method_index: i32,
     pub is_static: bool,
     pub class_index: i32,
-    pub abc: &'a4 Rc<Abc>,
-    pub body: Option<&'a5 MethodBody>,
-    pub fully_qualified_names: &'a6 [DottedChain],
-    pub init_traits: &'a7 [Trait],
-    pub init_trait_classes: &'a8 [i32],
-    pub assigned: &'a9 mut Vec<(TraitKey, AssignedValueIr)>,
-    pub script_local_initializers: &'a10 mut Vec<Stmt>,
-    pub ld: &'a11 LocalData,
+    pub abc: &'a Rc<Abc>,
+    pub body: Option<&'a MethodBody>,
+    pub fully_qualified_names: &'a [DottedChain],
+    pub init_traits: &'a [Trait],
+    pub init_trait_classes: &'a [i32],
+    pub assigned: &'a mut Vec<(TraitKey, AssignedValueIr)>,
+    pub script_local_initializers: &'a mut Vec<Stmt>,
+    pub ld: &'a LocalData,
 }
 
 /// Java promotion loop (`loopi:`) over IR statements.
 pub fn promote_trait_initializers_ir<S: std::hash::BuildHasher + Clone>(
-    args: PromoteTraitInitializersIrArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, S>,
+    args: PromoteTraitInitializersIrArgs<S>,
 ) {
     let prep = promote_prep(&args);
     let PromoteTraitInitializersIrArgs {

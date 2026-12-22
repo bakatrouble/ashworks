@@ -19,19 +19,19 @@ use super::super::ResettableLocalRegs;
 use super::super::replacements::InstructionReplacements;
 
 /// Arguments for [`super::execute_instructions`].
-pub struct ExecuteInstructionsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12> {
-    pub replacements: &'a2 mut InstructionReplacements<'a1>,
-    pub important_offsets: &'a3 mut Option<HashSet<i64>>,
-    pub static_regs: &'a4 mut FastHashMap<i32, ItemId>,
-    pub static_reg_ir: &'a5 mut HashMap<i32, ExprRef>,
-    pub body: &'a6 mut MethodBody,
-    pub abc: &'a7 Rc<Abc>,
-    pub local_data: &'a8 mut LocalData,
-    pub registers: &'a9 mut ResettableLocalRegs,
+pub struct ExecuteInstructionsArgs<'b, 'a> {
+    pub replacements: &'a mut InstructionReplacements<'b>,
+    pub important_offsets: &'a mut Option<HashSet<i64>>,
+    pub static_regs: &'a mut FastHashMap<i32, ItemId>,
+    pub static_reg_ir: &'a mut HashMap<i32, ExprRef>,
+    pub body: &'a mut MethodBody,
+    pub abc: &'a Rc<Abc>,
+    pub local_data: &'a mut LocalData,
+    pub registers: &'a mut ResettableLocalRegs,
     pub start: usize,
-    pub code_rc: &'a10 Rc<Avm2Code>,
-    pub inline_ins: &'a11 [Avm2Instruction],
-    pub jump_targets: &'a12 [i32],
+    pub code_rc: &'a Rc<Avm2Code>,
+    pub inline_ins: &'a [Avm2Instruction],
+    pub jump_targets: &'a [i32],
     pub is_static: bool,
     pub script_index: i32,
     pub class_index: i32,

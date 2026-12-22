@@ -17,12 +17,12 @@ use super::traits_walk::walk_traits;
 use super::{AbcWalker, HandleMethodBodyArgs, HandleMethodInfoArgs, WalkType};
 
 /// Arguments for [`optional_handle_class`].
-pub struct OptionalHandleClassArgs<'a1, 'a2, 'a3, 'a4, 'a5, S> {
-    pub walker: &'a1 mut dyn AbcWalker,
-    pub abc: &'a2 Abc,
-    pub handled_classes: &'a3 HashSet<i32, S>,
-    pub handled_bodies: &'a4 mut HashSet<i32, S>,
-    pub handled_infos: &'a5 mut HashSet<i32, S>,
+pub struct OptionalHandleClassArgs<'a, S> {
+    pub walker: &'a mut dyn AbcWalker,
+    pub abc: &'a Abc,
+    pub handled_classes: &'a HashSet<i32, S>,
+    pub handled_bodies: &'a mut HashSet<i32, S>,
+    pub handled_infos: &'a mut HashSet<i32, S>,
     pub index: i32,
     pub script_index: i32,
     pub script_trait_index: i32,
@@ -34,9 +34,7 @@ pub struct OptionalHandleClassArgs<'a1, 'a2, 'a3, 'a4, 'a5, S> {
 /// ABCWalker.java:116-128; the handled set is never
 /// inserted into upstream — see `walker` module doc).
 #[must_use]
-pub fn optional_handle_class<S: BuildHasher + Clone>(
-    args: OptionalHandleClassArgs<'_, '_, '_, '_, '_, S>,
-) -> bool {
+pub fn optional_handle_class<S: BuildHasher + Clone>(args: OptionalHandleClassArgs<S>) -> bool {
     let OptionalHandleClassArgs {
         walker,
         abc,
@@ -127,11 +125,11 @@ pub fn optional_handle_class<S: BuildHasher + Clone>(
 }
 
 /// Arguments for [`optional_handle_method_info`].
-pub struct OptionalHandleMethodInfoArgs<'a1, 'a2, 'a3, 'a4, 'a5, S> {
-    pub walker: &'a1 mut dyn AbcWalker,
-    pub abc: &'a2 Abc,
-    pub handled_bodies: &'a3 mut HashSet<i32, S>,
-    pub handled_infos: &'a4 mut HashSet<i32, S>,
+pub struct OptionalHandleMethodInfoArgs<'a, S> {
+    pub walker: &'a mut dyn AbcWalker,
+    pub abc: &'a Abc,
+    pub handled_bodies: &'a mut HashSet<i32, S>,
+    pub handled_infos: &'a mut HashSet<i32, S>,
     pub index: i32,
     pub script_index: i32,
     pub script_trait_index: i32,
@@ -139,14 +137,12 @@ pub struct OptionalHandleMethodInfoArgs<'a1, 'a2, 'a3, 'a4, 'a5, S> {
     pub trait_index: i32,
     pub walk_type: WalkType,
     pub initializer: bool,
-    pub call_stack: &'a5 mut Vec<i32>,
+    pub call_stack: &'a mut Vec<i32>,
 }
 
 /// Optional method-info handling (Java
 /// `optionalHandleMethodInfo`, ABCWalker.java:145-164).
-pub fn optional_handle_method_info<S: BuildHasher + Clone>(
-    args: OptionalHandleMethodInfoArgs<'_, '_, '_, '_, '_, S>,
-) {
+pub fn optional_handle_method_info<S: BuildHasher + Clone>(args: OptionalHandleMethodInfoArgs<S>) {
     let OptionalHandleMethodInfoArgs {
         walker,
         abc,
@@ -201,11 +197,11 @@ pub fn optional_handle_method_info<S: BuildHasher + Clone>(
 }
 
 /// Arguments for [`optional_handle_method_body`].
-pub struct OptionalHandleMethodBodyArgs<'a1, 'a2, 'a3, 'a4, 'a5, S> {
-    pub walker: &'a1 mut dyn AbcWalker,
-    pub abc: &'a2 Abc,
-    pub handled_bodies: &'a3 mut HashSet<i32, S>,
-    pub handled_infos: &'a4 mut HashSet<i32, S>,
+pub struct OptionalHandleMethodBodyArgs<'a, S> {
+    pub walker: &'a mut dyn AbcWalker,
+    pub abc: &'a Abc,
+    pub handled_bodies: &'a mut HashSet<i32, S>,
+    pub handled_infos: &'a mut HashSet<i32, S>,
     pub index: i32,
     pub script_index: i32,
     pub script_trait_index: i32,
@@ -213,7 +209,7 @@ pub struct OptionalHandleMethodBodyArgs<'a1, 'a2, 'a3, 'a4, 'a5, S> {
     pub trait_index: i32,
     pub walk_type: WalkType,
     pub initializer: bool,
-    pub call_stack: &'a5 mut Vec<i32>,
+    pub call_stack: &'a mut Vec<i32>,
 }
 
 /// Optional method-body handling (Java
@@ -224,9 +220,7 @@ pub struct OptionalHandleMethodBodyArgs<'a1, 'a2, 'a3, 'a4, 'a5, S> {
 /// differs only for a body-trait class whose index
 /// enters the infos set during the same body-trait
 /// walk; documented deviation).
-pub fn optional_handle_method_body<S: BuildHasher + Clone>(
-    args: OptionalHandleMethodBodyArgs<'_, '_, '_, '_, '_, S>,
-) {
+pub fn optional_handle_method_body<S: BuildHasher + Clone>(args: OptionalHandleMethodBodyArgs<S>) {
     let OptionalHandleMethodBodyArgs {
         walker,
         abc,

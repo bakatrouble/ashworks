@@ -112,7 +112,7 @@ pub(crate) struct VisitWalk<'a> {
 
 impl<'a> VisitWalk<'a> {
     /// Seeds walk state from the visit arguments.
-    pub(crate) fn new(args: VisitCodeArgs<'a, 'a, 'a, 'a, 'a, 'a, 'a>) -> Self {
+    pub(crate) fn new(args: VisitCodeArgs<'a>) -> Self {
         let VisitCodeArgs {
             code,
             code_rc,

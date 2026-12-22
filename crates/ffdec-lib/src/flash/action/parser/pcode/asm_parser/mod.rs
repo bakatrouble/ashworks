@@ -51,16 +51,16 @@ pub use swf_profile::SwfProfile;
 pub struct ASMParser;
 
 /// Arguments for [`parse_with_labels`].
-pub struct ParseWithLabelsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+pub struct ParseWithLabelsArgs<'a> {
     pub ignore_nops: bool,
-    pub labels: &'a1 mut Vec<Label>,
-    pub line_map: &'a2 mut HashMap<usize, i32>,
+    pub labels: &'a mut Vec<Label>,
+    pub line_map: &'a mut HashMap<usize, i32>,
     pub address: i64,
-    pub lexer: &'a3 mut FlasmLexer,
-    pub constant_pool: &'a4 [String],
+    pub lexer: &'a mut FlasmLexer,
+    pub constant_pool: &'a [String],
     pub version: i32,
-    pub charset: &'a5 str,
-    pub profile: Option<&'a6 dyn SwfProfile>,
+    pub charset: &'a str,
+    pub profile: Option<&'a dyn SwfProfile>,
 }
 
 impl ASMParser {
@@ -135,7 +135,7 @@ impl ASMParser {
     /// constantPool, version, charset, profile)`,
     /// `ASMParser.java:437-518`).
     pub fn parse_with_labels(
-        args: ParseWithLabelsArgs<'_, '_, '_, '_, '_, '_>,
+        args: ParseWithLabelsArgs,
     ) -> Result<ActionList, ActionParseException> {
         let ParseWithLabelsArgs {
             ignore_nops,

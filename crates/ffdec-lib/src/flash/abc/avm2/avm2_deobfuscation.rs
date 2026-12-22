@@ -80,11 +80,11 @@ pub struct Avm2Deobfuscation {
 }
 
 /// Arguments for [`deobfuscate_name`].
-pub struct DeobfuscateNameArgs<'a1, 'a2, 'a3, 'a4> {
-    pub string_usage_types: &'a1 mut HashMap<i32, String>,
-    pub string_usages: &'a2 HashSet<i32>,
-    pub namespace_usages: &'a3 HashSet<i32>,
-    pub names_map: &'a4 mut NamesMap,
+pub struct DeobfuscateNameArgs<'a> {
+    pub string_usage_types: &'a mut HashMap<i32, String>,
+    pub string_usages: &'a HashSet<i32>,
+    pub namespace_usages: &'a HashSet<i32>,
+    pub names_map: &'a mut NamesMap,
     pub str_index: i32,
     pub first_uppercase: bool,
     pub rename_type: RenameType,

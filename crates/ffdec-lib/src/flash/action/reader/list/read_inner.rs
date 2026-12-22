@@ -23,23 +23,23 @@ pub(super) enum ReadInnerOutcome {
 }
 
 /// Shared state of [`read_at_pos_inner`].
-pub(super) struct ReadInnerWalk<'i, 's, 'a, 'n, 'v, 'b, 'c, 'q> {
-    pub(super) sis: &'s mut SwfInputStream<'i>,
+pub(super) struct ReadInnerWalk<'a, 'b> {
+    pub(super) sis: &'a mut SwfInputStream<'b>,
     pub(super) version: i32,
     pub(super) actions: &'a mut BTreeMap<i64, ActionBox>,
-    pub(super) next_offsets: &'n mut HashMap<i64, i64>,
+    pub(super) next_offsets: &'a mut HashMap<i64, i64>,
     pub(super) start_ip: i64,
     pub(super) end_ip: i64,
-    pub(super) visited_containers: &'v mut Vec<i64>,
-    pub(super) boolean: &'b mut Option<&'c mut BooleanReadContext>,
+    pub(super) visited_containers: &'a mut Vec<i64>,
+    pub(super) boolean: &'a mut Option<&'a mut BooleanReadContext>,
     pub(super) cpool: Option<Vec<String>>,
     pub(super) entry: Option<i64>,
-    pub(super) jump_queue: &'q mut VecDeque<PendingRead>,
+    pub(super) jump_queue: &'a mut VecDeque<PendingRead>,
 }
 
 /// Inner read loop of [`read_at_pos`].
 pub(super) fn read_at_pos_inner(
-    walk: &mut ReadInnerWalk<'_, '_, '_, '_, '_, '_, '_, '_>,
+    walk: &mut ReadInnerWalk,
     ip_in: i64,
     mut boolean_stack: Option<Vec<Option<bool>>>,
 ) -> ReadInnerOutcome {
@@ -113,7 +113,7 @@ enum ReadGateOutcome {
 
 /// Boolean gate of [`read_at_pos_inner`].
 fn read_at_pos_gate(
-    walk: &mut ReadInnerWalk<'_, '_, '_, '_, '_, '_, '_, '_>,
+    walk: &mut ReadInnerWalk,
     ip: i64,
     boolean_stack: &mut Option<Vec<Option<bool>>>,
 ) -> ReadGateOutcome {
@@ -149,7 +149,7 @@ fn read_at_pos_gate(
 /// Classified-action phase of [`read_at_pos_inner`];
 /// `Ok(true)` breaks the inner loop.
 fn read_at_pos_classify(
-    walk: &mut ReadInnerWalk<'_, '_, '_, '_, '_, '_, '_, '_>,
+    walk: &mut ReadInnerWalk,
     ip: i64,
     first_read: bool,
     boolean_stack: &mut Option<Vec<Option<bool>>>,

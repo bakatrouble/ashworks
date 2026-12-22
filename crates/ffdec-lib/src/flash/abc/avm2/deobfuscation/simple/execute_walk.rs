@@ -59,7 +59,7 @@ pub(crate) struct ExecuteWalk<'a, S> {
 
 impl<'a, S: BuildHasher> ExecuteWalk<'a, S> {
     /// Seeds walk state from the execute arguments.
-    pub(crate) fn new(args: ExecuteInstructionsArgs<'a, 'a, 'a, 'a, 'a, 'a, 'a, S>) -> Self {
+    pub(crate) fn new(args: ExecuteInstructionsArgs<'a, S>) -> Self {
         let ExecuteInstructionsArgs {
             static_regs,
             code,

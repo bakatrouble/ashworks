@@ -112,26 +112,24 @@ pub(super) fn pool_string_id(pool: &Avm2ConstantPool, value: &str) -> i32 {
 }
 
 /// Arguments for [`apply_method_index_filter`].
-pub(super) struct ApplyMethodIndexFilterArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub pool: &'a3 Avm2ConstantPool,
-    pub dependencies: &'a4 mut Vec<Dependency>,
+pub(super) struct ApplyMethodIndexFilterArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub pool: &'a Avm2ConstantPool,
+    pub dependencies: &'a mut Vec<Dependency>,
     pub method_index: i32,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub ignore_package: Option<&'a5 DottedChain>,
-    pub uses: &'a6 mut NamespaceUses,
-    pub number_context: &'a7 mut Option<i32>,
+    pub ignore_package: Option<&'a DottedChain>,
+    pub uses: &'a mut NamespaceUses,
+    pub number_context: &'a mut Option<i32>,
 }
 
 /// Script-initializer deps + self-import
 /// filtering (Java `methodIndex != -1`
 /// branch of `Trait.writeImports`).
-pub(super) fn apply_method_index_filter(
-    args: ApplyMethodIndexFilterArgs<'_, '_, '_, '_, '_, '_, '_>,
-) {
+pub(super) fn apply_method_index_filter(args: ApplyMethodIndexFilterArgs) {
     let ApplyMethodIndexFilterArgs {
         abc,
         abc_index,

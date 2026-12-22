@@ -69,7 +69,7 @@ pub(crate) struct GetSetWalk<'a> {
 
 impl<'a> GetSetWalk<'a> {
     /// Seeds walk state from the execute arguments.
-    pub(crate) fn new(args: ExecuteInstructionsArgs<'a, 'a, 'a, 'a>) -> Self {
+    pub(crate) fn new(args: ExecuteInstructionsArgs<'a>) -> Self {
         let ExecuteInstructionsArgs {
             code,
             body,

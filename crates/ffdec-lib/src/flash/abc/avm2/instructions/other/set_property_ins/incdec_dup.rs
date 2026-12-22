@@ -126,15 +126,15 @@ pub(super) fn seg4_no_result_air(
 }
 
 /// Arguments for [`finish_dup_chain_segment`].
-struct FinishDupChainSegmentArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub ctx: &'a1 mut InsTranslateCtx<'a5>,
-    pub regs: &'a2 LocalIncDec,
+struct FinishDupChainSegmentArgs<'a, 'b> {
+    pub ctx: &'a mut InsTranslateCtx<'b>,
+    pub regs: &'a LocalIncDec,
     pub name_reg: Option<i32>,
-    pub get_prop: &'a3 GetPropertyAvm2Item,
+    pub get_prop: &'a GetPropertyAvm2Item,
     pub inc_item: ItemId,
     pub is_increment: bool,
     pub use_name_reg: bool,
-    pub multiname: Option<&'a4 FullMultinameAvm2Item>,
+    pub multiname: Option<&'a FullMultinameAvm2Item>,
 }
 
 /// Shared tail for dup-chain segments (4w/6w/10w):
@@ -142,7 +142,7 @@ struct FinishDupChainSegmentArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
 /// removes the three output entries, moves to stack,
 /// pushes Post.
 #[must_use]
-fn finish_dup_chain_segment(args: FinishDupChainSegmentArgs<'_, '_, '_, '_, '_>) -> bool {
+fn finish_dup_chain_segment(args: FinishDupChainSegmentArgs) -> bool {
     let FinishDupChainSegmentArgs {
         ctx,
         regs,

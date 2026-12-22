@@ -69,23 +69,23 @@ fn slot_const_stmt(
 }
 
 /// Arguments for [`trait_decl_stmt`].
-pub struct TraitDeclStmtArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub trait_: &'a3 Trait,
-    pub convert_data: &'a4 mut ConvertData,
+pub struct TraitDeclStmtArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub trait_: &'a Trait,
+    pub convert_data: &'a mut ConvertData,
     pub swf_version: i32,
     pub is_static: bool,
     pub class_index: i32,
     pub script_index: i32,
     pub inside_interface: bool,
-    pub fully_qualified_names: &'a5 [DottedChain],
-    pub generated: &'a6 mut GeneratedNamespaces,
+    pub fully_qualified_names: &'a [DottedChain],
+    pub generated: &'a mut GeneratedNamespaces,
 }
 
 /// Per-trait declaration statement dispatch.
 #[must_use]
-pub fn trait_decl_stmt(args: TraitDeclStmtArgs<'_, '_, '_, '_, '_, '_>) -> Vec<Stmt> {
+pub fn trait_decl_stmt(args: TraitDeclStmtArgs) -> Vec<Stmt> {
     let TraitDeclStmtArgs {
         abc,
         abc_index,
@@ -150,25 +150,25 @@ pub fn trait_decl_stmt(args: TraitDeclStmtArgs<'_, '_, '_, '_, '_, '_>) -> Vec<S
 }
 
 /// Arguments for [`traits_stmts`].
-pub struct TraitsStmtsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub traits: &'a1 [Trait],
-    pub filter: &'a2 [TraitKindFilter],
-    pub abc: &'a3 Rc<Abc>,
-    pub abc_index: &'a4 AbcIndexing,
-    pub convert_data: &'a5 mut ConvertData,
+pub struct TraitsStmtsArgs<'a> {
+    pub traits: &'a [Trait],
+    pub filter: &'a [TraitKindFilter],
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub convert_data: &'a mut ConvertData,
     pub swf_version: i32,
     pub is_static: bool,
     pub class_index: i32,
     pub script_index: i32,
     pub inside_interface: bool,
-    pub ignored_trait_names: &'a6 [String],
-    pub fully_qualified_names: &'a7 [DottedChain],
-    pub generated: &'a8 mut GeneratedNamespaces,
+    pub ignored_trait_names: &'a [String],
+    pub fully_qualified_names: &'a [DottedChain],
+    pub generated: &'a mut GeneratedNamespaces,
 }
 
 /// Filtered trait list statements (Java `Traits.toString`).
 #[must_use]
-pub fn traits_stmts(args: TraitsStmtsArgs<'_, '_, '_, '_, '_, '_, '_, '_>) -> Vec<Stmt> {
+pub fn traits_stmts(args: TraitsStmtsArgs) -> Vec<Stmt> {
     let TraitsStmtsArgs {
         traits,
         filter,

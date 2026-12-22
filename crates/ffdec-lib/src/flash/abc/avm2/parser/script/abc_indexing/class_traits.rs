@@ -46,14 +46,14 @@ impl std::ops::BitOr for TraitFilter {
 }
 
 /// Arguments for [`push_trait_def`].
-struct PushTraitDefArgs<'a1, 'a2, 'a3, 'a4> {
-    pub def: &'a1 PropertyDef,
-    pub ci_name: &'a2 str,
+struct PushTraitDefArgs<'a> {
+    pub def: &'a PropertyDef,
+    pub ci_name: &'a str,
     pub is_static: bool,
     pub is_object: bool,
     pub filter: TraitFilter,
-    pub used: &'a3 mut HashSet<(String, bool)>,
-    pub result: &'a4 mut Vec<(PropertyDef, bool)>,
+    pub used: &'a mut HashSet<(String, bool)>,
+    pub result: &'a mut Vec<(PropertyDef, bool)>,
 }
 
 impl AbcIndexing {
@@ -174,7 +174,7 @@ impl AbcIndexing {
         Avm2ConstantPool::new(abc.clone()).namespace_kind(def.prop_ns_index)
     }
 
-    fn push_trait_def(&self, args: PushTraitDefArgs<'_, '_, '_, '_>) {
+    fn push_trait_def(&self, args: PushTraitDefArgs) {
         let PushTraitDefArgs {
             def,
             ci_name,

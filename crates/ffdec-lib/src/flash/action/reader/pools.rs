@@ -59,15 +59,15 @@ pub fn fix_constant_pools(actions: &mut [ActionBox]) -> bool {
 }
 
 /// Arguments for [`walk`].
-struct WalkArgs<'a1, 'a2, 'a3, 'a4> {
-    pub actions: &'a1 mut [ActionBox],
-    pub by_address: &'a2 HashMap<i64, usize>,
+struct WalkArgs<'a> {
+    pub actions: &'a mut [ActionBox],
+    pub by_address: &'a HashMap<i64, usize>,
     pub ip_in: i64,
     pub start_ip: i64,
     pub end_ip: i64,
     pub cpool_in: Option<Vec<String>>,
-    pub visited_map: &'a3 mut HashMap<i64, usize>,
-    pub visited_containers: &'a4 mut Vec<i64>,
+    pub visited_map: &'a mut HashMap<i64, usize>,
+    pub visited_containers: &'a mut Vec<i64>,
 }
 
 /// Seed queues for [`walk`].
@@ -114,7 +114,7 @@ fn classify_pool_action(action: &dyn Action, ip: i64, action_len: i64) -> Act {
     }
 }
 
-fn walk(args: WalkArgs<'_, '_, '_, '_>) -> bool {
+fn walk(args: WalkArgs) -> bool {
     let WalkArgs {
         actions,
         by_address,

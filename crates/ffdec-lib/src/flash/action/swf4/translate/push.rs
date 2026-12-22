@@ -101,18 +101,18 @@ pub fn translate_push(
 }
 
 /// Arguments for [`translate_register_push`].
-struct TranslateRegisterPushArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub register: &'a1 RegisterNumber,
+struct TranslateRegisterPushArgs<'a> {
+    pub register: &'a RegisterNumber,
     pub src: Option<SourceId>,
     pub line: Option<SourceId>,
     pub pos: i32,
-    pub action: &'a2 ActionPush,
-    pub local_data: &'a3 mut dyn BaseLocalData,
-    pub stack: &'a4 mut TranslateStack,
-    pub output: &'a5 mut Vec<ItemId>,
+    pub action: &'a ActionPush,
+    pub local_data: &'a mut dyn BaseLocalData,
+    pub stack: &'a mut TranslateStack,
+    pub output: &'a mut Vec<ItemId>,
 }
 
-fn translate_register_push(args: TranslateRegisterPushArgs<'_, '_, '_, '_, '_>) -> ItemId {
+fn translate_register_push(args: TranslateRegisterPushArgs) -> ItemId {
     let TranslateRegisterPushArgs {
         register,
         src,

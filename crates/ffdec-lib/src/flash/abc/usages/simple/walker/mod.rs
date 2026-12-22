@@ -94,7 +94,7 @@ pub trait AbcWalker {
 
     /// Handle trait slot const (Java
     /// `handleTraitSlotConst`).
-    fn handle_trait_slot_const(&mut self, _args: HandleTraitSlotConstArgs<'_, '_, '_>) {}
+    fn handle_trait_slot_const(&mut self, _args: HandleTraitSlotConstArgs) {}
 
     /// Handle trait method/getter/setter (Java
     /// `handleTraitMethodGetterSetter`).
@@ -122,9 +122,9 @@ pub trait AbcWalker {
 }
 
 /// Arguments for [`AbcWalker::handle_trait_slot_const`].
-pub struct HandleTraitSlotConstArgs<'a1, 'a2, 'a3> {
-    pub abc: &'a1 Abc,
-    pub trait_: &'a2 Trait,
+pub struct HandleTraitSlotConstArgs<'a> {
+    pub abc: &'a Abc,
+    pub trait_: &'a Trait,
     pub script_index: i32,
     pub script_trait_index: i32,
     pub class_index: i32,
@@ -132,7 +132,7 @@ pub struct HandleTraitSlotConstArgs<'a1, 'a2, 'a3> {
     pub body_index: i32,
     pub body_trait_index: i32,
     pub walk_type: WalkType,
-    pub call_stack: &'a3 [i32],
+    pub call_stack: &'a [i32],
 }
 
 /// Arguments for [`AbcWalker::handle_trait_method_getter_setter`].

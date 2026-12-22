@@ -36,16 +36,16 @@ use super::results::ExecutionResult;
 use crate::flash::action::swf4::ActionNot;
 
 /// Arguments for [`execute_actions`].
-pub(super) struct ExecuteActionsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, S1, S2> {
-    pub fast: &'a1 FastActionList,
+pub(super) struct ExecuteActionsArgs<'a, S1, S2> {
+    pub fast: &'a FastActionList,
     pub start_item: usize,
-    pub local_data: &'a2 mut LocalDataArea,
-    pub constant_pool: Option<&'a3 ActionConstantPool>,
-    pub result: &'a4 mut ExecutionResult,
-    pub fake_functions: Option<&'a5 HashMap<String, ScriptValue, S1>>,
+    pub local_data: &'a mut LocalDataArea,
+    pub constant_pool: Option<&'a ActionConstantPool>,
+    pub result: &'a mut ExecutionResult,
+    pub fake_functions: Option<&'a HashMap<String, ScriptValue, S1>>,
     pub use_variables: bool,
     pub starts_at_entry: bool,
-    pub loop_headers: &'a6 HashSet<usize, S2>,
+    pub loop_headers: &'a HashSet<usize, S2>,
 }
 
 /// Executes actions from `item` (Java
@@ -55,7 +55,7 @@ pub(super) struct ExecuteActionsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, S1, S2> {
 /// `local_data.stack` must be a
 /// `FixItemCounterStack` (port concrete type).
 pub(super) fn execute_actions<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    args: ExecuteActionsArgs<'_, '_, '_, '_, '_, '_, S1, S2>,
+    args: ExecuteActionsArgs<S1, S2>,
 ) -> usize {
     let ExecuteActionsArgs {
         fast,

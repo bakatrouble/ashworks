@@ -40,7 +40,7 @@ pub(super) struct BoundaryOut {
 
 /// Boundary conversion of translated items (step-7 flip).
 pub(super) fn post_translate_boundary(
-    args: &ToGraphTargetItemsArgs<'_, '_, '_>,
+    args: &ToGraphTargetItemsArgs,
     constants: &Avm2ConstantPool,
     items: Vec<Stmt>,
     mut final_data: Option<FinalProcessLocalData>,
@@ -156,7 +156,7 @@ pub(super) fn structure_and_passes(
 /// Trait-initializer promotion and trait-list finish.
 pub(super) fn promote_and_finish_traits(
     mut stmts: Vec<Stmt>,
-    args: &mut ToGraphTargetItemsArgs<'_, '_, '_>,
+    args: &mut ToGraphTargetItemsArgs,
     constants: &Avm2ConstantPool,
     local_data: &LocalData,
 ) -> Vec<Stmt> {

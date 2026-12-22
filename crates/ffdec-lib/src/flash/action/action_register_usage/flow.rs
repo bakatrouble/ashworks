@@ -212,7 +212,7 @@ impl Flow {
     }
 
     #[must_use]
-    fn block_try(&mut self, args: &BlockTryArgs<'_, '_, '_, '_>) -> usize {
+    fn block_try(&mut self, args: &BlockTryArgs) -> usize {
         let BlockTryArgs {
             code,
             container_index,

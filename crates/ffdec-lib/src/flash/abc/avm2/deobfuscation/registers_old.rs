@@ -82,19 +82,19 @@ pub(crate) fn branch_targets(code: &Avm2Code, ins: &Avm2Instruction) -> Vec<i32>
 }
 
 /// Arguments for [`visit_code`].
-pub(crate) struct VisitCodeArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub code: &'a1 Avm2Code,
-    pub code_rc: &'a2 Rc<Avm2Code>,
-    pub body: &'a3 MethodBody,
-    pub abc: &'a4 Rc<Abc>,
-    pub local_data: &'a5 mut LocalData,
-    pub ignored: &'a6 HashSet<i32>,
-    pub ignored_gets: &'a7 HashSet<i32>,
+pub(crate) struct VisitCodeArgs<'a> {
+    pub code: &'a Avm2Code,
+    pub code_rc: &'a Rc<Avm2Code>,
+    pub body: &'a MethodBody,
+    pub abc: &'a Rc<Abc>,
+    pub local_data: &'a mut LocalData,
+    pub ignored: &'a HashSet<i32>,
+    pub ignored_gets: &'a HashSet<i32>,
     pub is_static: bool,
 }
 
 #[must_use]
-fn visit_code(args: VisitCodeArgs<'_, '_, '_, '_, '_, '_, '_>) -> Option<(i32, Avm2Instruction)> {
+fn visit_code(args: VisitCodeArgs) -> Option<(i32, Avm2Instruction)> {
     let mut walk = VisitWalk::new(args);
     walk.run()
 }

@@ -19,12 +19,12 @@ use super::types::{
 };
 
 /// Arguments for [`index_traits`].
-struct IndexTraitsArgs<'a1, 'a2, 'a3> {
-    pub abc: &'a1 Rc<Abc>,
-    pub pool: &'a2 Avm2ConstantPool,
+struct IndexTraitsArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub pool: &'a Avm2ConstantPool,
     pub abc_pos: usize,
     pub name_index: u32,
-    pub traits: &'a3 [Trait],
+    pub traits: &'a [Trait],
     pub kind: TraitMapKind,
     pub script_index: i32,
 }
@@ -134,7 +134,7 @@ impl AbcIndexing {
         self.selected_pos = Some(abc_pos);
     }
 
-    fn index_traits(&mut self, args: &IndexTraitsArgs<'_, '_, '_>) {
+    fn index_traits(&mut self, args: &IndexTraitsArgs) {
         let IndexTraitsArgs {
             abc,
             pool,

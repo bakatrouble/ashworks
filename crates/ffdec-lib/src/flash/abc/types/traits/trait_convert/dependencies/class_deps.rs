@@ -27,19 +27,19 @@ use super::traits_get_dependencies;
 
 /// Arguments for [`class_dependencies`].
 /// Arguments for [`class_hierarchy_deps`].
-struct ClassHierarchyDepsArgs<'a1, 'a2, 'a3, 'a4> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
+struct ClassHierarchyDepsArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
     pub script_index: i32,
     pub outer_class_index: i32,
-    pub dependencies: &'a3 mut Vec<Dependency>,
-    pub uses: &'a4 mut NamespaceUses,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub uses: &'a mut NamespaceUses,
 }
 
 /// Superclass/interface dependency phase of
 /// [`class_dependencies`].
 fn class_hierarchy_deps(
-    args: ClassHierarchyDepsArgs<'_, '_, '_, '_>,
+    args: ClassHierarchyDepsArgs,
     instance: &Instance,
     package_name: Option<&DottedChain>,
 ) {
@@ -79,34 +79,34 @@ fn class_hierarchy_deps(
     }
 }
 
-pub(super) struct ClassDependenciesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub trait_: &'a3 Trait,
+pub(super) struct ClassDependenciesArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub trait_: &'a Trait,
     pub script_index: i32,
     pub outer_class_index: i32,
-    pub dependencies: &'a4 mut Vec<Dependency>,
-    pub effective_ignore: Option<&'a5 DottedChain>,
-    pub uses: &'a6 mut NamespaceUses,
-    pub number_context: &'a7 mut Option<i32>,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub effective_ignore: Option<&'a DottedChain>,
+    pub uses: &'a mut NamespaceUses,
+    pub number_context: &'a mut Option<i32>,
 }
 
 /// Arguments for [`class_member_deps`].
-struct ClassMemberDepsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
+struct ClassMemberDepsArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
     pub script_index: i32,
     pub outer_class_index: i32,
     pub class_index: i32,
-    pub instance: &'a3 Instance,
-    pub class: &'a4 Class,
-    pub package_name: &'a5 Option<DottedChain>,
-    pub dependencies: &'a6 mut Vec<Dependency>,
-    pub uses: &'a7 mut NamespaceUses,
-    pub number_context: &'a8 mut Option<i32>,
+    pub instance: &'a Instance,
+    pub class: &'a Class,
+    pub package_name: &'a Option<DottedChain>,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub uses: &'a mut NamespaceUses,
+    pub number_context: &'a mut Option<i32>,
 }
 
-pub(super) fn class_dependencies(args: ClassDependenciesArgs<'_, '_, '_, '_, '_, '_, '_>) {
+pub(super) fn class_dependencies(args: ClassDependenciesArgs) {
     let ClassDependenciesArgs {
         abc,
         abc_index,
@@ -158,7 +158,7 @@ pub(super) fn class_dependencies(args: ClassDependenciesArgs<'_, '_, '_, '_, '_,
 /// Member dependency phases of [`class_dependencies`]:
 /// hierarchy, trait walks, and initializers for the
 /// class and instance sides.
-fn class_member_deps(args: ClassMemberDepsArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+fn class_member_deps(args: ClassMemberDepsArgs) {
     let ClassMemberDepsArgs {
         abc,
         abc_index,
@@ -250,19 +250,19 @@ fn class_member_deps(args: ClassMemberDepsArgs<'_, '_, '_, '_, '_, '_, '_, '_>) 
 }
 
 /// Arguments for [`parse_script_init_static_vars`].
-struct ParseScriptInitStaticVarsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
+struct ParseScriptInitStaticVarsArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
     pub script_index: i32,
     pub class_index: i32,
-    pub traits: &'a3 [Trait],
-    pub dependencies: &'a4 mut Vec<Dependency>,
-    pub ignore_package: Option<&'a5 DottedChain>,
-    pub uses: &'a6 mut NamespaceUses,
-    pub number_context: &'a7 mut Option<i32>,
+    pub traits: &'a [Trait],
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub ignore_package: Option<&'a DottedChain>,
+    pub uses: &'a mut NamespaceUses,
+    pub number_context: &'a mut Option<i32>,
 }
 
-fn parse_script_init_static_vars(args: ParseScriptInitStaticVarsArgs<'_, '_, '_, '_, '_, '_, '_>) {
+fn parse_script_init_static_vars(args: ParseScriptInitStaticVarsArgs) {
     let ParseScriptInitStaticVarsArgs {
         abc,
         abc_index,
@@ -299,20 +299,20 @@ fn parse_script_init_static_vars(args: ParseScriptInitStaticVarsArgs<'_, '_, '_,
 }
 
 /// Arguments for [`parse_initialiser`].
-struct ParseInitialiserArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
+struct ParseInitialiserArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
     pub method: u32,
-    pub dependencies: &'a3 mut Vec<Dependency>,
-    pub ignore_package: Option<&'a4 DottedChain>,
-    pub uses: &'a5 mut NamespaceUses,
-    pub number_context: &'a6 mut Option<i32>,
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub ignore_package: Option<&'a DottedChain>,
+    pub uses: &'a mut NamespaceUses,
+    pub number_context: &'a mut Option<i32>,
 }
 
-fn parse_initialiser(args: ParseInitialiserArgs<'_, '_, '_, '_, '_, '_>) {
+fn parse_initialiser(args: ParseInitialiserArgs) {
     let ParseInitialiserArgs {
         abc,
         abc_index,

@@ -188,7 +188,7 @@ impl AbcWalker for DetectorWalker<'_> {
 
     /// Java `handleTraitSlotConst` override
     /// (ABCSimpleUsageDetector.java:435-470).
-    fn handle_trait_slot_const(&mut self, args: HandleTraitSlotConstArgs<'_, '_, '_>) {
+    fn handle_trait_slot_const(&mut self, args: HandleTraitSlotConstArgs) {
         let HandleTraitSlotConstArgs {
             abc,
             trait_,
@@ -336,10 +336,10 @@ impl AbcWalker for DetectorWalker<'_> {
 }
 
 /// Arguments for [`handle_trait_method_base`].
-struct HandleTraitMethodBaseArgs<'a1, 'a2, 'a3> {
-    pub usages: &'a1 mut super::UsagesMap,
-    pub abc: &'a2 Abc,
-    pub trait_: &'a3 Trait,
+struct HandleTraitMethodBaseArgs<'a> {
+    pub usages: &'a mut super::UsagesMap,
+    pub abc: &'a Abc,
+    pub trait_: &'a Trait,
     pub script_index: i32,
     pub script_trait_index: i32,
     pub class_index: i32,
@@ -351,7 +351,7 @@ struct HandleTraitMethodBaseArgs<'a1, 'a2, 'a3> {
 /// `handleTraitMethodBase`,
 /// ABCSimpleUsageDetector.java:375-395; the
 /// method-info usage is commented out upstream).
-fn handle_trait_method_base(args: HandleTraitMethodBaseArgs<'_, '_, '_>) {
+fn handle_trait_method_base(args: HandleTraitMethodBaseArgs) {
     let HandleTraitMethodBaseArgs {
         usages,
         abc,

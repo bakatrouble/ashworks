@@ -33,17 +33,17 @@ type InitializerCaches = (
 );
 
 /// Arguments for [`cached_initializers`].
-pub(super) struct CachedInitializersArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub abc: &'a1 Rc<Abc>,
-    pub abc_index: &'a2 AbcIndexing,
-    pub class: &'a3 ash_abc_core::structured::Class,
-    pub instance: &'a4 ash_abc_core::structured::Instance,
+pub(super) struct CachedInitializersArgs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub abc_index: &'a AbcIndexing,
+    pub class: &'a ash_abc_core::structured::Class,
+    pub instance: &'a ash_abc_core::structured::Instance,
     pub is_interface: bool,
     pub script_index: i32,
     pub class_index: i32,
     pub swf_version: i32,
-    pub fully_qualified_names: &'a5 [DottedChain],
-    pub convert_data: &'a6 mut ConvertData,
+    pub fully_qualified_names: &'a [DottedChain],
+    pub convert_data: &'a mut ConvertData,
 }
 
 /// Shared conversion for one cached initializer body.
@@ -112,9 +112,7 @@ fn cached_initializer_convert(args: CachedInitializerConvert<'_>) -> CachedMetho
 /// Pre-converted class/instance initializer caches (Java
 /// `convert()` prepass reuse).
 #[must_use]
-pub(super) fn cached_initializers(
-    args: CachedInitializersArgs<'_, '_, '_, '_, '_, '_>,
-) -> InitializerCaches {
+pub(super) fn cached_initializers(args: CachedInitializersArgs) -> InitializerCaches {
     let CachedInitializersArgs {
         abc,
         abc_index,

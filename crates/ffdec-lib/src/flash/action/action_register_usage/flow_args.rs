@@ -7,12 +7,12 @@ use super::super::swf7::ActionTry;
 use super::flow::Section;
 
 /// Arguments for [`super::flow::Flow::block_try`].
-pub(super) struct BlockTryArgs<'a1, 'a2, 'a3, 'a4> {
-    pub code: &'a1 ActionGraphSource,
+pub(super) struct BlockTryArgs<'a> {
+    pub code: &'a ActionGraphSource,
     pub container_index: usize,
-    pub try_action: &'a2 ActionTry,
-    pub boundaries: &'a3 [i32],
-    pub sections: &'a4 [Section],
+    pub try_action: &'a ActionTry,
+    pub boundaries: &'a [i32],
+    pub sections: &'a [Section],
     pub after: usize,
     pub next_ip: i32,
 }

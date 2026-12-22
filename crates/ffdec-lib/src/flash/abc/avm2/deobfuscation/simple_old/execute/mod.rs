@@ -16,9 +16,7 @@ pub(super) use helpers::pop_instruction;
 use walk::ExecuteWalk;
 
 #[must_use]
-pub fn execute_instructions(
-    args: ExecuteInstructionsArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> (bool, i32) {
+pub fn execute_instructions(args: ExecuteInstructionsArgs) -> (bool, i32) {
     let mut walk = ExecuteWalk::new(args);
     walk.run()
 }

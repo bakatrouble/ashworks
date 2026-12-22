@@ -187,9 +187,7 @@ impl ListCtx<'_> {
 
 /// SetProperty declaration creation (Java inline block):
 /// findproperty-object assignments to trait properties.
-pub(super) fn handle_set_property_declaration_ir(
-    args: HandleSetPropertyDeclarationIrArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) {
+pub(super) fn handle_set_property_declaration_ir(args: HandleSetPropertyDeclarationIrArgs) {
     let HandleSetPropertyDeclarationIrArgs {
         target,
         value,
@@ -285,9 +283,7 @@ fn replace_declared(
 
 /// SetSlot declaration creation (Java inline block):
 /// activation-scope slot assignments.
-pub(super) fn handle_set_slot_declaration_ir(
-    args: HandleSetSlotDeclarationIrArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) {
+pub(super) fn handle_set_slot_declaration_ir(args: HandleSetSlotDeclarationIrArgs) {
     let HandleSetSlotDeclarationIrArgs {
         target,
         value,

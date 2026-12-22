@@ -255,7 +255,7 @@ fn phase_render_import_block(
 }
 
 #[must_use]
-pub fn build_imports(args: args::BuildImportsArgs<'_, '_, '_, '_, '_, '_>) -> ImportBlock {
+pub fn build_imports(args: args::BuildImportsArgs) -> ImportBlock {
     let args::BuildImportsArgs {
         abc,
         abc_index,

@@ -115,21 +115,21 @@ pub(super) fn cleanup_temp(
 }
 
 /// Arguments for [`handle_set_member`].
-pub struct HandleSetMemberArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+pub struct HandleSetMemberArgs<'a> {
     pub setter: bool,
     pub value: ItemId,
     pub member_name: ItemId,
     pub object: ItemId,
-    pub src: &'a1 Option<SourceId>,
-    pub line: &'a2 Option<SourceId>,
-    pub local_data: &'a3 mut dyn BaseLocalData,
-    pub stack: &'a4 mut TranslateStack,
-    pub output: &'a5 mut Vec<ItemId>,
+    pub src: &'a Option<SourceId>,
+    pub line: &'a Option<SourceId>,
+    pub local_data: &'a mut dyn BaseLocalData,
+    pub stack: &'a mut TranslateStack,
+    pub output: &'a mut Vec<ItemId>,
 }
 
 /// Java `ActionSetMember.handleSetMember` (setter =
 /// the `__set__` CallMethod form).
-pub fn handle_set_member(args: HandleSetMemberArgs<'_, '_, '_, '_, '_>) {
+pub fn handle_set_member(args: HandleSetMemberArgs) {
     let HandleSetMemberArgs {
         setter,
         value,
