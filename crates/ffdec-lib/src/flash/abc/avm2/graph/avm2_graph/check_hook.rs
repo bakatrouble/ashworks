@@ -121,7 +121,14 @@ impl Avm2Graph {
 
         // It's not switch, it's an if.
         if case_body_parts.len() == 2
-            && Self::check_impl_is_if(graph, cx, code.as_ref(), &orig_part, &case_body_parts[1])
+            && Self::check_impl_is_if(
+                graph,
+                cx,
+                code.as_ref(),
+                &orig_part,
+                &part,
+                &case_body_parts[1],
+            )
         {
             stack.push_ir_only(first_set);
             return None;

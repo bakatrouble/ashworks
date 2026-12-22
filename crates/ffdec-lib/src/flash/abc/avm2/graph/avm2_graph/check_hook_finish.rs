@@ -174,10 +174,11 @@ impl Avm2Graph {
         cx: &mut PrintCx<'_>,
         code: &dyn GraphSource,
         orig_part: &GraphPartRef,
+        part: &GraphPartRef,
         second_body: &GraphPartRef,
     ) -> bool {
         let mut is_if = false;
-        for reference in orig_part.borrow().refs.clone() {
+        for reference in part.borrow().refs.clone() {
             if !part_eq(&reference, orig_part) {
                 let borrowed = cx.local_data.borrow();
                 if !leads_to(LeadsToArgs {
