@@ -101,11 +101,6 @@ fn op_from_text(text: &str) -> Option<BinOp> {
 }
 
 /// Family dispatch: operations + temps.
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "converter dispatch chain"
-)]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
@@ -143,6 +138,13 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         BinOp::Sub,
         "SubtractAvm2Item"
     );
+    convert_family_rest(ctx, item_id)
+}
+
+/// Family dispatch tail: shifts, bits, comparisons.
+pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let any = (**item_rc).as_any();
     binop!(
         ctx,
         item_id,
@@ -213,6 +215,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
     binop!(ctx, item_id, any, LeAvm2Item, BinOp::Le, "LeAvm2Item");
     binop!(ctx, item_id, any, GtAvm2Item, BinOp::Gt, "GtAvm2Item");
     binop!(ctx, item_id, any, GeAvm2Item, BinOp::Ge, "GeAvm2Item");
+    convert_family_tail(ctx, item_id)
+}
+
+/// Family dispatch tail: type ops and fallthroughs.
+pub(super) fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
     binop!(
         ctx,
         item_id,
