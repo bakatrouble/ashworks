@@ -4,7 +4,10 @@
 //! 180-324; see `super::morph_shape_tween`
 //! module doc for the flattening deviation).
 
+use crate::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord;
 use crate::flash::types::shaperecords::shape_record::ShapeRecord;
+use crate::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
+use crate::flash::types::shaperecords::style_change_record::StyleChangeRecord;
 
 use super::morph_shape_tween::Curve;
 
@@ -15,80 +18,30 @@ fn near(a: i32, b: i32) -> bool {
 /// Single-contour extraction (Java `contour`,
 /// lines 180-324).
 #[must_use]
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(crate) fn contour(records: &[ShapeRecord], line_count: usize) -> Option<Vec<Curve>> {
     if line_count > 1 {
         return None;
     }
-    let mut all: Vec<Curve> = Vec::new();
-    let (mut x, mut y) = (0_i32, 0_i32);
-    let (mut filled, mut stroked) = (false, false);
-    let (mut active_fill, mut active_stroke) = (false, false);
+    let mut walk = ContourWalk {
+        x: 0,
+        y: 0,
+        flags: 0,
+        curves: Vec::new(),
+    };
     for record in records {
         match record {
             ShapeRecord::StyleChange(style) => {
-                if style.state_new_styles
-                    || (style.state_fill_style1 && style.fill_style1 != 0)
-                    || (style.state_fill_style0 && style.fill_style0 != 0 && style.fill_style0 != 1)
-                {
+                if !walk.process_style(style) {
                     return None;
                 }
-                if style.state_fill_style0 {
-                    active_fill = style.fill_style0 == 1;
-                }
-                if style.state_line_style {
-                    if style.line_style != 0 && style.line_style != 1 {
-                        return None;
-                    }
-                    active_stroke = style.line_style == 1;
-                }
-                filled |= style.state_fill_style0 && style.fill_style0 == 1;
-                stroked |= style.state_line_style && style.line_style == 1;
-                if style.state_move_to {
-                    x = style.move_delta_x;
-                    y = style.move_delta_y;
-                }
             }
-            ShapeRecord::Straight(edge) => {
-                let curve = Curve {
-                    x,
-                    y,
-                    cx: x + edge.delta_x / 2,
-                    cy: y + edge.delta_y / 2,
-                    ex: x + edge.delta_x,
-                    ey: y + edge.delta_y,
-                    line: true,
-                    fill: active_fill,
-                    stroke: active_stroke,
-                };
-                x = curve.ex;
-                y = curve.ey;
-                all.push(curve);
-            }
-            ShapeRecord::Curved(edge) => {
-                let curve = Curve {
-                    x,
-                    y,
-                    cx: x + edge.control_delta_x,
-                    cy: y + edge.control_delta_y,
-                    ex: x + edge.control_delta_x + edge.anchor_delta_x,
-                    ey: y + edge.control_delta_y + edge.anchor_delta_y,
-                    line: false,
-                    fill: active_fill,
-                    stroke: active_stroke,
-                };
-                x = curve.ex;
-                y = curve.ey;
-                all.push(curve);
-            }
+            ShapeRecord::Straight(edge) => walk.process_straight(edge),
+            ShapeRecord::Curved(edge) => walk.process_curved(edge),
             ShapeRecord::End(_) => {}
         }
     }
-    if (!filled && !stroked) || all.len() < 3 {
+    let all = &walk.curves;
+    if (!walk.filled() && !walk.stroked()) || all.len() < 3 {
         return None;
     }
     let mut count = all.len();
@@ -154,6 +107,104 @@ pub(crate) fn contour(records: &[ShapeRecord], line_count: usize) -> Option<Vec<
         return None;
     }
     Some(result)
+}
+
+/// Walk flag: a fill style was seen.
+const CONTOUR_FILLED: u8 = 1;
+/// Walk flag: a stroke style was seen.
+const CONTOUR_STROKED: u8 = 1 << 1;
+/// Walk flag: fill style 1 is active.
+const CONTOUR_ACTIVE_FILL: u8 = 1 << 2;
+/// Walk flag: stroke style 1 is active.
+const CONTOUR_ACTIVE_STROKE: u8 = 1 << 3;
+
+/// Mutable walk state of [`contour`].
+struct ContourWalk {
+    x: i32,
+    y: i32,
+    flags: u8,
+    curves: Vec<Curve>,
+}
+
+impl ContourWalk {
+    fn filled(&self) -> bool {
+        self.flags & CONTOUR_FILLED != 0
+    }
+
+    fn stroked(&self) -> bool {
+        self.flags & CONTOUR_STROKED != 0
+    }
+
+    fn process_style(&mut self, style: &StyleChangeRecord) -> bool {
+        if style.state_new_styles
+            || (style.state_fill_style1 && style.fill_style1 != 0)
+            || (style.state_fill_style0 && style.fill_style0 != 0 && style.fill_style0 != 1)
+        {
+            return false;
+        }
+        if style.state_fill_style0 {
+            if style.fill_style0 == 1 {
+                self.flags |= CONTOUR_ACTIVE_FILL;
+            } else {
+                self.flags &= !CONTOUR_ACTIVE_FILL;
+            }
+        }
+        if style.state_line_style {
+            if style.line_style != 0 && style.line_style != 1 {
+                return false;
+            }
+            if style.line_style == 1 {
+                self.flags |= CONTOUR_ACTIVE_STROKE;
+            } else {
+                self.flags &= !CONTOUR_ACTIVE_STROKE;
+            }
+        }
+        if style.state_fill_style0 && style.fill_style0 == 1 {
+            self.flags |= CONTOUR_FILLED;
+        }
+        if style.state_line_style && style.line_style == 1 {
+            self.flags |= CONTOUR_STROKED;
+        }
+        if style.state_move_to {
+            self.x = style.move_delta_x;
+            self.y = style.move_delta_y;
+        }
+        true
+    }
+
+    fn process_straight(&mut self, edge: &StraightEdgeRecord) {
+        let curve = Curve {
+            x: self.x,
+            y: self.y,
+            cx: self.x + edge.delta_x / 2,
+            cy: self.y + edge.delta_y / 2,
+            ex: self.x + edge.delta_x,
+            ey: self.y + edge.delta_y,
+            line: true,
+            fill: self.flags & CONTOUR_ACTIVE_FILL != 0,
+            stroke: self.flags & CONTOUR_ACTIVE_STROKE != 0,
+        };
+        self.x = curve.ex;
+        self.y = curve.ey;
+        self.curves.push(curve);
+    }
+
+    fn process_curved(&mut self, edge: &CurvedEdgeRecord) {
+        let curve = Curve {
+            x: self.x,
+            y: self.y,
+            cx: self.x + edge.control_delta_x,
+            cy: self.y + edge.control_delta_y,
+            ex: self.x + edge.control_delta_x + edge.anchor_delta_x,
+            ey: self.y + edge.control_delta_y + edge.anchor_delta_y,
+            line: false,
+            fill: self.flags & CONTOUR_ACTIVE_FILL != 0,
+            stroke: self.flags & CONTOUR_ACTIVE_STROKE != 0,
+        };
+        self.x = curve.ex;
+        self.y = curve.ey;
+        self.curves.push(curve);
+    }
 }
 
 fn flattened_area(curves: &[Curve]) -> f64 {

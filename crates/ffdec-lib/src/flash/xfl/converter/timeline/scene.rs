@@ -17,7 +17,6 @@ use crate::flash::xfl::converter::script::action_script12;
 use crate::flash::xfl::converter::script_instance::initclip_script;
 
 #[expect(
-    clippy::too_many_lines,
     clippy::cast_possible_truncation,
     reason = "convertTimelines per-scene body with int frame indices"
 )]
@@ -34,6 +33,77 @@ pub fn convert_scene(
     let mut index = 0_i32;
 
     // Labels layers (Java convertLabelsLayers).
+    layers.extend(convert_label_layers(
+        converter,
+        timeline,
+        scene_start,
+        frame_count,
+    ));
+    index += i32::try_from(layers.len()).unwrap_or(i32::MAX);
+
+    // Script layer (integration points in
+    // super::script; omitted while empty).
+    if let Some(script_layer) = convert_script_layer(
+        converter,
+        timeline,
+        scene_start,
+        scene_end,
+        sprite_id,
+        is_main,
+    ) {
+        layers.push(script_layer);
+        index += 1;
+    }
+
+    super::scene_depth::convert_depth_layers(
+        converter,
+        timeline,
+        scene_start,
+        scene_end,
+        frame_count,
+        &mut layers,
+        &mut index,
+    );
+    if layers.is_empty() {
+        let color = converter.next_outline_color();
+        layers.push(Layer {
+            name: Some("Layer 1".to_string()),
+            layer_type: LayerType::Normal,
+            parent_layer_index: None,
+            frames: vec![empty_frame(0, (frame_count as u32).max(1))],
+            children: Vec::new(),
+            raw_attrs: RawAttrs::from([
+                ("color".to_string(), color),
+                ("current".to_string(), "true".to_string()),
+                ("isSelected".to_string(), "true".to_string()),
+            ]),
+        });
+    }
+
+    // Sound layers (Java convertSoundLayer).
+    layers.extend(convert_sound_layers(
+        converter,
+        timeline,
+        scene_start,
+        scene_end,
+    ));
+
+    XflTimeline {
+        name: None,
+        layers,
+        raw_attrs: RawAttrs::new(),
+    }
+}
+
+/// Labels layers of [`convert_scene`] (Java
+/// `convertLabelsLayers`).
+fn convert_label_layers(
+    converter: &mut Converter<'_>,
+    timeline: &Timeline,
+    scene_start: usize,
+    frame_count: usize,
+) -> Vec<Layer> {
+    let mut layers: Vec<Layer> = Vec::new();
     let mut labels_per_frame: Vec<Vec<(String, bool)>> = Vec::new();
     for frame in timeline.frames.iter().skip(scene_start).take(frame_count) {
         let mut labels = Vec::new();
@@ -100,61 +170,8 @@ pub fn convert_scene(
             children: Vec::new(),
             raw_attrs: RawAttrs::from([("color".to_string(), color)]),
         });
-        index += 1;
     }
-
-    // Script layer (integration points in
-    // super::script; omitted while empty).
-    if let Some(script_layer) = convert_script_layer(
-        converter,
-        timeline,
-        scene_start,
-        scene_end,
-        sprite_id,
-        is_main,
-    ) {
-        layers.push(script_layer);
-        index += 1;
-    }
-
-    super::scene_depth::convert_depth_layers(
-        converter,
-        timeline,
-        scene_start,
-        scene_end,
-        frame_count,
-        &mut layers,
-        &mut index,
-    );
-    if layers.is_empty() {
-        let color = converter.next_outline_color();
-        layers.push(Layer {
-            name: Some("Layer 1".to_string()),
-            layer_type: LayerType::Normal,
-            parent_layer_index: None,
-            frames: vec![empty_frame(0, (frame_count as u32).max(1))],
-            children: Vec::new(),
-            raw_attrs: RawAttrs::from([
-                ("color".to_string(), color),
-                ("current".to_string(), "true".to_string()),
-                ("isSelected".to_string(), "true".to_string()),
-            ]),
-        });
-    }
-
-    // Sound layers (Java convertSoundLayer).
-    layers.extend(convert_sound_layers(
-        converter,
-        timeline,
-        scene_start,
-        scene_end,
-    ));
-
-    XflTimeline {
-        name: None,
-        layers,
-        raw_attrs: RawAttrs::new(),
-    }
+    layers
 }
 
 pub(super) fn empty_frame(index: usize, duration: u32) -> XflFrame {
