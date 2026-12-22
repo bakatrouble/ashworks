@@ -1,7 +1,7 @@
 //! Unit tests for `flex-xfl-compile` (public API only; see `src/` for the code;
 //! moved from `flex-media` tests).
 
-#![expect(
+#![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

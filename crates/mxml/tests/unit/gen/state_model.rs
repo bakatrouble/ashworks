@@ -8,11 +8,6 @@
 //! `AddItemsOverride.generateDefinitionBody` (StatesModel.java:1462-1586),
 //! `genSharedFactoriesAST` (StatesGenerator.java:138-179).
 
-#![expect(
-    clippy::unwrap_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
-
 use std::sync::Arc;
 
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};

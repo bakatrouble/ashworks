@@ -81,7 +81,6 @@ fn dag_root() -> Box<dyn GraphTargetItem> {
     current
 }
 
-#[expect(clippy::expect_used, reason = "test fixture invariant")]
 fn as_reg(item: &dyn GraphTargetItem) -> &LocalRegAvm2Item {
     item.as_any()
         .downcast_ref::<LocalRegAvm2Item>()

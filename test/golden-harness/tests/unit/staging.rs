@@ -74,7 +74,6 @@ fn sibling_specs_parse_glob_and_dest() {
     assert_eq!(specs[1].dest, Some("spark/views/styleTest"));
 }
 
-#[expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 fn scratch_sdk() -> PathBuf {
     let dir = std::env::temp_dir().join(format!("golden-stage-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

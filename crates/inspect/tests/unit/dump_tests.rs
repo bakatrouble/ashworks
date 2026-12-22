@@ -39,10 +39,6 @@ fn manual_fixture_tag_decode() {
     assert!(swf.abc_units().is_empty());
 }
 
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper: the hand-built fixture bytes always parse"
-)]
 fn rich_parsed() -> ash_inspect::ParsedSwf {
     parse_bytes(&rich_swf(&Variant::default())).unwrap()
 }

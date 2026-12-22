@@ -1,5 +1,11 @@
 //! Unit tests for `flex-mxml` (public API only; see `src/` for the code).
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
 mod document_checks;
 mod r#gen;
 mod grammar_errors;

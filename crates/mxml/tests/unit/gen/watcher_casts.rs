@@ -4,8 +4,6 @@
 //! segments resolve on the cast type, and a trailing segment on a
 //! plain call result makes the FR watcher write as a parent.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use std::sync::Arc;
 
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};

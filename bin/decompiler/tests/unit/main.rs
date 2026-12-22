@@ -4,6 +4,12 @@
 //! reader, AS3 export files, missing-file exit 2, and
 //! a help-text stability check.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
 mod check_abc_index_test;
 mod check_avm1_test;
 mod deobfuscate_flag_test;
@@ -27,14 +33,12 @@ fn run(args: &[&str]) -> (ExitCode, String, String) {
     (code, stdout, stderr)
 }
 
-#[expect(clippy::unwrap_used, reason = "test fixtures are tiny and local")]
 fn write_swf(dir: &std::path::Path, name: &str, bytes: &[u8]) -> std::path::PathBuf {
     let path = dir.join(name);
     std::fs::write(&path, bytes).unwrap();
     path
 }
 
-#[expect(clippy::unwrap_used, reason = "test assertions parse our own JSON")]
 fn json_line(stdout: &str) -> serde_json::Value {
     assert_eq!(
         stdout.lines().count(),

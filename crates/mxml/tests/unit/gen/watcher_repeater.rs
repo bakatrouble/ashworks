@@ -16,8 +16,6 @@
 //! `RepeaterComponentWatcher`s (`watchRootProperty`, `:1549-1555`),
 //! encoded `~repComp~…`.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use std::sync::Arc;
 
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};

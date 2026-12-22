@@ -20,11 +20,6 @@
 //! states declaration (`MxmlDocument.getStatesDeclaration`,
 //! MxmlDocument.java:1023-1027).
 
-#![expect(
-    clippy::unwrap_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
-
 use std::sync::Arc;
 
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel};

@@ -3,8 +3,6 @@
 //! syntax, leading-zero/octal rejection, canonical numeric forms,
 //! percent rules, `@`-escape cleanups, and scoped-name splitting.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel, GenError, PropertyInfo};
 use ash_mxml::{GenOptions, generate, parse};
 

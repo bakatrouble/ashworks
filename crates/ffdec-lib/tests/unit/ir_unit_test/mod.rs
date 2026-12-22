@@ -50,10 +50,6 @@ fn render_old(item: &dyn GraphTargetItem, ld: &LocalData) -> String {
     writer.as_str().to_string()
 }
 
-#[expect(
-    clippy::expect_used,
-    reason = "test helper: unit arena installed by the translate stack"
-)]
 fn render_new(
     ctx: &mut ConvertCtx<'_>,
     item: &dyn GraphTargetItem,

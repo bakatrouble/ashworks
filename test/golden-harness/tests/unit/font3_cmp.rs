@@ -2,8 +2,6 @@
 //! DefineFont3 payload pairs (identical decoded codes/metrics/
 //! shapes, different spellings) and structural rejections.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
-
 use golden_harness::font3_cmp::{define_font3_sizes_match, live_define_font3_java_len};
 
 /// Stock-writer form measured from a port `mxmlc` embed-font run:

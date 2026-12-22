@@ -3,7 +3,11 @@
 //! Each `SkinFlags` combo must generate the exact AS3 in
 //! `tests/snapshots/gen/skin-*.as` (`BLESS=1` regenerates).
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use std::env;
 use std::fs;

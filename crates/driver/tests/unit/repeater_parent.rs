@@ -4,8 +4,6 @@
 //! (`StandardDefs.java:762-767`). Needs `FLEX_HOME` for the
 //! harvested views (skip precedent: `component_info`).
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
 use ash_driver::{Driver, NullBenchmark, SwcAdapter};
 use ash_resolve::{CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime};

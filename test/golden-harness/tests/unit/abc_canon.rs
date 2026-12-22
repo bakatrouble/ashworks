@@ -7,8 +7,6 @@
 //! implementation's encoding drifts, one side's assertion fails against
 //! the other's literal expectations.
 
-#![expect(clippy::expect_used, reason = "unit test: fail loudly on bugs")]
-
 use golden_harness::abc_canon::{abc_sha256, doabc_phaseout_order_shape, doabc_sha256};
 
 fn unhex(s: &str) -> Vec<u8> {

@@ -44,10 +44,6 @@ const CATALOG: &str = r#"<?xml version="1.0" encoding="utf-8"?>
   </files>
 </swc>"#;
 
-#[expect(
-    clippy::unwrap_used,
-    reason = "fixture builder: constructed entries always write"
-)]
 fn synthetic_swc(catalog: &str, library_swf: &[u8]) -> Vec<u8> {
     let mut buf = Cursor::new(Vec::new());
     {

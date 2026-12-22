@@ -5,8 +5,6 @@
 //! live-structure + stored-size consistency only (see each
 //! fallback's docs).
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
-
 /// Structural acceptance for one hash-mismatching DoABC under
 /// `ABC-DEBUG-PATH`: the live unit's debug-file strings (reconstructed
 /// or plain absolutized source paths) must all share one directory

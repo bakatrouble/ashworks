@@ -73,7 +73,6 @@ fn compc_invocation_option_def_shapes() {
 }
 
 #[test]
-#[allow(clippy::unwrap_used, reason = "test fixtures are tiny and local")]
 fn toml_interpreter_matches_serde_for_compc_groups() {
     let toggles = Toggles {
         compute_digest: Some(true),

@@ -105,7 +105,6 @@ fn define_scaling_grid(character_id: u16) -> Vec<u8> {
     tag_bytes(78, &payload)
 }
 
-#[expect(clippy::expect_used, reason = "test fixture parse")]
 fn symbols(bytes: &[u8]) -> (Swf, HashMap<String, i32>) {
     let swf = Swf::from_bytes(bytes).expect("assets.swf parses");
     let mut map: HashMap<String, i32> = HashMap::new();
@@ -211,7 +210,6 @@ fn assets_swf_synthesis_is_deterministic() {
     assert_eq!(first, second);
 }
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn symbol_class_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());

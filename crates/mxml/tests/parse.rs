@@ -2,7 +2,7 @@
 //! text in `tests/snapshots/*.dump`. Run with `BLESS=1` to regenerate
 //! snapshots after an intentional grammar change, then review the diff.
 
-#![expect(
+#![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

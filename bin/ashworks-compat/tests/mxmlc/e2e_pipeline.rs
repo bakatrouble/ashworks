@@ -5,7 +5,11 @@
 //! Hermetic: tiny inline fixtures only, no SDK checkout needed. The full
 //! 50-case blessed matrix lives in.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

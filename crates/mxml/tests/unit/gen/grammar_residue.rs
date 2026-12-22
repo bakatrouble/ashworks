@@ -5,11 +5,6 @@
 //! `ComponentBuilder.qualifiedAttribute` ComponentBuilder.java:289-315).
 //! Public API only, stub component model (`builder_stub`).
 
-#![expect(
-    clippy::unwrap_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
-
 use ash_mxml::parse;
 
 use super::builder_stub::{code, doc, errors};

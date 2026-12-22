@@ -3,7 +3,11 @@
 //!
 //! Each topic file covers one source module through the public API only.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 mod builtin_calls;
 mod cfgap4_cast;

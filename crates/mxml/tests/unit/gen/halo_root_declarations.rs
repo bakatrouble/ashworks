@@ -8,8 +8,6 @@
 //! (watcher chains eligible) instead of falling back to the
 //! skeleton util.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use std::collections::HashSet;
 use std::sync::Arc;
 

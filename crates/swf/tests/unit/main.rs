@@ -1,6 +1,6 @@
 //! Unit tests for the `flex-swf` crate (one module per topic).
 
-#![expect(
+#![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

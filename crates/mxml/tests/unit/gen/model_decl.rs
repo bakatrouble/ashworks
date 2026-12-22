@@ -11,11 +11,6 @@ const HEAD: &str = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
      xmlns:s=\"library://ns.adobe.com/flex/spark\">\
      <fx:Declarations>";
 
-#[expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helper: fail loudly on bugs"
-)]
 fn generated(declarations: &str, tail: &str) -> String {
     let source = format!("{HEAD}{declarations}</fx:Declarations>{tail}</s:Application>");
     let doc = parse(&source).unwrap();

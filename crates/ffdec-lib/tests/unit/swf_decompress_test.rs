@@ -11,20 +11,12 @@ use ffdec_lib::flash::swf::{decompress, get_header_bytes};
 use ffdec_lib::flash::swf_compression::SwfCompression;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 
-#[expect(
-    clippy::expect_used,
-    reason = "test helper compresses in-memory bytes; failure is a test failure"
-)]
 fn zlib_compress(data: &[u8]) -> Vec<u8> {
     let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
     encoder.write_all(data).expect("zlib compress");
     encoder.finish().expect("zlib finish")
 }
 
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper sizes are tiny; conversion cannot fail in tests"
-)]
 fn swf_bytes(signature: [u8; 3], version: u8, payload: &[u8]) -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(&signature);
@@ -231,10 +223,6 @@ fn decompress_harman_zws_round_trip() {
 
 /// Builds a CWS file declaring `declared_payload` uncompressed
 /// payload bytes over the given (possibly damaged) zlib stream.
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper sizes are tiny; conversion cannot fail in tests"
-)]
 fn cws_file(declared_payload: usize, compressed: &[u8]) -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"CWS");

@@ -1,8 +1,3 @@
-#![expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
 //! Shared corpus harness for `compile_inputs`: root discovery,
 //! default-config linkage roles, per-SWC tallying and the merged-context
 //! probe/report/staleness checks. Included via `#[path]` from

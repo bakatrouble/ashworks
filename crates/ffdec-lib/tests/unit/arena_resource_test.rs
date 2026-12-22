@@ -23,10 +23,6 @@ use ffdec_lib::graph::unit_arena::open_unit;
 /// Peak RSS in KiB (Linux `VmHWM` high-water mark, the
 /// same quantity `getrusage(RUSAGE_SELF).ru_maxrss`
 /// reports; read via `/proc` to stay in safe std).
-#[expect(
-    clippy::expect_used,
-    reason = "test helper: /proc/self/status is readable on the test host"
-)]
 fn peak_rss_kib() -> i64 {
     let status = std::fs::read_to_string("/proc/self/status").expect("/proc/self/status readable");
     for line in status.lines() {

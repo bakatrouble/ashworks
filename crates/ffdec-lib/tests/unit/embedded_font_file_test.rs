@@ -108,7 +108,6 @@ fn define_font2_tag_bytes() -> Vec<u8> {
     tag_bytes(48, &define_font2_payload())
 }
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn define_font2_payload() -> Vec<u8> {
     let glyphs: Vec<Vec<u8>> = (0..3).map(glyph_shape_bytes).collect();
     let header_len = 2usize + 1 + 1 + 9 + 2; // id, flags, lang, "TestFont\0", numGlyphs
@@ -153,7 +152,6 @@ fn define_font2_payload() -> Vec<u8> {
     payload
 }
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn export_assets_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());

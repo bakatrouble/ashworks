@@ -23,8 +23,6 @@ use ffdec_lib::flash::tags::tag_stub::{TagStub, read_tag_stub};
 use ffdec_lib::flash::types::rect::Rect;
 use ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord;
 
-#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
-#[expect(clippy::expect_used, reason = "test helper builds in-memory tag bytes")]
 fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     if payload.len() < 63 {
@@ -56,10 +54,6 @@ fn resolve(id: i32, payload: &[u8], version: i32) -> ResolvedTag {
     tag
 }
 
-#[expect(
-    clippy::expect_used,
-    reason = "round-trip serialization is infallible by construction"
-)]
 fn assert_round_trip(id: i32, payload: &[u8], version: i32) -> (ResolvedTag, Vec<u8>) {
     let tag = resolve(id, payload, version);
     let bytes1 = tag.get_data_bytes(version).expect("first serialization");
@@ -259,7 +253,6 @@ fn button_sound_conditional_round_trip() {
 
 /// Minimal FWS with a SymbolClass mapping
 /// "MySound" -> 42 (tags2).
-#[expect(clippy::expect_used, reason = "fixture SWF by construction")]
 fn swf_with_sound_class() -> Swf {
     fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
         let mut out = Vec::new();

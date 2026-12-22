@@ -87,10 +87,6 @@ impl Default for Variant {
 /// ExportAssets, DefineShape, DefineSprite, DefineBitsLossless2,
 /// PlaceObject2, DoAbc2, ShowFrame (+ writer-appended End).
 #[must_use]
-#[expect(
-    clippy::unwrap_used,
-    reason = "fixture builder: the constructed tag set always encodes"
-)]
 pub fn rich_swf(variant: &Variant) -> Vec<u8> {
     let lossless_data = vec![0x11, 0x22, 0x33, 0xFF, 0x44, 0x55, 0x66, 0xFF];
     let bounds = Rectangle {

@@ -8,7 +8,6 @@ use std::sync::Arc;
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
-#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     let word = (id << 6) | length_code;
     [
@@ -17,7 +16,6 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     ]
 }
 
-#[expect(clippy::unwrap_used, reason = "test helper sizes are tiny")]
 fn tag_bytes(id: i32, payload: &[u8]) -> Vec<u8> {
     let mut bytes = tag_header_word(id, i32::try_from(payload.len()).unwrap()).to_vec();
     bytes.extend_from_slice(payload);
@@ -28,7 +26,6 @@ fn tag_bytes(id: i32, payload: &[u8]) -> Vec<u8> {
 /// SetBackgroundColor(9) RGB(1,2,3), DefineBinaryData
 /// (87) id 7 with data [9,8], a duplicate id-7
 /// DefineBinaryData (data [5]), ShowFrame, End.
-#[expect(clippy::unwrap_used, reason = "test helper sizes are tiny")]
 fn minimal_swf() -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -138,7 +135,6 @@ fn container_lossless2_character_collected() {
 /// with per-index distinct payloads, so any
 /// reordering or payload mix-up changes the
 /// saved bytes.
-#[expect(clippy::unwrap_used, reason = "test helper sizes are tiny")]
 fn multi_tag_swf() -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");

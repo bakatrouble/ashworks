@@ -9,7 +9,11 @@
 //! order (the reference iterates a hash set); both are pinned
 //! by these goldens.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use std::env;
 use std::fs;

@@ -6,8 +6,6 @@
 //! source fold must carry the same metadata the SWC harvest does.
 //! Hermetic framework stubs mirror `sibling_resolution`.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
 use ash_driver::{Driver, NullBenchmark, SwcAdapter};
 use ash_prelink::prelink::DependencyPreLink;

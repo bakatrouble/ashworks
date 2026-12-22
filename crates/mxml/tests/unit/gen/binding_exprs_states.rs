@@ -18,12 +18,6 @@
 //!   445-447`, `OkCoerceToArray` at AbstractBuilder.java:949-955),
 //!   so the empty array assignment/factory is emitted.
 
-#![expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel};
 use ash_mxml::{GenOptions, generate, parse};
 

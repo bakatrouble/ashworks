@@ -1,0 +1,19 @@
+id: test-remove-unwrap-expect-attr
+language: Rust
+severity: hint
+message: >-
+  Pure `#[expect(clippy::unwrap_used|expect_used, reason = ..)]`
+  (or the `allow` spelling) under a `tests/` directory.
+  Test binary roots carry one crate-level
+  `#![allow(clippy::unwrap_used, clippy::expect_used, reason = ..)]`
+  instead (rust-clippy #13981), so the per-item attribute is
+  redundant. Apply only under `tests/` paths with
+  `ast-grep scan -r <this file> -U <tests dirs>`; never under
+  `src/` (production expects stay). Mixed attributes that also
+  name other lints do not match this rule; strip only the
+  unwrap/expect names from those by hand.
+rule:
+  all:
+    - kind: attribute_item
+    - regex: '(?s)^#\[\s*(expect|allow)\(\s*clippy::(unwrap_used|expect_used)(\s*,\s*clippy::(unwrap_used|expect_used))?\s*,\s*reason\s*=.*\)\s*\]$'
+fix: ""

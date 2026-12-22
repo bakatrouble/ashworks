@@ -15,7 +15,6 @@ use ffdec_lib::flash::tags::tag_stub::read_tag_stub;
 use ffdec_lib::flash::types::cxform::Cxform;
 use ffdec_lib::flash::types::cxform_with_alpha::CxformWithAlpha;
 
-#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     let word = (id << 6) | length_code;
     [
@@ -24,7 +23,6 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     ]
 }
 
-#[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
 fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
@@ -60,7 +58,6 @@ fn define_button_sound_conditional_infos() {
     }
 }
 
-#[expect(clippy::unwrap_used, reason = "char1 info present by construction")]
 fn assert_button_sound_fields(tag: &DefineButtonSoundTag) {
     assert_eq!(tag.button_id, 5);
     assert_eq!(tag.button_sound_char0, 0);

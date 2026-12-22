@@ -5,12 +5,6 @@
 //! `parseRootAttributes` parsing, and root/declaration invalid-attribute
 //! checks. Public API only, synthetic inputs.
 
-#![expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
-
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo, ValidationError};
 use ash_mxml::{GenOptions, generate, parse};
 use std::collections::{HashMap, HashSet};

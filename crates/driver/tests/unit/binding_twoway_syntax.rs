@@ -4,8 +4,6 @@
 //! `AbstractSyntaxTreeUtil.parseExpression` (`:1302-1305`), so a broken
 //! expression reports twice — at the document end and the binding line.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_as3::adapters::MxmlAdapter;
 use ash_driver::{Driver, NullBenchmark};
 use ash_resolve::{CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime};

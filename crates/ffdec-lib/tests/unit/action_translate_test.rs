@@ -72,10 +72,6 @@ fn run(action: &dyn Action, stack: &mut TranslateStack, output: &mut Vec<ItemId>
         .collect();
 }
 
-#[expect(
-    clippy::expect_used,
-    reason = "test helper: unit arena installed by the translate stack"
-)]
 fn render_at(output: &[ItemId], index: usize) -> String {
     let arena = current_arena().expect("unit arena");
     render(arena.borrow().get(output[index]))

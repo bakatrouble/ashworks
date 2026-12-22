@@ -4,8 +4,6 @@
 //! (`TextParser.parseBindingExpression`, TextParser.java:317-378),
 //! never a bare-identifier source.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_mxml::{GenOptions, generate, parse};
 
 fn generate_main(source: &str) -> String {

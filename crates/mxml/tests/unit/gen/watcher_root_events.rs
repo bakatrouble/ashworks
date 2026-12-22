@@ -66,10 +66,6 @@ impl ComponentModel for RootPropModel {
     }
 }
 
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
 fn binding_chains(doc_text: &str, with_model: bool) -> Option<Vec<(usize, Vec<String>)>> {
     let doc = parse(doc_text).unwrap();
     let mut opts = GenOptions::new("", "WatcherRoot");

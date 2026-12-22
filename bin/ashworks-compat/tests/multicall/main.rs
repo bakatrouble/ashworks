@@ -4,7 +4,11 @@
 //! explicit `ashworks-compat <tool>` form, with each tool's
 //! argv/help/exit-code behavior unchanged.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};

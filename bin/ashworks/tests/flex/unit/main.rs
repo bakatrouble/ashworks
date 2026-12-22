@@ -9,9 +9,9 @@
 //! `mxmlc`'s multi-target tests use, because raw SWF bytes are
 //! never run-to-run stable.
 
-#![expect(
-    clippy::expect_used,
+#![allow(
     clippy::unwrap_used,
+    clippy::expect_used,
     reason = "integration test: fail loudly on bugs"
 )]
 

@@ -1,5 +1,11 @@
 //! Unit tests for `golden-harness` (public API only; see `src/` for the code).
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
 mod abc_canon;
 mod assets_swf_hash;
 mod font3_cmp;

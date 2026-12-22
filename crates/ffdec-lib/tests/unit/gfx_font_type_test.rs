@@ -79,10 +79,6 @@ fn font_bytes() -> Vec<u8> {
     out
 }
 
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper parses a known-good fixture"
-)]
 fn parse_fixture_font() -> FontType {
     let bytes = font_bytes();
     assert_eq!(bytes.len(), 42);
@@ -159,7 +155,6 @@ fn edge_h12_and_variable_readers() {
     assert_eq!(gis.read_ui30().unwrap(), 100_000);
 }
 
-#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     let word = (id << 6) | length_code;
     [

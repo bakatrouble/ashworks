@@ -7,8 +7,6 @@
 //! same-class-name targets in different directories (shared-load
 //! template built under concurrent lock contention).
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
-
 use std::io::Write as _;
 
 use super::multi_target::{base_args, exit_n, masked_tag_dump, run_raw, scratch, write_as};

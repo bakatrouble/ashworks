@@ -11,11 +11,6 @@
 //! (`ValueInitializer.java:519-530,872-894`), orphan layers
 //! (SyntaxAnalyzer.java:513-517; DocumentBuilder.java:571-585).
 
-#![expect(
-    clippy::unwrap_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
-
 use std::sync::Arc;
 
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};

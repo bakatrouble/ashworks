@@ -13,7 +13,6 @@ use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::export::export_package_with;
 use ffdec_lib::flash::xfl::{FlaVersion, XflExportSettings};
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -28,7 +27,6 @@ fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn swf_with_tags(tags: &[Vec<u8>]) -> Swf {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");

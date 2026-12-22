@@ -4,7 +4,6 @@
 use ash_mxml::r#gen::{GenOptions, generate};
 use ash_mxml::parse;
 
-#[expect(clippy::unwrap_used, reason = "test helper: fixtures are known-valid")]
 fn gen_with(source: &str, opts: &GenOptions) -> String {
     let doc = parse(source).unwrap();
     generate(&doc, opts).unwrap().code

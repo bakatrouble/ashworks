@@ -67,7 +67,6 @@ fn clip_actions_payload(actions: &[u8]) -> Vec<u8> {
     payload.extend_from_slice(&[0x01, 0x00]); // all flags: load
     payload.extend_from_slice(&[0x00, 0x00]); // flags tail
     payload.extend_from_slice(&[0x01, 0x00, 0x00, 0x00]); // record flags
-    #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
     let size = u32::try_from(actions.len()).unwrap();
     payload.extend_from_slice(&size.to_le_bytes());
     payload.extend_from_slice(actions);

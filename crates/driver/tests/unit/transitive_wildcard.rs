@@ -4,8 +4,6 @@
 //! in the merged component views — the type-table candidates rule
 //! (`CompilerAPI.hasDefinition`, `CompilerAPI.java:3398-3410`).
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_as3::adapters::MxmlAdapter;
 use ash_resolve::resolve::{
     AbcCache, AbcMemberTables, component_info_with_sources, source_class_extent,

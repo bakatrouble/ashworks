@@ -7,8 +7,6 @@
 //! both decoded sides are identical (codes, metrics, shapes); only
 //! the three spellings above differ, 41 vs 44 bytes.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
-
 use std::path::PathBuf;
 
 use super::areas::CaseInput;

@@ -1,0 +1,18 @@
+id: test-remove-inner-unwrap-expect-attr
+language: Rust
+severity: hint
+message: >-
+  Pure `#![expect(clippy::unwrap_used|expect_used, reason = ..)]`
+  (or the `allow` spelling) in a submodule file under `tests/`.
+  The test binary root's crate-level
+  `#![allow(clippy::unwrap_used, clippy::expect_used, reason = ..)]`
+  covers the module, so this inner attribute is redundant
+  (an `expect` here would be unfulfilled under the crate
+  allow). Apply only to submodule files under `tests/` with
+  `ast-grep scan -r <this file> -U <files>`; test root files
+  use `test-root-expect-to-allow.yml` instead.
+rule:
+  all:
+    - kind: inner_attribute_item
+    - regex: '(?s)^#!\[\s*(expect|allow)\(\s*clippy::(unwrap_used|expect_used)(\s*,\s*clippy::(unwrap_used|expect_used))?\s*,\s*reason\s*=.*\)\s*\]$'
+fix: ""

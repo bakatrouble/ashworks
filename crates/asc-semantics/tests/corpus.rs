@@ -15,7 +15,7 @@
 //! `corpus_emit_ruffle` (the corpus is scratch, not a repo fixture;
 //! recollect per to re-enable).
 
-#![expect(
+#![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

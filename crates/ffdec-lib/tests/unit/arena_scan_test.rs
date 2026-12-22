@@ -21,11 +21,6 @@
 //! `ARENA_SCAN_BLESS=1` set, then lower `EXPECTED_MAX` to the
 //! new total printed by the test.
 
-#![expect(
-    clippy::expect_used,
-    reason = "scan helpers panic with locating messages on missing fixture files by design"
-)]
-
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 

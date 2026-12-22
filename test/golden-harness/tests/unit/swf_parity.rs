@@ -1,5 +1,5 @@
 //! SWF parity comparison tests.
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+
 use ash_linker::link::minimal_abc_bytes;
 use ash_linker::movie::{
     FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie, metadata_xml,

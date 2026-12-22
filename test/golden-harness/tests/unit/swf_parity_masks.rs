@@ -1,5 +1,5 @@
 //! SWF parity mask tests (A5 define-run reorder, A6 embed-hash).
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+
 use ash_linker::link::minimal_abc_bytes;
 use ash_linker::movie::{FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie};
 use golden_harness::swf_parity::{SwfParity, compare_swf};

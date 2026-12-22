@@ -11,8 +11,6 @@
 //! main document that is a container, or — only at version >= 4 —
 //! a simple-style component (`StandardDefs.java:762-766,825-829`).
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel};
 use ash_mxml::{GenOptions, generate, parse};
 

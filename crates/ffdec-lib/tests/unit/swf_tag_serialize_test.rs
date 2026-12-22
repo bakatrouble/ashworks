@@ -14,8 +14,6 @@ use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag_with_version};
 use ffdec_lib::flash::tags::tag_stub::{TagStub, read_tag_stub};
 
-#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
-#[expect(clippy::expect_used, reason = "test helper builds in-memory tag bytes")]
 fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     if payload.len() < 63 {
@@ -50,10 +48,6 @@ fn resolve(id: i32, payload: &[u8], version: i32) -> ResolvedTag {
 
 /// Parse -> serialize -> parse -> serialize must
 /// be stable; returns (first tag, first bytes).
-#[expect(
-    clippy::expect_used,
-    reason = "round-trip serialization is infallible by construction"
-)]
 fn assert_round_trip(id: i32, payload: &[u8], version: i32) -> (ResolvedTag, Vec<u8>) {
     let tag = resolve(id, payload, version);
     let bytes1 = tag.get_data_bytes(version).expect("first serialization");

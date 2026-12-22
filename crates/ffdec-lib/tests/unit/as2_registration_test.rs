@@ -11,7 +11,6 @@ use ffdec_lib::flash::xfl::as2_registration::As2RegistrationAnalysis;
 use ffdec_lib::flash::xfl::as2_registration::registration::has_registration;
 use ffdec_lib::flash::xfl::component_definition::{ComponentDefinition, ComponentParameter};
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -26,7 +25,6 @@ fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-#[expect(clippy::expect_used, reason = "test fixture sizes are tiny")]
 fn swf_bytes(version: u8, tags: &[Vec<u8>]) -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -44,7 +42,6 @@ fn swf_bytes(version: u8, tags: &[Vec<u8>]) -> Vec<u8> {
     data
 }
 
-#[expect(clippy::expect_used, reason = "test fixture sizes are tiny")]
 fn push_str(text: &str) -> Vec<u8> {
     // Push (0x96), UI16 body length, type 0 (string).
     let mut out = vec![0x96, u8::try_from(text.len() + 2).expect("tiny"), 0, 0];
@@ -181,7 +178,6 @@ fn place_with_clip_actions(character_id: u16, records_payload: &[u8]) -> Vec<u8>
 
 /// One v5 record: flags UI16, size UI32, action bytes;
 /// followed by the clear-flags terminator.
-#[expect(clippy::expect_used, reason = "test fixture sizes are tiny")]
 fn record_v5(flags: [u8; 2], actions: &[u8]) -> Vec<u8> {
     let mut out = flags.to_vec();
     out.extend_from_slice(&u32::try_from(actions.len()).expect("tiny").to_le_bytes());

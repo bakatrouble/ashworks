@@ -20,8 +20,6 @@
 //!   `\x` pair keeps both characters. Reached through
 //!   `ValueInitializer.literalString` (`:1548-1551`).
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_mxml::r#gen::{
     ComponentInfo, ComponentModel, GenError, PropertyInfo, is_binding_expression,
     is_two_way_binding_expression,

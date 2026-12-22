@@ -3,12 +3,6 @@
 //! bracketed lists, quote-aware splits, surviving empty elements,
 //! and unescaped-token binding detection on state filters.
 
-#![expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
 use ash_driver::{Driver, NullBenchmark, SwcAdapter};
 use ash_resolve::{CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime};

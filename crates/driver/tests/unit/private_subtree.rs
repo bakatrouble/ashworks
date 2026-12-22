@@ -5,8 +5,6 @@
 //! extra-attribute pass (`SyntaxAnalyzer.java:403-405,532-587` with
 //! `PrivateNode.attributes = {}`, `PrivateNode.java:38-41`).
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_as3::adapters::MxmlAdapter;
 use ash_driver::{Driver, NullBenchmark};
 use ash_resolve::{CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime};

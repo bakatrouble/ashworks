@@ -4,7 +4,11 @@
 //! in-place. Each case must exit 3 (valve: fall back to FFDec) and
 //! write no output file.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use ash_swf::raw::TAG_DO_ABC2;
 use ash_swf::raw::{HeaderForm, TagOut, assemble_zlib};

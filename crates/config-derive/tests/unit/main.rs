@@ -4,6 +4,10 @@
 //! `#[derive(FlexConfig)]` definition generates the clap, serde,
 //! and merge/env surfaces.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 mod derive_smoke;

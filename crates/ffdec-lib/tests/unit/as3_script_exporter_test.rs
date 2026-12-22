@@ -16,7 +16,6 @@ use ffdec_lib::flash::exporters::script::as3_script_exporter::{
 use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use ffdec_lib::flash::swf::Swf;
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -31,7 +30,6 @@ pub(super) fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn swf_with_tags(tags: &[Vec<u8>]) -> Swf {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -153,13 +151,11 @@ pub(super) fn script_with(traits: Vec<Trait>) -> Script {
     }
 }
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn doabc_tag(abc: &Abc) -> Vec<u8> {
     let bytes = ash_abc_core::structured::encode_abc(abc).unwrap();
     tag_bytes(72, &bytes)
 }
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn symbol_class_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());

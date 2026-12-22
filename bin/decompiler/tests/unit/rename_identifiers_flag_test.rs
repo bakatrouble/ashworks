@@ -14,7 +14,6 @@ use crate::fixtures::{swf_with_tags, tag_bytes, temp_dir};
 
 /// SWF whose only class is `9bad.pkg.9Class`
 /// extending `Sprite`.
-#[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn obfuscated_swf() -> Vec<u8> {
     let abc = Abc {
         minor: 16,
@@ -82,7 +81,6 @@ fn obfuscated_swf() -> Vec<u8> {
 }
 
 /// Reads every file under `root` as (relative, bytes).
-#[allow(clippy::unwrap_used, reason = "test fixtures are tiny and local")]
 fn read_tree(root: &std::path::Path) -> Vec<(String, Vec<u8>)> {
     let mut files = Vec::new();
     let mut stack = vec![root.to_path_buf()];
@@ -104,7 +102,6 @@ fn read_tree(root: &std::path::Path) -> Vec<(String, Vec<u8>)> {
     files
 }
 
-#[allow(clippy::unwrap_used, reason = "test assertions parse our own JSON")]
 fn run_export(
     dir: &std::path::Path,
     tag: &str,
@@ -149,7 +146,6 @@ fn rename_map_without_rename_exits_two() {
 }
 
 #[test]
-#[allow(clippy::unwrap_used, reason = "test assertions parse our own JSON")]
 fn rename_export_applies_map_and_writes_report() {
     let dir = temp_dir("rename-export");
     let map_path = dir.join("map.json");

@@ -4,8 +4,6 @@
 //! fails (`ChildNodeHandler.java:115-152`,
 //! `ComponentBuilder.java:665-708`, `AbstractBuilder.java:792-821`).
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
 use ash_driver::{Driver, NullBenchmark, SwcAdapter};
 use ash_resolve::{CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime};

@@ -9,8 +9,6 @@
 //! `tests/fabricated/verify-allowlist.tsv` (scope `port`). Port output
 //! is expected clean; reference tolerances live under scope `blessed`.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
-
 use std::collections::BTreeMap;
 use std::path::Path;
 

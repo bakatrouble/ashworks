@@ -11,8 +11,6 @@
 //! files live in a scratch dir wired as the compile source path and
 //! staged up front (the CLI's component staging shape).
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
 use ash_driver::{Driver, NullBenchmark, SwcAdapter};
 use ash_prelink::prelink::DependencyPreLink;

@@ -7,7 +7,6 @@ use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::ComponentDefinition;
 use ffdec_lib::flash::xfl::component_definition::ComponentDefinitionError;
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     let word = u32::from(id) << 6 | u32::try_from(payload.len()).unwrap();
@@ -16,10 +15,6 @@ fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-#[expect(
-    clippy::unwrap_used,
-    reason = "test fixture bytes are valid by construction"
-)]
 fn swf_with_tags(tags: &[Vec<u8>]) -> Swf {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -32,7 +27,6 @@ fn swf_with_tags(tags: &[Vec<u8>]) -> Swf {
         data.extend_from_slice(tag);
     }
     data.extend_from_slice(&tag_bytes(0, &[]));
-    #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
     let file_size = u32::try_from(data.len()).unwrap();
     data[4..8].copy_from_slice(&file_size.to_le_bytes());
     Swf::from_bytes(&data).unwrap()

@@ -6,12 +6,6 @@
 //! operands (`instanceof Number`) create no watcher
 //! (`watchIdentifier` `:1298-1353`).
 
-#![expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use ash_mxml::{GenOptions, generate, parse};
 
 const SCRIPT: &str = "<fx:Script><![CDATA[\

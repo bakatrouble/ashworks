@@ -8,11 +8,6 @@
 //! additionally takes the `_r` reset argument and destructor
 //! (`ValueInitializer.java:254-258,671-698`).
 
-#![expect(
-    clippy::unwrap_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
-
 use std::sync::Arc;
 
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};

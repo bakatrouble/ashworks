@@ -34,10 +34,6 @@ fn app(inner: &str) -> String {
 }
 
 /// Text of the first `fx:Script` child of the root.
-#[expect(
-    clippy::expect_used,
-    reason = "test helper: synthetic documents must parse with a script child"
-)]
 fn script_text(source: &str) -> String {
     let doc = parse(source).expect("document must parse");
     let Node::Application { children, .. } = &doc.root else {

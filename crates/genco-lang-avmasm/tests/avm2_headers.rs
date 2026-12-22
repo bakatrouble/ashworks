@@ -1,13 +1,15 @@
 //! AVM2 header items: method/body/trait/class headers.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
 use genco_lang_avmasm::{
     BodyHeaderItem, ClassInfo, MethodHeaderItem, Tokens, TraitHeaderItem, TraitKind, TraitMetadata,
 };
 
-#[expect(
-    clippy::expect_used,
-    reason = "test helper: formatting in tests must succeed"
-)]
 fn format(tokens: &Tokens) -> String {
     genco_lang_avmasm::FormatOptions::default()
         .format_file(tokens)

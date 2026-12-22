@@ -23,7 +23,6 @@ use super::as3_script_exporter_test::{file_attributes_as3, swf_with_tags, tag_by
 use super::embedded_assets_test::{define_bits_jpeg2, symbol_class_tag};
 use image::codecs::jpeg::JpegEncoder;
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn export_assets_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     let mut payload = Vec::new();
     payload.extend_from_slice(&u16::try_from(pairs.len()).unwrap().to_le_bytes());
@@ -35,7 +34,6 @@ fn export_assets_tag(pairs: &[(u16, &str)]) -> Vec<u8> {
     tag_bytes(56, &payload)
 }
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn define_bits_jpeg3(id: u16, jpeg: &[u8], alpha: &[u8]) -> Vec<u8> {
     // CharacterID + UI32 alphaDataOffset (= JPEG
     // length, Java DefineBitsJPEG3Tag.readData)
@@ -176,7 +174,6 @@ fn embed_lines_use_export_names_and_routed_extension() {
     );
 }
 
-#[expect(clippy::expect_used, reason = "test fixture jpeg setup")]
 fn tiny_jpeg() -> Vec<u8> {
     let mut buf = Vec::new();
     let mut enc = JpegEncoder::new(&mut buf);
@@ -186,7 +183,6 @@ fn tiny_jpeg() -> Vec<u8> {
     buf
 }
 
-#[expect(clippy::expect_used, reason = "test fixture zlib setup")]
 fn zlib_bytes(data: &[u8]) -> Vec<u8> {
     use std::io::Write as _;
     let mut enc = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());

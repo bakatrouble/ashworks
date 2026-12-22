@@ -3,9 +3,9 @@
 //! [`ash_compiler::compile_argv`], hermetic minimal-config fixtures
 //! in the pattern of the mxmlc check-mode tests.
 
-#![expect(
-    clippy::expect_used,
+#![allow(
     clippy::unwrap_used,
+    clippy::expect_used,
     reason = "integration test: fail loudly on bugs"
 )]
 

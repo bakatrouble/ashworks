@@ -1,0 +1,21 @@
+id: test-root-expect-to-allow
+language: Rust
+severity: hint
+message: >-
+  Crate-level pure unwrap/expect `expect`/`allow` in a test
+  binary root under `tests/`. Rewrite to the single
+  crate-level `#![allow(clippy::unwrap_used, clippy::expect_used, reason = ..)]`
+  that covers helpers in `tests/` (rust-clippy #13981:
+  `allow-*-in-tests` does not reach workspace-member helper
+  modules). Apply only to test root files with
+  `ast-grep scan -r <this file> -U <root files>`.
+rule:
+  all:
+    - kind: inner_attribute_item
+    - regex: '(?s)^#!\[\s*(expect|allow)\(\s*clippy::(unwrap_used|expect_used)(\s*,\s*clippy::(unwrap_used|expect_used))?\s*,\s*reason\s*=.*\)\s*\]$'
+fix: |-
+  #![allow(
+      clippy::unwrap_used,
+      clippy::expect_used,
+      reason = "integration test: fail loudly on bugs"
+  )]

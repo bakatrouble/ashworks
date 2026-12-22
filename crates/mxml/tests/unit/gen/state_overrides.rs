@@ -43,10 +43,6 @@ impl ComponentModel for OverrideModel {
 
 /// Like [`generated`] but with a caller-supplied `<s:states>` block and
 /// optional caller-supplied root attributes.
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
 fn generated_states(states: &str, root_attrs: &str, body: &str, class: &str) -> String {
     let doc = parse(&format!(
         "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\"{root_attrs}>\
@@ -59,10 +55,6 @@ fn generated_states(states: &str, root_attrs: &str, body: &str, class: &str) -> 
     generate(&doc, &opts).unwrap().code
 }
 
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
 fn generated(body: &str, class: &str) -> String {
     let doc = parse(&format!(
         "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\

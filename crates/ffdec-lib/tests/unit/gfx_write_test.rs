@@ -73,10 +73,6 @@ fn gfx_primitives_round_trip() {
     assert_eq!(gis.read_float().unwrap(), 1.5);
 }
 
-#[expect(
-    clippy::expect_used,
-    reason = "edge bytes written by the port writer parse by construction"
-)]
 fn edge_round_trip(edge: &EdgeType) -> EdgeType {
     let mut sos = SwfOutputStream::new(3, "UTF-8");
     {
@@ -120,11 +116,6 @@ fn edge_write_bands_round_trip() {
     assert_edge(&EdgeType::new_quad(100_000, -100_000, 200_000, -200_000));
 }
 
-#[expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "masked header bytes always fit u8; test helper builds in-memory bytes"
-)]
 fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     if payload.len() < 63 {

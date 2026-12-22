@@ -4,12 +4,6 @@
 //! calls, and sibling-class receivers — all against the synthetic
 //! model (Java `DataBindingFirstPassEvaluator` creation order).
 
-#![expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "integration test: fail loudly on bugs"
-)]
-
 use std::sync::Arc;
 
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};

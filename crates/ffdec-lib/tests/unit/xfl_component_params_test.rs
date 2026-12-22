@@ -13,7 +13,6 @@ use ffdec_lib::flash::xfl::FlaVersion;
 use ffdec_lib::flash::xfl::XflExportSettings;
 use ffdec_lib::flash::xfl::export::convert_swf;
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -28,7 +27,6 @@ fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-#[expect(clippy::expect_used, reason = "test fixture sizes are tiny")]
 fn swf_bytes(tags: &[Vec<u8>]) -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -62,7 +60,6 @@ fn trait_record(name: u32, kind: u8, slot_or_disp: u32, type_or_target: u32) -> 
 /// instance with a `comp` slot and a `__setProp_comp_0`
 /// method (guards + three literal sets + guards).
 #[expect(
-    clippy::expect_used,
     clippy::too_many_lines,
     reason = "hand-built bytecode fixture; sizes are tiny"
 )]

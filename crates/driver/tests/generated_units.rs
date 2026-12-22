@@ -7,7 +7,7 @@
 //! the stub framework definitions in `generated_unit_symbols`,
 //! mirroring production's SWC catalog.
 
-#![expect(
+#![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

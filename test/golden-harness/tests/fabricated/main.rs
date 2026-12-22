@@ -28,6 +28,12 @@
 //! canonical link-report line (against a reference run) in the additive
 //! `link_divergence` report field; verdicts are unchanged.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
 mod abc_cmp;
 mod areas;
 mod catalog_canon;

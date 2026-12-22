@@ -4,6 +4,10 @@
 //! (`digest_golden`), driving the `ashworks digest`
 //! subcommand's legacy-argv forwarding.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 mod cli;

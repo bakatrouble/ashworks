@@ -42,7 +42,6 @@ fn minimal_inner_bytes() -> Vec<u8> {
     out
 }
 
-#[expect(clippy::expect_used, reason = "test helper builds in-memory SWF bytes")]
 fn outer_with(tag: DefineBinaryDataTag) -> Swf {
     let mut outer = Swf::from_bytes(&minimal_inner_bytes()).expect("outer parses");
     outer.tags.push(ResolvedTag::DefineBinaryData(tag));

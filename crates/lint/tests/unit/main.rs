@@ -1,7 +1,11 @@
 //! Unit tests for `flex-lint` (public API only; moved with
 //! the linter code from `flex-sdk-cli`).
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 mod lint_closeout_tests;
 mod lint_semis_tests;

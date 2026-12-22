@@ -1,5 +1,11 @@
 //! Unit tests for the `swf-inspect` crate (one module per topic).
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
 mod abc_symbolic_tests;
 mod abc_tests;
 mod cli_tests;

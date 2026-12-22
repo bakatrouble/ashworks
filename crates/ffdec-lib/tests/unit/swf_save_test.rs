@@ -9,7 +9,6 @@ use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::swf_compression::SwfCompression;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
-#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     let word = (id << 6) | length_code;
     [
@@ -18,7 +17,6 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     ]
 }
 
-#[expect(clippy::unwrap_used, reason = "test helper sizes are tiny")]
 fn tag_bytes(id: i32, payload: &[u8]) -> Vec<u8> {
     let mut bytes: Vec<u8> = Vec::new();
     if payload.len() < 63 {
@@ -35,7 +33,6 @@ fn tag_bytes(id: i32, payload: &[u8]) -> Vec<u8> {
     bytes
 }
 
-#[expect(clippy::unwrap_used, reason = "test helper builds a minimal SWF")]
 fn swf_with_tags(tags: &[(i32, Vec<u8>)], version: u8) -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");

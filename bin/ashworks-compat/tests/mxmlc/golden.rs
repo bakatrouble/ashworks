@@ -4,7 +4,11 @@
 //! golden here ends at resolution: exit codes, stderr markers, and the
 //! dumped XML bytes.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use std::path::PathBuf;
 use std::process::Command;

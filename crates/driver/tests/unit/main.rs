@@ -2,7 +2,7 @@
 //!
 //! One module per topic; each file stays under 400 lines.
 
-#![expect(
+#![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

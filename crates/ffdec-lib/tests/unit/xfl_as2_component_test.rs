@@ -14,7 +14,6 @@ use ffdec_lib::flash::xfl::FlaVersion;
 use ffdec_lib::flash::xfl::XflExportSettings;
 use ffdec_lib::flash::xfl::export::convert_swf;
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -29,7 +28,6 @@ fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-#[expect(clippy::expect_used, reason = "test fixture sizes are tiny")]
 fn swf_bytes(tags: &[Vec<u8>]) -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
@@ -47,7 +45,6 @@ fn swf_bytes(tags: &[Vec<u8>]) -> Vec<u8> {
     data
 }
 
-#[expect(clippy::expect_used, reason = "test fixture sizes are tiny")]
 fn push_str(text: &str) -> Vec<u8> {
     let mut out = vec![0x96, u8::try_from(text.len() + 2).expect("tiny"), 0, 0];
     out.extend_from_slice(text.as_bytes());
@@ -92,7 +89,6 @@ fn sprite_tag(id: u16) -> Vec<u8> {
     tag_bytes(39, &payload)
 }
 
-#[expect(clippy::expect_used, reason = "test fixture sizes are tiny")]
 fn fixture_swf(with_registration: bool) -> Swf {
     let mut symbols: Vec<u8> = Vec::new();
     symbols.extend_from_slice(&2u16.to_le_bytes());
@@ -128,7 +124,6 @@ fn fixture_swf(with_registration: bool) -> Swf {
     Swf::from_bytes(&swf_bytes(&tags)).expect("fixture swf")
 }
 
-#[expect(clippy::expect_used, reason = "test fixture sizes are tiny")]
 fn acc_element(swf: &Swf) -> ash_xfl::TimelineElement {
     let export = convert_swf(
         swf,

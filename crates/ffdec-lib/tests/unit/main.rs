@@ -3,6 +3,15 @@
 //! TestNG tests (`libsrc/ffdec_lib/test/...`), one file per Java
 //! test class where ported.
 
+// Helpers under `tests/` are linted for unwrap/expect even though
+// `allow-*-in-tests` is set (rust-clippy #13981), so this binary
+// root allows both crate-wide.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
 mod abc_indexing_completion_test;
 mod abc_indexing_seam_test;
 mod abc_indexing_test;

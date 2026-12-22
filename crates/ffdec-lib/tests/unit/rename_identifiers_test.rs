@@ -13,7 +13,6 @@ use ffdec_lib::flash::identifiers_deobfuscation::swf_rename::{
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
@@ -209,7 +208,6 @@ fn fixture_abc() -> Abc {
     }
 }
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn fixture_swf() -> Swf {
     let abc_bytes = ash_abc_core::structured::encode_abc(&fixture_abc()).unwrap();
     let mut symbol_payload: Vec<u8> = Vec::new();

@@ -10,7 +10,11 @@
 //! compiler (`mxmlc`/`compc`) matrices live in `flex-cli`'s
 //! own suite, which can reach their libraries directly.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

@@ -6,8 +6,6 @@
 //! (`AbstractSyntaxTreeLogAdapter.java:88-119`). One-way reads of
 //! valid members stay clean.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
 use ash_driver::{Driver, NullBenchmark, SwcAdapter};
 use ash_prelink::prelink::DependencyPreLink;

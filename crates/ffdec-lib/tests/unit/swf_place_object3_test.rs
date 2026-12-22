@@ -14,7 +14,6 @@ use ffdec_lib::flash::types::filters::filter::Filter;
 use ffdec_lib::flash::types::has_character_id::HasCharacterId;
 use ffdec_lib::flash::types::rgba::Rgba;
 
-#[expect(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     let word = (id << 6) | length_code;
     [
@@ -23,7 +22,6 @@ fn tag_header_word(id: i32, length_code: i32) -> [u8; 2] {
     ]
 }
 
-#[expect(clippy::unwrap_used, reason = "test helper builds in-memory tag bytes")]
 fn stub_for(id: i32, payload: &[u8]) -> TagStub {
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(&tag_header_word(id, i32::try_from(payload.len()).unwrap()));
@@ -57,7 +55,6 @@ fn assert_po3_fields(tag: &PlaceObject3Tag) {
     assert_po3_extras(tag);
 }
 
-#[expect(clippy::unwrap_used, reason = "matrix present by construction")]
 fn assert_po3_core(tag: &PlaceObject3Tag) {
     assert_eq!(tag.get_place_object_num(), 3);
     assert_eq!(tag.depth, 7);

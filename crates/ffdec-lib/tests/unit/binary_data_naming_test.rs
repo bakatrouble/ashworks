@@ -44,7 +44,6 @@ fn minimal_inner_bytes() -> Vec<u8> {
     out
 }
 
-#[expect(clippy::expect_used, reason = "test helper encrypts a fixture")]
 fn named_tag() -> DefineBinaryDataTag {
     let encrypted = PackerKind::MochiCrypt16Bit
         .encrypt(&plain_bytes(), None)

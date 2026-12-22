@@ -6,7 +6,11 @@
 //! compile, and a corrupt entry healing on the next run. All
 //! outputs are byte-compared against the opt-out compile.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

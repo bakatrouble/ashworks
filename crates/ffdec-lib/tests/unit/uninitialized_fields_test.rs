@@ -104,7 +104,6 @@ fn full_path_variants() {
 
 #[expect(
     clippy::cast_possible_truncation,
-    clippy::expect_used,
     reason = "test fixture builder; payloads are tiny"
 )]
 fn write_tag(out: &mut Vec<u8>, id: u32, payload: &[u8]) {
@@ -162,7 +161,6 @@ fn build_swf(tags: &[(u32, Vec<u8>)]) -> Vec<u8> {
     let mut out: Vec<u8> = Vec::new();
     out.extend(b"FWS");
     out.push(5); // version
-    #[expect(clippy::expect_used, reason = "test fixture builder")]
     let file_size = u32::try_from(body.len() + 8).expect("small swf");
     out.extend(file_size.to_le_bytes());
     out.extend(body);

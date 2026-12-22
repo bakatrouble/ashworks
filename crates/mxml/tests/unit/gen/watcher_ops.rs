@@ -6,8 +6,6 @@
 //! child takes `resultForBinding`; deeper segments return to the
 //! service receiver type (`getRef` fallback, `:1054-1099`).
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use std::collections::HashSet;
 use std::sync::Arc;
 

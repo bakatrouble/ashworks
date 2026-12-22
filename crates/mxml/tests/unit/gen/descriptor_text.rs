@@ -6,8 +6,6 @@
 //! elements. Classes with no default property anywhere in their
 //! hierarchy (the mx text classes) emit no text entry.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use std::sync::Arc;
 
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo, generate};

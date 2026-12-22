@@ -10,11 +10,6 @@
 //! onto the override declaration (`postProcessBindingInstance`,
 //! `StatesModel.java:880-920`).
 
-#![expect(
-    clippy::unwrap_used,
-    reason = "test helper: parse/generate must succeed for synthetic input"
-)]
-
 use std::sync::Arc;
 
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel};

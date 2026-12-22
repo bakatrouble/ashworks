@@ -2,8 +2,6 @@
 //! `@` directives, state filters, reparenting, Vector elements, and
 //! binding-expression syntax — the checks that need no SWC type table.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_as3::adapters::MxmlAdapter;
 use ash_driver::{Driver, NullBenchmark};
 use ash_resolve::{CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime};

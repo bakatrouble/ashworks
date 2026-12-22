@@ -8,8 +8,6 @@
 //! (`tests/fabricated/link-swc/gen/common.py::masked_swf_digest`) on
 //! the identical bytes; drift on either side fails here.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
-
 use golden_harness::swf::masked_swf_digest;
 
 fn unhex(s: &str) -> Vec<u8> {

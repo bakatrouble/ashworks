@@ -2,8 +2,6 @@
 //! selectors, filter predicates, and index suffixes (Java
 //! `DataBindingFirstPassEvaluator` XML handling, `:579-649`).
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use std::sync::Arc;
 
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};

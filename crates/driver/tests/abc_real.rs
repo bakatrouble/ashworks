@@ -11,7 +11,11 @@
 //!   `abc_diff.tsv` under the temp dir; per-case ours vs blessed
 //!   method/class/trait counts), refreshed on every run.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use std::path::{Path, PathBuf};
 

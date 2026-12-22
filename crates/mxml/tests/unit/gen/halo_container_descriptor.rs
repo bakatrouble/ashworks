@@ -3,8 +3,6 @@
 //! `_documentDescriptor` assignment for halo-container values on
 //! the factory path (`ValueInitializer.java:533-561`).
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use std::sync::Arc;
 
 use ash_mxml::r#gen::{ComponentInfo, ComponentModel};

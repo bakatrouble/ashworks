@@ -152,10 +152,6 @@ fn full_multiname_printing_and_top_level() {
 
 /// `format_property_tokens` rendered for the assertions
 /// below.
-#[expect(
-    clippy::expect_used,
-    reason = "test helper: unit arena installed by the translate stack"
-)]
 fn format_property(
     object: &dyn GraphTargetItem,
     property: &dyn GraphTargetItem,

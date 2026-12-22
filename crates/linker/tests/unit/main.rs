@@ -1,5 +1,5 @@
 //! Unit tests for `flex-linker` (moved from `src/` per the layout rules).
-#![expect(
+#![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

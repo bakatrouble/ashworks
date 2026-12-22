@@ -8,7 +8,11 @@
 //! with `FLEX_SDK_BIN`. Skips (visibly) when the tree is absent so
 //! plain `cargo test` stays hermetic.
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use std::path::{Path, PathBuf};
 

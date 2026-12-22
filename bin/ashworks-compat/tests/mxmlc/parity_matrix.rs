@@ -27,7 +27,11 @@
 //! scratch dir (case name + pid keys stay distinct within a process)
 //! and its own subprocess.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

@@ -52,7 +52,6 @@ fn fixture_abc() -> Rc<Abc> {
     })
 }
 
-#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 fn empty_swf() -> Rc<Swf> {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");

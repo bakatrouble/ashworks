@@ -19,6 +19,12 @@
 //! Skips gracefully when a root is absent so plain `cargo test` stays
 //! hermetic.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
 #[path = "support/probes.rs"]
 mod probes;
 #[path = "support/scan.rs"]

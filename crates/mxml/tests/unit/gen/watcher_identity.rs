@@ -5,7 +5,6 @@
 
 use ash_mxml::{GenOptions, generate, parse};
 
-#[expect(clippy::unwrap_used, reason = "test helper: fixtures are known-valid")]
 fn renderer_unit(label_attr: &str) -> ash_mxml::r#gen::GeneratedUnit {
     let src = format!(
         "<s:Application xmlns=\"http://ns.adobe.com/mxml/2009\" \

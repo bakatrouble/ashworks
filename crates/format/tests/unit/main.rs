@@ -1,7 +1,7 @@
 //! Unit tests for `flex-format` (public API only; moved with
 //! the formatter code from `flex-sdk-cli`).
 
-#![expect(
+#![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     reason = "integration test: fail loudly on bugs"

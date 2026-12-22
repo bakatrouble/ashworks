@@ -3,8 +3,6 @@
 //! inline-component/definition child counts
 //! (`SyntaxAnalyzer.java:295-482`, messages in `compiler_en.properties`).
 
-#![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
-
 use ash_as3::adapters::MxmlAdapter;
 use ash_driver::{Driver, NullBenchmark};
 use ash_resolve::{CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime};

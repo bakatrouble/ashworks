@@ -11,7 +11,11 @@
 //! (see `.config/nextest.toml`) for nextest runs; set
 //! `ASH_CLASSIC_BIN` to override binary discovery.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 use ash_swf::raw::RawSwf;
 use ash_swf::raw::TAG_DO_ABC2;
