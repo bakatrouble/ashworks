@@ -82,7 +82,7 @@ fn read_tag_stub_short_header() {
     let stub = read_tag_stub(&data, &mut stream).unwrap();
     assert_eq!(stub.tag.id, 82);
     assert_eq!(stub.tag.get_tag_name(), "Unresolved");
-    assert!(!stub.tag.force_write_as_long);
+    assert!(!stub.tag.force_write_as_long());
     assert_eq!(stub.get_data(), vec![1, 2, 3, 4]);
     assert_eq!(stub.get_name(), "Unresolved (tid: 82)");
     assert_eq!(stream.get_pos(), 6);
@@ -100,7 +100,7 @@ fn read_tag_stub_long_header() {
     let mut stream = SwfInputStream::new(&data);
     let stub = read_tag_stub(&data, &mut stream).unwrap();
     assert_eq!(stub.tag.id, 9);
-    assert!(stub.tag.force_write_as_long);
+    assert!(stub.tag.force_write_as_long());
     assert_eq!(stub.tag.get_original_data_length(), 70000);
     assert_eq!(stub.data_length, 70000);
     assert_eq!(stream.get_pos(), 70006);

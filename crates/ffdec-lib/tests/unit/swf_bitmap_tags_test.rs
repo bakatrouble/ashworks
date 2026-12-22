@@ -45,7 +45,7 @@ fn define_bits_and_jpeg2_capture_payload() {
             assert_eq!(tag.get_character_id(), 7);
             assert_eq!(tag.get_data(), vec![0xff, 0xd8, 0xff]);
             let fresh = DefineBitsTag::new();
-            assert!(fresh.tag.force_write_as_long);
+            assert!(fresh.tag.force_write_as_long());
         }
         other => panic!("expected DefineBits, got {other:?}"),
     }

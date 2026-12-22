@@ -30,18 +30,16 @@ fn must_write<T>(what: &str, result: Result<T, impl fmt::Debug>) -> T {
     result.unwrap_or_else(|e| panic!("{what}: {e:?}"))
 }
 
+const FORCE_WRITE_AS_LONG_FLAG: u8 = 1;
+const MODIFIED_FLAG: u8 = 1 << 1;
+const IMPORTED_FLAG: u8 = 1 << 2;
+const IMPORTED_DEEP_FLAG: u8 = 1 << 3;
+
 /// SWF tag (Java abstract `Tag`; data core).
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
-)]
 #[derive(Debug, Clone)]
 pub struct Tag {
     /// Tag id (Java `id`).
     pub id: i32,
-    /// Force long-form header on write (Java
-    /// `forceWriteAsLong`).
-    pub force_write_as_long: bool,
     /// Tag name (Java `tagName`).
     pub tag_name: String,
     /// Original bytes incl. header (Java
@@ -49,12 +47,10 @@ pub struct Tag {
     pub original_range: Option<ByteArrayRange>,
     /// Remaining unread data (Java `remainingData`).
     pub remaining_data: Option<ByteArrayRange>,
-    /// Modified flag (Java `modified`).
-    modified: bool,
-    /// Imported flag (Java `imported`).
-    imported: bool,
-    /// Deep-imported flag (Java `importedDeep`).
-    imported_deep: bool,
+    /// Flag bits: force-write-as-long / modified /
+    /// imported / imported-deep (see the `*_FLAG`
+    /// consts above).
+    flags: u8,
 }
 
 impl Tag {
@@ -64,16 +60,33 @@ impl Tag {
     /// data starts modified, as upstream).
     #[must_use]
     pub fn new(id: i32, name: &str, original_range: Option<ByteArrayRange>) -> Self {
-        let modified = original_range.is_none();
+        let flags = if original_range.is_none() {
+            MODIFIED_FLAG
+        } else {
+            0
+        };
         Self {
             id,
-            force_write_as_long: false,
             tag_name: name.to_string(),
             original_range,
             remaining_data: None,
-            modified,
-            imported: false,
-            imported_deep: false,
+            flags,
+        }
+    }
+
+    /// Force long-form header on write (Java
+    /// `forceWriteAsLong`).
+    #[must_use]
+    pub const fn force_write_as_long(&self) -> bool {
+        self.flags & FORCE_WRITE_AS_LONG_FLAG != 0
+    }
+
+    /// Sets the force-write-as-long flag.
+    pub fn set_force_write_as_long(&mut self, on: bool) {
+        if on {
+            self.flags |= FORCE_WRITE_AS_LONG_FLAG;
+        } else {
+            self.flags &= !FORCE_WRITE_AS_LONG_FLAG;
         }
     }
 
@@ -111,20 +124,28 @@ impl Tag {
 
     /// Sets imported flags (Java `setImported`).
     pub fn set_imported(&mut self, imported: bool, deep: bool) {
-        self.imported = imported;
-        self.imported_deep = deep;
+        if imported {
+            self.flags |= IMPORTED_FLAG;
+        } else {
+            self.flags &= !IMPORTED_FLAG;
+        }
+        if deep {
+            self.flags |= IMPORTED_DEEP_FLAG;
+        } else {
+            self.flags &= !IMPORTED_DEEP_FLAG;
+        }
     }
 
     /// Imported flag (Java `isImported`).
     #[must_use]
     pub const fn is_imported(&self) -> bool {
-        self.imported
+        self.flags & IMPORTED_FLAG != 0
     }
 
     /// Deep-imported flag (Java `isImportedDeep`).
     #[must_use]
     pub const fn is_imported_deep(&self) -> bool {
-        self.imported_deep
+        self.flags & IMPORTED_DEEP_FLAG != 0
     }
 
     /// Sets original range (Java
@@ -206,13 +227,17 @@ impl Tag {
     /// listener notification deferred — see module
     /// doc).
     pub fn set_modified(&mut self, value: bool) {
-        self.modified = value;
+        if value {
+            self.flags |= MODIFIED_FLAG;
+        } else {
+            self.flags &= !MODIFIED_FLAG;
+        }
     }
 
     /// Modified flag (Java `isModified`).
     #[must_use]
     pub const fn is_modified(&self) -> bool {
-        self.modified
+        self.flags & MODIFIED_FLAG != 0
     }
 
     /// Read-only flag (Java `isReadOnly`).
@@ -230,7 +255,7 @@ impl Tag {
         let mut sos = SwfOutputStream::new(version, "UTF-8");
         let tag_id = self.id;
         let mut tag_id_length = tag_id << 6;
-        if data_length <= 62 && !self.force_write_as_long {
+        if data_length <= 62 && !self.force_write_as_long() {
             tag_id_length += i32::try_from(data_length).unwrap_or(63);
             must_write("tag header UI16 write", sos.write_ui16(tag_id_length));
         } else {

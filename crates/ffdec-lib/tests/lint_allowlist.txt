@@ -7,7 +7,7 @@ lint|clippy::module_inception|2
 lint|clippy::needless_pass_by_value|2
 lint|clippy::ptr_arg|1
 lint|clippy::similar_names|6
-lint|clippy::struct_excessive_bools|32
+lint|clippy::struct_excessive_bools|31
 lint|clippy::too_many_arguments|207
 lint|clippy::too_many_lines|185
 lint|clippy::unnecessary_wraps|9
@@ -15,4 +15,4 @@ lint|clippy::unused_self|8
 lint|clippy::while_let_loop|1
 lint|non_upper_case_globals|1
 parity|all|0
-total|all|743
+total|all|742

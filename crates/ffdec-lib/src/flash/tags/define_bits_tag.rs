@@ -43,7 +43,7 @@ impl DefineBitsTag {
     #[must_use]
     pub fn new() -> Self {
         let mut tag = Tag::new(Self::ID, Self::NAME, None);
-        tag.force_write_as_long = true;
+        tag.set_force_write_as_long(true);
         Self {
             tag,
             export_name: None,

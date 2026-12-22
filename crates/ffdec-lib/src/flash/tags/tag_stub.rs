@@ -161,7 +161,7 @@ pub fn read_tag_stub(
     );
     stream.skip_bytes(tag_length);
     let mut tag = Tag::new(tag_id, "Unresolved", Some(range));
-    tag.force_write_as_long = read_long;
+    tag.set_force_write_as_long(read_long);
     Ok(TagStub::new(
         tag,
         usize::try_from(pos + header_length).unwrap_or(0),

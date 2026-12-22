@@ -153,9 +153,8 @@ impl ResolvedTag {
         }
     }
 
-    /// Serializes ignoring scripts (Java
-    /// `getDataNoScript`, Tag.java:742; default
-    /// delegates to `getData`).
+    /// Serializes ignoring scripts (Java `getDataNoScript`, Tag.java:742;
+    /// default delegates to `getData`).
     pub fn get_data_no_script(&self, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
         match self {
             Self::DefineButton(tag) => button::write_define_button_no_script(tag, sos),
@@ -349,7 +348,8 @@ impl ResolvedTag {
         let stub = read_tag_stub(&backing, &mut stream)
             .map_err(|ex| SwfOutputException::Message(ex.to_string()))?;
         let mut cloned = resolve_tag_with_version(&stub, Some(version));
-        cloned.tag_mut().force_write_as_long = self.tag().force_write_as_long;
+        let force_long = self.tag().force_write_as_long();
+        cloned.tag_mut().set_force_write_as_long(force_long);
         Ok(cloned)
     }
 
@@ -364,7 +364,7 @@ impl ResolvedTag {
         let data_length = usize::try_from(base.get_original_data_length().max(0)).unwrap_or(0);
         let data_offset = usize::try_from(base.get_data_pos().max(0)).unwrap_or(0);
         let mut tag = Tag::new(base.get_original_id(), "Unresolved", Some(range));
-        tag.force_write_as_long = base.force_write_as_long;
+        tag.set_force_write_as_long(base.force_write_as_long());
         let stub = TagStub::new(tag, data_offset, data_length);
         Some(resolve_tag_with_version(&stub, Some(version)))
     }
