@@ -6,15 +6,12 @@
 use std::collections::HashMap;
 
 use crate::flash::action::action::Action;
-use crate::flash::action::action_graph_source::{SharedActionItems, SharedRegNames};
 use crate::flash::action::parser::pcode::asm_parsed_symbol::ASMParsedSymbol;
 use crate::flash::action::parser::pcode::flasm_lexer::FlasmLexer;
 use crate::flash::action::swf7::try_action::ActionTry;
 use crate::graph::graph_source_item_container::GraphSourceItemContainer;
+use crate::graph::graph_source_item_container::TranslateContainerArgs;
 use crate::graph::graph_source_item_container::header_size_of;
-use crate::graph::item_arena::ItemId;
-use crate::graph::item_arena::SourceId;
-use crate::graph::translate_stack::TranslateStack;
 
 impl GraphSourceItemContainer for ActionTry {
     fn get_header_size(&self) -> i64 {
@@ -109,26 +106,8 @@ impl GraphSourceItemContainer for ActionTry {
         HashMap::new()
     }
 
-    fn translate_container(
-        &self,
-        contents: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<SourceId>,
-        stack: &mut TranslateStack,
-        output: &mut Vec<ItemId>,
-        reg_names: &SharedRegNames,
-        variables: &SharedActionItems,
-        functions: &SharedActionItems,
-    ) {
-        Action::action_translate_container(
-            self,
-            contents,
-            line_start_item,
-            stack,
-            output,
-            reg_names,
-            variables,
-            functions,
-        );
+    fn translate_container(&self, args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {
+        Action::action_translate_container(self, args);
     }
 
     fn get_name(&self) -> Option<String> {

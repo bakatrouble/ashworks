@@ -24,14 +24,11 @@ use crate::flash::swf_input_stream::SwfInputStream;
 
 use std::collections::HashMap;
 
-use crate::graph::item_arena::ItemId;
+use crate::graph::graph_source_item_container::TranslateContainerArgs;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
-use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
 use super::super::model::function_action_item::FunctionActionItem;
-use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
-use crate::graph::translate_stack::TranslateStack;
 use crate::graph::unit_arena::must_source_rc;
 
 pub use super::define_function2_flags::DefineFunction2Flags;
@@ -339,16 +336,16 @@ impl Action for ActionDefineFunction2 {
         res
     }
 
-    fn action_translate_container(
-        &self,
-        content: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<SourceId>,
-        stack: &mut TranslateStack,
-        _output: &mut Vec<ItemId>,
-        _reg_names: &SharedRegNames,
-        _variables: &SharedActionItems,
-        functions: &SharedActionItems,
-    ) {
+    fn action_translate_container(&self, args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {
+        let TranslateContainerArgs {
+            contents: content,
+            line_start_item,
+            stack,
+            output: _output,
+            reg_names: _reg_names,
+            variables: _variables,
+            functions,
+        } = args;
         let func_list = FunctionActionItem::inner_functions_from(&functions.borrow());
         let body = content.into_iter().next().unwrap_or_default();
         let fti = FunctionActionItem::new(FunctionActionItemArgs {

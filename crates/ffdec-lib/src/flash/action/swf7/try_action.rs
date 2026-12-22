@@ -19,14 +19,11 @@ use crate::flash::swf_input_stream::SwfInputStream;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 
-use crate::graph::item_arena::ItemId;
-use crate::graph::translate_stack::TranslateStack;
+use crate::graph::graph_source_item_container::TranslateContainerArgs;
 
-use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
 use super::super::model::clauses::try_action_item::TryActionItem;
 use super::field::ub_i32;
 use super::try_catch_parse::{parse_catch_typed, take_part};
-use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::model::ir_only_item::IrOnlyItem;
 
@@ -197,16 +194,16 @@ impl Action for ActionTry {
         self
     }
 
-    fn action_translate_container(
-        &self,
-        mut content: Vec<Vec<crate::ir::Stmt>>,
-        _line_start_item: Option<SourceId>,
-        stack: &mut TranslateStack,
-        _output: &mut Vec<ItemId>,
-        _reg_names: &SharedRegNames,
-        _variables: &SharedActionItems,
-        _functions: &SharedActionItems,
-    ) {
+    fn action_translate_container(&self, args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {
+        let TranslateContainerArgs {
+            contents: mut content,
+            line_start_item: _line_start_item,
+            stack,
+            output: _output,
+            reg_names: _reg_names,
+            variables: _variables,
+            functions: _functions,
+        } = args;
         // Java translateContainer (typed-catch parsing in
         // `parse_catch_typed` below). Step-7 flip: the
         // try statement is emitted as a recorded-IR

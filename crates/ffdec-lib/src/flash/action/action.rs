@@ -36,6 +36,7 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_source_item_container::TranslateContainerArgs;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -179,21 +180,7 @@ pub trait Action: GraphSourceItem {
 
     /// Container translation (Java `translateContainer`);
     /// default no-op (non-container actions).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    fn action_translate_container(
-        &self,
-        _content: Vec<Vec<crate::ir::Stmt>>,
-        _line_start_item: Option<SourceId>,
-        _stack: &mut TranslateStack,
-        _output: &mut Vec<ItemId>,
-        _reg_names: &super::action_graph_source::SharedRegNames,
-        _variables: &super::action_graph_source::SharedActionItems,
-        _functions: &super::action_graph_source::SharedActionItems,
-    ) {
-    }
+    fn action_translate_container(&self, _args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {}
 
     /// Execution (Java `execute(LocalDataArea)`,
     /// abstract upstream — every action implements

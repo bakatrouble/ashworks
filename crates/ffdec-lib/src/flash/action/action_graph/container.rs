@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph_source_item_container::TranslateContainerArgs;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::Action;
@@ -156,15 +157,15 @@ pub(super) fn handle_container(
     }
     let line_start = inner_cell.borrow().line_start_instruction();
     if let Some(action) = find_action_box(action_rc) {
-        action.action_translate_container(
-            outs,
-            line_start,
+        action.action_translate_container(TranslateContainerArgs {
+            contents: outs,
+            line_start_item: line_start,
             stack,
             output,
-            &source.register_names,
-            &source.variables,
-            &source.functions,
-        );
+            reg_names: &source.register_names,
+            variables: &source.variables,
+            functions: &source.functions,
+        });
     }
     if ip == end && is_define_function {
         return ContainerOutcome::Finished;

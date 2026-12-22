@@ -7,15 +7,12 @@ use std::any::Any;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-use crate::graph::item_arena::ItemId;
+use crate::graph::graph_source_item_container::TranslateContainerArgs;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
-use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
-use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::model::ir_only_item::IrOnlyItem;
 use crate::graph::model::local_data::LocalData;
-use crate::graph::translate_stack::TranslateStack;
 
 /// With (Java `ActionWith`, a
 /// `GraphSourceItemContainer` whose body handling is
@@ -102,16 +99,16 @@ impl Action for ActionWith {
         2
     }
 
-    fn action_translate_container(
-        &self,
-        content: Vec<Vec<crate::ir::Stmt>>,
-        _line_start_item: Option<SourceId>,
-        stack: &mut TranslateStack,
-        _output: &mut Vec<ItemId>,
-        _reg_names: &SharedRegNames,
-        _variables: &SharedActionItems,
-        _functions: &SharedActionItems,
-    ) {
+    fn action_translate_container(&self, args: TranslateContainerArgs<'_, '_, '_, '_, '_>) {
+        let TranslateContainerArgs {
+            contents: content,
+            line_start_item: _line_start_item,
+            stack,
+            output: _output,
+            reg_names: _reg_names,
+            variables: _variables,
+            functions: _functions,
+        } = args;
         // Java translateContainer: with-item over the
         // popped scope object goes to the output.
         // Step-7 flip: emitted as a recorded-IR carrier
