@@ -100,7 +100,7 @@ impl GraphTargetItem for ParenthesisItem {
         // Java: return value.returnType().
         match self.base.value.and_then(crate::graph::item_arena::item_rc) {
             Some(value) => value.return_type(),
-            None => crate::graph::item_arena::alloc_current(self.clone_box()),
+            None => crate::graph::item_arena::alloc_current(Box::new(self.clone())),
         }
     }
 

@@ -183,7 +183,7 @@ clone_box|graph/model/integer_value_item.rs|1
 clone_box|graph/model/ir_only_item.rs|1
 clone_box|graph/model/label_item.rs|1
 clone_box|graph/model/not_item.rs|1
-clone_box|graph/model/parenthesis_item.rs|2
+clone_box|graph/model/parenthesis_item.rs|1
 clone_box|graph/model/pop_item.rs|1
 clone_box|graph/model/push_item.rs|1
 clone_box|graph/model/script_end_item.rs|1
@@ -196,12 +196,12 @@ clone_box|graph/model/temporary_item.rs|1
 clone_box|graph/model/ternar_op_item.rs|1
 clone_box|graph/model/true_item.rs|1
 clone_box|graph/model/unary_op_item.rs|1
-clone_box|graph/model/unbounded_type_item.rs|2
+clone_box|graph/model/unbounded_type_item.rs|1
 clone_box|graph/model/universal_loop_item.rs|1
 clone_box|graph/model/while_item.rs|1
 clone_box|graph/not_compile_time_item.rs|1
-clone_box|graph/type_function_item.rs|2
-clone_box|graph/type_item.rs|2
+clone_box|graph/type_function_item.rs|1
+clone_box|graph/type_item.rs|1
 dyn-target|flash/abc/avm2/avm2_code/to_graph_target_items.rs|2
 dyn-target|flash/abc/avm2/deobfuscation/simple_old/mod.rs|2
 dyn-target|flash/abc/avm2/graph/avm2_graph_target_dialect.rs|5

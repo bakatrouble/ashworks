@@ -93,7 +93,7 @@ impl GraphTargetItem for UnboundedTypeItem {
     }
 
     fn return_type(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(self.clone_box())
+        crate::graph::item_arena::alloc_current(Box::new(self.clone()))
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
