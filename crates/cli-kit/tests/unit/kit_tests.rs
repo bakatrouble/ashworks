@@ -168,7 +168,7 @@ fn usage_engine_over_minimal_table() {
             "input" => "tool.input".to_string(),
             other => other.to_string(),
         },
-        compare: &std::cmp::Ord::cmp,
+        compare: &Ord::cmp,
     };
     // list: names only, sorted.
     assert_eq!(
