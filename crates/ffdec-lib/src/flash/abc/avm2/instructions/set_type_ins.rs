@@ -149,10 +149,6 @@ pub struct HandleResultArgs<'a1, 'a2, 'a3, 'a4, S> {
 
 /// Java `SetTypeIns.handleResult` (reachable prefix;
 /// see module doc).
-#[expect(
-    clippy::too_many_lines,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultArgs<'_, '_, '_, '_, S>) {
     let HandleResultArgs {
         value,
@@ -164,6 +160,32 @@ pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultArgs<'_, '_, '
         reg_id,
         type_item: _type_item,
     } = args;
+    let (not_coerced_value, is_coerce_or_convert) = not_coerced_of(value);
+    let mut walk = ResultWalk {
+        stack,
+        output,
+        local_reg_types,
+        line_start,
+        not_coerced_value,
+        is_coerce_or_convert,
+        result,
+        reg_id,
+    };
+    walk.stack.move_to_stack(walk.output);
+    if !walk.stack.is_empty() {
+        if walk.peek_match() {
+            return;
+        }
+        if walk.dup_match() {
+            return;
+        }
+    }
+    walk.stack.finish_block(walk.output);
+    walk.stack.add_to_output(walk.result);
+}
+
+/// Not-coerced value and coerce/convert flag of a result value.
+fn not_coerced_of(value: ItemId) -> (ItemId, bool) {
     let value_rc = must_rc(value);
     let is_coerce_or_convert = value_rc.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
         || value_rc
@@ -176,53 +198,76 @@ pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultArgs<'_, '_, '
     } else {
         value
     };
-    let not_coerced_rc = must_rc(not_coerced_value);
 
-    stack.move_to_stack(output);
-    if !stack.is_empty() {
-        let peek_id = stack.peek_id();
+    (not_coerced_value, is_coerce_or_convert)
+}
+
+/// Shared state of the handle-result phases.
+struct ResultWalk<'a1, 'a2, 'a3, 'a4, S: std::hash::BuildHasher> {
+    stack: &'a1 mut TranslateStack,
+    output: &'a2 mut Vec<ItemId>,
+    local_reg_types: &'a3 FastHashMap<i32, ItemId, S>,
+    line_start: Option<&'a4 Rc<Avm2Instruction>>,
+    not_coerced_value: ItemId,
+    is_coerce_or_convert: bool,
+    result: ItemId,
+    reg_id: i32,
+}
+
+impl<S: std::hash::BuildHasher> ResultWalk<'_, '_, '_, '_, S> {
+    /// Peek-match phase; `true` when handled.
+    fn peek_match(&mut self) -> bool {
+        let peek_id = self.stack.peek_id();
         let peek_matches = peek_id.is_some_and(|pid| {
             // Java checks the dup against a clone of the
             // peeked item: `check_dup2`'s identity early-out
-            // must not fire for the shared stack slot
+            // must not fire for the shared self.stack slot
             // (baseline `peek.clone_box()` allocation).
             let pid = alloc_current(clone_id(pid));
-            check_dup2(not_coerced_value, pid, output, stack) >= -1
+            check_dup2(self.not_coerced_value, pid, self.output, self.stack) >= -1
         });
         if peek_matches {
-            let new_value = must_with_item(not_coerced_value, |item| {
-                item.get_through_duplicate(not_coerced_value)
+            let new_value = must_with_item(self.not_coerced_value, |item| {
+                item.get_through_duplicate(self.not_coerced_value)
             });
-            set_result_value(result, new_value, is_coerce_or_convert);
+            set_result_value(self.result, new_value, self.is_coerce_or_convert);
 
-            let result_rc = must_rc(result);
+            let result_rc = must_rc(self.result);
             if must_stay_intact2(new_value)
                 && let Some(set_local) = result_rc.as_any().downcast_ref::<SetLocalAvm2Item>()
             {
-                stack.pop();
-                stack.move_to_stack(output);
-                stack.add_to_output(result);
-                stack.push(alloc_current(Box::new(LocalRegAvm2Item::new_rc(
-                    None,
-                    None,
-                    set_local.reg_index,
-                    set_local.base().value,
-                    set_local.type_item,
-                ))));
-                return;
+                self.stack.pop();
+                self.stack.move_to_stack(self.output);
+                self.stack.add_to_output(self.result);
+                self.stack
+                    .push(alloc_current(Box::new(LocalRegAvm2Item::new_rc(
+                        None,
+                        None,
+                        set_local.reg_index,
+                        set_local.base().value,
+                        set_local.type_item,
+                    ))));
+                return true;
             }
 
-            stack.pop();
-            stack.move_to_stack(output);
-            stack.push(result);
-            return;
+            self.stack.pop();
+            self.stack.move_to_stack(self.output);
+            self.stack.push(self.result);
+            return true;
         }
 
+        false
+    }
+
+    /// Duplicate-match phase; `true` when handled.
+    fn dup_match(&mut self) -> bool {
+        let not_coerced_rc = must_rc(self.not_coerced_value);
         if let Some(dup) = not_coerced_rc.as_any().downcast_ref::<DuplicateItem>() {
-            let inside_dup: ItemId = dup.base().value.unwrap_or(not_coerced_value);
+            let inside_dup: ItemId = dup.base().value.unwrap_or(self.not_coerced_value);
             let inside_dup_rc = must_rc(inside_dup);
             let intact = must_stay_intact1(not_coerced_no_dup_id(inside_dup));
-            let peek_same = stack
+            let peek_same = self
+                .stack
                 .with_peek(|peek_id| {
                     must_with_item(peek_id, |peek| {
                         let peek_through = peek.get_through_duplicate(peek_id);
@@ -239,17 +284,18 @@ pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultArgs<'_, '_, '
                     .as_any()
                     .downcast_ref::<DuplicateItem>()
                     .is_some()
-                && reg_id > -1
+                && self.reg_id > -1
             {
-                stack.pop();
+                self.stack.pop();
                 let mut num_dups = 1;
                 let mut current = inside_dup;
                 while with_item(current, |item| {
                     item.as_any().downcast_ref::<DuplicateItem>().is_some()
                 })
                 .unwrap_or_default()
-                    && !stack.is_empty()
-                    && stack
+                    && !self.stack.is_empty()
+                    && self
+                        .stack
                         .with_peek(|peek_id| {
                             must_with_item(peek_id, |peek| {
                                 let peek_through = peek.get_through_duplicate(peek_id);
@@ -264,17 +310,17 @@ pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultArgs<'_, '_, '
                     current = with_item(current, |item| item.base().value)
                         .flatten()
                         .unwrap_or(current);
-                    stack.pop();
+                    self.stack.pop();
                     num_dups += 1;
                 }
-                if is_coerce_or_convert {
-                    set_result_value(result, current, true);
+                if self.is_coerce_or_convert {
+                    set_result_value(self.result, current, true);
                 } else {
-                    with_item_mut(result, |item| {
+                    with_item_mut(self.result, |item| {
                         item.base_mut().value = Some(current);
                     });
                 }
-                if output.last().is_some_and(|id| {
+                if self.output.last().is_some_and(|id| {
                     current_arena().is_some_and(|arena| {
                         arena
                             .borrow()
@@ -284,26 +330,29 @@ pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultArgs<'_, '_, '
                             .is_some()
                     })
                 }) {
-                    output.pop();
+                    self.output.pop();
                 }
-                stack.add_to_output(result);
+                self.stack.add_to_output(self.result);
                 for _ in 0..num_dups {
-                    let reg_type = local_reg_types.get(&reg_id).copied().unwrap_or_else(|| {
-                        must_with_item(current, |item| item.return_type(current))
-                    });
-                    stack.push(alloc_current(Box::new(LocalRegAvm2Item::new_rc(
-                        None,
-                        line_start.cloned(),
-                        reg_id,
-                        Some(current),
-                        Some(reg_type),
-                    ))));
+                    let reg_type = self
+                        .local_reg_types
+                        .get(&self.reg_id)
+                        .copied()
+                        .unwrap_or_else(|| {
+                            must_with_item(current, |item| item.return_type(current))
+                        });
+                    self.stack
+                        .push(alloc_current(Box::new(LocalRegAvm2Item::new_rc(
+                            None,
+                            self.line_start.cloned(),
+                            self.reg_id,
+                            Some(current),
+                            Some(reg_type),
+                        ))));
                 }
-                return;
+                return true;
             }
         }
+        false
     }
-
-    stack.finish_block(output);
-    stack.add_to_output(result);
 }
