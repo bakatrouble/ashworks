@@ -14,6 +14,7 @@ use ash_abc_core::structured::{Abc, MethodBody};
 
 pub mod all_usage;
 pub mod single_usage;
+pub mod single_usage_traits;
 
 pub use all_usage::find_all_usage;
 pub use single_usage::{find_multiname_usage, find_usages};

@@ -9,8 +9,9 @@ use ash_abc_core::structured::{Abc, Trait};
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_MULTINAME_INDEX;
 
-use super::super::multinames::{
-    MultinameUsage, TRAITS_TYPE_CLASS, TRAITS_TYPE_INSTANCE, TRAITS_TYPE_SCRIPT,
+use super::super::multinames::{MultinameUsage, TRAITS_TYPE_SCRIPT};
+use super::single_usage_traits::{
+    class_trait_bodies, class_trait_names, method_trait_usage, slot_const_usage,
 };
 use super::{Ctx, find_body};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -88,7 +89,12 @@ pub fn find_multiname_usage(
 
 /// Whether a checked multiname matches the expected
 /// one (Java `isSameName`, MultinameUsageDetector.java:194-222).
-fn is_same_name(abc: &Abc, expected_index: usize, checked_index: usize, exact_match: bool) -> bool {
+pub(super) fn is_same_name(
+    abc: &Abc,
+    expected_index: usize,
+    checked_index: usize,
+    exact_match: bool,
+) -> bool {
     if expected_index == checked_index {
         return true;
     }
@@ -125,7 +131,7 @@ fn is_same_name(abc: &Abc, expected_index: usize, checked_index: usize, exact_ma
     }
 }
 
-fn check_multiname_in_method(
+pub(super) fn check_multiname_in_method(
     abc: &Abc,
     multiname_index: usize,
     exact_match: bool,
@@ -231,11 +237,7 @@ fn check_multiname_in_method(
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-fn find_multiname_in_traits(
+pub(super) fn find_multiname_in_traits(
     abc: &Abc,
     traits: &[Trait],
     multiname_index: usize,
@@ -246,142 +248,12 @@ fn find_multiname_in_traits(
     for (t, trait_) in traits.iter().enumerate() {
         match trait_.tag() {
             4 => {
+                class_trait_names(abc, trait_, multiname_index, exact_match, ctx, ret);
                 let class_pos = usize::try_from(trait_.type_or_target).unwrap_or(usize::MAX);
-                let name_index = usize::try_from(trait_.name).unwrap_or(usize::MAX);
-                if is_same_name(abc, multiname_index, name_index, exact_match) {
-                    ret.push(MultinameUsage::ClassName {
-                        multiname_index,
-                        class_index: class_pos,
-                        script_index: ctx.script_index,
-                    });
-                }
-                let Some(instance) = abc.instances.get(class_pos) else {
-                    continue;
-                };
-                let Some(class) = abc.classes.get(class_pos) else {
-                    continue;
-                };
-                let super_index = usize::try_from(instance.super_name).unwrap_or(usize::MAX);
-                if is_same_name(abc, multiname_index, super_index, exact_match) {
-                    ret.push(MultinameUsage::SuperClass {
-                        multiname_index,
-                        class_index: class_pos,
-                        script_index: ctx.script_index,
-                    });
-                }
-                for interface in &instance.interfaces {
-                    let interface_index = usize::try_from(*interface).unwrap_or(usize::MAX);
-                    if is_same_name(abc, multiname_index, interface_index, exact_match) {
-                        ret.push(MultinameUsage::SuperInterface {
-                            multiname_index,
-                            class_index: class_pos,
-                            script_index: ctx.script_index,
-                        });
-                    }
-                }
-                let base = Ctx {
-                    script_index: -1,
-                    class_index: i32::try_from(class_pos).unwrap_or(i32::MAX),
-                    trait_index: 0,
-                    traits_type: ctx.traits_type,
-                    is_initializer: true,
-                    parent_trait_index: -1,
-                };
-                check_multiname_in_method(
-                    abc,
-                    multiname_index,
-                    exact_match,
-                    instance.init_method,
-                    ret,
-                    Ctx {
-                        traits_type: TRAITS_TYPE_INSTANCE,
-                        ..base
-                    },
-                );
-                check_multiname_in_method(
-                    abc,
-                    multiname_index,
-                    exact_match,
-                    class.init_method,
-                    ret,
-                    Ctx {
-                        traits_type: TRAITS_TYPE_CLASS,
-                        ..base
-                    },
-                );
-                find_multiname_in_traits(
-                    abc,
-                    &instance.traits,
-                    multiname_index,
-                    exact_match,
-                    Ctx {
-                        traits_type: TRAITS_TYPE_INSTANCE,
-                        ..base
-                    },
-                    ret,
-                );
-                find_multiname_in_traits(
-                    abc,
-                    &class.traits,
-                    multiname_index,
-                    exact_match,
-                    Ctx {
-                        traits_type: TRAITS_TYPE_CLASS,
-                        ..base
-                    },
-                    ret,
-                );
+                class_trait_bodies(abc, class_pos, multiname_index, exact_match, ctx, ret);
             }
-            0 | 6 => {
-                let name_index = usize::try_from(trait_.name).unwrap_or(usize::MAX);
-                if is_same_name(abc, multiname_index, name_index, exact_match) {
-                    ret.push(MultinameUsage::ConstVarName {
-                        multiname_index,
-                        script_index: ctx.script_index,
-                        class_index: ctx.class_index,
-                        trait_index: t,
-                        traits_type: ctx.traits_type,
-                        parent_trait_index: ctx.parent_trait_index,
-                    });
-                }
-                let type_index = usize::try_from(trait_.type_or_target).unwrap_or(usize::MAX);
-                if is_same_name(abc, multiname_index, type_index, exact_match) {
-                    ret.push(MultinameUsage::ConstVarType {
-                        multiname_index,
-                        script_index: ctx.script_index,
-                        class_index: ctx.class_index,
-                        trait_index: t,
-                        traits_type: ctx.traits_type,
-                        parent_trait_index: ctx.parent_trait_index,
-                    });
-                }
-            }
-            1..=3 => {
-                let name_index = usize::try_from(trait_.name).unwrap_or(usize::MAX);
-                if is_same_name(abc, multiname_index, name_index, exact_match) {
-                    ret.push(MultinameUsage::MethodName {
-                        multiname_index,
-                        script_index: ctx.script_index,
-                        class_index: ctx.class_index,
-                        trait_index: t,
-                        traits_type: ctx.traits_type,
-                        parent_trait_index: ctx.parent_trait_index,
-                        trait_kind: trait_.tag(),
-                    });
-                }
-                check_multiname_in_method(
-                    abc,
-                    multiname_index,
-                    exact_match,
-                    trait_.method_info(),
-                    ret,
-                    Ctx {
-                        trait_index: t,
-                        is_initializer: false,
-                        ..ctx
-                    },
-                );
-            }
+            0 | 6 => slot_const_usage(abc, trait_, t, multiname_index, exact_match, ctx, ret),
+            1..=3 => method_trait_usage(abc, trait_, t, multiname_index, exact_match, ctx, ret),
             _ => {}
         }
     }
