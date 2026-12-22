@@ -148,6 +148,7 @@ mod ir_tokens_sample_test;
 mod ir_unit_test;
 mod item_tokens_test;
 mod jpeg_fixer_test;
+mod lifetime_scan_test;
 mod lint_scan_test;
 mod local_reg_alias_test;
 mod loop_detector_oracle_test;
