@@ -18,10 +18,15 @@ use crate::flash::exporters::script::namespace_uses::NamespaceUses;
 use crate::graph::dotted_chain::DottedChain;
 
 pub mod args;
+pub mod filter_phases;
 pub mod helpers;
 
 use super::dependencies::{trait_get_dependencies, trait_package};
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use filter_phases::{
+    dependency_imports, drop_defined_package_imports, drop_ignored_package_imports,
+    drop_shadowed_imports, imported_names_seed, packages_defined_here,
+};
 use helpers::{
     abc_pos_of, apply_method_index_filter, get_all_class_trait_names, pool_string_id,
     trait_plain_name,
@@ -135,10 +140,6 @@ fn phase_collect_names(
     }
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "filtering passes over shared state; kept sequential"
-)]
 fn phase_filter_imports(
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
@@ -148,74 +149,12 @@ fn phase_filter_imports(
     dependencies: &[Dependency],
     names: NameSets,
 ) -> (Vec<DottedChain>, Vec<String>) {
-    let mut imports: Vec<DottedChain> = Vec::new();
-    for dep in dependencies {
-        let id = dep.id();
-        if !imports.contains(id) && !BUILTIN_CLASSES.contains(&id.to_raw_string().as_str()) {
-            imports.push(id.clone());
-        }
-    }
-    // Drop pkg.* for packages defined here.
-    let mut packages_defined: Vec<DottedChain> = Vec::new();
-    if let Some(script) = abc
-        .scripts
-        .get(usize::try_from(script_index).unwrap_or(usize::MAX))
-    {
-        for trait_ in &script.traits {
-            if let Some(pkg) = trait_package(pool, trait_)
-                && !packages_defined.contains(&pkg)
-            {
-                packages_defined.push(pkg);
-            }
-        }
-    }
-    let mut index = 0_usize;
-    while index < imports.len() {
-        let ipath = &imports[index];
-        if ipath.get_last() == "*" && packages_defined.contains(&ipath.get_without_last()) {
-            imports.remove(index);
-        } else {
-            index += 1;
-        }
-    }
-    let mut imported_names: Vec<String> = Vec::new();
-    imported_names.extend(BUILTIN_CLASSES.iter().map(ToString::to_string));
-    imported_names.extend(names.in_package);
-    imported_names.extend(names.deduped);
-    for imp in &imports {
-        if imp.get_last() == "*" && Some(&imp.get_without_last()) != ignore_package {
-            imported_names
-                .extend(abc_index.get_package_objects(&imp.get_without_last().to_raw_string()));
-        }
-    }
-    // Drop specific imports shadowed by pkg.*.
-    let mut index = 0_usize;
-    while index < imports.len() {
-        let imp = &imports[index];
-        if imp.get_last() == "*" {
-            index += 1;
-            continue;
-        }
-        let d_all = imp.get_without_last().add_with_suffix(Some("*"));
-        if imports.contains(&d_all) {
-            imports.remove(index);
-        } else {
-            index += 1;
-        }
-    }
-    // Drop imports from the ignored package.
-    if let Some(ignore) = ignore_package
-        && !ignore.is_top_level()
-    {
-        let mut index = 0_usize;
-        while index < imports.len() {
-            if imports[index].get_without_last() == *ignore {
-                imports.remove(index);
-            } else {
-                index += 1;
-            }
-        }
-    }
+    let mut imports = dependency_imports(dependencies);
+    let packages_defined = packages_defined_here(abc, pool, script_index);
+    drop_defined_package_imports(&mut imports, &packages_defined);
+    let mut imported_names = imported_names_seed(names, &imports, abc_index, ignore_package);
+    drop_shadowed_imports(&mut imports);
+    drop_ignored_package_imports(&mut imports, ignore_package);
     for ipath in &imports {
         imported_names.push(ipath.get_last().to_string());
     }
