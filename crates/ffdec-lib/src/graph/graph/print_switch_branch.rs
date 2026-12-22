@@ -107,12 +107,12 @@ pub fn handle_switch_branch(
         match it {
             SwitchIt::If { cond, then_, els } => {
                 if is_lit_bool(&cond, false) && !els.is_empty() {
-                    match stmt_to_it(els.last().unwrap_or_else(|| panic!("{}", "checked"))) {
+                    match stmt_to_it(crate::helpers::expect_last(&els)) {
                         Some(next) => it = next,
                         None => break,
                     }
                 } else if is_lit_bool(&cond, true) && !then_.is_empty() {
-                    match stmt_to_it(then_.last().unwrap_or_else(|| panic!("{}", "checked"))) {
+                    match stmt_to_it(crate::helpers::expect_last(&then_)) {
                         Some(next) => it = next,
                         None => break,
                     }

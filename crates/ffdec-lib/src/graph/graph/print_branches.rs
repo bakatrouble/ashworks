@@ -184,9 +184,7 @@ pub fn detect_always_break_loops(
                 );
             }
             let reachable_index = get_reachability_part_index(graph, r);
-            if !part_reachable
-                .as_ref()
-                .unwrap_or_else(|| panic!("{}", "just computed"))
+            if !crate::helpers::expect_some(part_reachable.as_ref(), "just computed")
                 .get(reachable_index)
             {
                 continue;

@@ -23,6 +23,7 @@ use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 
 /// Whether a return-type item equals the expected
@@ -137,12 +138,13 @@ impl GraphTargetItem for ConvertAvm2Item {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Same for CoerceAVM2Item (upstream note).
         let mut display_convert = true;
-        let value_id = self.get_value();
-        let Some(value) = value_id.and_then(item_rc) else {
+        let Some(value_id) = self.get_value() else {
             return ItemTokens::literal_as3("");
         };
-        let value_return_type =
-            value.return_type(value_id.unwrap_or_else(|| panic!("{}", "checked above")));
+        let Some(value) = item_rc(value_id) else {
+            return ItemTokens::literal_as3("");
+        };
+        let value_return_type = value.return_type(value_id);
         let type_name = render_item_empty(self.type_item);
         match type_name.as_str() {
             "Boolean" => {
@@ -193,16 +195,14 @@ impl GraphTargetItem for ConvertAvm2Item {
 
     fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
-            Some(value) => with_item(value, |item| item.get_not_coerced(value))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            Some(value) => must_with_item(value, |item| item.get_not_coerced(value)),
             None => self_id,
         }
     }
 
     fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
-            Some(value) => with_item(value, |item| item.get_not_coerced_no_dup(value))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            Some(value) => must_with_item(value, |item| item.get_not_coerced_no_dup(value)),
             None => self_id,
         }
     }

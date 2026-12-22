@@ -68,8 +68,7 @@ pub fn fold_prefix_property_update(
     if !saved.directly_caused_by_dup
         || saved.reg_index != loaded.reg_index
         || !objects_value_equals(
-            with_item(computed, |item| item.get_through_duplicate(computed))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            must_with_item(computed, |item| item.get_through_duplicate(computed)),
             update,
         )
     {
@@ -89,8 +88,7 @@ pub fn fold_prefix_property_update(
     };
     // uint prefix updates keep a Number result on the
     // stack and coerce only the value stored back.
-    let number_type = with_item(update, |item| item.return_type(update))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let number_type = must_with_item(update, |item| item.return_type(update));
     let property_object_is_find = must_rc(property.object)
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
@@ -164,6 +162,6 @@ pub fn fold_prefix_property_update(
 mod fold_postfix;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
-use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::unit_arena::must_rc;
 pub use fold_postfix::fold_postfix_property_update;

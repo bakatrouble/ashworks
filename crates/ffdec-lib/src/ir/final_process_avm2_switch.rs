@@ -290,13 +290,10 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
                 this.values.remove(k);
                 this.mapping.remove(k);
                 for e in &no_case_expressions {
-                    let expr = expressions_map
-                        .iter()
-                        .find(|(key, _)| key == e)
-                        .map_or_else(
-                            || panic!("{}", "expression mapped"),
-                            |(_, value)| value.clone(),
-                        );
+                    let Some((_, value)) = expressions_map.iter().find(|(key, _)| key == e) else {
+                        continue;
+                    };
+                    let expr = value.clone();
                     this.values.insert(k, expr);
                     this.mapping.insert(k, m);
                     k += 1;
@@ -316,7 +313,7 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
                 }
             } else {
                 let cv =
-                    int_value_of(&this.values[k]).unwrap_or_else(|| panic!("{}", "int case value"));
+                    crate::helpers::expect_some(int_value_of(&this.values[k]), "int case value");
                 let mapped_expr = expressions_map
                     .iter()
                     .find(|(key, _)| *key == cv)

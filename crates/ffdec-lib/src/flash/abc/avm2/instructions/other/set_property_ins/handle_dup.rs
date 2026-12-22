@@ -17,7 +17,7 @@ use crate::graph::type_item::TypeItem;
 use super::handle::{inc_dec, output_tail_set_temp, typed_src_line};
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
-use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::unit_arena::must_rc;
 
 /// TestIncDec5 no-result AIR (value is Inc/Dec of a
@@ -48,8 +48,7 @@ pub(super) fn seg_dup_direct(ctx: &mut InsTranslateCtx, value: ItemId, obj: Item
         .is_none()
         || !objects_value_equals(
             dup.get_through_duplicate(get_prop.object),
-            with_item(obj, |item| item.get_through_duplicate(obj))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            must_with_item(obj, |item| item.get_through_duplicate(obj)),
         )
     {
         return false;
@@ -125,8 +124,7 @@ pub(super) fn seg_dup_convert(ctx: &mut InsTranslateCtx, value: ItemId, obj: Ite
         .is_none()
         || !objects_value_equals(
             dup.get_through_duplicate(get_prop.object),
-            with_item(obj, |item| item.get_through_duplicate(obj))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            must_with_item(obj, |item| item.get_through_duplicate(obj)),
         )
     {
         return false;

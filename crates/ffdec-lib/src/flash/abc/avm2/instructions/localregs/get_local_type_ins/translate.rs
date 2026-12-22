@@ -28,6 +28,7 @@ use crate::flash::abc::avm2::model::dec_local_avm2_item::DecLocalAvm2Item;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::model::shared_item::SharedItem;
 use crate::ir::convert::convert_ty_opt;
@@ -117,8 +118,7 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let type_item: ItemId = if let Some(registered) = ctx.local_reg_types.get(&reg_id) {
         *registered
     } else if let Some(computed) = &computed_value {
-        with_item(*computed, |item| item.return_type(*computed))
-            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
+        must_with_item(*computed, |item| item.return_type(*computed))
     } else {
         TypeItem::unbounded_boxed()
     };

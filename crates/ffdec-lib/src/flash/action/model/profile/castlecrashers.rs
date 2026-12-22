@@ -82,12 +82,7 @@ impl ToBooleanActionItem {
     /// the constructor).
     #[must_use]
     pub fn value(&self) -> ItemRc {
-        must_rc(
-            self.action_item
-                .base
-                .value
-                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-        )
+        must_rc(self.action_item.base.value_required())
     }
 
     /// Java static result (`EcmaScript.toBoolean`).
@@ -164,11 +159,7 @@ impl GraphTargetItem for ToBooleanActionItem {
         reason = "value id and its slot handle kept parallel"
     )]
     fn invert(&self, src: Option<SourceId>, _self_id: ItemId) -> ItemId {
-        let value = self
-            .action_item
-            .base
-            .value
-            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
+        let value = self.action_item.base.value_required();
         let value_rc = must_rc(value);
         if is_logical_op_item(value) {
             let value_src = value_rc.base().src;

@@ -23,6 +23,13 @@ use std::fmt;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_output_stream::SwfOutputStream;
 
+/// Writes to the in-memory tag stream cannot fail short
+/// of allocation failure; the header writers surface
+/// the stream's `Result` uniformly, so unwrap it here.
+fn must_write<T>(what: &str, result: Result<T, impl fmt::Debug>) -> T {
+    result.unwrap_or_else(|e| panic!("{what}: {e:?}"))
+}
+
 /// SWF tag (Java abstract `Tag`; data core).
 #[expect(
     clippy::struct_excessive_bools,
@@ -131,10 +138,8 @@ impl Tag {
     /// range shorter than 2 bytes like Java).
     #[must_use]
     pub fn get_original_id(&self) -> i32 {
-        let range = self
-            .original_range
-            .as_ref()
-            .unwrap_or_else(|| panic!("{}", "tag has no original range"));
+        let range =
+            crate::helpers::expect_some(self.original_range.as_ref(), "tag has no original range");
         let word = (i32::from(range.get(0)) & 0xff) | ((i32::from(range.get(1)) & 0xff) << 8);
         word >> 6
     }
@@ -227,14 +232,11 @@ impl Tag {
         let mut tag_id_length = tag_id << 6;
         if data_length <= 62 && !self.force_write_as_long {
             tag_id_length += i32::try_from(data_length).unwrap_or(63);
-            sos.write_ui16(tag_id_length)
-                .unwrap_or_else(|e| panic!("{}: {e:?}", "tag header UI16 write"));
+            must_write("tag header UI16 write", sos.write_ui16(tag_id_length));
         } else {
             tag_id_length += 0x3f;
-            sos.write_ui16(tag_id_length)
-                .unwrap_or_else(|e| panic!("{}: {e:?}", "tag header UI16 write"));
-            sos.write_si32(data_length)
-                .unwrap_or_else(|e| panic!("{}: {e:?}", "tag header SI32 write"));
+            must_write("tag header UI16 write", sos.write_ui16(tag_id_length));
+            must_write("tag header SI32 write", sos.write_si32(data_length));
         }
         sos.finish()
     }
@@ -249,11 +251,9 @@ impl Tag {
         version: i32,
     ) -> Vec<u8> {
         let mut sos = SwfOutputStream::new(version, "UTF-8");
-        sos.write_ui16(tag_id_tag_length)
-            .unwrap_or_else(|e| panic!("{}: {e:?}", "tag header UI16 write"));
+        must_write("tag header UI16 write", sos.write_ui16(tag_id_tag_length));
         if write_long {
-            sos.write_si32(tag_length)
-                .unwrap_or_else(|e| panic!("{}: {e:?}", "tag header SI32 write"));
+            must_write("tag header SI32 write", sos.write_si32(tag_length));
         }
         sos.finish()
     }

@@ -34,25 +34,21 @@ impl TranslateStack {
             }
         }
 
-        if self.items.is_empty() && self.connected_output.is_some() {
-            let mut connected = self
-                .connected_output
-                .take()
-                .unwrap_or_else(|| panic!("{}", "checked above"));
+        if self.items.is_empty()
+            && let Some(mut connected) = self.connected_output.take()
+        {
             self.move_nodes_to_stack(&mut connected);
             self.connected_output = Some(connected);
             if !self.items.is_empty() {
                 // Java: `return pop();` (recursive).
                 return self.pop_entry_impl();
             }
-            let mut connected = self
-                .connected_output
-                .take()
-                .unwrap_or_else(|| panic!("{}", "checked above"));
-            let value = self.pop_from_output_inner(&mut connected, 0, true);
-            self.connected_output = Some(connected);
-            if let Some(value) = value {
-                return Some((value, None));
+            if let Some(mut connected) = self.connected_output.take() {
+                let value = self.pop_from_output_inner(&mut connected, 0, true);
+                self.connected_output = Some(connected);
+                if let Some(value) = value {
+                    return Some((value, None));
+                }
             }
         }
 
@@ -63,11 +59,9 @@ impl TranslateStack {
         // `Stmt::Push` in the checked-out statement list;
         // move its trailing push segment back (Java
         // `moveToStack`) before underflowing to a pop item.
-        if self.items.is_empty() && self.connected_stmt_output.is_some() {
-            let mut stmts = self
-                .connected_stmt_output
-                .take()
-                .unwrap_or_else(|| panic!("{}", "checked above"));
+        if self.items.is_empty()
+            && let Some(mut stmts) = self.connected_stmt_output.take()
+        {
             self.move_push_stmts_to_stack(&mut stmts);
             self.connected_stmt_output = Some(stmts);
             if !self.items.is_empty() {

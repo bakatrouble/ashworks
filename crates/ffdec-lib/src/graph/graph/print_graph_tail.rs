@@ -109,15 +109,12 @@ pub(crate) fn walk_precontinue(
     _line_start: Option<SourceId>,
     recursion_level: i32,
 ) {
-    let current = state
-        .current_loop
-        .clone()
-        .unwrap_or_else(|| panic!("{}", "checked by caller"));
-    let backup = current
-        .borrow()
-        .loop_pre_continue
-        .clone()
-        .unwrap_or_else(|| panic!("{}", "checked by caller"));
+    let Some(current) = state.current_loop.clone() else {
+        return;
+    };
+    let Some(backup) = current.borrow().loop_pre_continue.clone() else {
+        return;
+    };
     current.borrow_mut().loop_pre_continue = None;
     let mut stop2 = stop_part.to_vec();
     if let Some(cont) = current.borrow().loop_continue.clone() {

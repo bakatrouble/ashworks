@@ -5,6 +5,7 @@
 //! / `appendBlock`).
 
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::{ItemTokens, braced_text, shared_is_as3};
 use crate::graph::model::local_data::LocalData;
@@ -13,10 +14,9 @@ use crate::graph::model::local_data::LocalData;
 /// `GraphTargetItem.toStringSemicoloned`).
 #[must_use]
 pub fn semicoloned_tokens(item: ItemId, local_data: &LocalData) -> ItemTokens {
-    let (tokens, needs_semicolon) = with_item(item, |item| {
+    let (tokens, needs_semicolon) = must_with_item(item, |item| {
         (item.tokens(local_data), item.needs_semicolon())
-    })
-    .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    });
     if !needs_semicolon {
         return tokens;
     }

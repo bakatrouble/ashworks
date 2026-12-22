@@ -14,6 +14,7 @@ use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
@@ -53,8 +54,7 @@ fn base_is_empty_chain(object: ItemId) -> bool {
     if let Some(reg) = object_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
         && let Some(through) =
-            with_item(*computed, |item| item.get_through_not_compilable(*computed))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed"))
+            must_with_item(*computed, |item| item.get_through_not_compilable(*computed))
         && must_rc(through)
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()

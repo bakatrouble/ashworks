@@ -39,7 +39,7 @@ use crate::flash::abc::avm2::instructions::if_type_ins::is_if_type;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::ids_from_nodes;
-use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::unit_arena::must_rc;
 use crate::graph::unit_arena::must_source_rc;
 use crate::ir::counters::add_cloned;
@@ -252,8 +252,7 @@ pub fn execute_instructions(
             if dup_ok || plain_ok {
                 let reg_id = register_id(&ins);
                 if let Some(value) = registers.get_id(reg_id) {
-                    let not_coerced = with_item(value, |item| item.get_not_coerced(value))
-                        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+                    let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
                     // Record conversion once here; every
                     // later substitution shares this IR.
                     let ir = convert_stack_item(&mut stack, local_data, not_coerced);

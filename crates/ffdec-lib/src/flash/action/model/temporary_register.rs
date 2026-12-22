@@ -87,21 +87,13 @@ impl TemporaryRegister {
     /// Wrapped value (Java `value` field).
     #[must_use]
     pub fn value(&self) -> ItemRc {
-        must_rc(
-            self.action_item
-                .base
-                .value
-                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-        )
+        must_rc(self.action_item.base.value_required())
     }
 
     /// Wrapped value id (arena form of [`Self::value`]).
     #[must_use]
     pub fn value_id(&self) -> ItemId {
-        self.action_item
-            .base
-            .value
-            .unwrap_or_else(|| panic!("{}", "value set by constructor"))
+        self.action_item.base.value_required()
     }
 
     /// Mutable wrapped value (Java field access).

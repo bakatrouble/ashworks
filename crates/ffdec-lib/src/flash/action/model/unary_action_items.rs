@@ -89,12 +89,7 @@ macro_rules! unary_value_item {
             /// set by the constructor).
             #[must_use]
             pub fn value(&self) -> crate::graph::item_arena::ItemRc {
-                crate::graph::unit_arena::must_rc(
-                    self.action_item
-                        .base
-                        .value
-                        .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-                )
+                crate::graph::unit_arena::must_rc(self.action_item.base.value_required())
             }
         }
 
@@ -139,12 +134,7 @@ macro_rules! unary_value_item {
             }
 
             fn is_compile_time(&self) -> bool {
-                ($ct)(
-                    self.action_item
-                        .base
-                        .value
-                        .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-                )
+                ($ct)(self.action_item.base.value_required())
             }
 
             fn get_result(&self) -> Option<EcmaValue> {

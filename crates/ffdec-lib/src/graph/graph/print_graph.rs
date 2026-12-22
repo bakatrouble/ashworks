@@ -204,16 +204,10 @@ pub(crate) fn print_graph_inner(
                 && !can_use_precontinue(
                     graph,
                     &*cx.local_data.borrow(),
-                    state
-                        .current_loop
-                        .as_ref()
-                        .unwrap_or_else(|| panic!("{}", "checked")),
+                    crate::helpers::expect_some(state.current_loop.as_ref(), "checked"),
                 )
             {
-                state
-                    .current_loop
-                    .as_ref()
-                    .unwrap_or_else(|| panic!("{}", "checked"))
+                crate::helpers::expect_some(state.current_loop.as_ref(), "checked")
                     .borrow_mut()
                     .loop_pre_continue = None;
             }

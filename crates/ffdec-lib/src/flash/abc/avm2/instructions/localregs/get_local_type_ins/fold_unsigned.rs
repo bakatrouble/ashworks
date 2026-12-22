@@ -27,6 +27,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
 use crate::graph::unit_arena::must_source_rc;
@@ -138,10 +139,9 @@ pub(super) fn fold_unsigned_local_post_update(
             .as_any()
             .downcast_ref::<ConvertAvm2Item>()
             .is_none()
-        || !is_uint(
-            with_item(saved_value, |item| item.return_type(saved_value))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
-        )
+        || !is_uint(must_with_item(saved_value, |item| {
+            item.return_type(saved_value)
+        }))
     {
         return false;
     }

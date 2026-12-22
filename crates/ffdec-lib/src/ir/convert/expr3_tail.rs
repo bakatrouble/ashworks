@@ -47,10 +47,10 @@ pub(super) fn convert_family_tail(
             .map(|pair| {
                 let pair_rc = must_rc(*pair);
 
-                let pair = pair_rc
-                    .as_any()
-                    .downcast_ref::<NameValuePair>()
-                    .unwrap_or_else(|| panic!("{}", "pairs hold NameValuePair items"));
+                let pair = crate::helpers::expect_some(
+                    pair_rc.as_any().downcast_ref::<NameValuePair>(),
+                    "pairs hold NameValuePair items",
+                );
                 super::expr_exotic::object_pair(ctx, pair)
             })
             .collect();

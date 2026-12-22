@@ -12,6 +12,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::{AbcIndexing, ClassIndexRec};
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::model::and_or_items::AndItem;
 use crate::graph::model::and_or_items::OrItem;
@@ -51,8 +52,7 @@ pub(crate) fn is_downcast(
     .flatten() else {
         return false;
     };
-    let not_coerced = with_item(value, |item| item.get_not_coerced(value))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
     if must_rc(not_coerced)
         .as_any()
         .downcast_ref::<OrItem>()

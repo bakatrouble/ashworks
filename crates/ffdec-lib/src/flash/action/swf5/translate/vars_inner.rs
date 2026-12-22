@@ -19,6 +19,7 @@ use super::vars::{cleanup_temp, variables_put};
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::with_item_mut;
 use crate::graph::model::compoundable_binary_op::binary_op_sides;
@@ -68,15 +69,13 @@ pub(super) fn handle_set_member_inner(
         };
         if let Some((member_object, member_name_clone, get_member)) = member
             && with_item(
-                with_item(member_object, |item| {
+                must_with_item(member_object, |item| {
                     item.get_through_duplicate(member_object)
-                })
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+                }),
                 |item| {
-                    item.value_equals(&must_rc(
-                        with_item(object, |item| item.get_through_duplicate(object))
-                            .unwrap_or_else(|| panic!("{}", "unit arena installed")),
-                    ))
+                    item.value_equals(&must_rc(must_with_item(object, |item| {
+                        item.get_through_duplicate(object)
+                    })))
                 },
             )
             .unwrap_or_default()
@@ -88,18 +87,16 @@ pub(super) fn handle_set_member_inner(
             let mut rebuilt = GetMemberActionItem::new(
                 src.copied(),
                 line.copied(),
-                with_item(member_object, |item| {
+                must_with_item(member_object, |item| {
                     item.get_through_duplicate(member_object)
-                })
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+                }),
                 member_name_clone,
             );
             rebuilt.print_obfuscated_member_name = get_member.print_obfuscated_member_name;
             rebuilt.is_getter = get_member.is_getter;
             cleanup_temp(rebuilt.object, object, output, stack);
             let rebuilt_id = alloc_current(Box::new(rebuilt));
-            let through = with_item(rebuilt_id, |item| item.get_through_duplicate(rebuilt_id))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+            let through = must_with_item(rebuilt_id, |item| item.get_through_duplicate(rebuilt_id));
             if increment {
                 if setter {
                     stack.add_to_output(alloc_current(Box::new(PreIncrementActionItem::new(
@@ -134,15 +131,12 @@ pub(super) fn handle_set_member_inner(
         SetMemberActionItem::new(src.copied(), line.copied(), object, member_name, value);
     set_mem.is_setter = setter;
     // Compound detection.
-    let mut inside = with_item(value, |item| item.get_not_coerced_no_dup(value))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let mut inside = must_with_item(value, |item| item.get_not_coerced_no_dup(value));
     if let Some(register) = must_rc(inside)
         .as_any()
         .downcast_ref::<StoreRegisterActionItem>()
     {
-        inside = GraphTargetItem::base(register)
-            .value
-            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
+        inside = GraphTargetItem::base(register).value_required();
     }
     if is_compoundable_binary_op(inside)
         && !object_rc.has_side_effect()
@@ -155,8 +149,7 @@ pub(super) fn handle_set_member_inner(
         })
         .flatten()
         && objects_value_equals(
-            with_item(object, |item| item.get_through_duplicate(object))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            must_with_item(object, |item| item.get_through_duplicate(object)),
             with_item(get_member.object, |item| {
                 item.get_through_duplicate(get_member.object)
             })
@@ -167,8 +160,7 @@ pub(super) fn handle_set_member_inner(
         cleanup_temp(object, get_member.object, output, stack);
         set_mem.set_compound_value(Some(right));
         set_mem.set_compound_operator(Some(operator));
-        set_mem.object = with_item(object, |item| item.get_through_duplicate(object))
-            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+        set_mem.object = must_with_item(object, |item| item.get_through_duplicate(object));
     }
     // StoreRegister define handling.
     if let Some(register) = value_rc.as_any().downcast_ref::<StoreRegisterActionItem>()
@@ -176,9 +168,7 @@ pub(super) fn handle_set_member_inner(
     {
         let register_number = register.register.number;
         let inner_value = register.value();
-        let inner_value_id = GraphTargetItem::base(register)
-            .value
-            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
+        let inner_value_id = GraphTargetItem::base(register).value_required();
         set_mem.set_value(inner_value_id);
         let object_item = set_mem.get_object();
         let mut replacement: Option<ItemId> = None;

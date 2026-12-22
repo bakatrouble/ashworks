@@ -32,12 +32,7 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
             call_name(
                 "substring",
                 vec![
-                    convert_expr(
-                        ctx,
-                        v.base()
-                            .value
-                            .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-                    ),
+                    convert_expr(ctx, v.base().value_required()),
                     convert_expr(ctx, v.index),
                     convert_expr(ctx, v.count),
                 ],
@@ -51,12 +46,7 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
             call_name(
                 "mbsubstring",
                 vec![
-                    convert_expr(
-                        ctx,
-                        v.base()
-                            .value
-                            .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-                    ),
+                    convert_expr(ctx, v.base().value_required()),
                     convert_expr(ctx, v.index),
                     convert_expr(ctx, v.count),
                 ],

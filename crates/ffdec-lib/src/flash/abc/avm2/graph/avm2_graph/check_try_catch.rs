@@ -88,10 +88,10 @@ impl Avm2Graph {
             };
             let cell2: Rc<RefCell<dyn BaseLocalData>> = {
                 let borrowed = cx.local_data.borrow();
-                let data = borrowed
-                    .as_any()
-                    .downcast_ref::<Avm2LocalData>()
-                    .unwrap_or_else(|| panic!("{}", "avm2 local data"));
+                let data = crate::helpers::expect_some(
+                    borrowed.as_any().downcast_ref::<Avm2LocalData>(),
+                    "avm2 local data",
+                );
                 let mut copy = Avm2LocalData::from_other(data);
                 copy.local_scope_stack = Rc::new(RefCell::new(ScopeStack::allowing_empty()));
                 Rc::new(RefCell::new(copy))

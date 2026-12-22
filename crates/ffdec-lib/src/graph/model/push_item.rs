@@ -60,10 +60,7 @@ impl PushItem {
     /// Constructs a push item over `value` (Java constructor).
     #[must_use]
     pub fn new(value: ItemId) -> Self {
-        let mut base = item_rc(value)
-            .unwrap_or_else(|| panic!("{}", "unit arena"))
-            .base()
-            .clone_without_value();
+        let mut base = must_rc(value).base().clone_without_value();
         base.value = Some(value);
         Self {
             base,

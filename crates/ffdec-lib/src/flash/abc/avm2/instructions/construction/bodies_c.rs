@@ -133,11 +133,12 @@ pub mod new_catch_ins {
             // Java: localData.methodBody.exceptions[exInfo]
             // (panics upstream on a missing body/index; the
             // port expects the same precondition).
-            let exception = ctx
-                .method_body
-                .as_ref()
-                .and_then(|body| body.exceptions.get(ex_info).cloned())
-                .unwrap_or_else(|| panic!("{}", "newcatch exception index in method body"));
+            let exception = crate::helpers::expect_some(
+                ctx.method_body
+                    .as_ref()
+                    .and_then(|body| body.exceptions.get(ex_info).cloned()),
+                "newcatch exception index in method body",
+            );
             ctx.stack
                 .push(alloc_current(Box::new(ExceptionAvm2Item::new(exception))));
         }
@@ -310,11 +311,10 @@ pub mod new_function_ins {
             for item in ctx.local_scope_stack.items_ids() {
                 new_scope_stack.push(item);
             }
-            let abc = ctx
-                .local_data
-                .abc
-                .clone()
-                .unwrap_or_else(|| panic!("{}", "newfunction requires abc in local data"));
+            let abc = crate::helpers::expect_some(
+                ctx.local_data.abc.clone(),
+                "newfunction requires abc in local data",
+            );
             ctx.stack.push_auto(
                 alloc_current(Box::new(NewFunctionAvm2Item::new(
                     Some(ctx.ins_rc()),

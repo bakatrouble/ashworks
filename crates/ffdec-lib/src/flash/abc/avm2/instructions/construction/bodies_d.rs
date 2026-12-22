@@ -3,7 +3,6 @@
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod new_object_ins {
-
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.construction.NewObjectIns`.
@@ -15,6 +14,7 @@ pub mod new_object_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
     use crate::flash::ecma::object_type::ObjectType;
+    use crate::graph::item_arena::must_with_item;
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
@@ -29,7 +29,7 @@ pub mod new_object_ins {
     use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
-    use crate::graph::item_arena::with_item;
+
     use crate::graph::model::pop_item::PopItem;
     use crate::graph::unit_arena::must_rc;
     use crate::ir::query::canonical_type_key;
@@ -94,8 +94,7 @@ pub mod new_object_ins {
                 // NameValuePair paren rule (name_value_pair.rs):
                 // parens unless the not-coerced name is a
                 // string/number literal item.
-                let not_coerced = with_item(name, |item| item.get_not_coerced(name))
-                    .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+                let not_coerced = must_with_item(name, |item| item.get_not_coerced(name));
                 let nc_rc = must_rc(not_coerced);
                 let nc_any = nc_rc.as_any();
                 let name_paren = nc_any.downcast_ref::<StringAvm2Item>().is_none()

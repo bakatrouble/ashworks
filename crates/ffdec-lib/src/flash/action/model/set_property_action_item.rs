@@ -110,12 +110,7 @@ impl SetPropertyActionItem {
     /// set by the constructor).
     #[must_use]
     pub fn value(&self) -> ItemRc {
-        must_rc(
-            self.action_item
-                .base
-                .value
-                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-        )
+        must_rc(self.action_item.base.value_required())
     }
 }
 
@@ -249,10 +244,7 @@ impl SetTypeActionItem for SetPropertyActionItem {
     }
 
     fn get_value(&self) -> ItemId {
-        self.action_item
-            .base
-            .value
-            .unwrap_or_else(|| panic!("{}", "value set by constructor"))
+        self.action_item.base.value_required()
     }
 
     fn set_temp_register(&mut self, reg_index: i32) {

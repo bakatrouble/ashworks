@@ -93,7 +93,6 @@ pub mod if_strict_ne_ins {
 }
 
 pub mod if_true_ins {
-
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.jumps.IfTrueIns.java`.
@@ -103,6 +102,7 @@ pub mod if_true_ins {
     use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+    use crate::graph::item_arena::must_with_item;
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::IfTrue;
     use crate::flash::abc::avm2::instructions::if_type_ins::IfTypeIns;
@@ -110,7 +110,6 @@ pub mod if_true_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
     use crate::flash::abc::avm2::instructions::instruction_set_at;
-    use crate::graph::item_arena::with_item;
 
     /// IfTrue instruction behavior (Java `IfTrueIns`).
     pub struct IfTrueIns;
@@ -149,10 +148,8 @@ pub mod if_true_ins {
     impl IfTypeIns for IfTrueIns {
         fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
             let (v1, _v1_ir) = ctx.pop_entry_required();
-            ctx.stack.push(
-                with_item(v1, |item| item.invert(None, v1))
-                    .unwrap_or_else(|| panic!("{}", "unit arena installed")),
-            );
+            ctx.stack
+                .push(must_with_item(v1, |item| item.invert(None, v1)));
         }
     }
 }

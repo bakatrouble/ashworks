@@ -28,6 +28,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
 
@@ -143,12 +144,13 @@ impl GraphTargetItem for CoerceAvm2Item {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Same for ConvertAVM2Item (upstream note).
         let display_coerce;
-        let value_id = self.get_value();
-        let Some(value) = value_id.and_then(item_rc) else {
+        let Some(value_id) = self.get_value() else {
             return ItemTokens::literal_as3("");
         };
-        let value_return_type =
-            value.return_type(value_id.unwrap_or_else(|| panic!("{}", "checked above")));
+        let Some(value) = item_rc(value_id) else {
+            return ItemTokens::literal_as3("");
+        };
+        let value_return_type = value.return_type(value_id);
         let type_name = render_item_empty(self.type_obj);
         match type_name.as_str() {
             "Boolean" => {
@@ -180,15 +182,13 @@ impl GraphTargetItem for CoerceAvm2Item {
             // "*" and "String" never display; the default
             // arm displays only downcasts (Java `isDowncast`).
             _ => {
-                display_coerce = value_id.is_some_and(|value_id| {
-                    downcast::is_downcast(
-                        local_data.abc_index.as_deref(),
-                        value_id,
-                        value_return_type,
-                        self.type_obj,
-                        local_data.abc.as_ref(),
-                    )
-                });
+                display_coerce = downcast::is_downcast(
+                    local_data.abc_index.as_deref(),
+                    value_id,
+                    value_return_type,
+                    self.type_obj,
+                    local_data.abc.as_ref(),
+                );
             }
         }
         let value_toks = value.tokens(local_data).render_as3();
@@ -207,16 +207,14 @@ impl GraphTargetItem for CoerceAvm2Item {
 
     fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
-            Some(value) => with_item(value, |item| item.get_not_coerced(value))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            Some(value) => must_with_item(value, |item| item.get_not_coerced(value)),
             None => self_id,
         }
     }
 
     fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
-            Some(value) => with_item(value, |item| item.get_not_coerced_no_dup(value))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            Some(value) => must_with_item(value, |item| item.get_not_coerced_no_dup(value)),
             None => self_id,
         }
     }

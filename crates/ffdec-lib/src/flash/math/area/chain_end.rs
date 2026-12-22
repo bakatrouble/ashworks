@@ -103,10 +103,12 @@ impl ChainEnd {
         {
             return Some(Self::get_chain(&enter));
         }
-        let otherenter = Self::get_partner(&exit)
-            .unwrap_or_else(|| panic!("{}", "exit partner set by resolveLinks"));
+        let otherenter = crate::helpers::expect_some(
+            Self::get_partner(&exit),
+            "exit partner set by resolveLinks",
+        );
         let otherexit =
-            partner_of_enter.unwrap_or_else(|| panic!("{}", "enter partner set by resolveLinks"));
+            crate::helpers::expect_some(partner_of_enter, "enter partner set by resolveLinks");
         Self::set_other_end(&otherenter, &otherexit);
         Self::set_other_end(&otherexit, &otherenter);
         let enter_head = Self::get_chain(&enter);

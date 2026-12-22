@@ -27,6 +27,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
 use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::with_item_mut;
 use crate::graph::model::duplicate_item::DuplicateItem;
@@ -88,8 +89,7 @@ pub fn handle_set_coerce(value: ItemId, type_item: Option<ItemId>) -> ItemId {
     let Some(inner) = value_rc.base().value else {
         return value;
     };
-    let inside_convert_type = with_item(inner, |item| item.return_type(inner))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let inside_convert_type = must_with_item(inner, |item| item.return_type(inner));
     if type_equals(type_item, convert_type)
         && is_unbounded(inside_convert_type)
         && !is_unbounded(type_item)
@@ -180,10 +180,9 @@ pub fn handle_result(
             check_dup2(not_coerced_value, pid, output, stack) >= -1
         });
         if peek_matches {
-            let new_value = with_item(not_coerced_value, |item| {
+            let new_value = must_with_item(not_coerced_value, |item| {
                 item.get_through_duplicate(not_coerced_value)
-            })
-            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+            });
             set_result_value(result, new_value, is_coerce_or_convert);
 
             let result_rc = must_rc(result);
@@ -215,14 +214,13 @@ pub fn handle_result(
             let intact = must_stay_intact1(not_coerced_no_dup_id(inside_dup));
             let peek_same = stack
                 .with_peek(|peek_id| {
-                    with_item(peek_id, |peek| {
+                    must_with_item(peek_id, |peek| {
                         let peek_through = peek.get_through_duplicate(peek_id);
-                        let inside_through =
-                            with_item(inside_dup, |item| item.get_through_duplicate(inside_dup))
-                                .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+                        let inside_through = must_with_item(inside_dup, |item| {
+                            item.get_through_duplicate(inside_dup)
+                        });
                         objects_value_equals(peek_through, inside_through)
                     })
-                    .unwrap_or_else(|| panic!("{}", "unit arena installed"))
                 })
                 .unwrap_or_default();
             if !intact
@@ -243,14 +241,13 @@ pub fn handle_result(
                     && !stack.is_empty()
                     && stack
                         .with_peek(|peek_id| {
-                            with_item(peek_id, |peek| {
+                            must_with_item(peek_id, |peek| {
                                 let peek_through = peek.get_through_duplicate(peek_id);
-                                let current_through =
-                                    with_item(current, |item| item.get_through_duplicate(current))
-                                        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+                                let current_through = must_with_item(current, |item| {
+                                    item.get_through_duplicate(current)
+                                });
                                 objects_value_equals(peek_through, current_through)
                             })
-                            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
                         })
                         .unwrap_or_default()
                 {
@@ -282,8 +279,7 @@ pub fn handle_result(
                 stack.add_to_output(result);
                 for _ in 0..num_dups {
                     let reg_type = local_reg_types.get(&reg_id).copied().unwrap_or_else(|| {
-                        with_item(current, |item| item.return_type(current))
-                            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
+                        must_with_item(current, |item| item.return_type(current))
                     });
                     stack.push(alloc_current(Box::new(LocalRegAvm2Item::new_rc(
                         None,

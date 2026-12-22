@@ -74,12 +74,7 @@ fn convert_store_register(
     );
     let (value, compound, compound_value) = if temporary {
         (
-            Some(convert_expr(
-                ctx,
-                v.base()
-                    .value
-                    .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-            )),
+            Some(convert_expr(ctx, v.base().value_required())),
             None,
             None,
         )
@@ -91,12 +86,7 @@ fn convert_store_register(
         )
     } else {
         (
-            Some(convert_expr(
-                ctx,
-                v.base()
-                    .value
-                    .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-            )),
+            Some(convert_expr(ctx, v.base().value_required())),
             None,
             None,
         )

@@ -82,11 +82,7 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
             };
             ifi.on_false.is_empty()
                 && !ifi.on_true.is_empty()
-                && continue_loop_id(
-                    *ifi.on_true
-                        .last()
-                        .unwrap_or_else(|| panic!("{}", "checked")),
-                ) == Some(next_id)
+                && continue_loop_id(*crate::helpers::expect_last(&ifi.on_true)) == Some(next_id)
         };
         if should_pop {
             let mut arena = arena.borrow_mut();
@@ -105,17 +101,9 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
         };
         !ifi.on_true.is_empty()
             && !ifi.on_false.is_empty()
-            && is_break_or_exit(
-                *ifi.on_false
-                    .last()
-                    .unwrap_or_else(|| panic!("{}", "checked")),
-            )
+            && is_break_or_exit(*crate::helpers::expect_last(&ifi.on_false))
             && arena
-                .get(
-                    *ifi.on_true
-                        .last()
-                        .unwrap_or_else(|| panic!("{}", "checked")),
-                )
+                .get(*crate::helpers::expect_last(&ifi.on_true))
                 .as_any()
                 .downcast_ref::<ContinueItem>()
                 .is_some()
@@ -142,11 +130,7 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
         };
         !ifi.on_true.is_empty()
             && !ifi.on_false.is_empty()
-            && is_exit_or_continue_or_break(
-                *ifi.on_true
-                    .last()
-                    .unwrap_or_else(|| panic!("{}", "checked")),
-            )
+            && is_exit_or_continue_or_break(*crate::helpers::expect_last(&ifi.on_true))
     };
     if move_false_after {
         let on_false_items = {
@@ -169,26 +153,14 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
             return;
         };
         !ifi.on_false.is_empty()
-            && is_exit_or_continue_or_break(
-                *ifi.on_false
-                    .last()
-                    .unwrap_or_else(|| panic!("{}", "checked")),
-            )
+            && is_exit_or_continue_or_break(*crate::helpers::expect_last(&ifi.on_false))
             && arena
-                .get(
-                    *ifi.on_false
-                        .last()
-                        .unwrap_or_else(|| panic!("{}", "checked")),
-                )
+                .get(*crate::helpers::expect_last(&ifi.on_false))
                 .as_any()
                 .downcast_ref::<ScriptEndItem>()
                 .is_none()
             && (ifi.on_true.is_empty()
-                || !is_exit_or_continue_or_break(
-                    *ifi.on_true
-                        .last()
-                        .unwrap_or_else(|| panic!("{}", "checked")),
-                ))
+                || !is_exit_or_continue_or_break(*crate::helpers::expect_last(&ifi.on_true)))
     };
     if invert_swap {
         let inverted_id = {
@@ -241,12 +213,7 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
             };
             ifi.on_false.is_empty()
                 && !ifi.on_true.is_empty()
-                && continue_loop_id(
-                    *ifi.on_true
-                        .last()
-                        .unwrap_or_else(|| panic!("{}", "checked")),
-                )
-                .is_some()
+                && continue_loop_id(*crate::helpers::expect_last(&ifi.on_true)).is_some()
         };
         if should_swap {
             let inverted_id = {
@@ -296,11 +263,7 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
             ifi.on_false.is_empty()
                 && !ifi.on_true.is_empty()
                 && arena
-                    .get(
-                        *ifi.on_true
-                            .last()
-                            .unwrap_or_else(|| panic!("{}", "checked")),
-                    )
+                    .get(*crate::helpers::expect_last(&ifi.on_true))
                     .as_any()
                     .downcast_ref::<ContinueItem>()
                     .is_some()

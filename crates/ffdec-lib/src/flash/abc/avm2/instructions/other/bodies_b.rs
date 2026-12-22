@@ -242,11 +242,10 @@ pub mod get_lex_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let resolution = resolve_lex_type(ctx, multiname_index);
-            let constants = ctx
-                .local_data
-                .constants_avm2
-                .as_ref()
-                .unwrap_or_else(|| panic!("{}", "getlex requires constants in local data"));
+            let constants = crate::helpers::expect_some(
+                ctx.local_data.constants_avm2.as_ref(),
+                "getlex requires constants in local data",
+            );
             ctx.stack.push_auto(
                 alloc_current(Box::new(GetLexAvm2Item::new(
                     Some(ctx.ins_rc()),

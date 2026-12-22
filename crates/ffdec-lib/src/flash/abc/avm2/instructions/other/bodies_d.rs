@@ -63,12 +63,12 @@ pub mod get_scope_object_ins {
 }
 
 pub mod get_slot_ins {
-
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.GetSlotIns.java`.
     use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::graph::item_arena::must_with_item;
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
@@ -80,7 +80,6 @@ pub mod get_slot_ins {
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::get_slot_avm2_item::GetSlotAvm2Item;
     use crate::graph::item_arena::alloc_current;
-    use crate::graph::item_arena::with_item;
 
     /// GetSlot instruction behavior (Java `GetSlotIns`).
     pub struct GetSlotIns;
@@ -95,8 +94,7 @@ pub mod get_slot_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let slot_index = ctx.operand(0);
             let (obj_in_reg, _obj_in_reg_ir) = ctx.pop_entry_required();
-            let mut obj = with_item(obj_in_reg, |item| item.get_through_register(obj_in_reg))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+            let mut obj = must_with_item(obj_in_reg, |item| item.get_through_register(obj_in_reg));
             let (slot_name, real_obj) = search_slot_name(ctx, slot_index, obj);
             if let Some(real_obj) = real_obj {
                 obj = real_obj;

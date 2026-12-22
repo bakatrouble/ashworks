@@ -32,6 +32,7 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::with_item_mut;
 use crate::graph::model::compoundable_binary_op::binary_op_sides;
@@ -246,15 +247,12 @@ pub fn translate_set_variable(
     let mut set_var = SetVariableActionItem::new(src, line, name, value);
     // Compound-assignment detection.
 
-    let mut inside = with_item(value, |item| item.get_not_coerced_no_dup(value))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let mut inside = must_with_item(value, |item| item.get_not_coerced_no_dup(value));
     if let Some(register) = must_rc(inside)
         .as_any()
         .downcast_ref::<StoreRegisterActionItem>()
     {
-        inside = GraphTargetItem::base(register)
-            .value
-            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
+        inside = GraphTargetItem::base(register).value_required();
     }
     if is_compoundable_binary_op(inside)
         && !with_item(name, |item| item.has_side_effect()).unwrap_or_default()
@@ -280,9 +278,7 @@ pub fn translate_set_variable(
     {
         let register_number = register.register.number;
         let inner_value = register.value();
-        let inner_value_id = GraphTargetItem::base(register)
-            .value
-            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
+        let inner_value_id = GraphTargetItem::base(register).value_required();
         set_var.set_value(inner_value_id);
         let mut replacement: Option<ItemId> = None;
         if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()

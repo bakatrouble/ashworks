@@ -115,12 +115,7 @@ macro_rules! string_extract_item {
             /// always set by the constructor).
             #[must_use]
             pub fn value(&self) -> crate::graph::item_arena::ItemRc {
-                crate::graph::unit_arena::must_rc(
-                    self.action_item
-                        .base
-                        .value
-                        .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-                )
+                crate::graph::unit_arena::must_rc(self.action_item.base.value_required())
             }
         }
 

@@ -31,6 +31,7 @@ use crate::flash::action::model::EnumeratedValueActionItem;
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::with_item_mut;
 use crate::graph::model::compoundable_binary_op::binary_op_sides;
@@ -89,9 +90,7 @@ pub fn store_register(
         define = false;
     }
     if let Some(temporary) = must_rc(value).as_any().downcast_ref::<TemporaryRegister>() {
-        value = GraphTargetItem::base(temporary)
-            .value
-            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
+        value = GraphTargetItem::base(temporary).value_required();
     }
     variables_put(local_data, key.clone(), value);
     // Same-register shortcuts.
@@ -155,8 +154,7 @@ pub fn store_register(
     }
     let mut ret = StoreRegisterActionItem::new(src, line, register, value, define);
     // Compound detection (left side is this register).
-    let inside = with_item(value, |item| item.get_not_coerced_no_dup(value))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let inside = must_with_item(value, |item| item.get_not_coerced_no_dup(value));
     if is_compoundable_binary_op(inside)
         && let Some((left, right, operator)) = binary_op_sides(inside)
         && with_item(left, |item| {

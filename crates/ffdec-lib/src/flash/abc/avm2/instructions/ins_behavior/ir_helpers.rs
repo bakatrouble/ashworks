@@ -157,7 +157,9 @@ impl InsTranslateCtx<'_> {
     }
 
     /// Pops a required operand (Java `stack.pop()`
-    /// assumed non-empty with a path set).
+    /// assumed non-empty with a path set). A corrupt
+    /// body that underflows every recovery list yields
+    /// an unbounded operand instead of aborting.
     pub fn pop_required(&mut self) -> ItemId {
         // Java `pop()` recovery over the aliased output list:
         // `finishBlock(output)` drains stack values into the
@@ -171,10 +173,10 @@ impl InsTranslateCtx<'_> {
             self.stack.move_to_stack(self.output);
         }
         let pops_before = self.stack.empty_pop_count;
-        let popped = self
-            .stack
-            .pop()
-            .unwrap_or_else(|| panic!("{}", "operand stack underflow in instruction translate"));
+        let popped = match self.stack.pop() {
+            Some(id) => id,
+            None => TypeItem::unbounded_boxed(),
+        };
         if self.stack.empty_pop_count > pops_before
             && let Some(recovered) = self.stack.pop_from_output_boxes(self.output)
         {
@@ -197,10 +199,10 @@ impl InsTranslateCtx<'_> {
             self.stack.move_to_stack(self.output);
         }
         let pops_before = self.stack.empty_pop_count;
-        let (mut old, ir) = self
-            .stack
-            .pop_entry_impl()
-            .unwrap_or_else(|| panic!("{}", "operand stack underflow in instruction translate"));
+        let (mut old, ir) = match self.stack.pop_entry_impl() {
+            Some(entry) => entry,
+            None => (TypeItem::unbounded_boxed(), None),
+        };
         let mut ir = ir;
         if self.stack.empty_pop_count > pops_before
             && let Some(recovered) = self.stack.pop_from_output_boxes(self.output)

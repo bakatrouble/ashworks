@@ -113,12 +113,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
         return vec![Stmt::Return(v.base().value.map(|id| convert_expr(ctx, id)))];
     }
     if let Some(v) = any.downcast_ref::<ThrowActionItem>() {
-        return vec![Stmt::Throw(convert_expr(
-            ctx,
-            v.base()
-                .value
-                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-        ))];
+        return vec![Stmt::Throw(convert_expr(ctx, v.base().value_required()))];
     }
     if let Some(v) = any.downcast_ref::<IfItem>() {
         return vec![super::stmt_if::convert_if(ctx, v)];

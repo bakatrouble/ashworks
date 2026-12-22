@@ -26,7 +26,7 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
-use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -105,10 +105,7 @@ pub fn translate_simple(
         SimpleKind::Unary => simple::unary(&src, &line, action, stack),
         SimpleKind::Not => {
             let operand = pop_required(stack);
-            stack.push(
-                with_item(operand, |item| item.invert(src, operand))
-                    .unwrap_or_else(|| panic!("{}", "unit arena installed")),
-            );
+            stack.push(must_with_item(operand, |item| item.invert(src, operand)));
         }
         SimpleKind::Extract3 => simple::extract3(src, line, action, stack),
         SimpleKind::GetTime => {

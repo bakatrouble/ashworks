@@ -29,6 +29,7 @@ use crate::flash::abc::avm2::instructions::set_type_ins::{get_number_type, handl
 use crate::graph::graph_target_item::helpers::check_dup;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::with_item_mut;
 use crate::graph::model::compoundable_binary_op::binary_op_sides;
@@ -101,13 +102,11 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         Some(value),
         Some(return_type),
     );
-    let not_coerced = with_item(value, |item| item.get_not_coerced(value))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
     if is_compoundable_binary_op(not_coerced)
         && let Some((left, right, operator)) = binary_op_sides(not_coerced)
     {
-        let left_not_coerced = with_item(left, |item| item.get_not_coerced(left))
-            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+        let left_not_coerced = must_with_item(left, |item| item.get_not_coerced(left));
         if let Some(loc) = must_rc(left_not_coerced)
             .as_any()
             .downcast_ref::<LocalRegAvm2Item>()
@@ -135,8 +134,7 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
 
 /// Java incremented/decremented fold branches.
 fn fold_inc_dec(ctx: &mut InsTranslateCtx, value: ItemId, reg_id: i32, increment: bool) -> Fold {
-    let not_coerced = with_item(value, |item| item.get_not_coerced(value))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
     let is_target = if increment {
         must_rc(not_coerced)
             .as_any()
@@ -157,8 +155,7 @@ fn fold_inc_dec(ctx: &mut InsTranslateCtx, value: ItemId, reg_id: i32, increment
     else {
         return Fold::None;
     };
-    let inside = with_item(inner_value, |item| item.get_through_duplicate(inner_value))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let inside = must_with_item(inner_value, |item| item.get_through_duplicate(inner_value));
     let inside_rc = must_rc(inside);
     let Some(local_reg) = inside_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
         return Fold::None;
@@ -169,12 +166,10 @@ fn fold_inc_dec(ctx: &mut InsTranslateCtx, value: ItemId, reg_id: i32, increment
     let number_type = get_number_type(value);
     if !ctx.stack.is_empty() {
         let peek_box = ctx.stack.with_peek(|peek_id| {
-            with_item(peek_id, |peek| {
+            must_with_item(peek_id, |peek| {
                 let nc = peek.get_not_coerced(peek_id);
-                with_item(nc, |item| item.get_through_duplicate(nc))
-                    .unwrap_or_else(|| panic!("{}", "unit arena installed"))
+                must_with_item(nc, |item| item.get_through_duplicate(nc))
             })
-            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
         });
         if let Some(top) = &peek_box {
             if objects_value_equals(*top, inside) {

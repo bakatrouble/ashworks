@@ -23,6 +23,7 @@ use crate::flash::action::model::direct_value_action_item::DirectValueActionItem
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::with_item_mut;
 use crate::graph::unit_arena::must_rc;
@@ -77,8 +78,7 @@ fn try_post_property(
     stack: &mut TranslateStack,
     increment: bool,
 ) -> bool {
-    let through = with_item(value, |item| item.get_through_duplicate(value))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let through = must_with_item(value, |item| item.get_through_duplicate(value));
     let through_rc = must_rc(through);
     let object = if increment {
         through_rc
@@ -191,9 +191,7 @@ pub fn translate_set_property(
     {
         let register_number = register.register.number;
         let inner_value = register.value();
-        let inner_value_id = GraphTargetItem::base(register)
-            .value
-            .unwrap_or_else(|| panic!("{}", "value set by constructor"));
+        let inner_value_id = GraphTargetItem::base(register).value_required();
         set_property.set_value(inner_value_id);
         let object_item = set_property.get_object();
         let mut replacement: Option<ItemId> = None;

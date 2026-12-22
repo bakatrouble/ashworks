@@ -151,12 +151,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
                 Expr::at(
                     ExprKind::Assign {
                         target: name_expr(name, line),
-                        value: Some(convert_expr(
-                            ctx,
-                            v.base()
-                                .value
-                                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-                        )),
+                        value: Some(convert_expr(ctx, v.base().value_required())),
                         compound: None,
                         ty: None,
                         declared_ty: None,
@@ -173,12 +168,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
                 vec![
                     convert_expr(ctx, v.target),
                     name_expr(name, line),
-                    convert_expr(
-                        ctx,
-                        v.base()
-                            .value
-                            .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-                    ),
+                    convert_expr(ctx, v.base().value_required()),
                 ],
                 line,
             ),
@@ -200,12 +190,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
         ));
     }
     if let Some(v) = any.downcast_ref::<TypeOfActionItem>() {
-        let operand = convert_expr(
-            ctx,
-            v.base()
-                .value
-                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-        );
+        let operand = convert_expr(ctx, v.base().value_required());
         return Some((
             "TypeOfActionItem",
             Expr::at(
@@ -219,12 +204,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
         ));
     }
     if let Some(v) = any.downcast_ref::<MBStringLengthActionItem>() {
-        let operand = convert_expr(
-            ctx,
-            v.base()
-                .value
-                .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-        );
+        let operand = convert_expr(ctx, v.base().value_required());
         let wrapped = if matches!(
             &operand.kind,
             ExprKind::Binary { .. }

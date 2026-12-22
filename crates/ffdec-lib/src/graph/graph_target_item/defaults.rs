@@ -26,6 +26,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::unit_arena::must_rc;
@@ -128,12 +129,10 @@ pub(crate) fn try_with_tokens(
     };
     let simplified: Option<ItemId> = if !implicit_coerce.is_empty() && simplify_expressions() {
         Some(match &wrapped {
-            Some(wrapped_id) => with_item(*wrapped_id, |item| {
+            Some(wrapped_id) => must_with_item(*wrapped_id, |item| {
                 item.simplify(implicit_coerce, *wrapped_id)
-            })
-            .unwrap_or_else(|| panic!("{}", "unit arena installed")),
-            None => with_item(target_id, |item| item.simplify(implicit_coerce, target_id))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            }),
+            None => must_with_item(target_id, |item| item.simplify(implicit_coerce, target_id)),
         })
     } else {
         None

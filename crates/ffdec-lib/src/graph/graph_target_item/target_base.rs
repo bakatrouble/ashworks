@@ -60,40 +60,10 @@ pub struct TargetBase {
     pub src_data: Rc<RefCell<Option<HighlightData>>>,
 }
 
-thread_local! {
-    /// Cloned items on this thread (print
-    /// budget): every item clone passes through
-    /// `TargetBase::clone`, so this counts cloned nodes
-    /// across all deep clones.
-    static CLONED_ITEMS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
-    /// Reachability-walk steps on this thread (
-    /// print budget): `hasPathTo`/`getReachableParts`
-    /// add one unit per part visited.
-    static PATH_STEPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
-}
-
-/// Cloned items on this thread (see `CLONED_ITEMS`).
-#[must_use]
-pub(crate) fn cloned_items() -> u64 {
-    CLONED_ITEMS.with(std::cell::Cell::get)
-}
-
-/// Reachability steps on this thread (see `PATH_STEPS`).
-#[must_use]
-pub(crate) fn path_steps() -> u64 {
-    PATH_STEPS.with(std::cell::Cell::get)
-}
-
-/// Adds reachability steps on this thread.
-pub(crate) fn add_path_steps(n: u64) {
-    PATH_STEPS.with(|c| c.set(c.get() + n));
-}
-
-/// Resets both work counters on this thread.
-pub(crate) fn reset_work_counters() {
-    CLONED_ITEMS.with(|c| c.set(0));
-    PATH_STEPS.with(|c| c.set(0));
-}
+use super::print_budget::{CLONED_ITEMS, PATH_STEPS};
+pub(crate) use super::print_budget::{
+    add_path_steps, cloned_items, path_steps, reset_work_counters,
+};
 
 thread_local! {
     /// Active `printGraph` nesting depth on this thread
@@ -321,6 +291,17 @@ impl Default for TargetBase {
 }
 
 impl TargetBase {
+    /// The wrapped value, for readers that run only on
+    /// fully constructed items. Invariant: every item
+    /// constructor that stores a value passes it through
+    /// `with_value` before the item is stored, so reads
+    /// on stored items always observe `Some`.
+    #[must_use]
+    pub fn value_required(&self) -> ItemId {
+        self.value
+            .unwrap_or_else(|| panic!("{}", "value set by constructor"))
+    }
+
     /// Constructs the base state (Java constructors).
     #[must_use]
     pub fn new(

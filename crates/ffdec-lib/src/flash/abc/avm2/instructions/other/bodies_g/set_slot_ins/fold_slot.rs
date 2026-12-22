@@ -16,6 +16,7 @@ use crate::graph::graph_target_item::helpers::not_coerced_no_dup_id;
 use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
 
@@ -27,10 +28,8 @@ pub(super) fn fold_inc_dec_slot(
     slot_name: Option<i32>,
     increment: bool,
 ) -> bool {
-    let not_coerced = with_item(value, |item| item.get_not_coerced(value))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
-    let through_dup = with_item(not_coerced, |item| item.get_through_duplicate(not_coerced))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
+    let through_dup = must_with_item(not_coerced, |item| item.get_through_duplicate(not_coerced));
     let is_target = if increment {
         must_rc(through_dup)
             .as_any()
@@ -49,12 +48,9 @@ pub(super) fn fold_inc_dec_slot(
     else {
         return false;
     };
-    let reg = with_item(inner_value, |item| item.get_through_register(inner_value))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
-    let inside_nc = with_item(reg, |item| item.get_not_coerced(reg))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
-    let inside = with_item(inside_nc, |item| item.get_through_duplicate(inside_nc))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let reg = must_with_item(inner_value, |item| item.get_through_register(inner_value));
+    let inside_nc = must_with_item(reg, |item| item.get_not_coerced(reg));
+    let inside = must_with_item(inside_nc, |item| item.get_through_duplicate(inside_nc));
     let inside_holder = must_rc(inside);
     let Some(get_slot) = inside_holder.as_any().downcast_ref::<GetSlotAvm2Item>() else {
         return false;
@@ -67,8 +63,7 @@ pub(super) fn fold_inc_dec_slot(
             item.get_through_register(get_slot.scope)
         })
         .unwrap_or(get_slot.scope),
-        with_item(obj, |item| item.get_through_register(obj))
-            .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+        must_with_item(obj, |item| item.get_through_register(obj)),
     );
     if !scope_ok {
         return false;
@@ -79,12 +74,10 @@ pub(super) fn fold_inc_dec_slot(
     ctx.stack.move_to_stack(ctx.output);
     if !ctx.stack.is_empty() {
         let top = ctx.stack.with_peek(|peek_id| {
-            with_item(peek_id, |peek| {
+            must_with_item(peek_id, |peek| {
                 let nc = peek.get_not_coerced(peek_id);
-                with_item(nc, |item| item.get_through_duplicate(nc))
-                    .unwrap_or_else(|| panic!("{}", "unit arena installed"))
+                must_with_item(nc, |item| item.get_through_duplicate(nc))
             })
-            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
         });
         if let Some(top) = top {
             if objects_value_equals(top, inside) {

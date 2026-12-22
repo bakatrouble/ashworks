@@ -40,6 +40,15 @@ pub fn current_source_arena() -> Option<Rc<RefCell<SourceArena>>> {
     CURRENT_SOURCE_ARENA.with(|current| current.borrow().clone())
 }
 
+/// Current unit arena for call sites inside a decompile
+/// unit. Invariant: translate entry points install a
+/// unit (`open_unit`/`ensure_unit`) before any item
+/// allocated in it is read.
+#[must_use]
+pub fn must_current_arena() -> Rc<RefCell<ItemArena>> {
+    current_arena().unwrap_or_else(|| panic!("{}", "unit arena installed"))
+}
+
 /// Guard owning the installed unit arena; dropping it
 /// closes the current arena (unit end).
 pub struct UnitArenaGuard;
@@ -49,15 +58,27 @@ pub struct UnitArenaGuard;
 /// (nested units share the outer arena).
 #[must_use]
 pub fn open_unit() -> (Rc<RefCell<ItemArena>>, UnitArenaGuard) {
+    let (arena, _source_arena, guard) = install_unit();
+    (arena, guard)
+}
+
+/// Installs a fresh unit (item + source arenas) and
+/// returns both handles; see [`open_unit`].
+#[must_use]
+fn install_unit() -> (
+    Rc<RefCell<ItemArena>>,
+    Rc<RefCell<SourceArena>>,
+    UnitArenaGuard,
+) {
     let arena = Rc::new(RefCell::new(ItemArena::new()));
     CURRENT_ARENA.with(|current| {
         *current.borrow_mut() = Some(arena.clone());
     });
     let source_arena = Rc::new(RefCell::new(SourceArena::new()));
     CURRENT_SOURCE_ARENA.with(|current| {
-        *current.borrow_mut() = Some(source_arena);
+        *current.borrow_mut() = Some(source_arena.clone());
     });
-    (arena, UnitArenaGuard)
+    (arena, source_arena, UnitArenaGuard)
 }
 
 impl Drop for UnitArenaGuard {
@@ -101,12 +122,13 @@ pub fn must_rc(id: ItemId) -> ItemRc {
 /// mirroring `alloc_current`), returning its id.
 #[must_use]
 pub fn alloc_source_current(item: SourceRc) -> SourceId {
-    if current_source_arena().is_none() {
-        let (_arena, guard) = open_unit();
+    let source_arena = if let Some(arena) = current_source_arena() {
+        arena
+    } else {
+        let (_arena, source_arena, guard) = install_unit();
         std::mem::forget(guard);
-    }
-    let source_arena =
-        current_source_arena().unwrap_or_else(|| panic!("{}", "source arena just installed"));
+        source_arena
+    };
     source_arena.borrow_mut().alloc(item)
 }
 
@@ -117,12 +139,17 @@ pub fn alloc_source_box_current(item: SourceBox) -> SourceId {
     alloc_source_current(Rc::from(item))
 }
 
+/// Current source arena for call sites inside a
+/// decompile unit (installed together with the item
+/// arena by the translate entry points).
+#[must_use]
+pub fn must_current_source_arena() -> Rc<RefCell<SourceArena>> {
+    current_source_arena().unwrap_or_else(|| panic!("{}", "unit arena installed"))
+}
+
 /// Resolves `id` in the current source arena (panics when
 /// no source arena is installed).
 #[must_use]
 pub fn must_source_rc(id: SourceId) -> SourceRc {
-    current_source_arena()
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"))
-        .borrow()
-        .get_rc(id)
+    must_current_source_arena().borrow().get_rc(id)
 }

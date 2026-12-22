@@ -140,7 +140,7 @@ pub(super) fn structure_one_loop_tail(
                     return;
                 };
                 let jumping: &mut Vec<Stmt> = if jump_on_true { gate_true } else { gate_false };
-                let _jump_item = jumping.pop().unwrap_or_else(|| panic!("{}", "checked"));
+                let _ = jumping.pop();
                 let skip = make_break(loop_id);
                 if jumping.is_empty() {
                     if jump_on_true {
@@ -163,10 +163,7 @@ pub(super) fn structure_one_loop_tail(
             let branch_clone = commands[index].clone();
             let mut body: Vec<Stmt> = vec![branch_clone];
             body.extend(suffix);
-            if !unconditional_transfer(
-                body.last().unwrap_or_else(|| panic!("{}", "checked")),
-                dialect,
-            ) {
+            if !unconditional_transfer(crate::helpers::expect_last(&body), dialect) {
                 body.push(make_break(loop_id));
             }
             commands[index] = Stmt::UniversalLoop {

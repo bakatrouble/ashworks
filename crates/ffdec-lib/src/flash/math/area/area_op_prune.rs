@@ -241,12 +241,8 @@ pub(super) fn resolve_links(
         let mut connectchains = link.is_none();
         let mut connectlinks = chain.is_none();
         if !connectchains && !connectlinks {
-            let chain_ref = chain
-                .as_ref()
-                .unwrap_or_else(|| panic!("{}", "chain present"));
-            let link_ref = link
-                .as_ref()
-                .unwrap_or_else(|| panic!("{}", "link present"));
+            let chain_ref = crate::helpers::expect_some(chain.as_ref(), "chain present");
+            let link_ref = crate::helpers::expect_some(link.as_ref(), "link present");
             connectchains = curchain % 2 == 0
                 && nextchain.as_ref().is_some_and(|next_ref| {
                     ChainEnd::get_x(chain_ref) == ChainEnd::get_x(next_ref)
@@ -273,12 +269,9 @@ pub(super) fn resolve_links(
             }
         }
         if connectchains {
-            let chain_ref = chain
-                .clone()
-                .unwrap_or_else(|| panic!("{}", "chain present"));
-            let nextchain_ref = nextchain
-                .clone()
-                .unwrap_or_else(|| panic!("{}", "next chain present"));
+            let chain_ref = crate::helpers::expect_some(chain.clone(), "chain present");
+            let nextchain_ref =
+                crate::helpers::expect_some(nextchain.clone(), "next chain present");
             if let Some(subcurve) = ChainEnd::link_to(&chain_ref, &nextchain_ref) {
                 subcurves.push(subcurve);
             }
@@ -287,10 +280,8 @@ pub(super) fn resolve_links(
             nextchain = get_opt(&endlist, curchain + 1);
         }
         if connectlinks {
-            let link_ref = link.clone().unwrap_or_else(|| panic!("{}", "link present"));
-            let nextlink_ref = nextlink
-                .clone()
-                .unwrap_or_else(|| panic!("{}", "next link present"));
+            let link_ref = crate::helpers::expect_some(link.clone(), "link present");
+            let nextlink_ref = crate::helpers::expect_some(nextlink.clone(), "next link present");
             let openend = ChainEnd::new(&link_ref, None);
             let closeend = ChainEnd::new(&nextlink_ref, Some(&openend));
             ChainEnd::set_other_end(&openend, &closeend);
@@ -301,10 +292,8 @@ pub(super) fn resolve_links(
             nextlink = get_opt(&linklist, curlink + 1);
         }
         if !connectchains && !connectlinks {
-            let chain_ref = chain
-                .clone()
-                .unwrap_or_else(|| panic!("{}", "chain present"));
-            let link_ref = link.clone().unwrap_or_else(|| panic!("{}", "link present"));
+            let chain_ref = crate::helpers::expect_some(chain.clone(), "chain present");
+            let link_ref = crate::helpers::expect_some(link.clone(), "link present");
             ChainEnd::add_link(&chain_ref, &link_ref);
             chains.push(chain_ref);
             curchain += 1;

@@ -15,9 +15,8 @@ use crate::graph::translate_stack::TranslateStack;
 use super::pop_required;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
-use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::with_item;
-use crate::graph::unit_arena::must_rc;
+use crate::graph::unit_arena::{must_current_arena, must_rc};
 
 /// Java `ActionGetURL2.translate` dispatch
 /// (loadVariables/loadTarget flags, `_levelN` targets,
@@ -190,8 +189,7 @@ fn url_scheme(url_string: ItemId) -> UrlScheme {
     let url_rc = must_rc(url_string);
     let url_string_item = &**url_rc;
     let replace_url = |item: ItemId| {
-        current_arena()
-            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
+        must_current_arena()
             .borrow_mut()
             .share_into(url_string, item);
     };

@@ -8,6 +8,7 @@
 
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
@@ -71,9 +72,7 @@ fn reg_step_id(current: ItemId) -> Option<ItemId> {
             .and_then(|reg| reg.computed_value)
     })
     .flatten()?;
-    match with_item(computed, |item| item.get_through_not_compilable(computed))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"))
-    {
+    match must_with_item(computed, |item| item.get_through_not_compilable(computed)) {
         None => Some(through_duplicate_id(computed)),
         Some(through) if through == computed => Some(through_duplicate_id(computed)),
         Some(through) => Some(through_duplicate_id(through)),
@@ -108,8 +107,7 @@ pub fn items_are_identical(this_item: ItemId, other: ItemId) -> bool {
 pub fn must_stay_intact1(target: ItemId) -> bool {
     use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 
-    let uncoerced = with_item(target, |item| item.get_not_coerced(target))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let uncoerced = must_with_item(target, |item| item.get_not_coerced(target));
     must_rc(uncoerced)
         .as_any()
         .downcast_ref::<ExceptionAvm2Item>()
@@ -124,8 +122,7 @@ pub fn must_stay_intact2(target: ItemId) -> bool {
     use crate::flash::abc::avm2::model::next_name_avm2_item::NextNameAvm2Item;
     use crate::flash::abc::avm2::model::next_value_avm2_item::NextValueAvm2Item;
 
-    let uncoerced = with_item(target, |item| item.get_not_coerced(target))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let uncoerced = must_with_item(target, |item| item.get_not_coerced(target));
     let uncoerced_rc = must_rc(uncoerced);
     let any = uncoerced_rc.as_any();
     any.downcast_ref::<NextValueAvm2Item>().is_some()

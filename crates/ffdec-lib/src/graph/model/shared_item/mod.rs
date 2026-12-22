@@ -19,7 +19,7 @@ use crate::graph::item_arena::DynItem;
 use crate::graph::item_arena::ItemBox;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
-use crate::graph::item_arena::current_arena;
+use crate::graph::unit_arena::must_current_arena;
 use crate::graph::unit_arena::must_rc;
 pub struct SharedItem {
     inner: ItemRc,
@@ -44,8 +44,7 @@ impl SharedItem {
         // hold the arena borrow) so `effective_mut` never
         // needs an arena borrow.
         let spare = {
-            let arena = current_arena()
-                .unwrap_or_else(|| panic!("{}", "unit arena installed for SharedItem spare"));
+            let arena = must_current_arena();
             let mut arena = arena.borrow_mut();
             let id = inner.arena_shallow_copy(&mut arena);
             arena.take_box(id)
@@ -68,10 +67,10 @@ impl SharedItem {
 
     /// Mutable effective item (copy-on-write; see module doc).
     fn effective_mut(&mut self) -> &mut DynItem<'static> {
-        &mut **self
-            .spare
-            .as_mut()
-            .unwrap_or_else(|| panic!("{}", "spare materialized eagerly by new()"))
+        &mut **crate::helpers::expect_some(
+            self.spare.as_mut(),
+            "spare materialized eagerly by new()",
+        )
     }
 }
 
@@ -81,8 +80,7 @@ impl SharedItem {
     #[must_use]
     pub fn arena_copy(&self) -> Self {
         let spare = self.spare.as_ref().map(|spare| {
-            let arena = current_arena()
-                .unwrap_or_else(|| panic!("{}", "unit arena installed for SharedItem clone"));
+            let arena = must_current_arena();
             let mut arena = arena.borrow_mut();
             let id = spare.as_ref().arena_shallow_copy(&mut arena);
             arena.take_box(id)

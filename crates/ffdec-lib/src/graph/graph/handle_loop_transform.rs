@@ -217,7 +217,7 @@ pub(crate) fn handle_loop_dowhile_transform(
                 then_,
                 els,
                 ..
-            } = commands.last().unwrap_or_else(|| panic!("{}", "checked"))
+            } = crate::helpers::expect_last(commands)
             else {
                 unreachable!("checked");
             };
@@ -233,9 +233,7 @@ pub(crate) fn handle_loop_dowhile_transform(
         {
             data.ret.borrow_mut().remove_at(index);
             let expr = {
-                let Stmt::If { cond, .. } =
-                    commands.last().unwrap_or_else(|| panic!("{}", "checked"))
-                else {
+                let Stmt::If { cond, .. } = crate::helpers::expect_last(commands) else {
                     unreachable!("checked");
                 };
                 if inverted {
@@ -245,9 +243,8 @@ pub(crate) fn handle_loop_dowhile_transform(
                 }
             };
             let mut branch_commands: Vec<Stmt> = {
-                let Stmt::If { then_, els, .. } = commands
-                    .last_mut()
-                    .unwrap_or_else(|| panic!("{}", "checked"))
+                let Stmt::If { then_, els, .. } =
+                    crate::helpers::expect_some(commands.last_mut(), "checked")
                 else {
                     unreachable!("checked");
                 };

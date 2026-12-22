@@ -123,16 +123,14 @@ pub fn handle_if_branch(
             && let Some(second_pass) = local_borrowed.second_pass_data()
             && !second_pass.goto_target_ips.is_empty()
             && !second_pass.goto_target_ips.contains(
-                &next
-                    .as_ref()
-                    .unwrap_or_else(|| panic!("{}", "checked"))
+                &crate::helpers::expect_some(next.as_ref(), "checked")
                     .borrow()
                     .start,
             )
             && is_terminal_exit_part(
                 graph,
                 &*local_borrowed,
-                next.as_ref().unwrap_or_else(|| panic!("{}", "checked")),
+                crate::helpers::expect_some(next.as_ref(), "checked"),
                 &*cx.throw_states,
             )
         {

@@ -13,7 +13,7 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::target_base::cloned_items;
 
 pub use crate::graph::unit_arena::{
-    UnitArenaGuard, current_arena, ensure_unit, ids_from_nodes, open_unit,
+    UnitArenaGuard, current_arena, ensure_unit, ids_from_nodes, must_current_arena, open_unit,
 };
 
 mod sources;
@@ -86,6 +86,10 @@ fn count_copied(before: u64) {
 }
 
 /// Store of target items for one decompile unit.
+/// Invariant: an `ItemId` handed out by `alloc` names a
+/// `Some` slot until `take_box`/`take_rc` removes it;
+/// reads therefore panic only on use-after-take or a
+/// stale/foreign id (caller bugs), never on live ids.
 pub struct ItemArena {
     items: Vec<Option<ItemRc>>,
     nodes_created: u64,
@@ -334,6 +338,15 @@ pub fn with_item_mut<R>(id: ItemId, f: impl FnOnce(&mut dyn GraphTargetItem) -> 
     current_arena().map(|arena| f(arena.borrow_mut().get_mut(id)))
 }
 
+/// [`with_item`] for call sites inside a decompile unit.
+/// Invariant: a unit arena is installed by the translate
+/// entry points (`open_unit`/`ensure_unit`) before any
+/// item allocated in it is read, and `id` was allocated
+/// in that arena, so resolution cannot fail there.
+pub fn must_with_item<R>(id: ItemId, f: impl FnOnce(&dyn GraphTargetItem) -> R) -> R {
+    with_item(id, f).unwrap_or_else(|| panic!("{}", "unit arena installed"))
+}
+
 /// Shared slot handle for `id` in the current unit arena.
 #[must_use]
 pub fn item_rc(id: ItemId) -> Option<ItemRc> {
@@ -357,7 +370,7 @@ pub fn alloc_current(item: Box<dyn GraphTargetItem>) -> ItemId {
 /// box (panics when no unit arena is installed).
 #[must_use]
 pub fn clone_id(id: ItemId) -> Box<dyn GraphTargetItem> {
-    let arena = current_arena().unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let arena = must_current_arena();
     let mut arena = arena.borrow_mut();
     let copied = arena.shallow_copy(id);
     arena.take_box(copied)

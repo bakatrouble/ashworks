@@ -45,6 +45,7 @@ use super::{
 use crate::flash::identifiers_deobfuscation::valid::is_valid_name;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
 
@@ -189,8 +190,7 @@ pub fn format_property_tokens(
     if let Some(reg) = object_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
     {
-        let through = with_item(*computed, |item| item.get_through_not_compilable(*computed))
-            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
+        let through = must_with_item(*computed, |item| item.get_through_not_compilable(*computed))
             .unwrap_or(*computed);
         if must_rc(through)
             .as_any()

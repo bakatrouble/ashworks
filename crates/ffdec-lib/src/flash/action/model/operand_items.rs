@@ -96,12 +96,7 @@ macro_rules! call_like {
             /// set by the constructor).
             #[must_use]
             pub fn value(&self) -> crate::graph::item_arena::ItemRc {
-                crate::graph::unit_arena::must_rc(
-                    self.action_item
-                        .base
-                        .value
-                        .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-                )
+                crate::graph::unit_arena::must_rc(self.action_item.base.value_required())
             }
         }
 

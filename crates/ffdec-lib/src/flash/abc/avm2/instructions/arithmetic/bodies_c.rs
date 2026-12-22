@@ -240,7 +240,6 @@ pub mod negate_ins {
 }
 
 pub mod not_ins {
-
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.arithmetic.NotIns`.
@@ -251,13 +250,14 @@ pub mod not_ins {
     use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+    use crate::graph::item_arena::must_with_item;
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::Not;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
     use crate::flash::abc::avm2::instructions::instruction_set_at;
-    use crate::graph::item_arena::with_item;
+
     use crate::graph::unit_arena::alloc_source_current;
     use crate::ir::query::invert;
 
@@ -273,10 +273,9 @@ pub mod not_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, value_ir) = ctx.pop_entry_required();
-            let inverted = with_item(value, |item| {
+            let inverted = must_with_item(value, |item| {
                 item.invert(Some(alloc_source_current(ctx.ins_rc())), value)
-            })
-            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+            });
             let ir = invert(&value_ir);
             ctx.stack.push_ir(inverted, ir);
         }

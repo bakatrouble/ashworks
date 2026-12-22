@@ -47,6 +47,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
 
@@ -196,8 +197,9 @@ impl GraphTargetItem for LocalRegAvm2Item {
     fn get_through_register(&self, self_id: ItemId) -> ItemId {
         match &self.computed_value {
             None => self_id,
-            Some(computed) => with_item(*computed, |item| item.get_through_register(*computed))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            Some(computed) => {
+                must_with_item(*computed, |item| item.get_through_register(*computed))
+            }
         }
     }
 

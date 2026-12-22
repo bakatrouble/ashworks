@@ -30,6 +30,7 @@ use crate::graph::fast_hasher::FastHashSet;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
 use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
 
@@ -136,8 +137,7 @@ pub(super) fn kill_action(
                     && usages.as_ref().is_some_and(|usages| usages.len() == 1)))
             && let Some(value) = set_loc.base().value
         {
-            let not_coerced = with_item(value, |item| item.get_not_coerced(value))
-                .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+            let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
             let increment = must_rc(not_coerced)
                 .as_any()
                 .downcast_ref::<IncrementAvm2Item>()

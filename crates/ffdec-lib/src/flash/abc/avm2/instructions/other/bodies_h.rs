@@ -3,12 +3,12 @@
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod set_super_ins {
-
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.SetSuperIns.java`.
     use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::graph::item_arena::must_with_item;
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
@@ -62,14 +62,12 @@ pub mod set_super_ins {
                 && !multiname.has_side_effect()
                 && let Some((left, right, operator)) = binary_op_sides(not_coerced_id)
             {
-                let left_not_coerced = with_item(left, |item| item.get_not_coerced(left))
-                    .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+                let left_not_coerced = must_with_item(left, |item| item.get_not_coerced(left));
                 if let Some(get_super) = must_rc(left_not_coerced)
                     .as_any()
                     .downcast_ref::<GetSuperAvm2Item>()
                     && objects_value_equals(
-                        with_item(obj, |item| item.get_through_duplicate(obj))
-                            .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+                        must_with_item(obj, |item| item.get_through_duplicate(obj)),
                         with_item(get_super.object, |item| {
                             item.get_through_duplicate(get_super.object)
                         })

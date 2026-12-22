@@ -100,14 +100,7 @@ macro_rules! unary_as2 {
         if let Some(v) = $any.downcast_ref::<$ty>() {
             return Some((
                 $label,
-                unary_call(
-                    $ctx,
-                    $name,
-                    v.base()
-                        .value
-                        .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-                    $item.get_line(),
-                ),
+                unary_call($ctx, $name, v.base().value_required(), $item.get_line()),
             ));
         }
     };
@@ -118,14 +111,7 @@ macro_rules! call_like_as2 {
         if let Some(v) = $any.downcast_ref::<$ty>() {
             return Some((
                 $label,
-                unary_call(
-                    $ctx,
-                    $name,
-                    v.base()
-                        .value
-                        .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-                    $item.get_line(),
-                ),
+                unary_call($ctx, $name, v.base().value_required(), $item.get_line()),
             ));
         }
     };
@@ -260,12 +246,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
     if let Some(v) = any.downcast_ref::<TemporaryRegister>() {
         return Some((
             "TemporaryRegister",
-            convert_expr(
-                ctx,
-                v.base()
-                    .value
-                    .unwrap_or_else(|| panic!("{}", "value set by constructor")),
-            ),
+            convert_expr(ctx, v.base().value_required()),
         ));
     }
     call_like_as2!(ctx, item, any, EvalActionItem, "eval", "EvalActionItem");

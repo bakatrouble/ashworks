@@ -150,9 +150,7 @@ fn check_continue_at_the_end_ids(commands: &mut Vec<ItemId>, loop_ref: &LoopRef)
     }
     if !commands.is_empty() {
         let _arena_ref = arena.borrow();
-        if continue_loop_id(*commands.last().unwrap_or_else(|| panic!("{}", "checked")))
-            == Some(loop_id)
-        {
+        if continue_loop_id(*crate::helpers::expect_last(commands)) == Some(loop_id) {
             commands.pop();
         }
     }

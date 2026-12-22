@@ -98,7 +98,7 @@ impl Avm2Graph {
                         &*borrowed,
                         graph,
                         code.as_ref(),
-                        index_switch_part.unwrap_or_else(|| panic!("{}", "linear implies some")),
+                        crate::helpers::expect_some(index_switch_part, "linear implies some"),
                         &possible_next,
                         cx.loops,
                         cx.throw_states,
@@ -222,7 +222,9 @@ impl Avm2Graph {
             case_body_parts.push(case_body);
             branch_num = usize::from(is_eq);
             outs.push(out);
-            let (left, right) = sides.unwrap_or_else(|| panic!("{}", "sides checked above"));
+            let Some((left, right)) = sides else {
+                break 'collect;
+            };
             case_values_left.push(left);
             case_values_right.push(right);
             branch_count = 2;

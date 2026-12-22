@@ -3,7 +3,6 @@
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod call_ins {
-
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.executing.CallIns`.
@@ -13,6 +12,7 @@ pub mod call_ins {
     use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+    use crate::graph::item_arena::must_with_item;
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
@@ -28,7 +28,7 @@ pub mod call_ins {
     use crate::graph::item_arena::alloc_current;
     use crate::graph::item_arena::clone_id;
     use crate::graph::item_arena::current_arena;
-    use crate::graph::item_arena::with_item;
+
     use crate::graph::item_arena::with_item_mut;
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
@@ -72,8 +72,7 @@ pub mod call_ins {
                     let dup_temp = dup.temp_index;
                     let dup_value = dup.base().value;
                     let receiver_through =
-                        with_item(receiver, |item| item.get_through_duplicate(receiver))
-                            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+                        must_with_item(receiver, |item| item.get_through_duplicate(receiver));
                     let mut new_object = None;
                     if let Some(dup_value) = &dup_value
                         && objects_value_equals(*dup_value, receiver_through)
@@ -85,8 +84,8 @@ pub mod call_ins {
                         .downcast_ref::<DuplicateSourceItem>()
                         .is_some()
                     {
-                        receiver = with_item(receiver, |item| item.get_through_duplicate(receiver))
-                            .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+                        receiver =
+                            must_with_item(receiver, |item| item.get_through_duplicate(receiver));
                     }
                     let tail_is_set_temp = {
                         {

@@ -29,6 +29,7 @@ use super::super::fold_helpers::{inc_dec_inner, type_is, usages_contain_single};
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
 
@@ -156,10 +157,9 @@ pub fn fold_postfix_property_update(
         let pe_rc = must_rc(property_expression);
         if pe_rc.as_any().downcast_ref::<ConvertAvm2Item>().is_some()
             && type_is(
-                with_item(property_expression, |item| {
+                must_with_item(property_expression, |item| {
                     item.return_type(property_expression)
-                })
-                .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+                }),
                 &TypeItem::number(),
             )
             && let Some(inner_value) = pe_rc.base().value
@@ -175,16 +175,14 @@ pub fn fold_postfix_property_update(
     else {
         return false;
     };
-    let number_type = with_item(update, |item| item.return_type(update))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let number_type = must_with_item(update, |item| item.return_type(update));
     let integer_update = type_is(number_type, &TypeItem::int())
         && type_is(property.return_type(inner), &TypeItem::int());
     let number_update = type_is(number_type, &TypeItem::number())
         && type_is(
-            with_item(old_value_expression, |item| {
+            must_with_item(old_value_expression, |item| {
                 item.return_type(old_value_expression)
-            })
-            .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+            }),
             &TypeItem::number(),
         );
     let object_matches = obj_local
@@ -195,9 +193,10 @@ pub fn fold_postfix_property_update(
         || old_value.temp_index != original.temp_index
         || !objects_value_equals(duplicate.get_through_duplicate(inner), old_value_expression)
         || !objects_value_equals(
-            old_value.get_through_duplicate(
-                old_box.unwrap_or_else(|| panic!("{}", "old value id present")),
-            ),
+            old_value.get_through_duplicate(crate::helpers::expect_some(
+                old_box,
+                "old value id present",
+            )),
             old_value_expression,
         )
         || with_item(property.object, |item| {

@@ -15,7 +15,7 @@ use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use super::handle::output_tail_set_temp;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
-use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item_mut;
 use crate::graph::unit_arena::must_rc;
 
@@ -23,8 +23,7 @@ use crate::graph::unit_arena::must_rc;
 /// construct item is cloned for the rewrite (Java
 /// mutates the shared item; documented deviation).
 pub(super) fn init_vector_segment(ctx: &mut InsTranslateCtx, obj: ItemId, value: ItemId) -> bool {
-    let through = with_item(obj, |item| item.get_through_duplicate(obj))
-        .unwrap_or_else(|| panic!("{}", "unit arena installed"));
+    let through = must_with_item(obj, |item| item.get_through_duplicate(obj));
     let Some(mut construct) = must_rc(through)
         .as_any()
         .downcast_ref::<ConstructAvm2Item>()
@@ -84,17 +83,15 @@ fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: ItemId, move_stack: bool) {
     let peek_is_dup_source = ctx
         .stack
         .with_peek(|peek_id| {
-            with_item(peek_id, |peek| {
+            must_with_item(peek_id, |peek| {
                 peek.as_any()
                     .downcast_ref::<DuplicateSourceItem>()
                     .is_some()
                     && objects_value_equals(
                         peek.get_through_duplicate(peek_id),
-                        with_item(obj, |item| item.get_through_duplicate(obj))
-                            .unwrap_or_else(|| panic!("{}", "unit arena installed")),
+                        must_with_item(obj, |item| item.get_through_duplicate(obj)),
                     )
             })
-            .unwrap_or_else(|| panic!("{}", "unit arena installed"))
         })
         .unwrap_or_default();
     if !peek_is_dup_source {
