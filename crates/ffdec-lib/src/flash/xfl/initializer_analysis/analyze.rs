@@ -12,6 +12,8 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use ash_abc_core::structured::Instance;
+
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::avm2_instructions::{CallPropVoid, CallProperty};
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_MULTINAME_INDEX;
@@ -61,11 +63,6 @@ fn stmt_call_parts(stmt: &Stmt) -> Option<(&ExprRef, Option<String>, &[ExprRef])
 }
 
 /// Per-class analysis (Java `analyze`).
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(super) fn analyze(
     swf: &Swf,
     abc_index: &AbcIndexing,
@@ -82,34 +79,14 @@ pub(super) fn analyze(
     else {
         return;
     };
-    let mut component_fields: HashMap<String, std::sync::Arc<ComponentDefinition>> = HashMap::new();
-    for trait_ in &instance.traits {
-        if trait_.tag() == 0 || trait_.tag() == 6 {
-            let type_index = trait_.type_or_target;
-            if type_index == 0 {
-                continue;
-            }
-            let type_index = i32::try_from(type_index).unwrap_or(i32::MAX);
-            if let Some(definition) = definitions.get(&qualified_name(&pool, type_index)) {
-                component_fields.insert(name_of_trait(&pool, trait_), definition.clone());
-            }
-        }
-    }
+    let component_fields = analyze_component_fields(&pool, instance, definitions);
     if component_fields.is_empty() {
         return;
     }
     let owner = qualified_name(&pool, i32::try_from(instance.name).unwrap_or(i32::MAX));
-    let character = swf.get_character_by_class(&owner);
-    let document_class = swf.get_document_class();
-    let (owner_tags, character_id): (&[ResolvedTag], i32) =
-        if document_class.as_deref() == Some(owner.as_str()) {
-            let id = character.and_then(character_id_of).unwrap_or(0);
-            (&swf.tags, id)
-        } else if let Some(ResolvedTag::DefineSprite(sprite)) = character {
-            (&sprite.sub_tags, sprite.sprite_id)
-        } else {
-            return;
-        };
+    let Some((owner_tags, character_id)) = analyze_owner_tags(swf, &owner) else {
+        return;
+    };
     let mut methods: HashMap<String, Initializer> = HashMap::new();
     for trait_ in &instance.traits {
         if !(1..=3).contains(&trait_.tag()) {
@@ -141,16 +118,99 @@ pub(super) fn analyze(
     if methods.is_empty() {
         return;
     }
-    let Some(constructor) = convert_method(
+    let Some((callers, supported_callers)) = analyze_callers(
+        swf,
+        abc_index,
+        pack,
+        class_index,
+        deobfuscation_mode,
+        &pool,
+        instance,
+    ) else {
+        return;
+    };
+    let unsafe_methods =
+        analyze_unsafe_methods(&pool, pack, &methods, &supported_callers, &callers);
+    for method in &unsafe_methods {
+        if let Some(initializer) = methods.get(method) {
+            result
+                .blocked_classes
+                .insert(initializer.definition.class_name.clone());
+        }
+    }
+    for method in &unsafe_methods {
+        methods.remove(method);
+    }
+    let Some(by_instance_pack) =
+        analyze_by_instance(swf, pack, &callers, &methods, owner_tags, character_id)
+    else {
+        return;
+    };
+    if !by_instance_pack.by_instance.is_empty() {
+        result
+            .initializers
+            .insert(owner, by_instance_pack.by_instance);
+        result
+            .ignored_methods
+            .extend(by_instance_pack.restored_methods);
+    }
+}
+
+/// Component-field collection of [`analyze`].
+fn analyze_component_fields(
+    pool: &Avm2ConstantPool,
+    instance: &Instance,
+    definitions: &HashMap<String, std::sync::Arc<ComponentDefinition>>,
+) -> HashMap<String, std::sync::Arc<ComponentDefinition>> {
+    let mut component_fields: HashMap<String, std::sync::Arc<ComponentDefinition>> = HashMap::new();
+    for trait_ in &instance.traits {
+        if trait_.tag() == 0 || trait_.tag() == 6 {
+            let type_index = trait_.type_or_target;
+            if type_index == 0 {
+                continue;
+            }
+            let type_index = i32::try_from(type_index).unwrap_or(i32::MAX);
+            if let Some(definition) = definitions.get(&qualified_name(pool, type_index)) {
+                component_fields.insert(name_of_trait(pool, trait_), definition.clone());
+            }
+        }
+    }
+    component_fields
+}
+
+/// Owner tags/character id of [`analyze`].
+fn analyze_owner_tags<'a>(swf: &'a Swf, owner: &str) -> Option<(&'a [ResolvedTag], i32)> {
+    let character = swf.get_character_by_class(owner);
+    let document_class = swf.get_document_class();
+    if document_class.as_deref() == Some(owner) {
+        let id = character.and_then(character_id_of).unwrap_or(0);
+        Some((&swf.tags, id))
+    } else if let Some(ResolvedTag::DefineSprite(sprite)) = character {
+        Some((&sprite.sub_tags, sprite.sprite_id))
+    } else {
+        None
+    }
+}
+
+/// Constructor/frame callers of [`analyze`]; `None`
+/// aborts the analysis.
+fn analyze_callers(
+    swf: &Swf,
+    abc_index: &AbcIndexing,
+    pack: &ScriptPack,
+    class_index: i32,
+    deobfuscation_mode: i32,
+    pool: &Avm2ConstantPool,
+    instance: &Instance,
+) -> Option<(Callers, HashSet<u32>)> {
+    let constructor = convert_method(
         swf,
         abc_index,
         pack,
         class_index,
         instance.init_method,
         deobfuscation_mode,
-    ) else {
-        return;
-    };
+    )?;
     let mut callers: Callers = vec![(0, constructor)];
     let mut supported_callers: HashSet<u32> = HashSet::new();
     supported_callers.insert(instance.init_method);
@@ -181,7 +241,7 @@ pub(super) fn analyze(
                         .get(&method)
                         .is_some_and(|existing| *existing != frame)
                     {
-                        return;
+                        return None;
                     }
                     frame_methods.insert(method, frame);
                 }
@@ -192,7 +252,7 @@ pub(super) fn analyze(
         if !(1..=3).contains(&trait_.tag()) {
             continue;
         }
-        let method = name_of_trait(&pool, trait_);
+        let method = name_of_trait(pool, trait_);
         if let Some(frame) = frame_methods.get(&method).copied()
             && let Some(items) = convert_method(
                 swf,
@@ -207,6 +267,17 @@ pub(super) fn analyze(
             supported_callers.insert(trait_.method_info());
         }
     }
+    Some((callers, supported_callers))
+}
+
+/// Unsafe-method scan of [`analyze`].
+fn analyze_unsafe_methods(
+    pool: &Avm2ConstantPool,
+    pack: &ScriptPack,
+    methods: &HashMap<String, Initializer>,
+    supported_callers: &HashSet<u32>,
+    callers: &Callers,
+) -> HashSet<String> {
     let mut unsafe_methods: HashSet<String> = HashSet::new();
     let mut reference_counts: HashMap<String, i32> = HashMap::new();
     for body in &pack.abc.bodies {
@@ -219,7 +290,7 @@ pub(super) fn analyze(
                 let Some(&operand) = instruction.operands.get(i) else {
                     continue;
                 };
-                let method = multiname_display_name(&pool, operand);
+                let method = multiname_display_name(pool, operand);
                 if methods.contains_key(&method) {
                     *reference_counts.entry(method.clone()).or_insert(0) += 1;
                     let is_call = instruction.definition.code == CallProperty
@@ -232,7 +303,7 @@ pub(super) fn analyze(
         }
     }
     let mut direct_calls: HashMap<String, i32> = HashMap::new();
-    for (_, body) in &callers {
+    for (_, body) in callers {
         for item in &body.stmts {
             if let Some((receiver, Some(name), arguments)) = stmt_call_parts(item)
                 && matches!(receiver.kind, ExprKind::This { .. })
@@ -249,20 +320,28 @@ pub(super) fn analyze(
             unsafe_methods.insert(method.clone());
         }
     }
-    for method in &unsafe_methods {
-        if let Some(initializer) = methods.get(method) {
-            result
-                .blocked_classes
-                .insert(initializer.definition.class_name.clone());
-        }
-    }
-    for method in &unsafe_methods {
-        methods.remove(method);
-    }
+    unsafe_methods
+}
+
+/// By-instance bundle of [`analyze_by_instance`].
+struct AnalyzeByInstance {
+    by_instance: HashMap<String, BTreeMap<i32, Initializer>>,
+    restored_methods: HashSet<super::MethodBodyKey>,
+}
+
+/// By-instance assembly of [`analyze`]; `None` aborts.
+fn analyze_by_instance(
+    swf: &Swf,
+    pack: &ScriptPack,
+    callers: &Callers,
+    methods: &HashMap<String, Initializer>,
+    owner_tags: &[ResolvedTag],
+    character_id: i32,
+) -> Option<AnalyzeByInstance> {
     let timeline = build_timeline(swf, owner_tags, character_id);
     let mut by_instance: HashMap<String, BTreeMap<i32, Initializer>> = HashMap::new();
     let mut restored_methods: HashSet<super::MethodBodyKey> = HashSet::new();
-    for (frame_index, body) in &callers {
+    for (frame_index, body) in callers {
         for item in &body.stmts {
             let Some((receiver, Some(name), arguments)) = stmt_call_parts(item) else {
                 continue;
@@ -298,20 +377,18 @@ pub(super) fn analyze(
                 }
             }
             if found {
-                let Some(instance_name) = initializer.instance_name.clone() else {
-                    return;
-                };
+                let instance_name = initializer.instance_name.clone()?;
                 let changes = by_instance.entry(instance_name).or_default();
                 if changes.contains_key(frame_index) {
-                    return;
+                    return None;
                 }
                 changes.insert(*frame_index, initializer.clone());
                 restored_methods.insert(body_key(&pack.abc, initializer.body.method));
             }
         }
     }
-    if !by_instance.is_empty() {
-        result.initializers.insert(owner, by_instance);
-        result.ignored_methods.extend(restored_methods);
-    }
+    Some(AnalyzeByInstance {
+        by_instance,
+        restored_methods,
+    })
 }

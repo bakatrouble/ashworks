@@ -2,30 +2,27 @@
 //! Finally-printing split of `checkTry` (Java
 //! `finallyException != null` branch).
 
-use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::stop_part_kind::StopPartKind;
-use crate::ir::print_arena::sl_take_items;
-use crate::ir::{ExprKind, Lit, Stmt};
+use crate::graph::translate_stack::TranslateStack;
+use crate::ir::{ExprKind, Stmt};
 
 use super::Avm2Graph;
 use super::FINALLY_KIND_STACK_BASED;
 use super::FINALLY_KIND_UNKNOWN;
 use super::selector_saves::remove_finally_selector_saves;
-use crate::graph::graph::hooks::make_all_commands_stmt;
-use crate::graph::graph::print_graph::print_graph_inner;
 use crate::graph::graph::translate_part::translate_part;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::scope_stack::ScopeStack;
-use crate::ir::process_ifs::process_ifs;
 
 /// Shared state between `check_try_detect` and the
 /// extracted finally-printing branch.
@@ -134,14 +131,13 @@ fn phase_finally_setup(cx: &PrintCx<'_>, ctx: &mut FinallyCtx) -> FinallySetup {
 }
 
 use super::check_try_finally_args::CheckTryFinallyPrintArgs;
+use super::check_try_finally_helpers::{
+    FinallyAfterArgs, FinallyPrintArgs, finally_items_inlined, finally_print_finally,
+    finally_print_try,
+};
 
 impl Avm2Graph {
     /// Java `checkTry` finally branch.
-    #[expect(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
     pub(super) fn check_try_finally_print(
         &self,
         args: CheckTryFinallyPrintArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
@@ -155,7 +151,6 @@ impl Avm2Graph {
             stop_part_kind,
             ctx,
         } = args;
-        let mut try_commands: Vec<Stmt>;
         let FinallySetup {
             finally_index,
             finally_exception,
@@ -171,214 +166,58 @@ impl Avm2Graph {
             finally_part,
         } = phase_finally_setup(cx, ctx);
         if let Some(finally_target) = &finally_try_target_part {
-            let mut st2 = stack.clone();
-            st2.clear();
-            st2.push(alloc_current(Box::new(ExceptionAvm2Item::new(
-                crate::helpers::expect_some(finally_exception.clone(), "finally present"),
-            ))));
-            let cell2: Rc<RefCell<dyn BaseLocalData>> = {
-                let borrowed = cx.local_data.borrow();
-                let data = crate::helpers::expect_some(
-                    borrowed.as_any().downcast_ref::<Avm2LocalData>(),
-                    "avm2 local data",
-                );
-                let mut copy = Avm2LocalData::from_other(data);
-                copy.local_scope_stack = Rc::new(RefCell::new(ScopeStack::allowing_empty()));
-                Rc::new(RefCell::new(copy))
-            };
-            let mut target_boxes: Vec<ItemId> = Vec::new();
-            let translated = translate_part(
+            Self::check_try_finally_target(
                 graph,
-                &mut target_boxes,
-                &cell2,
+                cx,
+                stack,
+                finally_exception.as_ref(),
                 finally_target,
-                &mut st2,
-                cx.static_operation,
-                cx.path,
+                &mut finally_target_items,
             );
-            if translated.is_err() {
-                finally_target_items.clear();
-            } else {
-                let ld = cell2.borrow().ir_local_data();
-                finally_target_items =
-                    st2.convert_queue_ir(&target_boxes, &ld, crate::ir::Dialect::As3);
-            }
         }
-        if !finally_target_items.is_empty()
-            && finally_target_items
-                .last()
-                .is_some_and(|item| matches!(item, Stmt::Throw(_)))
-        {
-            fn is_exception_value(value: &crate::ir::ExprRef) -> bool {
-                match &value.kind {
-                    ExprKind::Coerce { value: inner, .. } => is_exception_value(inner),
-                    ExprKind::Exception { .. } => true,
-                    _ => false,
-                }
-            }
-            let mut is_empty = true;
-            for item in &finally_target_items {
-                let empty_ok = match item {
-                    Stmt::TempAssign {
-                        value: Some(value), ..
-                    }
-                    | Stmt::AssignLocal {
-                        value: Some(value), ..
-                    } => is_exception_value(value),
-                    Stmt::Throw(_) => true,
-                    Stmt::Expr(expr) => {
-                        matches!(expr.kind, ExprKind::Lit(Lit::Int(..)))
-                    }
-                    _ => false,
-                };
-                if !empty_ok {
-                    is_empty = false;
-                    break;
-                }
-            }
-            if !is_empty {
-                inlined_finally = true;
-            }
+        if finally_items_inlined(&finally_target_items) {
+            inlined_finally = true;
         }
         let mut try_stop_part: Vec<GraphPartRef> = stop_part.to_vec();
         let mut try_stop_part_kind: Vec<StopPartKind> = stop_part_kind.to_vec();
-        if let Some(part_ref) = &finally_part {
-            try_stop_part.push(part_ref.clone());
-            try_stop_part_kind.push(StopPartKind::Other);
-        }
-        if let Some(part_ref) = &default_part {
-            try_stop_part.push(part_ref.clone());
-            try_stop_part_kind.push(StopPartKind::Other);
-        }
-        if after_part.is_none() {
-            let borrowed = cx.local_data.borrow();
-            if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
-                let data_copy = Avm2LocalData::from_other(data);
-                drop(borrowed);
-                after_part = self.search_first_part_outside_try_catch(
-                    graph,
-                    &data_copy,
-                    &crate::helpers::expect_some(finally_exception.clone(), "finally present"),
-                    cx.loops,
-                    cx.all_parts,
-                );
-            }
-        }
-        if let Some(after) = &after_part {
-            try_stop_part.push(after.clone());
-            try_stop_part_kind.push(StopPartKind::Other);
-        }
-        if switch_part.is_some() {
-            after_part.clone_from(&default_part);
-        } else {
-            if !inlined_finally {
-                after_part = None;
-            }
-            let kind = {
-                let borrowed = cx.local_data.borrow();
-                borrowed
-                    .as_any()
-                    .downcast_ref::<Avm2LocalData>()
-                    .and_then(|data| data.finally_kinds.get(&finally_index).copied())
-            };
-            finally_as_unnamed = kind == Some(FINALLY_KIND_UNKNOWN);
-        }
-        {
-            let borrowed = cx.local_data.borrow();
-            if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>()
-                && let Some(push_default) = data.push_default_part.get(&finally_index)
-            {
-                ex_after_part = Some(push_default.clone());
-                try_stop_part.push(push_default.clone());
-                try_stop_part_kind.push(StopPartKind::Other);
-            }
-        }
-        let ret_cell = print_graph_inner(PrintGraphInnerArgs {
-            graph,
-            cx,
-            stack_in: stack,
-            parent_in: None,
-            part_in: Some(part.clone()),
-            stop_part_in: Some(try_stop_part),
-            stop_part_kind_in: Some(try_stop_part_kind),
-            ret_in: None,
-            recursion_level: 0,
+        self.check_try_finally_after(&mut FinallyAfterArgs {
+            graph: &mut *graph,
+            cx: &mut *cx,
+            finally_index,
+            finally_exception: &finally_exception,
+            switch_part: &switch_part,
+            default_part: &default_part,
+            finally_part: &finally_part,
+            after_part: &mut after_part,
+            ex_after_part: &mut ex_after_part,
+            inlined_finally,
+            finally_as_unnamed: &mut finally_as_unnamed,
+            try_stop_part: &mut try_stop_part,
+            try_stop_part_kind: &mut try_stop_part_kind,
         });
-        try_commands = sl_take_items(&ret_cell);
-        make_all_commands_stmt(graph, cx, &mut try_commands, stack);
-        process_ifs(&mut try_commands, graph.do_not_process_ifs);
-        if try_commands.last().is_some_and(|item| {
-            matches!(item, Stmt::Push { value: Some(value), .. } if matches!(value.kind, ExprKind::Lit(Lit::Int(..))))
-        }) {
-            try_commands.pop();
-        }
-        let mut finally_stop_part: Vec<GraphPartRef> = stop_part.to_vec();
-        let mut finally_stop_part_kind: Vec<StopPartKind> = stop_part_kind.to_vec();
+        let try_commands =
+            finally_print_try(graph, cx, stack, part, try_stop_part, try_stop_part_kind);
+        finally_print_finally(
+            &mut FinallyPrintArgs {
+                graph: &mut *graph,
+                cx: &mut *cx,
+                stack: &mut *stack,
+                finally_part: &finally_part,
+                switch_part: &switch_part,
+                stop_part,
+                stop_part_kind,
+            },
+            &mut finally_commands,
+        );
         if let Some(switch_ref) = &switch_part {
-            finally_stop_part.push(switch_ref.clone());
-            finally_stop_part_kind.push(StopPartKind::Other);
-        }
-        if let Some(finally_ref) = &finally_part {
-            let ret_cell = print_graph_inner(PrintGraphInnerArgs {
+            self.check_try_finally_switch(
                 graph,
                 cx,
-                stack_in: stack,
-                parent_in: None,
-                part_in: Some(finally_ref.clone()),
-                stop_part_in: Some(finally_stop_part),
-                stop_part_kind_in: Some(finally_stop_part_kind),
-                ret_in: None,
-                recursion_level: 0,
-            });
-            finally_commands = sl_take_items(&ret_cell);
-        }
-        if let Some(switch_ref) = &switch_part {
-            let finally_kind = {
-                let borrowed = cx.local_data.borrow();
-                borrowed
-                    .as_any()
-                    .downcast_ref::<Avm2LocalData>()
-                    .and_then(|data| data.finally_kinds.get(&finally_index).copied())
-            };
-            if finally_kind == Some(FINALLY_KIND_STACK_BASED) {
-                let borrowed = cx.local_data.borrow();
-                if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
-                    let data_copy = Avm2LocalData::from_other(data);
-                    drop(borrowed);
-                    remove_finally_selector_saves(
-                        self,
-                        graph,
-                        &mut finally_commands,
-                        &data_copy,
-                        switch_ref,
-                        cx.all_parts,
-                    );
-                }
-            }
-            let mut switch_boxes: Vec<ItemId> = Vec::new();
-            let translated = translate_part(
-                graph,
-                &mut switch_boxes,
-                cx.local_data,
-                switch_ref,
                 stack,
-                cx.static_operation,
-                cx.path,
+                finally_index,
+                switch_ref,
+                &mut finally_commands,
             );
-            if translated.is_err() {
-                finally_commands.clear();
-            } else {
-                let ld = cx.ir_ld();
-                let converted = stack.convert_queue_ir(&switch_boxes, &ld, crate::ir::Dialect::As3);
-                finally_commands.extend(converted);
-            }
-            if finally_commands.last().is_some_and(|item| {
-                matches!(item, Stmt::TempAssign { value: Some(value), .. } if matches!(value.kind, ExprKind::Pop(..)))
-            }) {
-                finally_commands.pop();
-            }
-            stack.pop();
-            stack.pop();
         }
         ctx.try_commands = try_commands;
         ctx.finally_commands = finally_commands;
@@ -389,5 +228,167 @@ impl Avm2Graph {
         ctx.finally_part = finally_part;
         ctx.after_part = after_part;
         ctx.ex_after_part = ex_after_part;
+    }
+
+    /// Finally-target translation of
+    /// [`Self::check_try_finally_print`].
+    fn check_try_finally_target(
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        finally_exception: Option<&ash_abc_core::structured::Exception>,
+        finally_target: &GraphPartRef,
+        finally_target_items: &mut Vec<Stmt>,
+    ) {
+        let mut st2 = stack.clone();
+        st2.clear();
+        st2.push(alloc_current(Box::new(ExceptionAvm2Item::new(
+            crate::helpers::expect_some(finally_exception.cloned(), "finally present"),
+        ))));
+        let cell2: Rc<RefCell<dyn BaseLocalData>> = {
+            let borrowed = cx.local_data.borrow();
+            let data = crate::helpers::expect_some(
+                borrowed.as_any().downcast_ref::<Avm2LocalData>(),
+                "avm2 local data",
+            );
+            let mut copy = Avm2LocalData::from_other(data);
+            copy.local_scope_stack = Rc::new(RefCell::new(ScopeStack::allowing_empty()));
+            Rc::new(RefCell::new(copy))
+        };
+        let mut target_boxes: Vec<ItemId> = Vec::new();
+        let translated = translate_part(
+            graph,
+            &mut target_boxes,
+            &cell2,
+            finally_target,
+            &mut st2,
+            cx.static_operation,
+            cx.path,
+        );
+        if translated.is_err() {
+            finally_target_items.clear();
+        } else {
+            let ld = cell2.borrow().ir_local_data();
+            *finally_target_items =
+                st2.convert_queue_ir(&target_boxes, &ld, crate::ir::Dialect::As3);
+        }
+    }
+
+    /// After-part resolution of
+    /// [`Self::check_try_finally_print`].
+    fn check_try_finally_after(
+        &self,
+        args: &mut FinallyAfterArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
+    ) {
+        if let Some(part_ref) = args.finally_part {
+            args.try_stop_part.push(part_ref.clone());
+            args.try_stop_part_kind.push(StopPartKind::Other);
+        }
+        if let Some(part_ref) = args.default_part {
+            args.try_stop_part.push(part_ref.clone());
+            args.try_stop_part_kind.push(StopPartKind::Other);
+        }
+        if args.after_part.is_none() {
+            let borrowed = args.cx.local_data.borrow();
+            if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
+                let data_copy = Avm2LocalData::from_other(data);
+                drop(borrowed);
+                *args.after_part = self.search_first_part_outside_try_catch(
+                    args.graph,
+                    &data_copy,
+                    &crate::helpers::expect_some(args.finally_exception.clone(), "finally present"),
+                    args.cx.loops,
+                    args.cx.all_parts,
+                );
+            }
+        }
+        if let Some(after) = &*args.after_part {
+            args.try_stop_part.push(after.clone());
+            args.try_stop_part_kind.push(StopPartKind::Other);
+        }
+        if args.switch_part.is_some() {
+            args.after_part.clone_from(args.default_part);
+        } else {
+            if !args.inlined_finally {
+                *args.after_part = None;
+            }
+            let kind = {
+                let borrowed = args.cx.local_data.borrow();
+                borrowed
+                    .as_any()
+                    .downcast_ref::<Avm2LocalData>()
+                    .and_then(|data| data.finally_kinds.get(&args.finally_index).copied())
+            };
+            *args.finally_as_unnamed = kind == Some(FINALLY_KIND_UNKNOWN);
+        }
+        {
+            let borrowed = args.cx.local_data.borrow();
+            if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>()
+                && let Some(push_default) = data.push_default_part.get(&args.finally_index)
+            {
+                *args.ex_after_part = Some(push_default.clone());
+                args.try_stop_part.push(push_default.clone());
+                args.try_stop_part_kind.push(StopPartKind::Other);
+            }
+        }
+    }
+
+    /// Switch-finally handling of
+    /// [`Self::check_try_finally_print`].
+    fn check_try_finally_switch(
+        &self,
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        finally_index: i32,
+        switch_ref: &GraphPartRef,
+        finally_commands: &mut Vec<Stmt>,
+    ) {
+        let finally_kind = {
+            let borrowed = cx.local_data.borrow();
+            borrowed
+                .as_any()
+                .downcast_ref::<Avm2LocalData>()
+                .and_then(|data| data.finally_kinds.get(&finally_index).copied())
+        };
+        if finally_kind == Some(FINALLY_KIND_STACK_BASED) {
+            let borrowed = cx.local_data.borrow();
+            if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
+                let data_copy = Avm2LocalData::from_other(data);
+                drop(borrowed);
+                remove_finally_selector_saves(
+                    self,
+                    graph,
+                    finally_commands,
+                    &data_copy,
+                    switch_ref,
+                    cx.all_parts,
+                );
+            }
+        }
+        let mut switch_boxes: Vec<ItemId> = Vec::new();
+        let translated = translate_part(
+            graph,
+            &mut switch_boxes,
+            cx.local_data,
+            switch_ref,
+            stack,
+            cx.static_operation,
+            cx.path,
+        );
+        if translated.is_err() {
+            finally_commands.clear();
+        } else {
+            let ld = cx.ir_ld();
+            let converted = stack.convert_queue_ir(&switch_boxes, &ld, crate::ir::Dialect::As3);
+            finally_commands.extend(converted);
+        }
+        if finally_commands.last().is_some_and(|item| {
+            matches!(item, Stmt::TempAssign { value: Some(value), .. } if matches!(value.kind, ExprKind::Pop(..)))
+        }) {
+            finally_commands.pop();
+        }
+        stack.pop();
+        stack.pop();
     }
 }
