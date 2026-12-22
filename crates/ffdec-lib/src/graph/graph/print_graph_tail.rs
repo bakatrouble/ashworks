@@ -7,10 +7,15 @@ use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
 use crate::graph::graph_target_item::target_base::PRINT_DEPTH;
 use std::rc::Rc;
 
+use crate::graph::translate_stack::TranslateStack;
+
+use super::hooks::can_use_precontinue;
 use super::hooks_dispatch::backup_walked_local_data;
+use super::hooks_dispatch::get_next_parts;
 use super::hooks_dispatch::restore_walked_local_data;
 use super::print_graph::print_graph_inner;
 use super::print_helpers::create_translate_stack;
+use super::print_stmt_connected::{make_all_commands_cmd, stack_restore_connected_stmt};
 use super::search_helpers::contains_pop_items_stmt;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::loop_local_data::LoopLocalData;
@@ -243,4 +248,135 @@ fn walk_precontinue_commands(
         ret_in: None,
         recursion_level: recursion_level + 1,
     })
+}
+
+/// Whether the linear-output window restarts at
+/// this part.
+pub(crate) fn linear_output_reset_needed(
+    is_loop: bool,
+    parent: Option<&GraphPartRef>,
+    last_translated_part: Option<&GraphPartRef>,
+    part: &GraphPartRef,
+    expression_stack_join: Option<&GraphPartRef>,
+) -> bool {
+    let continues_expression =
+        !is_loop && expression_stack_join.is_some_and(|join| Rc::ptr_eq(join, part));
+    !continues_expression
+        && (is_loop
+            || parent.is_none()
+            || parent.is_some_and(|p| last_translated_part.is_none_or(|last| !Rc::ptr_eq(p, last)))
+            || parent.is_some_and(|p| {
+                let borrowed = p.borrow();
+                borrowed.next_parts.len() != 1 || !Rc::ptr_eq(&borrowed.next_parts[0], part)
+            })
+            || part.borrow().refs.len() != 1
+            || !part
+                .borrow()
+                .refs
+                .first()
+                .is_some_and(|assigned| parent.is_some_and(|p| Rc::ptr_eq(assigned, p))))
+}
+
+/// Loop precontinue clearing + walk.
+pub(crate) fn loop_precontinue_walk(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    stop_part: &mut [GraphPartRef],
+    stop_part_kind: &mut [StopPartKind],
+    local_line_start: Option<SourceId>,
+    recursion_level: i32,
+) {
+    if state
+        .current_loop
+        .as_ref()
+        .is_some_and(|current| current.borrow().loop_pre_continue.is_some())
+        && !can_use_precontinue(
+            graph,
+            &*cx.local_data.borrow(),
+            crate::helpers::expect_some(state.current_loop.as_ref(), "checked"),
+        )
+    {
+        crate::helpers::expect_some(state.current_loop.as_ref(), "checked")
+            .borrow_mut()
+            .loop_pre_continue = None;
+    }
+    if state
+        .current_loop
+        .as_ref()
+        .is_some_and(|current| current.borrow().loop_pre_continue.is_some())
+    {
+        walk_precontinue(
+            graph,
+            cx,
+            state,
+            stop_part,
+            stop_part_kind,
+            local_line_start,
+            recursion_level,
+        );
+    }
+}
+
+/// Post-branch tail: next-part fill, all-commands
+/// fallback, connected-output restore.
+pub(crate) fn after_branches(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    stack: &mut TranslateStack,
+    part: &GraphPartRef,
+    current_ret: &StmtList,
+) {
+    if state.next_one_part.is_none()
+        && get_next_parts(graph, &*cx.local_data.borrow(), part).len() == 1
+    {
+        state.next_one_part =
+            Some(get_next_parts(graph, &*cx.local_data.borrow(), part)[0].clone());
+    }
+    if get_next_parts(graph, &*cx.local_data.borrow(), part).is_empty() {
+        make_all_commands_cmd(graph, cx, current_ret, stack);
+    }
+    stack_restore_connected_stmt(graph, stack, current_ret);
+}
+
+/// Advance tail: snapshots loop data and yields
+/// the next `(parent, part, ret)` triple.
+pub(crate) fn advance_next(
+    state: &mut PrintState,
+    loop_stack: &mut Vec<LoopLocalData>,
+    part: &GraphPartRef,
+    stop_part: &[GraphPartRef],
+    stop_part_kind: &[StopPartKind],
+    ret_local: &StmtList,
+    current_ret: &StmtList,
+) -> Option<(GraphPartRef, GraphPartRef, StmtList)> {
+    if let Some(next_part) = state.next_one_part.take() {
+        if state.is_loop {
+            loop_stack.push(snapshot_loop_data(
+                state,
+                part,
+                stop_part,
+                stop_part_kind,
+                ret_local,
+                current_ret,
+            ));
+        }
+        state.reset_for_next_part();
+        // Java rebinds ret = currentRet here (the
+        // original list keeps the loop item; the body
+        // accumulates in the commands list).
+        return Some((part.clone(), next_part, current_ret.clone()));
+    }
+    if state.is_loop {
+        loop_stack.push(snapshot_loop_data(
+            state,
+            part,
+            stop_part,
+            stop_part_kind,
+            ret_local,
+            current_ret,
+        ));
+    }
+    None
 }

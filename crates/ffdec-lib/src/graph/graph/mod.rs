@@ -46,6 +46,8 @@ pub mod print_if_branch;
 pub mod print_if_branch_helpers;
 pub mod print_if_setup;
 pub mod print_loop_boundary;
+pub mod print_loop_header;
+pub mod print_part_tail;
 pub mod print_stack_ref;
 pub mod print_state;
 pub mod print_stmt_connected;

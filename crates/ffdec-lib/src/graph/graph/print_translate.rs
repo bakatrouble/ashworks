@@ -15,6 +15,10 @@
 
 use std::rc::Rc;
 
+use super::hooks_dispatch::CheckArgs;
+use super::hooks_dispatch::CheckPartOutputArgs;
+use super::hooks_dispatch::check;
+use super::hooks_dispatch::check_part_output;
 use super::hooks_dispatch::get_next_parts;
 use super::print_stmt_connected::stack_restore_connected_stmt;
 use super::print_stmt_connected::stack_set_connected_stmt;
@@ -23,9 +27,13 @@ use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::{GraphSource, TranslatePartArgs};
 use crate::graph::item_arena::ItemId;
+use crate::graph::loop_::LoopRef;
+use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::node::Node;
-use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_len, sl_snapshot};
+use crate::ir::print_arena::{
+    StmtList, sl_extend_plain, sl_last, sl_len, sl_snapshot, stmt_list_new,
+};
 
 /// Arguments for [`translate_into_output`].
 pub(crate) struct TranslateIntoOutputArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
@@ -143,4 +151,122 @@ pub(crate) fn translate_into_output(
         }
     }
     None
+}
+
+/// Arguments for [`translate_and_check`].
+pub(crate) struct TranslateCheckArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12>
+{
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub stack: &'a4 mut TranslateStack,
+    pub part: &'a5 GraphPartRef,
+    pub parent: Option<&'a6 GraphPartRef>,
+    pub stop_part: &'a7 [GraphPartRef],
+    pub stop_part_kind: &'a8 [StopPartKind],
+    pub current_ret: &'a9 StmtList,
+    pub code: &'a10 Rc<dyn GraphSource>,
+    pub linear_output_start: usize,
+    pub current_loop: Option<&'a11 LoopRef>,
+    pub recursion_level: i32,
+    pub last_translated_part: &'a12 mut Option<GraphPartRef>,
+}
+
+/// Outcome of [`translate_and_check`].
+pub(crate) enum TranslateOutcome {
+    Restart(GraphPartRef),
+    Proceed(bool),
+}
+
+/// Part-output check, translation (with restart),
+/// and the `check` hook of one iteration.
+pub(crate) fn translate_and_check(
+    args: TranslateCheckArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
+) -> TranslateOutcome {
+    let TranslateCheckArgs {
+        graph,
+        cx,
+        stack,
+        part,
+        parent,
+        stop_part,
+        stop_part_kind,
+        current_ret,
+        code,
+        linear_output_start,
+        current_loop,
+        recursion_level,
+        last_translated_part,
+    } = args;
+    let output = stmt_list_new();
+    setup_connected_output(graph, stack, part, current_ret, &output);
+    let stop = check_part_output(CheckPartOutputArgs {
+        graph,
+        cx,
+        current_ret,
+        stack,
+        parent,
+        part,
+        stop_part,
+        stop_part_kind,
+        current_loop,
+        recursion_level,
+    });
+    let mut parse_next = true;
+    if stop {
+        parse_next = false;
+    } else if let Some(restart) = translate_into_output(TranslateIntoOutputArgs {
+        graph,
+        cx,
+        stack,
+        part,
+        current_ret,
+        output: &output,
+        code,
+        linear_output_start,
+    }) {
+        return TranslateOutcome::Restart(restart);
+    }
+    if parse_next {
+        if let Some(check_items) = check(CheckArgs {
+            graph,
+            cx,
+            current_ret,
+            code,
+            stack,
+            parent,
+            part,
+            stop_part,
+            stop_part_kind,
+            output: &output,
+            current_loop,
+        }) {
+            if !check_items.is_empty() {
+                sl_extend_plain(current_ret, check_items);
+            }
+            parse_next = false;
+        } else {
+            let output_items = sl_snapshot(&output);
+            sl_extend_plain(current_ret, output_items);
+            *last_translated_part = Some(part.clone());
+        }
+    }
+    TranslateOutcome::Proceed(parse_next)
+}
+
+/// Marks the current part on the command list and
+/// wires the connected output.
+fn setup_connected_output(
+    graph: &mut GraphContext,
+    stack: &mut TranslateStack,
+    part: &GraphPartRef,
+    current_ret: &StmtList,
+    output: &StmtList,
+) {
+    current_ret.borrow().start_part(part.clone());
+    {
+        let marks = current_ret.borrow().current_parts().clone();
+        let marks_snapshot: Vec<GraphPartRef> = marks.borrow().clone();
+        output.borrow().start_parts(&marks_snapshot);
+    }
+    stack_set_connected_stmt(graph, stack, current_ret, 0);
 }

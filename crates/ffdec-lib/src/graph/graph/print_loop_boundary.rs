@@ -6,8 +6,10 @@
 use std::rc::Rc;
 
 use super::hooks::can_handle_loop;
+use super::hooks_dispatch::{CheckPartWithOutputArgs, check_part_with_output};
 use super::print_helpers::is_loop_break_target;
 use super::print_stmt_connected::make_all_commands_cmd;
+use super::print_stop_visited::{CheckStopAndVisitedArgs, check_stop_and_visited};
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_stack_ref::opt_ptr_eq;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
@@ -15,9 +17,10 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::item_arena::SourceId;
 use crate::graph::loop_::LoopRef;
+use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
-use crate::ir::print_arena::{StmtList, sl_push};
+use crate::ir::print_arena::{StmtList, sl_push, stmt_list_new};
 
 /// Arguments for [`check_loop_boundaries`].
 pub(crate) struct CheckLoopBoundariesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
@@ -163,4 +166,97 @@ fn check_loop_break_targets(
         }
     }
     false
+}
+
+/// Arguments for [`entry_checks`].
+pub(crate) struct EntryChecksArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
+    pub graph: &'a1 mut GraphContext,
+    pub cx: &'a3 mut PrintCx<'a2>,
+    pub state: &'a4 mut PrintState,
+    pub stack: &'a5 mut TranslateStack,
+    pub ret_local: &'a6 StmtList,
+    pub parent: Option<&'a7 GraphPartRef>,
+    pub part_in_loop: &'a8 Option<GraphPartRef>,
+    pub stop_part: &'a9 [GraphPartRef],
+    pub stop_part_kind: &'a10 [StopPartKind],
+    pub code: &'a11 Rc<dyn GraphSource>,
+}
+
+/// Outcome of [`entry_checks`].
+pub(crate) enum EntryOutcome {
+    Break,
+    Proceed {
+        part: GraphPartRef,
+        local_line_start: Option<SourceId>,
+    },
+}
+
+/// Entry checks of one `printGraph` iteration:
+/// part-output check, loop boundaries, stop and
+/// visited checks.
+pub(crate) fn entry_checks(
+    args: EntryChecksArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
+) -> EntryOutcome {
+    let EntryChecksArgs {
+        graph,
+        cx,
+        state,
+        stack,
+        ret_local,
+        parent,
+        part_in_loop,
+        stop_part,
+        stop_part_kind,
+        code,
+    } = args;
+    let Some(current_part) = part_in_loop.clone() else {
+        return EntryOutcome::Break;
+    };
+    let local_data_ref = cx.local_data;
+    let all_parts_ref = cx.all_parts;
+    let Some(checked) = check_part_with_output(CheckPartWithOutputArgs {
+        graph,
+        cx,
+        output: ret_local,
+        stack,
+        local_data: local_data_ref,
+        prev: parent,
+        part: &current_part,
+        all_parts: all_parts_ref,
+    }) else {
+        return EntryOutcome::Break;
+    };
+    let part = checked;
+    state.precontinue_commands = stmt_list_new();
+    let local_line_start = cx.local_data.borrow().line_start_instruction();
+    if check_loop_boundaries(CheckLoopBoundariesArgs {
+        graph,
+        cx,
+        state,
+        stack,
+        ret_local,
+        part: &part,
+        code,
+        local_line_start: local_line_start.as_ref(),
+    }) {
+        return EntryOutcome::Break;
+    }
+    if check_stop_and_visited(CheckStopAndVisitedArgs {
+        graph,
+        cx,
+        state,
+        stop_part,
+        stop_part_kind,
+        ret_local,
+        part: &part,
+        code,
+        local_line_start: local_line_start.as_ref(),
+        stack,
+    }) {
+        return EntryOutcome::Break;
+    }
+    EntryOutcome::Proceed {
+        part,
+        local_line_start,
+    }
 }
