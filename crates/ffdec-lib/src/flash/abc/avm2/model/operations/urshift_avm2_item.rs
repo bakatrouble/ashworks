@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.operations.URShiftAVM2Item.java`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -70,17 +71,17 @@ impl URShiftAvm2Item {
         right_side: ItemId,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(
-                Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| alloc_source_current(ins)),
-                line_start_ins.map(|ins| alloc_source_current(ins)),
-                PRECEDENCE_BITWISESHIFT,
+            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+                dialect: Some(Avm2GraphTargetDialect::instance()),
+                instruction: instruction.map(|ins| alloc_source_current(ins)),
+                line_start_item: line_start_ins.map(|ins| alloc_source_current(ins)),
+                precedence: PRECEDENCE_BITWISESHIFT,
                 left_side,
                 right_side,
-                ">>>",
-                Some("Number".to_string()),
-                Some("Number".to_string()),
-            ),
+                operator: ">>>",
+                coerce_left: Some("Number".to_string()),
+                coerce_right: Some("Number".to_string()),
+            }),
         }
     }
 

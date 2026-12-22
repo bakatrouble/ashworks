@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.operations.BitOrAVM2Item.java`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use crate::flash::abc::avm2::model::operations::bitwise_binary_op_avm2_item::BitwiseBinaryOpAvm2ItemBaseArgs;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -69,16 +70,16 @@ impl BitOrAvm2Item {
         right_side: ItemId,
     ) -> Self {
         Self {
-            base: BitwiseBinaryOpAvm2ItemBase::new(
+            base: BitwiseBinaryOpAvm2ItemBase::new(BitwiseBinaryOpAvm2ItemBaseArgs {
                 instruction,
                 line_start_ins,
-                PRECEDENCE_BITWISEOR,
+                precedence: PRECEDENCE_BITWISEOR,
                 left_side,
                 right_side,
-                "|",
-                Some("Number".to_string()),
-                Some("Number".to_string()),
-            ),
+                operator: "|",
+                coerce_left: Some("Number".to_string()),
+                coerce_right: Some("Number".to_string()),
+            }),
         }
     }
 

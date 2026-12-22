@@ -59,24 +59,34 @@ pub struct BinaryOpItemBase {
     pub coerce_right: Option<String>,
 }
 
+/// Arguments for [`new`].
+pub struct BinaryOpItemBaseArgs<Op1> {
+    pub dialect: Option<Rc<dyn GraphTargetDialect>>,
+    pub instruction: Option<SourceId>,
+    pub line_start_item: Option<SourceId>,
+    pub precedence: i32,
+    pub left_side: ItemId,
+    pub right_side: ItemId,
+    pub operator: Op1,
+    pub coerce_left: Option<String>,
+    pub coerce_right: Option<String>,
+}
+
 impl BinaryOpItemBase {
     /// Constructs the shared binary-operation state (Java
     /// `BinaryOpItem` constructor).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn new(
-        dialect: Option<Rc<dyn GraphTargetDialect>>,
-        instruction: Option<SourceId>,
-        line_start_item: Option<SourceId>,
-        precedence: i32,
-        left_side: ItemId,
-        right_side: ItemId,
-        operator: impl Into<String>,
-        coerce_left: Option<String>,
-        coerce_right: Option<String>,
-    ) -> Self {
+    pub fn new<Op1: Into<String>>(args: BinaryOpItemBaseArgs<Op1>) -> Self {
+        let BinaryOpItemBaseArgs {
+            dialect,
+            instruction,
+            line_start_item,
+            precedence,
+            left_side,
+            right_side,
+            operator,
+            coerce_left,
+            coerce_right,
+        } = args;
         Self {
             base: TargetBase::new(dialect, instruction, line_start_item, precedence, None),
             left_side,

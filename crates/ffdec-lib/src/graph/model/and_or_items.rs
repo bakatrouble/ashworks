@@ -15,7 +15,7 @@ use crate::graph::graph_target_item::{
 };
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
-use crate::graph::model::binary_op_item::BinaryOpItemBase;
+use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseArgs};
 use crate::graph::model::compoundable_binary_op::CompoundableBinaryOp;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -62,17 +62,17 @@ macro_rules! logical_item {
                 right_side: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
-                    bin: BinaryOpItemBase::new(
+                    bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
                         dialect,
-                        src,
-                        line_start_ins,
-                        $precedence,
+                        instruction: src,
+                        line_start_item: line_start_ins,
+                        precedence: $precedence,
                         left_side,
                         right_side,
-                        $operator,
-                        Some("Boolean".to_string()),
-                        Some("Boolean".to_string()),
-                    ),
+                        operator: $operator,
+                        coerce_left: Some("Boolean".to_string()),
+                        coerce_right: Some("Boolean".to_string()),
+                    }),
                 }
             }
 

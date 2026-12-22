@@ -18,6 +18,7 @@ use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE};
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
+use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use crate::graph::model::local_data::LocalData;
 
 use super::super::direct_value_action_item::DirectValueActionItem;
@@ -33,6 +34,18 @@ use crate::graph::item_tokens::ItemTokens;
 pub struct BitwiseBinaryOpActionItemBase {
     /// Shared binary-operation state.
     pub bin: BinaryOpItemBase,
+}
+
+/// Arguments for [`new`].
+pub struct BitwiseBinaryOpActionItemBaseArgs<Op1> {
+    pub instruction: Option<SourceId>,
+    pub line_start_ins: Option<SourceId>,
+    pub precedence: i32,
+    pub left_side: ItemId,
+    pub right_side: ItemId,
+    pub operator: Op1,
+    pub coerce_left: Option<String>,
+    pub coerce_right: Option<String>,
 }
 
 impl BitwiseBinaryOpActionItemBase {
@@ -54,33 +67,30 @@ impl BitwiseBinaryOpActionItemBase {
     }
 
     /// Constructs the shared state (Java constructor).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
     #[must_use]
-    pub fn new(
-        instruction: Option<SourceId>,
-        line_start_ins: Option<SourceId>,
-        precedence: i32,
-        left_side: ItemId,
-        right_side: ItemId,
-        operator: impl Into<String>,
-        coerce_left: Option<String>,
-        coerce_right: Option<String>,
-    ) -> Self {
+    pub fn new<Op1: Into<String>>(args: BitwiseBinaryOpActionItemBaseArgs<Op1>) -> Self {
+        let BitwiseBinaryOpActionItemBaseArgs {
+            instruction,
+            line_start_ins,
+            precedence,
+            left_side,
+            right_side,
+            operator,
+            coerce_left,
+            coerce_right,
+        } = args;
         Self {
-            bin: BinaryOpItemBase::new(
-                Some(ActionGraphTargetDialect::instance()),
+            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+                dialect: Some(ActionGraphTargetDialect::instance()),
                 instruction,
-                line_start_ins,
+                line_start_item: line_start_ins,
                 precedence,
                 left_side,
                 right_side,
                 operator,
                 coerce_left,
                 coerce_right,
-            ),
+            }),
         }
     }
 }

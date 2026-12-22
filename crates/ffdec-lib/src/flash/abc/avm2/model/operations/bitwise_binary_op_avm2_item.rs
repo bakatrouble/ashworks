@@ -5,6 +5,7 @@
 //! concrete bitwise items embed this base, which embeds
 //! the shared `BinaryOpItemBase` with the AVM2 dialect.
 
+use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
@@ -20,6 +21,18 @@ use crate::graph::unit_arena::alloc_source_current;
 pub struct BitwiseBinaryOpAvm2ItemBase {
     /// Shared binary-operation state.
     pub bin: BinaryOpItemBase,
+}
+
+/// Arguments for [`new`].
+pub struct BitwiseBinaryOpAvm2ItemBaseArgs<Op1> {
+    pub instruction: Option<Rc<Avm2Instruction>>,
+    pub line_start_ins: Option<Rc<Avm2Instruction>>,
+    pub precedence: i32,
+    pub left_side: ItemId,
+    pub right_side: ItemId,
+    pub operator: Op1,
+    pub coerce_left: Option<String>,
+    pub coerce_right: Option<String>,
 }
 
 impl BitwiseBinaryOpAvm2ItemBase {
@@ -41,33 +54,30 @@ impl BitwiseBinaryOpAvm2ItemBase {
     }
 
     /// Constructs the shared state (Java constructor).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
     #[must_use]
-    pub fn new(
-        instruction: Option<Rc<Avm2Instruction>>,
-        line_start_ins: Option<Rc<Avm2Instruction>>,
-        precedence: i32,
-        left_side: ItemId,
-        right_side: ItemId,
-        operator: impl Into<String>,
-        coerce_left: Option<String>,
-        coerce_right: Option<String>,
-    ) -> Self {
+    pub fn new<Op1: Into<String>>(args: BitwiseBinaryOpAvm2ItemBaseArgs<Op1>) -> Self {
+        let BitwiseBinaryOpAvm2ItemBaseArgs {
+            instruction,
+            line_start_ins,
+            precedence,
+            left_side,
+            right_side,
+            operator,
+            coerce_left,
+            coerce_right,
+        } = args;
         Self {
-            bin: BinaryOpItemBase::new(
-                Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| alloc_source_current(ins)),
-                line_start_ins.map(|ins| alloc_source_current(ins)),
+            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+                dialect: Some(Avm2GraphTargetDialect::instance()),
+                instruction: instruction.map(|ins| alloc_source_current(ins)),
+                line_start_item: line_start_ins.map(|ins| alloc_source_current(ins)),
                 precedence,
                 left_side,
                 right_side,
                 operator,
                 coerce_left,
                 coerce_right,
-            ),
+            }),
         }
     }
 }

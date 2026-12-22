@@ -40,7 +40,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
-use crate::graph::model::binary_op_item::BinaryOpItemBase;
+use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseArgs};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -121,17 +121,17 @@ macro_rules! binary_op_item {
                 right_side: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
-                    bin: BinaryOpItemBase::new(
-                        Some(ActionGraphTargetDialect::instance()),
+                    bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+                        dialect: Some(ActionGraphTargetDialect::instance()),
                         instruction,
-                        line_start_ins,
-                        $prec,
+                        line_start_item: line_start_ins,
+                        precedence: $prec,
                         left_side,
                         right_side,
-                        $op,
-                        $cl,
-                        $cr,
-                    ),
+                        operator: $op,
+                        coerce_left: $cl,
+                        coerce_right: $cr,
+                    }),
                 }
             }
 

@@ -4,6 +4,7 @@
 //! (`toSource` deferred with `AVM2SourceGenerator`;
 //! compile-time results use the primitive-domain ECMA
 //! helpers in `flash::ecma`).
+use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -78,17 +79,17 @@ impl StrictNeqAvm2Item {
         right_side: ItemId,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(
-                Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| alloc_source_current(ins)),
-                line_start_ins.map(|ins| alloc_source_current(ins)),
-                PRECEDENCE_EQUALITY,
+            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+                dialect: Some(Avm2GraphTargetDialect::instance()),
+                instruction: instruction.map(|ins| alloc_source_current(ins)),
+                line_start_item: line_start_ins.map(|ins| alloc_source_current(ins)),
+                precedence: PRECEDENCE_EQUALITY,
                 left_side,
                 right_side,
-                "!==",
-                None,
-                None,
-            ),
+                operator: "!==",
+                coerce_left: None,
+                coerce_right: None,
+            }),
         }
     }
 
@@ -252,17 +253,17 @@ impl IfCondition for StrictNeqAvm2Item {
 
 impl LogicalOpItem for StrictNeqAvm2Item {
     fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
-        let other_bin = BinaryOpItemBase::new(
-            Some(Avm2GraphTargetDialect::instance()),
-            self.bin.base().src,
-            self.bin.base().line_start_item,
-            PRECEDENCE_EQUALITY,
-            self.bin.left_side,
-            self.bin.right_side,
-            "===",
-            None,
-            None,
-        );
+        let other_bin = BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+            dialect: Some(Avm2GraphTargetDialect::instance()),
+            instruction: self.bin.base().src,
+            line_start_item: self.bin.base().line_start_item,
+            precedence: PRECEDENCE_EQUALITY,
+            left_side: self.bin.left_side,
+            right_side: self.bin.right_side,
+            operator: "===",
+            coerce_left: None,
+            coerce_right: None,
+        });
         alloc_current(Box::new(StrictEqAvm2Item::with_binary_base(other_bin)))
     }
 }

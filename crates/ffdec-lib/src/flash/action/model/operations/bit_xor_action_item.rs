@@ -6,6 +6,7 @@
 //! `toSource` and missing-result stance as in
 //! `arithmetic`).
 
+use crate::flash::action::model::operations::bitwise_binary_op_action_item::BitwiseBinaryOpActionItemBaseArgs;
 use std::any::Any;
 
 use crate::flash::EcmaValue;
@@ -75,16 +76,16 @@ impl BitXorActionItem {
         right_side: ItemId,
     ) -> Self {
         Self {
-            base: BitwiseBinaryOpActionItemBase::new(
+            base: BitwiseBinaryOpActionItemBase::new(BitwiseBinaryOpActionItemBaseArgs {
                 instruction,
                 line_start_ins,
-                PRECEDENCE_BITWISEXOR,
+                precedence: PRECEDENCE_BITWISEXOR,
                 left_side,
                 right_side,
-                "^",
-                Some("int".to_string()),
-                Some("int".to_string()),
-            ),
+                operator: "^",
+                coerce_left: Some("int".to_string()),
+                coerce_right: Some("int".to_string()),
+            }),
         }
     }
 

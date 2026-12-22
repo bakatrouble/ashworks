@@ -23,7 +23,7 @@ use crate::graph::graph_target_item::{
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::binary_op::BinaryOp;
-use crate::graph::model::binary_op_item::BinaryOpItemBase;
+use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseArgs};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;

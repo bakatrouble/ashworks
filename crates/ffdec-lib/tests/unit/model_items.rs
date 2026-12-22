@@ -12,6 +12,7 @@ use ffdec_lib::graph::item_arena::open_unit;
 use ffdec_lib::graph::model::any_item::AnyItem;
 use ffdec_lib::graph::model::binary_op::BinaryOp;
 use ffdec_lib::graph::model::binary_op_item::BinaryOpItemBase;
+use ffdec_lib::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use ffdec_lib::graph::model::comment_item::CommentItem;
 use ffdec_lib::graph::model::doc_comment_item::DocCommentItem;
 use ffdec_lib::graph::model::empty_command::EmptyCommand;
@@ -142,17 +143,17 @@ fn binary_op_item_parentheses() {
     // right wraps when rightPrec >= prec (NOPRECEDENCE exempt).
     let left = Box::new(IntegerValueItem::new(None, None, None, 1));
     let right = Box::new(IntegerValueItem::new(None, None, None, 2));
-    let add = BinaryOpItemBase::new(
-        None,
-        None,
-        None,
-        PRECEDENCE_ADDITIVE,
-        id(left),
-        id(right),
-        "+",
-        None,
-        None,
-    );
+    let add = BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+        dialect: None,
+        instruction: None,
+        line_start_item: None,
+        precedence: PRECEDENCE_ADDITIVE,
+        left_side: id(left),
+        right_side: id(right),
+        operator: "+",
+        coerce_left: None,
+        coerce_right: None,
+    });
     assert_eq!(render(&add), "1 + 2");
     assert_eq!(add.get_operator(), "+");
     assert!(add.has_return_value());
@@ -163,31 +164,31 @@ fn binary_op_item_parentheses() {
     // own). Build a low-precedence (comma=16) left operand inside
     // an additive op: 16 > 4 so it wraps.
     let inner_left = InferenceBox::boxed_binary(16, "-", 3, 4);
-    let outer = BinaryOpItemBase::new(
-        None,
-        None,
-        None,
-        PRECEDENCE_ADDITIVE,
-        id(inner_left),
-        id(Box::new(IntegerValueItem::new(None, None, None, 5))),
-        "+",
-        None,
-        None,
-    );
+    let outer = BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+        dialect: None,
+        instruction: None,
+        line_start_item: None,
+        precedence: PRECEDENCE_ADDITIVE,
+        left_side: id(inner_left),
+        right_side: id(Box::new(IntegerValueItem::new(None, None, None, 5))),
+        operator: "+",
+        coerce_left: None,
+        coerce_right: None,
+    });
     assert_eq!(render(&outer), "(3 - 4) + 5");
 
     // Right-assoc wrap: right precedence == own wraps (>=).
-    let outer_r = BinaryOpItemBase::new(
-        None,
-        None,
-        None,
-        PRECEDENCE_ADDITIVE,
-        id(Box::new(IntegerValueItem::new(None, None, None, 1))),
-        id(InferenceBox::boxed_binary(PRECEDENCE_ADDITIVE, "+", 2, 3)),
-        "+",
-        None,
-        None,
-    );
+    let outer_r = BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+        dialect: None,
+        instruction: None,
+        line_start_item: None,
+        precedence: PRECEDENCE_ADDITIVE,
+        left_side: id(Box::new(IntegerValueItem::new(None, None, None, 1))),
+        right_side: id(InferenceBox::boxed_binary(PRECEDENCE_ADDITIVE, "+", 2, 3)),
+        operator: "+",
+        coerce_left: None,
+        coerce_right: None,
+    });
     assert_eq!(render(&outer_r), "1 + (2 + 3)");
 }
 
@@ -200,17 +201,17 @@ impl InferenceBox {
         left: i32,
         right: i32,
     ) -> Box<dyn GraphTargetItem> {
-        Box::new(BinaryOpItemBase::new(
-            None,
-            None,
-            None,
+        Box::new(BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+            dialect: None,
+            instruction: None,
+            line_start_item: None,
             precedence,
-            id(Box::new(IntegerValueItem::new(None, None, None, left))),
-            id(Box::new(IntegerValueItem::new(None, None, None, right))),
-            operator.to_string(),
-            None,
-            None,
-        ))
+            left_side: id(Box::new(IntegerValueItem::new(None, None, None, left))),
+            right_side: id(Box::new(IntegerValueItem::new(None, None, None, right))),
+            operator: operator.to_string(),
+            coerce_left: None,
+            coerce_right: None,
+        }))
     }
 }
 

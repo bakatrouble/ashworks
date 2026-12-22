@@ -4,6 +4,7 @@
 //! (`toSource` deferred with `ActionSourceGenerator`;
 //! missing-result stance, see `arithmetic` module doc).
 
+use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
 
 use crate::flash::EcmaValue;
@@ -73,17 +74,17 @@ impl SubtractActionItem {
         right_side: ItemId,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(
-                Some(ActionGraphTargetDialect::instance()),
+            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+                dialect: Some(ActionGraphTargetDialect::instance()),
                 instruction,
-                line_start_ins,
-                PRECEDENCE_ADDITIVE,
+                line_start_item: line_start_ins,
+                precedence: PRECEDENCE_ADDITIVE,
                 left_side,
                 right_side,
-                "-",
-                Some("Number".to_string()),
-                Some("Number".to_string()),
-            ),
+                operator: "-",
+                coerce_left: Some("Number".to_string()),
+                coerce_right: Some("Number".to_string()),
+            }),
         }
     }
 

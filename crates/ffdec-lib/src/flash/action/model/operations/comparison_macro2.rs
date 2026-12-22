@@ -46,17 +46,17 @@ macro_rules! comparison_item_plain {
                 right_side: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
-                    bin: BinaryOpItemBase::new(
-                        Some(ActionGraphTargetDialect::instance()),
+                    bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+                        dialect: Some(ActionGraphTargetDialect::instance()),
                         instruction,
-                        line_start_ins,
-                        $prec,
+                        line_start_item: line_start_ins,
+                        precedence: $prec,
                         left_side,
                         right_side,
-                        $op,
-                        $cl,
-                        $cr,
-                    ),
+                        operator: $op,
+                        coerce_left: $cl,
+                        coerce_right: $cr,
+                    }),
                 }
             }
 

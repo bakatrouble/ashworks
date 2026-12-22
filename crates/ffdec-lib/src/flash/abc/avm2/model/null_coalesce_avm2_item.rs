@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.NullCoalesceAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -82,17 +83,17 @@ impl NullCoalesceAvm2Item {
         right_side: ItemId,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(
-                Some(Avm2GraphTargetDialect::instance()),
+            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+                dialect: Some(Avm2GraphTargetDialect::instance()),
                 instruction,
-                line_start_ins,
-                PRECEDENCE_NULLCOALESCE,
+                line_start_item: line_start_ins,
+                precedence: PRECEDENCE_NULLCOALESCE,
                 left_side,
                 right_side,
-                "??",
-                None,
-                None,
-            ),
+                operator: "??",
+                coerce_left: None,
+                coerce_right: None,
+            }),
         }
     }
 

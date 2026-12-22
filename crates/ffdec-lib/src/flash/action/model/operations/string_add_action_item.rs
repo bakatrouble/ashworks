@@ -6,6 +6,7 @@
 //! `toSource` and missing-result stance as in
 //! `comparisons`).
 
+use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
 
 use crate::flash::EcmaValue;
@@ -67,17 +68,17 @@ impl StringAddActionItem {
         right_side: ItemId,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(
-                Some(ActionGraphTargetDialect::instance()),
+            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+                dialect: Some(ActionGraphTargetDialect::instance()),
                 instruction,
-                line_start_ins,
-                PRECEDENCE_ADDITIVE,
+                line_start_item: line_start_ins,
+                precedence: PRECEDENCE_ADDITIVE,
                 left_side,
                 right_side,
-                "add",
-                Some("String".to_string()),
-                Some("String".to_string()),
-            ),
+                operator: "add",
+                coerce_left: Some("String".to_string()),
+                coerce_right: Some("String".to_string()),
+            }),
         }
     }
 

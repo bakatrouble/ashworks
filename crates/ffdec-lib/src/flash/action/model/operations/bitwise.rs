@@ -25,7 +25,9 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::bitwise_binary_op_action_item::{BitwiseBinaryOpActionItemBase, binary_bitwise_tokens};
+use super::bitwise_binary_op_action_item::{
+    BitwiseBinaryOpActionItemBase, BitwiseBinaryOpActionItemBaseArgs, binary_bitwise_tokens,
+};
 use crate::flash::action::swf5::ActionBitAnd;
 use crate::flash::action::swf5::ActionBitOr;
 
@@ -77,16 +79,16 @@ macro_rules! bitwise_op_item {
                 right_side: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
-                    base: BitwiseBinaryOpActionItemBase::new(
+                    base: BitwiseBinaryOpActionItemBase::new(BitwiseBinaryOpActionItemBaseArgs {
                         instruction,
                         line_start_ins,
-                        $prec,
+                        precedence: $prec,
                         left_side,
                         right_side,
-                        $op,
-                        Some("int".to_string()),
-                        Some("int".to_string()),
-                    ),
+                        operator: $op,
+                        coerce_left: Some("int".to_string()),
+                        coerce_right: Some("int".to_string()),
+                    }),
                 }
             }
 

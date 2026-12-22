@@ -9,6 +9,7 @@
 //! requires both operand results (missing-result
 //! stance, see `arithmetic` module doc).
 
+use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
 
 use crate::flash::EcmaValue;
@@ -78,17 +79,17 @@ impl AddActionItem {
         version2: bool,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(
-                Some(ActionGraphTargetDialect::instance()),
+            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
+                dialect: Some(ActionGraphTargetDialect::instance()),
                 instruction,
-                line_start_ins,
-                PRECEDENCE_ADDITIVE,
+                line_start_item: line_start_ins,
+                precedence: PRECEDENCE_ADDITIVE,
                 left_side,
                 right_side,
-                "+",
-                None,
-                None,
-            ),
+                operator: "+",
+                coerce_left: None,
+                coerce_right: None,
+            }),
             version2,
         }
     }
