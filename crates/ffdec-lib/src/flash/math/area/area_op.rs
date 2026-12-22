@@ -44,19 +44,17 @@ pub enum AreaOpKind {
     EoWind,
 }
 
+const IN_LEFT_FLAG: u8 = 1;
+const IN_RIGHT_FLAG: u8 = 1 << 1;
+const IN_RESULT_FLAG: u8 = 1 << 2;
+const INSIDE_FLAG: u8 = 1 << 3;
+
 /// Area operator (Java `AreaOp`).
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
-)]
 #[derive(Debug, Clone, Copy)]
 pub struct AreaOp {
     kind: AreaOpKind,
-    in_left: bool,
-    in_right: bool,
-    in_result: bool,
+    flags: u8,
     count: i32,
-    inside: bool,
 }
 
 impl AreaOp {
@@ -65,11 +63,56 @@ impl AreaOp {
     pub const fn new(kind: AreaOpKind) -> Self {
         Self {
             kind,
-            in_left: false,
-            in_right: false,
-            in_result: false,
+            flags: 0,
             count: 0,
-            inside: false,
+        }
+    }
+
+    const fn in_left(self) -> bool {
+        self.flags & IN_LEFT_FLAG != 0
+    }
+
+    const fn in_right(self) -> bool {
+        self.flags & IN_RIGHT_FLAG != 0
+    }
+
+    const fn in_result(self) -> bool {
+        self.flags & IN_RESULT_FLAG != 0
+    }
+
+    const fn inside(self) -> bool {
+        self.flags & INSIDE_FLAG != 0
+    }
+
+    fn set_in_left(&mut self, on: bool) {
+        if on {
+            self.flags |= IN_LEFT_FLAG;
+        } else {
+            self.flags &= !IN_LEFT_FLAG;
+        }
+    }
+
+    fn set_in_right(&mut self, on: bool) {
+        if on {
+            self.flags |= IN_RIGHT_FLAG;
+        } else {
+            self.flags &= !IN_RIGHT_FLAG;
+        }
+    }
+
+    fn set_in_result(&mut self, on: bool) {
+        if on {
+            self.flags |= IN_RESULT_FLAG;
+        } else {
+            self.flags &= !IN_RESULT_FLAG;
+        }
+    }
+
+    fn set_inside(&mut self, on: bool) {
+        if on {
+            self.flags |= INSIDE_FLAG;
+        } else {
+            self.flags &= !INSIDE_FLAG;
         }
     }
 
@@ -81,11 +124,8 @@ impl AreaOp {
 
     /// Resets per-row state (Java `newRow`).
     pub fn new_row(&mut self) {
-        self.in_left = false;
-        self.in_right = false;
-        self.in_result = false;
+        self.flags = 0;
         self.count = 0;
-        self.inside = false;
     }
 
     fn new_classification(&self, in_left: bool, in_right: bool) -> bool {
@@ -111,20 +151,23 @@ impl AreaOp {
                 if self.count == 0 { ETAG_EXIT } else { type0 }
             }
             AreaOpKind::EoWind => {
-                self.inside = !self.inside;
-                if self.inside { ETAG_ENTER } else { ETAG_EXIT }
+                let inside = !self.inside();
+                self.set_inside(inside);
+                if inside { ETAG_ENTER } else { ETAG_EXIT }
             }
             _ => {
                 if e.get_curve_tag() == CTAG_LEFT {
-                    self.in_left = !self.in_left;
+                    let v = !self.in_left();
+                    self.set_in_left(v);
                 } else {
-                    self.in_right = !self.in_right;
+                    let v = !self.in_right();
+                    self.set_in_right(v);
                 }
-                let new_class = self.new_classification(self.in_left, self.in_right);
-                if self.in_result == new_class {
+                let new_class = self.new_classification(self.in_left(), self.in_right());
+                if self.in_result() == new_class {
                     return ETAG_IGNORE;
                 }
-                self.in_result = new_class;
+                self.set_in_result(new_class);
                 if new_class { ETAG_ENTER } else { ETAG_EXIT }
             }
         }
@@ -135,8 +178,8 @@ impl AreaOp {
     pub const fn get_state(&self) -> i32 {
         let inside = match self.kind {
             AreaOpKind::NzWind => self.count != 0,
-            AreaOpKind::EoWind => self.inside,
-            _ => self.in_result,
+            AreaOpKind::EoWind => self.inside(),
+            _ => self.in_result(),
         };
         if inside { RSTAG_INSIDE } else { RSTAG_OUTSIDE }
     }
