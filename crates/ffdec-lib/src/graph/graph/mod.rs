@@ -34,6 +34,7 @@ pub mod part_bitset;
 pub mod pops_temporaries;
 pub mod populate;
 pub mod print_branches;
+pub mod print_branches_detect;
 pub mod print_graph;
 pub mod print_graph_args;
 pub mod print_graph_tail;
