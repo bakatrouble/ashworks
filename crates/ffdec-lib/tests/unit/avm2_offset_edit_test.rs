@@ -89,7 +89,7 @@ fn insert_and_remove_round_trip() {
     ]);
 
     // Default mapping: jumps to pos target the new instruction.
-    let mut code = base.clone();
+    let mut code = base.dup();
     code.insert_instruction(2, ins(0, avm2_instructions::Nop, Vec::new()), None);
     assert_eq!(addrs(&code), vec![0, 4, 5, 6]);
     assert_eq!(code.code[0].operands, vec![1]);

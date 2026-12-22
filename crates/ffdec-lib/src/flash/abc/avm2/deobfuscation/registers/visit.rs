@@ -87,11 +87,11 @@ fn visit_code(
             }
             visited.insert(idx);
             let index = usize::try_from(idx).unwrap_or(usize::MAX);
-            let ins = code.code.get(index)?.clone();
+            let ins = code.code.get(index)?;
             let def_code = ins.definition.code;
 
             let required = behavior_for(def_code)
-                .map_or(0, |behavior| behavior.stack_pop_count(&ins, Some(abc)));
+                .map_or(0, |behavior| behavior.stack_pop_count(ins, Some(abc)));
             if i32::try_from(local_data.operand_stack.len()).unwrap_or(i32::MAX) < required {
                 // Java continues with the next queued path.
                 break;
@@ -99,18 +99,18 @@ fn visit_code(
             if let Some(behavior) = behavior_for(def_code) {
                 // Java logs AVM2ExecutionException at SEVERE
                 // and continues; the port drops the log.
-                let _ = behavior.execute(&mut local_data, &constants, &ins);
+                let _ = behavior.execute(&mut local_data, &constants, ins);
             }
 
             if is_set_local(def_code) {
-                let reg_id = register_id(&ins);
+                let reg_id = register_id(ins);
                 if !ignored.contains(&reg_id) {
-                    return Some((reg_id, ins));
+                    return Some((reg_id, ins.dup()));
                 }
             } else if is_get_local(def_code) {
-                let reg_id = register_id(&ins);
+                let reg_id = register_id(ins);
                 if !ignored.contains(&reg_id) && !ignored_gets.contains(&reg_id) {
-                    return Some((reg_id, ins));
+                    return Some((reg_id, ins.dup()));
                 }
             } else if !matches!(
                 def_code,
@@ -120,7 +120,7 @@ fn visit_code(
                     if *operand_kind == DAT_LOCAL_REG_INDEX {
                         let reg_id = ins.operands.get(operand_pos).copied().unwrap_or(0);
                         if !ignored.contains(&reg_id) {
-                            return Some((reg_id, ins));
+                            return Some((reg_id, ins.dup()));
                         }
                     }
                 }
@@ -136,7 +136,7 @@ fn visit_code(
                 }
             }
             if is_branch(def_code) {
-                let branches = branch_targets(code, &ins);
+                let branches = branch_targets(code, ins);
                 let Some((&first, rest)) = branches.split_first() else {
                     break;
                 };

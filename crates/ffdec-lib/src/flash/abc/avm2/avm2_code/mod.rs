@@ -22,6 +22,7 @@ use std::rc::Rc;
 pub mod asm_source;
 pub mod debug_file_line;
 pub mod decode;
+pub mod dup;
 pub mod execute;
 pub mod inject_declare_ir;
 pub mod inject_handlers_ir;
@@ -91,7 +92,7 @@ fn is_reserved_loc_name(name: &str, max_regs: i32) -> bool {
 
 /// Instruction list with address bookkeeping (Java
 /// `AVM2Code` core).
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default)]
 pub struct Avm2Code {
     /// Instructions (Java `code`).
     pub code: Vec<Avm2Instruction>,

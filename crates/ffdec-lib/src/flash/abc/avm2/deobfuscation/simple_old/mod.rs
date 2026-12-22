@@ -291,7 +291,7 @@ pub fn avm2_code_remove_traps(
     is_static: bool,
 ) {
     code.remove_dead_code(body);
-    let code_rc = Rc::new(code.clone());
+    let code_rc = Rc::new(code.dup());
     remove_obfuscation_ifs(
         code,
         &code_rc,

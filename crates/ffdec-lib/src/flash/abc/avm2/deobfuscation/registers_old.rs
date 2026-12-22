@@ -200,7 +200,7 @@ fn visit_code(
                 }
             }
 
-            let ins = code.code[index].clone();
+            let ins = code.code[index].dup();
             let def_code = ins.definition.code;
             let required = required_pops(&ins, Some(abc));
             if i32::try_from(stack.size()).unwrap_or(i32::MAX) < required {
@@ -223,7 +223,7 @@ fn visit_code(
                 let mut ctx = InsTranslateCtx {
                     local_data,
                     stack: &mut stack,
-                    ins: Rc::new(ins.clone()),
+                    ins: Rc::new(ins.dup()),
                     output: &mut output,
                     path: "",
                     line_start_instruction: None,
@@ -313,7 +313,7 @@ pub fn avm2_code_remove_traps(
 ) {
     code.remove_dead_code(body);
     let mut work_body = body.clone();
-    let mut work_code = code.clone();
+    let mut work_code = code.dup();
 
     let mut ignored_regs: HashSet<i32> = (0..local_reserved_count(abc, &work_body)).collect();
     ignored_regs.extend(get_repeatedly_assigned_registers(&work_code, &work_body));
@@ -323,10 +323,10 @@ pub fn avm2_code_remove_traps(
     let mut ignored_gets: HashSet<i32> = HashSet::new();
 
     loop {
-        let before = (work_body.clone(), work_code.clone());
+        let before = (work_body.clone(), work_code.dup());
         let mut local_data =
             super::simple_old::new_local_data(&work_body, abc, script_index, class_index);
-        let code_rc = Rc::new(work_code.clone());
+        let code_rc = Rc::new(work_code.dup());
         let Some((set_reg, assignment)) = visit_code(
             &work_code,
             &code_rc,
@@ -341,7 +341,10 @@ pub fn avm2_code_remove_traps(
         };
 
         if let Some(lindex) = listed_regs.iter().position(|reg| *reg == set_reg) {
-            let (rolled_body, rolled_code) = listed_bodies[lindex].clone();
+            let (rolled_body, rolled_code) = (
+                listed_bodies[lindex].0.clone(),
+                listed_bodies[lindex].1.dup(),
+            );
             work_body = rolled_body;
             work_code = rolled_code;
             ignored_regs.insert(set_reg);
@@ -354,7 +357,7 @@ pub fn avm2_code_remove_traps(
         }
 
         if is_set_local(assignment.definition.code) || is_get_local(assignment.definition.code) {
-            let snapshot = Rc::new(work_code.clone());
+            let snapshot = Rc::new(work_code.dup());
             super::simple_old::remove_obfuscation_ifs(
                 &mut work_code,
                 &snapshot,

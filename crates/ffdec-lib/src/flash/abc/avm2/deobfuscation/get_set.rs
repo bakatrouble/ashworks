@@ -170,7 +170,11 @@ fn execute_instructions(
             break;
         }
         let index = usize::try_from(idx).unwrap_or(usize::MAX);
-        let Some(ins) = code.code.get(index).cloned() else {
+        let Some(ins) = code
+            .code
+            .get(index)
+            .map(super::super::instructions::avm2_instruction::Avm2Instruction::dup)
+        else {
             break;
         };
         let ins_code = ins.definition.code;
@@ -238,7 +242,7 @@ fn execute_instructions(
             let mut ctx = InsTranslateCtx {
                 local_data: &mut local_data,
                 stack: &mut stack,
-                ins: Rc::new(ins.clone()),
+                ins: Rc::new(ins.dup()),
                 output: &mut output,
                 path: "",
                 line_start_instruction: None,
@@ -323,7 +327,7 @@ fn remove_obfuscation_get_sets(
     if code.code.is_empty() {
         return;
     }
-    let code_rc = Rc::new(code.clone());
+    let code_rc = Rc::new(code.dup());
     let mut i = 0_usize;
     while i < code.code.len() {
         execute_instructions(

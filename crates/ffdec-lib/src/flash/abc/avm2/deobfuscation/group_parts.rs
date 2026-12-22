@@ -75,7 +75,7 @@ pub fn avm2_code_remove_traps(code: &mut Avm2Code, body: &mut MethodBody) {
                     let mut moved = Vec::new();
                     for _ in start_ip..i {
                         let start_index = usize::try_from(start_ip).unwrap_or(0);
-                        moved.push(code.code[start_index].clone());
+                        moved.push(code.code[start_index].dup());
                         code.remove_instruction(start_ip, Some(body));
                     }
                     let moved_len = i32::try_from(moved.len()).unwrap_or(i32::MAX);

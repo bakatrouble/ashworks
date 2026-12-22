@@ -90,7 +90,7 @@ impl Avm2GraphSource {
         local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
     ) -> Self {
         code.borrow_mut().calculate_debug_file_line(&abc);
-        let code_snapshot = Rc::new(code.borrow().clone());
+        let code_snapshot = Rc::new(code.borrow().dup());
         Self {
             code,
             code_snapshot,
@@ -131,7 +131,7 @@ impl GraphSource for Avm2GraphSource {
         let borrowed = self.code.borrow();
         let index = usize::try_from(pos).unwrap_or(0);
         match borrowed.code.get(index) {
-            Some(ins) => crate::graph::unit_arena::alloc_source_current(Rc::new(ins.clone())),
+            Some(ins) => crate::graph::unit_arena::alloc_source_current(Rc::new(ins.dup())),
             // Java throws IndexOutOfBoundsException here.
             None => panic!("graph source position {pos} out of range"),
         }
@@ -148,7 +148,7 @@ impl GraphSource for Avm2GraphSource {
         })?;
         match borrowed.code.get(index) {
             Some(ins) => Ok(crate::graph::unit_arena::alloc_source_current(Rc::new(
-                ins.clone(),
+                ins.dup(),
             ))),
             None => Err(crate::graph::graph_source::GraphSourceError::PositionOutOfRange { pos }),
         }

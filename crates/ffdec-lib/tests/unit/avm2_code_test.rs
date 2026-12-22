@@ -327,7 +327,7 @@ fn to_source_output_straight_line() {
         bottom_stack_set_locals: Rc::clone(&bottom_locals),
         used_deobfuscations: std::collections::HashSet::new(),
         seen_methods: std::collections::HashSet::new(),
-        code_snapshot: Rc::new(code.clone()),
+        code_snapshot: Rc::new(code.dup()),
     };
     code.to_source_output(&mut params)
         .expect("toSourceOutput ok");

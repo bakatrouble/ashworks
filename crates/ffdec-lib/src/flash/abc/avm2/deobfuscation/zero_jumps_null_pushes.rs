@@ -48,7 +48,7 @@ pub(super) fn remove_zero_jumps_with_ref(
             if min_changed_ip == -1 {
                 min_changed_ip = i32::try_from(index).unwrap_or(i32::MAX);
             }
-            ins.clone()
+            ins.dup()
         })
         .collect();
     min_changed_ip_ref.set_val(min_changed_ip);
@@ -63,7 +63,7 @@ pub(super) fn remove_zero_jumps(code: &mut Avm2Code, body: &mut MethodBody) -> b
         .code
         .iter()
         .filter(|ins| ins.definition.code == op::Jump && ins.operands.first().copied() == Some(0))
-        .cloned()
+        .map(super::super::instructions::avm2_instruction::Avm2Instruction::dup)
         .collect();
     if !removed.is_empty() {
         code.remove_instructions(&removed, Some(body));
@@ -106,7 +106,11 @@ pub(super) fn remove_null_pushes(code: &mut Avm2Code, body: &mut MethodBody) -> 
     let mut removed: Vec<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction> =
         Vec::new();
     let mut pending_boundary = false;
-    for ins in code.code.clone() {
+    for ins in code
+        .code
+        .iter()
+        .map(super::super::instructions::avm2_instruction::Avm2Instruction::dup)
+    {
         let boundary = pending_boundary || offsets.contains(&ins.get_address());
         pending_boundary = false;
         let count = kept.len();

@@ -183,7 +183,7 @@ impl Avm2Code {
                 let ctx = InsTranslateCtx {
                     local_data: &mut local_data,
                     stack: &mut stack,
-                    ins: Rc::new(prev_ins.clone()),
+                    ins: Rc::new(prev_ins.dup()),
                     output: &mut output,
                     path: "",
                     line_start_instruction: None,

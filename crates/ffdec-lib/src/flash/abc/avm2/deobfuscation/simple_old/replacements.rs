@@ -136,10 +136,10 @@ impl<'a> InstructionReplacements<'a> {
     /// replacement (Java `get`).
     #[must_use]
     pub fn get(&self, index: usize) -> Avm2Instruction {
-        self.pending
-            .get(&index)
-            .cloned()
-            .unwrap_or_else(|| self.code.code[index].clone())
+        self.pending.get(&index).map_or_else(
+            || self.code.code[index].dup(),
+            crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction::dup,
+        )
     }
 
     /// Queues a replacement (Java `put`).
@@ -221,7 +221,7 @@ impl<'a> InstructionReplacements<'a> {
         for index in 0..old_code_len {
             let original = &self.code.code[index];
             let Some((target, pop_count)) = branches.get(&index).copied() else {
-                result.push(original.clone());
+                result.push(original.dup());
                 continue;
             };
             let taken = target >= 0;

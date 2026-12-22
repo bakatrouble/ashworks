@@ -325,7 +325,7 @@ impl Avm2Code {
             };
             let same = prev.as_ref().is_some_and(|prev| Rc::ptr_eq(prev, ins));
             if !same {
-                code.push((**ins).clone());
+                code.push((**ins).dup());
             }
             prev = Some(ins.clone());
         }

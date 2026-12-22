@@ -147,7 +147,7 @@ pub(super) fn handle_branch(
 
     let mut min_changed = idx;
     if res {
-        let tar_ins = replacements.code_ref().code[usize::try_from(nidx).unwrap_or(0)].clone();
+        let tar_ins = replacements.code_ref().code[usize::try_from(nidx).unwrap_or(0)].dup();
         let jump_address = ins.get_address();
         let jump_len =
             i64::from(Avm2Instruction::new_with_code(0, op::Jump, vec![0]).get_bytes_length());

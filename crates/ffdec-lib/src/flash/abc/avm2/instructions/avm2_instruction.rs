@@ -21,7 +21,7 @@ use super::generated::definition_table::{
 use super::instruction_definition::InstructionDefinition;
 
 /// AVM2 instruction (Java `AVM2Instruction`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Avm2Instruction {
     /// Definition (Java `definition`).
     pub definition: InstructionDefinition,
@@ -44,6 +44,23 @@ pub struct Avm2Instruction {
 }
 
 impl Avm2Instruction {
+    /// Field-wise value copy (bytecode duplication;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn dup(&self) -> Self {
+        Self {
+            definition: self.definition.clone(),
+            operands: self.operands.clone(),
+            address: self.address,
+            comment: self.comment.clone(),
+            invalid_reason: self.invalid_reason.clone(),
+            ignored: Cell::new(self.ignored.get()),
+            line: self.line,
+            file: self.file.clone(),
+            virtual_address: Cell::new(self.virtual_address.get()),
+        }
+    }
+
     /// Constructs from code + operands (Java constructor via
     /// `AVM2Code.instructionSet[code]`).
     #[must_use]

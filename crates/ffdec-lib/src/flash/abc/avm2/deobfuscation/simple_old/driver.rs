@@ -63,7 +63,7 @@ pub fn remove_obfuscation_ifs(
             static_regs.insert(
                 register_id(ins),
                 crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(
-                    Some(Rc::new(ins.clone())),
+                    Some(Rc::new(ins.dup())),
                     None,
                 ))),
             );

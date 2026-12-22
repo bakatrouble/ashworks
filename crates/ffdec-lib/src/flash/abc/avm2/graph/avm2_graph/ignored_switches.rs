@@ -199,7 +199,15 @@ impl Avm2Graph {
                         &mut Vec::new(),
                     );
                 }
-                let code_snapshot_for_scan = self.code.borrow().code.clone();
+                let code_snapshot_for_scan: Vec<
+                    crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
+                > = self
+                    .code
+                    .borrow()
+                    .code
+                    .iter()
+                    .map(crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction::dup)
+                    .collect();
                 switch_part = super::stack_switch_scan::scan_stack_based_switch(
                     graph,
                     &code_snapshot_for_scan,
@@ -359,7 +367,15 @@ impl Avm2Graph {
                 }
             }
             {
-                let code_snapshot = self.code.borrow().code.clone();
+                let code_snapshot: Vec<
+                    crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
+                > = self
+                    .code
+                    .borrow()
+                    .code
+                    .iter()
+                    .map(crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction::dup)
+                    .collect();
                 super::finally_apply::apply_finally_switch(
                     graph,
                     local_data,

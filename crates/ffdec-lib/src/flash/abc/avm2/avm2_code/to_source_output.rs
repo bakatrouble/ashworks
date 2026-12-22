@@ -201,9 +201,9 @@ impl Avm2Code {
             }
             visited[ip] = true;
             crate::ir::counters::add_path_step();
-            let ins = self.code[ip].clone();
+            let ins = self.code[ip].dup();
             if params.stack.is_empty() {
-                *params.line_start_item = Some(Rc::new(ins.clone()));
+                *params.line_start_item = Some(Rc::new(ins.dup()));
             }
 
             // NewFunction followed by Pop: skip both
@@ -313,7 +313,7 @@ fn translate_one(
     // marks the instruction instead).
     if let Some(reason) = &ins.invalid_reason {
         let item = crate::flash::abc::avm2::model::invalid_avm2_item::InvalidAvm2Item::new(
-            Some(std::rc::Rc::new(ins.clone())),
+            Some(std::rc::Rc::new(ins.dup())),
             params.line_start_item.clone(),
             reason.clone(),
         );
@@ -330,7 +330,7 @@ fn translate_one(
     let mut ctx = InsTranslateCtx {
         local_data,
         stack: params.stack,
-        ins: Rc::new(ins.clone()),
+        ins: Rc::new(ins.dup()),
         output: params.output,
         path: params.path,
         line_start_instruction: params.line_start_item.clone(),

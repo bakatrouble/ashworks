@@ -10,7 +10,7 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 
 /// Per-instruction statistics (Java
 /// `InstructionStats`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct InstructionStats {
     /// Whether seen while walking (Java `seen`).
     pub seen: bool,
@@ -47,7 +47,7 @@ impl InstructionStats {
 }
 
 /// Code statistics (Java `CodeStats`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct CodeStats {
     /// Maximum stack size (Java `maxstack`).
     pub max_stack: i32,
@@ -97,7 +97,7 @@ impl CodeStats {
             instruction_stats: code
                 .code
                 .iter()
-                .cloned()
+                .map(Avm2Instruction::dup)
                 .map(InstructionStats::new)
                 .collect(),
             ..Self::new()

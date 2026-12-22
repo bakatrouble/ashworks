@@ -66,7 +66,11 @@ pub fn execute_instructions(
             break;
         }
         let idx_usize = usize::try_from(idx).unwrap_or(usize::MAX);
-        let Some(current) = code.code.get(idx_usize).cloned() else {
+        let Some(current) = code
+            .code
+            .get(idx_usize)
+            .map(crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction::dup)
+        else {
             break;
         };
         if instructions_processed > 0 && refs.contains(&current.get_address()) {
@@ -101,7 +105,7 @@ pub fn execute_instructions(
                 };
                 code.replace_instruction(idx, pushins, Some(body));
                 modified = true;
-                ins = code.code[idx_usize].clone();
+                ins = code.code[idx_usize].dup();
                 def_code = ins.definition.code;
             }
         }
@@ -195,7 +199,9 @@ pub fn execute_instructions(
                 }
                 let jump_pos = idx + stack_count;
                 let jump_pos_usize = usize::try_from(jump_pos).unwrap_or(usize::MAX);
-                let Some(stored_jump) = code.code.get(jump_pos_usize).cloned() else {
+                let Some(stored_jump) = code.code.get(jump_pos_usize).map(
+                    crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction::dup,
+                ) else {
                     break;
                 };
                 match code.adr2pos(stored_jump.get_target_address()) {

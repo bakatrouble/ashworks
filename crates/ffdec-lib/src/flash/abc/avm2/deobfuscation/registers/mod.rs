@@ -43,7 +43,7 @@ pub fn avm2_code_remove_traps(
 ) {
     code.remove_dead_code(body);
     let mut work_body = body.clone();
-    let mut work_code = code.clone();
+    let mut work_code = code.dup();
 
     let mut ignored_regs: HashSet<i32> = (0..local_reserved_count(abc, &work_body)).collect();
     let mut listed_regs: Vec<i32> = Vec::new();
@@ -51,7 +51,7 @@ pub fn avm2_code_remove_traps(
     let mut ignored_gets: HashSet<i32> = HashSet::new();
 
     loop {
-        let before = (work_body.clone(), work_code.clone());
+        let before = (work_body.clone(), work_code.dup());
         let Some((set_reg, assignment)) =
             get_first_register_setter(&work_code, &work_body, abc, &ignored_regs, &ignored_gets)
         else {
@@ -61,7 +61,10 @@ pub fn avm2_code_remove_traps(
         if let Some(lindex) = listed_regs.iter().position(|reg| *reg == set_reg) {
             // Second assignment: roll back to the body
             // before this register was listed and ignore it.
-            let (rolled_body, rolled_code) = listed_bodies[lindex].clone();
+            let (rolled_body, rolled_code) = (
+                listed_bodies[lindex].0.clone(),
+                listed_bodies[lindex].1.dup(),
+            );
             work_body = rolled_body;
             work_code = rolled_code;
             ignored_regs.insert(set_reg);

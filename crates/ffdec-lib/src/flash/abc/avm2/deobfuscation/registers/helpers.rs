@@ -58,7 +58,11 @@ pub fn replace_single_use_registers(
     let mut i: i32 = 0;
     while i < i32::try_from(code.code.len()).unwrap_or(i32::MAX) {
         let index = usize::try_from(i).unwrap_or(usize::MAX);
-        let Some(ins) = code.code.get(index).cloned() else {
+        let Some(ins) = code
+            .code
+            .get(index)
+            .map(crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction::dup)
+        else {
             break;
         };
         let def_code = ins.definition.code;

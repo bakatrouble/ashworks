@@ -64,7 +64,7 @@ fn translate_via_graph_self_newfunction_terminates() {
             Vec::new(),
             None,
             "test",
-            Rc::new(RefCell::new(code.clone())),
+            Rc::new(RefCell::new(code.dup())),
             abc.clone(),
             Some(Rc::new(ash_abc_core::structured::MethodBody {
                 method: 0,

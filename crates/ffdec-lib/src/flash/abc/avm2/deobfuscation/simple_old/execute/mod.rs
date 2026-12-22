@@ -209,7 +209,7 @@ pub fn execute_instructions(
             let mut ctx = InsTranslateCtx {
                 local_data,
                 stack: &mut stack,
-                ins: Rc::new(ins.clone()),
+                ins: Rc::new(ins.dup()),
                 output: &mut output,
                 path: "",
                 line_start_instruction: None,
@@ -278,7 +278,7 @@ pub fn execute_instructions(
                 let Some(pushins) = make_push(abc, *static_value) else {
                     return (false, -1);
                 };
-                replacements.put(idx_usize, pushins.clone());
+                replacements.put(idx_usize, pushins.dup());
                 min_changed_ip = min_changed_ip.min(idx);
                 let ir =
                     static_ir_cached(&mut stack, local_data, reg_id, *static_value, static_reg_ir);

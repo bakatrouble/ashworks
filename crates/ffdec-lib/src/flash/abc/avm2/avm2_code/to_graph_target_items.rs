@@ -108,7 +108,7 @@ impl Avm2Code {
                 }
             }
         }
-        let code_cell = Rc::new(RefCell::new(self.clone()));
+        let code_cell = Rc::new(RefCell::new(self.dup()));
         // Java passes the same localRegs/localRegTypes
         // maps to both attempts; share the cells here.
         let local_regs_cell = Rc::new(RefCell::new(local_regs));
