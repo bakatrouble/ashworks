@@ -112,29 +112,10 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
     let mut target: Option<ExprRef> = None;
     let mut t = 0usize;
     while t < list.len() {
-        let mut remove_current = false;
         let mut break_scan = false;
         // Push unwraps/removals and set-temporary
         // target-property removals (Java first block).
-        if let Stmt::Push {
-            value: Some(value), ..
-        } = &list[t]
-        {
-            if is_target_property(value) {
-                remove_current = true;
-            } else if matches!(value.kind, ExprKind::As2Function { .. }) {
-                let value = value.clone();
-                list[t] = Stmt::Expr(value);
-            }
-        }
-        if !remove_current
-            && let Stmt::TempAssign {
-                value: Some(value), ..
-            } = &list[t]
-            && is_target_property(value)
-        {
-            remove_current = true;
-        }
+        let mut remove_current = tell_unwrap_remove(list, t);
         if !remove_current {
             if let Some(text) = tell_target_string(&list[t]) {
                 if text.is_empty() {
@@ -207,6 +188,31 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
         });
         new_list.extend_from_slice(&list[(end + 1).min(list.len())..]);
         *list = new_list;
+        return true;
+    }
+    false
+}
+
+/// Push-unwrap removals of
+/// [`tell_target_scan_first`]; true when the current
+/// statement is removed.
+fn tell_unwrap_remove(list: &mut [Stmt], t: usize) -> bool {
+    if let Stmt::Push {
+        value: Some(value), ..
+    } = &list[t]
+    {
+        if is_target_property(value) {
+            return true;
+        } else if matches!(value.kind, ExprKind::As2Function { .. }) {
+            let value = value.clone();
+            list[t] = Stmt::Expr(value);
+        }
+    }
+    if let Stmt::TempAssign {
+        value: Some(value), ..
+    } = &list[t]
+        && is_target_property(value)
+    {
         return true;
     }
     false

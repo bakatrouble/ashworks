@@ -26,10 +26,6 @@ use crate::flash::xfl::converter::timeline::KEY_MODE_NORMAL;
 /// there are fewer than 4 samples, or the
 /// budget is exhausted.
 #[must_use]
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn apply_classic_tweens<S: std::hash::BuildHasher, T: std::hash::BuildHasher>(
     frames: Vec<XflFrame>,
     instance_starts: &HashSet<i32, S>,
@@ -86,80 +82,95 @@ pub fn apply_classic_tweens<S: std::hash::BuildHasher, T: std::hash::BuildHasher
         };
         match &tween.kind {
             DetectedKind::Classic { acceleration } => {
-                let mut frame = frames[i].clone();
-                frame.duration =
-                    u32::try_from(frames[tween.end].index - frames[i].index).unwrap_or(u32::MAX);
-                frame.tween_type = Some("motion".to_string());
-                frame
-                    .raw_attrs
-                    .insert("keyMode".to_string(), KEY_MODE_CLASSIC_TWEEN.to_string());
-                frame
-                    .raw_attrs
-                    .insert("acceleration".to_string(), acceleration.to_string());
-                frame
-                    .raw_attrs
-                    .insert("motionTweenScale".to_string(), "true".to_string());
-                let rotated = |f: &XflFrame| -> bool {
-                    f.elements
-                        .first()
-                        .and_then(|e| e.matrix)
-                        .is_some_and(|m: Matrix2d| m.b != 0.0 || m.c != 0.0)
-                };
-                if rotated(&frames[i]) || rotated(&frames[tween.end]) {
-                    frame
-                        .raw_attrs
-                        .insert("motionTweenRotate".to_string(), "auto".to_string());
-                }
-                out.push(frame);
+                out.push(classic_tween_frame(&frames, i, tween.end, *acceleration));
                 i = tween.end; // Keep the endpoint as a keyframe.
             }
             DetectedKind::Motion { object } => {
-                // Duration from AnimationCore duration (ms -> frames,
-                // Java lines 201-206: (lastTime+1000)/1000).
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    clippy::cast_sign_loss,
-                    reason = "whole-frame duration from millisecond span"
-                )]
-                let duration = (object.duration / 1000.0) as u32;
-                let mut frame = frames[i].clone();
-                frame.duration = duration;
-                frame.tween_type = Some("motion object".to_string());
-                frame
-                    .raw_attrs
-                    .insert("keyMode".to_string(), KEY_MODE_MOTION_TWEEN.to_string());
-                frame
-                    .raw_attrs
-                    .insert("isMotionObject".to_string(), "true".to_string());
-                frame.raw_attrs.insert(
-                    "visibleAnimationKeyframes".to_string(),
-                    "2097151".to_string(),
-                );
-                frame
-                    .raw_attrs
-                    .insert("motionTweenRotate".to_string(), "none".to_string());
-                frame
-                    .raw_attrs
-                    .insert("motionTweenScale".to_string(), "false".to_string());
-                frame.motion_object = Some(object.clone());
-                let endpoint = &frames[tween.end];
-                let remaining_hold = (endpoint.index
-                    + usize::try_from(endpoint.duration).unwrap_or(usize::MAX))
-                .saturating_sub(frames[i].index + duration as usize);
-                out.push(frame);
-                if remaining_hold > 0 {
-                    let mut hold = endpoint.clone();
-                    hold.index = frames[i].index + duration as usize;
-                    hold.duration = u32::try_from(remaining_hold).unwrap_or(u32::MAX);
-                    hold.tween_type = None;
-                    hold.raw_attrs
-                        .insert("keyMode".to_string(), KEY_MODE_NORMAL.to_string());
-                    hold.motion_object = None;
-                    out.push(hold);
-                }
+                out.extend(motion_tween_frames(&frames, i, tween.end, object));
                 i = tween.end + 1; // Motion spans consume the endpoint.
             }
         }
+    }
+    out
+}
+
+/// Classic-tween keyframe of [`apply_classic_tweens`].
+fn classic_tween_frame(frames: &[XflFrame], i: usize, end: usize, acceleration: i32) -> XflFrame {
+    let mut frame = frames[i].clone();
+    frame.duration = u32::try_from(frames[end].index - frames[i].index).unwrap_or(u32::MAX);
+    frame.tween_type = Some("motion".to_string());
+    frame
+        .raw_attrs
+        .insert("keyMode".to_string(), KEY_MODE_CLASSIC_TWEEN.to_string());
+    frame
+        .raw_attrs
+        .insert("acceleration".to_string(), acceleration.to_string());
+    frame
+        .raw_attrs
+        .insert("motionTweenScale".to_string(), "true".to_string());
+    let rotated = |f: &XflFrame| -> bool {
+        f.elements
+            .first()
+            .and_then(|e| e.matrix)
+            .is_some_and(|m: Matrix2d| m.b != 0.0 || m.c != 0.0)
+    };
+    if rotated(&frames[i]) || rotated(&frames[end]) {
+        frame
+            .raw_attrs
+            .insert("motionTweenRotate".to_string(), "auto".to_string());
+    }
+    frame
+}
+
+/// Motion-object frames of [`apply_classic_tweens`].
+fn motion_tween_frames(
+    frames: &[XflFrame],
+    i: usize,
+    end: usize,
+    object: &ash_xfl::MotionObject,
+) -> Vec<XflFrame> {
+    // Duration from AnimationCore duration (ms -> frames,
+    // Java lines 201-206: (lastTime+1000)/1000).
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "whole-frame duration from millisecond span"
+    )]
+    let duration = (object.duration / 1000.0) as u32;
+    let mut frame = frames[i].clone();
+    frame.duration = duration;
+    frame.tween_type = Some("motion object".to_string());
+    frame
+        .raw_attrs
+        .insert("keyMode".to_string(), KEY_MODE_MOTION_TWEEN.to_string());
+    frame
+        .raw_attrs
+        .insert("isMotionObject".to_string(), "true".to_string());
+    frame.raw_attrs.insert(
+        "visibleAnimationKeyframes".to_string(),
+        "2097151".to_string(),
+    );
+    frame
+        .raw_attrs
+        .insert("motionTweenRotate".to_string(), "none".to_string());
+    frame
+        .raw_attrs
+        .insert("motionTweenScale".to_string(), "false".to_string());
+    frame.motion_object = Some(object.clone());
+    let endpoint = &frames[end];
+    let remaining_hold = (endpoint.index
+        + usize::try_from(endpoint.duration).unwrap_or(usize::MAX))
+    .saturating_sub(frames[i].index + duration as usize);
+    let mut out = vec![frame];
+    if remaining_hold > 0 {
+        let mut hold = endpoint.clone();
+        hold.index = frames[i].index + duration as usize;
+        hold.duration = u32::try_from(remaining_hold).unwrap_or(u32::MAX);
+        hold.tween_type = None;
+        hold.raw_attrs
+            .insert("keyMode".to_string(), KEY_MODE_NORMAL.to_string());
+        hold.motion_object = None;
+        out.push(hold);
     }
     out
 }

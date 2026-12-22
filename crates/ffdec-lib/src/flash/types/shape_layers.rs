@@ -17,6 +17,7 @@ use super::fill_style_array::FillStyleArray;
 use super::line_style::LineStyle;
 use super::line_style_array::LineStyleArray;
 use super::line_style2::LineStyle2;
+use super::shape_layers_split::SplitWalk;
 use super::shape_with_style::ShapeWithStyle;
 use super::shaperecords::end_shape_record::EndShapeRecord;
 use super::shaperecords::shape_record::ShapeRecord;
@@ -26,7 +27,7 @@ use super::shaperecords::style_change_record::StyleChangeRecord;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ShapeLayers;
 
-fn create_empty(shape_num: i32) -> ShapeWithStyle {
+pub(super) fn create_empty(shape_num: i32) -> ShapeWithStyle {
     ShapeWithStyle {
         shape_records: vec![ShapeRecord::End(EndShapeRecord::default())],
         fill_styles: FillStyleArray::default(),
@@ -39,21 +40,28 @@ fn create_empty(shape_num: i32) -> ShapeWithStyle {
     }
 }
 
-fn lines_v1(styles: &LineStyleArray) -> Vec<LineStyle> {
+pub(super) fn lines_v1(styles: &LineStyleArray) -> Vec<LineStyle> {
     match styles {
         LineStyleArray::V1(v) => v.clone(),
         LineStyleArray::V2(_) => Vec::new(),
     }
 }
 
-fn lines2_v2(styles: &LineStyleArray) -> Vec<LineStyle2> {
+pub(super) fn lines2_v2(styles: &LineStyleArray) -> Vec<LineStyle2> {
     match styles {
         LineStyleArray::V1(_) => Vec::new(),
         LineStyleArray::V2(v) => v.clone(),
     }
 }
 
-fn layer_at(shape_num: i32, x: i32, y: i32, fill0: i32, fill1: i32, line: i32) -> ShapeWithStyle {
+pub(super) fn layer_at(
+    shape_num: i32,
+    x: i32,
+    y: i32,
+    fill0: i32,
+    fill1: i32,
+    line: i32,
+) -> ShapeWithStyle {
     let mut layer = create_empty(shape_num);
     layer.shape_records.clear();
     let start = StyleChangeRecord {
@@ -72,7 +80,7 @@ fn layer_at(shape_num: i32, x: i32, y: i32, fill0: i32, fill1: i32, line: i32) -
     layer
 }
 
-fn finish_layer(
+pub(super) fn finish_layer(
     layers: &mut Vec<ShapeWithStyle>,
     layer: ShapeWithStyle,
     has_edges: bool,
@@ -101,10 +109,6 @@ impl ShapeLayers {
     /// Splits a shape into style-bank layers
     /// (Java `split`).
     #[must_use]
-    #[expect(
-        clippy::cognitive_complexity,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     pub fn split(source: &ShapeWithStyle, shape_num: i32) -> Vec<ShapeWithStyle> {
         let layered = source
             .shape_records
@@ -113,8 +117,7 @@ impl ShapeLayers {
         if !layered {
             return vec![source.clone()];
         }
-        let mut layers: Vec<ShapeWithStyle> = Vec::new();
-        let mut bank_fills: Vec<FillStyle> = source.fill_styles.fill_styles.clone();
+        let bank_fills: Vec<FillStyle> = source.fill_styles.fill_styles.clone();
         let mut lines: Vec<LineStyle> = Vec::new();
         let mut lines2: Vec<LineStyle2> = Vec::new();
         if shape_num <= 3 {
@@ -122,90 +125,39 @@ impl ShapeLayers {
         } else {
             lines2.extend(lines2_v2(&source.line_styles));
         }
-        let (mut fill_offset, mut line_offset) = (0_i32, 0_i32);
-        let (mut cur_fill0, mut cur_fill1, mut line) = (0_i32, 0_i32, 0_i32);
-        let (mut x, mut y) = (0_i32, 0_i32);
-        let mut has_edges = false;
-        let mut layer = layer_at(shape_num, x, y, cur_fill0, cur_fill1, line);
+        let mut walk = SplitWalk {
+            shape_num,
+            layers: Vec::new(),
+            bank_fills,
+            lines,
+            lines2,
+            fill_offset: 0,
+            line_offset: 0,
+            cur_fill0: 0,
+            cur_fill1: 0,
+            line_style: 0,
+            x: 0,
+            y: 0,
+            has_edges: false,
+            layer: layer_at(shape_num, 0, 0, 0, 0, 0),
+        };
         for record in &source.shape_records {
-            x = record.change_x(x);
-            y = record.change_y(y);
+            walk.x = record.change_x(walk.x);
+            walk.y = record.change_y(walk.y);
             if let ShapeRecord::StyleChange(scr) = record {
-                let mut change = scr.clone();
-                if change.state_new_styles {
-                    finish_layer(
-                        &mut layers,
-                        std::mem::replace(&mut layer, create_empty(shape_num)),
-                        has_edges,
-                        shape_num,
-                    );
-                    has_edges = false;
-                    fill_offset = i32::try_from(bank_fills.len()).unwrap_or(i32::MAX);
-                    line_offset = i32::try_from(if shape_num <= 3 {
-                        lines.len()
-                    } else {
-                        lines2.len()
-                    })
-                    .unwrap_or(i32::MAX);
-                    if let Some(fa) = &change.fill_styles {
-                        bank_fills.extend(fa.fill_styles.iter().cloned());
-                    }
-                    if shape_num <= 3 {
-                        if let Some(la) = &change.line_styles {
-                            lines.extend(lines_v1(la));
-                        }
-                    } else if let Some(la) = &change.line_styles {
-                        lines2.extend(lines2_v2(la));
-                    }
-                }
-                if change.state_fill_style0 {
-                    cur_fill0 = if change.fill_style0 == 0 {
-                        0
-                    } else {
-                        change.fill_style0 + fill_offset
-                    };
-                    change.fill_style0 = cur_fill0;
-                }
-                if change.state_fill_style1 {
-                    cur_fill1 = if change.fill_style1 == 0 {
-                        0
-                    } else {
-                        change.fill_style1 + fill_offset
-                    };
-                    change.fill_style1 = cur_fill1;
-                }
-                if change.state_line_style {
-                    line = if change.line_style == 0 {
-                        0
-                    } else {
-                        change.line_style + line_offset
-                    };
-                    change.line_style = line;
-                }
-                if change.state_new_styles {
-                    layer = layer_at(shape_num, x, y, cur_fill0, cur_fill1, line);
-                } else {
-                    if change.state_move_to
-                        && !has_edges
-                        && let Some(ShapeRecord::StyleChange(start)) =
-                            layer.shape_records.first_mut()
-                    {
-                        start.state_move_to = false;
-                    }
-                    layer.shape_records.push(ShapeRecord::StyleChange(change));
-                }
+                walk.process_style_change(scr);
             } else if !matches!(record, ShapeRecord::End(_)) {
-                layer.shape_records.push(record.clone());
-                has_edges = true;
+                walk.layer.shape_records.push(record.clone());
+                walk.has_edges = true;
             }
         }
-        finish_layer(&mut layers, layer, has_edges, shape_num);
-        for part in &mut layers {
+        finish_layer(&mut walk.layers, walk.layer, walk.has_edges, shape_num);
+        for part in &mut walk.layers {
             if Self::has_edges(part) {
-                compact_styles(part, &bank_fills, &lines, &lines2, shape_num);
+                compact_styles(part, &walk.bank_fills, &walk.lines, &walk.lines2, shape_num);
             }
         }
-        layers
+        walk.layers
     }
 
     /// Whether a layer carries edge records
