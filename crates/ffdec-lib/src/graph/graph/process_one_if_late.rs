@@ -3,7 +3,10 @@
 //! `process_one_if.rs` for the layout limit): invert /
 //! break swaps and duplicated-tail pops.
 
-use crate::graph::item_arena::ItemId;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::if_item::IfItem;
@@ -14,7 +17,7 @@ use super::process_ifs::{
 };
 
 pub(super) fn phase_invert_swap(
-    arena: &std::rc::Rc<std::cell::RefCell<crate::graph::item_arena::ItemArena>>,
+    arena: &Rc<RefCell<ItemArena>>,
     ifi_id: ItemId,
     list: &mut Vec<ItemId>,
     i: usize,
@@ -70,7 +73,7 @@ pub(super) fn phase_invert_swap(
 }
 
 pub(super) fn phase_break_swap(
-    arena: &std::rc::Rc<std::cell::RefCell<crate::graph::item_arena::ItemArena>>,
+    arena: &Rc<RefCell<ItemArena>>,
     ifi_id: ItemId,
     list: &mut Vec<ItemId>,
     i: usize,
@@ -135,7 +138,7 @@ pub(super) fn phase_break_swap(
 }
 
 pub(super) fn phase_last_break_swap(
-    arena: &std::rc::Rc<std::cell::RefCell<crate::graph::item_arena::ItemArena>>,
+    arena: &Rc<RefCell<ItemArena>>,
     ifi_id: ItemId,
     list: &mut Vec<ItemId>,
     i: usize,
@@ -196,9 +199,9 @@ pub(super) fn phase_last_break_swap(
 }
 
 pub(super) fn phase_pop_duplicated(
-    arena: &std::rc::Rc<std::cell::RefCell<crate::graph::item_arena::ItemArena>>,
+    arena: &Rc<RefCell<ItemArena>>,
     ifi_id: ItemId,
-    list: &mut Vec<ItemId>,
+    list: &[ItemId],
     i: usize,
 ) -> bool {
     // Duplicated continue/break right after the if.

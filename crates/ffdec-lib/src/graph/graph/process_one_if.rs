@@ -2,14 +2,17 @@
 //! One-if processing of `processIfs` (split of
 //! `graph/graph/process_ifs.rs`).
 
-use crate::graph::item_arena::{ItemId, current_arena};
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use crate::graph::item_arena::{ItemArena, ItemId, current_arena};
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::if_item::IfItem;
 
 use super::process_ifs::{continue_loop_id, is_break_or_exit, is_exit_or_continue_or_break};
 
 fn phase_hoist_false_continue(
-    arena: &std::rc::Rc<std::cell::RefCell<crate::graph::item_arena::ItemArena>>,
+    arena: &Rc<RefCell<ItemArena>>,
     ifi_id: ItemId,
     list: &mut Vec<ItemId>,
     i: usize,
@@ -58,9 +61,9 @@ fn phase_hoist_false_continue(
 }
 
 fn phase_drop_next_continue(
-    arena: &std::rc::Rc<std::cell::RefCell<crate::graph::item_arena::ItemArena>>,
+    arena: &Rc<RefCell<ItemArena>>,
     ifi_id: ItemId,
-    list: &mut Vec<ItemId>,
+    list: &[ItemId],
     i: usize,
 ) -> bool {
     // Next item is continue and onTrue ends with the same
@@ -96,7 +99,7 @@ fn phase_drop_next_continue(
 }
 
 fn phase_hoist_true_continue(
-    arena: &std::rc::Rc<std::cell::RefCell<crate::graph::item_arena::ItemArena>>,
+    arena: &Rc<RefCell<ItemArena>>,
     ifi_id: ItemId,
     list: &mut Vec<ItemId>,
     i: usize,
@@ -134,7 +137,7 @@ fn phase_hoist_true_continue(
 }
 
 fn phase_move_false_after(
-    arena: &std::rc::Rc<std::cell::RefCell<crate::graph::item_arena::ItemArena>>,
+    arena: &Rc<RefCell<ItemArena>>,
     ifi_id: ItemId,
     list: &mut Vec<ItemId>,
     i: usize,
