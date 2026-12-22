@@ -6,7 +6,9 @@ use ash_abc_core::structured::Exception;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::graph::avm2_graph::check_try_assembly::AssembleTryItemArgs;
+use crate::flash::abc::avm2::graph::avm2_graph::check_try_assembly::{
+    AssembleTryItemArgs, assemble_try_item,
+};
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
@@ -134,7 +136,6 @@ impl Avm2Graph {
 
     /// Assembly tail of [`Self::check_try_catch`].
     pub(super) fn check_try_catch_finish(
-        &self,
         args: CatchFinishArgs<'_, '_, '_, '_, '_, '_, '_>,
     ) -> bool {
         let CatchFinishArgs {
@@ -204,7 +205,7 @@ impl Avm2Graph {
             finally_commands = Vec::new();
         }
 
-        self.assemble_try_item(AssembleTryItemArgs {
+        assemble_try_item(AssembleTryItemArgs {
             graph,
             cx,
             current_ret,

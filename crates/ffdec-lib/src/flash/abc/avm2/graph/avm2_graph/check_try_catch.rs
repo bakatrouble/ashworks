@@ -93,7 +93,7 @@ impl Avm2Graph {
             ));
         }
 
-        self.check_try_catch_finish(CatchFinishArgs {
+        Self::check_try_catch_finish(CatchFinishArgs {
             graph: &mut *graph,
             cx: &mut *cx,
             current_ret,
