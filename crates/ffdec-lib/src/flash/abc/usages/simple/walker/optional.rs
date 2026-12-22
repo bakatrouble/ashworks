@@ -14,7 +14,7 @@ use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_METH
 
 use super::find_body_index;
 use super::traits_walk::walk_traits;
-use super::{AbcWalker, WalkType};
+use super::{AbcWalker, HandleMethodBodyArgs, HandleMethodInfoArgs, WalkType};
 
 /// Arguments for [`optional_handle_class`].
 pub struct OptionalHandleClassArgs<'a1, 'a2, 'a3, 'a4, 'a5, S> {
@@ -169,7 +169,7 @@ pub fn optional_handle_method_info<S: BuildHasher + Clone>(
         return;
     }
     call_stack.push(index);
-    walker.handle_method_info(
+    walker.handle_method_info(HandleMethodInfoArgs {
         abc,
         index,
         script_index,
@@ -179,7 +179,7 @@ pub fn optional_handle_method_info<S: BuildHasher + Clone>(
         walk_type,
         initializer,
         call_stack,
-    );
+    });
     let body_index = find_body_index(abc, index);
     if body_index > -1 {
         optional_handle_method_body(OptionalHandleMethodBodyArgs {
@@ -245,7 +245,7 @@ pub fn optional_handle_method_body<S: BuildHasher + Clone>(
         return;
     }
     handled_bodies.insert(index);
-    walker.handle_method_body(
+    walker.handle_method_body(HandleMethodBodyArgs {
         abc,
         index,
         script_index,
@@ -253,7 +253,7 @@ pub fn optional_handle_method_body<S: BuildHasher + Clone>(
         trait_index,
         walk_type,
         initializer,
-    );
+    });
     let Some(body) = usize::try_from(index)
         .ok()
         .and_then(|pos| abc.bodies.get(pos))

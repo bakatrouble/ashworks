@@ -45,44 +45,38 @@ pub enum WalkType {
     Instance,
 }
 
+/// Arguments for [`AbcWalker::handle_method_info`].
+pub struct HandleMethodInfoArgs<'a1, 'a2> {
+    pub abc: &'a1 Abc,
+    pub index: i32,
+    pub script_index: i32,
+    pub script_trait_index: i32,
+    pub class_index: i32,
+    pub trait_index: i32,
+    pub walk_type: WalkType,
+    pub initializer: bool,
+    pub call_stack: &'a2 [i32],
+}
+
+/// Arguments for [`AbcWalker::handle_method_body`].
+pub struct HandleMethodBodyArgs<'a1> {
+    pub abc: &'a1 Abc,
+    pub index: i32,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub trait_index: i32,
+    pub walk_type: WalkType,
+    pub initializer: bool,
+}
+
 /// Walker hooks (Java `ABCWalker` protected methods,
 /// ABCWalker.java:270-387; all default to no-ops).
 pub trait AbcWalker {
     /// Handle method info (Java `handleMethodInfo`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "dispatch contract arity shared by every implementor and caller"
-    )]
-    fn handle_method_info(
-        &mut self,
-        _abc: &Abc,
-        _index: i32,
-        _script_index: i32,
-        _script_trait_index: i32,
-        _class_index: i32,
-        _trait_index: i32,
-        _walk_type: WalkType,
-        _initializer: bool,
-        _call_stack: &[i32],
-    ) {
-    }
+    fn handle_method_info(&mut self, _args: HandleMethodInfoArgs<'_, '_>) {}
 
     /// Handle method body (Java `handleMethodBody`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "dispatch contract arity shared by every implementor and caller"
-    )]
-    fn handle_method_body(
-        &mut self,
-        _abc: &Abc,
-        _index: i32,
-        _script_index: i32,
-        _class_index: i32,
-        _trait_index: i32,
-        _walk_type: WalkType,
-        _initializer: bool,
-    ) {
-    }
+    fn handle_method_body(&mut self, _args: HandleMethodBodyArgs<'_>) {}
 
     /// Handle class (Java `handleClass`).
     fn handle_class(
@@ -100,59 +94,18 @@ pub trait AbcWalker {
 
     /// Handle trait slot const (Java
     /// `handleTraitSlotConst`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    fn handle_trait_slot_const(
-        &mut self,
-        _abc: &Abc,
-        _trait_: &Trait,
-        _script_index: i32,
-        _script_trait_index: i32,
-        _class_index: i32,
-        _trait_index: i32,
-        _body_index: i32,
-        _body_trait_index: i32,
-        _walk_type: WalkType,
-        _call_stack: &[i32],
-    ) {
-    }
+    fn handle_trait_slot_const(&mut self, _args: HandleTraitSlotConstArgs<'_, '_, '_>) {}
 
     /// Handle trait method/getter/setter (Java
     /// `handleTraitMethodGetterSetter`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "dispatch contract arity shared by every implementor and caller"
-    )]
     fn handle_trait_method_getter_setter(
         &mut self,
-        _abc: &Abc,
-        _trait_: &Trait,
-        _script_index: i32,
-        _script_trait_index: i32,
-        _class_index: i32,
-        _trait_index: i32,
-        _walk_type: WalkType,
+        _args: HandleTraitMethodGetterSetterArgs<'_, '_>,
     ) {
     }
 
     /// Handle trait function (Java `handleTraitFunction`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "dispatch contract arity shared by every implementor and caller"
-    )]
-    fn handle_trait_function(
-        &mut self,
-        _abc: &Abc,
-        _trait_: &Trait,
-        _script_index: i32,
-        _script_trait_index: i32,
-        _class_index: i32,
-        _trait_index: i32,
-        _walk_type: WalkType,
-    ) {
-    }
+    fn handle_trait_function(&mut self, _args: HandleTraitFunctionArgs<'_, '_>) {}
 
     /// Handle trait class (Java `handleTraitClass`).
     fn handle_trait_class(
@@ -165,23 +118,56 @@ pub trait AbcWalker {
     }
 
     /// Handle metadata info (Java `handleMetadataInfo`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    fn handle_metadata_info(
-        &mut self,
-        _abc: &Abc,
-        _index: i32,
-        _trait_: &Trait,
-        _script_index: i32,
-        _script_trait_index: i32,
-        _class_index: i32,
-        _trait_index: i32,
-        _trait_metadata_index: i32,
-        _walk_type: WalkType,
-    ) {
-    }
+    fn handle_metadata_info(&mut self, _args: HandleMetadataInfoArgs<'_, '_>) {}
+}
+
+/// Arguments for [`AbcWalker::handle_trait_slot_const`].
+pub struct HandleTraitSlotConstArgs<'a1, 'a2, 'a3> {
+    pub abc: &'a1 Abc,
+    pub trait_: &'a2 Trait,
+    pub script_index: i32,
+    pub script_trait_index: i32,
+    pub class_index: i32,
+    pub trait_index: i32,
+    pub body_index: i32,
+    pub body_trait_index: i32,
+    pub walk_type: WalkType,
+    pub call_stack: &'a3 [i32],
+}
+
+/// Arguments for [`AbcWalker::handle_trait_method_getter_setter`].
+pub struct HandleTraitMethodGetterSetterArgs<'a1, 'a2> {
+    pub abc: &'a1 Abc,
+    pub trait_: &'a2 Trait,
+    pub script_index: i32,
+    pub script_trait_index: i32,
+    pub class_index: i32,
+    pub trait_index: i32,
+    pub walk_type: WalkType,
+}
+
+/// Arguments for [`AbcWalker::handle_trait_function`].
+pub struct HandleTraitFunctionArgs<'a1, 'a2> {
+    pub abc: &'a1 Abc,
+    pub trait_: &'a2 Trait,
+    pub script_index: i32,
+    pub script_trait_index: i32,
+    pub class_index: i32,
+    pub trait_index: i32,
+    pub walk_type: WalkType,
+}
+
+/// Arguments for [`AbcWalker::handle_metadata_info`].
+pub struct HandleMetadataInfoArgs<'a1, 'a2> {
+    pub abc: &'a1 Abc,
+    pub index: i32,
+    pub trait_: &'a2 Trait,
+    pub script_index: i32,
+    pub script_trait_index: i32,
+    pub class_index: i32,
+    pub trait_index: i32,
+    pub trait_metadata_index: i32,
+    pub walk_type: WalkType,
 }
 
 /// Last body index for a method info, -1 when absent

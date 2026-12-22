@@ -11,7 +11,10 @@ use std::hash::BuildHasher;
 use ash_abc_core::structured::{Abc, Trait};
 
 use super::optional::{optional_handle_class, optional_handle_method_info};
-use super::{AbcWalker, WalkType};
+use super::{
+    AbcWalker, HandleMetadataInfoArgs, HandleTraitFunctionArgs, HandleTraitMethodGetterSetterArgs,
+    HandleTraitSlotConstArgs, WalkType,
+};
 
 /// Arguments for [`walk_traits`].
 pub struct WalkTraitsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, S> {
@@ -70,17 +73,17 @@ pub fn walk_traits<S: BuildHasher + Clone>(args: WalkTraitsArgs<'_, '_, '_, '_, 
             && let Some(metadata) = &trait_.metadata
         {
             for (m_pos, md_index) in metadata.iter().enumerate() {
-                walker.handle_metadata_info(
+                walker.handle_metadata_info(HandleMetadataInfoArgs {
                     abc,
-                    i32::try_from(*md_index).unwrap_or(-1),
+                    index: i32::try_from(*md_index).unwrap_or(-1),
                     trait_,
                     script_index,
                     script_trait_index,
                     class_index,
-                    i,
-                    i32::try_from(m_pos).unwrap_or(i32::MAX),
+                    trait_index: i,
+                    trait_metadata_index: i32::try_from(m_pos).unwrap_or(i32::MAX),
                     walk_type,
-                );
+                });
             }
         }
         match trait_.tag() {
@@ -114,15 +117,15 @@ pub fn walk_traits<S: BuildHasher + Clone>(args: WalkTraitsArgs<'_, '_, '_, '_, 
                     initializer: false,
                     call_stack: &mut Vec::new(),
                 });
-                walker.handle_trait_method_getter_setter(
+                walker.handle_trait_method_getter_setter(HandleTraitMethodGetterSetterArgs {
                     abc,
                     trait_,
                     script_index,
                     script_trait_index,
                     class_index,
-                    i,
+                    trait_index: i,
                     walk_type,
-                );
+                });
             }
             5 => {
                 optional_handle_method_info(OptionalHandleMethodInfoArgs {
@@ -139,18 +142,18 @@ pub fn walk_traits<S: BuildHasher + Clone>(args: WalkTraitsArgs<'_, '_, '_, '_, 
                     initializer: false,
                     call_stack: &mut Vec::new(),
                 });
-                walker.handle_trait_function(
+                walker.handle_trait_function(HandleTraitFunctionArgs {
                     abc,
                     trait_,
                     script_index,
                     script_trait_index,
                     class_index,
-                    i,
+                    trait_index: i,
                     walk_type,
-                );
+                });
             }
             0 | 6 => {
-                walker.handle_trait_slot_const(
+                walker.handle_trait_slot_const(HandleTraitSlotConstArgs {
                     abc,
                     trait_,
                     script_index,
@@ -161,7 +164,7 @@ pub fn walk_traits<S: BuildHasher + Clone>(args: WalkTraitsArgs<'_, '_, '_, '_, 
                     body_trait_index,
                     walk_type,
                     call_stack,
-                );
+                });
             }
             _ => {}
         }

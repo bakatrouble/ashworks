@@ -6,7 +6,9 @@ use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
-use ffdec_lib::flash::abc::usages::simple::walker::{AbcWalker, WalkType, walk_abc};
+use ffdec_lib::flash::abc::usages::simple::walker::{
+    AbcWalker, HandleMethodBodyArgs, HandleMethodInfoArgs, WalkType, walk_abc,
+};
 use ffdec_lib::flash::abc::usages::simple::{AbcCleaner, AbcSimpleUsageDetector, ItemKind};
 
 fn trait_(name: u32, kind: u8, slot_or_disp: u32, type_or_target: u32) -> Trait {
@@ -136,32 +138,13 @@ impl AbcWalker for RecordingWalker {
         self.classes.push(index);
     }
 
-    fn handle_method_info(
-        &mut self,
-        _abc: &Abc,
-        index: i32,
-        _script_index: i32,
-        _script_trait_index: i32,
-        _class_index: i32,
-        _trait_index: i32,
-        walk_type: WalkType,
-        initializer: bool,
-        _call_stack: &[i32],
-    ) {
-        self.method_infos.push((index, walk_type, initializer));
+    fn handle_method_info(&mut self, args: HandleMethodInfoArgs<'_, '_>) {
+        self.method_infos
+            .push((args.index, args.walk_type, args.initializer));
     }
 
-    fn handle_method_body(
-        &mut self,
-        _abc: &Abc,
-        index: i32,
-        _script_index: i32,
-        _class_index: i32,
-        _trait_index: i32,
-        _walk_type: WalkType,
-        _initializer: bool,
-    ) {
-        self.method_bodies.push(index);
+    fn handle_method_body(&mut self, args: HandleMethodBodyArgs<'_>) {
+        self.method_bodies.push(args.index);
     }
 }
 
