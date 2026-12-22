@@ -37,7 +37,7 @@ use super::direct_value_action_item::DirectValueActionItem;
 macro_rules! unary_value_item {
     ($name:ident, $printed:expr, $result:expr, $ct:expr, $doc:expr) => {
         #[doc = $doc]
-        #[derive(Debug, Clone)]
+        #[derive(Debug)]
         pub struct $name {
             action_item: ActionItemBase,
         }

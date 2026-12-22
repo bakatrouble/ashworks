@@ -46,7 +46,7 @@ fn base_needed_sources<T: GraphTargetItem + ?Sized>(
 macro_rules! call_like {
     ($name:ident, $printed:expr, $has_return:expr, $doc:expr) => {
         #[doc = $doc]
-        #[derive(Debug, Clone)]
+        #[derive(Debug)]
         pub struct $name {
             action_item: ActionItemBase,
         }

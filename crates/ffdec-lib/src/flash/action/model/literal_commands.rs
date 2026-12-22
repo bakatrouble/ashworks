@@ -22,7 +22,7 @@ use super::action_item::{ActionItem, ActionItemBase};
 macro_rules! literal_command {
     ($name:ident, $printed:expr, $has_return:expr, $has_side:expr, $doc:expr) => {
         #[doc = $doc]
-        #[derive(Debug, Clone)]
+        #[derive(Debug)]
         pub struct $name {
             action_item: ActionItemBase,
         }

@@ -5,7 +5,7 @@
 macro_rules! string_command {
     ($name:ident, $field:ident, $printed:expr, $doc:expr) => {
         #[doc = $doc]
-        #[derive(Debug, Clone)]
+        #[derive(Debug)]
         pub struct $name {
             action_item: ActionItemBase,
             /// Literal argument (Java field).

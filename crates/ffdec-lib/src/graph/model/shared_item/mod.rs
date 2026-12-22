@@ -71,12 +71,15 @@ impl SharedItem {
     }
 }
 
-impl Clone for SharedItem {
+impl SharedItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` impl).
+    #[must_use]
     #[expect(
         clippy::expect_used,
         reason = "clones resolve in the installed unit arena"
     )]
-    fn clone(&self) -> Self {
+    pub fn arena_copy(&self) -> Self {
         let spare = self.spare.as_ref().map(|spare| {
             let arena = crate::graph::item_arena::current_arena()
                 .expect("unit arena installed for SharedItem clone");
