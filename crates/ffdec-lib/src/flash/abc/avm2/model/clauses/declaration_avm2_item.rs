@@ -53,8 +53,11 @@ pub struct DeclarationAvm2Item {
     pub show_value: bool,
 }
 
-impl Clone for DeclarationAvm2Item {
-    fn clone(&self) -> Self {
+impl DeclarationAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             assignment: self.assignment,
@@ -367,15 +370,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            assignment: self.assignment,
-            type_item: self.type_item,
-            type_is_null: self.type_is_null,
-            type_is_undefined: self.type_is_undefined,
-            type_is_numeric_default: self.type_is_numeric_default,
-            show_value: self.show_value,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

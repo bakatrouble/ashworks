@@ -31,8 +31,11 @@ pub struct NewArrayAvm2Item {
     pub values: Vec<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for NewArrayAvm2Item {
-    fn clone(&self) -> Self {
+impl NewArrayAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             values: self.values.clone(),
@@ -166,10 +169,7 @@ impl GraphTargetItem for NewArrayAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            values: self.values.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

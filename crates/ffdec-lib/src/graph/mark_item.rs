@@ -14,6 +14,18 @@ pub struct MarkItem {
 }
 
 impl MarkItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            mark: self.mark.clone(),
+        }
+    }
+}
+
+impl MarkItem {
     /// Constructs a mark item (Java constructor).
     pub fn new(mark: impl Into<String>) -> Self {
         Self {
@@ -77,9 +89,6 @@ impl GraphTargetItem for MarkItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            mark: self.mark.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 }

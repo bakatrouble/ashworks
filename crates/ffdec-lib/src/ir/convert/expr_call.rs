@@ -88,7 +88,9 @@ pub(super) fn convert_family(
                 .downcast_ref::<GetPropertyAvm2Item>()
                 .and_then(|gp| {
                     crate::graph::item_arena::with_item(gp.property_name, |pn| {
-                        pn.as_any().downcast_ref::<FullMultinameAvm2Item>().cloned()
+                        pn.as_any()
+                            .downcast_ref::<FullMultinameAvm2Item>()
+                            .map(crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item::arena_copy)
                     })
                     .unwrap_or_default()
                 })

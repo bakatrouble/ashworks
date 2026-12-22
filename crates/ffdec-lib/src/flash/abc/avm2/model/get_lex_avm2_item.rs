@@ -48,8 +48,11 @@ pub struct GetLexAvm2Item {
     full_property_name: DottedChain,
 }
 
-impl Clone for GetLexAvm2Item {
-    fn clone(&self) -> Self {
+impl GetLexAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             multiname_index: self.multiname_index,
@@ -242,14 +245,7 @@ impl GraphTargetItem for GetLexAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            multiname_index: self.multiname_index,
-            type_item: self.type_item,
-            call_type: self.call_type,
-            is_static: self.is_static,
-            full_property_name: self.full_property_name.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

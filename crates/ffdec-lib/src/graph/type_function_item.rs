@@ -18,6 +18,18 @@ pub struct TypeFunctionItem {
 }
 
 impl TypeFunctionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            full_type_name: self.full_type_name.clone(),
+        }
+    }
+}
+
+impl TypeFunctionItem {
     /// Constructs a function type (Java constructor).
     pub fn new(full_type_name: impl Into<String>) -> Self {
         Self {
@@ -101,10 +113,7 @@ impl GraphTargetItem for TypeFunctionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            full_type_name: self.full_type_name.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

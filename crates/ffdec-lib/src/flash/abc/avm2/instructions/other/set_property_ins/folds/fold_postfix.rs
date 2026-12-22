@@ -66,7 +66,7 @@ pub fn fold_postfix_property_update(
                             .get(*id)
                             .as_any()
                             .downcast_ref::<SetTemporaryItem>()
-                            .cloned()
+                            .map(crate::graph::model::set_temporary_item::SetTemporaryItem::arena_copy)
                     })
                 })
             }
@@ -94,7 +94,7 @@ pub fn fold_postfix_property_update(
         crate::graph::unit_arena::must_rc(old_id)
             .as_any()
             .downcast_ref::<DuplicateSourceItem>()
-            .cloned()
+            .map(crate::graph::model::duplicate_source_item::DuplicateSourceItem::arena_copy)
     }) else {
         return false;
     };
@@ -108,7 +108,7 @@ pub fn fold_postfix_property_update(
                             .get(*id)
                             .as_any()
                             .downcast_ref::<SetLocalAvm2Item>()
-                            .cloned()
+                            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
                     })
                 })
             }
@@ -135,7 +135,11 @@ pub fn fold_postfix_property_update(
         return false;
     };
     let inner_rc = crate::graph::unit_arena::must_rc(inner);
-    let Some(duplicate) = inner_rc.as_any().downcast_ref::<DuplicateItem>().cloned() else {
+    let Some(duplicate) = inner_rc
+        .as_any()
+        .downcast_ref::<DuplicateItem>()
+        .map(crate::graph::model::duplicate_item::DuplicateItem::arena_copy)
+    else {
         return false;
     };
     let Some(old_value_expression) = original.base().value else {
@@ -160,11 +164,9 @@ pub fn fold_postfix_property_update(
         }
     }
     let pe_rc = crate::graph::unit_arena::must_rc(property_expression);
-    let Some(property) = pe_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
-        .cloned()
-    else {
+    let Some(property) = pe_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
+        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
+    ) else {
         return false;
     };
     let number_type = crate::graph::item_arena::with_item(update, |item| item.return_type(update))
@@ -207,7 +209,7 @@ pub fn fold_postfix_property_update(
         .unwrap_or_default()
         || !object_matches
         || !objects_value_equals(
-            crate::graph::item_arena::alloc_current(Box::new(name.clone())),
+            crate::graph::item_arena::alloc_current(Box::new(name.arena_copy())),
             property.property_name,
         )
         || !(integer_update || number_update)

@@ -69,7 +69,7 @@ pub(super) fn output_tail_set_temp(ctx: &InsTranslateCtx) -> Option<SetTemporary
                             .get(*id)
                             .as_any()
                             .downcast_ref::<SetTemporaryItem>()
-                            .cloned()
+                            .map(crate::graph::model::set_temporary_item::SetTemporaryItem::arena_copy)
                     })
                 })
             }
@@ -191,7 +191,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             obj,
-            crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
+            crate::graph::item_arena::alloc_current(Box::new(multiname.arena_copy())),
             Some(value),
             Some(resolution.type_item),
             Some(resolution.call_type),
@@ -202,7 +202,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             obj,
-            crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
+            crate::graph::item_arena::alloc_current(Box::new(multiname.arena_copy())),
             Some(value),
             Some(resolution.type_item),
             Some(resolution.call_type),
@@ -245,7 +245,9 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
 fn comma_name_dedup(ctx: &mut InsTranslateCtx, multiname: &mut FullMultinameAvm2Item) {
     let Some(comma) = multiname.name.and_then(|__value_id| {
         crate::graph::item_arena::with_item(__value_id, |name| {
-            name.as_any().downcast_ref::<CommaExpressionItem>().cloned()
+            name.as_any()
+                .downcast_ref::<CommaExpressionItem>()
+                .map(crate::graph::model::comma_expression_item::CommaExpressionItem::arena_copy)
         })
         .unwrap_or_default()
     }) else {
@@ -258,11 +260,11 @@ fn comma_name_dedup(ctx: &mut InsTranslateCtx, multiname: &mut FullMultinameAvm2
         crate::graph::unit_arena::must_rc(comma.commands[0])
             .as_any()
             .downcast_ref::<SetLocalAvm2Item>()
-            .cloned(),
+            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy),
         crate::graph::unit_arena::must_rc(comma.commands[1])
             .as_any()
             .downcast_ref::<LocalRegAvm2Item>()
-            .cloned(),
+            .map(crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item::arena_copy),
     ) else {
         return;
     };

@@ -56,13 +56,15 @@ pub struct GetVariableActionItem {
     is_simple: bool,
 }
 
-impl Clone for GetVariableActionItem {
-    fn clone(&self) -> Self {
+impl GetVariableActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             name: self.name,
             print_obfuscated_name: self.print_obfuscated_name,
-            // Java shallow clone shares `computedValue`.
             computed_value: self.computed_value,
             computed_result: self.computed_result.clone(),
             computed_compiletime: self.computed_compiletime,
@@ -238,17 +240,7 @@ impl GraphTargetItem for GetVariableActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            name: self.name,
-            print_obfuscated_name: self.print_obfuscated_name,
-            // Java shallow clone shares `computedValue`.
-            computed_value: self.computed_value,
-            computed_result: self.computed_result.clone(),
-            computed_compiletime: self.computed_compiletime,
-            computed_variable_computed: self.computed_variable_computed,
-            is_simple: self.is_simple,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

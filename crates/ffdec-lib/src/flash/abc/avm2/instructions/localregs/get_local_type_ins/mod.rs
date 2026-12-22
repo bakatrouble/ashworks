@@ -7,6 +7,7 @@
 
 pub mod fold_unsigned;
 pub mod splices;
+pub mod splices_chained;
 pub mod translate;
 
 use std::rc::Rc;

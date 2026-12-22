@@ -105,7 +105,7 @@ fn local_reg_clone_preserves_explicit_computed_ir() {
         None,
     );
     local.set_computed_ir(Some(ir.clone()));
-    let cloned = local.clone();
+    let cloned = local.arena_copy();
     assert!(Rc::ptr_eq(
         cloned.computed_ir.as_ref().expect("computed IR"),
         &ir
@@ -126,7 +126,7 @@ fn local_conversion_shares_recorded_computed_value() {
     local.set_computed_ir(Some(ir.clone()));
     let converted = convert_expr(
         &mut ConvertCtx::new(&ld, Dialect::As3),
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(local.clone())),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(local.arena_copy())),
     );
     let ExprKind::Local {
         computed: Some(value),

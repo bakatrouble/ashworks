@@ -42,8 +42,11 @@ pub struct CallMethodActionItem {
     pub is_getter: bool,
 }
 
-impl Clone for CallMethodActionItem {
-    fn clone(&self) -> Self {
+impl CallMethodActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             method_name: self.method_name,
@@ -254,13 +257,7 @@ impl GraphTargetItem for CallMethodActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            method_name: self.method_name,
-            script_object: self.script_object,
-            arguments: self.arguments.clone(),
-            is_getter: self.is_getter,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

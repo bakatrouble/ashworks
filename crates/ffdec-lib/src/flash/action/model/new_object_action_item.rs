@@ -36,8 +36,11 @@ pub struct NewObjectActionItem {
     pub arguments: Vec<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for NewObjectActionItem {
-    fn clone(&self) -> Self {
+impl NewObjectActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             resolved_object: self.resolved_object,
@@ -156,12 +159,7 @@ impl GraphTargetItem for NewObjectActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            resolved_object: self.resolved_object,
-            object_name: self.object_name,
-            arguments: self.arguments.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

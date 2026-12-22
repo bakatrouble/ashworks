@@ -64,7 +64,7 @@ pub(super) fn fold_unsigned_local_post_update(
                             .get(*id)
                             .as_any()
                             .downcast_ref::<SetLocalAvm2Item>()
-                            .cloned()
+                            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
                     })
                 })
             }
@@ -118,11 +118,15 @@ pub(super) fn fold_unsigned_local_post_update(
         .base()
         .value
         .and_then(crate::graph::item_arena::item_rc)
-        .and_then(|rc| rc.as_any().downcast_ref::<SetLocalAvm2Item>().cloned())
+        .and_then(|rc| {
+            rc.as_any().downcast_ref::<SetLocalAvm2Item>().map(
+                crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy,
+            )
+        })
     else {
         return false;
     };
-    let saved_clone = saved.clone();
+    let saved_clone = saved.arena_copy();
     let Some(saved_value) = saved_clone.get_value() else {
         return false;
     };
@@ -153,7 +157,7 @@ pub(super) fn fold_unsigned_local_post_update(
     let Some(original) = crate::graph::unit_arena::must_rc(original_id)
         .as_any()
         .downcast_ref::<LocalRegAvm2Item>()
-        .cloned()
+        .map(crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item::arena_copy)
     else {
         return false;
     };

@@ -208,7 +208,7 @@ fn setlocal_getlocal_roundtrip_and_reg0_this() {
                 item.slot_rc()
                     .as_any()
                     .downcast_ref::<SetLocalAvm2Item>()
-                    .cloned()
+                    .map(|v| v.arena_copy())
             })
             .any(|sl| sl.reg_index == 1),
         "SetLocal1 queues a SetLocal item for register 1"
@@ -266,7 +266,7 @@ fn setlocal_compound_assignment_marking() {
             item.slot_rc()
                 .as_any()
                 .downcast_ref::<SetLocalAvm2Item>()
-                .cloned()
+                .map(|__v| __v.arena_copy())
         })
         .map(|sl| (sl.compound_value.is_some(), sl.compound_operator.clone()))
         .collect();

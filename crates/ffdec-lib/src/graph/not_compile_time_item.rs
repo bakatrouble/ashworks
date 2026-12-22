@@ -16,6 +16,18 @@ pub struct NotCompileTimeItem {
     pub object: Option<crate::graph::item_arena::ItemId>,
 }
 
+impl NotCompileTimeItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            object: self.object,
+        }
+    }
+}
+
 impl std::fmt::Debug for NotCompileTimeItem {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("NotCompileTimeItem")
@@ -46,15 +58,6 @@ impl NotCompileTimeItem {
     #[must_use]
     pub fn through(&self) -> Option<crate::graph::item_arena::ItemId> {
         self.object
-    }
-}
-
-impl Clone for NotCompileTimeItem {
-    fn clone(&self) -> Self {
-        Self {
-            base: self.base.clone(),
-            object: self.object,
-        }
     }
 }
 
@@ -118,10 +121,7 @@ impl GraphTargetItem for NotCompileTimeItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            object: self.object,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn get_through_not_compilable<'a>(

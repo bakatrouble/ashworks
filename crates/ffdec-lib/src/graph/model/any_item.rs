@@ -19,6 +19,17 @@ pub struct AnyItem {
 }
 
 impl AnyItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+        }
+    }
+}
+
+impl AnyItem {
     /// Constructs an any item (Java constructor).
     #[must_use]
     pub fn new() -> Self {
@@ -90,9 +101,7 @@ impl GraphTargetItem for AnyItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 }
 

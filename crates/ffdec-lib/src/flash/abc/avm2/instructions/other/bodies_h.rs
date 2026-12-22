@@ -57,7 +57,7 @@ pub mod set_super_ins {
                 ctx.line_start_instruction.clone(),
                 Some(value),
                 obj,
-                crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
+                crate::graph::item_arena::alloc_current(Box::new(multiname.arena_copy())),
                 Some(resolution.type_item),
                 Some(resolution.call_type),
                 resolution.is_static,
@@ -88,7 +88,7 @@ pub mod set_super_ins {
                         .unwrap_or(get_super.object),
                     )
                     && objects_value_equals(
-                        crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
+                        crate::graph::item_arena::alloc_current(Box::new(multiname.arena_copy())),
                         get_super.property_name,
                     )
                 {

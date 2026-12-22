@@ -21,6 +21,18 @@ pub struct LabelItem {
 }
 
 impl LabelItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            label_name: self.label_name.clone(),
+        }
+    }
+}
+
+impl LabelItem {
     /// Constructs a label item (Java constructor).
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
@@ -91,10 +103,7 @@ impl GraphTargetItem for LabelItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            label_name: self.label_name.clone(),
-        })
+        Box::new(self.arena_copy())
     }
     // getResult() = Java null (trait default).
 }

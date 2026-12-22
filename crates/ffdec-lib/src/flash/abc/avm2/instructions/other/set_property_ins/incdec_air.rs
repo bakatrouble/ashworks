@@ -118,11 +118,9 @@ pub(super) fn seg_9_no_result(
         return false;
     };
     let inner_rc = crate::graph::unit_arena::must_rc(inner);
-    let Some(get_prop) = inner_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
-        .cloned()
-    else {
+    let Some(get_prop) = inner_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
+        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
+    ) else {
         return false;
     };
     let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
@@ -216,7 +214,7 @@ pub(super) fn seg_10_with_result_air(
                             .get(*id)
                             .as_any()
                             .downcast_ref::<SetTemporaryItem>()
-                            .cloned()
+                            .map(crate::graph::model::set_temporary_item::SetTemporaryItem::arena_copy)
                     })
                 })
             }
@@ -307,7 +305,9 @@ pub(super) fn seg_10_no_result_air(
     let Some(get_prop) = inner2_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
-        .cloned()
+        .map(
+            crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
+        )
     else {
         return false;
     };

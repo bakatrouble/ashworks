@@ -29,8 +29,11 @@ pub struct TernarOpItem {
     pub on_false: crate::graph::item_arena::ItemId,
 }
 
-impl Clone for TernarOpItem {
-    fn clone(&self) -> Self {
+impl TernarOpItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             base: self.base.clone(),
             expression: self.expression,
@@ -158,12 +161,7 @@ impl GraphTargetItem for TernarOpItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            expression: self.expression,
-            on_true: self.on_true,
-            on_false: self.on_false,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

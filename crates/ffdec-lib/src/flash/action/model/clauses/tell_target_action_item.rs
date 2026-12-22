@@ -33,8 +33,11 @@ pub struct TellTargetActionItem {
     pub nested: bool,
 }
 
-impl Clone for TellTargetActionItem {
-    fn clone(&self) -> Self {
+impl TellTargetActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             commands: self.commands.clone(),
@@ -144,12 +147,7 @@ impl GraphTargetItem for TellTargetActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            commands: self.commands.clone(),
-            target: self.target,
-            nested: self.nested,
-        })
+        Box::new(self.arena_copy())
     }
 }
 

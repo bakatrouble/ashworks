@@ -39,8 +39,11 @@ pub struct GetDescendantsAvm2Item {
     pub name_str: Option<String>,
 }
 
-impl Clone for GetDescendantsAvm2Item {
-    fn clone(&self) -> Self {
+impl GetDescendantsAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             object: self.object,
@@ -181,13 +184,7 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            object: self.object,
-            multiname: self.multiname,
-            opened_namespaces: self.opened_namespaces.clone(),
-            name_str: self.name_str.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

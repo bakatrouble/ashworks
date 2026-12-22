@@ -33,15 +33,18 @@ pub struct ForItem {
     label_used: Cell<bool>,
 }
 
-impl Clone for ForItem {
-    fn clone(&self) -> Self {
+impl ForItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             loop_base: self.loop_base.clone(),
             first_commands: self.first_commands.clone(),
             expression: self.expression,
             final_commands: self.final_commands.clone(),
             commands: self.commands.clone(),
-            label_used: std::cell::Cell::new(self.label_used.get()),
+            label_used: self.label_used.clone(),
         }
     }
 }
@@ -230,13 +233,6 @@ impl GraphTargetItem for ForItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            loop_base: self.loop_base.clone(),
-            first_commands: self.first_commands.clone(),
-            expression: self.expression,
-            final_commands: self.final_commands.clone(),
-            commands: self.commands.clone(),
-            label_used: std::cell::Cell::new(self.label_used.get()),
-        })
+        Box::new(self.arena_copy())
     }
 }

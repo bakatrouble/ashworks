@@ -36,15 +36,21 @@ pub struct VariableActionItem {
     position: i32,
 }
 
-impl Clone for VariableActionItem {
-    fn clone(&self) -> Self {
+impl VariableActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             boxed_value: self.boxed_value,
             variable_name: self.variable_name.clone(),
             store_value: self.store_value,
             definition: self.definition,
-            resolved_member: self.resolved_member.clone(),
+            resolved_member: self
+                .resolved_member
+                .as_ref()
+                .map(|v| Box::new(v.arena_copy())),
             position: self.position,
         }
     }
@@ -89,13 +95,13 @@ impl VariableActionItem {
     /// Boxes the resolved member (Java
     /// `boxResolvedMember`); false when unresolved.
     pub fn box_resolved_member(&mut self) -> bool {
-        let Some(resolved) = self.resolved_member.clone() else {
+        let Some(resolved) = self.resolved_member.as_ref().map(|v| v.arena_copy()) else {
             return false;
         };
         match &self.store_value {
             None => {
                 self.set_boxed_value(Some(crate::graph::item_arena::alloc_current(Box::new(
-                    *resolved,
+                    resolved,
                 ))));
             }
             Some(store) => {
@@ -248,14 +254,6 @@ impl GraphTargetItem for VariableActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            boxed_value: self.boxed_value,
-            variable_name: self.variable_name.clone(),
-            store_value: self.store_value,
-            definition: self.definition,
-            resolved_member: self.resolved_member.clone(),
-            position: self.position,
-        })
+        Box::new(self.arena_copy())
     }
 }

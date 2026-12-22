@@ -46,8 +46,11 @@ pub struct SetPropertyActionItem {
     temp_register: i32,
 }
 
-impl Clone for SetPropertyActionItem {
-    fn clone(&self) -> Self {
+impl SetPropertyActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             target: self.target,
@@ -184,12 +187,7 @@ impl GraphTargetItem for SetPropertyActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            target: self.target,
-            property_index: self.property_index,
-            temp_register: self.temp_register,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -65,14 +65,23 @@ pub(super) fn kill_action(
             .as_any()
             .downcast_ref::<PushItem>()
             .and_then(|push| push.base().value.map(crate::graph::item_arena::clone_id))
-            .and_then(|value| value.as_any().downcast_ref::<SetLocalAvm2Item>().cloned())
+            .and_then(|value| {
+                value
+                    .as_any()
+                    .downcast_ref::<SetLocalAvm2Item>()
+                    .map(super::super::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+            })
     });
     let result_on_stack = saved_set_local_value.is_some();
     let saved_set_local = saved
         .as_ref()
         .and_then(|saved| saved.as_any().downcast_ref::<SetLocalAvm2Item>())
-        .cloned()
-        .or(saved_set_local_value.clone());
+        .map(super::super::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+        .or_else(|| {
+            saved_set_local_value
+                .as_ref()
+                .map(super::super::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+        });
 
     if output_len >= 2
         && let Some(set_slot) = crate::graph::item_arena::current_arena().and_then(|arena| {
@@ -81,7 +90,7 @@ pub(super) fn kill_action(
                 .get(params.output[output_len - 1])
                 .as_any()
                 .downcast_ref::<SetSlotAvm2Item>()
-                .cloned()
+                .map(super::super::model::set_slot_avm2_item::SetSlotAvm2Item::arena_copy)
         })
         && let Some(set_loc) = &saved_set_local
         && (saved
@@ -239,7 +248,7 @@ pub(super) fn kill_action(
                 .get(params.output[output_len - 2])
                 .as_any()
                 .downcast_ref::<SetLocalAvm2Item>()
-                .cloned()
+                .map(super::super::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
         };
         let Some(set_loc) = set_loc_opt else {
             return Ok(KillAction::None);

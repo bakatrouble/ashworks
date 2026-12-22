@@ -186,7 +186,7 @@ pub(super) fn translate_get_variable_named(
         let mut item = GetVariableActionItem::new(
             src.copied(),
             line.copied(),
-            crate::graph::item_arena::alloc_current(Box::new(name_item.clone())),
+            crate::graph::item_arena::alloc_current(Box::new(name_item.arena_copy())),
         );
         item.set_computed_value(computed);
         stack.push(crate::graph::item_arena::alloc_current(Box::new(item)));

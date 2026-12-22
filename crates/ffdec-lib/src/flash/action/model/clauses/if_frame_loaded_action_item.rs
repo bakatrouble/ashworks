@@ -29,8 +29,11 @@ pub struct IfFrameLoadedActionItem {
     frame: crate::graph::item_arena::ItemId,
 }
 
-impl Clone for IfFrameLoadedActionItem {
-    fn clone(&self) -> Self {
+impl IfFrameLoadedActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             actions: self.actions.clone(),
@@ -141,11 +144,7 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            actions: self.actions.clone(),
-            frame: self.frame,
-        })
+        Box::new(self.arena_copy())
     }
 }
 

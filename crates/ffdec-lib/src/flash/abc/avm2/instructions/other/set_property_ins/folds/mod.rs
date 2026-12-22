@@ -46,12 +46,11 @@ pub fn fold_prefix_property_update(
     if ctx.stack.is_empty() || name.name.is_some() || name.namespace.is_some() {
         return false;
     }
-    let Some(saved) = ctx
-        .stack
-        .peek_rc()
-        .as_ref()
-        .and_then(|peek| peek.as_any().downcast_ref::<SetLocalAvm2Item>().cloned())
-    else {
+    let Some(saved) = ctx.stack.peek_rc().as_ref().and_then(|peek| {
+        peek.as_any()
+            .downcast_ref::<SetLocalAvm2Item>()
+            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+    }) else {
         return false;
     };
     let Some(update) = saved.base().value else {
@@ -82,11 +81,9 @@ pub fn fold_prefix_property_update(
         return false;
     };
     let inner_rc = crate::graph::unit_arena::must_rc(inner);
-    let Some(property) = inner_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
-        .cloned()
-    else {
+    let Some(property) = inner_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
+        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
+    ) else {
         return false;
     };
     // uint prefix updates keep a Number result on the
@@ -114,7 +111,7 @@ pub fn fold_prefix_property_update(
     if !property_object_is_find
         || !object_matches
         || !objects_value_equals(
-            crate::graph::item_arena::alloc_current(Box::new(name.clone())),
+            crate::graph::item_arena::alloc_current(Box::new(name.arena_copy())),
             property.property_name,
         )
         || !type_matches

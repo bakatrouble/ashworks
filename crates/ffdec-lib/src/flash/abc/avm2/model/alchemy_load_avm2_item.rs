@@ -28,8 +28,11 @@ pub struct AlchemyLoadAvm2Item {
     pub ofs: crate::graph::item_arena::ItemId,
 }
 
-impl Clone for AlchemyLoadAvm2Item {
-    fn clone(&self) -> Self {
+impl AlchemyLoadAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             type_name: self.type_name.clone(),
@@ -136,12 +139,7 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            type_name: self.type_name.clone(),
-            size: self.size,
-            ofs: self.ofs,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

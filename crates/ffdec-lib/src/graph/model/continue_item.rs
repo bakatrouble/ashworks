@@ -21,6 +21,19 @@ pub struct ContinueItem {
 }
 
 impl ContinueItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            loop_id: self.loop_id,
+            label_required: self.label_required.clone(),
+        }
+    }
+}
+
+impl ContinueItem {
     /// Constructs a continue item (Java constructor).
     #[must_use]
     pub fn new(
@@ -86,10 +99,6 @@ impl GraphTargetItem for ContinueItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            loop_id: self.loop_id,
-            label_required: self.label_required.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 }

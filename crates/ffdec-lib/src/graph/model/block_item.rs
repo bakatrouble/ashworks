@@ -23,8 +23,11 @@ pub struct BlockItem {
     pub commands: Vec<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for BlockItem {
-    fn clone(&self) -> Self {
+impl BlockItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             base: self.base.clone(),
             commands: self.commands.clone(),
@@ -96,9 +99,6 @@ impl GraphTargetItem for BlockItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            commands: self.commands.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 }

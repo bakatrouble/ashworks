@@ -59,7 +59,7 @@ pub(super) fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
                             .get(*id)
                             .as_any()
                             .downcast_ref::<SetTemporaryItem>()
-                            .cloned()
+                            .map(crate::graph::model::set_temporary_item::SetTemporaryItem::arena_copy)
                     })
                 })
             }

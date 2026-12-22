@@ -180,7 +180,6 @@ pub fn handle_result(
             if must_stay_intact2(new_value)
                 && let Some(set_local) = result_rc.as_any().downcast_ref::<SetLocalAvm2Item>()
             {
-                let set_local = set_local.clone();
                 stack.pop();
                 stack.move_to_stack(output);
                 stack.add_to_output(result);

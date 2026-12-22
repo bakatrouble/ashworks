@@ -87,13 +87,13 @@ fn direct_value_equals_and_hash() {
     let other_pos =
         DirectValueActionItem::new(None, None, 6, PushValue::Int(42), std::rc::Rc::default());
     assert!(first.item_equals(&std::rc::Rc::new(
-        Box::new(same_pos.clone()) as Box<dyn GraphTargetItem>
+        Box::new(same_pos.arena_copy()) as Box<dyn GraphTargetItem>
     )));
     assert!(first.value_equals(&std::rc::Rc::new(
-        Box::new(other_pos.clone()) as Box<dyn GraphTargetItem>
+        Box::new(other_pos.arena_copy()) as Box<dyn GraphTargetItem>
     )));
     assert!(!first.item_equals(&std::rc::Rc::new(
-        Box::new(other_pos.clone()) as Box<dyn GraphTargetItem>
+        Box::new(other_pos.arena_copy()) as Box<dyn GraphTargetItem>
     )));
     assert_eq!(first.java_hash_code(), same_pos.java_hash_code());
 

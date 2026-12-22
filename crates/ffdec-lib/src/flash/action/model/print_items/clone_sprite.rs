@@ -31,8 +31,11 @@ pub struct CloneSpriteActionItem {
     pub depth: crate::graph::item_arena::ItemId,
 }
 
-impl Clone for CloneSpriteActionItem {
-    fn clone(&self) -> Self {
+impl CloneSpriteActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             source: self.source,
@@ -140,12 +143,7 @@ impl GraphTargetItem for CloneSpriteActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            source: self.source,
-            target: self.target,
-            depth: self.depth,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

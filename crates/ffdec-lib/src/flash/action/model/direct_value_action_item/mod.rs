@@ -349,12 +349,7 @@ impl GraphTargetItem for DirectValueActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            value: self.value.clone(),
-            constants: self.constants.clone(),
-            computed_reg_value: self.computed_reg_value,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

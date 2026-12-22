@@ -86,7 +86,7 @@ pub(super) fn make_all_commands_impl(
                     .get(*command_id)
                     .as_any()
                     .downcast_ref::<TemporaryRegisterMark>()
-                    .cloned()
+                    .map(super::super::model::temporary_register_mark::TemporaryRegisterMark::arena_copy)
             }) else {
                 continue;
             };

@@ -28,22 +28,25 @@ pub struct PopItem {
     pub resolved_value: Option<crate::graph::item_arena::ItemId>,
 }
 
+impl PopItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            order: self.order,
+            resolved_value: self.resolved_value,
+        }
+    }
+}
+
 impl std::fmt::Debug for PopItem {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PopItem")
             .field("order", &self.order)
             .field("has_resolved", &self.resolved_value.is_some())
             .finish_non_exhaustive()
-    }
-}
-
-impl Clone for PopItem {
-    fn clone(&self) -> Self {
-        Self {
-            base: self.base.clone(),
-            order: self.order,
-            resolved_value: self.resolved_value,
-        }
     }
 }
 
@@ -156,11 +159,7 @@ impl GraphTargetItem for PopItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            order: self.order,
-            resolved_value: self.resolved_value,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

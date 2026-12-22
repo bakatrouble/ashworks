@@ -27,8 +27,11 @@ pub struct Float4ValueAvm2Item {
     pub value: [f32; 4],
 }
 
-impl Clone for Float4ValueAvm2Item {
-    fn clone(&self) -> Self {
+impl Float4ValueAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             value: self.value,
@@ -139,10 +142,7 @@ impl GraphTargetItem for Float4ValueAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            value: self.value,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -16,7 +16,7 @@ use ffdec_lib::graph::item_arena::ItemArena;
 /// `child` appears in `actions` and (cloned at build time,
 /// as `inner_functions_from` does) in `inner_functions`.
 fn level(arena: &mut ItemArena, child: &FunctionActionItem) -> FunctionActionItem {
-    let inner = arena.alloc(Box::new(child.clone()));
+    let inner = arena.alloc(Box::new(child.arena_copy()));
     let body_child = arena.alloc(child.clone_box());
     FunctionActionItem::new(
         None,
@@ -43,7 +43,7 @@ fn function_clone_shares_inner_functions() {
     for _ in 0..24 {
         item = level(&mut arena, &item);
     }
-    let cloned = item.clone();
+    let cloned = item.arena_copy();
     // Inner-function ids are copied, never re-cloned:
     // identical id list before and after the clone.
     assert_eq!(cloned.get_inner_functions(), item.get_inner_functions());

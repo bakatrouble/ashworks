@@ -29,8 +29,11 @@ pub struct InterfaceActionItem {
     pub super_interfaces: Vec<ItemId>,
 }
 
-impl Clone for InterfaceActionItem {
-    fn clone(&self) -> Self {
+impl InterfaceActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             name: self.name,
@@ -129,11 +132,7 @@ impl GraphTargetItem for InterfaceActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            name: self.name,
-            super_interfaces: self.super_interfaces.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 }
 

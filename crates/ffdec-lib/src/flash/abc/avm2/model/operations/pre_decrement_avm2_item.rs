@@ -29,10 +29,13 @@ pub struct PreDecrementAvm2Item {
     pub type_item: Option<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for PreDecrementAvm2Item {
-    fn clone(&self) -> Self {
+impl PreDecrementAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
-            unary: self.unary.clone(),
+            unary: self.unary.arena_copy(),
             type_item: self.type_item,
         }
     }
@@ -134,10 +137,7 @@ impl GraphTargetItem for PreDecrementAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            unary: self.unary.clone(),
-            type_item: self.type_item,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

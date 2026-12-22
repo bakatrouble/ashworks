@@ -75,8 +75,11 @@ pub struct StartDragActionItem {
     pub y2: Option<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for StartDragActionItem {
-    fn clone(&self) -> Self {
+impl StartDragActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             target: self.target,
@@ -270,16 +273,7 @@ impl GraphTargetItem for StartDragActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            target: self.target,
-            lock_center: self.lock_center,
-            constrain: self.constrain,
-            x1: self.x1,
-            y1: self.y1,
-            x2: self.x2,
-            y2: self.y2,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

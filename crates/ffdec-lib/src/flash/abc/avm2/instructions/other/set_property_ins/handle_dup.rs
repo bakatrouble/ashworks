@@ -33,17 +33,15 @@ pub(super) fn seg_dup_direct(
         return false;
     };
     let inner_rc = crate::graph::unit_arena::must_rc(inner);
-    let Some(mut get_prop) = inner_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
-        .cloned()
-    else {
+    let Some(mut get_prop) = inner_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
+        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
+    ) else {
         return false;
     };
     let Some(dup) = crate::graph::unit_arena::must_rc(get_prop.object)
         .as_any()
         .downcast_ref::<DuplicateItem>()
-        .cloned()
+        .map(crate::graph::model::duplicate_item::DuplicateItem::arena_copy)
     else {
         return false;
     };
@@ -123,14 +121,16 @@ pub(super) fn seg_dup_convert(
     let Some(mut get_prop) = inner2_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
-        .cloned()
+        .map(
+            crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
+        )
     else {
         return false;
     };
     let Some(dup) = crate::graph::unit_arena::must_rc(get_prop.object)
         .as_any()
         .downcast_ref::<DuplicateItem>()
-        .cloned()
+        .map(crate::graph::model::duplicate_item::DuplicateItem::arena_copy)
     else {
         return false;
     };

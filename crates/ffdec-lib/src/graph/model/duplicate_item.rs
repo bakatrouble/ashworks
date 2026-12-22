@@ -20,6 +20,18 @@ pub struct DuplicateItem {
 }
 
 impl DuplicateItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            temp_index: self.temp_index,
+        }
+    }
+}
+
+impl DuplicateItem {
     /// Constructs the item (Java constructor; value stored in the
     /// base `value` field as in Java `super(..., value)`).
     #[must_use]
@@ -244,9 +256,6 @@ impl GraphTargetItem for DuplicateItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            temp_index: self.temp_index,
-        })
+        Box::new(self.arena_copy())
     }
 }

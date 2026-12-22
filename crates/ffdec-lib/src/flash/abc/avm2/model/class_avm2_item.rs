@@ -26,8 +26,11 @@ pub struct ClassAvm2Item {
     pub class_name_as_str: Option<crate::graph::dotted_chain::DottedChain>,
 }
 
-impl Clone for ClassAvm2Item {
-    fn clone(&self) -> Self {
+impl ClassAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             class_name_index: self.class_name_index,
@@ -146,11 +149,7 @@ impl GraphTargetItem for ClassAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            class_name_index: self.class_name_index,
-            class_name_as_str: self.class_name_as_str.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -36,8 +36,11 @@ pub struct GotoFrame2ActionItem {
     pub scene_bias: i32,
 }
 
-impl Clone for GotoFrame2ActionItem {
-    fn clone(&self) -> Self {
+impl GotoFrame2ActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             frame: self.frame,
@@ -153,13 +156,7 @@ impl GraphTargetItem for GotoFrame2ActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            frame: self.frame,
-            scene_bias_flag: self.scene_bias_flag,
-            play_flag: self.play_flag,
-            scene_bias: self.scene_bias,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

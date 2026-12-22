@@ -94,7 +94,9 @@ pub(super) fn handle_compound(
     if let Some(value_local) = value_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(name_local) = multiname.name.and_then(|__value_id| {
             crate::graph::item_arena::with_item(__value_id, |name| {
-                name.as_any().downcast_ref::<LocalRegAvm2Item>().cloned()
+                name.as_any()
+                    .downcast_ref::<LocalRegAvm2Item>()
+                    .map(crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item::arena_copy)
             })
             .unwrap_or_default()
         })
@@ -110,7 +112,7 @@ pub(super) fn handle_compound(
                                 .get(*id)
                                 .as_any()
                                 .downcast_ref::<SetLocalAvm2Item>()
-                                .cloned()
+                                .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
                         })
                     })
                 }
@@ -126,7 +128,7 @@ pub(super) fn handle_compound(
                                 .get(*id)
                                 .as_any()
                                 .downcast_ref::<SetLocalAvm2Item>()
-                                .cloned()
+                                .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
                         })
                     })
                 }
@@ -220,7 +222,7 @@ pub(super) fn handle_compound(
             .unwrap_or(prop_item.object),
         )
         && objects_value_equals(
-            crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
+            crate::graph::item_arena::alloc_current(Box::new(multiname.arena_copy())),
             prop_item.property_name,
         )
     {
@@ -230,7 +232,7 @@ pub(super) fn handle_compound(
         if let Some(dup) = crate::graph::unit_arena::must_rc(prop_item.object)
             .as_any()
             .downcast_ref::<DuplicateItem>()
-            .cloned()
+            .map(crate::graph::model::duplicate_item::DuplicateItem::arena_copy)
             && {
                 {
                     {

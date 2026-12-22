@@ -48,7 +48,7 @@ fn float_decimal_value_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(float_item.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(float_item.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(float_item.arena_copy()))
             )),
             &local_data
         ),
@@ -68,7 +68,7 @@ fn float_decimal_value_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(float4.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(float4.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(float4.arena_copy()))
             )),
             &local_data
         ),
@@ -86,7 +86,7 @@ fn float_decimal_value_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(decimal.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(decimal.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(decimal.arena_copy()))
             )),
             &local_data
         ),
@@ -111,7 +111,7 @@ fn alchemy_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(load.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(load.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(load.arena_copy()))
             )),
             &local_data
         ),
@@ -129,7 +129,7 @@ fn alchemy_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(load_f4.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(load_f4.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(load_f4.arena_copy()))
             )),
             &local_data
         ),
@@ -146,7 +146,7 @@ fn alchemy_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(sign_extend.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(sign_extend.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(sign_extend.arena_copy()))
             )),
             &local_data
         ),
@@ -182,7 +182,7 @@ fn init_vector_item() {
     assert_eq!(render(&init_vector, &local_data), "<int>[1,2]");
     let return_type_text = render(
         &**ffdec_lib::graph::unit_arena::must_rc(init_vector.return_type(
-            ffdec_lib::graph::item_arena::alloc_current(Box::new(init_vector.clone())),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(init_vector.arena_copy())),
         )),
         &local_data,
     );
@@ -243,7 +243,7 @@ fn xml_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(single.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(single.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(single.arena_copy()))
             )),
             &local_data
         ),

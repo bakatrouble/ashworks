@@ -39,8 +39,11 @@ pub struct ConstructPropAvm2Item {
     pub is_static: bool,
 }
 
-impl Clone for ConstructPropAvm2Item {
-    fn clone(&self) -> Self {
+impl ConstructPropAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             object: self.object,
@@ -179,14 +182,7 @@ impl GraphTargetItem for ConstructPropAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            object: self.object,
-            property_name: self.property_name,
-            args: self.args.clone(),
-            type_item: self.type_item,
-            is_static: self.is_static,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

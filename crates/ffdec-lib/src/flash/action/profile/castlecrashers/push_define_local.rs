@@ -180,7 +180,7 @@ impl Action for ActionPushDefineLocal {
         if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
             ld.variables.borrow_mut().insert(
                 name_str,
-                crate::graph::item_arena::alloc_current(Box::new(value_item.clone())),
+                crate::graph::item_arena::alloc_current(Box::new(value_item.arena_copy())),
             );
         }
         stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(

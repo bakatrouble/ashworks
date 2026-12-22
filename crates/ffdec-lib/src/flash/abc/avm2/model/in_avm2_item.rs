@@ -26,8 +26,11 @@ pub struct InAvm2Item {
     pub collection: crate::graph::item_arena::ItemId,
 }
 
-impl Clone for InAvm2Item {
-    fn clone(&self) -> Self {
+impl InAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             object: self.object,
@@ -124,11 +127,7 @@ impl GraphTargetItem for InAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            object: self.object,
-            collection: self.collection,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

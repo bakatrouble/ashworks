@@ -26,8 +26,11 @@ pub struct GotoItem {
     pub target_commands: Option<Vec<ItemId>>,
 }
 
-impl Clone for GotoItem {
-    fn clone(&self) -> Self {
+impl GotoItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             base: self.base.clone(),
             label_name: self.label_name.clone(),
@@ -156,10 +159,6 @@ impl GraphTargetItem for GotoItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            label_name: self.label_name.clone(),
-            target_commands: self.target_commands.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 }

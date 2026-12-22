@@ -95,6 +95,25 @@ pub struct NewFunctionAvm2Item {
 }
 
 impl NewFunctionAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            function_name: self.function_name.clone(),
+            path: self.path.clone(),
+            is_static: self.is_static,
+            script_index: self.script_index,
+            class_index: self.class_index,
+            abc: self.abc.clone(),
+            method_index: self.method_index,
+            scope_stack: self.scope_stack.clone(),
+        }
+    }
+}
+
+impl NewFunctionAvm2Item {
     /// Constructs the item (Java constructor).
     #[expect(clippy::too_many_arguments, reason = "Java constructor arity")]
     #[must_use]
@@ -343,17 +362,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            function_name: self.function_name.clone(),
-            path: self.path.clone(),
-            is_static: self.is_static,
-            script_index: self.script_index,
-            class_index: self.class_index,
-            abc: self.abc.clone(),
-            method_index: self.method_index,
-            scope_stack: self.scope_stack.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

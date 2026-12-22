@@ -70,7 +70,7 @@ pub mod get_property_ins {
         };
         if !objects_value_equals(
             find_prop.property_name,
-            crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
+            crate::graph::item_arena::alloc_current(Box::new(multiname.arena_copy())),
         ) {
             return resolution;
         }
@@ -317,7 +317,9 @@ pub mod get_property_ins {
                             fm.namespace
                                 .and_then(|__value_id| {
                                     crate::graph::item_arena::with_item(__value_id, |ns| {
-                                        ns.as_any().downcast_ref::<SetLocalAvm2Item>().cloned()
+                                        ns.as_any()
+                                            .downcast_ref::<SetLocalAvm2Item>()
+                                            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
                                     })
                                     .unwrap_or_default()
                                 })

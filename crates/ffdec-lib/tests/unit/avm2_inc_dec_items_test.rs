@@ -100,6 +100,6 @@ fn post_and_local_inc_dec_printing() {
         ))
     );
     assert!(!inc_local.item_equals(&std::rc::Rc::new(
-        Box::new(dec_local.clone()) as Box<dyn GraphTargetItem>
+        Box::new(dec_local.arena_copy()) as Box<dyn GraphTargetItem>
     )));
 }

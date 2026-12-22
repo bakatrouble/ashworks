@@ -25,8 +25,11 @@ pub struct NameSpaceAvm2Item {
     pub namespace_index: i32,
 }
 
-impl Clone for NameSpaceAvm2Item {
-    fn clone(&self) -> Self {
+impl NameSpaceAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             namespace_index: self.namespace_index,
@@ -141,10 +144,7 @@ impl GraphTargetItem for NameSpaceAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            namespace_index: self.namespace_index,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

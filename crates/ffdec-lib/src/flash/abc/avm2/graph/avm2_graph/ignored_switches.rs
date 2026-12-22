@@ -100,7 +100,7 @@ impl Avm2Graph {
                                 .get(*id)
                                 .as_any()
                                 .downcast_ref::<SetLocalAvm2Item>()
-                                .cloned()
+                                .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
                         })
                     })
                     && target_output

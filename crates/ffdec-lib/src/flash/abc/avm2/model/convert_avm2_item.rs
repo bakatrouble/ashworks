@@ -36,8 +36,11 @@ pub struct ConvertAvm2Item {
     pub type_item: crate::graph::item_arena::ItemId,
 }
 
-impl Clone for ConvertAvm2Item {
-    fn clone(&self) -> Self {
+impl ConvertAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             type_item: self.type_item,
@@ -282,10 +285,7 @@ impl GraphTargetItem for ConvertAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            type_item: self.type_item,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

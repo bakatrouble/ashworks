@@ -92,7 +92,7 @@ fn next_name_value_printing_and_intact() {
         ))),
     );
     assert!(next_name.item_equals(&std::rc::Rc::new(
-        Box::new(same.clone()) as Box<dyn GraphTargetItem>
+        Box::new(same.arena_copy()) as Box<dyn GraphTargetItem>
     )));
 }
 
@@ -107,11 +107,11 @@ fn get_lex_and_descendants_printing() {
     assert_eq!(render(&get_lex, &local_data), "myProp");
     let same_lex = GetLexAvm2Item::new(None, None, 1, &constants, None, None, false, &used);
     assert!(get_lex.item_equals(&std::rc::Rc::new(
-        Box::new(same_lex.clone()) as Box<dyn GraphTargetItem>
+        Box::new(same_lex.arena_copy()) as Box<dyn GraphTargetItem>
     )));
     let other_lex = GetLexAvm2Item::new(None, None, 2, &constants, None, None, false, &used);
     assert!(!get_lex.item_equals(&std::rc::Rc::new(
-        Box::new(other_lex.clone()) as Box<dyn GraphTargetItem>
+        Box::new(other_lex.arena_copy()) as Box<dyn GraphTargetItem>
     )));
 
     let descendants = GetDescendantsAvm2Item::new(
@@ -184,7 +184,7 @@ fn get_property_paths() {
     );
     assert!(nan_item.is_compile_time());
     let return_type = nan_item.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        nan_item.clone(),
+        nan_item.arena_copy(),
     )));
     let type_item_rc = ffdec_lib::graph::unit_arena::must_rc(return_type);
     let type_item = type_item_rc
@@ -223,7 +223,7 @@ fn set_and_init_property_paths() {
     assert!(set_property.has_side_effect());
     // Untyped assignment yields the value's return type.
     let set_return = set_property.return_type(ffdec_lib::graph::item_arena::alloc_current(
-        Box::new(set_property.clone()),
+        Box::new(set_property.arena_copy()),
     ));
     let set_type_rc = ffdec_lib::graph::unit_arena::must_rc(set_return);
     let set_type = set_type_rc
@@ -266,7 +266,7 @@ fn set_and_init_property_paths() {
         "_loc1_.myProp = \"hi\""
     );
     let init_return_rc = ffdec_lib::graph::unit_arena::must_rc(init_property.return_type(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(init_property.clone())),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(init_property.arena_copy())),
     ));
     assert!(
         init_return_rc

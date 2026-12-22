@@ -41,8 +41,11 @@ pub struct SwitchItem {
     label_used: Cell<bool>,
 }
 
-impl Clone for SwitchItem {
-    fn clone(&self) -> Self {
+impl SwitchItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             loop_base: self.loop_base.clone(),
             switched_object: self.switched_object,
@@ -51,7 +54,7 @@ impl Clone for SwitchItem {
             values_mapping: self.values_mapping.clone(),
             additional_default_position: self.additional_default_position,
             additional_default_values: self.additional_default_values.clone(),
-            label_used: std::cell::Cell::new(self.label_used.get()),
+            label_used: self.label_used.clone(),
         }
     }
 }
@@ -244,15 +247,6 @@ impl GraphTargetItem for SwitchItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            loop_base: self.loop_base.clone(),
-            switched_object: self.switched_object,
-            case_values: self.case_values.clone(),
-            case_commands: self.case_commands.clone(),
-            values_mapping: self.values_mapping.clone(),
-            additional_default_position: self.additional_default_position,
-            additional_default_values: self.additional_default_values.clone(),
-            label_used: std::cell::Cell::new(self.label_used.get()),
-        })
+        Box::new(self.arena_copy())
     }
 }

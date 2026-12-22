@@ -29,6 +29,17 @@ pub struct ThrowAvm2Item {
 }
 
 impl ThrowAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+        }
+    }
+}
+
+impl ThrowAvm2Item {
     /// Constructs the item (Java constructor; value in
     /// the base `value` field).
     #[must_use]
@@ -109,9 +120,7 @@ impl GraphTargetItem for ThrowAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

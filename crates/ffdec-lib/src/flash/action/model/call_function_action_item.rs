@@ -37,8 +37,11 @@ pub struct CallFunctionActionItem {
     pub calculated_function: Option<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for CallFunctionActionItem {
-    fn clone(&self) -> Self {
+impl CallFunctionActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             function_name: self.function_name,
@@ -207,12 +210,7 @@ impl GraphTargetItem for CallFunctionActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            function_name: self.function_name,
-            arguments: self.arguments.clone(),
-            calculated_function: self.calculated_function,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

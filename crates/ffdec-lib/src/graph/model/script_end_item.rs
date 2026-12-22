@@ -20,6 +20,17 @@ pub struct ScriptEndItem {
 }
 
 impl ScriptEndItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+        }
+    }
+}
+
+impl ScriptEndItem {
     /// Constructs a script end item (Java constructor).
     #[must_use]
     pub fn new(dialect: Option<Rc<dyn GraphTargetDialect>>) -> Self {
@@ -99,8 +110,6 @@ impl GraphTargetItem for ScriptEndItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 }

@@ -23,6 +23,18 @@ pub struct IntegerValueItem {
 }
 
 impl IntegerValueItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            int_value: self.int_value,
+        }
+    }
+}
+
+impl IntegerValueItem {
     /// Constructs an integer value item (Java constructor).
     #[must_use]
     pub fn new(
@@ -107,10 +119,7 @@ impl GraphTargetItem for IntegerValueItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            int_value: self.int_value,
-        })
+        Box::new(self.arena_copy())
     }
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<IntegerValueItem>() {

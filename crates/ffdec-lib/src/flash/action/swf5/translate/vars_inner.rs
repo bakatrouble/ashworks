@@ -45,18 +45,22 @@ pub(super) fn handle_set_member_inner(
                 .downcast_ref::<IncrementActionItem>()
                 .and_then(|item| {
                     let rc = crate::graph::unit_arena::must_rc(item.object);
-                    rc.as_any().downcast_ref::<GetMemberActionItem>().cloned()
+                    rc.as_any()
+                        .downcast_ref::<GetMemberActionItem>()
+                        .map(crate::flash::action::model::get_member_action_item::GetMemberActionItem::arena_copy)
                 })
-                .map(|gm| (gm.object, gm.member_name, gm.clone()))
+                .map(|gm| (gm.object, gm.member_name, gm.arena_copy()))
         } else {
             value_rc
                 .as_any()
                 .downcast_ref::<DecrementActionItem>()
                 .and_then(|item| {
                     let rc = crate::graph::unit_arena::must_rc(item.object);
-                    rc.as_any().downcast_ref::<GetMemberActionItem>().cloned()
+                    rc.as_any()
+                        .downcast_ref::<GetMemberActionItem>()
+                        .map(crate::flash::action::model::get_member_action_item::GetMemberActionItem::arena_copy)
                 })
-                .map(|gm| (gm.object, gm.member_name, gm.clone()))
+                .map(|gm| (gm.object, gm.member_name, gm.arena_copy()))
         };
         if let Some((member_object, member_name_clone, get_member)) = member
             && crate::graph::item_arena::with_item(
@@ -142,7 +146,9 @@ pub(super) fn handle_set_member_inner(
                 &**crate::graph::unit_arena::must_rc(inside),
             )
         && let Some(get_member) = crate::graph::item_arena::with_item(left, |item| {
-            item.as_any().downcast_ref::<GetMemberActionItem>().cloned()
+            item.as_any().downcast_ref::<GetMemberActionItem>().map(
+            crate::flash::action::model::get_member_action_item::GetMemberActionItem::arena_copy,
+        )
         })
         .flatten()
         && objects_value_equals(
@@ -214,7 +220,7 @@ pub(super) fn handle_set_member_inner(
         variables_put(
             local_data,
             format!("__register{register_number}"),
-            crate::graph::item_arena::alloc_current(Box::new(temporary.clone())),
+            crate::graph::item_arena::alloc_current(Box::new(temporary.arena_copy())),
         );
         stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
             TemporaryRegisterMark::new(temporary),

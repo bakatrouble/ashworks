@@ -58,8 +58,11 @@ pub struct FullMultinameAvm2Item {
     pub resolved_multiname_name: Option<String>,
 }
 
-impl Clone for FullMultinameAvm2Item {
-    fn clone(&self) -> Self {
+impl FullMultinameAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             multiname_index: self.multiname_index,
@@ -337,14 +340,7 @@ impl GraphTargetItem for FullMultinameAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            multiname_index: self.multiname_index,
-            name: self.name,
-            namespace: self.namespace,
-            property: self.property,
-            resolved_multiname_name: self.resolved_multiname_name.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

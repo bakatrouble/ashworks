@@ -42,6 +42,22 @@ pub struct BinaryOpItemBase {
     pub coerce_right: Option<String>,
 }
 
+impl BinaryOpItemBase {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            left_side: self.left_side,
+            right_side: self.right_side,
+            operator: self.operator.clone(),
+            coerce_left: self.coerce_left.clone(),
+            coerce_right: self.coerce_right.clone(),
+        }
+    }
+}
+
 impl Clone for BinaryOpItemBase {
     fn clone(&self) -> Self {
         Self {
@@ -299,14 +315,7 @@ impl GraphTargetItem for BinaryOpItemBase {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            left_side: self.left_side,
-            right_side: self.right_side,
-            operator: self.operator.clone(),
-            coerce_left: self.coerce_left.clone(),
-            coerce_right: self.coerce_right.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn simplify(

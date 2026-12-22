@@ -57,15 +57,15 @@ pub struct SetLocalAvm2Item {
     pub directly_caused_by_dup: bool,
 }
 
-impl Clone for SetLocalAvm2Item {
-    fn clone(&self) -> Self {
+impl SetLocalAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             reg_index: self.reg_index,
-            declaration: self
-                .declaration
-                .as_ref()
-                .map(|item| Box::new((**item).clone())),
+            declaration: self.declaration.as_ref().map(|v| Box::new(v.arena_copy())),
             compound_value: self.compound_value,
             compound_operator: self.compound_operator.clone(),
             type_item: self.type_item,
@@ -281,20 +281,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            reg_index: self.reg_index,
-            declaration: self
-                .declaration
-                .as_ref()
-                .map(|item| Box::new((**item).clone())),
-            compound_value: self.compound_value,
-            compound_operator: self.compound_operator.clone(),
-            type_item: self.type_item,
-            hide_value: self.hide_value,
-            caused_by_dup: self.caused_by_dup,
-            directly_caused_by_dup: self.directly_caused_by_dup,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

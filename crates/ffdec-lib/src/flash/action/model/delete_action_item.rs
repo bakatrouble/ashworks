@@ -38,8 +38,11 @@ pub struct DeleteActionItem {
     pub is_getter: bool,
 }
 
-impl Clone for DeleteActionItem {
-    fn clone(&self) -> Self {
+impl DeleteActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             object: self.object,
@@ -232,12 +235,7 @@ impl GraphTargetItem for DeleteActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            object: self.object,
-            property_name: self.property_name,
-            is_getter: self.is_getter,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

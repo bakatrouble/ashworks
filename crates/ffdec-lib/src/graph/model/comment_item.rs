@@ -17,6 +17,18 @@ pub struct CommentItem {
 }
 
 impl CommentItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            comment_lines: self.comment_lines.clone(),
+        }
+    }
+}
+
+impl CommentItem {
     /// Constructs from one comment line (Java single-String constructor).
     pub fn new(comment: impl Into<String>) -> Self {
         Self::from_lines(vec![Some(comment.into())])
@@ -112,9 +124,6 @@ impl GraphTargetItem for CommentItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            comment_lines: self.comment_lines.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 }

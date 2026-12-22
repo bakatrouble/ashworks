@@ -27,8 +27,11 @@ pub struct CastOpActionItem {
     pub object: crate::graph::item_arena::ItemId,
 }
 
-impl Clone for CastOpActionItem {
-    fn clone(&self) -> Self {
+impl CastOpActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             constructor: self.constructor,
@@ -136,11 +139,7 @@ impl GraphTargetItem for CastOpActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            constructor: self.constructor,
-            object: self.object,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -16,11 +16,23 @@ use super::temporary_register::TemporaryRegister;
 
 /// Temporary register mark (Java
 /// `TemporaryRegisterMark`).
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct TemporaryRegisterMark {
     action_item: ActionItemBase,
     /// Referenced temporary register (Java `tempReg`).
     pub temp_reg: TemporaryRegister,
+}
+
+impl TemporaryRegisterMark {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            temp_reg: self.temp_reg.arena_copy(),
+        }
+    }
 }
 
 impl TemporaryRegisterMark {
@@ -87,10 +99,7 @@ impl GraphTargetItem for TemporaryRegisterMark {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            temp_reg: self.temp_reg.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 }
 

@@ -48,19 +48,18 @@ pub struct TryActionItem {
     pub finally_commands: Option<Vec<ItemId>>,
 }
 
-impl Clone for TryActionItem {
-    fn clone(&self) -> Self {
+impl TryActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            try_commands: self.try_commands.as_ref().map(|list| clone_list(list)),
-            catch_exception_names: clone_list(&self.catch_exception_names),
+            try_commands: self.try_commands.clone(),
+            catch_exception_names: self.catch_exception_names.clone(),
             catch_exception_types: self.catch_exception_types.clone(),
-            catch_commands: self
-                .catch_commands
-                .iter()
-                .map(|list| clone_list(list))
-                .collect(),
-            finally_commands: self.finally_commands.as_ref().map(|list| clone_list(list)),
+            catch_commands: self.catch_commands.clone(),
+            finally_commands: self.finally_commands.clone(),
         }
     }
 }
@@ -255,18 +254,7 @@ impl GraphTargetItem for TryActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            try_commands: self.try_commands.as_ref().map(|list| clone_list(list)),
-            catch_exception_names: clone_list(&self.catch_exception_names),
-            catch_exception_types: self.catch_exception_types.clone(),
-            catch_commands: self
-                .catch_commands
-                .iter()
-                .map(|list| clone_list(list))
-                .collect(),
-            finally_commands: self.finally_commands.as_ref().map(|list| clone_list(list)),
-        })
+        Box::new(self.arena_copy())
     }
 }
 

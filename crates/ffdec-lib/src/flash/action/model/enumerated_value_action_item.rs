@@ -23,6 +23,17 @@ pub struct EnumeratedValueActionItem {
 }
 
 impl EnumeratedValueActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+        }
+    }
+}
+
+impl EnumeratedValueActionItem {
     /// Constructs the item (Java constructor:
     /// `super(null, null, PRECEDENCE_PRIMARY)`).
     #[must_use]
@@ -79,9 +90,7 @@ impl GraphTargetItem for EnumeratedValueActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -31,6 +31,19 @@ pub struct UnaryOpItemBase {
 }
 
 impl UnaryOpItemBase {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            operator: self.operator.clone(),
+            coerce: self.coerce.clone(),
+        }
+    }
+}
+
+impl UnaryOpItemBase {
     /// Constructs the shared unary-operation state (Java
     /// `UnaryOpItem` constructor; `value` goes into the base).
     pub fn new(
@@ -202,11 +215,7 @@ impl GraphTargetItem for UnaryOpItemBase {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            operator: self.operator.clone(),
-            coerce: self.coerce.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn simplify(

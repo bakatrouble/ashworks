@@ -71,7 +71,9 @@ fn property_family_translate() {
         item.type_item
             .and_then(|ty_id| {
                 ffdec_lib::graph::item_arena::with_item(ty_id, |i| {
-                    i.as_any().downcast_ref::<TypeItem>().cloned()
+                    i.as_any()
+                        .downcast_ref::<TypeItem>()
+                        .map(|v| v.arena_copy())
                 })
                 .unwrap_or_default()
             })
@@ -196,7 +198,7 @@ fn set_property_and_set_slot_translate() {
                 item.slot_rc()
                     .as_any()
                     .downcast_ref::<SetSlotAvm2Item>()
-                    .cloned()
+                    .map(|v| v.arena_copy())
             })
             .any(|item| item.slot_index == 3),
         "setslot queues its item with the slot index"
@@ -215,7 +217,7 @@ fn set_property_and_set_slot_translate() {
                 item.slot_rc()
                     .as_any()
                     .downcast_ref::<SetSlotAvm2Item>()
-                    .cloned()
+                    .map(|v| v.arena_copy())
             })
             .any(|item| item.slot_index == 2),
         "setglobalslot queues its item"

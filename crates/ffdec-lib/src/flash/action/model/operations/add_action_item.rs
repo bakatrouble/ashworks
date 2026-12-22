@@ -33,6 +33,18 @@ pub struct AddActionItem {
 }
 
 impl AddActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            bin: self.bin.arena_copy(),
+            version2: self.version2,
+        }
+    }
+}
+
+impl AddActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
@@ -200,10 +212,7 @@ impl GraphTargetItem for AddActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            bin: self.bin.clone(),
-            version2: self.version2,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

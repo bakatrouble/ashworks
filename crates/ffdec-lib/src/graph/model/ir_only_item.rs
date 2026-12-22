@@ -26,6 +26,18 @@ pub struct IrOnlyItem {
 }
 
 impl IrOnlyItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            recorded_stmts: self.recorded_stmts.clone(),
+        }
+    }
+}
+
+impl IrOnlyItem {
     /// Constructs an empty carrier (recorded IR is set
     /// by the pushing stack helper).
     #[must_use]
@@ -109,10 +121,7 @@ impl GraphTargetItem for IrOnlyItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            recorded_stmts: self.recorded_stmts.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

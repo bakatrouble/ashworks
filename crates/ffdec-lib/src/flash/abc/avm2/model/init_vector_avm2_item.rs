@@ -30,8 +30,11 @@ pub struct InitVectorAvm2Item {
         Vec<crate::flash::abc::avm2::parser::script::namespace_item::NamespaceItem>,
 }
 
-impl Clone for InitVectorAvm2Item {
-    fn clone(&self) -> Self {
+impl InitVectorAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             subtype: self.subtype,
@@ -211,12 +214,7 @@ impl GraphTargetItem for InitVectorAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            subtype: self.subtype,
-            arguments: self.arguments.clone(),
-            opened_namespaces: self.opened_namespaces.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

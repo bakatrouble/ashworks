@@ -139,7 +139,7 @@ fn coerce_display_suppression_results_and_return_type() {
         ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::from_name(Some("Foo")))),
     );
     let return_type = by_name.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        by_name.clone(),
+        by_name.arena_copy(),
     )));
     let name = render(
         &**ffdec_lib::graph::unit_arena::must_rc(return_type),

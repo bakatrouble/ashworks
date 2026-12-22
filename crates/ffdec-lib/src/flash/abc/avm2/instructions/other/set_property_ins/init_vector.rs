@@ -31,7 +31,7 @@ pub(super) fn init_vector_segment(
     let Some(mut construct) = crate::graph::unit_arena::must_rc(through)
         .as_any()
         .downcast_ref::<ConstructAvm2Item>()
-        .cloned()
+        .map(crate::flash::abc::avm2::model::construct_avm2_item::ConstructAvm2Item::arena_copy)
     else {
         return false;
     };
@@ -47,7 +47,9 @@ pub(super) fn init_vector_segment(
         && let Some(at) = crate::graph::unit_arena::must_rc(construct.object)
             .as_any()
             .downcast_ref::<ApplyTypeAvm2Item>()
-            .cloned()
+            .map(
+                crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item::arena_copy,
+            )
     {
         construct.args.clear();
         let subtype = at.params.first().copied();
@@ -68,7 +70,7 @@ pub(super) fn init_vector_segment(
             if let Some(mut iv) = item
                 .as_any_mut()
                 .downcast_mut::<InitVectorAvm2Item>()
-                .cloned()
+                .map(|v| v.arena_copy())
             {
                 iv.arguments.push(value);
                 construct.object = crate::graph::item_arena::alloc_current(Box::new(iv));

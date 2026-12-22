@@ -29,8 +29,11 @@ pub struct PostDecrementAvm2Item {
     pub type_item: Option<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for PostDecrementAvm2Item {
-    fn clone(&self) -> Self {
+impl PostDecrementAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             object: self.object,
@@ -130,11 +133,7 @@ impl GraphTargetItem for PostDecrementAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            object: self.object,
-            type_item: self.type_item,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

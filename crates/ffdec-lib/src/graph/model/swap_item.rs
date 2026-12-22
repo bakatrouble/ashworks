@@ -18,6 +18,17 @@ pub struct SwapItem {
 }
 
 impl SwapItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+        }
+    }
+}
+
+impl SwapItem {
     /// Constructs a swap item (Java constructor).
     #[must_use]
     pub fn new(
@@ -77,9 +88,7 @@ impl GraphTargetItem for SwapItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn has_side_effect(&self) -> bool {

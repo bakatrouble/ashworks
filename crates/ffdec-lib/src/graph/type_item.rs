@@ -37,6 +37,19 @@ pub struct TypeItem {
 }
 
 impl TypeItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            full_type_name: self.full_type_name.clone(),
+            ns: self.ns.clone(),
+        }
+    }
+}
+
+impl TypeItem {
     /// Constructs a type item from a dotted chain (Java
     /// `TypeItem(DottedChain)`).
     #[must_use]
@@ -229,11 +242,7 @@ impl GraphTargetItem for TypeItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            full_type_name: self.full_type_name.clone(),
-            ns: self.ns.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

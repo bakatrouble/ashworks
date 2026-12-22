@@ -37,13 +37,16 @@ pub struct ForInAvm2Item {
     label_used: Cell<bool>,
 }
 
-impl Clone for ForInAvm2Item {
-    fn clone(&self) -> Self {
+impl ForInAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             loop_base: self.loop_base.clone(),
-            expression: Box::new((*self.expression).clone()),
+            expression: Box::new(self.expression.arena_copy()),
             commands: self.commands.clone(),
-            label_used: Cell::new(self.label_used.get()),
+            label_used: self.label_used.clone(),
         }
     }
 }
@@ -183,7 +186,7 @@ impl GraphTargetItem for ForInAvm2Item {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(crate::graph::item_arena::alloc_current(Box::new(
-            (*self.expression).clone(),
+            (*self.expression).arena_copy(),
         )));
         if let Some(commands) = &self.commands
             && let Some(arena) = current_arena()
@@ -197,7 +200,7 @@ impl GraphTargetItem for ForInAvm2Item {
 
     fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(crate::graph::item_arena::alloc_current(Box::new(
-            (*self.expression).clone(),
+            (*self.expression).arena_copy(),
         )));
     }
 
@@ -236,12 +239,7 @@ impl GraphTargetItem for ForInAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            loop_base: self.loop_base.clone(),
-            expression: Box::new((*self.expression).clone()),
-            commands: self.commands.clone(),
-            label_used: Cell::new(self.label_used.get()),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
@@ -250,9 +248,11 @@ impl GraphTargetItem for ForInAvm2Item {
             .downcast_ref::<ForInAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    crate::graph::item_arena::alloc_current(Box::new((*self.expression).clone())),
                     crate::graph::item_arena::alloc_current(Box::new(
-                        (*other_item.expression).clone(),
+                        (*self.expression).arena_copy(),
+                    )),
+                    crate::graph::item_arena::alloc_current(Box::new(
+                        (*other_item.expression).arena_copy(),
                     )),
                 )
             })

@@ -26,10 +26,13 @@ pub struct UniversalLoopItem {
     while_item: WhileItem,
 }
 
-impl Clone for UniversalLoopItem {
-    fn clone(&self) -> Self {
+impl UniversalLoopItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
-            while_item: self.while_item.clone(),
+            while_item: self.while_item.arena_copy(),
         }
     }
 }
@@ -159,15 +162,14 @@ impl GraphTargetItem for UniversalLoopItem {
         &self,
         self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        let while_id = crate::graph::item_arena::alloc_current(Box::new(self.while_item.clone()));
+        let while_id =
+            crate::graph::item_arena::alloc_current(Box::new(self.while_item.arena_copy()));
         crate::graph::item_arena::with_item(while_id, |item| item.return_type(while_id))
             .unwrap_or(self_id)
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            while_item: self.while_item.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn get_first_part(&self) -> Option<GraphPartRef> {

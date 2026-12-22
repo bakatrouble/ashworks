@@ -26,6 +26,18 @@ pub struct StrictModeActionItem {
 }
 
 impl StrictModeActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            mode: self.mode,
+        }
+    }
+}
+
+impl StrictModeActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
@@ -97,10 +109,7 @@ impl GraphTargetItem for StrictModeActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            mode: self.mode,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
@@ -135,6 +144,17 @@ impl SimpleValue for StrictModeActionItem {
 #[derive(Debug, Clone)]
 pub struct PopActionItem {
     action_item: ActionItemBase,
+}
+
+impl PopActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+        }
+    }
 }
 
 impl PopActionItem {
@@ -199,9 +219,7 @@ impl GraphTargetItem for PopActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

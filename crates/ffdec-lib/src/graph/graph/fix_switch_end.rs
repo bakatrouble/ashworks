@@ -17,7 +17,7 @@ impl Graph {
     /// default clauses and trailing case breaks.
     pub fn fix_switch_end(&mut self, sw: &mut SwitchItem) {
         let (arena, _unit_guard) = crate::graph::item_arena::ensure_unit();
-        let id = arena.borrow_mut().alloc(Box::new(sw.clone()));
+        let id = arena.borrow_mut().alloc(Box::new(sw.arena_copy()));
         Self::fix_switch_end_ids(id, sw.loop_ref().borrow().id);
         let processed = {
             let arena = arena.borrow();

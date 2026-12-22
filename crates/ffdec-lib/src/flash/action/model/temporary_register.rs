@@ -27,8 +27,11 @@ pub struct TemporaryRegister {
     pub used: bool,
 }
 
-impl Clone for TemporaryRegister {
-    fn clone(&self) -> Self {
+impl TemporaryRegister {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             reg_id: self.reg_id,
@@ -156,11 +159,7 @@ impl GraphTargetItem for TemporaryRegister {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            reg_id: self.reg_id,
-            used: self.used,
-        })
+        Box::new(self.arena_copy())
     }
 }
 

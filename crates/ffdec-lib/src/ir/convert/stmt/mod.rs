@@ -146,7 +146,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: crate::graph::item_arena::Ite
             each: false,
             expr: convert_expr(
                 ctx,
-                crate::graph::item_arena::alloc_current(v.expression.clone()),
+                crate::graph::item_arena::alloc_current(Box::new(v.expression.arena_copy())),
             ),
             body: list_ids(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
@@ -158,7 +158,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: crate::graph::item_arena::Ite
             each: true,
             expr: convert_expr(
                 ctx,
-                crate::graph::item_arena::alloc_current(v.expression.clone()),
+                crate::graph::item_arena::alloc_current(Box::new(v.expression.arena_copy())),
             ),
             body: list_ids(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),

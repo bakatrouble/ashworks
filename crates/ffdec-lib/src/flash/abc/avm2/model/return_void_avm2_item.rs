@@ -23,6 +23,17 @@ pub struct ReturnVoidAvm2Item {
 }
 
 impl ReturnVoidAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+        }
+    }
+}
+
+impl ReturnVoidAvm2Item {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
@@ -89,9 +100,7 @@ impl GraphTargetItem for ReturnVoidAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

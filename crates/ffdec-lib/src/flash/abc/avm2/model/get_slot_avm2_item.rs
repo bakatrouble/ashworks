@@ -42,8 +42,11 @@ pub struct GetSlotAvm2Item {
     pub slot_type: Option<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for GetSlotAvm2Item {
-    fn clone(&self) -> Self {
+impl GetSlotAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             slot_name_index: self.slot_name_index,
@@ -176,14 +179,7 @@ impl GraphTargetItem for GetSlotAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            slot_name_index: self.slot_name_index,
-            scope: self.scope,
-            slot_object: self.slot_object,
-            slot_index: self.slot_index,
-            slot_type: self.slot_type,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

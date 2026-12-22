@@ -57,7 +57,7 @@ fn nan_and_dnan_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(nan.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(nan.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(nan.arena_copy()))
             )),
             &local_data
         ),
@@ -71,7 +71,7 @@ fn nan_and_dnan_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(dnan.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(dnan.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(dnan.arena_copy()))
             )),
             &local_data
         ),
@@ -89,7 +89,7 @@ fn global_invalid_unparsed_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(global.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(global.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(global.arena_copy()))
             )),
             &local_data
         ),
@@ -124,7 +124,7 @@ fn namespace_and_finddef_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(pkg.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(pkg.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(pkg.arena_copy()))
             )),
             &local_data
         ),
@@ -174,7 +174,7 @@ fn checkfilter_hasnext_in_items() {
     assert_eq!(
         render(
             &**ffdec_lib::graph::unit_arena::must_rc(has_next.return_type(
-                ffdec_lib::graph::item_arena::alloc_current(Box::new(has_next.clone()))
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(has_next.arena_copy()))
             )),
             &local_data
         ),

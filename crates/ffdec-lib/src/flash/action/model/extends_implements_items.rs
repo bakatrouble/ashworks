@@ -50,8 +50,11 @@ pub struct ExtendsActionItem {
     pub superclass: crate::graph::item_arena::ItemId,
 }
 
-impl Clone for ExtendsActionItem {
-    fn clone(&self) -> Self {
+impl ExtendsActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             subclass: self.subclass,
@@ -147,11 +150,7 @@ impl GraphTargetItem for ExtendsActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            subclass: self.subclass,
-            superclass: self.superclass,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
@@ -207,8 +206,11 @@ pub struct ImplementsOpActionItem {
     pub superclasses: Vec<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for ImplementsOpActionItem {
-    fn clone(&self) -> Self {
+impl ImplementsOpActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             subclass: self.subclass,
@@ -313,11 +315,7 @@ impl GraphTargetItem for ImplementsOpActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            subclass: self.subclass,
-            superclasses: self.superclasses.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

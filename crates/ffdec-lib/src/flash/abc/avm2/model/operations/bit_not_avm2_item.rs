@@ -26,6 +26,17 @@ pub struct BitNotAvm2Item {
 }
 
 impl BitNotAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            unary: self.unary.arena_copy(),
+        }
+    }
+}
+
+impl BitNotAvm2Item {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
@@ -154,9 +165,7 @@ impl GraphTargetItem for BitNotAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            unary: self.unary.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

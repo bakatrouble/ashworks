@@ -28,6 +28,17 @@ pub struct GetTimeActionItem {
 }
 
 impl GetTimeActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+        }
+    }
+}
+
+impl GetTimeActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
@@ -92,9 +103,7 @@ impl GraphTargetItem for GetTimeActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
@@ -126,6 +135,17 @@ impl SimpleValue for GetTimeActionItem {
 #[derive(Debug, Clone)]
 pub struct GetVersionActionItem {
     action_item: ActionItemBase,
+}
+
+impl GetVersionActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+        }
+    }
 }
 
 impl GetVersionActionItem {
@@ -185,9 +205,7 @@ impl GraphTargetItem for GetVersionActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

@@ -23,6 +23,19 @@ pub struct PushItem {
 }
 
 impl PushItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            as_comment: self.as_comment,
+            comment: self.comment.clone(),
+        }
+    }
+}
+
+impl PushItem {
     /// Constructs a push item over `value` (Java constructor).
     #[must_use]
     #[expect(
@@ -115,11 +128,7 @@ impl GraphTargetItem for PushItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            as_comment: self.as_comment,
-            comment: self.comment.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn get_not_coerced(

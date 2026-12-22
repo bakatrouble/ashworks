@@ -23,8 +23,11 @@ pub struct AlchemySignExtendAvm2Item {
     pub size: i32,
 }
 
-impl Clone for AlchemySignExtendAvm2Item {
-    fn clone(&self) -> Self {
+impl AlchemySignExtendAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             size: self.size,
@@ -113,10 +116,7 @@ impl GraphTargetItem for AlchemySignExtendAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            size: self.size,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

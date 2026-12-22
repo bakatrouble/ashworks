@@ -37,8 +37,11 @@ pub struct IfItem {
     pub on_false_part: Option<GraphPartRef>,
 }
 
-impl Clone for IfItem {
-    fn clone(&self) -> Self {
+impl IfItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             base: self.base.clone(),
             expression: self.expression,
@@ -174,14 +177,6 @@ impl GraphTargetItem for IfItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-            expression: self.expression,
-            on_true: self.on_true.clone(),
-            on_false: self.on_false.clone(),
-            decision_part: self.decision_part.clone(),
-            on_true_part: self.on_true_part.clone(),
-            on_false_part: self.on_false_part.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 }

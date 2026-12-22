@@ -18,6 +18,17 @@ pub struct DefaultItem {
 }
 
 impl DefaultItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+        }
+    }
+}
+
+impl DefaultItem {
     /// Constructs a default item (Java constructor: dialect only).
     #[must_use]
     pub fn new(dialect: Option<Rc<dyn GraphTargetDialect>>) -> Self {
@@ -64,8 +75,6 @@ impl GraphTargetItem for DefaultItem {
         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            base: self.base.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 }

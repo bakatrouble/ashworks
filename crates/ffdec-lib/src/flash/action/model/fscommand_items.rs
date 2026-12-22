@@ -49,8 +49,11 @@ pub struct FSCommandActionItem {
     pub parameter: Option<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for FSCommandActionItem {
-    fn clone(&self) -> Self {
+impl FSCommandActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             command: self.command,
@@ -156,11 +159,7 @@ impl GraphTargetItem for FSCommandActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            command: self.command,
-            parameter: self.parameter,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
@@ -224,8 +223,11 @@ pub struct FSCommand2ActionItem {
     pub arguments: Vec<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for FSCommand2ActionItem {
-    fn clone(&self) -> Self {
+impl FSCommand2ActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
             arguments: self.arguments.clone(),
@@ -321,10 +323,7 @@ impl GraphTargetItem for FSCommand2ActionItem {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            action_item: self.action_item.clone(),
-            arguments: self.arguments.clone(),
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

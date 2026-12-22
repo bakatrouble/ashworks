@@ -61,12 +61,14 @@ pub struct LocalRegAvm2Item {
     pub type_item: Option<crate::graph::item_arena::ItemId>,
 }
 
-impl Clone for LocalRegAvm2Item {
-    fn clone(&self) -> Self {
+impl LocalRegAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
             reg_index: self.reg_index,
-            // Java shallow clone shares `computedValue`.
             computed_value: self.computed_value,
             computed_ir: self.computed_ir.clone(),
             type_item: self.type_item,
@@ -235,14 +237,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(Self {
-            avm2: self.avm2.clone(),
-            reg_index: self.reg_index,
-            // Java shallow clone shares `computedValue`.
-            computed_value: self.computed_value,
-            computed_ir: self.computed_ir.clone(),
-            type_item: self.type_item,
-        })
+        Box::new(self.arena_copy())
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
