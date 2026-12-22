@@ -37,37 +37,26 @@ use crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
 /// The defaults-only entry points above leave
 /// these at `ConvertData::new()` defaults.
 #[derive(Debug, Clone, Default)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
-)]
 pub struct BatchPackSettings {
-    /// Java `ignoreFrameScripts`.
-    pub ignore_frame_scripts: bool,
-    /// Java `ignoreAccessibility`.
-    pub ignore_accessibility: bool,
-    /// Java `exportEmbed`.
-    pub export_embed: bool,
-    /// Java `exportEmbedFlaMode`.
-    pub export_embed_fla_mode: bool,
     /// Java `assetsDir` (`None` keeps the default).
     pub assets_dir: Option<String>,
-    /// Java `includeAllClasses` tail gate.
-    pub include_all_classes: bool,
     /// Document class qualified name (tail owner).
     pub document_class: Option<String>,
     /// Synthesized [Embed] header lines by class
     /// (master `embed_lines_by_class` precompute;
     /// seeded into `ConvertData.embed_lines`).
     pub embed_lines: HashMap<String, Vec<String>>,
-    /// Heuristic local variable naming
-    /// (port extension; default false).
-    pub heuristic_local_names: bool,
     /// Deobfuscation level (`None`
     /// = Java `autoDeobfuscate=false`).
     /// Seeds `ConvertData.deobfuscation_mode`
     /// (`DeobfuscationLevel.level()`).
     pub deobfuscation_level: Option<DeobfuscationLevel>,
+    /// Flag bits: ignore-frame-scripts /
+    /// ignore-accessibility / export-embed /
+    /// export-embed-FLA-mode / include-all-classes /
+    /// heuristic-local-names (see the `*_FLAG`
+    /// consts in the impl below).
+    pub(super) flags: u32,
 }
 
 /// Settings-carrying pack snapshot: the pack's own
@@ -167,12 +156,12 @@ pub(super) fn render_one_with(
         let mut convert_data = ConvertData::new();
         convert_data.parallel_seed = render_seed;
         convert_data.abc_pos = snap.abc_index;
-        convert_data.ignore_frame_scripts = settings.ignore_frame_scripts;
-        convert_data.ignore_accessibility = settings.ignore_accessibility;
-        convert_data.export_embed = settings.export_embed;
-        convert_data.export_embed_fla_mode = settings.export_embed_fla_mode;
+        convert_data.ignore_frame_scripts = settings.ignore_frame_scripts();
+        convert_data.ignore_accessibility = settings.ignore_accessibility();
+        convert_data.export_embed = settings.export_embed();
+        convert_data.export_embed_fla_mode = settings.export_embed_fla_mode();
         convert_data.embed_lines.clone_from(&settings.embed_lines);
-        convert_data.heuristic_local_names = settings.heuristic_local_names;
+        convert_data.heuristic_local_names = settings.heuristic_local_names();
         convert_data.deobfuscation_mode = settings
             .deobfuscation_level
             .map_or(0, |level| level.level());
@@ -191,7 +180,7 @@ pub(super) fn render_one_with(
             &mut generated,
         );
         // Include-all-classes tail (ScriptPack.java:486-493).
-        if settings.include_all_classes
+        if settings.include_all_classes()
             && settings.document_class.as_deref() == Some(pack.class_path_raw().as_str())
         {
             text.push_str("//Include all classes in the build\r\n");

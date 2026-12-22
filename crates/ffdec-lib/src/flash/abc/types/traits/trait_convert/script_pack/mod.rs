@@ -34,6 +34,7 @@ use crate::flash::swf::Swf;
 use crate::graph::dotted_chain::DottedChain;
 
 pub mod batch;
+pub mod batch_pack_accessors;
 pub mod batch_settings;
 pub mod batch_settings_seq;
 pub mod method_prefetch;

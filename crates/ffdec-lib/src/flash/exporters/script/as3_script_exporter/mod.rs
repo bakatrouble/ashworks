@@ -205,18 +205,19 @@ pub fn export_action_script3(
     // index-ordered; assembly below stays in job
     // order. A failed outcome falls back to the
     // sequential render (identical panic behavior).
-    let batch_settings = BatchPackSettings {
-        ignore_frame_scripts: effective_settings.ignore_frame_scripts(),
-        ignore_accessibility: effective_settings.ignore_accessibility(),
-        export_embed: effective_settings.export_embed(),
-        export_embed_fla_mode: effective_settings.export_embed_fla_mode(),
-        assets_dir: effective_settings.assets_dir.clone(),
-        include_all_classes: effective_settings.include_all_classes(),
-        document_class: document_class.clone(),
-        embed_lines: embed_lines.clone(),
-        heuristic_local_names: effective_settings.heuristic_local_names(),
-        deobfuscation_level: effective_settings.deobfuscation_level,
-    };
+    let mut batch_settings = BatchPackSettings::default();
+    batch_settings
+        .assets_dir
+        .clone_from(&effective_settings.assets_dir);
+    batch_settings.document_class.clone_from(&document_class);
+    batch_settings.embed_lines.clone_from(&embed_lines);
+    batch_settings.deobfuscation_level = effective_settings.deobfuscation_level;
+    batch_settings.set_ignore_frame_scripts(effective_settings.ignore_frame_scripts());
+    batch_settings.set_ignore_accessibility(effective_settings.ignore_accessibility());
+    batch_settings.set_export_embed(effective_settings.export_embed());
+    batch_settings.set_export_embed_fla_mode(effective_settings.export_embed_fla_mode());
+    batch_settings.set_include_all_classes(effective_settings.include_all_classes());
+    batch_settings.set_heuristic_local_names(effective_settings.heuristic_local_names());
     // Indexed entry: SWF-wide index (same
     // construction as `indexing` above).
     let index_abcs = swf.abc_list();
