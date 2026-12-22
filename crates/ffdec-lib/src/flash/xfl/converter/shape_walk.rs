@@ -12,6 +12,7 @@ use crate::flash::types::shaperecords::style_change_record::StyleChangeRecord;
 use super::context::Converter;
 use super::shape::{ShapePlane, transform_point};
 use super::shape_styles::{fill_entries, stroke_entries};
+use crate::numconv::round_to_i32;
 
 /// Walk flag: morph-shape segmentation.
 pub(super) const WALK_MORPHSHAPE: u8 = 1;
@@ -188,13 +189,9 @@ impl ShapePlaneWalk<'_, '_> {
         }
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "convertShapeLayer segmentation loop"
-    )]
     pub(super) fn process_straight(&mut self, sr: &StraightEdgeRecord) {
-        let nx = f64::from(sr.change_x(self.x.round() as i32));
-        let ny = f64::from(sr.change_y(self.y.round() as i32));
+        let nx = f64::from(sr.change_x(round_to_i32(self.x)));
+        let ny = f64::from(sr.change_y(round_to_i32(self.y)));
         let (tx, ty) = transform_point(self.mat, nx * self.scale, ny * self.scale);
         self.pending.push(EdgeSegment::LineTo(tx, ty));
         self.x = nx;

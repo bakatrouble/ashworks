@@ -27,14 +27,11 @@ use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::with_item_mut;
 use crate::graph::unit_arena::must_rc;
+use crate::numconv::round_to_i32;
 
 /// Property index resolution (Java `ActionGetProperty`
 /// inline code; the SEVERE log lines are dropped).
 #[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "(int) Math.round(...) cast truncates toward zero"
-)]
 pub fn property_index(item: ItemId) -> i32 {
     with_item(item, |item| {
         let Some(direct) = item.as_any().downcast_ref::<DirectValueActionItem>() else {
@@ -44,8 +41,8 @@ pub fn property_index(item: ItemId) -> i32 {
             PushValue::Int(value) => {
                 i32::try_from(*value).unwrap_or(if *value < 0 { i32::MIN } else { i32::MAX })
             }
-            PushValue::Double(value) => value.round() as i32,
-            PushValue::Float(value) => value.round() as i32,
+            PushValue::Double(value) => round_to_i32(*value),
+            PushValue::Float(value) => round_to_i32(f64::from(*value)),
             _ if direct.is_string() => direct.java_to_string().trim().parse::<i32>().unwrap_or(0),
             _ => 0,
         }

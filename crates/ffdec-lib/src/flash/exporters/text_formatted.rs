@@ -13,6 +13,7 @@ use crate::flash::types::text_record::TextRecord;
 use super::text_exporter::StaticText;
 use super::text_formatted_render::{render_glyphs, render_spacing_tables};
 use crate::flash::types::matrix::java_float_to_string;
+use crate::numconv::round_to_i32;
 
 /// Font surface for formatted rendering (Java
 /// `FontTag` subset: code table, advances,
@@ -67,10 +68,6 @@ impl FormattedFont {
 
 /// Advance at a font size (Java `getAdvance` :917-935).
 #[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "(int) Math.round cast truncates by design"
-)]
 pub fn get_advance(
     font: &FormattedFont,
     glyph_index: i32,
@@ -83,7 +80,7 @@ pub fn get_advance(
         let advance = f64::from(text_height)
             * f64::from(font.get_glyph_advance(glyph_index) + kerning)
             / (f64::from(font.divider) * 1024.0);
-        advance.round() as i32
+        round_to_i32(advance)
     } else {
         0
     }

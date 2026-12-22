@@ -12,6 +12,7 @@ use ash_xfl::{
 
 use crate::flash::types::filters::filter::Filter;
 use crate::flash::types::rgba::Rgba;
+use crate::numconv::round_to_i32;
 use core::f64::consts::PI;
 
 fn hex(color: &Rgba) -> String {
@@ -161,8 +162,7 @@ const CONTRAST_MAP: [f64; 101] = [
 
 fn norm_hue(h: f64) -> i32 {
     let h = if h.is_nan() { -PI } else { h };
-    #[expect(clippy::cast_possible_truncation, reason = "(int) Math.round cast")]
-    let mut ret = (h * 180.0 / PI).round() as i32;
+    let mut ret = round_to_i32(h * 180.0 / PI);
     while ret > 180 {
         ret -= 360;
     }
@@ -172,18 +172,13 @@ fn norm_hue(h: f64) -> i32 {
     ret
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "Math.round casts; sentinel values are compared exactly"
-)]
 fn norm_brightness(b: f64) -> i32 {
-    if b.is_nan() { -100 } else { b.round() as i32 }
+    if b.is_nan() { -100 } else { round_to_i32(b) }
 }
 
 #[expect(
-    clippy::cast_possible_truncation,
     clippy::float_cmp,
-    reason = "Math.round casts; sentinel values are compared exactly"
+    reason = "sentinel saturation value is compared exactly"
 )]
 fn norm_saturation(s: f64) -> i32 {
     if s.is_nan() {
@@ -191,22 +186,21 @@ fn norm_saturation(s: f64) -> i32 {
     } else if s == 1.0 {
         0
     } else if s - 1.0 < 0.0 {
-        ((s - 1.0) * 100.0).round() as i32
+        round_to_i32((s - 1.0) * 100.0)
     } else {
-        (((s - 1.0) * 100.0) / 3.0).round() as i32
+        round_to_i32(((s - 1.0) * 100.0) / 3.0)
     }
 }
 
 #[expect(
-    clippy::cast_possible_truncation,
     clippy::float_cmp,
-    reason = "Math.round casts; sentinel values are compared exactly"
+    reason = "sentinel contrast value is compared exactly"
 )]
 fn norm_contrast(c: f64) -> i32 {
     if c == 127.0 {
         0
     } else if c - 127.0 < 0.0 {
-        ((c - 127.0) * 100.0 / 127.0).round() as i32
+        round_to_i32((c - 127.0) * 100.0 / 127.0)
     } else {
         let c = (c - 127.0) / 127.0;
         let c = (c * 100.0).round() / 100.0;

@@ -9,6 +9,7 @@ use crate::flash::types::text_record::TextRecord;
 use super::context::Converter;
 use super::shape::UNIT_DIVISOR;
 use crate::flash::types::kerning_record::KerningRecord;
+use crate::numconv::round_to_i32;
 
 /// Default font name fallback (Java
 /// `FontTag.getDefaultFontName` first
@@ -299,10 +300,6 @@ fn kerning_adjustment(info: &FontInfo, g1: i32, g2: i32) -> i32 {
 /// (leftMargins, letterSpacings, lineSpacing)
 /// in twips.
 #[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "(int) Math.round casts in layout metrics"
-)]
 pub fn records_attributes(
     converter: &Converter<'_>,
     records: &[TextRecord],
@@ -338,8 +335,7 @@ pub fn records_attributes(
                 top = ascent;
             } else {
                 top += ascent + descent;
-                #[expect(clippy::cast_possible_truncation, reason = "(int) Math.round cast")]
-                let topint = (top * UNIT_DIVISOR).round() as i32;
+                let topint = round_to_i32(top * UNIT_DIVISOR);
                 line_spacing = record.y_offset - topint;
                 top += f64::from(line_spacing) / UNIT_DIVISOR;
             }
@@ -364,7 +360,7 @@ pub fn records_attributes(
                     .copied()
                     .unwrap_or(0);
                 let default_advance =
-                    (f64::from(text_height) * f64::from(advance + kerning) / 1024.0).round() as i32;
+                    round_to_i32(f64::from(text_height) * f64::from(advance + kerning) / 1024.0);
                 let new_spacing = entry.glyph_advance - default_advance;
                 if record.glyph_entries.len() == 1 {
                     letter_spacing = 0;

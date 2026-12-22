@@ -7,6 +7,7 @@
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::motion_tween_fit::dual_progress;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
+use crate::numconv::round_to_i32;
 
 /// Recovered alpha curve (Java `AlphaCurve`).
 #[derive(Debug, Clone, Copy)]
@@ -58,8 +59,7 @@ pub fn fit_alpha(
             return Ok(None);
         }
         previous = value;
-        #[expect(clippy::cast_possible_truncation, reason = "percent in 0..=100")]
-        let percent = (value * 100.0).round() as i32;
+        let percent = round_to_i32(value * 100.0);
         if !same_quantized(
             (f64::from(percent) * 256.0 / 100.0).round(),
             (value * 256.0).round(),

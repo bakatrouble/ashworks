@@ -10,15 +10,13 @@
 //!), which every `ColorTransform.apply`
 //! overload except the image one delegates to.
 
+use crate::numconv::round_to_i32;
+
 /// Java `cut(double)` clamp (Filtering.java:623-632):
 /// round, then clamp to 0..=255.
 #[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "(int) Math.round cast truncates by design"
-)]
 pub fn cut(value: f64) -> i32 {
-    let rounded = value.round() as i32;
+    let rounded = round_to_i32(value);
     rounded.clamp(0, 255)
 }
 

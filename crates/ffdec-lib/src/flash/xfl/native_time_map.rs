@@ -3,6 +3,7 @@
 //! curves (Java `NativeTimeMap`,
 //! `NativeTimeMap.java:19-128`).
 
+use crate::numconv::round_to_i32;
 /// TimeMap kind (Java `NativeTimeMap.Type`).
 use std::f64::consts::PI;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -161,8 +162,7 @@ impl NativeTimeMap {
                 let frame = t * intervals;
                 let mut start = 0_i32;
                 for j in 1..=self.strength {
-                    #[expect(clippy::cast_possible_truncation, reason = "bounded frame widths")]
-                    let width = ((intervals / (f64::from(j) * harmonic)).round() as i32)
+                    let width = (round_to_i32(intervals / (f64::from(j) * harmonic)))
                         .min(self.intervals - start);
                     if width <= 0 {
                         break;

@@ -12,18 +12,15 @@ use ash_xfl::{Frame as XflFrame, MorphHint, RawAttrs};
 use super::classic_tween_detector::TweenRange;
 use super::morph_shape_tween::{Curve, MorphSample, sample_element};
 use crate::flash::xfl::converter::timeline::KEY_MODE_SHAPE_TWEEN;
+use crate::numconv::round_to_i32;
 
 struct Match {
     end_pos: usize,
     acceleration: i32,
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "(int) Math.round cast on blended deltas"
-)]
 fn blend(start: i32, end: i32, progress: f64) -> i32 {
-    start + ((f64::from(end - start) * progress).round() as i32)
+    start + (round_to_i32(f64::from(end - start) * progress))
 }
 
 fn matches(predicted: i32, actual: i32) -> bool {
@@ -65,11 +62,7 @@ pub fn fit(
         numerator += quad_val * (f64::from(sample.ratio - first.ratio) / delta - time_param);
         denominator += quad_val * quad_val;
     }
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "ease checked against [-100, 100] next"
-    )]
-    let ease = (100.0 * numerator / denominator).round() as i32;
+    let ease = round_to_i32(100.0 * numerator / denominator);
     if !(-100..=100).contains(&ease) {
         return None;
     }

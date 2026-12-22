@@ -4,6 +4,7 @@
 //! numeric/color/gradient parsing,
 //! `FilterTweenDetector.java:165-236` subset).
 
+use crate::numconv::round_to_i32;
 use ash_xfl::GradientEntryData;
 
 fn parse_hex_color(hex: &str) -> Option<u32> {
@@ -71,8 +72,7 @@ pub(crate) fn channel_values(
         {
             return None;
         }
-        #[expect(clippy::cast_possible_truncation, reason = "ratio in 0..=1 validated")]
-        let index = (ratio * 255.0).round() as i32;
+        let index = round_to_i32(ratio * 255.0);
         if index < previous_ratio {
             return None;
         }

@@ -30,6 +30,7 @@ use crate::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
 use crate::flash::xfl::converter::context::Converter;
 use crate::flash::xfl::converter::shape::convert_shape_planes;
 use crate::flash::xfl::converter::shape::matrix_abcd;
+use crate::numconv::round_to_i32;
 
 pub(crate) fn morph_pose(
     tag: &ResolvedTag,
@@ -68,13 +69,9 @@ pub(crate) fn morph_pose(
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "(int) Math.round cast on the morph ratio"
-)]
 pub(super) fn lerp_i32(start: i32, end: i32, ratio: i32) -> i32 {
     let ratio = ratio.clamp(0, 65535);
-    start + ((f64::from(end - start) * f64::from(ratio) / 65535.0).round() as i32)
+    start + (round_to_i32(f64::from(end - start) * f64::from(ratio) / 65535.0))
 }
 
 fn lerp_color(start: &Rgba, end: &Rgba, ratio: i32) -> Rgba {

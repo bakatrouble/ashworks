@@ -12,6 +12,7 @@ use crate::flash::xfl::filter_tween_detector;
 use crate::flash::xfl::motion_tween_segments::Segment;
 use crate::flash::xfl::native_time_map::NativeTimeMap;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
+use crate::numconv::round_to_i32;
 
 pub(crate) const POSITION_TOLERANCE: f64 = 0.051;
 pub(crate) const MATRIX_TOLERANCE: f64 = 2.0 / 65536.0;
@@ -211,11 +212,7 @@ pub fn fit_quadratic(
     if minimum > maximum || basis_sq_sum == 0.0 {
         return Ok(None);
     }
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "strength bounded by [-100, 100]"
-    )]
-    let strength = (residual_sum / basis_sq_sum).round() as i32;
+    let strength = round_to_i32(residual_sum / basis_sq_sum);
     Ok(Some(strength.clamp(minimum as i32, maximum as i32)))
 }
 
@@ -281,11 +278,7 @@ pub fn fit_dual_quadratic(
     if lower > upper || basis_sq_sum == 0.0 {
         return Ok(None);
     }
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "strength bounded by [-100, 100]"
-    )]
-    let strength = (residual_sum / basis_sq_sum).round() as i32;
+    let strength = round_to_i32(residual_sum / basis_sq_sum);
     let strength = strength.clamp(lower as i32, upper as i32);
     let curve = [
         begin,
