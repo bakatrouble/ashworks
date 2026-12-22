@@ -83,6 +83,7 @@ pub mod query_call;
 pub mod query_type;
 pub mod resolve_pops;
 pub(crate) mod resolve_pops_assign;
+pub(crate) mod resolve_pops_phases;
 pub(crate) mod resolve_pops_tree;
 pub mod shape;
 pub mod simplify;

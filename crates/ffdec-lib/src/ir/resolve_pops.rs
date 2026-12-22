@@ -47,8 +47,9 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use super::cond_tails_check::is_block_stmt;
-use super::final_process_as2::is_function_stmt;
+use super::resolve_pops_phases::{
+    assign_pop_targets, collect_push_indices, recurse_into_stmt, unresolved_pop_orders,
+};
 use super::{ExprKind, ExprRef, Stmt};
 
 pub(super) fn is_exit_stmt(stmt: &Stmt) -> bool {
@@ -80,7 +81,7 @@ pub(super) fn is_exit_if(stmt: &Stmt) -> bool {
     exit_branch.is_some_and(|branch| branch.last().is_some_and(is_exit_stmt))
 }
 
-fn is_set_temporary(stmt: &Stmt) -> bool {
+pub(super) fn is_set_temporary(stmt: &Stmt) -> bool {
     matches!(stmt, Stmt::TempAssign { .. } | Stmt::TempDecl { .. })
 }
 
@@ -227,7 +228,11 @@ pub(super) fn collect_pop_ptrs_expr(
 /// Unresolved pop ptrs of a statement in legacy
 /// `getAllSubItemsRecursively` order (stmt itself
 /// pop first, then direct exprs, then sublists).
-fn collect_pop_ptrs_stmt(stmt: &Stmt, out: &mut Vec<(usize, i64)>, seen: &mut HashSet<usize>) {
+pub(super) fn collect_pop_ptrs_stmt(
+    stmt: &Stmt,
+    out: &mut Vec<(usize, i64)>,
+    seen: &mut HashSet<usize>,
+) {
     if matches!(stmt, Stmt::Pop(None, _)) {
         // Statement-level pops have no expr pointer;
         // use a synthetic per-stmt slot keyed by the
@@ -245,26 +250,10 @@ fn collect_pop_ptrs_stmt(stmt: &Stmt, out: &mut Vec<(usize, i64)>, seen: &mut Ha
     }
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn resolve_pops_after_exit_ifs(list: &mut Vec<Stmt>) {
     let mut i = 0;
     while i < list.len() {
-        if is_block_stmt(&list[i]) || is_function_stmt(&list[i]) {
-            if is_function_stmt(&list[i]) {
-                if let Stmt::Expr(e) = &mut list[i] {
-                    let expr_mut = Rc::make_mut(e);
-                    if let ExprKind::As2Function { body, .. } = &mut expr_mut.kind {
-                        resolve_pops_after_exit_ifs(body);
-                    }
-                }
-            } else {
-                for sub in list[i].subs_mut() {
-                    resolve_pops_after_exit_ifs(sub);
-                }
-            }
+        if recurse_into_stmt(list, i) {
             i += 1;
             continue;
         }
@@ -272,72 +261,18 @@ pub fn resolve_pops_after_exit_ifs(list: &mut Vec<Stmt>) {
             i += 1;
             continue;
         }
-        // Collect unresolved pops (discovery order,
-        // retained creation orders for matching).
-        let stmt_pop_order = match &list[i] {
-            Stmt::Pop(None, order) => Some(*order),
-            _ => None,
-        };
-        let mut pop_ptrs: Vec<(usize, i64)> = Vec::new();
-        let mut seen: HashSet<usize> = HashSet::new();
-        collect_pop_ptrs_stmt(&list[i], &mut pop_ptrs, &mut seen);
-        let mut orders: Vec<i64> = pop_ptrs.iter().map(|(_, order)| *order).collect();
-        if let Some(order) = stmt_pop_order {
-            orders.push(order);
-        }
-        orders.sort_unstable();
-        orders.dedup();
+        let (orders, pop_ptrs, stmt_pop_order) = unresolved_pop_orders(&list[i]);
         let pop_count = orders.len();
         if pop_count == 0 {
             i += 1;
             continue;
         }
-        let mut push_indices: Vec<usize> = Vec::new();
-        let mut start = i;
-        while start > 0 {
-            start -= 1;
-            let prev = &list[start];
-            if matches!(prev, Stmt::Push { .. }) {
-                push_indices.insert(0, start);
-                if push_indices.len() == pop_count {
-                    break;
-                }
-            } else if !is_set_temporary(prev) && !is_exit_if(prev) {
-                break;
-            }
-        }
+        let push_indices = collect_push_indices(list, i, pop_count);
         if push_indices.len() != pop_count || !can_move_pushed_values(list, &push_indices, i) {
             i += 1;
             continue;
         }
-        // Assignments by retained order (Java:
-        // sorted orders, reversed push assignment).
-        let mut targets: Vec<(usize, ExprRef)> = Vec::new();
-        let mut stmt_value: Option<ExprRef> = None;
-        for (p, order) in orders.iter().enumerate() {
-            let push_index = push_indices[push_indices.len() - 1 - p];
-            let Stmt::Push {
-                value: Some(value), ..
-            } = &list[push_index]
-            else {
-                continue;
-            };
-            for (ptr, pop_order) in &pop_ptrs {
-                if pop_order == order {
-                    targets.push((*ptr, value.clone()));
-                }
-            }
-            if stmt_pop_order == Some(*order) {
-                stmt_value = Some(value.clone());
-            }
-        }
-        if let (Some(order), Some(value)) = (stmt_pop_order, stmt_value) {
-            list[i] = Stmt::Pop(Some(value), order);
-        }
-        super::resolve_pops_assign::assign_pops_stmt(&mut list[i], &targets);
-        for &push_index in push_indices.iter().rev() {
-            list.remove(push_index);
-        }
+        assign_pop_targets(list, i, &orders, &push_indices, &pop_ptrs, stmt_pop_order);
         i += 1;
     }
 }
