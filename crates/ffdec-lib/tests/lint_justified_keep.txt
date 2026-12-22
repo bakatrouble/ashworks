@@ -238,7 +238,6 @@ clippy::float_cmp|flash/math/area/curve_find_intersect.rs|1|invariant stated in 
 clippy::float_cmp|flash/math/area/curve_find_intersect_parts.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/math/area/curve_insert.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/math/area/curve_link.rs|1|invariant stated in the src attribute reason
-clippy::float_cmp|flash/math/area/curve_rect_crossings.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/math/area/curve_segment.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/math/area/order1.rs|1|invariant stated in the src attribute reason
 clippy::float_cmp|flash/math/area/order3_tfory.rs|1|invariant stated in the src attribute reason

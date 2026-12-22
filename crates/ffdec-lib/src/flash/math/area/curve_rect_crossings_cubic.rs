@@ -4,15 +4,13 @@
 //! rectangle-crossing statics).
 use super::curve::{Curve, RECT_INTERSECTS};
 use super::curve_rect_crossings::RectCrossingsForLineArgs;
+use crate::flash::math::point2d::{Point2d, Rect2d};
 
 /// Arguments for the early-exit phase of
 /// `rect_crossings_for_cubic`.
 struct RectCubicEarlyExitArgs {
     pub crossings: i32,
-    pub rxmin: f64,
-    pub rymin: f64,
-    pub rxmax: f64,
-    pub rymax: f64,
+    pub bounds: Rect2d,
     pub x0: f64,
     pub y0: f64,
     pub xc0: f64,
@@ -26,10 +24,7 @@ struct RectCubicEarlyExitArgs {
 
 pub struct RectCrossingsForCubicArgs {
     pub crossings_in: i32,
-    pub rxmin: f64,
-    pub rymin: f64,
-    pub rxmax: f64,
-    pub rymax: f64,
+    pub bounds: Rect2d,
     pub x0: f64,
     pub y0: f64,
     pub xc0_in: f64,
@@ -45,10 +40,7 @@ impl Curve {
     fn rect_cubic_early_exit(args: &RectCubicEarlyExitArgs) -> Option<i32> {
         let RectCubicEarlyExitArgs {
             crossings: crossings_in,
-            rxmin,
-            rymin,
-            rxmax,
-            rymax,
+            bounds,
             x0,
             y0,
             xc0,
@@ -60,44 +52,61 @@ impl Curve {
             level,
         } = *args;
         let mut crossings = crossings_in;
-        if (y0 >= rymax && yc0 >= rymax && yc1 >= rymax && y1 >= rymax)
-            || (y0 <= rymin && yc0 <= rymin && yc1 <= rymin && y1 <= rymin)
+        if (y0 >= bounds.max_y()
+            && yc0 >= bounds.max_y()
+            && yc1 >= bounds.max_y()
+            && y1 >= bounds.max_y())
+            || (y0 <= bounds.min_y()
+                && yc0 <= bounds.min_y()
+                && yc1 <= bounds.min_y()
+                && y1 <= bounds.min_y())
         {
             return Some(crossings);
         }
-        if x0 <= rxmin && xc0 <= rxmin && xc1 <= rxmin && x1 <= rxmin {
+        if x0 <= bounds.min_x()
+            && xc0 <= bounds.min_x()
+            && xc1 <= bounds.min_x()
+            && x1 <= bounds.min_x()
+        {
             return Some(crossings);
         }
-        if x0 >= rxmax && xc0 >= rxmax && xc1 >= rxmax && x1 >= rxmax {
+        if x0 >= bounds.max_x()
+            && xc0 >= bounds.max_x()
+            && xc1 >= bounds.max_x()
+            && x1 >= bounds.max_x()
+        {
             if y0 < y1 {
-                if y0 <= rymin && y1 > rymin {
+                if y0 <= bounds.min_y() && y1 > bounds.min_y() {
                     crossings += 1;
                 }
-                if y0 < rymax && y1 >= rymax {
+                if y0 < bounds.max_y() && y1 >= bounds.max_y() {
                     crossings += 1;
                 }
             } else if y1 < y0 {
-                if y1 <= rymin && y0 > rymin {
+                if y1 <= bounds.min_y() && y0 > bounds.min_y() {
                     crossings -= 1;
                 }
-                if y1 < rymax && y0 >= rymax {
+                if y1 < bounds.max_y() && y0 >= bounds.max_y() {
                     crossings -= 1;
                 }
             }
             return Some(crossings);
         }
-        if (x0 > rxmin && x0 < rxmax && y0 > rymin && y0 < rymax)
-            || (x1 > rxmin && x1 < rxmax && y1 > rymin && y1 < rymax)
+        if (x0 > bounds.min_x()
+            && x0 < bounds.max_x()
+            && y0 > bounds.min_y()
+            && y0 < bounds.max_y())
+            || (x1 > bounds.min_x()
+                && x1 < bounds.max_x()
+                && y1 > bounds.min_y()
+                && y1 < bounds.max_y())
         {
             return Some(RECT_INTERSECTS);
         }
         if level > 52 {
             return Some(Self::rect_crossings_for_line(&RectCrossingsForLineArgs {
                 crossings_in: crossings,
-                rxmin,
-                rymin,
-                rxmax,
-                rymax,
+                bounds,
                 x0,
                 y0,
                 x1,
@@ -111,10 +120,7 @@ impl Curve {
     pub fn rect_crossings_for_cubic(args: &RectCrossingsForCubicArgs) -> i32 {
         let RectCrossingsForCubicArgs {
             crossings_in,
-            rxmin,
-            rymin,
-            rxmax,
-            rymax,
+            bounds,
             x0,
             y0,
             xc0_in,
@@ -129,10 +135,7 @@ impl Curve {
         let (mut xc0, mut yc0, mut xc1, mut yc1) = (xc0_in, yc0_in, xc1_in, yc1_in);
         if let Some(done) = Self::rect_cubic_early_exit(&RectCubicEarlyExitArgs {
             crossings,
-            rxmin,
-            rymin,
-            rxmax,
-            rymax,
+            bounds,
             x0,
             y0,
             xc0,
@@ -145,48 +148,41 @@ impl Curve {
         }) {
             return done;
         }
-        let mut xmid = f64::midpoint(xc0, xc1);
-        let mut ymid = f64::midpoint(yc0, yc1);
+        let mut mid = Point2d::new(f64::midpoint(xc0, xc1), f64::midpoint(yc0, yc1));
         xc0 = f64::midpoint(x0, xc0);
         yc0 = f64::midpoint(y0, yc0);
         xc1 = f64::midpoint(xc1, x1);
         yc1 = f64::midpoint(yc1, y1);
-        let xc0m = f64::midpoint(xc0, xmid);
-        let yc0m = f64::midpoint(yc0, ymid);
-        let xm_b = f64::midpoint(xmid, xc1);
-        let ym_b = f64::midpoint(ymid, yc1);
-        xmid = f64::midpoint(xc0m, xm_b);
-        ymid = f64::midpoint(yc0m, ym_b);
-        if xmid.is_nan() || ymid.is_nan() {
+        let left_mid = Point2d::new(f64::midpoint(xc0, mid.x), f64::midpoint(yc0, mid.y));
+        let right_mid = Point2d::new(f64::midpoint(mid.x, xc1), f64::midpoint(mid.y, yc1));
+        mid = Point2d::new(
+            f64::midpoint(left_mid.x, right_mid.x),
+            f64::midpoint(left_mid.y, right_mid.y),
+        );
+        if mid.x.is_nan() || mid.y.is_nan() {
             return 0;
         }
         crossings = Self::rect_crossings_for_cubic(&RectCrossingsForCubicArgs {
             crossings_in: crossings,
-            rxmin,
-            rymin,
-            rxmax,
-            rymax,
+            bounds,
             x0,
             y0,
             xc0_in: xc0,
             yc0_in: yc0,
-            xc1_in: xc0m,
-            yc1_in: yc0m,
-            x1: xmid,
-            y1: ymid,
+            xc1_in: left_mid.x,
+            yc1_in: left_mid.y,
+            x1: mid.x,
+            y1: mid.y,
             level: level + 1,
         });
         if crossings != RECT_INTERSECTS {
             crossings = Self::rect_crossings_for_cubic(&RectCrossingsForCubicArgs {
                 crossings_in: crossings,
-                rxmin,
-                rymin,
-                rxmax,
-                rymax,
-                x0: xmid,
-                y0: ymid,
-                xc0_in: xm_b,
-                yc0_in: ym_b,
+                bounds,
+                x0: mid.x,
+                y0: mid.y,
+                xc0_in: right_mid.x,
+                yc0_in: right_mid.y,
                 xc1_in: xc1,
                 yc1_in: yc1,
                 x1,
