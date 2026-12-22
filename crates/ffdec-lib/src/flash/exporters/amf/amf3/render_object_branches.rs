@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::hash::BuildHasher;
 
 use crate::flash::amf::amf3::Amf3Value;
+use crate::flash::amf::amf3::types::object_type::ObjectType;
 
 use super::amf3_exporter::{byte_array_to_hex, indent};
 use super::render::render_value;
@@ -171,4 +172,58 @@ pub(super) fn render_dynamic_members<S1: BuildHasher, S2: BuildHasher>(
     ret.push_str(&indent(level + 1));
     ret.push('}');
     ret.push_str(ctx.new_line);
+}
+
+/// Extracted parts of `render_object`:
+/// (is_serialized, dynamic, class_name,
+/// serialized_data, serialized_size, sealed_keys,
+/// sealed_values, dynamic_keys, dynamic_values).
+pub(super) type ObjectRenderParts = (
+    bool,
+    bool,
+    String,
+    Option<Vec<u8>>,
+    usize,
+    Vec<String>,
+    Vec<Amf3Value>,
+    Vec<String>,
+    Vec<Amf3Value>,
+);
+
+/// Extracted object parts of `render_object`.
+pub(super) fn object_render_parts(
+    object: &std::rc::Rc<std::cell::RefCell<ObjectType>>,
+) -> ObjectRenderParts {
+    let borrowed = object.borrow();
+    let sealed_keys = borrowed.sealed_members_key_set();
+    let sealed_values: Vec<Amf3Value> = sealed_keys
+        .iter()
+        .map(|key| {
+            borrowed
+                .get_sealed_member(key)
+                .cloned()
+                .unwrap_or_else(Amf3Value::unknown)
+        })
+        .collect();
+    let dynamic_keys = borrowed.dynamic_members_key_set();
+    let dynamic_values: Vec<Amf3Value> = dynamic_keys
+        .iter()
+        .map(|key| {
+            borrowed
+                .get_dynamic_member(key)
+                .cloned()
+                .unwrap_or_else(Amf3Value::unknown)
+        })
+        .collect();
+    (
+        borrowed.is_serialized(),
+        borrowed.is_dynamic(),
+        borrowed.get_class_name().to_string(),
+        borrowed.get_serialized_data().map(<[u8]>::to_vec),
+        borrowed.serialized_members_size(),
+        sealed_keys,
+        sealed_values,
+        dynamic_keys,
+        dynamic_values,
+    )
 }

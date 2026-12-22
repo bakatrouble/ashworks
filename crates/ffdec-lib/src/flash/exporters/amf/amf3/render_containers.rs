@@ -12,13 +12,9 @@ use super::render::render_value;
 
 use super::render_containers_args::{RenderArrayArgs, RenderDictionaryArgs, RenderObjectArgs};
 use super::render_object_branches::{
-    RenderObjectCtx, render_dynamic_members, render_serialized_members,
+    RenderObjectCtx, object_render_parts, render_dynamic_members, render_serialized_members,
 };
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
     args: RenderObjectArgs<'_, '_, '_, '_, '_, '_, '_, S1, S2>,
 ) -> String {
@@ -42,40 +38,7 @@ pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
         sealed_values,
         dynamic_keys,
         dynamic_values,
-    ) = {
-        let borrowed = object.borrow();
-        let sealed_keys = borrowed.sealed_members_key_set();
-        let sealed_values: Vec<Amf3Value> = sealed_keys
-            .iter()
-            .map(|key| {
-                borrowed
-                    .get_sealed_member(key)
-                    .cloned()
-                    .unwrap_or_else(Amf3Value::unknown)
-            })
-            .collect();
-        let dynamic_keys = borrowed.dynamic_members_key_set();
-        let dynamic_values: Vec<Amf3Value> = dynamic_keys
-            .iter()
-            .map(|key| {
-                borrowed
-                    .get_dynamic_member(key)
-                    .cloned()
-                    .unwrap_or_else(Amf3Value::unknown)
-            })
-            .collect();
-        (
-            borrowed.is_serialized(),
-            borrowed.is_dynamic(),
-            borrowed.get_class_name().to_string(),
-            borrowed.get_serialized_data().map(<[u8]>::to_vec),
-            borrowed.serialized_members_size(),
-            sealed_keys,
-            sealed_values,
-            dynamic_keys,
-            dynamic_values,
-        )
-    };
+    ) = object_render_parts(object);
     let mut ret = String::from("{");
     ret.push_str(new_line);
     ret.push_str(&indent(level + 1));
