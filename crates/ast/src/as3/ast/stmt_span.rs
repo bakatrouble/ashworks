@@ -4,6 +4,7 @@
 //! trivia side table) only — diagnostics use stored child spans.
 
 use super::stmt::{Case, Catch, ForInBinding, ForInit, Stmt, StmtKind};
+use crate::as3::ast::InterfaceMember;
 use crate::as3::span::Span;
 
 impl Stmt {
@@ -49,12 +50,8 @@ impl Stmt {
                 std::iter::once(def.span)
                     .chain(def.metadata.iter().map(|m| m.span))
                     .chain(def.members.iter().map(|m| match m {
-                        crate::as3::ast::InterfaceMember::Method { name_span, .. } => {
-                            name_span.unwrap_or_default()
-                        }
-                        crate::as3::ast::InterfaceMember::Init(stmts) => {
-                            span_union(stmts.iter().map(Stmt::span))
-                        }
+                        InterfaceMember::Method { name_span, .. } => name_span.unwrap_or_default(),
+                        InterfaceMember::Init(stmts) => span_union(stmts.iter().map(Stmt::span)),
                     })),
             ),
             StmtKind::If {

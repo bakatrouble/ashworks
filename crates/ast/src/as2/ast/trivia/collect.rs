@@ -3,6 +3,7 @@
 //! `ast::numbering`).
 
 use super::NodeId;
+use crate::as2::ast::ObjectKey;
 use crate::as2::ast::{
     Catch, ClassMember, Declaration, Document, Expr, ExprKind, ForCondition, Statement,
     StatementKind, SwitchElement,
@@ -190,7 +191,7 @@ fn collect_expr(expr: &Expr, out: &mut Vec<Pair>) {
         }
         ExprKind::InitObject(values) => {
             for (key, value) in values {
-                if let crate::as2::ast::ObjectKey::Computed(key_expr) = key {
+                if let ObjectKey::Computed(key_expr) = key {
                     collect_expr(key_expr, out);
                 }
                 collect_expr(value, out);

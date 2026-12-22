@@ -5,6 +5,7 @@ use super::attrs::Attrs;
 use super::expr::Expr;
 use super::member::{ClassDef, FunctionDef, InterfaceDef, Param, VarDef};
 use super::program::Import;
+use crate::as3::ast::MetaData;
 use crate::as3::span::Span;
 use ash_ids::{NodeId, Symbol};
 
@@ -168,7 +169,7 @@ pub enum StmtKind {
         /// `[...]` annotations in source order (mirrors `metaData`);
         /// the reference evaluator attaches none of them to the
         /// namespace trait/slot.
-        metadata: Vec<crate::as3::ast::MetaData>,
+        metadata: Vec<MetaData>,
         name: Symbol,
         /// Source span of the name token (mirrors `ClassDef::name_span`).
         name_span: Option<Span>,

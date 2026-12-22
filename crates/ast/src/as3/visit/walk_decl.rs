@@ -4,6 +4,7 @@
 //! matched explicitly; children visited in source order.
 
 use super::Visit;
+use crate::as3::ast::TypeKind;
 use crate::as3::ast::{
     Case, Catch, ClassDef, ForInBinding, ForInit, FunctionDef, FunctionSig, Import, InterfaceDef,
     InterfaceMember, MetaData, Package, PackageItem, Param, Qualified, Selector, SelectorKind,
@@ -201,7 +202,7 @@ pub fn walk_qualified<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast Qual
 
 /// Walk a type reference: apply base then applied-type arguments.
 pub fn walk_type_ref<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast TypeRef) {
-    if let crate::as3::ast::TypeKind::Apply { base, args } = &node.kind {
+    if let TypeKind::Apply { base, args } = &node.kind {
         v.visit_type_ref(base);
         for arg in args {
             v.visit_type_ref(arg);

@@ -3,6 +3,7 @@
 //! children visited in source order.
 
 use super::VisitMut;
+use crate::as3::ast::TypeKind;
 use crate::as3::ast::{
     Case, Catch, ClassDef, ForInBinding, ForInit, FunctionDef, FunctionSig, Import, InterfaceDef,
     InterfaceMember, MetaData, Package, PackageItem, Param, Qualified, Selector, SelectorKind,
@@ -197,7 +198,7 @@ pub fn walk_qualified_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Qualified)
 
 /// Walk a type reference: apply base then applied-type arguments.
 pub fn walk_type_ref_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut TypeRef) {
-    if let crate::as3::ast::TypeKind::Apply { base, args } = &mut node.kind {
+    if let TypeKind::Apply { base, args } = &mut node.kind {
         v.visit_type_ref(base);
         for arg in args {
             v.visit_type_ref(arg);
