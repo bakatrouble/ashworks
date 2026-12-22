@@ -58,11 +58,6 @@ pub(super) struct ScanInstructionsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
 
 /// Instruction scan (Java loop body of
 /// `parseDependenciesFromMethodInfo`).
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub(super) fn scan_instructions(args: ScanInstructionsArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
     let ScanInstructionsArgs {
         abc_index,
@@ -84,183 +79,240 @@ pub(super) fn scan_instructions(args: ScanInstructionsArgs<'_, '_, '_, '_, '_, '
         .rposition(|ins| ins.definition.code == op::NewClass)
         .map_or(-1, |pos| i32::try_from(pos).unwrap_or(-1));
     let has_new_class = last_new_class >= 0;
-    let mut was_new_class = false;
-    let mut prev_index: Option<usize> = None;
-    for index in 0..instructions.len() {
-        let ins = &instructions[index];
-        let ins_code = ins.definition.code;
-        let next_code = instructions.get(index + 1).map(|next| next.definition.code);
+    let mut walk = ScanWalk {
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        is_static,
+        dependencies,
+        ignore_package,
+        method_index,
+        uses,
+        number_context,
+        visited_methods,
+        instructions,
+        last_new_class,
+        has_new_class,
+        was_new_class: false,
+        prev_index: None,
+    };
+    for index in 0..walk.instructions.len() {
+        if scan_instruction_head(&mut walk, index) {
+            scan_operands(&mut walk, index);
+            walk.prev_index = Some(index);
+        }
+    }
+}
 
-        // Do not parse dependencies from class
-        // parent chain (Java `continue` also
-        // skips the prevIns update).
-        if class_index == -1 && has_new_class && !was_new_class {
-            if ins_code == op::NewClass {
-                was_new_class = true;
-            }
-            continue;
-        }
-        // Ignore class parents in script
-        // initializer.
-        if ins_code == op::GetLex && i32::try_from(index).unwrap_or(i32::MAX) < last_new_class {
-            continue;
-        }
+/// Shared state of [`scan_instructions`].
+struct ScanWalk<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    abc_index: &'a1 AbcIndexing,
+    abc: &'a2 Rc<Abc>,
+    script_index: i32,
+    class_index: i32,
+    is_static: bool,
+    dependencies: &'a3 mut Vec<Dependency>,
+    ignore_package: Option<&'a4 DottedChain>,
+    method_index: i32,
+    uses: &'a5 mut NamespaceUses,
+    number_context: &'a6 mut Option<i32>,
+    visited_methods: &'a7 mut Vec<i32>,
+    instructions: &'a1 [Avm2Instruction],
+    last_new_class: i32,
+    has_new_class: bool,
+    was_new_class: bool,
+    prev_index: Option<usize>,
+}
 
-        if is_alchemy_type(ins_code) {
-            let nimport = alchemy_package().add_with_suffix(Some(ins.definition.name));
-            let dep_exp = Dependency::new(nimport, DependencyType::Expression);
-            if !dependencies.contains(&dep_exp) {
-                dependencies.push(dep_exp);
-            }
+/// Per-instruction head checks of [`scan_instructions`];
+/// `false` skips the instruction (and its prev update).
+fn scan_instruction_head(walk: &mut ScanWalk<'_, '_, '_, '_, '_, '_, '_>, index: usize) -> bool {
+    let ins = &walk.instructions[index];
+    let ins_code = ins.definition.code;
+    let next_code = walk
+        .instructions
+        .get(index + 1)
+        .map(|next| next.definition.code);
+
+    // Do not parse walk.dependencies from class
+    // parent chain (Java `continue` also
+    // skips the prevIns update).
+    if walk.class_index == -1 && walk.has_new_class && !walk.was_new_class {
+        if ins_code == op::NewClass {
+            walk.was_new_class = true;
         }
-        if ins_code == op::NewFunction && next_code != Some(op::Pop) {
-            let target = ins.operands.first().copied().unwrap_or(0);
-            if target != method_index && !visited_methods.contains(&target) {
-                parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
-                    abc_index,
-                    abc,
-                    script_index,
-                    class_index,
-                    is_static,
-                    dependencies,
-                    ignore_package,
-                    method_index: target,
-                    uses,
-                    number_context,
-                    visited_methods,
-                });
-            }
+        return false;
+    }
+    // Ignore class parents in script
+    // initializer.
+    if ins_code == op::GetLex && i32::try_from(index).unwrap_or(i32::MAX) < walk.last_new_class {
+        return false;
+    }
+
+    if is_alchemy_type(ins_code) {
+        let nimport = alchemy_package().add_with_suffix(Some(ins.definition.name));
+        let dep_exp = Dependency::new(nimport, DependencyType::Expression);
+        if !walk.dependencies.contains(&dep_exp) {
+            walk.dependencies.push(dep_exp);
         }
-        if ins_code == op::ConstructProp {
-            let operand = ins.operands.first().copied().unwrap_or(0);
-            let pool = Avm2ConstantPool::new(abc.clone());
-            if is_multiname_l(&pool, operand) {
-                dependencies.push(Dependency::new(
-                    DottedChain::parse_no_suffix(Some("flash.utils.getDefinitionByName")),
-                    DependencyType::Namespace,
-                ));
-            }
+    }
+    if ins_code == op::NewFunction && next_code != Some(op::Pop) {
+        let target = ins.operands.first().copied().unwrap_or(0);
+        if target != walk.method_index && !walk.visited_methods.contains(&target) {
+            parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
+                abc_index: walk.abc_index,
+                abc: walk.abc,
+                script_index: walk.script_index,
+                class_index: walk.class_index,
+                is_static: walk.is_static,
+                dependencies: walk.dependencies,
+                ignore_package: walk.ignore_package,
+                method_index: target,
+                uses: walk.uses,
+                number_context: walk.number_context,
+                visited_methods: walk.visited_methods,
+            });
         }
-        if ins_code == op::Construct
-            && let Some(prev) = prev_index.and_then(|pos| instructions.get(pos))
-            && prev.definition.code == op::GetProperty
-        {
-            let operand = prev.operands.first().copied().unwrap_or(0);
-            let pool = Avm2ConstantPool::new(abc.clone());
-            if is_multiname_l(&pool, operand) {
-                dependencies.push(Dependency::new(
-                    DottedChain::parse_no_suffix(Some("flash.utils.getDefinitionByName")),
-                    DependencyType::Namespace,
-                ));
-            }
+    }
+    if ins_code == op::ConstructProp {
+        let operand = ins.operands.first().copied().unwrap_or(0);
+        let pool = Avm2ConstantPool::new(walk.abc.clone());
+        if is_multiname_l(&pool, operand) {
+            walk.dependencies.push(Dependency::new(
+                DottedChain::parse_no_suffix(Some("flash.utils.getDefinitionByName")),
+                DependencyType::Namespace,
+            ));
         }
-        if ins_code == op::CallProperty
-            && prev_index.is_some()
-            && class_index > -1
-            && is_followed_by_set_local(instructions, index)
-        {
-            let prev = prev_index.and_then(|pos| instructions.get(pos));
-            if let Some(prev) = prev {
-                parse_call_property_return_type(ParseCallPropertyReturnTypeArgs {
-                    abc_index,
-                    abc,
-                    script_index,
-                    class_index,
-                    dependencies,
-                    ignore_package,
-                    uses,
-                    prev_ins: prev,
-                    call_ins: ins,
-                });
-            }
+    }
+    if ins_code == op::Construct
+        && let Some(prev) = walk.prev_index.and_then(|pos| walk.instructions.get(pos))
+        && prev.definition.code == op::GetProperty
+    {
+        let operand = prev.operands.first().copied().unwrap_or(0);
+        let pool = Avm2ConstantPool::new(walk.abc.clone());
+        if is_multiname_l(&pool, operand) {
+            walk.dependencies.push(Dependency::new(
+                DottedChain::parse_no_suffix(Some("flash.utils.getDefinitionByName")),
+                DependencyType::Namespace,
+            ));
         }
-        if class_index > -1 && ins_code == op::GetOuterScope {
-            let depth = ins.operands.first().copied().unwrap_or(0);
-            if depth > 0 {
-                parse_outer_scope(
-                    abc_index,
-                    abc,
-                    script_index,
-                    class_index,
-                    dependencies,
-                    depth,
+    }
+    if ins_code == op::CallProperty
+        && walk.prev_index.is_some()
+        && walk.class_index > -1
+        && is_followed_by_set_local(walk.instructions, index)
+    {
+        let prev = walk.prev_index.and_then(|pos| walk.instructions.get(pos));
+        if let Some(prev) = prev {
+            parse_call_property_return_type(ParseCallPropertyReturnTypeArgs {
+                abc_index: walk.abc_index,
+                abc: walk.abc,
+                script_index: walk.script_index,
+                class_index: walk.class_index,
+                dependencies: walk.dependencies,
+                ignore_package: walk.ignore_package,
+                uses: walk.uses,
+                prev_ins: prev,
+                call_ins: ins,
+            });
+        }
+    }
+    if walk.class_index > -1 && ins_code == op::GetOuterScope {
+        let depth = ins.operands.first().copied().unwrap_or(0);
+        if depth > 0 {
+            parse_outer_scope(
+                walk.abc_index,
+                walk.abc,
+                walk.script_index,
+                walk.class_index,
+                walk.dependencies,
+                depth,
+            );
+        }
+    }
+
+    true
+}
+
+/// Operand scan of [`scan_instructions`].
+fn scan_operands(walk: &mut ScanWalk<'_, '_, '_, '_, '_, '_, '_>, index: usize) {
+    let ins = &walk.instructions[index];
+    let ins_code = ins.definition.code;
+    let pool = Avm2ConstantPool::new(walk.abc.clone());
+    for (operand_pos, operand_kind) in ins.definition.operands.iter().enumerate() {
+        let operand = ins.operands.get(operand_pos).copied().unwrap_or(0);
+        if *operand_kind == DAT_MULTINAME_INDEX {
+            let count = pool.get_multiname_count();
+            if operand > 0 && operand < count {
+                let lexical_lookup = matches!(
+                    ins_code,
+                    op::GetLex | op::FindProperty | op::FindPropertyStrict | op::ConstructProp
                 );
-            }
-        }
-
-        let pool = Avm2ConstantPool::new(abc.clone());
-        for (operand_pos, operand_kind) in ins.definition.operands.iter().enumerate() {
-            let operand = ins.operands.get(operand_pos).copied().unwrap_or(0);
-            if *operand_kind == DAT_MULTINAME_INDEX {
-                let count = pool.get_multiname_count();
-                if operand > 0 && operand < count {
-                    let lexical_lookup = matches!(
-                        ins_code,
-                        op::GetLex | op::FindProperty | op::FindPropertyStrict | op::ConstructProp
-                    );
-                    let package_property = if lexical_lookup {
-                        abc_index.find_lexical_package_property(abc, script_index, operand)
-                    } else {
-                        None
-                    };
-                    if let Some(package_property) = package_property {
-                        let dependency =
-                            Dependency::new(package_property, DependencyType::Expression);
-                        if !dependencies.contains(&dependency) {
-                            dependencies.push(dependency);
-                        }
-                    } else {
-                        let member_access = matches!(
-                            ins_code,
-                            op::CallProperty
-                                | op::CallPropVoid
-                                | op::GetProperty
-                                | op::SetProperty
-                                | op::ConstructProp
-                        );
-                        parse_dependencies_from_multiname_member(
-                            ParseDependenciesFromMultinameMemberArgs {
-                                abc_index,
-                                abc,
-                                script_index,
-                                class_index,
-                                dependencies,
-                                multiname_index: operand,
-                                ignore_package,
-                                dependency_type: DependencyType::Expression,
-                                uses,
-                                member_access,
-                            },
-                        );
+                let package_property = if lexical_lookup {
+                    walk.abc_index.find_lexical_package_property(
+                        walk.abc,
+                        walk.script_index,
+                        operand,
+                    )
+                } else {
+                    None
+                };
+                if let Some(package_property) = package_property {
+                    let dependency = Dependency::new(package_property, DependencyType::Expression);
+                    if !walk.dependencies.contains(&dependency) {
+                        walk.dependencies.push(dependency);
                     }
+                } else {
+                    let member_access = matches!(
+                        ins_code,
+                        op::CallProperty
+                            | op::CallPropVoid
+                            | op::GetProperty
+                            | op::SetProperty
+                            | op::ConstructProp
+                    );
+                    parse_dependencies_from_multiname_member(
+                        ParseDependenciesFromMultinameMemberArgs {
+                            abc_index: walk.abc_index,
+                            abc: walk.abc,
+                            script_index: walk.script_index,
+                            class_index: walk.class_index,
+                            dependencies: walk.dependencies,
+                            multiname_index: operand,
+                            ignore_package: walk.ignore_package,
+                            dependency_type: DependencyType::Expression,
+                            uses: walk.uses,
+                            member_access,
+                        },
+                    );
                 }
             }
-            if uses.collect_undeclared
-                && *operand_kind == DAT_NAMESPACE_INDEX
-                && operand > 0
-                && operand < pool.get_namespace_count()
-            {
-                parse_dependencies_from_ns(ParseDependenciesFromNsArgs {
-                    abc_index,
-                    abc,
-                    script_index,
-                    class_index,
-                    dependencies,
-                    namespace_index: operand,
-                    ignore_package,
-                    name: "",
-                    namespace_suffix: "",
-                    dependency_type: DependencyType::Namespace,
-                    uses,
-                    open_namespace: false,
-                    member_access: false,
-                });
-            }
-            if *operand_kind == DAT_NUMBER_CONTEXT {
-                *number_context = Some(operand);
-            }
         }
-        prev_index = Some(index);
+        if walk.uses.collect_undeclared
+            && *operand_kind == DAT_NAMESPACE_INDEX
+            && operand > 0
+            && operand < pool.get_namespace_count()
+        {
+            parse_dependencies_from_ns(ParseDependenciesFromNsArgs {
+                abc_index: walk.abc_index,
+                abc: walk.abc,
+                script_index: walk.script_index,
+                class_index: walk.class_index,
+                dependencies: walk.dependencies,
+                namespace_index: operand,
+                ignore_package: walk.ignore_package,
+                name: "",
+                namespace_suffix: "",
+                dependency_type: DependencyType::Namespace,
+                uses: walk.uses,
+                open_namespace: false,
+                member_access: false,
+            });
+        }
+        if *operand_kind == DAT_NUMBER_CONTEXT {
+            *walk.number_context = Some(operand);
+        }
     }
 }
 
