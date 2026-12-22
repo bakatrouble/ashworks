@@ -28,7 +28,6 @@ pub struct AlphaCurve {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    clippy::needless_range_loop,
     clippy::similar_names,
     clippy::float_cmp,
     reason = "mirrors the Java alpha interval search with exact quantization checks"
@@ -53,9 +52,9 @@ pub fn fit_alpha(
     let mut offsets: Vec<i32> = Vec::new();
     let mut percentages: Vec<i32> = Vec::new();
     let mut previous = first.values[9];
-    for i in start..=end {
+    for (offset, sample) in samples[start..=end].iter().enumerate() {
+        let i = start + offset;
         budget.consume(1)?;
-        let sample = &samples[i];
         for component in 0..width {
             if component != 9 && (sample.values[component] - first.values[component]).abs() > 1e-9 {
                 return Ok(None);

@@ -43,7 +43,6 @@ fn packed_color(values: &[f64], component: usize) -> u32 {
 }
 
 #[expect(
-    clippy::needless_range_loop,
     clippy::float_cmp,
     reason = "mirrors the Java writeKeys change detection"
 )]
@@ -57,15 +56,15 @@ fn expanded_frames(
     // (value-at-frame, sample idx, frame index) per emitted keyframe frame.
     let first = &samples[start];
     let mut changing = false;
-    for f in start + 1..=end {
+    for sample in &samples[start + 1..=end] {
         for c in 0..span {
-            changing |= samples[f].values[component + c] != first.values[component + c];
+            changing |= sample.values[component + c] != first.values[component + c];
         }
     }
     let mut out = Vec::new();
     let last_f = if changing { end } else { start };
-    for f in start..=last_f {
-        let sample = &samples[f];
+    for (offset, sample) in samples[start..=last_f].iter().enumerate() {
+        let f = start + offset;
         let last_frame = if f == end || !changing {
             sample.index
         } else {
