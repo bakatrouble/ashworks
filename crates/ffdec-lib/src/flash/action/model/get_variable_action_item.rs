@@ -43,11 +43,11 @@ use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
 
 /// Get variable (Java `GetVariableActionItem`).
+const COMPUTED_COMPILE_TIME_FLAG: u8 = 1;
+const COMPUTED_VARIABLE_COMPUTED_FLAG: u8 = 1 << 1;
+const IS_SIMPLE_FLAG: u8 = 1 << 2;
+
 #[derive(Debug)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
-)]
 pub struct GetVariableActionItem {
     action_item: ActionItemBase,
     /// Variable name item (Java `name`).
@@ -57,9 +57,10 @@ pub struct GetVariableActionItem {
     pub print_obfuscated_name: bool,
     computed_value: Option<ItemId>,
     computed_result: Option<EcmaValue>,
-    computed_compiletime: bool,
-    computed_variable_computed: bool,
-    is_simple: bool,
+    /// Flag bits: computed-compile-time /
+    /// computed-variable-computed / simple (see the
+    /// `*_FLAG` consts above).
+    flags: u8,
 }
 
 impl GetVariableActionItem {
@@ -74,9 +75,7 @@ impl GetVariableActionItem {
             print_obfuscated_name: self.print_obfuscated_name,
             computed_value: self.computed_value.map(|id| arena.copy_subtree(id)),
             computed_result: self.computed_result.clone(),
-            computed_compiletime: self.computed_compiletime,
-            computed_variable_computed: self.computed_variable_computed,
-            is_simple: self.is_simple,
+            flags: self.flags,
         }
     }
 }
@@ -92,9 +91,7 @@ impl GetVariableActionItem {
             print_obfuscated_name: self.print_obfuscated_name,
             computed_value: self.computed_value,
             computed_result: self.computed_result.clone(),
-            computed_compiletime: self.computed_compiletime,
-            computed_variable_computed: self.computed_variable_computed,
-            is_simple: self.is_simple,
+            flags: self.flags,
         }
     }
 }
@@ -117,29 +114,45 @@ impl GetVariableActionItem {
             print_obfuscated_name: false,
             computed_value: None,
             computed_result: None,
-            computed_compiletime: false,
-            computed_variable_computed: false,
-            is_simple: false,
+            flags: 0,
         }
     }
 
     /// Sets the computed value cache (Java
     /// `setComputedValue`).
     pub fn set_computed_value(&mut self, computed_value: Option<ItemId>) {
-        self.computed_compiletime = false;
+        self.set_computed_compiletime(false);
         self.computed_result = None;
-        self.computed_variable_computed = false;
+        self.set_computed_variable_computed(false);
         if let Some(value) = &computed_value {
-            self.computed_compiletime =
-                with_item(*value, |item| item.is_compile_time()).unwrap_or_default();
-            if self.computed_compiletime {
+            self.set_computed_compiletime(
+                with_item(*value, |item| item.is_compile_time()).unwrap_or_default(),
+            );
+            if self.computed_compiletime() {
                 self.computed_result =
                     with_item(*value, |item| item.get_result()).unwrap_or_default();
             }
-            self.computed_variable_computed =
-                with_item(*value, |item| item.is_variable_computed()).unwrap_or_default();
+            self.set_computed_variable_computed(
+                with_item(*value, |item| item.is_variable_computed()).unwrap_or_default(),
+            );
         }
         self.computed_value = computed_value;
+    }
+
+    fn set_computed_compiletime(&mut self, on: bool) {
+        if on {
+            self.flags |= COMPUTED_COMPILE_TIME_FLAG;
+        } else {
+            self.flags &= !COMPUTED_COMPILE_TIME_FLAG;
+        }
+    }
+
+    fn set_computed_variable_computed(&mut self, on: bool) {
+        if on {
+            self.flags |= COMPUTED_VARIABLE_COMPUTED_FLAG;
+        } else {
+            self.flags &= !COMPUTED_VARIABLE_COMPUTED_FLAG;
+        }
     }
 
     /// Cached computed value (Java `computedValue`).
@@ -158,19 +171,23 @@ impl GetVariableActionItem {
     /// (Java `computedCompiletime`).
     #[must_use]
     pub fn computed_compiletime(&self) -> bool {
-        self.computed_compiletime
+        self.flags & COMPUTED_COMPILE_TIME_FLAG != 0
     }
 
     /// Whether the computed value is variable-computed
     /// (Java `computedVariableComputed`).
     #[must_use]
     pub fn computed_variable_computed(&self) -> bool {
-        self.computed_variable_computed
+        self.flags & COMPUTED_VARIABLE_COMPUTED_FLAG != 0
     }
 
     /// Sets the simple-value flag (Java `setSimple`).
     pub fn set_simple(&mut self, value: bool) {
-        self.is_simple = value;
+        if value {
+            self.flags |= IS_SIMPLE_FLAG;
+        } else {
+            self.flags &= !IS_SIMPLE_FLAG;
+        }
     }
 }
 
@@ -294,6 +311,6 @@ impl ActionItem for GetVariableActionItem {
 
 impl SimpleValue for GetVariableActionItem {
     fn is_simple_value(&self) -> bool {
-        self.is_simple
+        self.flags & IS_SIMPLE_FLAG != 0
     }
 }
