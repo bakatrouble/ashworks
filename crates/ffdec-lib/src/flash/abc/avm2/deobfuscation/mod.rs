@@ -15,6 +15,7 @@ pub mod jumps;
 pub mod push_false_if_false;
 pub mod registers;
 pub mod registers_old;
+pub mod registers_old_walk;
 pub mod simple;
 pub mod simple_old;
 pub mod zero_jumps_null_pushes;
