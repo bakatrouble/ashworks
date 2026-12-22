@@ -152,14 +152,10 @@ pub use super::cyclic::cyclic_characters;
 
 /// Builds a timeline (Java `Timeline`
 /// constructor + `initialize`).
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 #[must_use]
 pub fn build_timeline(swf: &Swf, tags: &[ResolvedTag], id: i32) -> Timeline {
     let cyclic = swf.cyclic_characters_cached();
-    let mut timeline = Timeline {
+    let timeline = Timeline {
         id,
         ..Timeline::default()
     };
@@ -167,109 +163,29 @@ pub fn build_timeline(swf: &Swf, tags: &[ResolvedTag], id: i32) -> Timeline {
     let mut frame = Frame::new(frame_idx);
     frame_idx += 1;
     frame.layers_changed = true;
-    let mut new_frame_needed = false;
     let mut prev_scene: Option<usize> = None;
-    let mut depth_max_frame: FastHashMap<i32, i32> = fast_hash_map();
-    let mut full_depths: HashSet<i32> = HashSet::new();
+    let depth_max_frame: FastHashMap<i32, i32> = fast_hash_map();
+    let full_depths: HashSet<i32> = HashSet::new();
 
+    let mut walk = TimelineBuildWalk {
+        timeline,
+        frame,
+        frame_idx,
+        new_frame_needed: false,
+        depth_max_frame,
+        full_depths,
+    };
     for tag in tags {
-        new_frame_needed = true;
-        let tag_id = tag.tag().id;
-        let is_nested = ShowFrameTag::is_nested_tag_type(tag_id);
-        if is_nested {
-            frame.inner_tags.push(tag.clone());
-        }
-        frame.all_inner_tags.push(tag.clone());
-
-        if id == 0
-            && let ResolvedTag::DefineSceneAndFrameLabelData(scene_data) = tag
-        {
-            timeline.scenes.clear();
-            for (name, offset) in scene_data.scene_names.iter().zip(&scene_data.scene_offsets) {
-                let start = i32::try_from(*offset).unwrap_or(i32::MAX);
-                timeline.scenes.push(Scene::new(start, -1, name.clone()));
-                let current = timeline.scenes.len() - 1;
-                if let Some(prev_idx) = prev_scene
-                    && let Some(prev) = timeline.scenes.get_mut(prev_idx)
-                {
-                    prev.end_frame = start - 1;
-                }
-                prev_scene = Some(current);
-            }
-        }
-
-        // ASM source containers (DoAction
-        // family; see module doc).
-        let mut asm_index: Option<usize> = None;
-        if matches!(tag, ResolvedTag::DoAction(_) | ResolvedTag::DoInitAction(_)) {
-            asm_index = Some(timeline.asm_sources.len());
-            timeline.asm_sources.push(tag.clone());
-        }
-
-        match tag {
-            ResolvedTag::FrameLabel(label_tag) => {
-                frame.labels.push(label_tag.name.clone());
-                frame.named_anchors.push(label_tag.named_anchor);
-                timeline.label_to_frame.insert(
-                    label_tag.name.clone(),
-                    i32::try_from(timeline.frames.len()).unwrap_or(i32::MAX),
-                );
-            }
-            ResolvedTag::StartSound(sound) => {
-                frame.sounds.push(sound.sound_id);
-                frame.sound_classes.push(None);
-                frame.sound_infos.push(sound.sound_info.clone());
-            }
-            ResolvedTag::StartSound2(sound) => {
-                frame.sounds.push(-1);
-                frame
-                    .sound_classes
-                    .push(Some(sound.sound_class_name.clone()));
-                frame.sound_infos.push(sound.sound_info.clone());
-            }
-            ResolvedTag::SetBackgroundColor(bg) => {
-                frame.background_color = bg.background_color;
-            }
-            ResolvedTag::PlaceObject(_)
-            | ResolvedTag::PlaceObject2(_)
-            | ResolvedTag::PlaceObject3(_)
-            | ResolvedTag::PlaceObject4(_) => {
-                place_object(&mut frame, tag, swf, cyclic, &mut full_depths);
-            }
-            ResolvedTag::RemoveObject(remove) => {
-                remove_object(&mut frame, remove.get_depth(), &mut full_depths);
-            }
-            ResolvedTag::RemoveObject2(remove) => {
-                remove_object(&mut frame, remove.get_depth(), &mut full_depths);
-            }
-            ResolvedTag::DoAction(action) => {
-                frame.actions.push(action.clone());
-                if let Some(source_index) = asm_index {
-                    timeline.action_frames.push((source_index, frame.frame));
-                }
-            }
-            ResolvedTag::ShowFrame(_) => {
-                frame.show_frame_tag = Some(Box::new(tag.clone()));
-                let shown_index = frame.frame;
-                let successor = Frame::next_frame(&frame, frame_idx);
-                timeline
-                    .frames
-                    .push(std::mem::replace(&mut frame, successor));
-                frame_idx += 1;
-                let _ = shown_index;
-                for depth in &full_depths {
-                    depth_max_frame.insert(*depth, frame_idx - 2);
-                }
-                new_frame_needed = false;
-            }
-            ResolvedTag::DoInitAction(_) => {
-                // ASM source only (recorded above).
-            }
-            _ => {
-                timeline.other_tags.push(tag.clone());
-            }
-        }
+        walk.process_tag(tag, swf, cyclic, id, &mut prev_scene);
     }
+    let TimelineBuildWalk {
+        mut timeline,
+        frame,
+        frame_idx,
+        new_frame_needed,
+        mut depth_max_frame,
+        full_depths,
+    } = walk;
     if new_frame_needed {
         timeline.frames.push(frame);
         for depth in &full_depths {
@@ -295,6 +211,127 @@ pub fn build_timeline(swf: &Swf, tags: &[ResolvedTag], id: i32) -> Timeline {
         populate_sound_stream_blocks(&mut timeline.sound_stream_ranges, -1, tags, swf);
     }
     timeline
+}
+
+/// Mutable walk state of [`build_timeline`].
+struct TimelineBuildWalk {
+    timeline: Timeline,
+    frame: Frame,
+    frame_idx: i32,
+    new_frame_needed: bool,
+    depth_max_frame: FastHashMap<i32, i32>,
+    full_depths: HashSet<i32>,
+}
+
+impl TimelineBuildWalk {
+    fn process_tag(
+        &mut self,
+        tag: &ResolvedTag,
+        swf: &Swf,
+        cyclic: &HashSet<i32>,
+        id: i32,
+        prev_scene: &mut Option<usize>,
+    ) {
+        self.new_frame_needed = true;
+        let tag_id = tag.tag().id;
+        let is_nested = ShowFrameTag::is_nested_tag_type(tag_id);
+        if is_nested {
+            self.frame.inner_tags.push(tag.clone());
+        }
+        self.frame.all_inner_tags.push(tag.clone());
+
+        if id == 0
+            && let ResolvedTag::DefineSceneAndFrameLabelData(scene_data) = tag
+        {
+            self.timeline.scenes.clear();
+            for (name, offset) in scene_data.scene_names.iter().zip(&scene_data.scene_offsets) {
+                let start = i32::try_from(*offset).unwrap_or(i32::MAX);
+                self.timeline
+                    .scenes
+                    .push(Scene::new(start, -1, name.clone()));
+                let current = self.timeline.scenes.len() - 1;
+                if let Some(prev_idx) = *prev_scene
+                    && let Some(prev) = self.timeline.scenes.get_mut(prev_idx)
+                {
+                    prev.end_frame = start - 1;
+                }
+                *prev_scene = Some(current);
+            }
+        }
+
+        // ASM source containers (DoAction
+        // family; see module doc).
+        let mut asm_index: Option<usize> = None;
+        if matches!(tag, ResolvedTag::DoAction(_) | ResolvedTag::DoInitAction(_)) {
+            asm_index = Some(self.timeline.asm_sources.len());
+            self.timeline.asm_sources.push(tag.clone());
+        }
+
+        match tag {
+            ResolvedTag::FrameLabel(label_tag) => {
+                self.frame.labels.push(label_tag.name.clone());
+                self.frame.named_anchors.push(label_tag.named_anchor);
+                self.timeline.label_to_frame.insert(
+                    label_tag.name.clone(),
+                    i32::try_from(self.timeline.frames.len()).unwrap_or(i32::MAX),
+                );
+            }
+            ResolvedTag::StartSound(sound) => {
+                self.frame.sounds.push(sound.sound_id);
+                self.frame.sound_classes.push(None);
+                self.frame.sound_infos.push(sound.sound_info.clone());
+            }
+            ResolvedTag::StartSound2(sound) => {
+                self.frame.sounds.push(-1);
+                self.frame
+                    .sound_classes
+                    .push(Some(sound.sound_class_name.clone()));
+                self.frame.sound_infos.push(sound.sound_info.clone());
+            }
+            ResolvedTag::SetBackgroundColor(bg) => {
+                self.frame.background_color = bg.background_color;
+            }
+            ResolvedTag::PlaceObject(_)
+            | ResolvedTag::PlaceObject2(_)
+            | ResolvedTag::PlaceObject3(_)
+            | ResolvedTag::PlaceObject4(_) => {
+                place_object(&mut self.frame, tag, swf, cyclic, &mut self.full_depths);
+            }
+            ResolvedTag::RemoveObject(remove) => {
+                remove_object(&mut self.frame, remove.get_depth(), &mut self.full_depths);
+            }
+            ResolvedTag::RemoveObject2(remove) => {
+                remove_object(&mut self.frame, remove.get_depth(), &mut self.full_depths);
+            }
+            ResolvedTag::DoAction(action) => {
+                self.frame.actions.push(action.clone());
+                if let Some(source_index) = asm_index {
+                    let frame_no = self.frame.frame;
+                    self.timeline.action_frames.push((source_index, frame_no));
+                }
+            }
+            ResolvedTag::ShowFrame(_) => {
+                self.frame.show_frame_tag = Some(Box::new(tag.clone()));
+                let shown_index = self.frame.frame;
+                let successor = Frame::next_frame(&self.frame, self.frame_idx);
+                self.timeline
+                    .frames
+                    .push(std::mem::replace(&mut self.frame, successor));
+                self.frame_idx += 1;
+                let _ = shown_index;
+                for depth in &self.full_depths {
+                    self.depth_max_frame.insert(*depth, self.frame_idx - 2);
+                }
+                self.new_frame_needed = false;
+            }
+            ResolvedTag::DoInitAction(_) => {
+                // ASM source only (recorded above).
+            }
+            _ => {
+                self.timeline.other_tags.push(tag.clone());
+            }
+        }
+    }
 }
 
 fn remove_object(frame: &mut Frame, depth: i32, full_depths: &mut HashSet<i32>) {

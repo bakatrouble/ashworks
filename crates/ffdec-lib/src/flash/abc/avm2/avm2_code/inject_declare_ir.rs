@@ -17,6 +17,8 @@ use crate::ir::query;
 use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt, TypeExpr};
 use std::collections::hash_map::Entry;
 
+use super::inject_declare_type::declare_value_type;
+
 /// Master declared-register state (Java
 /// `DeclarationAVM2Item` registry entry).
 #[derive(Debug, Clone)]
@@ -149,7 +151,7 @@ pub fn declared_ty(ty: Option<&TypeExpr>) -> TypeExpr {
 /// Return type of an expression as `TypeExpr` (`None` =
 /// unbounded; unknown return types keep their marker name
 /// for the inference branches that consult them).
-fn return_ty(expr: &ExprRef) -> Option<TypeExpr> {
+pub(super) fn return_ty(expr: &ExprRef) -> Option<TypeExpr> {
     let name = query::return_type_name(expr)?;
     Some(TypeExpr {
         name: Rc::from(name.as_str()),
@@ -158,7 +160,7 @@ fn return_ty(expr: &ExprRef) -> Option<TypeExpr> {
     })
 }
 
-fn is_unknown_ty(ty: Option<&TypeExpr>) -> bool {
+pub(super) fn is_unknown_ty(ty: Option<&TypeExpr>) -> bool {
     ty.is_some_and(|t| t.as_str().contains("--UNKNOWN--"))
 }
 
@@ -171,11 +173,6 @@ fn ty_is_null_chain(ty: Option<&TypeExpr>) -> bool {
 /// and wraps the assignment when newly declared.
 /// Returns the wrapped form (when applicable) and whether
 /// this call declared the register.
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn handle_declare_reg_ir(
     minreg: i32,
     assignment: &DeclAssign,
@@ -190,56 +187,14 @@ pub fn handle_declare_reg_ir(
     let is_get_slot = assignment.is_get_slot();
     let value = assignment.value();
 
-    let mut vtype: Option<TypeExpr> = if matches!(assignment, DeclAssign::PostInc { .. }) {
-        match assignment {
-            DeclAssign::PostInc { expr } => {
-                // Legacy inc/dec return type is the object's
-                // type (param/local types from translate); the
-                // IR operand carries none, so fall back to the
-                // existing declaration instead of unbounded-ing
-                // it (elision regression guard).
-                let returned = return_ty(expr);
-                if returned.is_some() {
-                    returned
-                } else {
-                    declared_registers
-                        .get(&reg)
-                        .and_then(|decl| decl.ty.clone())
-                }
-            }
-            _ => unreachable!(),
-        }
-    } else if let Some(v) = &value
-        && let ExprKind::Convert { ty, .. } | ExprKind::Coerce { ty, .. } = &v.kind
-    {
-        Some(ty.clone())
-    } else if is_local_reg {
-        match assignment {
-            DeclAssign::LocalReg { ty, .. } => ty.clone(),
-            _ => unreachable!(),
-        }
-    } else if is_get_slot {
-        match assignment {
-            DeclAssign::GetSlot { ty } => ty.clone(),
-            _ => unreachable!(),
-        }
-    } else if let Some(value_item) = &value {
-        if query::is_simple(value_item)
-            || matches!(value_item.kind, ExprKind::GetLex { .. })
-            || matches!(value_item.kind, ExprKind::Local { .. })
-        {
-            return_ty(value_item)
-        } else {
-            let returned = return_ty(value_item);
-            if is_unknown_ty(returned.as_ref()) {
-                None
-            } else {
-                returned
-            }
-        }
-    } else {
-        None
-    };
+    let mut vtype = declare_value_type(
+        assignment,
+        declared_registers,
+        reg,
+        is_local_reg,
+        is_get_slot,
+        value.as_ref(),
+    );
 
     let mut is_null = false;
     if ty_is_null_chain(vtype.as_ref()) {

@@ -25,6 +25,7 @@ pub mod decode;
 pub mod dup;
 pub mod execute;
 pub mod inject_declare_ir;
+pub mod inject_declare_type;
 pub mod inject_handlers_ir;
 pub mod inject_handlers_ir_args;
 pub mod inject_ir;
