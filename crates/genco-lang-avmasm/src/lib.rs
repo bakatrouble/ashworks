@@ -84,7 +84,7 @@ genco::impl_lang! {
         // lexer accepts inside string literals, so quoted
         // operands and quote! interpolation agree.
         let mut buf = String::with_capacity(input.len());
-        items::escape_pcode_into(&mut buf, input);
+        escape_pcode_into(&mut buf, input);
         out.write_str(&buf)
     }
     }
