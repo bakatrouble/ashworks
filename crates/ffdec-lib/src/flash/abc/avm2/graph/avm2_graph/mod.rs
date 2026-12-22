@@ -19,6 +19,8 @@ pub mod check_try;
 pub mod check_try_assembly;
 pub mod check_try_catch;
 pub mod check_try_catch_helpers;
+pub mod check_try_detect_after;
+pub mod check_try_detect_walk;
 pub mod check_try_finally;
 pub mod check_try_finally_args;
 pub mod check_try_finally_helpers;
