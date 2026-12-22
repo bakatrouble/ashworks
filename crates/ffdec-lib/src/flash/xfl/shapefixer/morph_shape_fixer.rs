@@ -13,7 +13,7 @@ use crate::flash::xfl::shapefixer::morph_shape_fixer_merge::MergeSimilarArgs;
 
 use super::morph_shape_fixer_holes::fix_holes_and_anti_clockwise;
 use super::morph_shape_fixer_merge::merge_similar;
-use crate::flash::xfl::shapefixer::shape_fixer::ShapeFixerHook;
+use crate::flash::xfl::shapefixer::shape_fixer::{BeforeHandleArgs, ShapeFixerHook};
 
 /// Morph shape fixer (Java `MorphShapeFixer`).
 #[derive(Debug, Clone, Copy, Default)]
@@ -23,22 +23,21 @@ impl MorphShapeFixer {
     /// Hook body (Java `beforeHandle` override,
     /// called from `ShapeFixer::fix` with the
     /// morph hook installed).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    pub fn before_handle(
-        shape_num: i32,
-        shapes: &mut Vec<Vec<BezierEdge>>,
-        fill_styles0: &mut Vec<i32>,
-        fill_styles1: &mut Vec<i32>,
-        line_styles: &mut Vec<i32>,
-        layers: &mut Vec<i32>,
-        base_fill_styles: &FillStyleArray,
-        base_line_styles: &LineStyleArray,
-        fill_style_layers: &[Option<FillStyleArray>],
-        line_style_layers: &[Option<LineStyleArray>],
-    ) {
+    pub fn before_handle(args: BeforeHandleArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>) {
+        let BeforeHandleArgs {
+            shape_num,
+            shapes,
+            fill_styles0,
+            fill_styles1,
+            line_styles,
+            layers,
+            base_fill_styles,
+            base_line_styles,
+            fill_style_layers,
+            line_style_layers,
+        } = args;
+        let fill_style_layers: &[Option<FillStyleArray>] = fill_style_layers;
+        let line_style_layers: &[Option<LineStyleArray>] = line_style_layers;
         remove_empty_edges(shapes);
         merge_similar(MergeSimilarArgs {
             shape_num,
@@ -223,30 +222,7 @@ fn merge_with_same_prefix(
 }
 
 impl ShapeFixerHook for MorphShapeFixer {
-    fn before_handle(
-        &self,
-        shape_num: i32,
-        shapes: &mut Vec<Vec<BezierEdge>>,
-        fill_styles0: &mut Vec<i32>,
-        fill_styles1: &mut Vec<i32>,
-        line_styles: &mut Vec<i32>,
-        layers: &mut Vec<i32>,
-        base_fill_styles: &FillStyleArray,
-        base_line_styles: &LineStyleArray,
-        fill_style_layers: &mut Vec<Option<FillStyleArray>>,
-        line_style_layers: &mut Vec<Option<LineStyleArray>>,
-    ) {
-        Self::before_handle(
-            shape_num,
-            shapes,
-            fill_styles0,
-            fill_styles1,
-            line_styles,
-            layers,
-            base_fill_styles,
-            base_line_styles,
-            fill_style_layers,
-            line_style_layers,
-        );
+    fn before_handle(&self, args: BeforeHandleArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>) {
+        Self::before_handle(args);
     }
 }

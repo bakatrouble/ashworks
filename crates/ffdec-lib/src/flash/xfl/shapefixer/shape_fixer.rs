@@ -28,27 +28,26 @@ use super::straight_edge_record_advanced::StraightEdgeRecordAdvanced;
 use super::style_change_record_advanced::StyleChangeRecordAdvanced;
 use super::switched_fill_sides_fixer_fix::fix_switched_fills;
 
+/// Arguments for [`ShapeFixerHook::before_handle`] and
+/// the inherent `MorphShapeFixer::before_handle`.
+pub struct BeforeHandleArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
+    pub shape_num: i32,
+    pub shapes: &'a1 mut Vec<Vec<BezierEdge>>,
+    pub fill_styles0: &'a2 mut Vec<i32>,
+    pub fill_styles1: &'a3 mut Vec<i32>,
+    pub line_styles: &'a4 mut Vec<i32>,
+    pub layers: &'a5 mut Vec<i32>,
+    pub base_fill_styles: &'a6 FillStyleArray,
+    pub base_line_styles: &'a7 LineStyleArray,
+    pub fill_style_layers: &'a8 mut Vec<Option<FillStyleArray>>,
+    pub line_style_layers: &'a9 mut Vec<Option<LineStyleArray>>,
+}
+
 /// Pre-processing hook (Java `beforeHandle`
 /// override point; no-op by default).
 pub trait ShapeFixerHook {
     /// Hook body (Java `beforeHandle`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    fn before_handle(
-        &self,
-        shape_num: i32,
-        shapes: &mut Vec<Vec<BezierEdge>>,
-        fill_styles0: &mut Vec<i32>,
-        fill_styles1: &mut Vec<i32>,
-        line_styles: &mut Vec<i32>,
-        layers: &mut Vec<i32>,
-        base_fill_styles: &FillStyleArray,
-        base_line_styles: &LineStyleArray,
-        fill_style_layers: &mut Vec<Option<FillStyleArray>>,
-        line_style_layers: &mut Vec<Option<LineStyleArray>>,
-    );
+    fn before_handle(&self, args: BeforeHandleArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>);
 }
 
 /// No-op hook (Java base `ShapeFixer.beforeHandle`).
@@ -56,20 +55,7 @@ pub trait ShapeFixerHook {
 pub struct NoHook;
 
 impl ShapeFixerHook for NoHook {
-    fn before_handle(
-        &self,
-        _shape_num: i32,
-        _shapes: &mut Vec<Vec<BezierEdge>>,
-        _fill_styles0: &mut Vec<i32>,
-        _fill_styles1: &mut Vec<i32>,
-        _line_styles: &mut Vec<i32>,
-        _layers: &mut Vec<i32>,
-        _base_fill_styles: &FillStyleArray,
-        _base_line_styles: &LineStyleArray,
-        _fill_style_layers: &mut Vec<Option<FillStyleArray>>,
-        _line_style_layers: &mut Vec<Option<LineStyleArray>>,
-    ) {
-    }
+    fn before_handle(&self, _args: BeforeHandleArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>) {}
 }
 
 /// Shape fixer (Java `ShapeFixer`).
@@ -321,18 +307,18 @@ impl ShapeFixer {
             hook,
         } = *args;
         let mut layered = split_to_layers(records);
-        hook.before_handle(
+        hook.before_handle(BeforeHandleArgs {
             shape_num,
-            &mut layered.shapes,
-            &mut layered.fill_styles0,
-            &mut layered.fill_styles1,
-            &mut layered.line_styles,
-            &mut layered.layers,
+            shapes: &mut layered.shapes,
+            fill_styles0: &mut layered.fill_styles0,
+            fill_styles1: &mut layered.fill_styles1,
+            line_styles: &mut layered.line_styles,
+            layers: &mut layered.layers,
             base_fill_styles,
             base_line_styles,
-            &mut layered.fill_style_layers,
-            &mut layered.line_style_layers,
-        );
+            fill_style_layers: &mut layered.fill_style_layers,
+            line_style_layers: &mut layered.line_style_layers,
+        });
         if fix_shapes {
             fix_switched_fills(FixSwitchedFillsArgs {
                 shape_num,

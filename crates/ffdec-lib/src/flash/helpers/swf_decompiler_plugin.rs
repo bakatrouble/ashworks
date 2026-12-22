@@ -43,22 +43,7 @@ pub trait SWFDecompilerListener {
 
     /// AVM2 trap-removal hook (Java
     /// `avm2CodeRemoveTraps`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
-    fn avm2_code_remove_traps(
-        &self,
-        _path: &str,
-        _class_index: i32,
-        _is_static: bool,
-        _script_index: i32,
-        _abc: &Rc<Abc>,
-        _trait_: Option<&Trait>,
-        _method_info: i32,
-        _body: &mut MethodBody,
-    ) {
-    }
+    fn avm2_code_remove_traps(&self, _args: FireAvm2CodeRemoveTrapsArgs<'_, '_, '_, '_>) {}
 
     /// Action-list-parsed hook (Java
     /// `actionListParsed`); cleansers such as the
@@ -191,7 +176,7 @@ pub fn fire_avm2_code_remove_traps(args: FireAvm2CodeRemoveTrapsArgs<'_, '_, '_,
     let listeners = snapshot();
     let has_listeners = !listeners.is_empty();
     for listener in &listeners {
-        listener.avm2_code_remove_traps(
+        listener.avm2_code_remove_traps(FireAvm2CodeRemoveTrapsArgs {
             path,
             class_index,
             is_static,
@@ -199,8 +184,8 @@ pub fn fire_avm2_code_remove_traps(args: FireAvm2CodeRemoveTrapsArgs<'_, '_, '_,
             abc,
             trait_,
             method_info,
-            body,
-        );
+            body: &mut *body,
+        });
     }
     has_listeners
 }
