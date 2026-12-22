@@ -5,7 +5,7 @@
 
 use std::fmt::Write as _;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_target_item::semicoloned_tokens;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
@@ -13,7 +13,7 @@ use crate::graph::item_tokens::{ItemTokens, shared_is_as3};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::script_end_item::ScriptEndItem;
 
-impl Graph {
+impl GraphContext {
     /// Text form of `graphToString` (Java static
     /// `graphToString`): items joined with the
     /// line-state machine's newline pushes.

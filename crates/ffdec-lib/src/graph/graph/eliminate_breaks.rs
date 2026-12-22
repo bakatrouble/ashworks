@@ -7,7 +7,7 @@
 use std::collections::HashSet;
 
 use crate::graph::block::{is_block_item, with_block_subs_mut};
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
@@ -20,7 +20,7 @@ use crate::graph::model::switch_item::SwitchItem;
 use crate::graph::model::universal_loop_item::UniversalLoopItem;
 use crate::graph::model::while_item::WhileItem;
 
-impl Graph {
+impl GraphContext {
     /// Removes redundant continues at base-body ends (Java
     /// `removeTrailingContinues`).
     pub fn remove_trailing_continues(list: &mut [ItemId]) {
@@ -135,7 +135,7 @@ impl Graph {
         end_targets: &HashSet<i64>,
         loop_id: Option<i64>,
         exit_targets: &HashSet<i64>,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
     ) {
         let (_unit, _unit_guard) = ensure_unit();
         Self::eliminate_redundant_labeled_breaks_ids(
@@ -157,7 +157,7 @@ impl Graph {
         end_targets: &HashSet<i64>,
         loop_id: Option<i64>,
         exit_targets: &HashSet<i64>,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
     ) {
         let Some(arena) = current_arena() else {
             return;

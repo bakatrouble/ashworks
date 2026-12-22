@@ -12,7 +12,7 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::with_object_avm2_item::WithObjectAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::stop_part_kind::StopPartKind;
@@ -40,7 +40,7 @@ impl Avm2Graph {
     )]
     pub(super) fn check_try_catch(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         cx: &mut PrintCx<'_>,
         current_ret: &StmtList,
         stack: &mut TranslateStack,

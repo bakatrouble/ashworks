@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::throw_state::ThrowState;
 
@@ -23,7 +23,7 @@ use super::local_regs_usage::walk_local_regs_usage;
     reason = "Java inline block over the shared detection locals"
 )]
 pub(super) fn scan_stack_based_switch(
-    graph: &Graph,
+    graph: &GraphContext,
     code: &[Avm2Instruction],
     local_data: &mut Avm2LocalData,
     throw_states: &[ThrowState],

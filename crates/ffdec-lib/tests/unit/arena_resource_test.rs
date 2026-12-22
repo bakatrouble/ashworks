@@ -12,7 +12,7 @@ mod builders;
 
 use std::time::Instant;
 
-use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph_target_item::target_base::enter_print_session;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::{copied_items, copy_subtree_calls};
@@ -106,7 +106,7 @@ fn straight_line_scale_completes_bounded() {
     let roots = builders::straight_line(106_000);
     let nodes_at_build = arena.borrow().nodes_created();
     let subtree_calls_before = copy_subtree_calls();
-    let text = Graph::graph_to_tokens(&roots, &LocalData::empty()).render_as2();
+    let text = GraphContext::graph_to_tokens(&roots, &LocalData::empty()).render_as2();
     let elapsed = start.elapsed();
     let rss_delta = peak_rss_kib() - rss_before;
     eprintln!(

@@ -6,7 +6,7 @@
 
 use crate::graph::block::is_block_item;
 use crate::graph::block::with_block_subs_mut;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -14,14 +14,14 @@ use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::switch_item::SwitchItem;
 
-impl Graph {
+impl GraphContext {
     /// Changes continues to breaks in a block (Java
     /// `changeContinueToBreak(Block, ...)`).
     pub fn change_continue_to_break_block(
         blk: ItemId,
         continue_loop_id: i64,
         break_loop_id: i64,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
     ) {
         let (_unit, _unit_guard) = ensure_unit();
         Self::change_continue_to_break_block_ids(blk, continue_loop_id, break_loop_id, graph);
@@ -31,7 +31,7 @@ impl Graph {
         id: ItemId,
         continue_loop_id: i64,
         break_loop_id: i64,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
     ) {
         let Some(arena) = current_arena() else {
             return;
@@ -66,7 +66,7 @@ impl Graph {
         items: &mut [ItemId],
         continue_loop_id: i64,
         break_loop_id: i64,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
     ) {
         let (_unit, _unit_guard) = ensure_unit();
         Self::change_continue_to_break_ids(items, continue_loop_id, break_loop_id, graph);
@@ -77,7 +77,7 @@ impl Graph {
         items: &mut [ItemId],
         continue_loop_id: i64,
         break_loop_id: i64,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
     ) {
         let Some(arena) = current_arena() else {
             return;

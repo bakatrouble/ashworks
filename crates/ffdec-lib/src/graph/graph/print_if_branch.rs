@@ -13,7 +13,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::{invert_cond, stmt_cond_expr};
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
@@ -58,7 +58,7 @@ fn expr_contains_pop(expr: &ExprRef, seen: &mut Vec<usize>) -> bool {
             .any(|child| expr_contains_pop(child, seen))
 }
 
-impl Graph {
+impl GraphContext {
     /// Two-way branch section (Java inline phase of
     /// `printGraph` for `nextParts.size() == 2` non-switch).
     #[expect(

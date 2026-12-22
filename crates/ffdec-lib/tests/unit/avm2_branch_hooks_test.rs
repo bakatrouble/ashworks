@@ -11,7 +11,7 @@ use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph::print_state::PrintCx;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::throw_state::ThrowState;
@@ -38,7 +38,7 @@ fn local_expr(reg: i32) -> ExprRef {
     })
 }
 
-fn graph_with_version(swf_version: i32) -> Graph {
+fn graph_with_version(swf_version: i32) -> GraphContext {
     let hooks = Rc::new(Avm2Graph {
         code: Rc::new(RefCell::new(Avm2Code::new())),
         abc: Rc::new(make_abc()),
@@ -46,7 +46,7 @@ fn graph_with_version(swf_version: i32) -> Graph {
         swf_version,
         abc_index: None,
     });
-    Graph::new_with_hooks(None, None, Vec::new(), 0, hooks)
+    GraphContext::new_with_hooks(None, None, Vec::new(), 0, hooks)
 }
 
 fn new_function_item() -> Box<dyn GraphTargetItem> {

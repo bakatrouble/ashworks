@@ -14,7 +14,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::hooks_trait::GraphHooks;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
 use crate::graph::graph::print_state::{PrintCx, format_address};
@@ -42,7 +42,7 @@ use crate::ir::print_arena::sl_take_items;
 impl GraphHooksCheck for ActionGraph {
     fn check(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         cx: &mut PrintCx<'_>,
         current_ret: &StmtList,
         code: &Rc<dyn GraphSource>,
@@ -72,7 +72,7 @@ impl GraphHooksCheck for ActionGraph {
 
     fn check_part_with_output(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         cx: &mut PrintCx<'_>,
         output: &StmtList,
         stack: &mut TranslateStack,
@@ -111,7 +111,7 @@ impl GraphHooks for ActionGraph {
 
     fn before_get_loops(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         _local_data: &Rc<RefCell<dyn BaseLocalData>>,
         _path: Option<&str>,
         all_parts: &[GraphPartRef],
@@ -122,7 +122,7 @@ impl GraphHooks for ActionGraph {
 
     fn can_be_break_candidate(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         _local_data: &dyn BaseLocalData,
         part: &GraphPartRef,
         _throw_states: &[ThrowState],
@@ -157,7 +157,7 @@ impl GraphHooks for ActionGraph {
 
     fn get_short_circuit_right_side(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         commands: &[crate::ir::Stmt],
     ) -> Option<crate::ir::ExprRef> {
         super::short_circuit::get_short_circuit_right_side_impl(self, graph, commands)
@@ -165,7 +165,7 @@ impl GraphHooks for ActionGraph {
 
     fn prepare_short_circuit_condition(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         condition: crate::ir::ExprRef,
         output: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
@@ -177,7 +177,7 @@ impl GraphHooks for ActionGraph {
 
     fn make_all_commands(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         commands: &mut Vec<ItemId>,
         stack: &mut TranslateStack,
     ) {
@@ -186,7 +186,7 @@ impl GraphHooks for ActionGraph {
 
     fn make_all_commands_stmt(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         cx: &mut PrintCx<'_>,
         commands: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
@@ -196,7 +196,7 @@ impl GraphHooks for ActionGraph {
 
     fn final_process_stack(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         _stack: &mut TranslateStack,
         output: &mut Vec<crate::ir::Stmt>,
         _path: Option<&str>,
@@ -205,15 +205,15 @@ impl GraphHooks for ActionGraph {
         let _ = graph;
     }
 
-    fn has_shared_operand_stack(&self, _graph: &Graph) -> bool {
+    fn has_shared_operand_stack(&self, _graph: &GraphContext) -> bool {
         *self.shares_operand_stack.borrow()
     }
 
-    fn supports_labeled_breaks_and_continues(&self, _graph: &Graph) -> bool {
+    fn supports_labeled_breaks_and_continues(&self, _graph: &GraphContext) -> bool {
         false
     }
 
-    fn check_ip(&self, graph: &Graph, ip: i32) -> i32 {
+    fn check_ip(&self, graph: &GraphContext, ip: i32) -> i32 {
         let _ = graph;
         let code = &self.source;
         let code_size = code.size();
@@ -234,7 +234,7 @@ impl GraphHooks for ActionGraph {
 
     fn prepare_second_pass(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         local_data: &dyn BaseLocalData,
         loops: &[LoopRef],
         throw_states: &[ThrowState],
@@ -250,7 +250,7 @@ impl GraphHooks for ActionGraph {
         )
     }
 
-    fn get_sub_graphs(&self, _graph: &Graph) -> Vec<(String, Graph)> {
+    fn get_sub_graphs(&self, _graph: &GraphContext) -> Vec<(String, GraphContext)> {
         self.build_sub_graphs()
     }
 }

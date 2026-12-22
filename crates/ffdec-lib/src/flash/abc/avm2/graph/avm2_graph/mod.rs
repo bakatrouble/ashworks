@@ -49,7 +49,7 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::FastHashMap;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_exception::GraphException;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::item_arena::ItemId;
@@ -138,7 +138,7 @@ impl Avm2Graph {
         local_reg_names: HashMap<i32, String>,
         fully_qualified_names: Vec<DottedChain>,
         local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
-    ) -> Graph {
+    ) -> GraphContext {
         let source = Avm2GraphSource::new(
             code.clone(),
             is_static,
@@ -162,7 +162,7 @@ impl Avm2Graph {
             swf_version,
             abc_index,
         });
-        let graph = Graph::new_with_hooks(
+        let graph = GraphContext::new_with_hooks(
             Some(Avm2GraphTargetDialect::instance()),
             Some(Rc::new(source) as Rc<dyn GraphSource>),
             exceptions,

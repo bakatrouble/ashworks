@@ -11,7 +11,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
@@ -33,7 +33,7 @@ pub(crate) fn unique_parts(parts: &[GraphPartRef]) -> Vec<GraphPartRef> {
     ret
 }
 
-impl Graph {
+impl GraphContext {
     /// Shared tail of independent switch cases (Java
     /// `getIndependentSwitchCaseTail` hook; base null).
     pub fn base_get_independent_switch_case_tail(

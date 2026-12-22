@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::item_arena::ItemId;
@@ -19,7 +19,7 @@ use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::StmtList;
 
-impl Graph {
+impl GraphContext {
     /// Whether a part can be a break candidate (Java
     /// `canBeBreakCandidate` hook; base true).
     pub fn can_be_break_candidate(

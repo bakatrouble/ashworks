@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
-use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph::reachability_cache::PartBitSet;
 use ffdec_lib::graph::graph_part::GraphPart;
 use ffdec_lib::graph::graph_part::GraphPartRef;
@@ -51,7 +51,7 @@ fn and_with_intersects_and_trims() {
 /// at p3 and a throw edge p1 -> p5 (closure and
 /// graph-reach memo fixtures).
 fn build_fixture() -> (
-    Graph,
+    GraphContext,
     BaseLocalDataBase,
     Rc<dyn GraphSource>,
     Vec<GraphPartRef>,
@@ -59,7 +59,7 @@ fn build_fixture() -> (
     ThrowState,
 ) {
     let code = StubCode::rc(vec![StubInsn::nop(); 6]);
-    let graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
     let parts: Vec<GraphPartRef> = (0..6).map(|i| GraphPart::new(i, i)).collect();
     link(&parts[0], &[parts[1].clone(), parts[2].clone()]);
     link(&parts[1], std::slice::from_ref(&parts[3]));
@@ -163,7 +163,7 @@ fn graphreach_memo_repeats_and_invalidates_on_phase_flip() {
     let (mut graph, ld, _code, parts, blocked_loop, throw_state) = build_fixture();
     let loops = vec![blocked_loop.clone()];
     let throws = vec![throw_state];
-    let keys_of = |graph: &mut Graph, phase_loops: &[LoopRef]| {
+    let keys_of = |graph: &mut GraphContext, phase_loops: &[LoopRef]| {
         let mut ret: Vec<GraphPartRef> = Vec::new();
         graph.get_reachable_parts(&ld, &parts[0], &mut ret, phase_loops, &throws);
         ret.iter().map(part_key).collect::<Vec<_>>()
@@ -193,7 +193,7 @@ fn closure_truncated_chain_matches_walks() {
     const N: i32 = 9000;
     let build = || {
         let code = StubCode::rc(vec![StubInsn::nop(); N as usize]);
-        let graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+        let graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
         let parts: Vec<GraphPartRef> = (0..N).map(|i| GraphPart::new(i, i)).collect();
         for pair in parts.windows(2) {
             link(&pair[0], std::slice::from_ref(&pair[1]));

@@ -5,7 +5,7 @@
 //! Step-7 flip onto IR statements/expressions.
 
 use crate::flash::EcmaValue;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::stmt_cond_expr;
 use crate::ir::query::{const_ecma_value, has_side_effect};
 use crate::ir::{ExprKind, ExprRef, Stmt};
@@ -16,7 +16,7 @@ impl Avm2Graph {
     /// Java `getShortCircuitRightSide` body.
     pub(super) fn get_short_circuit_right_side_impl(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         commands: &[Stmt],
     ) -> Option<ExprRef> {
         let _ = self;

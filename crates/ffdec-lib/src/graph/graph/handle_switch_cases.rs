@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_switch::unique_parts;
 use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::reachability::leads_to;
@@ -18,7 +18,7 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
 use crate::ir::print_arena::sl_take_items;
 
-impl Graph {
+impl GraphContext {
     /// Sorts case bodies by leadsTo (Java loopi phase).
     pub(crate) fn sort_switch_case_bodies(
         &mut self,

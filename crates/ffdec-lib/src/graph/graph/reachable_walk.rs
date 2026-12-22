@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_key};
 use crate::graph::graph_part_queue::GraphPartQueue;
 use crate::graph::graph_target_item::target_base::add_path_steps;
@@ -24,7 +24,7 @@ struct LoopSnap {
     has_break: bool,
 }
 
-impl Graph {
+impl GraphContext {
     /// Reachable parts, not traversing successors of `stop_parts`
     /// (Java private `getReachableParts` with `stopParts`).
     #[expect(

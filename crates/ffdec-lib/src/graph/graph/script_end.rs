@@ -8,11 +8,11 @@
 //! exactly — the step-6b post-conversion reach problem
 //! no longer applies).
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::is_block_stmt;
 use crate::ir::Stmt;
 
-impl Graph {
+impl GraphContext {
     /// Removes trailing script ends (Java
     /// `processScriptEnd`).
     pub fn process_script_end(ret: &mut Vec<Stmt>) {

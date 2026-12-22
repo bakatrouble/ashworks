@@ -11,7 +11,7 @@
 //! exactly (set bit, or clear bit on a complete entry).
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::effective_context::EffectiveContext;
 use crate::graph::graph::reachability_cache::ClosureData;
 use crate::graph::graph::reachability_cache::{
@@ -21,7 +21,7 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
-impl Graph {
+impl GraphContext {
     /// Closure answer for `from`, when this context has a
     /// closure covering it.
     pub fn closure_contains(

@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph::populate::{deep_copy, populate_parts, reset_graph};
 use ffdec_lib::graph::graph_part::GraphPart;
 use ffdec_lib::graph::graph_part::GraphPartRef;
@@ -201,7 +201,7 @@ impl GraphSource for StubCode {
     fn translate_part(
         &self,
         output: &mut Vec<ItemId>,
-        _graph: &Graph,
+        _graph: &GraphContext,
         _part: &GraphPartRef,
         _local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
         stack: &mut TranslateStack,
@@ -230,7 +230,7 @@ pub(crate) fn link(from: &GraphPartRef, successors: &[GraphPartRef]) {
 #[test]
 fn make_graph_linear() {
     let code = StubCode::rc(vec![StubInsn::nop(), StubInsn::nop(), StubInsn::exit()]);
-    let graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
     let mut all_blocks: Vec<GraphPartRef> = Vec::new();
     let heads = graph.make_graph(&code, &mut all_blocks, &[]);
     assert_eq!(heads.len(), 1);
@@ -248,7 +248,7 @@ fn make_graph_branch_splits_parts() {
         StubInsn::nop(),
         StubInsn::exit(),
     ]);
-    let graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
     let mut all_blocks: Vec<GraphPartRef> = Vec::new();
     let heads = graph.make_graph(&code, &mut all_blocks, &[]);
     assert_eq!(heads.len(), 1);
@@ -267,7 +267,7 @@ fn make_graph_jump_links_target_part() {
         StubInsn::exit(),
         StubInsn::exit(),
     ]);
-    let graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
     let mut all_blocks: Vec<GraphPartRef> = Vec::new();
     let heads = graph.make_graph(&code, &mut all_blocks, &[]);
     assert_eq!(heads.len(), 1);
@@ -285,7 +285,7 @@ fn leads_to_and_common_parts() {
         StubInsn::nop(),
         StubInsn::nop(),
     ]);
-    let mut graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let mut graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
     let ld = BaseLocalDataBase::new();
 
     let p0 = GraphPart::new(0, 0);
@@ -386,10 +386,10 @@ fn visited_graph_parts_duplicate_starts_and_synthetic() {
 
 #[test]
 fn search_part_bounds() {
-    let graph = Graph::new(None, None, Vec::new(), 0);
+    let graph = GraphContext::new(None, None, Vec::new(), 0);
     let p = GraphPart::new(2, 4);
     assert!(graph.search_part(3, std::slice::from_ref(&p)).is_some());
     assert!(graph.search_part(5, &[p]).is_none());
-    let graph = Graph::new(None, None, Vec::new(), 0);
+    let graph = GraphContext::new(None, None, Vec::new(), 0);
     assert!(graph.search_part(-1, &[]).is_none());
 }

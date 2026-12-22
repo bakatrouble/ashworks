@@ -14,7 +14,7 @@ use std::collections::HashMap;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::RegisterNumber;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
@@ -300,7 +300,7 @@ impl GraphTargetItem for FunctionActionItem {
             .map(|s| s.for_function(self));
         owned.as2_class_member_scope = scoped;
         let body_toks = match current_arena() {
-            Some(_arena) => Graph::graph_to_tokens(&self.actions, &owned).render_as2(),
+            Some(_arena) => GraphContext::graph_to_tokens(&self.actions, &owned).render_as2(),
             None => String::new(),
         };
         ItemTokens::literal_as2(&format!(

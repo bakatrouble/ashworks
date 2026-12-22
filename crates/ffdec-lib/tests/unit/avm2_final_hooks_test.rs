@@ -15,7 +15,7 @@ use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
 use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
 use ffdec_lib::graph::fast_hasher::fast_hash_set;
-use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::ir::final_process_avm2_cleanup::final_process_exception_sets;
@@ -25,7 +25,7 @@ fn local(reg: i32) -> Box<dyn GraphTargetItem> {
     Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
 }
 
-fn avm2_graph() -> (Rc<Avm2Graph>, Graph) {
+fn avm2_graph() -> (Rc<Avm2Graph>, GraphContext) {
     let hooks = Rc::new(Avm2Graph {
         code: Rc::new(RefCell::new(Avm2Code::new())),
         abc: Rc::new(make_abc()),
@@ -33,7 +33,7 @@ fn avm2_graph() -> (Rc<Avm2Graph>, Graph) {
         swf_version: 10,
         abc_index: None,
     });
-    let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks.clone());
+    let graph = GraphContext::new_with_hooks(None, None, Vec::new(), 0, hooks.clone());
     (hooks, graph)
 }
 

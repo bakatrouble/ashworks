@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph::loop_local_data::LoopLocalData;
 use ffdec_lib::graph::graph::print_state::PrintCx;
 use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef};
@@ -76,7 +76,7 @@ fn local_data_cell() -> Rc<RefCell<dyn BaseLocalData>> {
 #[test]
 fn print_graph_linear_appends_script_end() {
     let code = StubCode::rc(vec![StubInsn::nop(), StubInsn::nop(), StubInsn::exit()]);
-    let mut graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let mut graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
     let p0 = GraphPart::new(0, 0);
     let p1 = GraphPart::new(1, 1);
     let p2 = GraphPart::new(2, 2);
@@ -113,7 +113,7 @@ fn print_graph_linear_appends_script_end() {
 #[test]
 fn print_graph_self_loop_wraps_body_in_loop_item() {
     let code = StubCode::rc_emitting(vec![StubInsn::nop(), StubInsn::exit()]);
-    let mut graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let mut graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
     let p0 = GraphPart::new(0, 0);
     let p1 = GraphPart::new(1, 1);
     // p0 -> p1 -> p1 (self-edge loop, no exit part).
@@ -195,7 +195,7 @@ fn print_graph_self_loop_wraps_body_in_loop_item() {
 fn handle_loop_break_walk_nested_precontinue_restore() {
     let insns: Vec<StubInsn> = (0..9).map(|_| StubInsn::nop()).collect();
     let code = StubCode::rc_pushing(insns);
-    let mut graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let mut graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
     let b_part = GraphPart::new(0, 0);
     let inner_head = GraphPart::new(1, 1);
     let inner_body = GraphPart::new(2, 2);
@@ -263,7 +263,7 @@ fn handle_loop_break_walk_nested_precontinue_restore() {
 #[test]
 fn handle_switch_independent_terminal_cases() {
     let code = StubCode::rc(vec![StubInsn::exit(), StubInsn::exit(), StubInsn::exit()]);
-    let mut graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let mut graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
     let default_part = GraphPart::new(0, 0);
     let case1 = GraphPart::new(1, 1);
     let case2 = GraphPart::new(2, 2);

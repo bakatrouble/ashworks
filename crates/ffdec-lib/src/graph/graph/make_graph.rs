@@ -26,7 +26,7 @@
 use std::collections::VecDeque;
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_exception::GraphException;
 use crate::graph::graph_part::GraphPart;
 use crate::graph::graph_part::GraphPartRef;
@@ -41,7 +41,7 @@ struct MakeGraphWindow {
     last_ip: i32,
 }
 
-impl Graph {
+impl GraphContext {
     /// Searches for the part containing `ip` (Java `searchPart`).
     #[must_use]
     pub fn search_part(&self, ip: i32, all_parts: &[GraphPartRef]) -> Option<GraphPartRef> {

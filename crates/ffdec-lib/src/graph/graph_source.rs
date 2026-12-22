@@ -13,7 +13,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::item_arena::ItemId;
@@ -100,7 +100,7 @@ pub trait GraphSource {
     fn translate_part(
         &self,
         output: &mut Vec<ItemId>,
-        graph: &Graph,
+        graph: &GraphContext,
         part: &GraphPartRef,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         stack: &mut TranslateStack,

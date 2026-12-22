@@ -9,7 +9,7 @@
 //! equivalent for this source).
 
 use crate::flash::abc::avm2::instructions::avm2_instructions;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::stmt_cond_expr;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
@@ -68,7 +68,7 @@ impl Avm2Graph {
     )]
     pub(super) fn check_impl(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         cx: &mut PrintCx<'_>,
         _current_ret: &StmtList,
         code: &std::rc::Rc<dyn GraphSource>,

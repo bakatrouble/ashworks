@@ -9,7 +9,7 @@
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 
 /// Register id of a setlocal instruction, if any
@@ -208,7 +208,7 @@ pub fn get_real_refs(part: &GraphPartRef) -> Vec<GraphPartRef> {
 /// Follows a saved selector read to its dispatch
 /// (Java `findFinallySelectorSwitch`).
 pub fn find_finally_selector_switch(
-    graph: &Graph,
+    graph: &GraphContext,
     code: &[Avm2Instruction],
     read_ip: i32,
     register: i32,

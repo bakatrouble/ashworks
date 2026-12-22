@@ -4,7 +4,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_state::{PrintCx, PrintState, format_address, is_block_stmt};
 use crate::graph::graph_part::GraphPartRef;
@@ -15,7 +15,7 @@ use crate::ir::Stmt;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_take_items};
 use crate::ir::process_ifs::check_continue_at_the_end;
 
-impl Graph {
+impl GraphContext {
     pub(crate) fn snapshot_loop_data(
         state: &PrintState,
         part: &GraphPartRef,

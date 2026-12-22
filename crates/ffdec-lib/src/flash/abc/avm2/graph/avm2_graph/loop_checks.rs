@@ -7,7 +7,7 @@ use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq, part_key};
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
@@ -62,7 +62,7 @@ impl Avm2Graph {
     /// Java `canHandleVisited`.
     pub(super) fn can_handle_visited_impl(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         part: &GraphPartRef,
     ) -> bool {

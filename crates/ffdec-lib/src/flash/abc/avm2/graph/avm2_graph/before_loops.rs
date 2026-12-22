@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::throw_state::ThrowState;
 
@@ -26,7 +26,7 @@ impl Avm2Graph {
     /// Java `beforeGetLoops`.
     pub(super) fn before_get_loops_impl(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         _path: Option<&str>,
         all_parts: &[GraphPartRef],

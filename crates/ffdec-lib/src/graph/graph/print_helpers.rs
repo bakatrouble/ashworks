@@ -13,7 +13,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph::cmd_list::cmd_take_nodes;
 use crate::graph::graph::handle_loop::stmt_cond_expr;
@@ -34,7 +34,7 @@ fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))
 }
 
-impl Graph {
+impl GraphContext {
     /// Whether the part is a loop continue/break/precontinue of
     /// an active loop (Java `partIsLoopContBrePre`).
     pub fn part_is_loop_cont_bre_pre(

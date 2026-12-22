@@ -10,7 +10,7 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::code_stats::CodeStats;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::throw_state::ThrowState;
 
@@ -84,7 +84,7 @@ impl Avm2Graph {
     )]
     pub(super) fn get_throw_states_impl(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         local_data: &mut Avm2LocalData,
         all_parts: &[GraphPartRef],
     ) -> Vec<ThrowState> {

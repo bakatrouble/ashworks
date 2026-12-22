@@ -2,13 +2,13 @@
 //! Loop-item write-back helpers of `handleLoop` (split of
 //! `Graph.java`; step-7 flip onto `StmtList`).
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 use crate::ir::Stmt;
 use crate::ir::print_arena::StmtList;
 
-impl Graph {
+impl GraphContext {
     pub(crate) fn put_back_loop_item(ret: &StmtList, index: usize, loop_item: Option<&Stmt>) {
         if let Some(item) = loop_item {
             ret.borrow_mut().add_at(index, item.clone());

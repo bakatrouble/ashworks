@@ -11,7 +11,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_state::PrintCx;
 use crate::ir::print_arena::{StmtList, sl_is_empty, sl_take_items};
@@ -152,7 +152,7 @@ pub(crate) fn stmt_cond_expr(stmt: &Stmt) -> ExprRef {
     }
 }
 
-impl Graph {
+impl GraphContext {
     /// Position of the innermost universal loop statement
     /// in a return list (Java `ret.indexOf(loopItem)`
     /// adaptation).

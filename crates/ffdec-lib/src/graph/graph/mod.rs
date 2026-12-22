@@ -82,8 +82,10 @@ pub const MAX_REACHABILITY_CACHE_WORDS: usize = 1 << 23;
 /// Max reachability contexts (word budget bounds memory).
 pub const MAX_REACHABILITY_CONTEXTS: usize = 1 << 14;
 
-/// Graph (Java `Graph`).
-pub struct Graph {
+/// Plain-data translation context (inputs, outputs and
+/// reachability caches; behavior lives in the free
+/// functions of the part-files). Java `Graph`.
+pub struct GraphContext {
     /// Graph entry points (Java `heads`, null until `init`).
     pub heads: Option<Vec<GraphPartRef>>,
     /// Graph target dialect (Java `dialect`).
@@ -147,7 +149,7 @@ pub struct Graph {
     >,
 }
 
-impl Graph {
+impl GraphContext {
     /// Constructs a new graph (Java constructor).
     #[must_use]
     pub fn new(
@@ -216,7 +218,7 @@ impl Graph {
 
     /// Base `getSubGraphs` (Java base body: empty).
     #[must_use]
-    pub fn base_get_sub_graphs(&self) -> Vec<(String, Graph)> {
+    pub fn base_get_sub_graphs(&self) -> Vec<(String, GraphContext)> {
         Vec::new()
     }
 
@@ -358,9 +360,9 @@ impl Graph {
     }
 }
 
-impl std::fmt::Debug for Graph {
+impl std::fmt::Debug for GraphContext {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Graph")
+        f.debug_struct("GraphContext")
             .field("heads", &self.heads.as_ref().map(Vec::len))
             .field("start_ip", &self.start_ip)
             .field("exceptions", &self.exceptions.len())

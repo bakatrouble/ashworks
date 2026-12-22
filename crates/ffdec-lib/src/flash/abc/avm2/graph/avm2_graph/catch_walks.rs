@@ -4,7 +4,7 @@
 
 use crate::flash::abc::avm2::code_stats::CodeStats;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part, part_eq};
 
 use super::finally_switch_helpers::{
@@ -72,7 +72,7 @@ pub(super) fn walk_catch_parts_reg(
     reason = "mirrors the Java walkCatchParts signature; the part is consumed by the recursion"
 )]
 pub(super) fn walk_catch_parts(
-    graph: &mut Graph,
+    graph: &mut GraphContext,
     stats: &CodeStats,
     part: GraphPartRef,
     start_ip: i32,

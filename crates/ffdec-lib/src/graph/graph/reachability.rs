@@ -14,7 +14,7 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::reachability_cache::PartBitSet;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_key};
@@ -93,7 +93,7 @@ impl CommonPartKey {
     }
 }
 
-impl Graph {
+impl GraphContext {
     /// Reachable parts from `part` appended to `ret` in visit
     /// order (Java `getReachableParts`).
     pub fn get_reachable_parts(

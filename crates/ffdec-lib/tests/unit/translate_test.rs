@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::model::true_item::TrueItem;
 
@@ -19,7 +19,7 @@ use ffdec_lib::graph::item_arena::alloc_current;
 #[test]
 fn translate_first_pass_throws_second_pass_exception() {
     let code = StubCode::rc(vec![StubInsn::nop(), StubInsn::nop(), StubInsn::exit()]);
-    let mut graph = Graph::new(None, Some(code), Vec::new(), 0);
+    let mut graph = GraphContext::new(None, Some(code), Vec::new(), 0);
     let base = BaseLocalDataBase::new();
     graph.init(&base);
     let local_data: Rc<RefCell<dyn BaseLocalData>> =
@@ -58,6 +58,6 @@ fn translate_first_pass_throws_second_pass_exception() {
 fn graph_to_string_renders_items() {
     let tree = vec![alloc_current(Box::new(TrueItem::new(None, None, None)))];
     let local_data = LocalData::new();
-    let rendered = Graph::graph_to_tokens(&tree, &local_data).render_as3();
+    let rendered = GraphContext::graph_to_tokens(&tree, &local_data).render_as3();
     assert!(rendered.contains("true"), "rendered: {rendered:?}");
 }

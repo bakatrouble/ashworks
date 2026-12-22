@@ -15,7 +15,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
@@ -24,7 +24,7 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::node::Node;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_len, sl_snapshot};
 
-impl Graph {
+impl GraphContext {
     /// Translates the part into `output`; returns a restart
     /// part on exception-at-part-start, else None.
     #[expect(clippy::too_many_arguments, reason = "Java printGraph locals")]

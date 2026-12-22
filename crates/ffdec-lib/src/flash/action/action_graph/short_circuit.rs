@@ -5,7 +5,7 @@
 //! `prepareShortCircuitCondition` overrides.
 //! Step-7 flip onto IR statements/expressions.
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::invert_cond;
 use crate::graph::graph::handle_loop::stmt_cond_expr;
 use crate::graph::graph::print_state::{is_block_stmt, is_exit_stmt, temp_index_of_expr};
@@ -37,7 +37,7 @@ fn is_enumerate_call(expr: &ExprRef) -> bool {
 
 pub(super) fn get_short_circuit_right_side_impl(
     state: &ActionGraph,
-    graph: &Graph,
+    graph: &GraphContext,
     commands: &[Stmt],
 ) -> Option<ExprRef> {
     let _ = state;
@@ -101,7 +101,7 @@ pub(super) fn get_short_circuit_right_side_impl(
 
 pub(super) fn prepare_short_circuit_condition_impl(
     state: &ActionGraph,
-    _graph: &Graph,
+    _graph: &GraphContext,
     condition: ExprRef,
     output: &mut Vec<Stmt>,
     stack: &mut TranslateStack,

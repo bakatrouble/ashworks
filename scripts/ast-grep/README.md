@@ -365,3 +365,29 @@ Tiers 1-2 cannot express it:
   local `const TAU`/`let part_key`) were fixed per site
   (drop the shadow const, or a short module import such
   as `graph_part::part_key`).
+
+## Graph -> GraphContext rename (tier 2 evidence)
+
+Renaming the `Graph` type to the plain-data
+`GraphContext` (step 1 of dissolving its impl blocks
+into free functions):
+
+- Tier 1 SSR from the worktree root fails both forms:
+  `rust-analyzer ssr 'crate::graph::graph::Graph ==>> crate::graph::graph::GraphContext'`
+  and `'crate::graph::graph::Graph ==>> GraphContext'`
+  both end in `Parse error: Failed to resolve path`
+  (the virtual workspace root has no `crate::graph`
+  context to resolve against).
+- Tier 2 YAML kind rules applied instead:
+  `rules/rename-graph-type.yml` (`kind: type_identifier`,
+  `regex: ^Graph$`, covers impl headers and type
+  positions; 190 sites) and
+  `rules/rename-graph-ident.yml` (`kind: identifier`,
+  `regex: ^Graph$`, covers `use` paths and `Graph::`
+  associated calls; 139 sites), applied with
+  `ast-grep scan -r <rule> --update-all` over
+  `crates/ffdec-lib/src`, `crates/ffdec-lib/tests` and
+  `bin/decompiler/src`. `cargo check -p ffdec-lib
+  --all-targets` clean afterwards; the syn graph scan
+  (authoritative) confirms zero `Graph` path segments
+  remain in `src`.

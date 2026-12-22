@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::populate::populate_parts;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
@@ -29,7 +29,7 @@ use crate::graph::throw_state::ThrowState;
 use crate::helpers::reference::Reference;
 use crate::ir::print_arena::{StmtList, sl_take_items, stmt_list_new};
 
-impl Graph {
+impl GraphContext {
     /// Translates the graph (Java `translate`).
     pub fn translate(
         &mut self,

@@ -7,7 +7,7 @@
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::{BinOp, Dialect, Expr, ExprKind, ExprRef, Lit, Stmt};
 
@@ -30,7 +30,7 @@ impl Avm2Graph {
     /// stack items (often obfuscated), then base move.
     pub(super) fn make_all_commands_impl(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         commands: &mut Vec<ItemId>,
         stack: &mut TranslateStack,
     ) {
@@ -43,7 +43,7 @@ impl Avm2Graph {
     /// flip).
     pub(super) fn make_all_commands_stmt_impl(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         cx: &mut PrintCx<'_>,
         commands: &mut Vec<Stmt>,
         stack: &mut TranslateStack,
@@ -58,7 +58,7 @@ impl Avm2Graph {
     /// branches use the AVM2 `makeAllCommands` strip.
     pub(super) fn make_all_branch_commands_impl(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         cx: &mut PrintCx<'_>,
         list: &StmtList,
         stack: &mut TranslateStack,

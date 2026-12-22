@@ -7,13 +7,13 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_take_items};
 
-impl Graph {
+impl GraphContext {
     /// Moves all stack items into a shared command list (Java
     /// `makeAllCommands` on a list; step-7 flip onto
     /// `StmtList` via the stack's IR drain).

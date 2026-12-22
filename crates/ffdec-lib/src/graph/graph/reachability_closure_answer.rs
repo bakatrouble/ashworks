@@ -4,13 +4,13 @@
 //! expansion and bit answers over built layers.
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::reachability_cache::{ClosureData, ExpandMemo, PartBitSet};
 use crate::graph::graph::reachability_closure::Expand;
 use crate::graph::graph::reachability_closure_dp::part_ptr;
 use crate::graph::graph_part::GraphPartRef;
 
-impl Graph {
+impl GraphContext {
     /// `expand_part` memoized per closure layer (the
     /// layer's effective context fixes the finally-throw
     /// set `checkPart` reads): repeated queries for the

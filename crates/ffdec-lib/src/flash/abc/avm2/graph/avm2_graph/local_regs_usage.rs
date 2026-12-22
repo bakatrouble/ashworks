@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::throw_state::ThrowState;
 
@@ -177,7 +177,7 @@ pub(super) fn walk_local_regs_usage(
 /// `calculateLocalRegsUsage`).
 #[must_use]
 pub(super) fn calculate_local_regs_usage(
-    graph: &Graph,
+    graph: &GraphContext,
     code: &[Avm2Instruction],
     throw_states: &[ThrowState],
     local_data: &Avm2LocalData,

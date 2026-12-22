@@ -2,7 +2,7 @@
 //! One-switch processing of `processSwitches` (split of
 //! `graph/graph/process_switches.rs`).
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -13,7 +13,7 @@ use crate::graph::model::switch_item::SwitchItem;
 use super::process_switches::is_continue_or_exit;
 use crate::graph::unit_arena::must_rc;
 
-impl Graph {
+impl GraphContext {
     #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,

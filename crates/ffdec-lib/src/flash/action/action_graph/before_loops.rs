@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 
@@ -18,7 +18,7 @@ use crate::graph::unit_arena::must_source_rc;
 
 pub(super) fn before_get_loops_impl(
     state: &ActionGraph,
-    graph: &mut Graph,
+    graph: &mut GraphContext,
     all_parts: &[GraphPartRef],
 ) {
     let source = &state.source;

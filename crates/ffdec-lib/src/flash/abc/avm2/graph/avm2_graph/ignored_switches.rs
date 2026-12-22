@@ -11,7 +11,7 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::throw_state::ThrowState;
@@ -39,7 +39,7 @@ impl Avm2Graph {
     )]
     pub(super) fn get_ignored_switches_impl(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         local_data: &mut Avm2LocalData,
         all_parts: &[GraphPartRef],
         throw_states: &[ThrowState],

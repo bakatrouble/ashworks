@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
@@ -19,7 +19,7 @@ use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::StmtList;
 
-impl Graph {
+impl GraphContext {
     /// Restores a dialect-cached operand for short-circuit
     /// matching (Java `prepareShortCircuitCondition` hook).
     pub fn prepare_short_circuit_condition(
@@ -96,7 +96,7 @@ impl Graph {
 
     /// Sub-graphs (Java `getSubGraphs` hook; base empty).
     #[must_use]
-    pub fn get_sub_graphs(&self) -> Vec<(String, Graph)> {
+    pub fn get_sub_graphs(&self) -> Vec<(String, GraphContext)> {
         match &self.hooks {
             Some(hooks) => hooks.get_sub_graphs(self),
             None => self.base_get_sub_graphs(),

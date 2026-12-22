@@ -6,13 +6,13 @@
 //! , `ir::final_passes` / `ir::resolve_pops`.)
 
 use crate::graph::block::{is_block_item, with_block_subs_mut};
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::if_item::IfItem;
 use crate::graph::model::push_item::PushItem;
 
-impl Graph {
+impl GraphContext {
     /// Marks unpopped pushes as comments (Java
     /// `promoteUnpoppedPushItemsToCommands`).
     pub fn promote_unpopped_push_items_to_commands(&mut self, list: &mut [ItemId]) {

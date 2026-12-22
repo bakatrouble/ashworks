@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source::{GraphSource, GraphSourceError};
@@ -138,7 +138,7 @@ impl GraphSource for ActionGraphSource {
     fn translate_part(
         &self,
         output: &mut Vec<ItemId>,
-        graph: &Graph,
+        graph: &GraphContext,
         _part: &GraphPartRef,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         stack: &mut TranslateStack,

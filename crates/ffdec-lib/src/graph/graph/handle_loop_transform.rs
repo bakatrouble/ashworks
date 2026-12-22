@@ -4,7 +4,7 @@
 //! submodule parts for the layout limit; the driver stays
 //! in `handle_loop.rs`; step-7 flip onto `Stmt`).
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::{
     invert_cond, is_logical_op_expr, single_break_id, stmt_cond_expr,
 };
@@ -29,7 +29,7 @@ fn is_break_or_continue_or_exit(stmt: &Stmt) -> bool {
     matches!(stmt, Stmt::Break { .. } | Stmt::Continue { .. }) || is_exit_stmt(stmt)
 }
 
-impl Graph {
+impl GraphContext {
     /// While/for transform of `handleLoop` (split of
     /// `Graph.java` handleLoop): branch selection reads
     /// the leading `If` by reference and moves the

@@ -20,7 +20,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::action_item::{ActionItem, ActionItemBase};
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::SourceId;
@@ -137,7 +137,7 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
         let frame_toks =
             with_item(self.frame, |item| item.tokens(local_data).render_as2()).unwrap_or_default();
         let actions_toks = match current_arena() {
-            Some(_arena) => Graph::graph_to_tokens(&self.actions, local_data).render_as2(),
+            Some(_arena) => GraphContext::graph_to_tokens(&self.actions, local_data).render_as2(),
             None => String::new(),
         };
         ItemTokens::literal_as2(&format!(

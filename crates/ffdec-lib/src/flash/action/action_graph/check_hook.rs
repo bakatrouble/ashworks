@@ -14,7 +14,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_source::GraphSource;
@@ -89,7 +89,7 @@ fn store_value(stmt: &Stmt) -> Option<ExprRef> {
 )]
 pub(super) fn check_impl(
     _state: &ActionGraph,
-    graph: &mut Graph,
+    graph: &mut GraphContext,
     cx: &mut PrintCx<'_>,
     current_ret: &StmtList,
     code: &Rc<dyn GraphSource>,

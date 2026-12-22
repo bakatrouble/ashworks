@@ -4,7 +4,7 @@
 //! continue-to-break conversion, `fixSwitchEnd`, and
 //! `processSubBlk` push replacement.
 
-use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
@@ -74,7 +74,7 @@ fn as_if(item: &dyn GraphTargetItem) -> &IfItem {
 
 #[test]
 fn process_ifs_hoists_shared_continue() {
-    let mut graph = Graph::new(None, None, Vec::new(), 0);
+    let mut graph = GraphContext::new(None, None, Vec::new(), 0);
     let mut list = ids(vec![if_item(vec![cont(7)], vec![cont(7)]), cont(99)]);
     graph.process_ifs(&mut list);
     assert_eq!(list.len(), 3);
@@ -111,7 +111,7 @@ fn process_ifs_hoists_shared_continue() {
 /// not indexed at `len - 1`.
 #[test]
 fn process_ifs_empty_on_true_before_break_does_not_panic() {
-    let mut graph = Graph::new(None, None, Vec::new(), 0);
+    let mut graph = GraphContext::new(None, None, Vec::new(), 0);
     let mut list = ids(vec![if_item(vec![], vec![]), brk(7)]);
     graph.process_ifs(&mut list);
     assert_eq!(list.len(), 2, "if and break stay in place");
@@ -129,7 +129,7 @@ fn process_ifs_empty_on_true_before_break_does_not_panic() {
 
 #[test]
 fn check_continue_at_the_end_removes_trailing_match() {
-    let graph = Graph::new(None, None, Vec::new(), 0);
+    let graph = GraphContext::new(None, None, Vec::new(), 0);
     let loop_ref = Loop::new(5, None, None);
 
     let mut commands = ids(vec![
@@ -161,7 +161,7 @@ fn check_continue_at_the_end_removes_trailing_match() {
 
 #[test]
 fn process_switches_turns_case_continue_into_break() {
-    let mut graph = Graph::new(None, None, Vec::new(), 0);
+    let mut graph = GraphContext::new(None, None, Vec::new(), 0);
     let switch_loop = Loop::new(3, None, None);
     let switch = SwitchItem::new(
         None,
@@ -187,7 +187,7 @@ fn process_switches_turns_case_continue_into_break() {
 
 #[test]
 fn fix_switch_end_drops_trailing_break() {
-    let mut graph = Graph::new(None, None, Vec::new(), 0);
+    let mut graph = GraphContext::new(None, None, Vec::new(), 0);
     let switch_loop = Loop::new(3, None, None);
     let mut switch = SwitchItem::new(
         None,
@@ -214,13 +214,13 @@ fn fix_switch_end_drops_trailing_break() {
 
 #[test]
 fn process_sub_blk_replaces_push_value() {
-    let _graph = Graph::new(None, None, Vec::new(), 0);
+    let _graph = GraphContext::new(None, None, Vec::new(), 0);
     let push = PushItem::new(alloc_current(boxed(IntegerValueItem::new(
         None, None, None, 41,
     ))));
     let if_id = id(if_item(vec![boxed(push)], vec![]));
     let replacement = IntegerValueItem::new(None, None, None, 7);
-    let replaced = Graph::process_sub_blk(if_id, Some(id(boxed(replacement))));
+    let replaced = GraphContext::process_sub_blk(if_id, Some(id(boxed(replacement))));
     assert!(replaced);
     let if_rc = must_rc(if_id);
     let ifi = as_if(&**if_rc);

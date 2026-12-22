@@ -8,7 +8,7 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::reachability_cache::PartBitSet;
 use crate::graph::graph_part::part_key;
 use crate::graph::graph_part::reachability::leads_to;
@@ -16,7 +16,7 @@ use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
-impl Graph {
+impl GraphContext {
     /// Most common successor of `parts` (Java public
     /// `getMostCommonPart`; switch detection).
     pub fn get_most_common_part(
@@ -206,7 +206,7 @@ impl Graph {
                 .entry(ptr)
                 .or_insert_with(|| self.get_reachability_part_index(&candidate.part));
         }
-        let leads_bits = |gr: &mut Graph, from: &GraphPartRef, to: &GraphPartRef| -> bool {
+        let leads_bits = |gr: &mut GraphContext, from: &GraphPartRef, to: &GraphPartRef| -> bool {
             let from_ptr = Rc::as_ptr(from).cast::<u8>() as usize;
             let to_ptr = Rc::as_ptr(to).cast::<u8>() as usize;
             if let (Some(Some(bits)), Some(&idx)) =
@@ -225,7 +225,7 @@ impl Graph {
                 false,
             )
         };
-        let gr: &mut Graph = self;
+        let gr: &mut GraphContext = self;
         let mut compare = |a: &PartCommon, b: &PartCommon| {
             let level_compare = b.level.cmp(&a.level);
             if level_compare != std::cmp::Ordering::Equal {

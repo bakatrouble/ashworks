@@ -31,7 +31,7 @@ use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::reachability_cache::MAX_GRAPHR_MEMO_REFS;
 use crate::graph::graph_part::{GraphPartRef, part_key};
 use crate::graph::loop_::LoopRef;
@@ -232,7 +232,7 @@ fn memo_key(source: &GraphPartRef, stop_parts: &[GraphPartRef]) -> (usize, Vec<u
     (part_ptr(source), stops)
 }
 
-impl Graph {
+impl GraphContext {
     /// Memoized reachable parts for this exact effective
     /// input snapshot, if computed. Resets
     /// loop reachable marks best-effort first (as the

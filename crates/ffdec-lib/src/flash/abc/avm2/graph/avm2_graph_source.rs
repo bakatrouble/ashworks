@@ -26,7 +26,7 @@ use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::FastHashMap;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source::GraphSource;
@@ -187,7 +187,7 @@ impl GraphSource for Avm2GraphSource {
     fn translate_part(
         &self,
         output: &mut Vec<ItemId>,
-        _graph: &Graph,
+        _graph: &GraphContext,
         _part: &GraphPartRef,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         stack: &mut TranslateStack,

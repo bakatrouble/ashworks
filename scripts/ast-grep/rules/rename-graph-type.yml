@@ -1,0 +1,6 @@
+id: type-graph-rename
+language: rust
+rule:
+  kind: type_identifier
+  regex: ^Graph$
+fix: GraphContext

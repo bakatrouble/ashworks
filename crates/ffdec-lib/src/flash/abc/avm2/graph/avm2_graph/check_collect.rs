@@ -4,7 +4,7 @@
 //! `AVM2Graph.check` (Java collect loop).
 
 use crate::flash::abc::avm2::instructions::avm2_instructions;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_source::GraphSource;
@@ -48,7 +48,7 @@ impl Avm2Graph {
     )]
     pub(super) fn collect_case_bodies(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         cx: &mut PrintCx<'_>,
         code: &std::rc::Rc<dyn GraphSource>,
         stack: &mut TranslateStack,

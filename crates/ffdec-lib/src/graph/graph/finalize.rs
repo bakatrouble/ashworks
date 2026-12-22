@@ -8,7 +8,7 @@
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_source::GraphSource;
@@ -24,7 +24,7 @@ fn removed_upsert(removed: &mut Vec<(GraphPartRef, i32)>, key: &GraphPartRef, le
     }
 }
 
-impl Graph {
+impl GraphContext {
     /// Loop detection entry (Java private `getLoops`): clears
     /// phases/states, walks, clears again.
     pub fn get_loops(

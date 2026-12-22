@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph_part::GraphPart;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
@@ -24,7 +24,7 @@ fn get_loops_detects_back_edge_loop() {
         StubInsn::nop(),
         StubInsn::nop(),
     ]);
-    let mut graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let mut graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
     let ld = BaseLocalDataBase::new();
 
     // p0 -> p1 -> p2 -> p1 (back edge), p2 -> p3 (exit).
@@ -61,7 +61,7 @@ fn get_loops_detects_back_edge_loop() {
 #[test]
 fn translate_part_get_stack_pops_pushed_item() {
     let code = StubCode::rc_pushing(vec![StubInsn::nop()]);
-    let graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+    let graph = GraphContext::new(None, Some(code.clone()), Vec::new(), 0);
     let local_data: Rc<std::cell::RefCell<dyn BaseLocalData>> =
         Rc::new(std::cell::RefCell::new(BaseLocalDataBase::new()));
     let part = GraphPart::new(0, 0);

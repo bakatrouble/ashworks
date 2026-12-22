@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
@@ -27,7 +27,7 @@ pub trait GraphHooksCheck {
     )]
     fn check_part_output(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         cx: &mut PrintCx<'_>,
         current_ret: &StmtList,
         stack: &mut TranslateStack,
@@ -58,7 +58,7 @@ pub trait GraphHooksCheck {
     )]
     fn check(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         cx: &mut PrintCx<'_>,
         current_ret: &StmtList,
         code: &Rc<dyn GraphSource>,
@@ -91,7 +91,7 @@ pub trait GraphHooksCheck {
     )]
     fn check_part_with_output(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         cx: &mut PrintCx<'_>,
         output: &StmtList,
         stack: &mut TranslateStack,
@@ -106,7 +106,7 @@ pub trait GraphHooksCheck {
     /// Java `checkLoop` (port-adapted signature).
     fn check_loop(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         output: &[crate::ir::Stmt],
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],

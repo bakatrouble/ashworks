@@ -7,7 +7,7 @@
 //! list is taken out, restructured, and put back.
 
 use crate::graph::block::{block_subs_ref, is_block_item, with_block_subs_mut};
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::clone_id;
 use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -19,7 +19,7 @@ use crate::graph::model::loop_item::LoopItem;
 use crate::graph::model::true_item::TrueItem;
 use crate::graph::model::while_item::WhileItem;
 
-impl Graph {
+impl GraphContext {
     /// Restructures an inner `while (true)` whose condition is
     /// expressed by a continue of an outer loop (Java
     /// `restructureWhileTrueContinueOuter`).

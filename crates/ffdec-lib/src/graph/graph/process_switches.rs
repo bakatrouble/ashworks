@@ -9,7 +9,7 @@
 //! into a case); indices are adjusted so the resulting order
 //! matches Java's in-place list edits.
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -20,7 +20,7 @@ use crate::graph::model::exit_item::is_exit_item;
 use crate::graph::model::if_item::IfItem;
 use crate::graph::model::switch_item::SwitchItem;
 
-impl Graph {
+impl GraphContext {
     /// Processes switches (Java `processSwitches(List)`).
     pub fn process_switches(&mut self, list: &mut Vec<ItemId>) {
         self.process_switches_with_loop(list, -1);

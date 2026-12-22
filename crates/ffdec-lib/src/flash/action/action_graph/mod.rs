@@ -36,7 +36,7 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::format_address;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
@@ -115,7 +115,7 @@ impl ActionGraph {
         version: i32,
         charset: &str,
         start_ip: i32,
-    ) -> (Graph, Rc<Self>) {
+    ) -> (GraphContext, Rc<Self>) {
         let source = Rc::new(ActionGraphSource::new(
             path,
             inside_do_init_action,
@@ -143,7 +143,7 @@ impl ActionGraph {
             prepared_second_pass: RefCell::new(None),
         });
         let hooks: Rc<dyn GraphHooks> = state.clone();
-        let graph = Graph::new_with_hooks(
+        let graph = GraphContext::new_with_hooks(
             Some(ActionGraphTargetDialect::instance()),
             Some(source as Rc<dyn GraphSource>),
             Vec::new(),
@@ -263,8 +263,8 @@ impl ActionGraph {
     /// Sub-graphs for function containers (Java
     /// `getSubGraphs`).
     #[must_use]
-    pub fn build_sub_graphs(&self) -> Vec<(String, Graph)> {
-        let mut ret: Vec<(String, Graph)> = Vec::new();
+    pub fn build_sub_graphs(&self) -> Vec<(String, GraphContext)> {
+        let mut ret: Vec<(String, GraphContext)> = Vec::new();
         let complete = self.source.get_complete_actions();
         let charset = self.source.get_charset().to_string();
         let version = self.source.version;

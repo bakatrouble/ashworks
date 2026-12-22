@@ -15,7 +15,7 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
@@ -36,7 +36,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `getShortCircuitRightSide`.
     fn get_short_circuit_right_side(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         commands: &[crate::ir::Stmt],
     ) -> Option<crate::ir::ExprRef> {
         graph.base_get_short_circuit_right_side(commands)
@@ -45,7 +45,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `canBeBreakCandidate`.
     fn can_be_break_candidate(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         part: &GraphPartRef,
         throw_states: &[ThrowState],
@@ -59,7 +59,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// it, as Java does through the aliased reference.
     fn before_get_loops(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         path: Option<&str>,
         all_parts: &[GraphPartRef],
@@ -71,7 +71,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `afterGetLoops`.
     fn after_get_loops(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         path: Option<&str>,
         all_parts: &[GraphPartRef],
@@ -82,7 +82,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `canHandleVisited`.
     fn can_handle_visited(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         part: &GraphPartRef,
     ) -> bool {
@@ -90,14 +90,14 @@ pub trait GraphHooks: GraphHooksCheck {
     }
 
     /// Java `isPartReturnOnly`.
-    fn is_part_return_only(&self, graph: &Graph, part: &GraphPartRef) -> bool {
+    fn is_part_return_only(&self, graph: &GraphContext, part: &GraphPartRef) -> bool {
         graph.base_is_part_return_only(part)
     }
 
     /// Java `canUsePrecontinue`.
     fn can_use_precontinue(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         loop_: &LoopRef,
     ) -> bool {
@@ -107,7 +107,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `canHandleLoop`.
     fn can_handle_loop(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         part: &GraphPartRef,
         loops: &[LoopRef],
@@ -119,7 +119,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `getNextParts`.
     fn get_next_parts(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         part: &GraphPartRef,
     ) -> Vec<GraphPartRef> {
@@ -129,7 +129,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `checkPart`.
     fn check_part(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         prev: Option<&GraphPartRef>,
         part: &GraphPartRef,
@@ -138,19 +138,24 @@ pub trait GraphHooks: GraphHooksCheck {
     }
 
     /// Java `isPartEmpty`.
-    fn is_part_empty(&self, graph: &Graph, part: &GraphPartRef) -> bool {
+    fn is_part_empty(&self, graph: &GraphContext, part: &GraphPartRef) -> bool {
         graph.base_is_part_empty(part)
     }
 
     /// Java `processOther`.
-    fn process_other(&self, graph: &mut Graph, list: &mut Vec<crate::ir::Stmt>, last_loop_id: i64) {
+    fn process_other(
+        &self,
+        graph: &mut GraphContext,
+        list: &mut Vec<crate::ir::Stmt>,
+        last_loop_id: i64,
+    ) {
         graph.base_process_other(list, last_loop_id);
     }
 
     /// Java `getFinalData`.
     fn get_final_data(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         loops: Vec<LoopRef>,
         throw_states: &[ThrowState],
@@ -161,7 +166,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `backupWalkedLocalData`.
     fn backup_walked_local_data(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &dyn BaseLocalData,
     ) -> Option<Box<dyn Any>> {
         graph.base_backup_walked_local_data(local_data)
@@ -172,7 +177,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// in place, like Java's shared lists).
     fn restore_walked_local_data(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         backup: Option<Box<dyn Any>>,
     ) {
@@ -182,21 +187,21 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `prepareBranchLocalData`.
     fn prepare_branch_local_data(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
     ) -> Rc<RefCell<dyn BaseLocalData>> {
         graph.base_prepare_branch_local_data(local_data)
     }
 
     /// Java `partIsSwitch`.
-    fn part_is_switch(&self, graph: &Graph, part: &GraphPartRef) -> bool {
+    fn part_is_switch(&self, graph: &GraphContext, part: &GraphPartRef) -> bool {
         graph.base_part_is_switch(part)
     }
 
     /// Java `getIndependentSwitchCaseTail`.
     fn get_independent_switch_case_tail(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         cases: &[GraphPartRef],
         loops: &[LoopRef],
         throw_states: &[ThrowState],
@@ -210,7 +215,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// (Java mutates both through aliased references).
     fn get_throw_states(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         all_parts: &[GraphPartRef],
     ) -> Vec<ThrowState> {
@@ -219,7 +224,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `makeAllCommands`.
     fn make_all_commands(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         commands: &mut Vec<ItemId>,
         stack: &mut TranslateStack,
     ) {
@@ -231,7 +236,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// the AS2 source sink until it flips).
     fn make_all_commands_stmt(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         cx: &mut PrintCx<'_>,
         commands: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
@@ -242,7 +247,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `makeAllBranchCommands`.
     fn make_all_branch_commands_cmd(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         cx: &mut PrintCx<'_>,
         list: &StmtList,
         stack: &mut TranslateStack,
@@ -254,7 +259,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `getIfExpression`.
     fn get_if_expression(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
         output: &mut Vec<crate::ir::Stmt>,
@@ -265,7 +270,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `handleTernar`.
     fn handle_ternar(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         condition: crate::ir::ExprRef,
         on_true: crate::ir::ExprRef,
         on_false: crate::ir::ExprRef,
@@ -274,14 +279,14 @@ pub trait GraphHooks: GraphHooksCheck {
     }
 
     /// Java `checkGraph`.
-    fn check_graph(&self, graph: &Graph, all_blocks: &[GraphPartRef]) {
+    fn check_graph(&self, graph: &GraphContext, all_blocks: &[GraphPartRef]) {
         graph.base_check_graph(all_blocks);
     }
 
     /// Java `prepareShortCircuitCondition`.
     fn prepare_short_circuit_condition(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         condition: crate::ir::ExprRef,
         output: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
@@ -290,24 +295,24 @@ pub trait GraphHooks: GraphHooksCheck {
     }
 
     /// Java `hasSharedOperandStack`.
-    fn has_shared_operand_stack(&self, graph: &Graph) -> bool {
+    fn has_shared_operand_stack(&self, graph: &GraphContext) -> bool {
         graph.base_has_shared_operand_stack()
     }
 
     /// Java `supportsLabeledBreaksAndContinues`.
-    fn supports_labeled_breaks_and_continues(&self, graph: &Graph) -> bool {
+    fn supports_labeled_breaks_and_continues(&self, graph: &GraphContext) -> bool {
         graph.base_supports_labeled_breaks_and_continues()
     }
 
     /// Java `checkIp`.
-    fn check_ip(&self, graph: &Graph, ip: i32) -> i32 {
+    fn check_ip(&self, graph: &GraphContext, ip: i32) -> i32 {
         graph.base_check_ip(ip)
     }
 
     /// Java `prepareSecondPass`.
     fn prepare_second_pass(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         local_data: &dyn BaseLocalData,
         loops: &[LoopRef],
         throw_states: &[ThrowState],
@@ -319,7 +324,7 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `finalProcessStack`.
     fn final_process_stack(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         stack: &mut TranslateStack,
         output: &mut Vec<crate::ir::Stmt>,
         path: Option<&str>,
@@ -328,7 +333,7 @@ pub trait GraphHooks: GraphHooksCheck {
     }
 
     /// Java `getSubGraphs`.
-    fn get_sub_graphs(&self, graph: &Graph) -> Vec<(String, Graph)> {
+    fn get_sub_graphs(&self, graph: &GraphContext) -> Vec<(String, GraphContext)> {
         graph.base_get_sub_graphs()
     }
 }

@@ -2,7 +2,7 @@
 //! One-if processing of `processIfs` (split of
 //! `graph/graph/process_ifs.rs`).
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -13,7 +13,7 @@ use super::process_ifs::{
     break_loop_id, continue_loop_id, is_break_or_exit, is_exit_or_continue_or_break,
 };
 
-impl Graph {
+impl GraphContext {
     #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,

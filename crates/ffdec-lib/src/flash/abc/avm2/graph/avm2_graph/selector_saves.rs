@@ -4,7 +4,7 @@
 //! `isFinallySelectorRestore`).
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::{PrintCx, is_block_stmt};
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::stop_part_kind::StopPartKind;
@@ -20,7 +20,7 @@ use super::finally_switch_helpers::{find_finally_selector_switch, stack_pos};
 /// `removeFinallySelectorSaves`).
 pub(super) fn remove_finally_selector_saves(
     owner: &Avm2Graph,
-    graph: &Graph,
+    graph: &GraphContext,
     commands: &mut Vec<Stmt>,
     local_data: &Avm2LocalData,
     switch_part: &GraphPartRef,
@@ -92,7 +92,7 @@ fn strip_coerce(expr: &crate::ir::ExprRef) -> crate::ir::ExprRef {
 /// `isFinallySelectorRestore`).
 fn is_finally_selector_restore(
     owner: &Avm2Graph,
-    graph: &Graph,
+    graph: &GraphContext,
     read_ip: i32,
     register: i32,
     switch_part: &GraphPartRef,
@@ -112,7 +112,7 @@ impl Avm2Graph {
     )]
     pub(super) fn check_part_output_hook(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         cx: &mut PrintCx<'_>,
         current_ret: &StmtList,
         stack: &mut TranslateStack,

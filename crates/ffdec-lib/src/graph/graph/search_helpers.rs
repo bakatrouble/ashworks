@@ -5,7 +5,7 @@
 //! module-level porting notes.
 
 use crate::graph::block::{block_subs_ref, is_block_item, with_block_subs_mut};
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_target_item::helpers::visit_recursively;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemId;
@@ -37,7 +37,7 @@ impl<F: Fn(ItemId) -> bool> GraphTargetVisitorInterface for SearchFlag<'_, F> {
     }
 }
 
-impl Graph {
+impl GraphContext {
     /// Whether any item (recursively) is an unresolved pop
     /// (Java `containsPopItems`).
     #[must_use]

@@ -10,13 +10,14 @@ use crate::graph::graph::reachability_cache::{
     PartBitSet, ReachabilityCache, ReachabilityContext, ReachabilitySourceKey, identity_addr,
 };
 use crate::graph::graph::{
-    Graph, MAX_REACHABILITY_CACHE_ROWS, MAX_REACHABILITY_CACHE_WORDS, MAX_REACHABILITY_CONTEXTS,
+    GraphContext, MAX_REACHABILITY_CACHE_ROWS, MAX_REACHABILITY_CACHE_WORDS,
+    MAX_REACHABILITY_CONTEXTS,
 };
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
-impl Graph {
+impl GraphContext {
     // ---- reachability cache plumbing (Java methods) ----
 
     pub(crate) fn prepare_reachability_cache(

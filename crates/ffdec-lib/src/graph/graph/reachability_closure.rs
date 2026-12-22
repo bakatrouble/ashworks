@@ -35,7 +35,7 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::fast_hasher::fast_hash_set;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::reachability_cache::{ClosureData, PartBitSet};
 use crate::graph::graph::reachability_cache::{MAX_CLOSURE_NODES, MAX_CLOSURE_WORDS_PER_CONTEXT};
 use crate::graph::graph::reachability_closure_dp::assign_slot;
@@ -71,7 +71,7 @@ enum BuildAbort {
     WordCap,
 }
 
-impl Graph {
+impl GraphContext {
     /// Resolves `part` through `checkPart` (no prev), as
     /// `hasPathTo` does per popped node.
     pub(crate) fn expand_part(

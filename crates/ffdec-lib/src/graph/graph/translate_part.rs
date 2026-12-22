@@ -15,7 +15,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::dialect_of;
 use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part};
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
@@ -26,7 +26,7 @@ use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::node::Node;
 
-impl Graph {
+impl GraphContext {
     /// Translates a part and pops the stack top (Java final
     /// `translatePartGetStack`): the stack is cloned first.
     pub fn translate_part_get_stack(

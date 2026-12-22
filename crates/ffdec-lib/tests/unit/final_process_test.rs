@@ -6,7 +6,7 @@
 //! `removeTrailingContinues`, and `mergeDuplicatedConditionals`,
 //! over hand-built item lists (no SWF needed).
 
-use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::current_arena;
@@ -26,8 +26,8 @@ use ffdec_lib::ir::goto_ifs::process_if_gotos;
 use ffdec_lib::ir::merge_conditionals::merge_duplicated_conditionals;
 use ffdec_lib::ir::propagate_breaks::propagate_breaks;
 
-fn graph() -> Graph {
-    Graph::new(None, None, Vec::new(), 0)
+fn graph() -> GraphContext {
+    GraphContext::new(None, None, Vec::new(), 0)
 }
 
 fn true_box() -> Box<dyn GraphTargetItem> {
@@ -102,7 +102,7 @@ fn process_script_end_strips_trailing() {
         ffdec_lib::ir::Stmt::ScriptEnd("return;".into()),
         ffdec_lib::ir::Stmt::ScriptEnd("return;".into()),
     ];
-    Graph::process_script_end(&mut list);
+    GraphContext::process_script_end(&mut list);
     assert_eq!(list.len(), 1);
     assert!(
         matches!(&list[0], ffdec_lib::ir::Stmt::Expr(e) if matches!(e.kind, ffdec_lib::ir::ExprKind::Lit(ffdec_lib::ir::Lit::Bool(true))))
@@ -284,7 +284,7 @@ fn remove_trailing_continues_strips_body_end() {
         ])),
     );
     let mut list = ids(vec![Box::new(whi)]);
-    Graph::remove_trailing_continues(&mut list);
+    GraphContext::remove_trailing_continues(&mut list);
     let list0_rc = must_rc(list[0]);
     let whi = list0_rc
         .as_any()

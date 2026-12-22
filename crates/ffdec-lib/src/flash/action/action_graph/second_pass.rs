@@ -8,7 +8,7 @@
 //! `Stmt::If`).
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::invert_cond;
 use crate::graph::graph::print_state::is_block_stmt;
 use crate::graph::graph_part::{GraphPart, GraphPartRef, part_eq};
@@ -28,7 +28,7 @@ use super::ActionGraph;
 )]
 pub(super) fn prepare_second_pass_impl(
     state: &ActionGraph,
-    graph: &mut Graph,
+    graph: &mut GraphContext,
     local_data: &dyn BaseLocalData,
     loops: &[LoopRef],
     throw_states: &[ThrowState],
@@ -60,7 +60,7 @@ fn get_first_list_item(list: &[Stmt]) -> Option<Stmt> {
 }
 
 fn check_second_pass_switches(
-    graph: &mut Graph,
+    graph: &mut GraphContext,
     local_data: &dyn BaseLocalData,
     loops: &[LoopRef],
     throw_states: &[ThrowState],
@@ -149,7 +149,7 @@ fn check_second_pass_switches(
 }
 
 fn check_switches_in_list(
-    graph: &mut Graph,
+    graph: &mut GraphContext,
     local_data: &dyn BaseLocalData,
     loops: &[LoopRef],
     throw_states: &[ThrowState],
@@ -229,7 +229,7 @@ fn strict_sides(expr: &ExprRef) -> Option<(ExprRef, ExprRef)> {
     reason = "Java checkIfSwitchChain locals, kept whole"
 )]
 fn check_if_switch_chain(
-    graph: &mut Graph,
+    graph: &mut GraphContext,
     local_data: &dyn BaseLocalData,
     loops: &[LoopRef],
     throw_states: &[ThrowState],

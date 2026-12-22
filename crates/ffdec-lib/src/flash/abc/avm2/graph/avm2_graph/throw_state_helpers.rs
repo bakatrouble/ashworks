@@ -8,7 +8,7 @@ use ash_abc_core::structured::Exception;
 
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::loop_::LoopRef;
 
@@ -19,7 +19,7 @@ impl Avm2Graph {
     /// Java `searchFirstPartOutSideTryCatch`.
     pub(super) fn search_first_part_outside_try_catch(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         local_data: &Avm2LocalData,
         exception: &Exception,
         loops: &[LoopRef],
@@ -62,7 +62,7 @@ impl Avm2Graph {
     )]
     pub(super) fn nearest_non_empty_part(
         &self,
-        graph: &Graph,
+        graph: &GraphContext,
         part: &GraphPartRef,
     ) -> GraphPartRef {
         let mut current = part.clone();
@@ -90,7 +90,7 @@ impl Avm2Graph {
     )]
     pub(super) fn get_catched_exception_ids(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         part: &GraphPartRef,
         previously_catched: &[i32],
         loops: &[LoopRef],

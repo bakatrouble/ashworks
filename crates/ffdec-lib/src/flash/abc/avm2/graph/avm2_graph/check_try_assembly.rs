@@ -12,7 +12,7 @@ use crate::flash::abc::avm2::model::clauses::exception_avm2_item::{
     exception_type_name, exception_var_name,
 };
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::model::any_item::AnyItem;
@@ -84,7 +84,7 @@ impl Avm2Graph {
     )]
     pub(super) fn assemble_try_item(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         cx: &mut PrintCx<'_>,
         current_ret: &StmtList,
         stack: &mut TranslateStack,

@@ -2,7 +2,7 @@
 //! `Graph.makeAllStack` (split from `graph/mod.rs`
 //! for the layout limit).
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
@@ -10,7 +10,7 @@ use crate::graph::item_arena::current_arena;
 use crate::graph::model::push_item::PushItem;
 use crate::graph::translate_stack::TranslateStack;
 
-impl Graph {
+impl GraphContext {
     /// Moves trailing push items to the stack (Java static
     /// `makeAllStack`). Java pushes each push's raw `value`;
     /// here the value is cloned (owned boxes cannot move out of

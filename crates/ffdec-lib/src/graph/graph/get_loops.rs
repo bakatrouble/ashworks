@@ -15,7 +15,7 @@
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::contains_part;
 use crate::graph::graph_part::reachability::leads_to;
@@ -27,7 +27,7 @@ fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))
 }
 
-impl Graph {
+impl GraphContext {
     /// Walks parts detecting loops (Java `getLoopsWalk`).
     #[expect(
         clippy::too_many_arguments,

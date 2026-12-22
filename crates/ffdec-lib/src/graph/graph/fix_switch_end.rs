@@ -2,7 +2,7 @@
 //! Switch-end fixing of `Graph` (split of
 //! `process_switches.rs`): `fixSwitchEnd`.
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -13,7 +13,7 @@ use crate::graph::model::exit_item::is_exit_item;
 use crate::graph::model::loop_item::LoopItem;
 use crate::graph::model::switch_item::SwitchItem;
 
-impl Graph {
+impl GraphContext {
     /// Fixes switch ends (Java `fixSwitchEnd`): drops empty
     /// default clauses and trailing case breaks.
     pub fn fix_switch_end(&mut self, sw: &mut SwitchItem) {

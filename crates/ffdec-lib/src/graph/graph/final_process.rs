@@ -5,10 +5,10 @@
 //! `finalProcessAll` themselves run on the IR at the
 //! conversion boundaries.
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::translate_stack::TranslateStack;
 
-impl Graph {
+impl GraphContext {
     /// Final stack processing (Java `finalProcessStack` hook;
     /// base no-op).
     pub fn base_final_process_stack(

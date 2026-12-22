@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
@@ -24,7 +24,7 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{StmtList, sl_push, stmt_list_new};
 use crate::ir::{Expr, ExprKind, Lit, Stmt};
 
-impl Graph {
+impl GraphContext {
     /// Moves branch stack items to commands (Java
     /// `makeAllBranchCommands` hook; base = `makeAllCommands`).
     pub fn base_make_all_branch_commands_cmd(

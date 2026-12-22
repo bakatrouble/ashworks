@@ -4,7 +4,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::stop_part_kind::StopPartKind;
@@ -32,7 +32,7 @@ impl StackRef<'_> {
     }
 }
 
-impl Graph {
+impl GraphContext {
     /// Walks graph parts converting them to target items
     /// (Java final `printGraph`): the no-`ret` overload.
     #[expect(

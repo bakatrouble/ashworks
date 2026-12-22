@@ -4,7 +4,7 @@
 //! preservation plus unused temporary-register
 //! promotion.
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::{Dialect, ExprKind, Lit, Stmt};
@@ -36,7 +36,7 @@ fn store_matches_register(value: ItemId, reg_id: i32) -> bool {
 
 pub(super) fn make_all_commands_impl(
     state: &ActionGraph,
-    graph: &Graph,
+    graph: &GraphContext,
     commands: &mut Vec<ItemId>,
     stack: &mut TranslateStack,
 ) {
@@ -152,7 +152,7 @@ fn is_enumerate_stmt(stmt: &Stmt) -> bool {
 /// approximation noted in the design doc.
 pub(super) fn make_all_commands_stmt_impl(
     state: &ActionGraph,
-    graph: &Graph,
+    graph: &GraphContext,
     cx: &mut PrintCx<'_>,
     commands: &mut Vec<Stmt>,
     stack: &mut TranslateStack,

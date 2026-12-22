@@ -25,7 +25,7 @@ use super::super::action_second_pass::{ActionSecondPassContext, ActionSecondPass
 use super::ActionGraph;
 use super::registers_up::make_define_registers_up;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
@@ -260,7 +260,7 @@ fn translate_via_graph_once(
 /// detector + re-promotion inside DoInitAction, then
 /// define-registers-up.
 pub fn action_translate(
-    graph: &mut Graph,
+    graph: &mut GraphContext,
     state: &Rc<ActionGraph>,
     local_data: &Rc<RefCell<dyn BaseLocalData>>,
     static_operation: i32,

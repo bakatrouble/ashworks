@@ -13,7 +13,7 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::Avm2Graph;
 use super::finally_switch_helpers::is_opcode;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::item_arena::alloc_current;
 use crate::ir::print_arena::StmtList;
@@ -37,7 +37,7 @@ impl Avm2Graph {
     /// Java `checkPart` body (null-output dispatch).
     pub(super) fn check_part_impl(
         &self,
-        _graph: &Graph,
+        _graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         prev: Option<&GraphPartRef>,
         part: &GraphPartRef,
@@ -216,7 +216,7 @@ impl Avm2Graph {
     /// Java `checkGraph` (body past the target search
     /// is commented out upstream; preserved as the
     /// search loop).
-    pub(super) fn check_graph_impl(&self, graph: &Graph, all_blocks: &[GraphPartRef]) {
+    pub(super) fn check_graph_impl(&self, graph: &GraphContext, all_blocks: &[GraphPartRef]) {
         let Some(body) = &self.body else {
             return;
         };

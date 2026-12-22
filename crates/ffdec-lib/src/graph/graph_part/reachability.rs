@@ -16,7 +16,7 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::reachability_cache::PartBitSet;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::part_key;
@@ -90,7 +90,7 @@ pub(crate) fn walk_context(loops: &[LoopRef], throw_states: &[ThrowState]) -> Wa
 )]
 pub fn has_path_to(
     local_data: &dyn BaseLocalData,
-    gr: &mut Graph,
+    gr: &mut GraphContext,
     _code: &dyn GraphSource,
     prev: Option<&GraphPartRef>,
     from: &GraphPartRef,
@@ -181,7 +181,7 @@ pub fn has_path_to(
 /// `GraphPart.getReachableParts`; same semantics as `leads_to`).
 pub fn get_reachable_parts(
     local_data: &dyn BaseLocalData,
-    gr: &mut Graph,
+    gr: &mut GraphContext,
     code: &dyn GraphSource,
     from: &GraphPartRef,
     loops: &[LoopRef],
@@ -214,7 +214,7 @@ pub fn get_reachable_parts(
 )]
 pub fn leads_to(
     local_data: &dyn BaseLocalData,
-    gr: &mut Graph,
+    gr: &mut GraphContext,
     code: &dyn GraphSource,
     from: &GraphPartRef,
     part: &GraphPartRef,

@@ -4,7 +4,7 @@
 //! preparation and condition-on-empty handling.
 //! Step-7 flip onto IR statements/expressions.
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::invert_cond;
 use crate::graph::graph::print_state::{
     PrintCx, PrintState, is_block_stmt, is_exit_stmt, through_duplicate,
@@ -84,7 +84,7 @@ fn sub_blk_block(stmt: &Stmt) -> bool {
     all_sub_push && at_least_one
 }
 
-impl Graph {
+impl GraphContext {
     /// If/short-circuit formation (Java else-branch of the
     /// two-way section in `printGraph`).
     #[expect(

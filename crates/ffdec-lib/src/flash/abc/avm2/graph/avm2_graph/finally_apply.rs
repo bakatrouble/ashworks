@@ -5,7 +5,7 @@
 
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 
 use super::FINALLY_KIND_UNKNOWN;
@@ -23,7 +23,7 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     reason = "Java inline tail over the shared detection locals"
 )]
 pub(super) fn apply_finally_switch(
-    graph: &mut Graph,
+    graph: &mut GraphContext,
     local_data: &mut Avm2LocalData,
     code: &[Avm2Instruction],
     e: i32,

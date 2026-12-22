@@ -21,7 +21,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_stack_ref::StackRef;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
@@ -44,7 +44,7 @@ impl Drop for PrintBudgetGuard {
     }
 }
 
-impl Graph {
+impl GraphContext {
     #[expect(
         clippy::too_many_arguments,
         clippy::cognitive_complexity,

@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_stack_ref::opt_ptr_eq;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
@@ -16,7 +16,7 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
 use crate::ir::print_arena::{StmtList, sl_push};
 
-impl Graph {
+impl GraphContext {
     /// Loop-entry/boundary section; returns true when a
     /// break/continue was emitted (main loop ends).
     #[expect(clippy::too_many_arguments, reason = "Java printGraph locals")]

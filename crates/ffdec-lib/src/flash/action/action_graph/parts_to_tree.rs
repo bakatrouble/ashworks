@@ -24,7 +24,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::model::label_item::LabelItem;
 use crate::graph::model::script_end_item::ScriptEndItem;
@@ -66,7 +66,7 @@ type ItemList = Vec<ItemId>;
 )]
 pub fn actions_part_to_tree(
     state: &ActionGraph,
-    graph: &Graph,
+    graph: &GraphContext,
     output: &mut ItemList,
     local_data: &Rc<RefCell<dyn BaseLocalData>>,
     stack: &mut TranslateStack,

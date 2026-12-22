@@ -11,7 +11,7 @@
 use ash_abc_core::structured::Exception;
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::stop_part_kind::StopPartKind;
@@ -71,7 +71,7 @@ impl Avm2Graph {
     )]
     pub(super) fn check_try_detect(
         &self,
-        graph: &mut Graph,
+        graph: &mut GraphContext,
         cx: &mut PrintCx<'_>,
         current_ret: &StmtList,
         stack: &mut TranslateStack,

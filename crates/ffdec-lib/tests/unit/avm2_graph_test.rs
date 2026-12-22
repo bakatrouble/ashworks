@@ -10,7 +10,7 @@ use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::graph::avm2_graph::{Avm2Graph, translate_via_graph};
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
-use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::graph::throw_state::ThrowState;
 
@@ -67,7 +67,7 @@ fn simple_hooks_via_graph_dispatch() {
         swf_version: 0,
         abc_index: None,
     });
-    let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let graph = GraphContext::new_with_hooks(None, None, Vec::new(), 0, hooks);
     let mut throw_state = ThrowState::new(0);
     assert!(graph.can_be_break_candidate(&BaseLocalDataBase::new(), &part, &[throw_state.clone()]));
     throw_state.target_part = Some(target.clone());
@@ -107,7 +107,7 @@ fn before_get_loops_calculates_local_usages() {
         swf_version: 10,
         abc_index: None,
     });
-    let mut graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let mut graph = GraphContext::new_with_hooks(None, None, Vec::new(), 0, hooks);
     let part = GraphPart::new(0, 4);
     let all_parts = vec![part.clone()];
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(Avm2LocalData::new()));
@@ -214,7 +214,7 @@ fn get_stats_and_throw_states_smoke() {
         swf_version: 10,
         abc_index: None,
     });
-    let mut graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let mut graph = GraphContext::new_with_hooks(None, None, Vec::new(), 0, hooks);
     let part = GraphPart::new(0, 3);
     let all_parts = vec![part.clone()];
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(Avm2LocalData::new()));
@@ -258,7 +258,7 @@ fn is_part_return_only_and_can_handle_visited() {
         swf_version: 10,
         abc_index: None,
     });
-    let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let graph = GraphContext::new_with_hooks(None, None, Vec::new(), 0, hooks);
     let part = GraphPart::new(0, 1);
     assert!(graph.is_part_return_only(&part));
     let data = Avm2LocalData::new();
@@ -281,7 +281,7 @@ fn is_part_return_only_and_can_handle_visited() {
         swf_version: 10,
         abc_index: None,
     });
-    let graph2 = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks2);
+    let graph2 = GraphContext::new_with_hooks(None, None, Vec::new(), 0, hooks2);
     assert!(!graph2.is_part_return_only(&part));
     assert!(graph2.can_handle_visited(&data, &part));
 }
@@ -303,7 +303,7 @@ fn switch_and_part_hooks() {
         swf_version: 10,
         abc_index: None,
     });
-    let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let graph = GraphContext::new_with_hooks(None, None, Vec::new(), 0, hooks);
     let switch_part = GraphPart::new(0, 1);
     let plain_part = GraphPart::new(0, 0);
     assert!(graph.part_is_switch(&switch_part));

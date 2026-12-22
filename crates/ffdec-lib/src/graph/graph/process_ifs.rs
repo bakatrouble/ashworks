@@ -10,7 +10,7 @@
 //! iterating (skipping elements) — replicated literally.
 
 use crate::graph::block::{is_block_item, with_block_subs_mut};
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::with_item_mut;
@@ -55,7 +55,7 @@ pub(super) fn is_exit_or_continue_or_break(item: ItemId) -> bool {
         .unwrap_or_default()
 }
 
-impl Graph {
+impl GraphContext {
     /// Processes ifs (Java final `processIfs`): hoists shared
     /// continues/breaks out of branches and normalizes branch
     /// control flow.

@@ -13,7 +13,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::Graph;
+use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::stop_part_kind::StopPartKind;
@@ -60,7 +60,7 @@ fn int_expr(value: i32, line: i32) -> ExprRef {
     )
 }
 
-impl Graph {
+impl GraphContext {
     /// Switch branch section (Java inline phase of
     /// `printGraph` for >2 next parts or a switch part).
     #[expect(
