@@ -36,12 +36,12 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_type_avm2_item::SetTypeAvm2Item;
 use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
-use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
 use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::{ItemId, ItemRc};
 use crate::graph::model::compoundable_binary_op::{binary_op_sides, is_compoundable_binary_op};
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
@@ -77,10 +77,6 @@ impl InsBehavior for SetPropertyIns {
 }
 
 /// Java `SetPropertyIns.handleCompound`.
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(super) fn handle_compound(
     ctx: &mut InsTranslateCtx,
     obj: ItemId,
@@ -90,6 +86,32 @@ pub(super) fn handle_compound(
 ) {
     let obj_rc = must_rc(obj);
     let value_rc = must_rc(value);
+    handle_local_tail_compound(ctx, obj, multiname, &value_rc, result);
+    let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
+    if !is_compoundable_binary_op(not_coerced)
+        || obj_rc.has_side_effect()
+        || multiname.has_side_effect()
+    {
+        return;
+    }
+    let Some((left, right, operator)) = binary_op_sides(not_coerced) else {
+        return;
+    };
+    let left_nc = must_with_item(left, |item| item.get_not_coerced(left));
+    if try_getlex_compound(obj, multiname, result, left_nc, right, operator.as_str()) {
+        return;
+    }
+    handle_getprop_compound(ctx, obj, multiname, result, left_nc, right, operator);
+}
+
+/// Local-register tail compound handling.
+fn handle_local_tail_compound(
+    ctx: &mut InsTranslateCtx,
+    obj: ItemId,
+    multiname: &mut FullMultinameAvm2Item,
+    value_rc: &ItemRc,
+    result: &mut dyn SetTypeAvm2Item,
+) {
     if let Some(value_local) = value_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(name_local) = multiname.name.and_then(|__value_id| {
             with_item(__value_id, |name| {
@@ -163,99 +185,111 @@ pub(super) fn handle_compound(
             }
         }
     }
+}
 
-    let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
-    if !is_compoundable_binary_op(not_coerced)
-        || obj_rc.has_side_effect()
-        || multiname.has_side_effect()
-    {
-        return;
-    }
-    let Some((left, right, operator)) = binary_op_sides(not_coerced) else {
-        return;
+/// GetLex compound handling; `true` when handled.
+fn try_getlex_compound(
+    obj: ItemId,
+    multiname: &FullMultinameAvm2Item,
+    result: &mut dyn SetTypeAvm2Item,
+    left_nc: ItemId,
+    right: ItemId,
+    operator: &str,
+) -> bool {
+    let left_value_rc = must_rc(left_nc);
+    let Some(get_lex) = left_value_rc.as_any().downcast_ref::<GetLexAvm2Item>() else {
+        return false;
     };
-    let left_nc = must_with_item(left, |item| item.get_not_coerced(left));
-    if let Some(get_lex) = must_rc(left_nc).as_any().downcast_ref::<GetLexAvm2Item>() {
-        // Java: constants.getMultiname(idx).equals(
-        // getLex.propertyName) -- ported as index
-        // equality (documented proxy).
-        if must_rc(must_with_item(obj, |item| item.get_through_duplicate(obj)))
-            .as_any()
-            .downcast_ref::<FindPropertyAvm2Item>()
-            .is_some()
-            && get_lex.multiname_index == multiname.multiname_index
-        {
-            result.set_compound_value(Some(right));
-            result.set_compound_operator(Some(operator));
-        }
-        return;
-    }
-    if let Some(prop_item) = must_rc(left_nc)
+    // Java: constants.getMultiname(idx).equals(
+    // getLex.propertyName) -- ported as index
+    // equality (documented proxy).
+    if must_rc(must_with_item(obj, |item| item.get_through_duplicate(obj)))
         .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
-        && objects_value_equals(
-            must_with_item(obj, |item| item.get_through_duplicate(obj)),
-            with_item(prop_item.object, |item| {
-                item.get_through_duplicate(prop_item.object)
-            })
-            .unwrap_or(prop_item.object),
-        )
-        && objects_value_equals(
-            alloc_current(Box::new(multiname.arena_copy())),
-            prop_item.property_name,
-        )
+        .downcast_ref::<FindPropertyAvm2Item>()
+        .is_some()
+        && get_lex.multiname_index == multiname.multiname_index
     {
         result.set_compound_value(Some(right));
-        result.set_compound_operator(Some(operator));
+        result.set_compound_operator(Some(operator.to_string()));
+    }
+    true
+}
 
-        if let Some(dup) = must_rc(prop_item.object)
-            .as_any()
-            .downcast_ref::<DuplicateItem>()
-            .map(DuplicateItem::arena_copy)
-            && {
+/// GetProperty compound handling.
+fn handle_getprop_compound(
+    ctx: &mut InsTranslateCtx,
+    obj: ItemId,
+    multiname: &FullMultinameAvm2Item,
+    result: &mut dyn SetTypeAvm2Item,
+    left_nc: ItemId,
+    right: ItemId,
+    operator: String,
+) {
+    let left_value_rc = must_rc(left_nc);
+    let Some(prop_item) = left_value_rc.as_any().downcast_ref::<GetPropertyAvm2Item>() else {
+        return;
+    };
+    if !(objects_value_equals(
+        must_with_item(obj, |item| item.get_through_duplicate(obj)),
+        with_item(prop_item.object, |item| {
+            item.get_through_duplicate(prop_item.object)
+        })
+        .unwrap_or(prop_item.object),
+    ) && objects_value_equals(
+        alloc_current(Box::new(multiname.arena_copy())),
+        prop_item.property_name,
+    )) {
+        return;
+    }
+    result.set_compound_value(Some(right));
+    result.set_compound_operator(Some(operator));
+
+    if let Some(dup) = must_rc(prop_item.object)
+        .as_any()
+        .downcast_ref::<DuplicateItem>()
+        .map(DuplicateItem::arena_copy)
+        && {
+            {
                 {
-                    {
-                        ctx.output.last().is_some_and(|id| {
-                            current_arena().is_some_and(|arena| {
-                                arena
-                                    .borrow()
-                                    .get(*id)
-                                    .as_any()
-                                    .downcast_ref::<SetTemporaryItem>()
-                                    .is_some_and(|st| st.temp_index == dup.temp_index)
-                            })
+                    ctx.output.last().is_some_and(|id| {
+                        current_arena().is_some_and(|arena| {
+                            arena
+                                .borrow()
+                                .get(*id)
+                                .as_any()
+                                .downcast_ref::<SetTemporaryItem>()
+                                .is_some_and(|st| st.temp_index == dup.temp_index)
                         })
-                    }
+                    })
                 }
             }
-        {
-            ctx.output.pop();
-            ctx.stack.move_to_stack(ctx.output);
         }
-
-        if let Some(set_prop) = result.as_any_mut().downcast_mut::<SetPropertyAvm2Item>()
-            && must_rc(set_prop.object)
-                .as_any()
-                .downcast_ref::<DuplicateSourceItem>()
-                .is_some()
-            && let Some(object_value) = with_item(set_prop.object, |item| item.base().value)
-                .unwrap_or_default()
-                .map(clone_id)
-        {
-            set_prop.object = alloc_current(object_value);
-        }
-        if let Some(init_prop) = result.as_any_mut().downcast_mut::<InitPropertyAvm2Item>()
-            && must_rc(init_prop.object)
-                .as_any()
-                .downcast_ref::<DuplicateSourceItem>()
-                .is_some()
-            && let Some(object_value) = with_item(init_prop.object, |item| item.base().value)
-                .unwrap_or_default()
-                .map(clone_id)
-        {
-            init_prop.object = alloc_current(object_value);
-        }
+    {
+        ctx.output.pop();
+        ctx.stack.move_to_stack(ctx.output);
     }
+
+    if let Some(set_prop) = result.as_any_mut().downcast_mut::<SetPropertyAvm2Item>()
+        && let Some(object_value) = duplicate_source_value(set_prop.object)
+    {
+        set_prop.object = object_value;
+    }
+    if let Some(init_prop) = result.as_any_mut().downcast_mut::<InitPropertyAvm2Item>()
+        && let Some(object_value) = duplicate_source_value(init_prop.object)
+    {
+        init_prop.object = object_value;
+    }
+}
+
+/// Alloc'd value behind a duplicate source, if any.
+fn duplicate_source_value(object: ItemId) -> Option<ItemId> {
+    must_rc(object)
+        .as_any()
+        .downcast_ref::<DuplicateSourceItem>()?;
+    with_item(object, |item| item.base().value)
+        .unwrap_or_default()
+        .map(clone_id)
+        .map(alloc_current)
 }
 
 // Avm2ConstantPool / LocalDataArea are referenced by
