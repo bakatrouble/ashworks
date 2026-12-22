@@ -250,12 +250,44 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     }
 }
 
+/// Comparison arm group of [`eval_binary`].
+fn eval_compare(op: BinOp, left_v: &EcmaValue, right_v: &EcmaValue) -> EcmaValue {
+    match op {
+        BinOp::Eq => EcmaValue::Bool(ecma_equals(left_v, right_v)),
+        BinOp::Neq => EcmaValue::Bool(!ecma_equals(left_v, right_v)),
+        BinOp::StrictEq => EcmaValue::Bool(
+            std::mem::discriminant(left_v) == std::mem::discriminant(right_v)
+                && ecma_equals(left_v, right_v),
+        ),
+        BinOp::StrictNeq => EcmaValue::Bool(
+            std::mem::discriminant(left_v) != std::mem::discriminant(right_v)
+                || !ecma_equals(left_v, right_v),
+        ),
+        BinOp::Lt => match ecma_compare(left_v, right_v) {
+            None => EcmaValue::Undefined,
+            Some(c) => EcmaValue::Bool(c == -1),
+        },
+        BinOp::Le => match ecma_compare(right_v, left_v) {
+            None => EcmaValue::Undefined,
+            Some(c) => EcmaValue::Bool(c != -1),
+        },
+        BinOp::Gt => match ecma_compare(right_v, left_v) {
+            None => EcmaValue::Undefined,
+            Some(c) => EcmaValue::Bool(c == -1),
+        },
+        BinOp::Ge => match ecma_compare(left_v, right_v) {
+            None => EcmaValue::Undefined,
+            Some(c) => EcmaValue::Bool(c != -1),
+        },
+        _ => unreachable!("non-comparison op"),
+    }
+}
+
 #[expect(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
-    clippy::too_many_lines,
     reason = "(long)/(int)/(uint) cast semantics intentional (bitwise/shift ops)"
 )]
 fn eval_binary(op: BinOp, left: &ExprRef, right: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
@@ -339,32 +371,14 @@ fn eval_binary(op: BinOp, left: &ExprRef, right: &ExprRef, ctx: &mut EvalCtx) ->
         BinOp::BitXor => {
             EcmaValue::Number(((left_v.to_number() as i64) ^ (right_v.to_number() as i64)) as f64)
         }
-        BinOp::Eq => EcmaValue::Bool(ecma_equals(&left_v, &right_v)),
-        BinOp::Neq => EcmaValue::Bool(!ecma_equals(&left_v, &right_v)),
-        BinOp::StrictEq => EcmaValue::Bool(
-            std::mem::discriminant(&left_v) == std::mem::discriminant(&right_v)
-                && ecma_equals(&left_v, &right_v),
-        ),
-        BinOp::StrictNeq => EcmaValue::Bool(
-            std::mem::discriminant(&left_v) != std::mem::discriminant(&right_v)
-                || !ecma_equals(&left_v, &right_v),
-        ),
-        BinOp::Lt => match ecma_compare(&left_v, &right_v) {
-            None => EcmaValue::Undefined,
-            Some(c) => EcmaValue::Bool(c == -1),
-        },
-        BinOp::Le => match ecma_compare(&right_v, &left_v) {
-            None => EcmaValue::Undefined,
-            Some(c) => EcmaValue::Bool(c != -1),
-        },
-        BinOp::Gt => match ecma_compare(&right_v, &left_v) {
-            None => EcmaValue::Undefined,
-            Some(c) => EcmaValue::Bool(c == -1),
-        },
-        BinOp::Ge => match ecma_compare(&left_v, &right_v) {
-            None => EcmaValue::Undefined,
-            Some(c) => EcmaValue::Bool(c != -1),
-        },
+        BinOp::Eq
+        | BinOp::Neq
+        | BinOp::StrictEq
+        | BinOp::StrictNeq
+        | BinOp::Lt
+        | BinOp::Le
+        | BinOp::Gt
+        | BinOp::Ge => eval_compare(op, &left_v, &right_v),
         BinOp::StringAdd
         | BinOp::And
         | BinOp::Or

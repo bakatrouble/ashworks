@@ -113,18 +113,19 @@ impl Stmt {
     /// Expressions directly owned by this statement (all
     /// slots, print order).
     #[must_use]
-    #[expect(
-        clippy::match_same_arms,
-        reason = "symmetric optional-child arms (exhaustive table)"
-    )]
-    #[expect(
-        clippy::too_many_lines,
-        reason = "exhaustive per-variant table (one arm per Stmt kind)"
-    )]
     pub fn direct_exprs(&self) -> Vec<ExprRef> {
         let mut out: Vec<ExprRef> = Vec::new();
+        self.direct_exprs_core(&mut out);
+        self.direct_exprs_tail(&mut out);
+        out
+    }
+
+    /// First arm group of [`Self::direct_exprs`].
+    fn direct_exprs_core(&self, out: &mut Vec<ExprRef>) {
         match self {
-            Self::Expr(expr) => out.push(expr.clone()),
+            Self::Expr(expr) | Self::TempDecl { value: expr, .. } | Self::ForIn { expr, .. } => {
+                out.push(expr.clone());
+            }
             Self::AssignLocal {
                 value,
                 compound_value,
@@ -143,11 +144,8 @@ impl Stmt {
                     out.push(v.clone());
                 }
             }
-            Self::TempDecl { value, .. } => out.push(value.clone()),
             Self::TempAssign { value, .. } => {
-                if let Some(v) = value {
-                    out.push(v.clone());
-                }
+                out.extend(value.iter().cloned());
             }
             Self::If { cond, .. } => out.push(cond.clone()),
             Self::While { cond, .. }
@@ -162,7 +160,17 @@ impl Stmt {
                 out.push(cond.clone());
                 out.extend(step.iter().cloned());
             }
-            Self::ForIn { expr, .. } => out.push(expr.clone()),
+            _ => {}
+        }
+    }
+
+    /// Second arm group of [`Self::direct_exprs`].
+    #[expect(
+        clippy::match_same_arms,
+        reason = "symmetric optional-child arms (exhaustive table)"
+    )]
+    fn direct_exprs_tail(&self, out: &mut Vec<ExprRef>) {
+        match self {
             Self::Switch {
                 scrutinee, cases, ..
             } => {
@@ -173,20 +181,14 @@ impl Stmt {
             }
             Self::With { target, .. } => out.push(target.clone()),
             Self::Return(value) => {
-                if let Some(v) = value {
-                    out.push(v.clone());
-                }
+                out.extend(value.iter().cloned());
             }
             Self::Throw(value) => out.push(value.clone()),
             Self::Push { value, .. } => {
-                if let Some(v) = value {
-                    out.push(v.clone());
-                }
+                out.extend(value.iter().cloned());
             }
             Self::Pop(value, _) => {
-                if let Some(v) = value {
-                    out.push(v.clone());
-                }
+                out.extend(value.iter().cloned());
             }
             Self::As2ForIn { variable, obj, .. } => {
                 if let Some(v) = variable {
@@ -197,33 +199,10 @@ impl Stmt {
             Self::As2IfFrameLoaded { frame, .. } => out.push(frame.clone()),
             Self::As2TellTarget { target, .. } => out.push(target.clone()),
             Self::TraitSlotConst { value, .. } => {
-                if let Some(v) = value {
-                    out.push(v.clone());
-                }
+                out.extend(value.iter().cloned());
             }
-            Self::Try { .. }
-            | Self::Break { .. }
-            | Self::Continue { .. }
-            | Self::Label(_)
-            | Self::Block(_)
-            | Self::Empty
-            | Self::Comment(_)
-            | Self::Text(..)
-            | Self::ScriptEnd(_)
-            | Self::Goto { .. }
-            | Self::CapturedDecl { .. }
-            | Self::Package { .. }
-            | Self::As3Import(_)
-            | Self::As3UseNamespace(_)
-            | Self::As3UsePragma(_)
-            | Self::As3Include(_)
-            | Self::As3Package { .. }
-            | Self::As3Class { .. }
-            | Self::As3Interface { .. }
-            | Self::As3Method { .. }
-            | Self::As3InlineBody(_) => {}
+            _ => {}
         }
-        out
     }
 
     /// Expressions walked by Java `visitNoBlock` for this
