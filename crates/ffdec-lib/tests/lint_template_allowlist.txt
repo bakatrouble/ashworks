@@ -2,7 +2,7 @@
 template|(int) cast of the UB field long|7
 template|(int) cast of the lexed long|13
 template|casts follow EcmaScript numeric conversion (truncate toward zero, saturate)|8
-template|exact comparison by design at these sites|12
+template|exact comparison by design at these sites|11
 template|flat dispatch kept together so every case is auditable in one place|18
 template|independent flags, each accessed separately; packing into bits would only add accessors|24
 template|sequential phases over shared mutable state; splitting would thread the same locals through helpers|114

@@ -2,11 +2,6 @@
 //! Cubic rectangle-crossings statics split from
 //! `curve_rect_crossings` (Java `Curve`
 //! rectangle-crossing statics).
-#![expect(
-    clippy::similar_names,
-    reason = "exact comparison by design at these sites"
-)]
-
 use super::curve::{Curve, RECT_INTERSECTS};
 use super::curve_rect_crossings::RectCrossingsForLineArgs;
 
@@ -158,10 +153,10 @@ impl Curve {
         yc1 = f64::midpoint(yc1, y1);
         let xc0m = f64::midpoint(xc0, xmid);
         let yc0m = f64::midpoint(yc0, ymid);
-        let xmc1 = f64::midpoint(xmid, xc1);
-        let ymc1 = f64::midpoint(ymid, yc1);
-        xmid = f64::midpoint(xc0m, xmc1);
-        ymid = f64::midpoint(yc0m, ymc1);
+        let xm_b = f64::midpoint(xmid, xc1);
+        let ym_b = f64::midpoint(ymid, yc1);
+        xmid = f64::midpoint(xc0m, xm_b);
+        ymid = f64::midpoint(yc0m, ym_b);
         if xmid.is_nan() || ymid.is_nan() {
             return 0;
         }
@@ -190,8 +185,8 @@ impl Curve {
                 rymax,
                 x0: xmid,
                 y0: ymid,
-                xc0_in: xmc1,
-                yc0_in: ymc1,
+                xc0_in: xm_b,
+                yc0_in: ym_b,
                 xc1_in: xc1,
                 yc1_in: yc1,
                 x1,
