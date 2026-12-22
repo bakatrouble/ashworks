@@ -204,7 +204,12 @@ fn setlocal_getlocal_roundtrip_and_reg0_this() {
         fx.stack
             .output_queue
             .iter()
-            .filter_map(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())
+            .filter_map(|item| {
+                item.slot_rc()
+                    .as_any()
+                    .downcast_ref::<SetLocalAvm2Item>()
+                    .cloned()
+            })
             .any(|sl| sl.reg_index == 1),
         "SetLocal1 queues a SetLocal item for register 1"
     );
@@ -257,7 +262,12 @@ fn setlocal_compound_assignment_marking() {
         .stack
         .output_queue
         .iter()
-        .filter_map(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())
+        .filter_map(|item| {
+            item.slot_rc()
+                .as_any()
+                .downcast_ref::<SetLocalAvm2Item>()
+                .cloned()
+        })
         .map(|sl| (sl.compound_value.is_some(), sl.compound_operator.clone()))
         .collect();
     assert_eq!(found, vec![(true, Some("+".to_string()))]);

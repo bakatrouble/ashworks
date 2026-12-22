@@ -158,6 +158,7 @@ fn set_property_and_set_slot_translate() {
     fx.translate(avm2_instructions::SetProperty, vec![1]);
     assert!(
         fx.stack.output_queue.iter().any(|item| item
+            .slot_rc()
             .as_any()
             .downcast_ref::<SetPropertyAvm2Item>()
             .is_some()),
@@ -173,6 +174,7 @@ fn set_property_and_set_slot_translate() {
     fx.translate(avm2_instructions::InitProperty, vec![1]);
     assert!(
         fx.stack.output_queue.iter().any(|item| item
+            .slot_rc()
             .as_any()
             .downcast_ref::<InitPropertyAvm2Item>()
             .is_some()),
@@ -190,7 +192,12 @@ fn set_property_and_set_slot_translate() {
         fx.stack
             .output_queue
             .iter()
-            .filter_map(|item| item.as_any().downcast_ref::<SetSlotAvm2Item>())
+            .filter_map(|item| {
+                item.slot_rc()
+                    .as_any()
+                    .downcast_ref::<SetSlotAvm2Item>()
+                    .cloned()
+            })
             .any(|item| item.slot_index == 3),
         "setslot queues its item with the slot index"
     );
@@ -204,7 +211,12 @@ fn set_property_and_set_slot_translate() {
         fx.stack
             .output_queue
             .iter()
-            .filter_map(|item| item.as_any().downcast_ref::<SetSlotAvm2Item>())
+            .filter_map(|item| {
+                item.slot_rc()
+                    .as_any()
+                    .downcast_ref::<SetSlotAvm2Item>()
+                    .cloned()
+            })
             .any(|item| item.slot_index == 2),
         "setglobalslot queues its item"
     );
@@ -244,6 +256,7 @@ fn throw_and_return_execute_and_translate() {
     fx.translate(avm2_instructions::ReturnValue, Vec::new());
     assert!(
         fx.stack.output_queue.iter().any(|item| item
+            .slot_rc()
             .as_any()
             .downcast_ref::<ReturnValueAvm2Item>()
             .is_some()),

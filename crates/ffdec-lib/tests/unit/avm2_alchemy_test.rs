@@ -52,7 +52,12 @@ fn alchemy_load_store_translate() {
         fx.stack
             .output_queue
             .iter()
-            .filter_map(|item| item.as_any().downcast_ref::<AlchemyStoreAvm2Item>())
+            .filter_map(|item| {
+                item.slot_rc()
+                    .as_any()
+                    .downcast_ref::<AlchemyStoreAvm2Item>()
+                    .cloned()
+            })
             .any(|item| item.type_name == "f" && item.size == 32),
         "sf32 queues a float store item"
     );

@@ -17,7 +17,6 @@
 //! the legacy payload exactly like the old `clone_box` path.
 
 use std::fmt;
-use std::ops::Deref;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::{ItemId, ItemRc};
@@ -90,27 +89,10 @@ impl NodeKind {
 pub struct Node {
     kind: NodeKind,
     ir: Option<ExprRef>,
-    legacy: ItemRc,
     id: ItemId,
 }
 
 impl Node {
-    /// Wraps a legacy item, classifying it once at the storage
-    /// boundary and carrying its recorded IR when present.
-    /// The box is allocated into the current unit arena.
-    #[must_use]
-    pub fn from_legacy(legacy: Box<dyn GraphTargetItem>) -> Self {
-        let kind = classify_legacy(legacy.as_ref());
-        let ir = legacy.base().recorded_ir.clone();
-        let id = crate::graph::item_arena::alloc_current(legacy);
-        Self {
-            kind,
-            ir,
-            legacy: crate::graph::unit_arena::must_rc(id),
-            id,
-        }
-    }
-
     /// Wraps an arena item id directly (no box round-trip).
     #[must_use]
     pub fn from_id(id: ItemId) -> Self {
@@ -118,7 +100,6 @@ impl Node {
         Self {
             kind: classify_legacy(&**rc),
             ir: rc.base().recorded_ir.clone(),
-            legacy: rc,
             id,
         }
     }
@@ -129,10 +110,11 @@ impl Node {
         self.id
     }
 
-    /// The arena slot handle of the legacy payload.
+    /// The arena slot handle of the payload (resolved
+    /// from the current unit arena).
     #[must_use]
     pub fn slot_rc(&self) -> ItemRc {
-        self.legacy.clone()
+        crate::graph::unit_arena::must_rc(self.id)
     }
 
     /// Unwraps into the arena id (the flip boundary).
@@ -163,32 +145,6 @@ impl Node {
     pub fn is_block(&self) -> bool {
         self.kind.is_block()
     }
-
-    /// Borrowed legacy payload (transitional).
-    #[must_use]
-    pub fn legacy(&self) -> &dyn GraphTargetItem {
-        &**self.legacy
-    }
-
-    /// Unwraps the legacy payload at the compatibility boundary.
-    #[must_use]
-    pub fn into_legacy(self) -> Box<dyn GraphTargetItem> {
-        crate::graph::item_arena::clone_id(self.id)
-    }
-}
-
-impl Deref for Node {
-    type Target = dyn GraphTargetItem;
-
-    fn deref(&self) -> &Self::Target {
-        &**self.legacy
-    }
-}
-
-impl AsRef<dyn GraphTargetItem> for Node {
-    fn as_ref(&self) -> &(dyn GraphTargetItem + 'static) {
-        &**self.legacy
-    }
 }
 
 impl Clone for Node {
@@ -196,7 +152,6 @@ impl Clone for Node {
         Self {
             kind: self.kind,
             ir: self.ir.clone(),
-            legacy: self.legacy.clone(),
             id: self.id,
         }
     }
@@ -207,21 +162,8 @@ impl fmt::Debug for Node {
         f.debug_struct("Node")
             .field("kind", &self.kind)
             .field("has_ir", &self.ir.is_some())
-            .field("legacy", &self.legacy)
-            .field("legacy_id", &self.id)
+            .field("id", &self.id)
             .finish()
-    }
-}
-
-impl From<Box<dyn GraphTargetItem>> for Node {
-    fn from(item: Box<dyn GraphTargetItem>) -> Self {
-        Self::from_legacy(item)
-    }
-}
-
-impl From<Node> for Box<dyn GraphTargetItem> {
-    fn from(node: Node) -> Self {
-        node.into_legacy()
     }
 }
 

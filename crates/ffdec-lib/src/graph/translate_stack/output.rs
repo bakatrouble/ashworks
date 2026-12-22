@@ -207,7 +207,7 @@ impl TranslateStack {
         let mut is_exit = false;
 
         if let Some(last) = self.output_queue.last()
-            && self.discards_stack(last.legacy())
+            && self.discards_stack(last.id())
         {
             is_exit = true;
         }
@@ -258,10 +258,11 @@ impl TranslateStack {
         output.splice(clen, wrapped, &mut self.output_queue);
     }
 
-    pub(super) fn discards_stack(&self, item: &dyn GraphTargetItem) -> bool {
-        is_exit_item(item)
+    pub(super) fn discards_stack(&self, item: crate::graph::item_arena::ItemId) -> bool {
+        let item_rc = crate::graph::unit_arena::must_rc(item);
+        is_exit_item(&**item_rc)
             && !(self.preserve_stack_on_script_end
-                && item.as_any().downcast_ref::<ScriptEndItem>().is_some())
+                && item_rc.as_any().downcast_ref::<ScriptEndItem>().is_some())
     }
 
     /// Java `allowSwap(List)` (active path only).

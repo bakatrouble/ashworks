@@ -351,9 +351,9 @@ fn to_source_output_straight_line() {
                 .stack
                 .output_queue
                 .iter()
-                .map(ffdec_lib::ir::node::Node::legacy)
                 .any(|item| {
-                    item.as_any()
+                    item.slot_rc()
+                        .as_any()
                         .downcast_ref::<
                             ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item,
                         >()

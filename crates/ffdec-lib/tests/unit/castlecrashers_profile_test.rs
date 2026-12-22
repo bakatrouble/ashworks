@@ -64,24 +64,23 @@ fn run(
     stack: &mut TranslateStack,
     output: &mut Vec<ffdec_lib::graph::item_arena::ItemId>,
 ) {
-    let taken = ffdec_lib::graph::item_arena::ids_to_boxes(&std::mem::take(output))
+    let taken = std::mem::take(output)
         .into_iter()
-        .map(ffdec_lib::ir::node::Node::from_legacy)
+        .map(ffdec_lib::ir::node::Node::from_id)
         .collect();
     stack.set_connected_output(0, taken, None);
     action.action_translate(data, stack, output, 0, "");
     let mut all = stack.take_connected_output().unwrap_or_default();
     all.extend(
-        ffdec_lib::graph::item_arena::ids_to_boxes(&std::mem::take(output))
+        std::mem::take(output)
             .into_iter()
-            .map(ffdec_lib::ir::node::Node::from_legacy),
+            .map(ffdec_lib::ir::node::Node::from_id),
     );
     all.append(&mut stack.output_queue);
-    *output = ffdec_lib::graph::item_arena::ids_from_boxes(
-        all.into_iter()
-            .map(ffdec_lib::ir::node::Node::into_legacy)
-            .collect(),
-    );
+    *output = all
+        .into_iter()
+        .map(ffdec_lib::ir::node::Node::into_id)
+        .collect();
 }
 
 fn lda() -> LocalDataArea {

@@ -99,6 +99,7 @@ fn xml_package_translate_and_execute() {
     fx.translate(avm2_instructions::DXNSLate, Vec::new());
     assert!(
         fx.stack.output_queue.iter().any(|item| item
+            .slot_rc()
             .as_any()
             .downcast_ref::<DefaultXmlNamespace>()
             .is_some()),

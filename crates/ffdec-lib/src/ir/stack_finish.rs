@@ -59,8 +59,8 @@ pub struct ConvertedStack {
 /// the body conversion).
 pub fn convert_snapshot(ctx: &mut ConvertCtx<'_>, snap: StackSnapshot) -> ConvertedStack {
     let queue_last_discards = snap.queue.last().is_some_and(|node| {
-        let item = node.legacy();
-        is_exit_item(item)
+        let item = crate::graph::unit_arena::must_rc(node.id());
+        is_exit_item(&**item)
             && !(snap.preserve_stack_on_script_end
                 && item.as_any().downcast_ref::<ScriptEndItem>().is_some())
     });

@@ -346,7 +346,7 @@ fn bitwise_comparison_stack_translate() {
     fx.translate(avm2_instructions::Pop, Vec::new());
     let connected = fx.stack.take_connected_output().unwrap_or_default();
     assert_eq!(connected.len(), 1);
-    assert_eq!(render(connected[0].as_ref(), &fx.local_data), "7");
+    assert_eq!(render(&**connected[0].slot_rc(), &fx.local_data), "7");
 
     // Swap of simple values exchanges them.
     let mut fx = Fixture::new();

@@ -110,7 +110,7 @@ pub fn cmd_pop(list: &CmdList) -> Option<crate::graph::item_arena::ItemId> {
     if len == 0 {
         None
     } else {
-        crate::graph::item_arena::id_from_box(borrowed.remove_at(len - 1).into_legacy())
+        Some(borrowed.remove_at(len - 1).into_id())
     }
 }
 

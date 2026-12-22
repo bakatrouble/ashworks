@@ -94,7 +94,7 @@ impl TranslateStack {
         let mut clen = out.len();
         let mut is_exit = false;
         if let Some(last) = self.output_queue.last()
-            && self.discards_stack(last.legacy())
+            && self.discards_stack(last.id())
         {
             is_exit = true;
         }
@@ -189,9 +189,9 @@ impl TranslateStack {
             return vec![Stmt::ScriptEnd(Rc::from("return;"))];
         }
         self.output_queue
-            .push(Node::from_legacy(Box::new(ScriptEndItem::new(
-                item_dialect,
-            ))));
+            .push(Node::from_id(crate::graph::item_arena::alloc_current(
+                Box::new(ScriptEndItem::new(item_dialect)),
+            )));
         let mut drained = Vec::new();
         self.finish_block_stmts(&mut drained, false, ld, dialect);
         drained

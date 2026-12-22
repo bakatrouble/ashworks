@@ -47,7 +47,8 @@ impl Graph {
     /// `contains_pop_items` over IR storage nodes (storage flip).
     #[must_use]
     pub fn contains_pop_items_nodes(list: &[crate::ir::node::Node]) -> bool {
-        Self::contains_pop_dyn(list.iter().map(|item| &**item))
+        list.iter()
+            .any(|node| Self::contains_pop_items(&[node.id()]))
     }
 
     fn contains_pop_dyn<'a>(items: impl Iterator<Item = &'a dyn GraphTargetItem>) -> bool {

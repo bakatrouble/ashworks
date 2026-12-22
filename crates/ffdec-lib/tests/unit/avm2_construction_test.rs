@@ -60,6 +60,7 @@ fn construct_and_construct_super_translate() {
     fx.translate(avm2_instructions::ConstructSuper, vec![1]);
     assert!(
         fx.stack.output_queue.iter().any(|item| item
+            .slot_rc()
             .as_any()
             .downcast_ref::<ConstructSuperAvm2Item>()
             .is_some()),

@@ -485,7 +485,7 @@ dyn-target|graph/not_compile_time_item.rs|1
 dyn-target|graph/source_generator.rs|2
 dyn-target|graph/translate_stack/access.rs|6
 dyn-target|graph/translate_stack/ir_carry.rs|1
-dyn-target|graph/translate_stack/output.rs|2
+dyn-target|graph/translate_stack/output.rs|1
 dyn-target|graph/translate_stack/sink.rs|1
 dyn-target|graph/type_function_item.rs|2
 dyn-target|graph/type_item.rs|2
@@ -499,7 +499,7 @@ dyn-target|ir/convert/expr_exotic.rs|3
 dyn-target|ir/convert/mod.rs|3
 dyn-target|ir/convert/size.rs|2
 dyn-target|ir/convert/stmt/helpers.rs|5
-dyn-target|ir/node.rs|10
+dyn-target|ir/node.rs|1
 item-clone|flash/abc/avm2/instructions/avm2_instruction.rs|1
 item-clone|flash/abc/avm2/model/alchemy_load_avm2_item.rs|1
 item-clone|flash/abc/avm2/model/alchemy_sign_extend_avm2_item.rs|1

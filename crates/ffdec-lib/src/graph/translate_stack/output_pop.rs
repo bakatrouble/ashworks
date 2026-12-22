@@ -33,7 +33,8 @@ impl TranslateStack {
                 }
                 continue;
             }
-            let Some(push) = item.as_any().downcast_ref::<PushItem>() else {
+            let item_rc = crate::graph::unit_arena::must_rc(item.id());
+            let Some(push) = item_rc.as_any().downcast_ref::<PushItem>() else {
                 continue;
             };
             let Some(value_id) = push.value() else {
@@ -91,14 +92,16 @@ impl TranslateStack {
                 self.fallback_temp_index += 1;
                 self.fallback_temp_index
             };
-            output[i] = Node::from_legacy(Box::new(SetTemporaryItem::new(
-                value.base().dialect.clone(),
-                value.get_src(),
-                value.get_line_start_item(),
-                value_id,
-                temp,
-                "push".to_string(),
-                1,
+            output[i] = Node::from_id(crate::graph::item_arena::alloc_current(Box::new(
+                SetTemporaryItem::new(
+                    value.base().dialect.clone(),
+                    value.get_src(),
+                    value.get_line_start_item(),
+                    value_id,
+                    temp,
+                    "push".to_string(),
+                    1,
+                ),
             )));
             return Some(crate::graph::item_arena::alloc_current(Box::new(
                 TemporaryItem::new(
@@ -153,7 +156,8 @@ impl TranslateStack {
         // share the value `Rc` instead of deep-cloning.
         let segment: Vec<Node> = output.drain(start..).collect();
         for node in segment {
-            if let Some(push_item) = node.legacy().as_any().downcast_ref::<PushItem>()
+            let node_rc = crate::graph::unit_arena::must_rc(node.id());
+            if let Some(push_item) = node_rc.as_any().downcast_ref::<PushItem>()
                 && let Some(value_rc) = push_item
                     .base()
                     .value

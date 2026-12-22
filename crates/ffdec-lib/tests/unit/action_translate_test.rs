@@ -56,20 +56,18 @@ fn run(
     output: &mut Vec<ffdec_lib::graph::item_arena::ItemId>,
 ) {
     let mut data = local_data();
-    let taken = ffdec_lib::graph::item_arena::ids_to_boxes(&std::mem::take(output))
+    let taken = std::mem::take(output)
         .into_iter()
-        .map(ffdec_lib::ir::node::Node::from_legacy)
+        .map(ffdec_lib::ir::node::Node::from_id)
         .collect();
     stack.set_connected_output(0, taken, None);
     action.action_translate(&mut data, stack, output, 0, "");
-    *output = ffdec_lib::graph::item_arena::ids_from_boxes(
-        stack
-            .take_connected_output()
-            .unwrap_or_default()
-            .into_iter()
-            .map(ffdec_lib::ir::node::Node::into_legacy)
-            .collect(),
-    );
+    *output = stack
+        .take_connected_output()
+        .unwrap_or_default()
+        .into_iter()
+        .map(ffdec_lib::ir::node::Node::into_id)
+        .collect();
 }
 
 fn render_at(output: &[ffdec_lib::graph::item_arena::ItemId], index: usize) -> String {

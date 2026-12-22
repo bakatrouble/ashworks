@@ -96,7 +96,12 @@ fn call_property_and_void_translate() {
         fx.stack
             .output_queue
             .iter()
-            .filter_map(|item| item.as_any().downcast_ref::<CallPropertyAvm2Item>())
+            .filter_map(|item| {
+                item.slot_rc()
+                    .as_any()
+                    .downcast_ref::<CallPropertyAvm2Item>()
+                    .cloned()
+            })
             .any(|item| item.is_void),
         "callpropvoid queues a void call item"
     );

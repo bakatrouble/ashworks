@@ -175,10 +175,14 @@ fn pop_from_output_creates_temporary_for_non_simple_push() {
         // Non-push tail item: moveToStack finds no trailing push
         // segment, so Java reaches popFromOutput, which scans
         // back to the PushItem and temp-ifies its value.
-        connected.push(ffdec_lib::ir::node::Node::from_legacy(Box::new(
-            PushItem::new(ffdec_lib::graph::item_arena::alloc_current(int(42))),
-        )));
-        connected.push(ffdec_lib::ir::node::Node::from_legacy(int(9)));
+        connected.push(ffdec_lib::ir::node::Node::from_id(
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(PushItem::new(
+                ffdec_lib::graph::item_arena::alloc_current(int(42)),
+            ))),
+        ));
+        connected.push(ffdec_lib::ir::node::Node::from_id(
+            ffdec_lib::graph::item_arena::alloc_current(int(9)),
+        ));
     }
     let popped = stack.pop().expect("temporary from output");
     // IntegerValueItem is not simple in this port (and not a
@@ -195,8 +199,9 @@ fn pop_from_output_creates_temporary_for_non_simple_push() {
     assert_eq!(temp.temp_index, 1);
     assert_eq!(local.borrow().max_temp_index().get_val(), 1);
     let connected = stack.connected_output.as_ref().expect("connected");
-    assert_eq!(kind(connected[0].as_ref()), "settemp");
-    let set_temp = connected[0]
+    assert_eq!(kind(&**connected[0].slot_rc()), "settemp");
+    let connected0_rc = connected[0].slot_rc();
+    let set_temp = connected0_rc
         .as_any()
         .downcast_ref::<SetTemporaryItem>()
         .unwrap();
