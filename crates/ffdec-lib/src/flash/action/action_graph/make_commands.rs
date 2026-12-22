@@ -68,8 +68,9 @@ pub(super) fn make_all_commands_impl(
                 if temp.used {
                     return None;
                 }
-                let st = temp.value();
-                if super::super::model::set_type_action_item::set_type_get_value(&**st).is_some() {
+                if super::super::model::set_type_action_item::set_type_get_value(temp.value_id())
+                    .is_some()
+                {
                     Some(temp.get_reg_id())
                 } else {
                     None
@@ -109,16 +110,12 @@ pub(super) fn make_all_commands_impl(
                     .flatten();
                     if let Some(st_box) = st_box {
                         if let Some(value) =
-                            super::super::model::set_type_action_item::set_type_get_value(
-                                &**crate::graph::unit_arena::must_rc(st_box),
-                            )
+                            super::super::model::set_type_action_item::set_type_get_value(st_box)
                             && store_matches_register(value, reg_id)
                         {
-                            crate::graph::item_arena::with_item_mut(st_box, |item| {
-                                super::super::model::set_type_action_item::set_type_set_value(
-                                    item, value,
-                                );
-                            });
+                            let _ = super::super::model::set_type_action_item::set_type_set_value(
+                                st_box, value,
+                            );
                         }
                         replacement = Some(st_box);
                     }
@@ -181,8 +178,9 @@ pub(super) fn make_all_commands_stmt_impl(
                 if temp.used {
                     return None;
                 }
-                let st = temp.value();
-                if super::super::model::set_type_action_item::set_type_get_value(&**st).is_some() {
+                if super::super::model::set_type_action_item::set_type_get_value(temp.value_id())
+                    .is_some()
+                {
                     Some(temp.get_reg_id())
                 } else {
                     None
@@ -212,16 +210,12 @@ pub(super) fn make_all_commands_stmt_impl(
                     .flatten();
                     if let Some(st_box) = st_box {
                         if let Some(value) =
-                            super::super::model::set_type_action_item::set_type_get_value(
-                                &**crate::graph::unit_arena::must_rc(st_box),
-                            )
+                            super::super::model::set_type_action_item::set_type_get_value(st_box)
                             && store_matches_register(value, reg_id)
                         {
-                            crate::graph::item_arena::with_item_mut(st_box, |item| {
-                                super::super::model::set_type_action_item::set_type_set_value(
-                                    item, value,
-                                );
-                            });
+                            let _ = super::super::model::set_type_action_item::set_type_set_value(
+                                st_box, value,
+                            );
                         }
                         replacement = Some(st_box);
                     }

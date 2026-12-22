@@ -125,8 +125,8 @@ impl ClassActionItem {
                 _ => Vec::new(),
             };
             for id in action_ids {
-                if let Some(arena) = crate::graph::item_arena::current_arena() {
-                    detect_uninitialized_vars(arena.borrow().get(id), &mut all_usages);
+                if let Some(_arena) = crate::graph::item_arena::current_arena() {
+                    detect_uninitialized_vars(id, &mut all_usages);
                 }
             }
         }
@@ -184,9 +184,7 @@ impl ClassActionItem {
                         return String::new();
                     };
                     let copy = arena.borrow_mut().copy_subtree(*id);
-                    crate::graph::item_arena::with_item_mut(copy, |item| {
-                        make_print_obfuscated(item);
-                    });
+                    make_print_obfuscated(copy);
                     let stripped = without_global(copy);
                     crate::graph::unit_arena::must_rc(stripped)
                         .tokens(local_data)

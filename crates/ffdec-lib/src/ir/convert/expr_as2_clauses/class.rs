@@ -48,7 +48,7 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
     let mut implements = Vec::with_capacity(v.implements_op.len());
     for id in &v.implements_op {
         let copy = crate::graph::item_arena::alloc_current(arena.borrow_mut().take_or_clone(*id));
-        crate::graph::item_arena::with_item_mut(copy, |item| make_print_obfuscated(item));
+        make_print_obfuscated(copy);
         let stripped = without_global(copy);
         implements.push(convert_expr(ctx, stripped));
     }

@@ -237,13 +237,26 @@ fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32)
     )
 }
 
-fn make_print_obfuscated(item: &mut dyn GraphTargetItem) {
-    if let Some(member) = item.as_any_mut().downcast_mut::<GetMemberActionItem>() {
-        member.print_obfuscated_member_name = true;
-        let object_id = member.object;
-        crate::graph::item_arena::with_item_mut(object_id, make_print_obfuscated);
-    } else if let Some(variable) = item.as_any_mut().downcast_mut::<GetVariableActionItem>() {
-        variable.print_obfuscated_name = true;
+fn make_print_obfuscated(root: crate::graph::item_arena::ItemId) {
+    let mut stack = vec![root];
+    while let Some(id) = stack.pop() {
+        let object_id = crate::graph::item_arena::with_item_mut(id, |current| {
+            if let Some(member) = current.as_any_mut().downcast_mut::<GetMemberActionItem>() {
+                member.print_obfuscated_member_name = true;
+                Some(member.object)
+            } else if let Some(variable) =
+                current.as_any_mut().downcast_mut::<GetVariableActionItem>()
+            {
+                variable.print_obfuscated_name = true;
+                None
+            } else {
+                None
+            }
+        })
+        .flatten();
+        if let Some(object_id) = object_id {
+            stack.push(object_id);
+        }
     }
 }
 
