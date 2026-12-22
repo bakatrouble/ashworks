@@ -179,17 +179,15 @@ pub(super) fn handle_set_member_inner(
             .expect("value set by constructor");
         set_mem.set_value(inner_value_id);
         let object_item = set_mem.get_object();
-        let mut replacement: Option<Box<dyn GraphTargetItem>> = None;
+        let mut replacement: Option<crate::graph::item_arena::ItemId> = None;
         if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()
             && let Some(member) = crate::graph::unit_arena::must_rc(increment.object)
                 .as_any()
                 .downcast_ref::<GetMemberActionItem>()
             && member.value_equals(&crate::graph::unit_arena::must_rc(object_item))
         {
-            replacement = Some(Box::new(PreIncrementActionItem::new(
-                src.copied(),
-                line.copied(),
-                increment.object,
+            replacement = Some(crate::graph::item_arena::alloc_current(Box::new(
+                PreIncrementActionItem::new(src.copied(), line.copied(), increment.object),
             )));
         } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
             && let Some(member) = crate::graph::unit_arena::must_rc(decrement.object)
@@ -197,10 +195,8 @@ pub(super) fn handle_set_member_inner(
                 .downcast_ref::<GetMemberActionItem>()
             && member.value_equals(&crate::graph::unit_arena::must_rc(object_item))
         {
-            replacement = Some(Box::new(PreDecrementActionItem::new(
-                src.copied(),
-                line.copied(),
-                decrement.object,
+            replacement = Some(crate::graph::item_arena::alloc_current(Box::new(
+                PreDecrementActionItem::new(src.copied(), line.copied(), decrement.object),
             )));
         } else {
             let owned_register =
@@ -212,11 +208,9 @@ pub(super) fn handle_set_member_inner(
             });
             set_mem.set_value(owned_register);
         }
-        let ret_item = replacement.unwrap_or_else(|| Box::new(set_mem));
-        let temporary = TemporaryRegister::new(
-            register_number,
-            crate::graph::item_arena::alloc_current(ret_item),
-        );
+        let ret_item = replacement
+            .unwrap_or_else(|| crate::graph::item_arena::alloc_current(Box::new(set_mem)));
+        let temporary = TemporaryRegister::new(register_number, ret_item);
         variables_put(
             local_data,
             format!("__register{register_number}"),

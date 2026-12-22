@@ -22,21 +22,24 @@ use crate::flash::action::model::{
 };
 use crate::flash::action::swf4::push::PushValue;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::pop_required;
 
-fn name_string(item: &dyn GraphTargetItem) -> Option<String> {
-    if let Some(direct) = item.as_any().downcast_ref::<DirectValueActionItem>() {
-        return Some(direct.to_string_no_quotes(&LocalData::empty()));
-    }
-    if item.is_compile_time() {
-        return item.get_result().map(|result| result.to_string_value());
-    }
-    None
+fn name_string(item: crate::graph::item_arena::ItemId) -> Option<String> {
+    crate::graph::item_arena::with_item(item, |item| {
+        if let Some(direct) = item.as_any().downcast_ref::<DirectValueActionItem>() {
+            return Some(direct.to_string_no_quotes(&LocalData::empty()));
+        }
+        if item.is_compile_time() {
+            return item.get_result().map(|result| result.to_string_value());
+        }
+        None
+    })
+    .flatten()
 }
 
 fn variables_get(
@@ -57,13 +60,15 @@ pub(crate) fn variables_put(
     }
 }
 
-pub(crate) fn mark_obfuscated(item: &mut dyn GraphTargetItem) {
-    if let Some(variable) = item.as_any_mut().downcast_mut::<GetVariableActionItem>() {
-        variable.print_obfuscated_name = true;
-    }
-    if let Some(property) = item.as_any_mut().downcast_mut::<GetPropertyActionItem>() {
-        property.use_get_property_function = false;
-    }
+pub(crate) fn mark_obfuscated(item: crate::graph::item_arena::ItemId) {
+    crate::graph::item_arena::with_item_mut(item, |item| {
+        if let Some(variable) = item.as_any_mut().downcast_mut::<GetVariableActionItem>() {
+            variable.print_obfuscated_name = true;
+        }
+        if let Some(property) = item.as_any_mut().downcast_mut::<GetPropertyActionItem>() {
+            property.use_get_property_function = false;
+        }
+    });
 }
 
 /// Java `ActionGetVariable.translate`.
@@ -75,7 +80,7 @@ pub fn translate_get_variable(
 ) {
     let (name, name_str) = {
         let name = pop_required(stack);
-        let text = name_string(&**crate::graph::unit_arena::must_rc(name));
+        let text = name_string(name);
         (name, text)
     };
     let computed = match &name_str {
@@ -158,7 +163,7 @@ fn try_post_var(
         .is_some_and(|top| top.value_equals(&crate::graph::unit_arena::must_rc(object)));
     if stack_matches {
         stack.pop();
-        crate::graph::item_arena::with_item_mut(object, |item| mark_obfuscated(item));
+        mark_obfuscated(object);
         if increment {
             stack.push(crate::graph::item_arena::alloc_current(Box::new(
                 PostIncrementActionItem::new(src.copied(), line.copied(), object),
@@ -182,7 +187,7 @@ fn try_post_var(
     {
         return false;
     }
-    crate::graph::item_arena::with_item_mut(object, |item| mark_obfuscated(item));
+    mark_obfuscated(object);
     if increment {
         stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
             PostIncrementActionItem::new(src.copied(), line.copied(), object),
@@ -214,7 +219,7 @@ pub fn translate_set_variable(
         crate::graph::item_arena::with_item(value_id, |item| item.get_through_duplicate(value_id))
             .unwrap_or(value_id);
     let name = pop_required(stack);
-    let name_str = name_string(&**crate::graph::unit_arena::must_rc(name));
+    let name_str = name_string(name);
     if let Some(text) = &name_str {
         variables_put(local_data, text.clone(), value);
     }
@@ -284,7 +289,7 @@ pub fn translate_set_variable(
             .value
             .expect("value set by constructor");
         set_var.set_value(inner_value_id);
-        let mut replacement: Option<Box<dyn GraphTargetItem>> = None;
+        let mut replacement: Option<ItemId> = None;
         if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()
             && let Some(get_var) = crate::graph::unit_arena::must_rc(increment.object)
                 .as_any()
@@ -294,11 +299,9 @@ pub fn translate_set_variable(
             })
             .unwrap_or_default()
         {
-            crate::graph::item_arena::with_item_mut(increment.object, |item| mark_obfuscated(item));
-            replacement = Some(Box::new(PreIncrementActionItem::new(
-                src,
-                line,
-                increment.object,
+            mark_obfuscated(increment.object);
+            replacement = Some(crate::graph::item_arena::alloc_current(Box::new(
+                PreIncrementActionItem::new(src, line, increment.object),
             )));
         } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
             && let Some(get_var) = crate::graph::unit_arena::must_rc(decrement.object)
@@ -309,11 +312,9 @@ pub fn translate_set_variable(
             })
             .unwrap_or_default()
         {
-            crate::graph::item_arena::with_item_mut(decrement.object, |item| mark_obfuscated(item));
-            replacement = Some(Box::new(PreDecrementActionItem::new(
-                src,
-                line,
-                decrement.object,
+            mark_obfuscated(decrement.object);
+            replacement = Some(crate::graph::item_arena::alloc_current(Box::new(
+                PreDecrementActionItem::new(src, line, decrement.object),
             )));
         } else {
             let owned_register =
@@ -325,11 +326,9 @@ pub fn translate_set_variable(
             });
             set_var.set_value(owned_register);
         }
-        let ret_item = replacement.unwrap_or_else(|| Box::new(set_var));
-        let temporary = TemporaryRegister::new(
-            register_number,
-            crate::graph::item_arena::alloc_current(ret_item),
-        );
+        let ret_item = replacement
+            .unwrap_or_else(|| crate::graph::item_arena::alloc_current(Box::new(set_var)));
+        let temporary = TemporaryRegister::new(register_number, ret_item);
         variables_put(
             local_data,
             format!("__register{register_number}"),

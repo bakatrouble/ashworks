@@ -6,7 +6,7 @@
 //! wraps the `Rc` already stored for wrapped values
 //! (`TargetBase.value`) and delegates every trait
 //! operation to the pointee (`as_any` forwards, so
-//! downcasts keep working); `clone_box` is shallow.
+//! downcasts keep working); arena copies are shallow.
 //!
 //! Mutation goes copy-on-write, mirroring
 //! `TargetBase::value_mut`: the pointee slot is shared,
@@ -14,12 +14,10 @@
 //! (`spare`, an owned box) that takes over mutations for
 //! this carrier only.
 
-use crate::graph::graph_target_item::GraphTargetItem;
-
 /// `Rc`-shared item carrier (see module doc).
 pub struct SharedItem {
     inner: crate::graph::item_arena::ItemRc,
-    spare: Option<Box<dyn GraphTargetItem>>,
+    spare: Option<crate::graph::item_arena::ItemBox>,
 }
 
 impl SharedItem {
@@ -55,7 +53,7 @@ impl SharedItem {
 
     /// The effective item (materialized spare when a
     /// mutation diverged this carrier, else the pointee).
-    fn effective(&self) -> &(dyn GraphTargetItem + 'static) {
+    fn effective(&self) -> &crate::graph::item_arena::DynItem<'static> {
         if let Some(spare) = &self.spare {
             &**spare
         } else {
@@ -65,7 +63,7 @@ impl SharedItem {
 
     /// Mutable effective item (copy-on-write; see module doc).
     #[expect(clippy::expect_used, reason = "spare just materialized above")]
-    fn effective_mut(&mut self) -> &mut (dyn GraphTargetItem + 'static) {
+    fn effective_mut(&mut self) -> &mut crate::graph::item_arena::DynItem<'static> {
         &mut **self
             .spare
             .as_mut()

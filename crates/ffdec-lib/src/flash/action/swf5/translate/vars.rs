@@ -18,7 +18,6 @@ use crate::flash::action::swf4::translate::pop_required;
 use super::vars_inner::handle_set_member_inner;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::any_item::AnyItem;
 use crate::graph::model::has_temp_index::temp_index_of;
@@ -26,14 +25,17 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::translate_stack::TranslateStack;
 
-fn name_string(item: &dyn GraphTargetItem) -> Option<String> {
-    if let Some(direct) = item.as_any().downcast_ref::<DirectValueActionItem>() {
-        return Some(direct.to_string_no_quotes(&LocalData::empty()));
-    }
-    if item.is_compile_time() {
-        return item.get_result().map(|result| result.to_string_value());
-    }
-    None
+fn name_string(item: crate::graph::item_arena::ItemId) -> Option<String> {
+    crate::graph::item_arena::with_item(item, |item| {
+        if let Some(direct) = item.as_any().downcast_ref::<DirectValueActionItem>() {
+            return Some(direct.to_string_no_quotes(&LocalData::empty()));
+        }
+        if item.is_compile_time() {
+            return item.get_result().map(|result| result.to_string_value());
+        }
+        None
+    })
+    .flatten()
 }
 
 pub(crate) fn variables_put(
@@ -57,7 +59,7 @@ pub fn define_local(
     stack.allow_swap(output);
     let value = pop_required(stack);
     let name = pop_required(stack);
-    if let Some(text) = name_string(&**crate::graph::unit_arena::must_rc(name)) {
+    if let Some(text) = name_string(name) {
         variables_put(local_data, text, value);
     }
     stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(

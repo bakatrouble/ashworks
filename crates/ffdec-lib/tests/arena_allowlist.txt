@@ -26,7 +26,6 @@ dyn-target|flash/abc/avm2/model/name_value_pair.rs|1
 dyn-target|flash/abc/avm2/model/operations/add_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/set_property_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/set_type_avm2_item.rs|1
-dyn-target|flash/action/action_graph/translate.rs|3
 dyn-target|flash/action/cleaners/clean_actions.rs|2
 dyn-target|flash/action/model/exit_items/mod.rs|2
 dyn-target|flash/action/model/extends_implements_items/mod.rs|2
@@ -41,9 +40,6 @@ dyn-target|flash/action/model/unary_action_items.rs|1
 dyn-target|flash/action/model/unload_items.rs|2
 dyn-target|flash/action/swf4/translate/property.rs|2
 dyn-target|flash/action/swf4/translate/push.rs|2
-dyn-target|flash/action/swf4/translate/vars.rs|3
-dyn-target|flash/action/swf5/translate/vars.rs|1
-dyn-target|flash/action/swf5/translate/vars_inner.rs|1
 dyn-target|flash/source_generator_local_data.rs|1
 dyn-target|graph/graph/handle_loop_tail.rs|1
 dyn-target|graph/graph_target_item/defaults.rs|1
@@ -51,7 +47,6 @@ dyn-target|graph/model/binary_op_item/mod.rs|1
 dyn-target|graph/model/compoundable_binary_op.rs|2
 dyn-target|graph/model/has_temp_index.rs|1
 dyn-target|graph/model/loop_item.rs|1
-dyn-target|graph/model/shared_item/mod.rs|3
 dyn-target|graph/model/unbounded_type_item.rs|1
 dyn-target|graph/source_generator.rs|2
 dyn-target|graph/translate_stack/ir_carry.rs|1

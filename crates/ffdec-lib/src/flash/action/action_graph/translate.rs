@@ -17,7 +17,6 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::super::action_graph_source::{SharedActionItems, SharedActions, SharedRegNames};
 use super::super::action_local_data::{ActionLocalData, UninitializedClassTraits};
@@ -146,17 +145,31 @@ pub fn translate_via_graph(
         }
         let mut collected = ctx.get(&key);
         if collected.is_none() {
-            let variables_backup_items: Vec<(String, Box<dyn GraphTargetItem>)> = params
+            let variables_backup_items: Vec<(String, crate::graph::item_arena::ItemId)> = params
                 .variables
                 .borrow()
                 .iter()
-                .map(|(k, v)| (k.clone(), crate::graph::item_arena::clone_id(*v)))
+                .map(|(k, v)| {
+                    (
+                        k.clone(),
+                        crate::graph::item_arena::alloc_current(
+                            crate::graph::item_arena::clone_id(*v),
+                        ),
+                    )
+                })
                 .collect();
-            let functions_backup_items: Vec<(String, Box<dyn GraphTargetItem>)> = params
+            let functions_backup_items: Vec<(String, crate::graph::item_arena::ItemId)> = params
                 .functions
                 .borrow()
                 .iter()
-                .map(|(k, v)| (k.clone(), crate::graph::item_arena::clone_id(*v)))
+                .map(|(k, v)| {
+                    (
+                        k.clone(),
+                        crate::graph::item_arena::alloc_current(
+                            crate::graph::item_arena::clone_id(*v),
+                        ),
+                    )
+                })
                 .collect();
             ctx.start_collecting();
             let _ = translate_via_graph(&params.with_second_pass_data(None));
@@ -170,12 +183,13 @@ pub fn translate_via_graph(
     translate_via_graph_once(params)
 }
 
-fn restore_items(cell: &SharedActionItems, backup: Vec<(String, Box<dyn GraphTargetItem>)>) {
+fn restore_items(
+    cell: &SharedActionItems,
+    backup: Vec<(String, crate::graph::item_arena::ItemId)>,
+) {
     let mut guard = cell.borrow_mut();
     guard.clear();
-    for (key, value) in backup {
-        guard.insert(key, crate::graph::item_arena::alloc_current(value));
-    }
+    guard.extend(backup);
 }
 
 /// One translation pass (Java `translateViaGraphOnce`).

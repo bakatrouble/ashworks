@@ -95,7 +95,7 @@ fn try_post_property(
         .is_some_and(|top| top.value_equals(&crate::graph::unit_arena::must_rc(object)));
     if stack_matches {
         stack.pop();
-        crate::graph::item_arena::with_item_mut(object, |item| mark_obfuscated(item));
+        mark_obfuscated(object);
         if increment {
             stack.push(crate::graph::item_arena::alloc_current(Box::new(
                 PostIncrementActionItem::new(src.copied(), line.copied(), object),
@@ -115,7 +115,7 @@ fn try_post_property(
         .unwrap_or_default()
         && property.property_index == index_int
     {
-        crate::graph::item_arena::with_item_mut(object, |item| mark_obfuscated(item));
+        mark_obfuscated(object);
         if increment {
             stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
                 PostIncrementActionItem::new(src.copied(), line.copied(), object),
@@ -202,7 +202,7 @@ pub fn translate_set_property(
                 .downcast_ref::<GetPropertyActionItem>()
             && property.value_equals(&crate::graph::unit_arena::must_rc(object_item))
         {
-            crate::graph::item_arena::with_item_mut(increment.object, |item| mark_obfuscated(item));
+            mark_obfuscated(increment.object);
             replacement = Some(Box::new(PreIncrementActionItem::new(
                 src,
                 line,
@@ -214,7 +214,7 @@ pub fn translate_set_property(
                 .downcast_ref::<GetPropertyActionItem>()
             && property.value_equals(&crate::graph::unit_arena::must_rc(object_item))
         {
-            crate::graph::item_arena::with_item_mut(decrement.object, |item| mark_obfuscated(item));
+            mark_obfuscated(decrement.object);
             replacement = Some(Box::new(PreDecrementActionItem::new(
                 src,
                 line,

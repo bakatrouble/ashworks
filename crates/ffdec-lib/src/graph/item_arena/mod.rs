@@ -34,6 +34,13 @@ impl ItemId {
 
 pub type ItemRc = Rc<Box<dyn GraphTargetItem>>;
 
+/// Owned boxed item (copy-on-write buffers held outside
+/// slots, e.g. `SharedItem` spare).
+pub type ItemBox = Box<dyn GraphTargetItem>;
+
+/// Borrowed trait-object view of an item.
+pub type DynItem<'a> = dyn GraphTargetItem + 'a;
+
 /// Arena-copy budget (successor of `PRINT_CLONE_BUDGET`).
 pub const ARENA_COPY_BUDGET: u64 = 2_000_000;
 
