@@ -10,6 +10,7 @@ pub mod collision_fixer;
 pub mod deobfuscation_level;
 pub mod deobfuscation_scope;
 pub mod get_set;
+pub mod get_set_walk;
 pub mod group_parts;
 pub mod jumps;
 pub mod push_false_if_false;
