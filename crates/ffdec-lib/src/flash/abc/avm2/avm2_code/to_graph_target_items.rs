@@ -105,7 +105,7 @@ impl Avm2Code {
                     i32::try_from(*param_type).unwrap_or(0),
                 ) {
                     let key = i32::try_from(i).unwrap_or(0) + 1;
-                    local_reg_types.insert(key, crate::graph::item_arena::alloc_current(type_item));
+                    local_reg_types.insert(key, type_item);
                 }
             }
         }

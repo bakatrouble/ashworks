@@ -131,7 +131,7 @@ impl InsBehavior for DecimalsupportBehavior {
             Self::PushDNanIns => super::push_dnan_ins::PushDNanIns.stack_push_count(ins, abc),
         }
     }
-    fn target_type(&self, ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
+    fn target_type(&self, ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
         match self {
             Self::AddPIns
             | Self::DecLocalPIns

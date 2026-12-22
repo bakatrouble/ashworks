@@ -19,7 +19,7 @@ pub mod coerce_b_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
 
     use crate::flash::EcmaValue;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::type_item::TypeItem;
 
     /// CoerceBIns instruction behavior (Java `CoerceBIns`).
@@ -65,8 +65,10 @@ pub mod coerce_b_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
-            Some(Box::new(TypeItem::boolean()))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::boolean(),
+            )))
         }
     }
 
@@ -90,7 +92,7 @@ pub mod coerce_d_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
 
     use crate::flash::EcmaValue;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::type_item::TypeItem;
 
     /// CoerceDIns instruction behavior (Java `CoerceDIns`).
@@ -136,8 +138,10 @@ pub mod coerce_d_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
-            Some(Box::new(TypeItem::number()))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::number(),
+            )))
         }
     }
 
@@ -161,7 +165,7 @@ pub mod coerce_i_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
 
     use crate::flash::EcmaValue;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::type_item::TypeItem;
 
     /// CoerceIIns instruction behavior (Java `CoerceIIns`).
@@ -207,8 +211,10 @@ pub mod coerce_i_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
-            Some(Box::new(TypeItem::int()))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::int(),
+            )))
         }
     }
 
@@ -232,7 +238,7 @@ pub mod coerce_u_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
 
     use crate::flash::EcmaValue;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::type_item::TypeItem;
 
     /// CoerceUIns instruction behavior (Java `CoerceUIns`).
@@ -278,8 +284,10 @@ pub mod coerce_u_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
-            Some(Box::new(TypeItem::uint()))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::uint(),
+            )))
         }
     }
 

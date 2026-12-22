@@ -35,7 +35,6 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
 use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
@@ -212,7 +211,7 @@ pub trait InsBehavior: Send + Sync {
     /// Coerce/convert target type (Java
     /// `CoerceOrConvertTypeIns.getTargetType`); `None`
     /// for non-coerce instructions.
-    fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
+    fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
         None
     }
 }

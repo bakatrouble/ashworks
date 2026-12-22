@@ -204,10 +204,7 @@ impl Avm2Code {
                     code: None,
                 };
                 if let Some(target) = behavior.target_type(&ctx) {
-                    ret.insert(
-                        set_local_register_id(ins),
-                        crate::graph::item_arena::alloc_current(target),
-                    );
+                    ret.insert(set_local_register_id(ins), target);
                 }
             }
             prev = Some(ins);

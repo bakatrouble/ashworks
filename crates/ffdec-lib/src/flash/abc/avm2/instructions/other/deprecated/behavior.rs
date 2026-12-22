@@ -8,7 +8,6 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
-use crate::graph::graph_target_item::GraphTargetItem;
 use ash_abc_core::structured::Abc;
 
 /// `other/deprecated` opcode behavior (Java `*Ins` classes, one variant each).
@@ -62,7 +61,7 @@ impl InsBehavior for DeprecatedBehavior {
             Self::CoerceUIns => super::coerce_u_ins::CoerceUIns.stack_push_count(ins, abc),
         }
     }
-    fn target_type(&self, ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
+    fn target_type(&self, ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
         match self {
             Self::CoerceBIns => super::coerce_b_ins::CoerceBIns.target_type(ctx),
             Self::CoerceDIns => super::coerce_d_ins::CoerceDIns.target_type(ctx),

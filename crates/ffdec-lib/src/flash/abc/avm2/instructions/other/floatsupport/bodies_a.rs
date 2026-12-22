@@ -21,7 +21,7 @@ pub mod convert_f4_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
 
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::type_item::TypeItem;
 
     /// ConvertF4Ins instruction behavior (Java `ConvertF4Ins`).
@@ -100,8 +100,10 @@ pub mod convert_f4_ins {
                 )));
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
-            Some(Box::new(TypeItem::from_name(Some("float4"))))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::from_name(Some("float4")),
+            )))
         }
     }
 
@@ -127,7 +129,7 @@ pub mod convert_f_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
 
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::type_item::TypeItem;
 
     /// ConvertFIns instruction behavior (Java `ConvertFIns`).
@@ -203,8 +205,10 @@ pub mod convert_f_ins {
                 )));
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
-            Some(Box::new(TypeItem::from_name(Some("float"))))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::from_name(Some("float")),
+            )))
         }
     }
 

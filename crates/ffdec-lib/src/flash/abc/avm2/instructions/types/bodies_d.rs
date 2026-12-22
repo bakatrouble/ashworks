@@ -40,15 +40,17 @@ pub mod convert_s_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
-            let target_type = self
-                .target_type(ctx)
-                .unwrap_or_else(|| crate::graph::type_item::TypeItem::unbounded_boxed());
+            let target_type = self.target_type(ctx).unwrap_or_else(|| {
+                crate::graph::item_arena::alloc_current(
+                    crate::graph::type_item::TypeItem::unbounded_boxed(),
+                )
+            });
             ctx.stack.push_auto(
                 crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
-                    crate::graph::item_arena::alloc_current(target_type),
+                    target_type,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -83,11 +85,10 @@ pub mod convert_s_ins {
             1
         }
 
-        fn target_type(
-            &self,
-            _ctx: &InsTranslateCtx,
-        ) -> Option<Box<dyn crate::graph::graph_target_item::GraphTargetItem>> {
-            Some(Box::new(TypeItem::string()))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::string(),
+            )))
         }
     }
 
@@ -132,15 +133,17 @@ pub mod convert_u_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
-            let target_type = self
-                .target_type(ctx)
-                .unwrap_or_else(|| crate::graph::type_item::TypeItem::unbounded_boxed());
+            let target_type = self.target_type(ctx).unwrap_or_else(|| {
+                crate::graph::item_arena::alloc_current(
+                    crate::graph::type_item::TypeItem::unbounded_boxed(),
+                )
+            });
             ctx.stack.push_auto(
                 crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
-                    crate::graph::item_arena::alloc_current(target_type),
+                    target_type,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -176,11 +179,10 @@ pub mod convert_u_ins {
             1
         }
 
-        fn target_type(
-            &self,
-            _ctx: &InsTranslateCtx,
-        ) -> Option<Box<dyn crate::graph::graph_target_item::GraphTargetItem>> {
-            Some(Box::new(TypeItem::uint()))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::uint(),
+            )))
         }
     }
 

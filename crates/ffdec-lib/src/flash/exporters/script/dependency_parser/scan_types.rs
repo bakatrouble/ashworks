@@ -124,7 +124,7 @@ pub(super) fn parse_call_property_return_type(
                 &HashSet::new(),
                 operand,
             );
-            if let Some(chain) = item.as_ref().and_then(|boxed| type_item_chain(&**boxed)) {
+            if let Some(chain) = item.and_then(type_item_chain) {
                 let item = chain;
                 add_type_chain_dependency(&item, dependencies, ignore_package);
                 receiver_type = None;
@@ -197,21 +197,27 @@ fn type_ref_chain(
     }
 }
 
-fn type_item_chain(
-    item: &dyn crate::graph::graph_target_item::GraphTargetItem,
-) -> Option<DottedChain> {
+fn type_item_chain(item_id: crate::graph::item_arena::ItemId) -> Option<DottedChain> {
     use crate::graph::type_item::TypeItem;
 
-    if let Some(type_item) = item.as_any().downcast_ref::<TypeItem>() {
-        return Some(type_item.full_type_name.clone());
+    let direct = crate::graph::item_arena::with_item(item_id, |item| {
+        item.as_any()
+            .downcast_ref::<TypeItem>()
+            .map(|type_item| type_item.full_type_name.clone())
+    })
+    .flatten();
+    if direct.is_some() {
+        return direct;
     }
-    if let Some(apply) = item
-        .as_any()
-        .downcast_ref::<crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item>(
-    ) {
-        return type_item_chain(&**crate::graph::unit_arena::must_rc(apply.object));
-    }
-    None
+    let object_id = crate::graph::item_arena::with_item(item_id, |item| {
+        item.as_any()
+            .downcast_ref::<
+                crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item,
+            >()
+            .map(|apply| apply.object)
+    })
+    .flatten();
+    object_id.and_then(type_item_chain)
 }
 
 fn add_type_chain_dependency(

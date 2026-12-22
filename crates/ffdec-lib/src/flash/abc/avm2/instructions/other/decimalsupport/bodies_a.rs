@@ -77,7 +77,7 @@ pub mod convert_m_ins {
     use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
 
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::type_item::TypeItem;
 
     /// ConvertMIns instruction behavior (Java `ConvertMIns`).
@@ -140,8 +140,10 @@ pub mod convert_m_ins {
             );
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
-            Some(Box::new(TypeItem::from_name(Some("decimal"))))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::from_name(Some("decimal")),
+            )))
         }
     }
 
@@ -165,7 +167,7 @@ pub mod convert_mp_ins {
     use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
 
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::type_item::TypeItem;
 
     /// ConvertMPIns instruction behavior (Java `ConvertMPIns`).
@@ -228,8 +230,10 @@ pub mod convert_mp_ins {
             );
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
-            Some(Box::new(TypeItem::from_name(Some("decimal"))))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::from_name(Some("decimal")),
+            )))
         }
     }
 
@@ -255,7 +259,6 @@ pub mod dec_local_p_ins {
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
     use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::type_item::TypeItem;
 
     /// DecLocalPIns instruction behavior (Java `DecLocalPIns`).
@@ -304,8 +307,7 @@ pub mod dec_local_p_ins {
             // with the decimal type and the register operand
             // at index 1 (index 0 is the number context).
             let reg_id = ctx.operand(1);
-            let decimal_type =
-                || Box::new(TypeItem::from_name(Some("decimal"))) as Box<dyn GraphTargetItem>;
+            let decimal_type = || Box::new(TypeItem::from_name(Some("decimal")));
             let mut is_post = false;
             if !ctx.stack.is_empty()
                 && let Some(top_reg) = ctx
@@ -354,7 +356,7 @@ pub mod dec_local_p_ins {
                         ctx.line_start_instruction.clone(),
                         1,
                     ))),
-                )) as Box<dyn GraphTargetItem>;
+                ));
                 ctx.local_regs
                     .insert(reg_id, crate::graph::item_arena::alloc_current(updated));
             }

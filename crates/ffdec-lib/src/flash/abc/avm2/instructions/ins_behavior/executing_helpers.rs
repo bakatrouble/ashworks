@@ -92,8 +92,7 @@ pub fn scan_slot_const_type(
                     constants,
                     &ctx.local_data.used_deobfuscations,
                     i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
-                )
-                .map(crate::graph::item_arena::alloc_current);
+                );
             }
         }
     }
@@ -241,7 +240,7 @@ pub fn slot_type_of(
             i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
         )
     {
-        return crate::graph::item_arena::alloc_current(ty);
+        return ty;
     }
     crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
 }
