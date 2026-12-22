@@ -176,7 +176,7 @@ clippy::cast_precision_loss|flash/xfl/filter_tween_detector.rs|1|invariant state
 clippy::cast_precision_loss|flash/xfl/morph_shape_tween_apply.rs|2|invariant stated in the src attribute reason
 clippy::cast_precision_loss|flash/xfl/motion_tween_filter_write.rs|1|invariant stated in the src attribute reason
 clippy::cast_precision_loss|flash/xfl/shapefixer/switched_fill_sides_fixer.rs|1|invariant stated in the src attribute reason
-clippy::cast_precision_loss|ir/convert/expr_as2/mod.rs|1|invariant stated in the src attribute reason
+clippy::cast_precision_loss|ir/convert/expr_as2/members.rs|1|invariant stated in the src attribute reason
 clippy::cast_precision_loss|ir/eval.rs|1|invariant stated in the src attribute reason
 clippy::cast_precision_loss|ir/eval_binary.rs|1|invariant stated in the src attribute reason
 clippy::cast_sign_loss|flash/abc/avm2/avm2_code/decode_helpers.rs|1|invariant stated in the src attribute reason

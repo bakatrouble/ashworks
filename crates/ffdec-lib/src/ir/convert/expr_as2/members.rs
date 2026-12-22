@@ -3,10 +3,11 @@
 
 use super::{
     As2ClassMemberScope, CallFunctionActionItem, CallMethodActionItem, ConvertCtx,
-    DirectValueActionItem, Expr, ExprKind, ExprRef, GetMemberActionItem, PushValue, Rc,
+    DirectValueActionItem, Expr, ExprKind, ExprRef, GetMemberActionItem, Lit, PushValue, Rc,
     SetMemberActionItem, convert_expr, direct_display, is_valid_name, name_expr, print_identifier,
 };
 use crate::flash::action::model::set_type_action_item::SetTypeActionItem as _;
+use crate::flash::ecma::number_to_string;
 use crate::graph::unit_arena::must_rc;
 
 pub(super) fn convert_member(
@@ -245,4 +246,37 @@ pub(super) fn convert_call_method(
         },
         line,
     )
+}
+
+pub(crate) fn direct_value_expr(
+    ctx: &ConvertCtx<'_>,
+    v: &DirectValueActionItem,
+    line: i32,
+) -> ExprRef {
+    let lit = match &v.value {
+        PushValue::Str(text) => Lit::Str(Rc::from(text.as_str())),
+        PushValue::Constant(index) => Lit::Str(Rc::from(v.resolve_constant(index.index).as_str())),
+        PushValue::Float(number) => Lit::Number(f64::from(*number)),
+        PushValue::Double(number) => Lit::Number(*number),
+        PushValue::Int(number) => {
+            // Push ints are 32-bit values; larger ones print as numbers.
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "ints beyond i32 print as numbers; AS2 numbers are doubles"
+            )]
+            let as_f64 = i32::try_from(*number).map_or_else(|_| *number as f64, f64::from);
+            if let Ok(int) = i32::try_from(*number) {
+                Lit::Int(int, Rc::from(number_to_string(as_f64).as_str()), false)
+            } else {
+                Lit::Number(as_f64)
+            }
+        }
+        PushValue::Null => Lit::Null,
+        PushValue::Undefined => Lit::Undefined,
+        PushValue::Bool(flag) => Lit::Bool(*flag),
+        PushValue::Register(_) => {
+            return name_expr(&direct_display(v, ctx), line);
+        }
+    };
+    Expr::at(ExprKind::Lit(lit), line)
 }

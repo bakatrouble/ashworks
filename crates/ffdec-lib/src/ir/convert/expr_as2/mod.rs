@@ -21,7 +21,6 @@ use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
 use crate::flash::action::model::set_variable_action_item::SetVariableActionItem;
 use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
 use crate::flash::action::swf4::push::PushValue;
-use crate::flash::ecma::number_to_string;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 
@@ -177,51 +176,14 @@ fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, lin
     call_name("set", vec![name, value], line)
 }
 
-pub(super) fn direct_value_expr(
-    ctx: &ConvertCtx<'_>,
-    v: &DirectValueActionItem,
-    line: i32,
-) -> ExprRef {
-    let lit = match &v.value {
-        PushValue::Str(text) => Lit::Str(Rc::from(text.as_str())),
-        PushValue::Constant(index) => Lit::Str(Rc::from(v.resolve_constant(index.index).as_str())),
-        PushValue::Float(number) => Lit::Number(f64::from(*number)),
-        PushValue::Double(number) => Lit::Number(*number),
-        PushValue::Int(number) => {
-            // Push ints are 32-bit values; larger ones print as numbers.
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "ints beyond i32 print as numbers; AS2 numbers are doubles"
-            )]
-            let as_f64 = i32::try_from(*number).map_or_else(|_| *number as f64, f64::from);
-            if let Ok(int) = i32::try_from(*number) {
-                Lit::Int(int, Rc::from(number_to_string(as_f64).as_str()), false)
-            } else {
-                Lit::Number(as_f64)
-            }
-        }
-        PushValue::Null => Lit::Null,
-        PushValue::Undefined => Lit::Undefined,
-        PushValue::Bool(flag) => Lit::Bool(*flag),
-        PushValue::Register(_) => {
-            return name_expr(&direct_display(v, ctx), line);
-        }
-    };
-    Expr::at(ExprKind::Lit(lit), line)
-}
-
 mod members;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
+pub(super) use members::direct_value_expr;
 use members::{convert_call_function, convert_call_method, convert_member, convert_set_member};
 
 /// Family dispatch: AS2 operations/variables/members/calls.
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "converter dispatch chain"
-)]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
@@ -274,6 +236,13 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         BinOp::Mul,
         "MultiplyActionItem"
     );
+    convert_family_rest(ctx, item_id)
+}
+
+/// Family dispatch tail: remaining binary ops.
+pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let any = (**item_rc).as_any();
     binop_as2!(
         ctx,
         item_id,
@@ -355,6 +324,15 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         BinOp::StrictNeq,
         "StrictNeqActionItem"
     );
+    convert_family_tail(ctx, item_id)
+}
+
+/// Family dispatch tail: comparisons and variables.
+pub(super) fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
+    let line = item.get_line();
     binop_as2!(ctx, item_id, any, LtActionItem, BinOp::Lt, "LtActionItem");
     binop_as2!(ctx, item_id, any, LeActionItem, BinOp::Le, "LeActionItem");
     binop_as2!(ctx, item_id, any, GtActionItem, BinOp::Gt, "GtActionItem");
