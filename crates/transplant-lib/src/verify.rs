@@ -23,8 +23,10 @@ use crate::codec::{CodeModel, decode, insn_width};
 use crate::delete::Valve;
 use ash_abc_core::operands::{PoolDomain, is_branch};
 use std::collections::HashSet;
+use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use swf::avm2::types::AbcFile;
+use swf::avm2::types::MethodBody;
 
 /// Pre-transplant table sizes for the garbage comparison: a ref that was
 /// already out of range here is pre-existing damage, not ours.
@@ -79,7 +81,7 @@ struct TargetFailure {
 /// Opcode skeleton of a decoded body: instruction count and order.
 /// Deterministic within one run (in-memory comparison only).
 fn skeleton(model: &CodeModel) -> u64 {
-    let mut h = std::collections::hash_map::DefaultHasher::new();
+    let mut h = DefaultHasher::new();
     model.insns.len().hash(&mut h);
     for ins in &model.insns {
         ins.op.hash(&mut h);
@@ -262,7 +264,7 @@ fn verify_body(
     known: &HashSet<TargetFailure>,
     bi: usize,
     method: u32,
-    body: &swf::avm2::types::MethodBody,
+    body: &MethodBody,
 ) -> Result<(), Valve> {
     let model = decode(&body.code, app.minor_version);
     let end = cast::to_i64(body.code.len());

@@ -11,6 +11,7 @@ use crate::cast;
 use crate::codec::{decode, encode_model, remap_ops};
 use crate::delete::Valve;
 use ash_abc_core::operands::PoolDomain;
+use swf::avm2::types::Exception;
 use swf::avm2::types::{
     AbcFile, Class, Index, Instance, Metadata, MetadataItem, Method, MethodBody, MethodParam,
     Script, Trait, TraitKind,
@@ -263,7 +264,7 @@ pub(crate) fn merge_one_body(
     // The offsets are fixed up below as widths change (apply_delta);
     // without the remap, handlers catch (or declare) the wrong type —
     // Ruffle rejects the method (e.g. #1014 on a garbage type name).
-    let mut exceptions: Vec<swf::avm2::types::Exception> = Vec::with_capacity(fb.exceptions.len());
+    let mut exceptions: Vec<Exception> = Vec::with_capacity(fb.exceptions.len());
     for e in &fb.exceptions {
         let remap_mn = |v: u32| -> Result<u32, Valve> {
             if v == 0 {
@@ -272,12 +273,12 @@ pub(crate) fn merge_one_body(
                 map_get_multiname(&maps.multinames, MultinameIx::from(v)).map(u32::from)
             }
         };
-        exceptions.push(swf::avm2::types::Exception {
+        exceptions.push(Exception {
             from_offset: e.from_offset,
             to_offset: e.to_offset,
             target_offset: e.target_offset,
-            type_name: swf::avm2::types::Index::new(remap_mn(e.type_name.as_u30())?),
-            variable_name: swf::avm2::types::Index::new(remap_mn(e.variable_name.as_u30())?),
+            type_name: Index::new(remap_mn(e.type_name.as_u30())?),
+            variable_name: Index::new(remap_mn(e.variable_name.as_u30())?),
         });
     }
     // Remap pass, in instruction order, one fixup per instruction

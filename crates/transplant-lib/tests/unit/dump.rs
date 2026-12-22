@@ -4,6 +4,7 @@ use ash_inspect::render_symbolic_abc;
 use ash_transplant_lib::axis::{MethodIx, Remap};
 use ash_transplant_lib::codec::{decode, encode_model, remap_ops};
 use std::collections::HashMap;
+use swf::avm2::types::Exception;
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Index, Instance, Method, MethodBody, MethodFlags, MethodParam,
     Multiname, Namespace, Script, Trait, TraitKind,
@@ -12,7 +13,7 @@ use swf::avm2::types::{
 fn idx_string(v: u32) -> Index<String> {
     Index::new(v)
 }
-fn idx_ns(v: u32) -> Index<swf::avm2::types::Namespace> {
+fn idx_ns(v: u32) -> Index<Namespace> {
     Index::new(v)
 }
 fn idx_mn(v: u32) -> Index<Multiname> {
@@ -21,7 +22,7 @@ fn idx_mn(v: u32) -> Index<Multiname> {
 fn idx_method(v: u32) -> Index<Method> {
     Index::new(v)
 }
-fn idx_class(v: u32) -> Index<swf::avm2::types::Class> {
+fn idx_class(v: u32) -> Index<Class> {
     Index::new(v)
 }
 
@@ -84,7 +85,7 @@ fn plain_body(m: u32) -> MethodBody {
 fn fixture_bodies() -> Vec<MethodBody> {
     // method1 body: getlex mn1, newfunction m4, jump +0, returnvoid.
     let code1 = vec![0x60, 0x01, 0x40, 0x04, 0x10, 0x00, 0x00, 0x00, 0x47];
-    let exc = swf::avm2::types::Exception {
+    let exc = Exception {
         from_offset: 0,
         to_offset: 4,
         target_offset: 8,

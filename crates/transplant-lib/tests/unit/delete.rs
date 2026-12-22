@@ -5,6 +5,7 @@ use ash_abc_core::operands::PoolDomain;
 use ash_transplant_lib::delete::{Valve, shift};
 use ash_transplant_lib::merge::transplant_replace_batch;
 use ash_transplant_lib::walk;
+use swf::avm2::types::Index;
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Instance, Multiname, Namespace, Script, Trait, TraitKind,
 };
@@ -305,7 +306,7 @@ fn non_qname_class_name_valves() {
     let mut fresh = fresh_bar();
     fresh.constant_pool.namespace_sets = vec![vec![idx_ns(1)]];
     fresh.constant_pool.multinames[0] = Multiname::Multiname {
-        namespace_set: swf::avm2::types::Index::new(1),
+        namespace_set: Index::new(1),
         name: idx_string(2),
     };
     match transplant_replace_batch(&mut app, &[&fresh]) {

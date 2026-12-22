@@ -139,7 +139,7 @@ pub(crate) fn merge_nssets(
     let mut by_nss: HashMap<Vec<u32>, u32> = HashMap::new();
     for (i, nss) in app.constant_pool.namespace_sets.iter().enumerate() {
         by_nss
-            .entry(nss.iter().map(swf::avm2::types::Index::as_u30).collect())
+            .entry(nss.iter().map(Index::as_u30).collect())
             .or_insert(cast::to_u32(i + 1));
     }
     for (i, nss) in fresh.constant_pool.namespace_sets.iter().enumerate() {

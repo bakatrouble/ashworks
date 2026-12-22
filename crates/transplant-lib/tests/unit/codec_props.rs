@@ -18,6 +18,7 @@ use ash_transplant_lib::codec::{
 use ash_transplant_lib::doabc::{parse_abc, split_doabc2};
 use proptest::prelude::*;
 use swf::avm2::types::Exception;
+use swf::avm2::types::Index;
 
 /// Canonical U30 emission (shortest LEB128).
 fn enc_u30(out: &mut Vec<u8>, mut v: u32) {
@@ -198,8 +199,8 @@ fn arb_exception() -> impl Strategy<Value = Exception> {
             from_offset: from,
             to_offset: to,
             target_offset: target,
-            variable_name: swf::avm2::types::Index::new(var),
-            type_name: swf::avm2::types::Index::new(ty),
+            variable_name: Index::new(var),
+            type_name: Index::new(ty),
         })
 }
 

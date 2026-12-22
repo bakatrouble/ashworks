@@ -106,10 +106,7 @@ pub(crate) fn mn_key(mn: &Multiname) -> MNKey {
             parameters,
         } => MNKey::TypeName(
             base_type.as_u30(),
-            parameters
-                .iter()
-                .map(swf::avm2::types::Index::as_u30)
-                .collect(),
+            parameters.iter().map(Index::as_u30).collect(),
         ),
     }
 }
