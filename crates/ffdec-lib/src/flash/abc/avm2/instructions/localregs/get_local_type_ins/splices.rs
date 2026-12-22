@@ -22,6 +22,7 @@ use super::typed_src_of;
 
 pub(super) use super::splices_chained::splice_chained;
 use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
+use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
 use crate::graph::item_arena::current_arena;
@@ -31,32 +32,39 @@ use crate::graph::unit_arena::must_rc;
 /// Java segment: output tail
 /// `SetProperty(Increment/SetLocal(Convert(GetProperty)))`
 /// with matching duplicate temps becomes post-inc/dec.
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
-    let Some(set_prop_clone) = ({
-        {
-            {
-                ctx.output.last().and_then(|id| {
-                    current_arena().and_then(|arena| {
-                        arena
-                            .borrow()
-                            .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetPropertyAvm2Item>()
-                            .map(SetPropertyAvm2Item::arena_copy)
-                    })
-                })
-            }
-        }
-    }) else {
+    let Some(head) = splice_head(ctx, reg_id) else {
         return false;
     };
-    let Some(set_value) = set_prop_clone.get_value().map(clone_id) else {
+    let Some(object_id) = splice_temp_object(ctx, &head.set_prop_clone, head.dup_temp) else {
         return false;
     };
+    push_post_incdec(ctx, head, object_id);
+    true
+}
+
+/// Splice head bundle of [`splice_set_property`].
+struct SpliceHead {
+    set_prop_clone: SetPropertyAvm2Item,
+    set_local_clone: SetLocalAvm2Item,
+    get_prop: GetPropertyAvm2Item,
+    dup_temp: i32,
+}
+
+/// Locates the setlocal/get-property pair behind the
+/// output-tail set property.
+fn splice_head(ctx: &InsTranslateCtx, reg_id: i32) -> Option<SpliceHead> {
+    let set_prop_clone = ctx.output.last().and_then(|id| {
+        current_arena().and_then(|arena| {
+            arena
+                .borrow()
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetPropertyAvm2Item>()
+                .map(SetPropertyAvm2Item::arena_copy)
+        })
+    })?;
+    let set_value = set_prop_clone.get_value().map(clone_id)?;
     let is_inc = set_value
         .as_any()
         .downcast_ref::<IncrementAvm2Item>()
@@ -66,42 +74,25 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
         .downcast_ref::<DecrementAvm2Item>()
         .is_some();
     if !is_inc && !is_dec {
-        return false;
+        return None;
     }
     let set_value_rc = set_value.base().value.and_then(item_rc);
-    let Some(set_local) = set_value_rc
+    let set_local = set_value_rc
         .as_deref()
-        .and_then(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())
-    else {
-        return false;
-    };
+        .and_then(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())?;
     if set_local.reg_index != reg_id {
-        return false;
+        return None;
     }
     let set_local_clone = set_local.arena_copy();
-    let Some(set_local_src) = typed_src_of(&set_local_clone) else {
-        return false;
-    };
-    let Some(code) = ctx.code.clone() else {
-        return false;
-    };
-    let Ok(set_local_ip) = code.adr2pos(set_local_src.get_address()) else {
-        return false;
-    };
+    let set_local_src = typed_src_of(&set_local_clone)?;
+    let code = ctx.code.clone()?;
+    let set_local_ip = code.adr2pos(set_local_src.get_address()).ok()?;
     if usages_of(ctx, set_local_ip).len() != 1 {
-        return false;
+        return None;
     }
-    let Some(set_local_value) = set_local_clone.get_value().map(clone_id) else {
-        return false;
-    };
-    if set_local_value
-        .as_any()
-        .downcast_ref::<ConvertAvm2Item>()
-        .is_none()
-    {
-        return false;
-    }
-    let Some(get_prop) = set_local_value
+    let set_local_value = set_local_clone.get_value().map(clone_id)?;
+    let _convert = set_local_value.as_any().downcast_ref::<ConvertAvm2Item>()?;
+    let get_prop = set_local_value
         .base()
         .value
         .and_then(item_rc)
@@ -109,50 +100,70 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
             rc.as_any()
                 .downcast_ref::<GetPropertyAvm2Item>()
                 .map(GetPropertyAvm2Item::arena_copy)
-        })
-    else {
-        return false;
-    };
-    let mut get_prop_clone = get_prop;
-    let dup_rc = must_rc(get_prop_clone.object);
-    let Some(dup) = dup_rc.as_any().downcast_ref::<DuplicateItem>() else {
-        return false;
-    };
+        })?;
+    let dup_rc = must_rc(get_prop.object);
+    let dup = dup_rc.as_any().downcast_ref::<DuplicateItem>()?;
     let dup_temp = dup.temp_index;
+    Some(SpliceHead {
+        set_prop_clone,
+        set_local_clone,
+        get_prop,
+        dup_temp,
+    })
+}
+
+/// Matching duplicate-temp object id for the splice.
+fn splice_temp_object(
+    ctx: &InsTranslateCtx,
+    set_prop_clone: &SetPropertyAvm2Item,
+    dup_temp: i32,
+) -> Option<ItemId> {
     let ds_rc = must_rc(set_prop_clone.object);
-    let Some(ds_temp) = ds_rc
+    let ds_temp = ds_rc
         .as_any()
         .downcast_ref::<DuplicateSourceItem>()
-        .map(|item| item.temp_index)
-    else {
-        return false;
-    };
+        .map(|item| item.temp_index)?;
     if ds_temp != dup_temp {
-        return false;
+        return None;
     }
     if ctx.output.len() < 2 {
-        return false;
+        return None;
     }
-    let Some(temp_value) = ({
-        {
-            {
-                ctx.output.get(ctx.output.len() - 2).and_then(|id| {
-                    current_arena().and_then(|arena| {
-                        let arena = arena.borrow();
-                        arena
-                            .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetTemporaryItem>()
-                            .filter(|st| st.temp_index == dup_temp)
-                            .and_then(|st| st.base().value.map(clone_id))
-                    })
-                })
-            }
-        }
-    }) else {
-        return false;
+    let temp_value = ctx.output.get(ctx.output.len() - 2).and_then(|id| {
+        current_arena().and_then(|arena| {
+            let arena = arena.borrow();
+            arena
+                .get(*id)
+                .as_any()
+                .downcast_ref::<SetTemporaryItem>()
+                .filter(|st| st.temp_index == dup_temp)
+                .and_then(|st| st.base().value.map(clone_id))
+        })
+    })?;
+    Some(alloc_current(temp_value))
+}
+
+/// Pushes the post-increment/decrement replacement.
+fn push_post_incdec(ctx: &mut InsTranslateCtx, head: SpliceHead, object_id: ItemId) {
+    let SpliceHead {
+        set_prop_clone,
+        set_local_clone,
+        mut get_prop,
+        dup_temp: _,
+    } = head;
+    get_prop.object = object_id;
+    let set_value = set_prop_clone.get_value().map(clone_id);
+    let Some(set_value) = set_value else {
+        return;
     };
-    get_prop_clone.object = alloc_current(temp_value);
+    let is_inc = set_value
+        .as_any()
+        .downcast_ref::<IncrementAvm2Item>()
+        .is_some();
+    let set_local_value = set_local_clone.get_value().map(clone_id);
+    let Some(set_local_value) = set_local_value else {
+        return;
+    };
     let inc_src = typed_src_of(set_value.as_ref());
     let inc_line = set_value
         .as_any()
@@ -169,7 +180,7 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     ctx.output.pop();
     ctx.output.pop();
     ctx.stack.move_to_stack(ctx.output);
-    let get_prop_box = Box::new(get_prop_clone);
+    let get_prop_box = Box::new(get_prop);
     if is_inc {
         ctx.stack.push_auto(
             alloc_current(Box::new(PostIncrementAvm2Item::new(
@@ -193,5 +204,4 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
             crate::ir::Dialect::As3,
         );
     }
-    true
 }
