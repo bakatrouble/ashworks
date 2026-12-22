@@ -56,6 +56,7 @@ pub mod reachability_closure_dp;
 pub mod reachability_plumbing;
 pub mod reachability_state;
 pub mod reachable_walk;
+pub mod reachable_walk_phases;
 pub mod restructure_while;
 pub mod script_end;
 pub mod search_helpers;
