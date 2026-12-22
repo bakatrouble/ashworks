@@ -18,6 +18,7 @@ use ash_swf::raw::TAG_DO_ABC2;
 use ash_transplant_lib::doabc::{parse_abc, split_doabc2};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use swf::avm2::types::AbcFile;
 
 const MAIN_V1: &str = "package {\n  import flash.display.Sprite;\n  public class Main extends Sprite {\n    public function Main() { this.name = Greeter.message(); }\n  }\n}\nclass Greeter {\n  public static function message():String { return \"hello v1\"; }\n}\n";
 
@@ -92,7 +93,7 @@ fn frame1_index(swf: &RawSwf) -> usize {
     panic!("no DoABC2 tag named frame1");
 }
 
-fn frame1_abc(swf: &RawSwf, idx: usize) -> swf::avm2::types::AbcFile {
+fn frame1_abc(swf: &RawSwf, idx: usize) -> AbcFile {
     let tag = swf.tag(idx);
     let (_, _, range) = split_doabc2(tag.payload).expect("split DoABC2");
     parse_abc(&tag.payload[range]).expect("parse ABC")
@@ -228,11 +229,11 @@ fn transplant_compiled_app_roundtrip() {
 /// so reflink-copied target dirs reuse binaries without stale
 /// checkout paths). Fallback for direct binary execution: nearest
 /// cwd ancestor holding a `Cargo.toml`.
-fn manifest_dir() -> std::path::PathBuf {
+fn manifest_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
-        return std::path::PathBuf::from(dir);
+        return PathBuf::from(dir);
     }
-    let mut dir = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     loop {
         if dir.join("Cargo.toml").is_file() {
             return dir;

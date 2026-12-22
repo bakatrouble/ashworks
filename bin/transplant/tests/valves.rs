@@ -15,6 +15,7 @@ use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Index, Instance, Method, MethodBody, MethodFlags, Multiname,
     Namespace, Script, Trait, TraitKind,
 };
+use swf::avm2::write::Writer;
 
 fn idx_string(v: u32) -> Index<String> {
     Index::new(v)
@@ -167,7 +168,7 @@ fn fresh_bar() -> AbcFile {
 
 fn write_swf(path: &Path, abc: &AbcFile) {
     let mut abc_bytes = Vec::new();
-    swf::avm2::write::Writer::new(&mut abc_bytes)
+    Writer::new(&mut abc_bytes)
         .write(abc.clone())
         .expect("serialize ABC");
     let payload = join_doabc2(0, b"frame1", &abc_bytes);
@@ -297,11 +298,11 @@ fn non_qname_class_name_valves() {
 /// so reflink-copied target dirs reuse binaries without stale
 /// checkout paths). Fallback for direct binary execution: nearest
 /// cwd ancestor holding a `Cargo.toml`.
-fn manifest_dir() -> std::path::PathBuf {
+fn manifest_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
-        return std::path::PathBuf::from(dir);
+        return PathBuf::from(dir);
     }
-    let mut dir = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     loop {
         if dir.join("Cargo.toml").is_file() {
             return dir;
