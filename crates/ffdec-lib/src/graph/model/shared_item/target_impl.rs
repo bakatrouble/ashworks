@@ -48,8 +48,11 @@ impl GraphTargetItem for SharedItem {
         self.effective().has_return_value()
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
-        self.effective().return_type()
+    fn return_type(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.effective().return_type(self_id)
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {

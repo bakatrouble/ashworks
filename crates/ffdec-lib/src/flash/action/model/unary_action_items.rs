@@ -126,7 +126,10 @@ macro_rules! unary_value_item {
                 true
             }
 
-            fn return_type(&self) -> crate::graph::item_arena::ItemId {
+            fn return_type(
+                &self,
+                _self_id: crate::graph::item_arena::ItemId,
+            ) -> crate::graph::item_arena::ItemId {
                 crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
             }
 

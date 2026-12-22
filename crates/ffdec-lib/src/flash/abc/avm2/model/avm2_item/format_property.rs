@@ -275,7 +275,7 @@ pub fn format_property_tokens(
         .as_any()
         .downcast_ref::<FullMultinameAvm2Item>()
     {
-        let return_type = object_rc.return_type();
+        let return_type = object_rc.return_type(object);
         let operator = if null_condition { "?." } else { "." };
         let multiname_index = full.multiname_index;
         let constants = local_data.constants_avm2.as_deref();

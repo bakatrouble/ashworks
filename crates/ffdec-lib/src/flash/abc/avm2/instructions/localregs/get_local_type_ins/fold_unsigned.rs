@@ -75,18 +75,16 @@ pub(super) fn fold_unsigned_local_post_update(
     if write.reg_index == loaded.reg_index {
         return false;
     }
-    let Some(write_value) = write
-        .get_value()
-        .and_then(crate::graph::item_arena::item_rc)
-    else {
+    let Some(write_value_id) = write.get_value() else {
         return false;
     };
+    let write_value = crate::graph::unit_arena::must_rc(write_value_id);
     if write_value
         .as_any()
         .downcast_ref::<ConvertAvm2Item>()
         .is_none()
         || !is_uint(&**crate::graph::unit_arena::must_rc(
-            write_value.return_type(),
+            write_value.return_type(write_value_id),
         ))
     {
         return false;
@@ -141,27 +139,28 @@ pub(super) fn fold_unsigned_local_post_update(
             .downcast_ref::<ConvertAvm2Item>()
             .is_none()
         || !is_uint(&**crate::graph::unit_arena::must_rc(
-            crate::graph::item_arena::with_item(saved_value, |item| item.return_type())
+            crate::graph::item_arena::with_item(saved_value, |item| item.return_type(saved_value))
                 .expect("unit arena installed"),
         ))
     {
         return false;
     }
-    let Some(original) = crate::graph::item_arena::with_item(saved_value, |item| item.base().value)
-        .flatten()
-        .and_then(|vid| {
-            crate::graph::unit_arena::must_rc(vid)
-                .as_any()
-                .downcast_ref::<LocalRegAvm2Item>()
-                .cloned()
-        })
+    let Some(original_id) =
+        crate::graph::item_arena::with_item(saved_value, |item| item.base().value).flatten()
+    else {
+        return false;
+    };
+    let Some(original) = crate::graph::unit_arena::must_rc(original_id)
+        .as_any()
+        .downcast_ref::<LocalRegAvm2Item>()
+        .cloned()
     else {
         return false;
     };
     let original_clone = original;
     if original_clone.reg_index != write.reg_index
         || !is_uint(&**crate::graph::unit_arena::must_rc(
-            original_clone.return_type(),
+            original_clone.return_type(original_id),
         ))
         || write.get_src().is_none()
     {

@@ -62,12 +62,13 @@ pub fn handle_set_coerce(
     if !is_convert_or_coerce {
         return value;
     }
-    let convert_type = value_rc.return_type();
+    let convert_type = value_rc.return_type(value);
     let Some(inner) = value_rc.base().value else {
         return value;
     };
-    let inside_convert_type = crate::graph::item_arena::with_item(inner, |item| item.return_type())
-        .expect("unit arena installed");
+    let inside_convert_type =
+        crate::graph::item_arena::with_item(inner, |item| item.return_type(inner))
+            .expect("unit arena installed");
     if type_equals(
         &**type_rc,
         &**crate::graph::unit_arena::must_rc(convert_type),
@@ -276,8 +277,10 @@ pub fn handle_result(
                 stack.add_to_output(result);
                 for _ in 0..num_dups {
                     let reg_type = local_reg_types.get(&reg_id).copied().unwrap_or_else(|| {
-                        crate::graph::item_arena::with_item(current, |item| item.return_type())
-                            .expect("unit arena installed")
+                        crate::graph::item_arena::with_item(current, |item| {
+                            item.return_type(current)
+                        })
+                        .expect("unit arena installed")
                     });
                     stack.push(crate::graph::item_arena::alloc_current(Box::new(
                         LocalRegAvm2Item::new_rc(

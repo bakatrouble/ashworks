@@ -114,13 +114,18 @@ impl GraphTargetItem for ConvertAvm2Item {
         }
     }
 
+    #[expect(
+        clippy::expect_used,
+        reason = "value_id checked Some by the item_rc guard above"
+    )]
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Same for CoerceAVM2Item (upstream note).
         let mut display_convert = true;
-        let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) else {
+        let value_id = self.get_value();
+        let Some(value) = value_id.and_then(crate::graph::item_arena::item_rc) else {
             return ItemTokens::literal_as3("");
         };
-        let value_return_type = value.return_type();
+        let value_return_type = value.return_type(value_id.expect("checked above"));
         let type_name = render_item_empty(&**crate::graph::unit_arena::must_rc(self.type_item));
         match type_name.as_str() {
             "Boolean" => {
@@ -265,7 +270,10 @@ impl GraphTargetItem for ConvertAvm2Item {
         true
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         self.type_item
     }
 

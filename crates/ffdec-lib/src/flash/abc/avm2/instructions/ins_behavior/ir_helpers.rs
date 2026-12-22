@@ -320,7 +320,7 @@ impl InsTranslateCtx<'_> {
 fn inc_value_is_int(value: Option<crate::graph::item_arena::ItemId>) -> bool {
     value.is_some_and(|__value_id| {
         crate::graph::item_arena::with_item(__value_id, |x| {
-            let ret = x.return_type();
+            let ret = x.return_type(__value_id);
             crate::graph::unit_arena::must_rc(ret)
                 .as_any()
                 .downcast_ref::<crate::graph::type_item::TypeItem>()

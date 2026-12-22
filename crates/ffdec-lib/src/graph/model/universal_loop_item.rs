@@ -155,8 +155,13 @@ impl GraphTargetItem for UniversalLoopItem {
         self.while_item.has_return_value()
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
-        self.while_item.return_type()
+    fn return_type(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        let while_id = crate::graph::item_arena::alloc_current(Box::new(self.while_item.clone()));
+        crate::graph::item_arena::with_item(while_id, |item| item.return_type(while_id))
+            .unwrap_or(self_id)
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {

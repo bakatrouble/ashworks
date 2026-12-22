@@ -94,7 +94,7 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         return;
     }
 
-    let return_type = value_rc.return_type();
+    let return_type = value_rc.return_type(value);
     let mut result = SetLocalAvm2Item::new_rc(
         Some(ins_rc),
         ctx.line_start_instruction.clone(),

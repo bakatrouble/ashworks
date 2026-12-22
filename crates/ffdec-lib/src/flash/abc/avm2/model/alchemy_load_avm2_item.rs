@@ -121,7 +121,10 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
         true
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         match self.type_name.as_str() {
             "i" => crate::graph::item_arena::alloc_current(Box::new(TypeItem::int())),
             "f" => crate::graph::item_arena::alloc_current(Box::new(TypeItem::number())),

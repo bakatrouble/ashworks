@@ -127,13 +127,17 @@ macro_rules! pre_op_item {
                 true
             }
 
-            fn return_type(&self) -> crate::graph::item_arena::ItemId {
-                match self
-                    .unary
-                    .value()
-                    .and_then(crate::graph::item_arena::item_rc)
-                {
-                    Some(value) => value.return_type(),
+            fn return_type(
+                &self,
+                _self_id: crate::graph::item_arena::ItemId,
+            ) -> crate::graph::item_arena::ItemId {
+                match self.unary.value() {
+                    Some(value_id) => crate::graph::item_arena::with_item(value_id, |item| {
+                        item.return_type(value_id)
+                    })
+                    .unwrap_or_else(|| {
+                        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+                    }),
                     None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
                 }
             }

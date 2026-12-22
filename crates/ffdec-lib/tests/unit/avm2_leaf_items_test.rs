@@ -56,7 +56,9 @@ fn nan_and_dnan_items() {
     assert!(nan.has_return_value());
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(nan.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(nan.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(nan.clone()))
+            )),
             &local_data
         ),
         "Number"
@@ -68,7 +70,9 @@ fn nan_and_dnan_items() {
     assert!(dnan.is_simple_value());
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(dnan.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(dnan.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(dnan.clone()))
+            )),
             &local_data
         ),
         "decimal"
@@ -84,7 +88,9 @@ fn global_invalid_unparsed_items() {
     assert_eq!(render(&global, &local_data), "global");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(global.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(global.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(global.clone()))
+            )),
             &local_data
         ),
         "global"
@@ -117,7 +123,9 @@ fn namespace_and_finddef_items() {
     assert_eq!(render(&pkg, &local_data), "new Namespace(\"com.example\")");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(pkg.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(pkg.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(pkg.clone()))
+            )),
             &local_data
         ),
         "Namespace"
@@ -165,7 +173,9 @@ fn checkfilter_hasnext_in_items() {
     assert_eq!(render(&has_next, &local_data), "§§hasnext(5,1)");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(has_next.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(has_next.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(has_next.clone()))
+            )),
             &local_data
         ),
         "Boolean"
@@ -265,7 +275,9 @@ fn escape_and_null_coalesce_items() {
     assert!(coalesce.get_operator_instruction().is_empty());
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(coalesce.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(coalesce.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(coalesce.clone()))
+            )),
             &local_data
         ),
         "int"

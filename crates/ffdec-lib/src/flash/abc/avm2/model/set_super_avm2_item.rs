@@ -273,9 +273,15 @@ impl GraphTargetItem for SetSuperAvm2Item {
         false
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
-        match self.get_value().and_then(crate::graph::item_arena::item_rc) {
-            Some(value) => value.return_type(),
+    fn return_type(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        match self.get_value() {
+            Some(value_id) => {
+                crate::graph::item_arena::with_item(value_id, |item| item.return_type(value_id))
+                    .unwrap_or(self_id)
+            }
             None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
         }
     }

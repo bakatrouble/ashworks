@@ -117,13 +117,18 @@ impl GraphTargetItem for NullCoalesceAvm2Item {
         true
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::with_item(self.binary_base().left_side, |i| i.return_type())
-            .unwrap_or_else(|| {
-                crate::graph::item_arena::alloc_current(
-                    crate::graph::type_item::TypeItem::unbounded_boxed(),
-                )
-            })
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::with_item(self.binary_base().left_side, |i| {
+            i.return_type(self.binary_base().left_side)
+        })
+        .unwrap_or_else(|| {
+            crate::graph::item_arena::alloc_current(
+                crate::graph::type_item::TypeItem::unbounded_boxed(),
+            )
+        })
     }
 
     fn needs_semicolon(&self) -> bool {

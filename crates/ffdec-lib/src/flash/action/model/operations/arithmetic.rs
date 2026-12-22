@@ -189,7 +189,10 @@ macro_rules! binary_op_item {
                 true
             }
 
-            fn return_type(&self) -> crate::graph::item_arena::ItemId {
+            fn return_type(
+                &self,
+                _self_id: crate::graph::item_arena::ItemId,
+            ) -> crate::graph::item_arena::ItemId {
                 $ret
             }
 

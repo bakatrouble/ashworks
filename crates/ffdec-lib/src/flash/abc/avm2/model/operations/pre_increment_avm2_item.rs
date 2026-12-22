@@ -119,7 +119,10 @@ impl GraphTargetItem for PreIncrementAvm2Item {
         true
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         match &self.type_item {
             Some(type_item) => *type_item,
             None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),

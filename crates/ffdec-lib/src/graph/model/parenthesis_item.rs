@@ -96,11 +96,17 @@ impl GraphTargetItem for ParenthesisItem {
         })
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         // Java: return value.returnType().
-        match self.base.value.and_then(crate::graph::item_arena::item_rc) {
-            Some(value) => value.return_type(),
-            None => crate::graph::item_arena::alloc_current(Box::new(self.clone())),
+        match self.base.value {
+            Some(value_id) => {
+                crate::graph::item_arena::with_item(value_id, |value| value.return_type(value_id))
+                    .unwrap_or(self_id)
+            }
+            None => self_id,
         }
     }
 

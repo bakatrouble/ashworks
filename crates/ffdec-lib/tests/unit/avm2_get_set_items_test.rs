@@ -183,7 +183,9 @@ fn get_property_paths() {
         false,
     );
     assert!(nan_item.is_compile_time());
-    let return_type = nan_item.return_type();
+    let return_type = nan_item.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+        nan_item.clone(),
+    )));
     let type_item_rc = ffdec_lib::graph::unit_arena::must_rc(return_type);
     let type_item = type_item_rc
         .as_any()
@@ -220,7 +222,9 @@ fn set_and_init_property_paths() {
     assert_eq!(render(&set_property, &local_data), "_loc1_.myProp = 42");
     assert!(set_property.has_side_effect());
     // Untyped assignment yields the value's return type.
-    let set_return = set_property.return_type();
+    let set_return = set_property.return_type(ffdec_lib::graph::item_arena::alloc_current(
+        Box::new(set_property.clone()),
+    ));
     let set_type_rc = ffdec_lib::graph::unit_arena::must_rc(set_return);
     let set_type = set_type_rc
         .as_any()
@@ -261,7 +265,9 @@ fn set_and_init_property_paths() {
         render(&init_property, &local_data),
         "_loc1_.myProp = \"hi\""
     );
-    let init_return_rc = ffdec_lib::graph::unit_arena::must_rc(init_property.return_type());
+    let init_return_rc = ffdec_lib::graph::unit_arena::must_rc(init_property.return_type(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(init_property.clone())),
+    ));
     assert!(
         init_return_rc
             .as_any()

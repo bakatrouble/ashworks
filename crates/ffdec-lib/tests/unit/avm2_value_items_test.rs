@@ -47,7 +47,9 @@ fn float_decimal_value_items() {
     assert_eq!(float_item.get_result(), Some(EcmaValue::Number(1.5)));
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(float_item.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(float_item.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(float_item.clone()))
+            )),
             &local_data
         ),
         "float"
@@ -65,7 +67,9 @@ fn float_decimal_value_items() {
     assert_eq!(render(&float4, &local_data), "float4(1f,2f,3f,4f)");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(float4.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(float4.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(float4.clone()))
+            )),
             &local_data
         ),
         "Number"
@@ -81,7 +85,9 @@ fn float_decimal_value_items() {
     assert_eq!(render(&decimal, &local_data), "1.5m");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(decimal.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(decimal.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(decimal.clone()))
+            )),
             &local_data
         ),
         "Number"
@@ -104,7 +110,9 @@ fn alchemy_items() {
     assert_eq!(render(&load, &local_data), "li32(5)");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(load.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(load.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(load.clone()))
+            )),
             &local_data
         ),
         "int"
@@ -120,7 +128,9 @@ fn alchemy_items() {
     assert_eq!(render(&load_f4, &local_data), "lf32x4(5)");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(load_f4.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(load_f4.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(load_f4.clone()))
+            )),
             &local_data
         ),
         "float4"
@@ -135,7 +145,9 @@ fn alchemy_items() {
     assert_eq!(render(&sign_extend, &local_data), "si8(3)");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(sign_extend.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(sign_extend.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(sign_extend.clone()))
+            )),
             &local_data
         ),
         "int"
@@ -169,7 +181,9 @@ fn init_vector_item() {
     );
     assert_eq!(render(&init_vector, &local_data), "<int>[1,2]");
     let return_type_text = render(
-        &**ffdec_lib::graph::unit_arena::must_rc(init_vector.return_type()),
+        &**ffdec_lib::graph::unit_arena::must_rc(init_vector.return_type(
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(init_vector.clone())),
+        )),
         &local_data,
     );
     assert!(
@@ -228,7 +242,9 @@ fn xml_items() {
     assert_eq!(render(&single, &local_data), "<a>text</a>");
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(single.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(single.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(single.clone()))
+            )),
             &local_data
         ),
         "XML"
@@ -276,7 +292,9 @@ fn regexp_items() {
     assert!(literal.is_compile_time());
     assert_eq!(
         render(
-            &**ffdec_lib::graph::unit_arena::must_rc(literal.return_type()),
+            &**ffdec_lib::graph::unit_arena::must_rc(literal.return_type(
+                ffdec_lib::graph::item_arena::alloc_current(Box::new(literal.clone()))
+            )),
             &local_data
         ),
         "RegExp"

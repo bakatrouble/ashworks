@@ -91,7 +91,7 @@ pub fn fold_prefix_property_update(
     };
     // uint prefix updates keep a Number result on the
     // stack and coerce only the value stored back.
-    let number_type = crate::graph::item_arena::with_item(update, |item| item.return_type())
+    let number_type = crate::graph::item_arena::with_item(update, |item| item.return_type(update))
         .expect("unit arena installed");
     let property_object_is_find = crate::graph::unit_arena::must_rc(property.object)
         .as_any()
@@ -103,12 +103,12 @@ pub fn fold_prefix_property_update(
         .is_some_and(|computed_value| objects_value_equals(property.object, *computed_value));
     let type_matches = boxes_type_eq(
         &**crate::graph::unit_arena::must_rc(number_type),
-        &**crate::graph::unit_arena::must_rc(property.return_type()),
+        &**crate::graph::unit_arena::must_rc(property.return_type(inner)),
     ) || (type_is(
         &**crate::graph::unit_arena::must_rc(number_type),
         &TypeItem::number(),
     ) && type_is(
-        &**crate::graph::unit_arena::must_rc(property.return_type()),
+        &**crate::graph::unit_arena::must_rc(property.return_type(inner)),
         &TypeItem::uint(),
     ));
     if !property_object_is_find

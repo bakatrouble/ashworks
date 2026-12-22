@@ -133,7 +133,9 @@ fn ternar_return_type_rules() {
         id(Box::new(TypeItem::int())),
         id(Box::new(TypeItem::uint())),
     );
-    let return_type = ternar.return_type();
+    let return_type = ternar.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+        ternar.clone(),
+    )));
     assert!(
         ffdec_lib::graph::item_arena::with_item(return_type, |item| item.item_equals(
             &std::rc::Rc::new(Box::new(TypeItem::number()) as Box<dyn GraphTargetItem>)
@@ -151,10 +153,14 @@ fn ternar_return_type_rules() {
         id(Box::new(TypeItem::boolean())),
     );
     assert!(
-        ffdec_lib::graph::item_arena::with_item(ternar_bool.return_type(), |item| item
-            .item_equals(&std::rc::Rc::new(
+        ffdec_lib::graph::item_arena::with_item(
+            ternar_bool.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+                ternar_bool.clone(),
+            ))),
+            |item| item.item_equals(&std::rc::Rc::new(
                 Box::new(TypeItem::boolean()) as Box<dyn GraphTargetItem>
-            )))
+            ))
+        )
         .unwrap_or_default()
     );
 }

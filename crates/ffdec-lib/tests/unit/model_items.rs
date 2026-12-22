@@ -49,7 +49,13 @@ fn true_false_items() {
     assert!(t.is_compile_time());
     assert_eq!(t.get_result(), Some(EcmaValue::Bool(true)));
     assert_eq!(f.get_result(), Some(EcmaValue::Bool(false)));
-    assert_eq!(t.return_type().to_string_via_append(), "Boolean");
+    assert_eq!(
+        t.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            t.clone()
+        )))
+        .to_string_via_append(),
+        "Boolean"
+    );
     // Java equals: same-class instances are equal.
     assert!(t.item_equals(&std::rc::Rc::new(
         Box::new(TrueItem::new(None, None, None)) as Box<dyn GraphTargetItem>
@@ -258,5 +264,12 @@ fn type_item_basics() {
     assert!(t.type_eq(&TypeItem::from_name(Some("com.example.Foo#1"))));
     assert!(!t.type_eq(&TypeItem::from_name(Some("com.example.Bar#1"))));
     let unbounded = TypeItem::unbounded_boxed();
-    assert_eq!(unbounded.return_type().to_string_via_append(), "*");
+    assert_eq!(
+        unbounded
+            .return_type(ffdec_lib::graph::item_arena::alloc_current(
+                unbounded.clone_box()
+            ))
+            .to_string_via_append(),
+        "*"
+    );
 }

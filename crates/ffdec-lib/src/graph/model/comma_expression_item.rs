@@ -83,11 +83,14 @@ impl GraphTargetItem for CommaExpressionItem {
         false
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         self.commands.last().map_or_else(
             || crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
             |last| {
-                crate::graph::item_arena::with_item(*last, |item| item.return_type())
+                crate::graph::item_arena::with_item(*last, |item| item.return_type(*last))
                     .unwrap_or_else(|| {
                         crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
                     })

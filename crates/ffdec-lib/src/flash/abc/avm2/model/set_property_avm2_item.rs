@@ -248,18 +248,22 @@ impl GraphTargetItem for SetPropertyAvm2Item {
         false
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         // An assignment expression to an untyped property
         // yields the right-hand value.
         if self.compound_operator.is_none()
-            && let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc)
+            && let Some(value_id) = self.get_value()
+            && let Some(value) = crate::graph::item_arena::item_rc(value_id)
             && self
                 .type_item
                 .and_then(crate::graph::item_arena::item_rc)
                 .as_ref()
                 .is_some_and(|rc| is_unknown_or_unbounded(&***rc))
         {
-            return value.return_type();
+            return value.return_type(value_id);
         }
         match &self.type_item {
             Some(type_item) => *type_item,

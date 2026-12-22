@@ -213,7 +213,9 @@ fn unary_and_relational_items() {
         render(&instance_of, &local_data),
         "_loc1_ instanceof _loc2_"
     );
-    let instance_type = instance_of.return_type();
+    let instance_type = instance_of.return_type(ffdec_lib::graph::item_arena::alloc_current(
+        Box::new(instance_of.clone()),
+    ));
     let bool_type_rc = ffdec_lib::graph::unit_arena::must_rc(instance_type);
     let bool_type = bool_type_rc
         .as_any()
@@ -227,7 +229,9 @@ fn unary_and_relational_items() {
         ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
         ffdec_lib::graph::item_arena::alloc_current(int_item(0)),
     );
-    let as_return = as_type.return_type();
+    let as_return = as_type.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+        as_type.clone(),
+    )));
     let as_type_item_rc = ffdec_lib::graph::unit_arena::must_rc(as_return);
     let as_type_item = as_type_item_rc
         .as_any()

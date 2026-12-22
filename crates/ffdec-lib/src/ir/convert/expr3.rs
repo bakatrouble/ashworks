@@ -248,7 +248,7 @@ pub(super) fn convert_family(
             .map_or_else(|| Expr::new(ExprKind::Empty), |id| convert_expr(ctx, id));
         let ty = convert_ty(v.type_obj).unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
         let display_downcast = v.get_value().is_some_and(|vid| {
-            let ret = crate::graph::unit_arena::must_rc(vid).return_type();
+            let ret = crate::graph::unit_arena::must_rc(vid).return_type(vid);
             crate::flash::abc::avm2::model::coerce_avm2_item::downcast::is_downcast(
                 ctx.ld().abc_index.as_deref(),
                 vid,

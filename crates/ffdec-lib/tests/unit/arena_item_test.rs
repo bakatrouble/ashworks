@@ -50,7 +50,8 @@ impl GraphTargetItem for TestItem {
         true
     }
 
-    fn return_type(&self) -> ItemId {
+    fn return_type(&self, self_id: ItemId) -> ItemId {
+        let _ = self_id;
         ffdec_lib::graph::item_arena::alloc_current(self.clone_box())
     }
 

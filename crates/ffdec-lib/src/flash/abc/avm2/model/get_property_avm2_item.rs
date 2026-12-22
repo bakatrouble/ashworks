@@ -259,7 +259,10 @@ impl GraphTargetItem for GetPropertyAvm2Item {
         true
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         if let Some(fprop) = crate::graph::unit_arena::must_rc(self.object)
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()

@@ -66,13 +66,17 @@ fn return_type_name(item: &dyn GraphTargetItem) -> String {
 
 /// Whether the implicit-coerce wrap applies (Java
 /// `appendTry` 4-arg type check, GraphTargetItem.java:552-562).
-fn needs_coerce<T: GraphTargetItem + ?Sized>(
-    target: &T,
+fn needs_coerce(
+    target_id: crate::graph::item_arena::ItemId,
     local_data: &LocalData,
     implicit_coerce: &str,
 ) -> bool {
     !implicit_coerce.is_empty() && local_data.abc.is_some() && {
-        let return_type = target.return_type();
+        let Some(return_type) =
+            crate::graph::item_arena::with_item(target_id, |target| target.return_type(target_id))
+        else {
+            return false;
+        };
         let unbounded = crate::graph::unit_arena::must_rc(return_type)
             .as_any()
             .downcast_ref::<UnboundedTypeItem>()
@@ -109,7 +113,7 @@ pub(crate) fn try_with_tokens<T: GraphTargetItem + ?Sized>(
 ) -> crate::graph::item_tokens::ItemTokens {
     let target_id = crate::graph::item_arena::alloc_current(target.clone_box());
     let wrapped: Option<crate::graph::item_arena::ItemId> =
-        if needs_coerce(target, local_data, implicit_coerce) {
+        if needs_coerce(target_id, local_data, implicit_coerce) {
             Some(crate::graph::item_arena::alloc_current(Box::new(
                 ConvertAvm2Item::new(
                     None,

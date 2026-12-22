@@ -115,9 +115,9 @@ impl LogicalOpItem for NotItem {
                 .as_any()
                 .downcast_ref::<DuplicateItem>()
                 .is_some();
-            if !crate::graph::item_arena::with_item(value_item.return_type(), |item| {
-                item.item_equals(&std::rc::Rc::new(
-                    Box::new(TypeItem::boolean()) as Box<dyn GraphTargetItem>
+            if !crate::graph::item_arena::with_item(value_item.return_type(value_id), |item| {
+                item.item_equals(&crate::graph::unit_arena::must_rc(
+                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean())),
                 ))
             })
             .unwrap_or_default()
@@ -254,7 +254,10 @@ impl GraphTargetItem for NotItem {
         true
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
     }
 

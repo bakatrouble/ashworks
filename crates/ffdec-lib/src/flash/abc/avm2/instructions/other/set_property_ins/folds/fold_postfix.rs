@@ -148,7 +148,7 @@ pub fn fold_postfix_property_update(
             && type_is(
                 &**crate::graph::unit_arena::must_rc(
                     crate::graph::item_arena::with_item(property_expression, |item| {
-                        item.return_type()
+                        item.return_type(property_expression)
                     })
                     .expect("unit arena installed"),
                 ),
@@ -167,13 +167,13 @@ pub fn fold_postfix_property_update(
     else {
         return false;
     };
-    let number_type = crate::graph::item_arena::with_item(update, |item| item.return_type())
+    let number_type = crate::graph::item_arena::with_item(update, |item| item.return_type(update))
         .expect("unit arena installed");
     let integer_update = type_is(
         &**crate::graph::unit_arena::must_rc(number_type),
         &TypeItem::int(),
     ) && type_is(
-        &**crate::graph::unit_arena::must_rc(property.return_type()),
+        &**crate::graph::unit_arena::must_rc(property.return_type(inner)),
         &TypeItem::int(),
     );
     let number_update = type_is(
@@ -181,8 +181,10 @@ pub fn fold_postfix_property_update(
         &TypeItem::number(),
     ) && type_is(
         &**crate::graph::unit_arena::must_rc(
-            crate::graph::item_arena::with_item(old_value_expression, |item| item.return_type())
-                .expect("unit arena installed"),
+            crate::graph::item_arena::with_item(old_value_expression, |item| {
+                item.return_type(old_value_expression)
+            })
+            .expect("unit arena installed"),
         ),
         &TypeItem::number(),
     );

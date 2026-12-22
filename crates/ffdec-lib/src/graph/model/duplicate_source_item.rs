@@ -164,17 +164,22 @@ impl GraphTargetItem for DuplicateSourceItem {
         })
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         crate::graph::item_arena::alloc_current(self.value().map_or_else(
             crate::graph::type_item::TypeItem::unbounded_boxed,
             |__value_id| {
                 crate::graph::item_arena::clone_id(
-                    crate::graph::item_arena::with_item(__value_id, |value| value.return_type())
-                        .unwrap_or_else(|| {
-                            crate::graph::item_arena::alloc_current(
-                                crate::graph::type_item::TypeItem::unbounded_boxed(),
-                            )
-                        }),
+                    crate::graph::item_arena::with_item(__value_id, |value| {
+                        value.return_type(__value_id)
+                    })
+                    .unwrap_or_else(|| {
+                        crate::graph::item_arena::alloc_current(
+                            crate::graph::type_item::TypeItem::unbounded_boxed(),
+                        )
+                    }),
                 )
             },
         ))

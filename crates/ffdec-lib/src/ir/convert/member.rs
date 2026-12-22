@@ -90,8 +90,6 @@ pub(super) fn convert_member_like(
     let whole = &**whole_rc;
     let object_id = object;
     let property_id = property;
-    let object_rc = crate::graph::unit_arena::must_rc(object);
-    let object = &**object_rc;
     let property_rc = crate::graph::unit_arena::must_rc(property);
     let property = &**property_rc;
     if base_is_empty_chain(object_id) {
@@ -183,7 +181,9 @@ pub(super) fn convert_member_like(
     }
     // Display via tokens_full(after_dot=true) — the
     // formatProperty non-empty context.
-    let parent_type = object.return_type();
+    let parent_type =
+        crate::graph::item_arena::with_item(object_id, |item| item.return_type(object_id))
+            .unwrap_or(object_id);
     let display = {
         let mut ld = ctx.ld().clone();
         ld.generated_namespaces = Some(ctx.gen_ns.clone());

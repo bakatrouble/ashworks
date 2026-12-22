@@ -221,8 +221,11 @@ impl GraphTargetItem for TypeItem {
         true
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(self.clone()))
+    fn return_type(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self_id
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {

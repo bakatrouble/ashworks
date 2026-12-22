@@ -194,7 +194,10 @@ impl GraphTargetItem for InitVectorAvm2Item {
         true
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         crate::graph::item_arena::alloc_current(Box::new(
             super::apply_type_avm2_item::ApplyTypeAvm2Item::new(
                 None,

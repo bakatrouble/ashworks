@@ -70,7 +70,7 @@ pub(super) fn seg_dup_direct(
         get_prop.object = temp_value;
     }
     let (src, line) = typed_src_line(&**value_rc);
-    let type_item = inner_rc.return_type();
+    let type_item = inner_rc.return_type(inner);
     if is_increment {
         ctx.stack
             .add_to_output(crate::graph::item_arena::alloc_current(Box::new(

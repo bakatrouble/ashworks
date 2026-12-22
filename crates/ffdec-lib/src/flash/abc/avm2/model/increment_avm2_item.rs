@@ -93,9 +93,10 @@ impl GraphTargetItem for IncrementAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let integer = self.is_integer();
-        let value = self.get_value().and_then(crate::graph::item_arena::item_rc);
+        let value_id = self.get_value();
+        let value = value_id.and_then(crate::graph::item_arena::item_rc);
         let value_type_is_int = value.as_ref().is_some_and(|value| {
-            let return_type = value.return_type();
+            let return_type = value.return_type(value_id.unwrap_or_default());
             crate::graph::unit_arena::must_rc(return_type)
                 .as_any()
                 .downcast_ref::<TypeItem>()
@@ -144,7 +145,10 @@ impl GraphTargetItem for IncrementAvm2Item {
         true
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         if self.is_integer() {
             crate::graph::item_arena::alloc_current(Box::new(TypeItem::int()))
         } else {

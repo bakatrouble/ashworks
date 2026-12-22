@@ -147,7 +147,9 @@ fn super_family_printing() {
         false,
     );
     assert_eq!(render(&set_super, &local_data), "super.myProp = 9");
-    let set_return = set_super.return_type();
+    let set_return = set_super.return_type(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+        set_super.clone(),
+    )));
     let set_type_rc = ffdec_lib::graph::unit_arena::must_rc(set_return);
     let set_type = set_type_rc
         .as_any()

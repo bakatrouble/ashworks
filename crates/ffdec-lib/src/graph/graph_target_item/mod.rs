@@ -109,7 +109,10 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     fn has_return_value(&self) -> bool;
 
     /// Return type of this item (Java abstract `returnType`).
-    fn return_type(&self) -> crate::graph::item_arena::ItemId;
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId;
 
     /// Deep copy (Java `clone()`); every item type implements it.
     fn clone_box(&self) -> Box<dyn GraphTargetItem>;

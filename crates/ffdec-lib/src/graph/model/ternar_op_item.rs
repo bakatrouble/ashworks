@@ -118,15 +118,20 @@ impl GraphTargetItem for TernarOpItem {
         true
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
-        let on_true_type = crate::graph::item_arena::with_item(self.on_true, |t| t.return_type())
-            .unwrap_or_else(
-                || crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
-            );
-        let on_false_type = crate::graph::item_arena::with_item(self.on_false, |t| t.return_type())
-            .unwrap_or_else(
-                || crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
-            );
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        let on_true_type =
+            crate::graph::item_arena::with_item(self.on_true, |t| t.return_type(self.on_true))
+                .unwrap_or_else(|| {
+                    crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+                });
+        let on_false_type =
+            crate::graph::item_arena::with_item(self.on_false, |t| t.return_type(self.on_false))
+                .unwrap_or_else(|| {
+                    crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
+                });
         if crate::graph::item_arena::with_item(on_true_type, |item| {
             item.item_equals(&crate::graph::unit_arena::must_rc(on_false_type))
         })

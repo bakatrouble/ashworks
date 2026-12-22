@@ -116,7 +116,7 @@ fn inc_amt(
 ) -> ExprRef {
     let value_is_int = value.is_some_and(|__value_id| {
         crate::graph::item_arena::with_item(__value_id, |x| {
-            crate::graph::unit_arena::must_rc(x.return_type())
+            crate::graph::unit_arena::must_rc(x.return_type(__value_id))
                 .as_any()
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|t| t.type_eq(&TypeItem::int()))

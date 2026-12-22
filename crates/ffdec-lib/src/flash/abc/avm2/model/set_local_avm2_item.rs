@@ -136,7 +136,7 @@ impl SetLocalAvm2Item {
             None,
             self.get_value().and_then(|__value_id| {
                 crate::graph::item_arena::with_item(__value_id, |item| {
-                    crate::graph::graph_target_item::GraphTargetItem::return_type(item)
+                    crate::graph::graph_target_item::GraphTargetItem::return_type(item, __value_id)
                 })
             }),
         )))
@@ -258,7 +258,10 @@ impl GraphTargetItem for SetLocalAvm2Item {
         false
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         match &self.type_item {
             Some(type_item) => *type_item,
             None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),

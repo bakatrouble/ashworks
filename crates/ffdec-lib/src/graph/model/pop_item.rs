@@ -138,14 +138,21 @@ impl GraphTargetItem for PopItem {
         true
     }
 
-    fn return_type(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(
-            self.resolved_value
-                .and_then(crate::graph::item_arena::item_rc)
-                .map_or_else(TypeItem::unbounded_boxed, |resolved| {
-                    crate::graph::item_arena::clone_id(resolved.return_type())
-                }),
-        )
+    fn return_type(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(self.resolved_value.map_or_else(
+            TypeItem::unbounded_boxed,
+            |resolved_id| {
+                crate::graph::item_arena::clone_id(
+                    crate::graph::item_arena::with_item(resolved_id, |resolved| {
+                        resolved.return_type(resolved_id)
+                    })
+                    .unwrap_or(resolved_id),
+                )
+            },
+        ))
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {

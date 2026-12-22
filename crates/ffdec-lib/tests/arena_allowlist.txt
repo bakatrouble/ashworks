@@ -453,7 +453,7 @@ dyn-target|graph/model/integer_value_item.rs|1
 dyn-target|graph/model/ir_only_item.rs|1
 dyn-target|graph/model/label_item.rs|1
 dyn-target|graph/model/loop_item.rs|1
-dyn-target|graph/model/not_item.rs|2
+dyn-target|graph/model/not_item.rs|1
 dyn-target|graph/model/parenthesis_item.rs|1
 dyn-target|graph/model/pop_item.rs|1
 dyn-target|graph/model/push_item.rs|1
