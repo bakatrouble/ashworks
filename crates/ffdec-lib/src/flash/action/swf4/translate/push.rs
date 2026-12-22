@@ -19,7 +19,6 @@ use crate::flash::action::model::{
 };
 use crate::flash::action::swf4::push::{ActionPush, PushValue, RegisterNumber};
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::true_item::TrueItem;
@@ -36,56 +35,55 @@ pub fn translate_push(
     let line = local_data.line_start_instruction();
     for (index, value) in action.values.iter().enumerate() {
         let pos = i32::try_from(index).unwrap_or(i32::MAX);
-        let mut to_push: Box<dyn GraphTargetItem> = match value {
+        let to_push = match value {
             PushValue::Constant(index) => {
                 let pool_index = usize::try_from(index.index).ok();
                 match &action.constant_pool {
                     Some(pool) if pool_index.is_some_and(|i| i < pool.len()) => {
                         let text = pool[pool_index.unwrap_or(0)].clone();
-                        Box::new(DirectValueActionItem::new(
-                            src,
-                            line,
-                            pos,
-                            PushValue::Str(text),
-                            action.constant_pool.clone().unwrap_or_default(),
+                        crate::graph::item_arena::alloc_current(Box::new(
+                            DirectValueActionItem::new(
+                                src,
+                                line,
+                                pos,
+                                PushValue::Str(text),
+                                action.constant_pool.clone().unwrap_or_default(),
+                            ),
                         ))
                     }
-                    _ => Box::new(UnresolvedConstantActionItem::new(
-                        src,
-                        line,
-                        pos,
-                        index.index,
+                    _ => crate::graph::item_arena::alloc_current(Box::new(
+                        UnresolvedConstantActionItem::new(src, line, pos, index.index),
                     )),
                 }
             }
             PushValue::Bool(flag) => {
                 if *flag {
-                    Box::new(TrueItem::new(
+                    crate::graph::item_arena::alloc_current(Box::new(TrueItem::new(
                         Some(ActionGraphTargetDialect::instance()),
                         src,
                         line,
-                    ))
+                    )))
                 } else {
-                    Box::new(FalseItem::new(
+                    crate::graph::item_arena::alloc_current(Box::new(FalseItem::new(
                         Some(ActionGraphTargetDialect::instance()),
                         src,
                         line,
-                    ))
+                    )))
                 }
             }
             PushValue::Register(register) => {
                 translate_register_push(register, src, line, pos, action, local_data, stack, output)
             }
-            other => Box::new(DirectValueActionItem::new(
+            other => crate::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new(
                 src,
                 line,
                 pos,
                 other.clone(),
                 action.constant_pool.clone().unwrap_or_default(),
-            )),
+            ))),
         };
-        to_push.set_pos(pos);
-        stack.push(crate::graph::item_arena::alloc_current(to_push));
+        crate::graph::item_arena::with_item_mut(to_push, |item| item.set_pos(pos));
+        stack.push(to_push);
     }
 }
 
@@ -99,7 +97,7 @@ fn translate_register_push(
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
-) -> Box<dyn GraphTargetItem> {
+) -> crate::graph::item_arena::ItemId {
     let key = format!("__register{}", register.number);
     let (computed, reg_name) = match local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
         Some(ld) => {
@@ -122,11 +120,11 @@ fn translate_register_push(
     );
     direct.computed_reg_value = computed;
     let Some(computed_id) = computed else {
-        return Box::new(direct);
+        return crate::graph::item_arena::alloc_current(Box::new(direct));
     };
     let computed_rc = crate::graph::unit_arena::must_rc(computed_id);
     let Some(temporary) = computed_rc.as_any().downcast_ref::<TemporaryRegister>() else {
-        return Box::new(direct);
+        return crate::graph::item_arena::alloc_current(Box::new(direct));
     };
     let reg_id = temporary.get_reg_id();
     let inner = temporary.value_id();
@@ -154,5 +152,8 @@ fn translate_register_push(
         output.remove(mark_pos);
     }
     stack.move_to_stack(output);
-    Box::new(TemporaryRegister::new(register.number, inner))
+    crate::graph::item_arena::alloc_current(Box::new(TemporaryRegister::new(
+        register.number,
+        inner,
+    )))
 }

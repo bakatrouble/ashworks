@@ -223,7 +223,9 @@ fn as2_arithmetic_ops_results_and_printing() {
     );
     assert_eq!(multiply.get_result(), Some(EcmaValue::Number(42.0)));
     assert_eq!(render(&multiply), "6 * 7");
-    assert!(is_compoundable_binary_op(&multiply));
+    assert!(is_compoundable_binary_op(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(multiply.arena_copy()))
+    ));
 
     let divide = DivideActionItem::new(
         None,

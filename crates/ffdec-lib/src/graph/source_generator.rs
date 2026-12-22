@@ -7,7 +7,6 @@
 
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::comma_expression_item::CommaExpressionItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -160,7 +159,7 @@ pub trait SourceGenerator {
     fn generate_commands(
         &mut self,
         local_data: &mut SourceGeneratorLocalData,
-        commands: &[Box<dyn GraphTargetItem>],
+        commands: &[crate::graph::item_arena::ItemId],
     ) -> Result<GeneratedSource, CompilationException>;
 
     /// Generates source for a comma expression (Java
@@ -192,6 +191,6 @@ pub trait SourceGenerator {
     fn generate_discard_value(
         &mut self,
         local_data: &mut SourceGeneratorLocalData,
-        item: &dyn GraphTargetItem,
+        item: crate::graph::item_arena::ItemId,
     ) -> Result<GeneratedSource, CompilationException>;
 }

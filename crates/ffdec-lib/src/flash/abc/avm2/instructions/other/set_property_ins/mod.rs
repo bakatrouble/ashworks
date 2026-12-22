@@ -138,19 +138,18 @@ pub(super) fn handle_compound(
             && set_loc_val.reg_index == value_local.reg_index
             && set_loc_name.reg_index == name_local.reg_index
             && let Some(binary_value) = set_loc_val.base().value
-            && is_compoundable_binary_op(&**crate::graph::unit_arena::must_rc(
+            && is_compoundable_binary_op(
                 crate::graph::item_arena::with_item(binary_value, |item| {
                     item.get_not_coerced(binary_value)
                 })
                 .expect("unit arena installed"),
-            ))
-            && let Some((left, right, operator)) =
-                binary_op_sides(&**crate::graph::unit_arena::must_rc(
-                    crate::graph::item_arena::with_item(binary_value, |item| {
-                        item.get_not_coerced(binary_value)
-                    })
-                    .expect("unit arena installed"),
-                ))
+            )
+            && let Some((left, right, operator)) = binary_op_sides(
+                crate::graph::item_arena::with_item(binary_value, |item| {
+                    item.get_not_coerced(binary_value)
+                })
+                .expect("unit arena installed"),
+            )
         {
             let left_nc =
                 crate::graph::item_arena::with_item(left, |item| item.get_not_coerced(left))
@@ -176,15 +175,13 @@ pub(super) fn handle_compound(
     let not_coerced =
         crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
             .expect("unit arena installed");
-    if !is_compoundable_binary_op(&**crate::graph::unit_arena::must_rc(not_coerced))
+    if !is_compoundable_binary_op(not_coerced)
         || obj_rc.has_side_effect()
         || multiname.has_side_effect()
     {
         return;
     }
-    let Some((left, right, operator)) =
-        binary_op_sides(&**crate::graph::unit_arena::must_rc(not_coerced))
-    else {
+    let Some((left, right, operator)) = binary_op_sides(not_coerced) else {
         return;
     };
     let left_nc = crate::graph::item_arena::with_item(left, |item| item.get_not_coerced(left))

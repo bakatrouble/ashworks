@@ -169,7 +169,7 @@ impl SourceGenerator for RecordingGenerator {
     fn generate_commands(
         &mut self,
         _local_data: &mut SourceGeneratorLocalData,
-        _commands: &[Box<dyn GraphTargetItem>],
+        _commands: &[ffdec_lib::graph::item_arena::ItemId],
     ) -> Result<GeneratedSource, CompilationException> {
         Ok(Vec::new())
     }
@@ -184,7 +184,7 @@ impl SourceGenerator for RecordingGenerator {
     fn generate_discard_value(
         &mut self,
         _local_data: &mut SourceGeneratorLocalData,
-        _item: &dyn GraphTargetItem,
+        _item: ffdec_lib::graph::item_arena::ItemId,
     ) -> Result<GeneratedSource, CompilationException> {
         self.discard_calls += 1;
         match &self.stub {

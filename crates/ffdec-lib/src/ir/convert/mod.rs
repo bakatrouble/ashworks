@@ -15,7 +15,6 @@ use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 
@@ -84,8 +83,13 @@ pub struct ConvertReport {
 
 /// Shared Rc-conversion memo (Weak retention both
 /// sides; see `ConvertCtx::memo`).
-pub type ConversionMemo =
-    HashMap<usize, (std::rc::Weak<Box<dyn GraphTargetItem>>, std::rc::Weak<Expr>)>;
+pub type ConversionMemo = HashMap<
+    usize,
+    (
+        std::rc::Weak<crate::graph::item_arena::ItemBox>,
+        std::rc::Weak<Expr>,
+    ),
+>;
 
 /// Conversion context.
 pub struct ConvertCtx<'a> {
@@ -267,16 +271,19 @@ pub fn convert_body_ctx(
 
 /// Recorded IR of a Dup-family item (`DuplicateItem` or
 /// `DuplicateSourceItem`), when the stack recorded one.
-fn recorded_dup_ir(item: &dyn GraphTargetItem) -> Option<(i32, ExprRef)> {
+fn recorded_dup_ir(item_id: crate::graph::item_arena::ItemId) -> Option<(i32, ExprRef)> {
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
-    let any = item.as_any();
-    let temp_index = if let Some(dup) = any.downcast_ref::<DuplicateItem>() {
-        dup.temp_index
-    } else {
-        any.downcast_ref::<DuplicateSourceItem>()?.temp_index
-    };
-    item.base().recorded_ir.clone().map(|ir| (temp_index, ir))
+    crate::graph::item_arena::with_item(item_id, |item| {
+        let any = item.as_any();
+        let temp_index = if let Some(dup) = any.downcast_ref::<DuplicateItem>() {
+            dup.temp_index
+        } else {
+            any.downcast_ref::<DuplicateSourceItem>()?.temp_index
+        };
+        item.base().recorded_ir.clone().map(|ir| (temp_index, ir))
+    })
+    .flatten()
 }
 
 /// Converts an old item to an expression, dispatching over
@@ -284,8 +291,7 @@ fn recorded_dup_ir(item: &dyn GraphTargetItem) -> Option<(i32, ExprRef)> {
 /// opaque captures.
 pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: crate::graph::item_arena::ItemId) -> ExprRef {
     let converted = convert_expr_inner(ctx, item);
-    let item_rc = crate::graph::unit_arena::must_rc(item);
-    expr_exotic::record_src_addr(ctx, &**item_rc, &converted);
+    expr_exotic::record_src_addr(ctx, item, &converted);
     converted
 }
 
@@ -300,7 +306,7 @@ fn convert_expr_inner(
     // the DuplicateItem/DuplicateSourceItem was created; share
     // that node instead of re-walking the old subtree per
     // reference (the old walk exhausted the budget on idx17866).
-    if let Some((temp_index, ir)) = recorded_dup_ir(item) {
+    if let Some((temp_index, ir)) = recorded_dup_ir(item_id) {
         ctx.report.dup_reads.push((temp_index, ir.clone()));
         return ir;
     }

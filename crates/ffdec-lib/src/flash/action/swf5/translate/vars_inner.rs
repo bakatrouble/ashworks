@@ -137,14 +137,11 @@ pub(super) fn handle_set_member_inner(
             .value
             .expect("value set by constructor");
     }
-    if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(
-        &**crate::graph::unit_arena::must_rc(inside),
-    ) && !object_rc.has_side_effect()
+    if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(inside)
+        && !object_rc.has_side_effect()
         && !member_name_rc.has_side_effect()
         && let Some((left, right, operator)) =
-            crate::graph::model::compoundable_binary_op::binary_op_sides(
-                &**crate::graph::unit_arena::must_rc(inside),
-            )
+            crate::graph::model::compoundable_binary_op::binary_op_sides(inside)
         && let Some(get_member) = crate::graph::item_arena::with_item(left, |item| {
             item.as_any().downcast_ref::<GetMemberActionItem>().map(
             crate::flash::action::model::get_member_action_item::GetMemberActionItem::arena_copy,

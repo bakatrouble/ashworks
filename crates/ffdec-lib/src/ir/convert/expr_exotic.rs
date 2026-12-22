@@ -187,7 +187,7 @@ fn convert_exception(
 /// segments; Java `src.getAddress()`).
 pub(super) fn record_src_addr(
     ctx: &mut ConvertCtx<'_>,
-    item: &dyn GraphTargetItem,
+    item: crate::graph::item_arena::ItemId,
     expr: &ExprRef,
 ) {
     record_src_addr_to(
@@ -202,7 +202,18 @@ pub(super) fn record_src_addr(
 /// print-time recorded-IR hits record into the stack
 /// harvest with the same key rules).
 pub(crate) fn record_src_addr_to(
-    item: &dyn GraphTargetItem,
+    item_id: crate::graph::item_arena::ItemId,
+    expr: &ExprRef,
+    expr_addrs: &mut std::collections::HashMap<usize, i32>,
+    expr_positions: &mut std::collections::HashMap<usize, i32>,
+) {
+    crate::graph::item_arena::with_item(item_id, |item| {
+        record_src_addr_item(item, expr, expr_addrs, expr_positions);
+    });
+}
+
+fn record_src_addr_item<T: GraphTargetItem + ?Sized>(
+    item: &T,
     expr: &ExprRef,
     expr_addrs: &mut std::collections::HashMap<usize, i32>,
     expr_positions: &mut std::collections::HashMap<usize, i32>,

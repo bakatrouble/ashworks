@@ -20,11 +20,15 @@ pub type BinaryOpSides = (
 /// item (Java `BinaryOp` getters); concrete types
 /// enumerated as in [`is_compoundable_binary_op`].
 #[must_use]
+pub fn binary_op_sides(item_id: crate::graph::item_arena::ItemId) -> Option<BinaryOpSides> {
+    crate::graph::item_arena::with_item(item_id, |item| binary_op_sides_inner(item)).flatten()
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "concrete-type registry enumeration (Java instanceof chain)"
 )]
-pub fn binary_op_sides(item: &dyn GraphTargetItem) -> Option<BinaryOpSides> {
+fn binary_op_sides_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<BinaryOpSides> {
     use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
     use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
     use crate::flash::abc::avm2::model::operations::bit_and_avm2_item::BitAndAvm2Item;
@@ -139,7 +143,12 @@ pub fn binary_op_sides(item: &dyn GraphTargetItem) -> Option<BinaryOpSides> {
 /// types enumerated (the port has no trait-object
 /// downcast to `CompoundableBinaryOp`).
 #[must_use]
-pub fn is_compoundable_binary_op(item: &dyn GraphTargetItem) -> bool {
+pub fn is_compoundable_binary_op(item_id: crate::graph::item_arena::ItemId) -> bool {
+    crate::graph::item_arena::with_item(item_id, |item| is_compoundable_binary_op_inner(item))
+        .unwrap_or_default()
+}
+
+fn is_compoundable_binary_op_inner<T: GraphTargetItem + ?Sized>(item: &T) -> bool {
     use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
     use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
     use crate::flash::abc::avm2::model::operations::bit_and_avm2_item::BitAndAvm2Item;

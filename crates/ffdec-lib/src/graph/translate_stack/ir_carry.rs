@@ -36,7 +36,7 @@ impl TranslateStack {
 
     /// Records a recorded-IR hit's source address into
     /// the harvest (same key rules as conversion).
-    pub(crate) fn record_addr_for(&self, item: &dyn GraphTargetItem, expr: &ExprRef) {
+    pub(crate) fn record_addr_for(&self, item: crate::graph::item_arena::ItemId, expr: &ExprRef) {
         let mut harvest = self.conversion_harvest.borrow_mut();
         let ConversionHarvest {
             expr_addrs,
@@ -49,9 +49,7 @@ impl TranslateStack {
     /// Pushes an item with its already-built IR expression
     /// (flipped producers;).
     pub fn push_ir(&mut self, item: crate::graph::item_arena::ItemId, ir: ExprRef) {
-        crate::graph::item_arena::with_item(item, |it| {
-            self.record_addr_for(it, &ir);
-        });
+        self.record_addr_for(item, &ir);
         self.arena.borrow_mut().get_mut(item).base_mut().recorded_ir = Some(ir.clone());
         self.push(item);
         if let Some(last) = self.ir_items.last_mut() {
@@ -125,7 +123,7 @@ impl TranslateStack {
     pub fn pop_ir(&mut self, ld: &LocalData, dialect: Dialect) -> Option<ExprRef> {
         let (old, ir) = self.pop_entry_impl()?;
         if let Some(ir) = ir {
-            self.record_addr_for(&**crate::graph::unit_arena::must_rc(old), &ir);
+            self.record_addr_for(old, &ir);
             return Some(ir);
         }
         let mut cctx = ConvertCtx::new(ld, dialect);
@@ -152,8 +150,7 @@ impl TranslateStack {
         if let Some(Some(ir)) = self.ir_items.last() {
             let ir = ir.clone();
             if let Some(top) = self.items.last() {
-                let arena = self.arena.borrow();
-                self.record_addr_for(arena.get(*top), &ir);
+                self.record_addr_for(*top, &ir);
             }
             return Some(ir);
         }

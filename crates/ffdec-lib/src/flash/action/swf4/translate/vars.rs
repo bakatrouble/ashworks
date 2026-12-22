@@ -256,14 +256,11 @@ pub fn translate_set_variable(
             .value
             .expect("value set by constructor");
     }
-    if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(
-        &**crate::graph::unit_arena::must_rc(inside),
-    ) && !crate::graph::item_arena::with_item(name, |item| item.has_side_effect())
-        .unwrap_or_default()
+    if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(inside)
+        && !crate::graph::item_arena::with_item(name, |item| item.has_side_effect())
+            .unwrap_or_default()
         && let Some((left, right, operator)) =
-            crate::graph::model::compoundable_binary_op::binary_op_sides(
-                &**crate::graph::unit_arena::must_rc(inside),
-            )
+            crate::graph::model::compoundable_binary_op::binary_op_sides(inside)
     {
         let left_rc = crate::graph::unit_arena::must_rc(left);
         let matches =

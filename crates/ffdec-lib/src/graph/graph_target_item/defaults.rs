@@ -189,5 +189,5 @@ pub(super) fn to_source_ignore_return_value(
     if !item_rc.has_return_value() {
         return item_rc.to_source(local_data, generator);
     }
-    generator.generate_discard_value(local_data, &**item_rc)
+    generator.generate_discard_value(local_data, item)
 }

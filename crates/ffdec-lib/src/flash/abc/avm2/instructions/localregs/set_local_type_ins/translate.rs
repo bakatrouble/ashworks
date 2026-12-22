@@ -105,11 +105,9 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let not_coerced =
         crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
             .expect("unit arena installed");
-    if is_compoundable_binary_op(&**crate::graph::unit_arena::must_rc(not_coerced))
+    if is_compoundable_binary_op(not_coerced)
         && let Some((left, right, operator)) =
-            crate::graph::model::compoundable_binary_op::binary_op_sides(
-                &**crate::graph::unit_arena::must_rc(not_coerced),
-            )
+            crate::graph::model::compoundable_binary_op::binary_op_sides(not_coerced)
     {
         let left_not_coerced =
             crate::graph::item_arena::with_item(left, |item| item.get_not_coerced(left))

@@ -154,9 +154,9 @@ pub fn store_register(
     let inside =
         crate::graph::item_arena::with_item(value, |item| item.get_not_coerced_no_dup(value))
             .expect("unit arena installed");
-    if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(&**crate::graph::unit_arena::must_rc(inside))
+    if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(inside)
         && let Some((left, right, operator)) =
-            crate::graph::model::compoundable_binary_op::binary_op_sides(&**crate::graph::unit_arena::must_rc(inside))
+            crate::graph::model::compoundable_binary_op::binary_op_sides(inside)
         && crate::graph::item_arena::with_item(left, |item| {
             item.as_any()
                 .downcast_ref::<DirectValueActionItem>()
