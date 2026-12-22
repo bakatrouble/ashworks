@@ -128,7 +128,7 @@ impl AreaOp {
         self.count = 0;
     }
 
-    fn new_classification(&self, in_left: bool, in_right: bool) -> bool {
+    fn new_classification(self, in_left: bool, in_right: bool) -> bool {
         match self.kind {
             AreaOpKind::Add => in_left || in_right,
             AreaOpKind::Sub => in_left && !in_right,
