@@ -97,14 +97,24 @@ impl HighlightData {
     /// Merges another datum's set fields over this
     /// one (Java `merge`: each field copied only
     /// when the source holds a non-default value).
-    #[expect(
-        clippy::cognitive_complexity,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     pub fn merge(&mut self, data: &Self) {
+        self.merge_flags(data);
+        self.merge_options(data);
+        self.merge_numbers(data);
+    }
+
+    /// Merges boolean flag fields.
+    fn merge_flags(&mut self, data: &Self) {
         if data.declaration {
             self.declaration = data.declaration;
         }
+        if data.is_static {
+            self.is_static = data.is_static;
+        }
+    }
+
+    /// Merges optional fields.
+    fn merge_options(&mut self, data: &Self) {
         if data.declared_type.is_some() {
             self.declared_type.clone_from(&data.declared_type);
         }
@@ -117,6 +127,16 @@ impl HighlightData {
         if data.special_value.is_some() {
             self.special_value.clone_from(&data.special_value);
         }
+        if data.property_type.is_some() {
+            self.property_type.clone_from(&data.property_type);
+        }
+        if data.property_sub_type.is_some() {
+            self.property_sub_type.clone_from(&data.property_sub_type);
+        }
+    }
+
+    /// Merges numeric fields at their non-default values.
+    fn merge_numbers(&mut self, data: &Self) {
         if data.index != 0 {
             self.index = data.index;
         }
@@ -134,15 +154,6 @@ impl HighlightData {
         }
         if data.namespace_index != -1 {
             self.namespace_index = data.namespace_index;
-        }
-        if data.is_static {
-            self.is_static = data.is_static;
-        }
-        if data.property_type.is_some() {
-            self.property_type.clone_from(&data.property_type);
-        }
-        if data.property_sub_type.is_some() {
-            self.property_sub_type.clone_from(&data.property_sub_type);
         }
         if data.activation_reg_index != -1 {
             self.activation_reg_index = data.activation_reg_index;
