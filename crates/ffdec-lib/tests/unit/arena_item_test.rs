@@ -134,3 +134,68 @@ fn live_counter_returns_to_baseline_on_drop() {
     }
     assert_eq!(live_items(), before);
 }
+
+/// Builds a small translate-stack unit and renders its
+/// output block (determinism fixture for part (e)).
+fn build_and_render() -> String {
+    use ffdec_lib::graph::item_arena::alloc_current;
+    use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
+    use ffdec_lib::graph::model::local_data::LocalData;
+    use ffdec_lib::graph::translate_stack::TranslateStack;
+
+    let mut stack = TranslateStack::new(None);
+    stack.push(alloc_current(Box::new(IntegerValueItem::new(
+        None, None, None, 41,
+    ))));
+    stack.push(alloc_current(Box::new(IntegerValueItem::new(
+        None, None, None, 1,
+    ))));
+    let mut out = Vec::new();
+    stack.finish_block(&mut out);
+    out.iter()
+        .map(|id| {
+            ffdec_lib::graph::unit_arena::must_rc(*id)
+                .tokens(&LocalData::empty())
+                .render_as2()
+        })
+        .collect::<Vec<_>>()
+        .join(";")
+}
+
+#[test]
+fn same_unit_translated_twice_is_byte_identical() {
+    assert_eq!(build_and_render(), build_and_render());
+}
+
+#[test]
+fn concurrent_units_match_sequential_output() {
+    let sequential = build_and_render();
+    let concurrent = std::thread::spawn(build_and_render)
+        .join()
+        .expect("worker thread");
+    assert_eq!(concurrent, sequential);
+}
+
+#[test]
+fn panic_abort_drops_unit_and_next_unit_restarts() {
+    // Fresh thread: thread-local unit arenas start clean.
+    let worker = std::thread::spawn(|| {
+        let before = live_items();
+        let result = std::panic::catch_unwind(|| {
+            let (arena, _guard) = ffdec_lib::graph::unit_arena::open_unit();
+            for _ in 0..3 {
+                arena.borrow_mut().alloc(Box::new(TestItem::new(1)));
+            }
+            // Same trip the print budget raises mid-unit
+            // (target_base check_print_budget); the guard
+            // discipline under unwind is what is asserted.
+            panic!("printGraph work budget exceeded.");
+        });
+        assert!(result.is_err());
+        assert_eq!(live_items(), before);
+        let (arena, _guard) = ffdec_lib::graph::unit_arena::open_unit();
+        let id = arena.borrow_mut().alloc(Box::new(TestItem::new(9)));
+        assert_eq!(id.raw(), 0);
+    });
+    worker.join().expect("panic-safety worker");
+}
