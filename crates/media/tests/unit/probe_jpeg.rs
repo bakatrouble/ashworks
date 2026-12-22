@@ -27,6 +27,7 @@
 
 use ash_media::image::{ImageError, transcode_jpeg};
 use image::ImageEncoder as _;
+use image::codecs::jpeg::JpegEncoder;
 
 /// Encode a solid RGB image as a decodable JPEG stream (the Rust
 /// counterpart of the probe's crafted SOF0 32x32 record, with a
@@ -35,7 +36,7 @@ fn synthetic_jpeg(width: u32, height: u32) -> Vec<u8> {
     let img: image::RgbImage =
         image::ImageBuffer::from_pixel(width, height, image::Rgb([0x40, 0x80, 0xC0]));
     let mut out = Vec::new();
-    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 90)
+    JpegEncoder::new_with_quality(&mut out, 90)
         .write_image(img.as_raw(), width, height, image::ExtendedColorType::Rgb8)
         .expect("encode synthetic jpeg");
     out

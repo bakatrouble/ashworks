@@ -151,7 +151,7 @@ pub(super) fn emit_leaf(
     cx: &mut FxgCx,
     stage: &mut Stage,
     nest: u8,
-    grid: Option<super::FxgScalingGrid>,
+    grid: Option<FxgScalingGrid>,
 ) -> Result<(), String> {
     if mask_child(node).is_some() {
         return emit_leaf_with_mask(node, parent, parent_alpha, defs, cx, stage, nest, grid);

@@ -63,7 +63,7 @@ pub(super) fn wrap_instance_children(
         [group] if group.name == "Group" => (
             group.children.as_slice(),
             Transform::from_attrs(&group.attrs),
-            super::super::classify::parse_f32(group.attr("alpha"), 1.0),
+            parse_f32(group.attr("alpha"), 1.0),
             // Java `definition()` carries the groupDefinition's
             // scale grid onto the definition sprite (`:773-777`).
             super::scaling_grid_of(group),

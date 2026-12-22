@@ -115,7 +115,7 @@ fn all_sdk_fxg_files_parse() {
                     .iter()
                     .flat_map(|group| group.placements.iter()),
             )
-            .filter(|place| matches!(place.target, ash_media::FxgTarget::Shape(_)))
+            .filter(|place| matches!(place.target, FxgTarget::Shape(_)))
             .count();
         assert_eq!(placed, swf.main.shapes.len(), "{name}");
     }

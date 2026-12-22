@@ -4,6 +4,7 @@
 //! loud gates for unsupported/malformed filters. Public API only.
 
 use ash_media::fxg::*;
+use std::f64::consts::FRAC_PI_4;
 
 /// Encode a solid 2×2 RGBA PNG for the bitmap cases.
 fn png_2x2() -> Vec<u8> {
@@ -94,7 +95,7 @@ fn drop_shadow_defaults() {
             assert_eq!(f.flags.bits(), 1 | (1 << 5));
             let angle = f64::from(f.angle.to_f32());
             assert!(
-                (angle - std::f64::consts::FRAC_PI_4).abs() < 0.001,
+                (angle - FRAC_PI_4).abs() < 0.001,
                 "angle rad ~pi/4, got {angle}"
             );
         }

@@ -5,6 +5,7 @@
     reason = "arc subdivision counts are tiny (quarter-circle runs); segment-index ratios stay exact in f32"
 )]
 use super::path::Seg;
+use std::f32::consts::PI;
 
 // ---------------------------------------------------------------------------
 // Path-data parsing: SVG command stream → segment runs
@@ -351,11 +352,11 @@ fn arc_to_cubics(
         (-y1p - cyp) / ry,
     );
     if !sweep && delta > 0.0 {
-        delta -= 2.0 * std::f32::consts::PI;
+        delta -= 2.0 * PI;
     } else if sweep && delta < 0.0 {
-        delta += 2.0 * std::f32::consts::PI;
+        delta += 2.0 * PI;
     }
-    let segments = ((delta.abs() / (std::f32::consts::PI / 2.0)).ceil() as usize).max(1);
+    let segments = ((delta.abs() / (PI / 2.0)).ceil() as usize).max(1);
     let mut out = Vec::with_capacity(segments);
     for i in 0..segments {
         let t1 = theta1 + delta * i as f32 / segments as f32;

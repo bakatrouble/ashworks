@@ -6,6 +6,7 @@
 //! lives on the circle of radius 16384. The tests invert the emitted
 //! matrix to recover the ratio at the SVG start/mid/end points.
 use ash_media::svg::*;
+use std::f32::consts::FRAC_1_SQRT_2;
 
 const STOPS: &str = r#"<stop offset="0" stop-color="white"/><stop offset="1" stop-color="black"/>"#;
 
@@ -127,7 +128,7 @@ fn rotated_gradient_transform_samples_at_transformed_points() {
         ),
         r#"<rect width="10" height="10" fill="url(#lg)"/>"#,
     );
-    let center = 5.0_f32 * std::f32::consts::FRAC_1_SQRT_2;
+    let center = 5.0_f32 * FRAC_1_SQRT_2;
     assert_stops(
         &svg,
         (0.0, 0.0),

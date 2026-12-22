@@ -3,6 +3,7 @@
 use super::handler::add_handler_decl;
 use super::text::{TextChild, TextTree, assign_stmt, call_stmt, ident, member, quoted};
 use super::textattrs::{AttrAction, VarKind, classify_attr};
+use ash_ast::as3::ast::Attrs;
 use ash_ast::as3::ast::{
     Expr, ExprKind, MetaData, MetaItem, Stmt, StmtKind, TypeRef, VarBinding, VarDef,
 };
@@ -131,7 +132,7 @@ fn generate_attributes(
                         .with_type(Some(TypeRef::simple_spanless("Class"))),
                 ],
             )
-            .with_attrs(ash_ast::as3::ast::Attrs::from_strs(&["private", "static"]))
+            .with_attrs(Attrs::from_strs(&["private", "static"]))
             .with_metadata(vec![MetaData::new(
                 "Embed",
                 vec![MetaItem::key_value("source", resolved)],

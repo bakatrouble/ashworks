@@ -9,6 +9,8 @@ use super::font::{
     BATIK_FONT_EOF_TRACE, check_unicode_range, is_bold, is_italic, is_truncated_sfnt_directory,
 };
 use super::transcode::{EmbedResolveContext, absolutize, read_resolved_bytes, resolve_embed};
+use crate::transcoder::font_dispatch::check_advanced_anti_aliasing;
+use crate::transcoder::font_dispatch::split_list_entries;
 
 /// One font location attempt (`FontTranscoder.getDefineFont` loop,
 /// `FontTranscoder.java:258-305`): resolved file bytes, or an
@@ -82,7 +84,7 @@ pub(crate) fn check_font(ctx: &EmbedResolveContext<'_>, source: &str, checker: &
     };
     // `useAdvancedAntiAliasing` (`:341-381`): BadFlashType vs
     // BadAdvancedAntiAliasing by the supplying argument.
-    if let Err(error) = crate::transcoder::font_dispatch::check_advanced_anti_aliasing(
+    if let Err(error) = check_advanced_anti_aliasing(
         checker.arg("advancedAntiAliasing"),
         checker.arg("flashType"),
     ) {
@@ -166,7 +168,7 @@ fn build_locations(
         // `resolveSourceList` (`:310-335`): `local(…)` entries are
         // system locations; `url(…)`/bare entries resolve now and an
         // unresolvable entry aborts before the loop.
-        for entry in crate::transcoder::font_dispatch::split_list_entries(list) {
+        for entry in split_list_entries(list) {
             let entry = entry.trim();
             if entry.is_empty() {
                 continue;

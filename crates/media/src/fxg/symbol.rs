@@ -19,6 +19,7 @@ use super::emit::state::source_key;
 use super::emit::{FxgSwf, fxg_to_swf_with_images};
 use super::text::fxg_text_wrappers;
 use super::tree::{FxgNode, parse_fxg_tree};
+use ash_ast::as3::ast::Stmt;
 use std::path::PathBuf;
 
 /// Java `FXGSymbolClass` (`FXGSymbolClass.java:33-147`): maps one SWF
@@ -258,7 +259,7 @@ fn graphic_class_source(root: &FxgNode, package: &str, class_name: &str) -> Stri
     )
 }
 
-fn view_size_stmt(root: &FxgNode, attr: &str) -> Option<ash_ast::as3::ast::Stmt> {
+fn view_size_stmt(root: &FxgNode, attr: &str) -> Option<Stmt> {
     use ash_ast::as3::ast::{AssignOp, Expr, ExprKind, Stmt, StmtKind};
     use ash_ids::Symbol;
     let value = root.attr(attr)?;

@@ -36,6 +36,7 @@
 //! that mapping on real SDK assets (via the crate's `swf` dep + the
 //! `flex-swf` dev-dep).
 
+use image::codecs::jpeg::JpegEncoder;
 use image::{GenericImageView, ImageFormat};
 
 /// Magic bytes checked before decoding (mirrors the implicit format routing
@@ -242,7 +243,7 @@ pub fn transcode_jpeg3(bytes: &[u8], quality: u8) -> Result<Jpeg3Asset, ImageErr
     });
     let mut jpeg_data = Vec::new();
     {
-        let mut enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg_data, quality);
+        let mut enc = JpegEncoder::new_with_quality(&mut jpeg_data, quality);
         enc.encode(rgb.as_raw(), width, height, image::ExtendedColorType::Rgb8)
             .map_err(|e| ImageError::Decode(e.to_string()))?;
     }
@@ -307,7 +308,7 @@ pub fn bitmap_fill_shape(
     let w = (width_px as i32) * 20;
     let h = (height_px as i32) * 20;
     // 20x Goldberg: bitmap pixels map 1:1 onto twips (Java setScale(20,20)).
-    let matrix = swf::Matrix {
+    let matrix = Matrix {
         a: swf::Fixed16::from_f32(20.0),
         d: swf::Fixed16::from_f32(20.0),
         ..Matrix::default()

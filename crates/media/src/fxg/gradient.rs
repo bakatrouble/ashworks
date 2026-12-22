@@ -4,6 +4,7 @@
 )]
 use super::classify::parse_f32;
 use super::tree::FxgNode;
+use std::f64::consts::PI;
 
 /// Twip bounds as `(x_min, x_max, y_min, y_max)` — Java `Rect` field order.
 pub(crate) type TwipBounds = (i32, i32, i32, i32);
@@ -63,7 +64,7 @@ impl FxgMatrix {
     }
 
     fn rotate(&mut self, angle_deg: f64) {
-        let rad = angle_deg * std::f64::consts::PI / 180.0;
+        let rad = angle_deg * PI / 180.0;
         let (cos, sin) = (rad.cos(), rad.sin());
         self.concat(&FxgMatrix {
             a: cos,
@@ -156,12 +157,12 @@ pub(crate) fn linear_gradient_matrix(node: &FxgNode, bounds: &TwipBounds) -> swf
             }
             let mut side = width;
             let hypotenuse = (width * width + height * height).sqrt();
-            let hypotenuse_angle = (width / hypotenuse).acos() * 180.0 / std::f64::consts::PI;
+            let hypotenuse_angle = (width / hypotenuse).acos() * 180.0 / PI;
             if normalized > hypotenuse_angle {
                 normalized = 90.0 - normalized;
                 side = height;
             }
-            scale_x = side / (normalized / 180.0 * std::f64::consts::PI).cos();
+            scale_x = side / (normalized / 180.0 * PI).cos();
         }
     }
     if !tx.is_nan() && ty.is_nan() {

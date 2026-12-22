@@ -3,6 +3,7 @@ use ash_media::image::*;
 use ash_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
 use flate2::read::ZlibDecoder;
 use image::ImageEncoder;
+use image::codecs::png::PngEncoder;
 use std::io::Read as _;
 use swf::{BitmapFormat, Compression, DefineBitsLossless, Tag};
 
@@ -89,7 +90,7 @@ fn premultiply_matches_java_builder() {
     // Encoded via the `image` crate's PNG encoder (same `png` feature).
     let mut png = Vec::new();
     {
-        let enc = image::codecs::png::PngEncoder::new(&mut png);
+        let enc = PngEncoder::new(&mut png);
         let img: image::RgbaImage =
             image::RgbaImage::from_raw(2, 1, vec![255, 0, 0, 255, 0, 255, 0, 128]).unwrap();
         enc.write_image(img.as_raw(), 2, 1, image::ExtendedColorType::Rgba8)
@@ -112,7 +113,7 @@ fn transparent_pixel_zeroes_rgb_like_java() {
     let img: image::RgbaImage = image::RgbaImage::from_raw(1, 1, vec![10, 20, 30, 0]).unwrap();
     let mut png = Vec::new();
     {
-        let enc = image::codecs::png::PngEncoder::new(&mut png);
+        let enc = PngEncoder::new(&mut png);
         enc.write_image(img.as_raw(), 1, 1, image::ExtendedColorType::Rgba8)
             .unwrap();
     }

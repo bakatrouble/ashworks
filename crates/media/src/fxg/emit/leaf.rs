@@ -302,7 +302,7 @@ pub(super) fn push_solid_rect(
 pub(super) fn build_shape(
     geometry_node: &FxgNode,
     node: &FxgNode,
-    segs: &[super::super::path::Seg],
+    segs: &[Seg],
     mode: LowerMode,
     image_paint: Option<SwfPaint>,
     bitmap: Option<(u16, u32, u32)>,

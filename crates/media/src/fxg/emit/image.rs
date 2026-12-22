@@ -264,7 +264,7 @@ pub(super) fn emit_bitmap_graphic_clip_leaf(
 /// Bounds are the image size (`bitmap()` passes NaN dimensions).
 pub(super) fn push_nine_slice_shape(
     slot: &BitmapSlot,
-    grid: super::FxgScalingGrid,
+    grid: FxgScalingGrid,
     cx: &mut FxgCx,
 ) -> usize {
     let tw = |v: f32| (f64::from(v) * 20.0) as i32;

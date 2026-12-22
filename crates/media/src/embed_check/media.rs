@@ -200,7 +200,7 @@ pub(crate) fn check_svg(ctx: &EmbedResolveContext<'_>, source: &str, checker: &m
     let decompressed =
         crate::svg::maybe_decompress(&bytes).unwrap_or(std::borrow::Cow::Borrowed(&bytes[..]));
     let text = String::from_utf8_lossy(&decompressed);
-    let abs = super::transcode::absolutize(base_dir, &resolved);
+    let abs = absolutize(base_dir, &resolved);
     if let Some(message) = super::svg_check::svg_fault_message(&decompressed, &text, base_dir, &abs)
     {
         let col = checker.col;

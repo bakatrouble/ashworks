@@ -13,6 +13,7 @@
 
 use super::classify::{FxgGate, parse_fxg_color};
 use super::tree::FxgNode;
+use std::f64::consts::PI;
 
 fn num(node: &FxgNode, attr: &str, default: f64) -> f64 {
     node.attr(attr)
@@ -75,7 +76,7 @@ fn fixed8(v: f64) -> swf::Fixed8 {
 }
 
 fn angle_fixed(degrees: f64) -> swf::Fixed16 {
-    fixed(degrees * std::f64::consts::PI / 180.0)
+    fixed(degrees * PI / 180.0)
 }
 
 /// Java `createGradRecords` (`FXG2SWFTranscoder.java:1430-1492`):
