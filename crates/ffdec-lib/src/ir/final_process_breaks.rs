@@ -10,7 +10,7 @@ use std::collections::HashSet;
 
 use super::cond_tails_check::is_block_stmt;
 use super::final_process::{is_loop_stmt, loop_stmt_id};
-use super::{ExprKind, Stmt};
+use super::{ExprKind, Stmt, SwitchCase};
 
 /// Removes redundant continues at loop-body ends (Java
 /// `removeTrailingContinues`).
@@ -166,18 +166,20 @@ pub fn change_continue_to_break(items: &mut [Stmt], continue_loop_id: i64, break
 /// Fixes switch ends (Java `fixSwitchEnd`): drops empty
 /// default clauses and trailing case breaks. Grouped-case
 /// form of the legacy values/mapping model.
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "flat dispatch kept together so every case is auditable in one place"
-)]
 pub fn fix_switch_end(stmt: &mut Stmt) {
     let Stmt::Switch { cases, loop_id, .. } = stmt else {
         return;
     };
     let loop_id = *loop_id;
+    remove_empty_default_clause(cases, loop_id);
+    pop_last_switch_break(cases, loop_id);
+    remove_lone_empty_default(cases);
+    pop_last_switch_break(cases, loop_id);
+}
 
-    // Remove empty default clauses (Java breaks after the
-    // first removal).
+/// Removes one empty default clause (Java breaks after
+/// the first removal).
+fn remove_empty_default_clause(cases: &mut Vec<SwitchCase>, loop_id: i64) {
     let mut flat: Vec<(usize, usize)> = Vec::new();
     for (ci, case) in cases.iter().enumerate() {
         for (vi, _) in case.values.iter().enumerate() {
@@ -225,15 +227,19 @@ pub fn fix_switch_end(stmt: &mut Stmt) {
         }
         break;
     }
+}
 
-    // If the last case ends in a switch break, pop it; if
-    // that empties the last case and it is a lone default,
-    // remove the default (and the case).
+/// Pops a trailing switch break from the last case.
+fn pop_last_switch_break(cases: &mut [SwitchCase], loop_id: i64) {
     if let Some(lastc) = cases.last_mut()
         && matches!(lastc.body.last(), Some(Stmt::Break { loop_id: id, .. }) if *id == loop_id)
     {
         lastc.body.pop();
     }
+}
+
+/// Removes the last case when it is a lone empty default.
+fn remove_lone_empty_default(cases: &mut Vec<SwitchCase>) {
     if cases.last().is_some_and(|c| c.body.is_empty())
         && let Some(lastc) = cases.last_mut()
         && let Some(dpos) = lastc
@@ -246,15 +252,7 @@ pub fn fix_switch_end(stmt: &mut Stmt) {
             cases.pop();
         }
     }
-
-    // Remove last break from the last section.
-    if let Some(lastc) = cases.last_mut()
-        && matches!(lastc.body.last(), Some(Stmt::Break { loop_id: id, .. }) if *id == loop_id)
-    {
-        lastc.body.pop();
-    }
 }
-
 /// Whether the statement is an exit item (legacy port
 /// `is_exit_item` list: AVM2 return/throw/script-end).
 fn is_exit_stmt(stmt: &Stmt) -> bool {
