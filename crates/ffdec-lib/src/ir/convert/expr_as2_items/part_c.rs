@@ -12,7 +12,6 @@ use super::{
 use crate::graph::item_arena::ItemId;
 use crate::graph::unit_arena::must_rc;
 
-#[expect(clippy::too_many_lines, reason = "AS2 command dispatch chain")]
 pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
@@ -84,6 +83,18 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
             ),
         ));
     }
+    if let Some(result) = convert_family_c_rest(ctx, item_id) {
+        return Some(result);
+    }
+    super::part_b::convert_family_b(ctx, item_id)
+}
+
+/// Tail of [`convert_family_c`].
+fn convert_family_c_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
+    let any = item.as_any();
+    let line = item.get_line();
     if let Some(v) = any.downcast_ref::<GotoFrameActionItem>() {
         return Some((
             "GotoFrameActionItem",
@@ -159,5 +170,5 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
             load_like(ctx, "loadVariablesNum", v.url_string, v.num, v.method, line),
         ));
     }
-    super::part_b::convert_family_b(ctx, item_id)
+    None
 }

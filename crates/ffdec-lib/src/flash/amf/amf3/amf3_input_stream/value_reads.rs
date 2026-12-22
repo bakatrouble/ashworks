@@ -47,10 +47,6 @@ pub(crate) fn object_ref(object_table: &[Amf3Value], u29: i64) -> Amf3Value {
 }
 
 /// Reads one AMF3 value (Java `readValue` body).
-#[expect(
-    clippy::too_many_lines,
-    reason = "flat dispatch kept together so every case is auditable in one place"
-)]
 pub fn read_value(
     input: &mut Amf3InputStream<'_>,
     serializers: &Serializers,
@@ -89,6 +85,27 @@ pub fn read_value(
                 Ok(object_ref(object_table, u))
             }
         }
+        other => read_value_rest(
+            input,
+            serializers,
+            object_table,
+            traits_table,
+            string_table,
+            other,
+        ),
+    }
+}
+
+/// Array/object markers of [`read_value`].
+fn read_value_rest(
+    input: &mut Amf3InputStream<'_>,
+    serializers: &Serializers,
+    object_table: &mut Vec<Amf3Value>,
+    traits_table: &mut Vec<Traits>,
+    string_table: &mut Vec<String>,
+    marker_byte: u8,
+) -> Amf3ReadResult<Amf3Value> {
+    match marker_byte {
         marker::ARRAY => super::container_reads::read_array(
             input,
             serializers,
@@ -126,6 +143,27 @@ pub fn read_value(
                 Ok(object_ref(object_table, u))
             }
         }
+        other => read_value_tail(
+            input,
+            serializers,
+            object_table,
+            traits_table,
+            string_table,
+            other,
+        ),
+    }
+}
+
+/// Vector markers of [`read_value`].
+fn read_value_tail(
+    input: &mut Amf3InputStream<'_>,
+    serializers: &Serializers,
+    object_table: &mut Vec<Amf3Value>,
+    traits_table: &mut Vec<Traits>,
+    string_table: &mut Vec<String>,
+    marker_byte: u8,
+) -> Amf3ReadResult<Amf3Value> {
+    match marker_byte {
         marker::VECTOR_INT => {
             let u = input.read_u29()?;
             if (u & 1) == 1 {
