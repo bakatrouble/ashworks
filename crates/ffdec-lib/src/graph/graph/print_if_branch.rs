@@ -14,21 +14,16 @@
 use std::rc::Rc;
 
 use super::form_if::form_if_or_short_circuit;
-use super::hooks::get_if_expression;
 use super::hooks::handle_ternar;
-use super::hooks_dispatch::get_next_parts;
 use super::hooks_dispatch::prepare_branch_local_data;
 use super::print_branches::detect_always_break_loops;
 use super::print_helpers::can_be_commaised;
-use super::print_helpers::is_terminal_exit_part;
 use super::print_stack_ref::print_graph;
 use super::print_stmt_connected::make_all_commands_cmd;
-use super::reachability::get_common_part;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::{invert_cond, stmt_cond_expr};
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{
@@ -71,7 +66,6 @@ fn expr_contains_pop(expr: &ExprRef, seen: &mut Vec<usize>) -> bool {
 
 #[expect(
     clippy::too_many_arguments,
-    clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
@@ -88,89 +82,18 @@ pub fn handle_if_branch(
     expression_stack_join: &mut Option<GraphPartRef>,
     recursion_level: i32,
 ) {
-    let Some(code) = graph.code.clone() else {
+    let Some(setup) = super::print_if_setup::phase_if_setup(graph, cx, stack, part, current_ret)
+    else {
         return;
     };
-    // Java passes the live output list (the AVM2
-    // override may append a dup setlocal clone).
-    let Some(mut expr) = ({
-        let local_borrowed = cx.local_data.borrow();
-        let mut borrowed = current_ret.borrow_mut();
-        get_if_expression(graph, &*local_borrowed, stack, borrowed.items_mut())
-    }) else {
-        return;
-    };
-    let nps = get_next_parts(graph, &*cx.local_data.borrow(), part);
-    if nps.len() != 2 {
-        return;
-    }
-    let branches_empty = Rc::ptr_eq(&nps[0], &nps[1]);
-
-    let mut next = get_common_part(
-        graph,
-        &*cx.local_data.borrow(),
-        Some(part),
-        &nps,
-        cx.loops.as_slice(),
-        &*cx.throw_states,
-    );
-
-    // Shared terminal-exit candidate (second pass data).
-    let mut shared_exit: Option<GraphPartRef> = None;
-    {
-        let local_borrowed = cx.local_data.borrow();
-        if next.is_some()
-            && let Some(second_pass) = local_borrowed.second_pass_data()
-            && !second_pass.goto_target_ips.is_empty()
-            && !second_pass.goto_target_ips.contains(
-                &crate::helpers::expect_some(next.as_ref(), "checked")
-                    .borrow()
-                    .start,
-            )
-            && is_terminal_exit_part(
-                graph,
-                &*local_borrowed,
-                crate::helpers::expect_some(next.as_ref(), "checked"),
-                &*cx.throw_states,
-            )
-        {
-            for candidate in cx.all_parts {
-                if !second_pass
-                    .goto_target_ips
-                    .contains(&candidate.borrow().start)
-                    || !is_terminal_exit_part(graph, &*local_borrowed, candidate, &*cx.throw_states)
-                {
-                    continue;
-                }
-                let mut common = true;
-                for branch in &nps {
-                    if !Rc::ptr_eq(branch, candidate)
-                        && !leads_to(
-                            &*local_borrowed,
-                            graph,
-                            code.as_ref(),
-                            branch,
-                            candidate,
-                            cx.loops.as_slice(),
-                            &*cx.throw_states,
-                            false,
-                        )
-                    {
-                        common = false;
-                        break;
-                    }
-                }
-                if common {
-                    if shared_exit.is_some() {
-                        shared_exit = None;
-                        break;
-                    }
-                    shared_exit = Some(candidate.clone());
-                }
-            }
-        }
-    }
-
+    let super::print_if_setup::IfSetup {
+        code,
+        mut expr,
+        nps,
+        branches_empty,
+        mut next,
+        shared_exit,
+    } = setup;
     // Always-break loop recovery (Java inline phase).
     let has_second_pass = cx.local_data.borrow().second_pass_data().is_some();
     if has_second_pass && next.is_some() {
@@ -189,7 +112,6 @@ pub fn handle_if_branch(
             recursion_level,
         );
     }
-
     let mut true_stack = stack.clone();
     let mut false_stack = stack.clone();
     true_stack.clear();
@@ -208,14 +130,12 @@ pub fn handle_if_branch(
         has_on_true = true;
         has_on_false = true;
     }
-
     let mut stop2 = stop_part.to_vec();
     let mut kinds2 = stop_part_kind.to_vec();
     if !branches_empty && let Some(next_part) = &next {
         stop2.push(next_part.clone());
         kinds2.push(StopPartKind::BlockClose);
     }
-
     // Java passes prepareBranchLocalData(localData) for
     // each branch (Graph.java:5528,5533). The base hook is
     // identity; the AVM2 override copies the local scope
@@ -277,12 +197,10 @@ pub fn handle_if_branch(
             recursion_level + 1,
         );
     }
-
     let branches_leave_values = true_stack.size() > 0 && true_stack.size() == false_stack.size();
     make_all_commands_cmd(graph, cx, &on_true, &mut true_stack);
     make_all_commands_cmd(graph, cx, &on_false, &mut false_stack);
     let _ = branches_leave_values;
-
     let mut add_after_if: Option<Stmt> = None;
     if let (Some(true_id), Some(false_id)) =
         (last_is_continue(&on_true), last_is_continue(&on_false))
@@ -291,7 +209,6 @@ pub fn handle_if_branch(
         add_after_if = sl_pop(&on_true);
         let _ = sl_pop(&on_false);
     }
-
     let mut made_ternar = false;
     if !sl_is_empty_list(&on_true)
         && !sl_is_empty_list(&on_false)
@@ -321,7 +238,6 @@ pub fn handle_if_branch(
             made_ternar = true;
         }
     }
-
     if !made_ternar {
         form_if_or_short_circuit(
             graph,
@@ -336,7 +252,6 @@ pub fn handle_if_branch(
             &nps,
         );
     }
-
     if let Some(after) = add_after_if {
         sl_push(current_ret, after);
     }

@@ -36,6 +36,7 @@ pub mod print_graph;
 pub mod print_graph_tail;
 pub mod print_helpers;
 pub mod print_if_branch;
+pub mod print_if_setup;
 pub mod print_loop_boundary;
 pub mod print_stack_ref;
 pub mod print_state;
