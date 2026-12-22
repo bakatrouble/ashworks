@@ -11,6 +11,7 @@
 //! keeps the XFL converter's `BTreeMap` row shape.
 
 pub mod read;
+pub mod read_rows;
 
 use std::collections::BTreeMap;
 

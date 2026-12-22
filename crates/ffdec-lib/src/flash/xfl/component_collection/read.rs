@@ -14,11 +14,10 @@
 //! `String.valueOf(Number)` — see
 //! `initializer_analysis` module doc).
 
+use super::read_rows::read_rows;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::xfl::component_definition::ComponentParameter;
-use crate::flash::xfl::initializer_analysis::{
-    is_number_value_item, stmt_assign_parts, stmt_set_local_parts, uncoerced,
-};
+use crate::flash::xfl::initializer_analysis::{stmt_assign_parts, stmt_set_local_parts, uncoerced};
 use crate::ir::query;
 use crate::ir::{BinOp, ExprKind, ExprRef, Lit, Stmt, UnOp};
 
@@ -33,6 +32,21 @@ pub struct ComponentCollectionResult {
     /// Rows as ordered name/value pairs (Java
     /// `rows` LinkedHashMaps).
     pub rows: Vec<Vec<(String, String)>>,
+}
+
+/// Head state of [`ComponentCollectionResult::read`].
+struct ReadHead<'a> {
+    provider_reg: i32,
+    provider_value: Option<ExprRef>,
+    array_reg: i32,
+    array_value: ExprRef,
+    index_reg: i32,
+    item_reg: i32,
+    object_reg: i32,
+    item_value: Option<ExprRef>,
+    body: &'a Vec<Stmt>,
+    final_target: ExprRef,
+    final_value: Option<ExprRef>,
 }
 
 impl ComponentCollectionResult {
@@ -94,17 +108,33 @@ impl ComponentCollectionResult {
 
     /// Recognizes the collection-copy loop starting
     /// at `start` (Java static `read`).
-    #[expect(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     #[must_use]
     pub fn read(
         _pool: &Avm2ConstantPool,
         items: &[Stmt],
         start: usize,
     ) -> Option<ComponentCollectionResult> {
+        let head = Self::read_head(items, start)?;
+        Self::read_body_parts(&head)?;
+        let mut result = ComponentCollectionResult {
+            provider_class: construction(head.provider_value.as_ref()?),
+            item_class: construction(head.item_value.as_ref()?),
+            rows: Vec::new(),
+        };
+        if result.provider_class.as_deref() != Some("fl.data.DataProvider")
+            || !matches!(
+                result.item_class.as_deref(),
+                Some("fl.data.SimpleCollectionItem" | "fl.data.TileListCollectionItem")
+            )
+        {
+            return None;
+        }
+        result.rows = read_rows(&head.array_value, result.item_class.as_deref())?;
+        Some(result)
+    }
+
+    /// Head recognition of [`ComponentCollectionResult::read`].
+    fn read_head(items: &[Stmt], start: usize) -> Option<ReadHead<'_>> {
         if start + 4 >= items.len() {
             return None;
         }
@@ -146,11 +176,28 @@ impl ComponentCollectionResult {
         {
             return None;
         }
+        Some(ReadHead {
+            provider_reg,
+            provider_value,
+            array_reg,
+            array_value,
+            index_reg,
+            item_reg,
+            object_reg,
+            item_value,
+            body,
+            final_target,
+            final_value,
+        })
+    }
+
+    /// Body recognition of [`ComponentCollectionResult::read`].
+    fn read_body_parts(head: &ReadHead<'_>) -> Option<()> {
         let Stmt::ForIn {
             expr,
             body: copy_body,
             ..
-        } = &body[2]
+        } = &head.body[2]
         else {
             return None;
         };
@@ -164,12 +211,12 @@ impl ComponentCollectionResult {
             return None;
         };
         // addItem call statement.
-        let Stmt::Expr(add_expr) = &body[3] else {
+        let Stmt::Expr(add_expr) = &head.body[3] else {
             return None;
         };
         let (add_receiver, add_name, add_args) = query::call_parts(add_expr)?;
         // Increment statement.
-        let inc_reg = match &body[4] {
+        let inc_reg = match &head.body[4] {
             Stmt::Expr(e) => match &e.kind {
                 ExprKind::Unary {
                     op: UnOp::PostInc | UnOp::PreInc,
@@ -180,20 +227,20 @@ impl ComponentCollectionResult {
             },
             _ => return None,
         };
-        if inc_reg != index_reg {
+        if inc_reg != head.index_reg {
             return None;
         }
         let key = register(key_expr);
-        if register(collection_expr) != object_reg || copy_body.len() != 1 {
+        if register(collection_expr) != head.object_reg || copy_body.len() != 1 {
             return None;
         }
         let (assign_target, assign_value, _) = stmt_assign_parts(&copy_body[0])?;
         let registers = [
-            provider_reg,
-            array_reg,
-            index_reg,
-            item_reg,
-            object_reg,
+            head.provider_reg,
+            head.array_reg,
+            head.index_reg,
+            head.item_reg,
+            head.object_reg,
             key,
         ];
         let distinct = registers
@@ -202,74 +249,19 @@ impl ComponentCollectionResult {
             .all(|(i, reg)| !registers[..i].contains(reg));
         if !distinct
             || registers.iter().any(|reg| *reg <= 0)
-            || register_of_member_base(&assign_target) != item_reg
+            || register_of_member_base(&assign_target) != head.item_reg
             || !property_name(&assign_target, key, None)
-            || !property(assign_value.as_ref()?, object_reg, key, None)
-            || register(add_receiver) != provider_reg
+            || !property(assign_value.as_ref()?, head.object_reg, key, None)
+            || register(add_receiver) != head.provider_reg
             || add_name.as_deref() != Some("addItem")
             || add_args.len() != 1
-            || register(&add_args[0]) != item_reg
-            || register(final_value.as_ref()?) != provider_reg
-            || !matches!(&final_target.kind, ExprKind::Member { .. })
+            || register(&add_args[0]) != head.item_reg
+            || register(head.final_value.as_ref()?) != head.provider_reg
+            || !matches!(&head.final_target.kind, ExprKind::Member { .. })
         {
             return None;
         }
-        let mut result = ComponentCollectionResult {
-            provider_class: construction(provider_value.as_ref()?),
-            item_class: construction(item_value.as_ref()?),
-            rows: Vec::new(),
-        };
-        if result.provider_class.as_deref() != Some("fl.data.DataProvider")
-            || !matches!(
-                result.item_class.as_deref(),
-                Some("fl.data.SimpleCollectionItem" | "fl.data.TileListCollectionItem")
-            )
-        {
-            return None;
-        }
-        let ExprKind::ArrayLit(rows) = &uncoerced(&array_value).kind else {
-            return None;
-        };
-        for row in rows {
-            let ExprKind::ObjectLit(pairs) = &row.kind else {
-                return None;
-            };
-            let mut values: Vec<(String, String)> = Vec::new();
-            for pair in pairs {
-                let (name_expr, pair_value) = (&pair.name, &pair.value);
-                let ExprKind::Lit(Lit::Str(name)) = &name_expr.kind else {
-                    return None;
-                };
-                let name = name.to_string();
-                let value = if let ExprKind::Lit(Lit::Str(text)) = &pair_value.kind {
-                    text.to_string()
-                } else if name == "data"
-                    && (is_number_value_item(pair_value)
-                        || matches!(pair_value.kind, ExprKind::Lit(Lit::Bool(_)))
-                        || matches!(pair_value.kind, ExprKind::Lit(Lit::Null)))
-                {
-                    if matches!(pair_value.kind, ExprKind::Lit(Lit::Null)) {
-                        "null".to_string()
-                    } else {
-                        query::const_ecma_value(pair_value)?.to_string_value()
-                    }
-                } else {
-                    return None;
-                };
-                let valid_name = name == "label"
-                    || if result.item_class.as_deref() == Some("fl.data.SimpleCollectionItem") {
-                        name == "data"
-                    } else {
-                        name == "source"
-                    };
-                if !valid_name || values.iter().any(|(existing, _)| existing == &name) {
-                    return None;
-                }
-                values.push((name, value));
-            }
-            result.rows.push(values);
-        }
-        Some(result)
+        Some(())
     }
 }
 
