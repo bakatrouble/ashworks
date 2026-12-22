@@ -154,35 +154,35 @@ impl Crossings {
 
     /// Line accumulation (Java `accumulateLine`
     /// both overloads).
-    pub fn accumulate_line(&mut self, x0: f64, y0: f64, x1: f64, y1: f64) -> bool {
-        if y0 <= y1 {
-            self.accumulate_line_dir(x0, y0, x1, y1, 1)
+    pub fn accumulate_line(&mut self, from: Point2d, to: Point2d) -> bool {
+        if from.y <= to.y {
+            self.accumulate_line_dir(from, to, 1)
         } else {
-            self.accumulate_line_dir(x1, y1, x0, y0, -1)
+            self.accumulate_line_dir(to, from, -1)
         }
     }
 
-    fn accumulate_line_dir(&mut self, x0: f64, y0: f64, x1: f64, y1: f64, direction: i32) -> bool {
-        if self.yhi <= y0 || self.ylo >= y1 {
+    fn accumulate_line_dir(&mut self, from: Point2d, to: Point2d, direction: i32) -> bool {
+        if self.yhi <= from.y || self.ylo >= to.y {
             return false;
         }
-        if x0 >= self.xhi && x1 >= self.xhi {
+        if from.x >= self.xhi && to.x >= self.xhi {
             return false;
         }
-        if y0 == y1 {
-            return x0 >= self.xlo || x1 >= self.xlo;
+        if from.y == to.y {
+            return from.x >= self.xlo || to.x >= self.xlo;
         }
-        let dx = x1 - x0;
-        let dy = y1 - y0;
-        let (xstart, ystart) = if y0 < self.ylo {
-            (x0 + (self.ylo - y0) * dx / dy, self.ylo)
+        let dx = to.x - from.x;
+        let dy = to.y - from.y;
+        let (xstart, ystart) = if from.y < self.ylo {
+            (from.x + (self.ylo - from.y) * dx / dy, self.ylo)
         } else {
-            (x0, y0)
+            (from.x, from.y)
         };
-        let (xend, yend) = if self.yhi < y1 {
-            (x0 + (self.yhi - y0) * dx / dy, self.yhi)
+        let (xend, yend) = if self.yhi < to.y {
+            (from.x + (self.yhi - from.y) * dx / dy, self.yhi)
         } else {
-            (x1, y1)
+            (to.x, to.y)
         };
         if xstart >= self.xhi && xend >= self.xhi {
             return false;
@@ -195,26 +195,26 @@ impl Crossings {
     }
 
     /// Quad accumulation (Java `accumulateQuad`).
-    pub fn accumulate_quad(&mut self, x0: f64, y0: f64, coords: &[f64]) -> bool {
-        if y0 < self.ylo && coords[1] < self.ylo && coords[3] < self.ylo {
+    pub fn accumulate_quad(&mut self, start: Point2d, coords: &[f64]) -> bool {
+        if start.y < self.ylo && coords[1] < self.ylo && coords[3] < self.ylo {
             return false;
         }
-        if y0 > self.yhi && coords[1] > self.yhi && coords[3] > self.yhi {
+        if start.y > self.yhi && coords[1] > self.yhi && coords[3] > self.yhi {
             return false;
         }
-        if x0 > self.xhi && coords[0] > self.xhi && coords[2] > self.xhi {
+        if start.x > self.xhi && coords[0] > self.xhi && coords[2] > self.xhi {
             return false;
         }
-        if x0 < self.xlo && coords[0] < self.xlo && coords[2] < self.xlo {
-            if y0 < coords[3] {
-                self.record(y0.max(self.ylo), coords[3].min(self.yhi), 1);
-            } else if y0 > coords[3] {
-                self.record(coords[3].max(self.ylo), y0.min(self.yhi), -1);
+        if start.x < self.xlo && coords[0] < self.xlo && coords[2] < self.xlo {
+            if start.y < coords[3] {
+                self.record(start.y.max(self.ylo), coords[3].min(self.yhi), 1);
+            } else if start.y > coords[3] {
+                self.record(coords[3].max(self.ylo), start.y.min(self.yhi), -1);
             }
             return false;
         }
         let mut tmp: Vec<Rc<Curve>> = Vec::new();
-        Curve::insert_quad(&mut tmp, Point2d::new(x0, y0), coords);
+        Curve::insert_quad(&mut tmp, start, coords);
         for c in &tmp {
             if c.accumulate_crossings(self) {
                 return true;
@@ -224,26 +224,42 @@ impl Crossings {
     }
 
     /// Cubic accumulation (Java `accumulateCubic`).
-    pub fn accumulate_cubic(&mut self, x0: f64, y0: f64, coords: &[f64]) -> bool {
-        if y0 < self.ylo && coords[1] < self.ylo && coords[3] < self.ylo && coords[5] < self.ylo {
+    pub fn accumulate_cubic(&mut self, start: Point2d, coords: &[f64]) -> bool {
+        if start.y < self.ylo
+            && coords[1] < self.ylo
+            && coords[3] < self.ylo
+            && coords[5] < self.ylo
+        {
             return false;
         }
-        if y0 > self.yhi && coords[1] > self.yhi && coords[3] > self.yhi && coords[5] > self.yhi {
+        if start.y > self.yhi
+            && coords[1] > self.yhi
+            && coords[3] > self.yhi
+            && coords[5] > self.yhi
+        {
             return false;
         }
-        if x0 > self.xhi && coords[0] > self.xhi && coords[2] > self.xhi && coords[4] > self.xhi {
+        if start.x > self.xhi
+            && coords[0] > self.xhi
+            && coords[2] > self.xhi
+            && coords[4] > self.xhi
+        {
             return false;
         }
-        if x0 < self.xlo && coords[0] < self.xlo && coords[2] < self.xlo && coords[4] < self.xlo {
-            if y0 <= coords[5] {
-                self.record(y0.max(self.ylo), coords[5].min(self.yhi), 1);
+        if start.x < self.xlo
+            && coords[0] < self.xlo
+            && coords[2] < self.xlo
+            && coords[4] < self.xlo
+        {
+            if start.y <= coords[5] {
+                self.record(start.y.max(self.ylo), coords[5].min(self.yhi), 1);
             } else {
-                self.record(coords[5].max(self.ylo), y0.min(self.yhi), -1);
+                self.record(coords[5].max(self.ylo), start.y.min(self.yhi), -1);
             }
             return false;
         }
         let mut tmp: Vec<Rc<Curve>> = Vec::new();
-        Curve::insert_cubic(&mut tmp, Point2d::new(x0, y0), coords);
+        Curve::insert_cubic(&mut tmp, start, coords);
         for c in &tmp {
             if c.accumulate_crossings(self) {
                 return true;
@@ -285,7 +301,6 @@ impl Crossings {
         Self::find_crossings_path_inner(segments, winding_nonzero, xlo, ylo, xhi, yhi)
     }
 
-    #[expect(clippy::similar_names, reason = "movx/curx local names")]
     fn find_crossings_path_inner(
         segments: &[PathSegment],
         nonzero: bool,
@@ -299,51 +314,46 @@ impl Crossings {
         } else {
             Self::even_odd(xlo, ylo, xhi, yhi)
         };
-        let (mut movx, mut movy, mut curx, mut cury) = (0.0, 0.0, 0.0, 0.0);
+        let mut move_to = Point2d::new(0.0, 0.0);
+        let mut current = Point2d::new(0.0, 0.0);
         for seg in segments {
             match *seg {
                 PathSegment::MoveTo(pt) => {
-                    if movy != cury && cross.accumulate_line(curx, cury, movx, movy) {
+                    if move_to.y != current.y && cross.accumulate_line(current, move_to) {
                         return None;
                     }
-                    movx = pt.x;
-                    curx = pt.x;
-                    movy = pt.y;
-                    cury = pt.y;
+                    move_to = pt;
+                    current = pt;
                 }
                 PathSegment::LineTo(pt) => {
-                    if cross.accumulate_line(curx, cury, pt.x, pt.y) {
+                    if cross.accumulate_line(current, pt) {
                         return None;
                     }
-                    curx = pt.x;
-                    cury = pt.y;
+                    current = pt;
                 }
                 PathSegment::QuadTo(ctrl, end) => {
                     let coords = [ctrl.x, ctrl.y, end.x, end.y];
-                    if cross.accumulate_quad(curx, cury, &coords) {
+                    if cross.accumulate_quad(current, &coords) {
                         return None;
                     }
-                    curx = end.x;
-                    cury = end.y;
+                    current = end;
                 }
                 PathSegment::CubicTo(c1, c2, end) => {
                     let coords = [c1.x, c1.y, c2.x, c2.y, end.x, end.y];
-                    if cross.accumulate_cubic(curx, cury, &coords) {
+                    if cross.accumulate_cubic(current, &coords) {
                         return None;
                     }
-                    curx = end.x;
-                    cury = end.y;
+                    current = end;
                 }
                 PathSegment::Close => {
-                    if movy != cury && cross.accumulate_line(curx, cury, movx, movy) {
+                    if move_to.y != current.y && cross.accumulate_line(current, move_to) {
                         return None;
                     }
-                    curx = movx;
-                    cury = movy;
+                    current = move_to;
                 }
             }
         }
-        if movy != cury && cross.accumulate_line(curx, cury, movx, movy) {
+        if move_to.y != current.y && cross.accumulate_line(current, move_to) {
             return None;
         }
         Some(cross)
