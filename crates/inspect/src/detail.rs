@@ -311,5 +311,5 @@ pub fn canonical_payload(code: u16, raw: &[u8]) -> Vec<u8> {
 /// Tag name for a numeric code (writer-side spelling via `TagCode`).
 #[must_use]
 pub fn code_name(code: u16) -> String {
-    swf::TagCode::format(code)
+    TagCode::format(code)
 }

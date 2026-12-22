@@ -172,7 +172,7 @@ fn operands_text(
         }
         Op::Dxns { index }
         | Op::PushString { value: index }
-        | Op::DebugFile { file_name: index } => crate::abc_symbolic_pool::string_text(pool, *index),
+        | Op::DebugFile { file_name: index } => string_text(pool, *index),
         Op::PushNamespace { value } => namespace_text(pool, *value),
         Op::PushInt { value } => format!(
             "int:{}",
@@ -206,7 +206,7 @@ fn operands_text(
             extra,
         } => format!(
             "local={is_local_register} name={} reg={register} extra={extra}",
-            crate::abc_symbolic_pool::string_text(pool, *register_name)
+            string_text(pool, *register_name)
         ),
         Op::PushByte { value } => format!("{value}"),
         Op::PushShort { value } => format!("{value}"),

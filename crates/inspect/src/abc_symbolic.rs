@@ -22,6 +22,8 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use swf::avm2::read::Reader;
 use swf::avm2::types::AbcFile;
+use swf::avm2::types::Index;
+use swf::avm2::types::Multiname;
 
 /// Render one structured ABC unit symbolically. Infallible: garbage
 /// indices render as `<bad-…>` markers instead of failing.
@@ -190,11 +192,7 @@ fn collect_owners(abc: &AbcFile) -> (Vec<Option<String>>, Vec<u32>) {
 
 /// Owner prefix for a class: its resolved name, falling back to the
 /// table index only when the name does not resolve.
-fn class_owner_base(
-    abc: &AbcFile,
-    ci: usize,
-    name: swf::avm2::types::Index<swf::avm2::types::Multiname>,
-) -> String {
+fn class_owner_base(abc: &AbcFile, ci: usize, name: Index<Multiname>) -> String {
     let text = multiname_text(&abc.constant_pool, name);
     if text.starts_with('<') {
         format!("class#{ci}")
