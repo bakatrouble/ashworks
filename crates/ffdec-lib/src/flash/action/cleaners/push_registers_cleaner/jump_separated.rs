@@ -16,17 +16,16 @@ use std::collections::HashSet;
 use crate::flash::action::action_list::ActionList;
 use crate::flash::action::reader::fix::store_size;
 use crate::flash::action::reader::list::container_sizes;
-use crate::flash::action::reader::mutate::{
-    action_key, add_action, get_index_by_address, index_of_key,
-};
+use crate::flash::action::reader::mutate::{action_key, add_action, index_of_key};
 use crate::flash::action::swf4::ActionPop;
-use crate::flash::action::swf4::jump_if::{ActionIf, ActionJump};
 use crate::flash::action::swf4::push::{ActionPush, PushValue};
 use crate::flash::action::swf5::register::ActionReturn;
 use crate::graph::graph_source_item::GraphSourceItem;
 
 use super::ActionDefineFunctionPushRegistersCleaner;
 use super::helpers::{is_action, push_with_values, return_like, store_register_number, usize_at};
+use super::jump_follow::follow_jumps;
+use super::jump_follow::{JumpScan, PrologueScan};
 use crate::flash::action::swf5::register::ActionStoreRegister;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::fast_hash_map;
@@ -35,18 +34,134 @@ impl ActionDefineFunctionPushRegistersCleaner {
     /// Jump-separated shape (Java
     /// `cleanJumpSeparatedRegisters`; body range is
     /// `[start, end)`).
-    #[expect(
-        clippy::cognitive_complexity,
-        clippy::too_many_lines,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     pub(super) fn clean_jump_separated_registers(
         code: &mut ActionList,
         start: i32,
         end: i32,
     ) -> bool {
-        if start >= end {
+        let Some((registers, pushes, prologue)) = Self::phase_scan_prologue(code, start, end)
+        else {
             return false;
+        };
+        let Some(scan) = Self::phase_scan_entries(code, start, end, &registers) else {
+            return false;
+        };
+        if !Self::phase_check_exits(code, start, end, &registers, &prologue, &scan) {
+            return false;
+        }
+        let JumpScan {
+            entries,
+            void_entries,
+            ..
+        } = scan;
+        // Keep the now-unreachable restore
+        // instructions in place (Java comment).
+        Self::phase_apply_cleanup(code, &pushes, &entries, &void_entries)
+    }
+
+    fn phase_apply_cleanup(
+        code: &mut ActionList,
+        pushes: &FastHashMap<i32, i32>,
+        entries: &HashSet<i32>,
+        void_entries: &HashSet<i32>,
+    ) -> bool {
+        let mut saved_pushes: Vec<(usize, i32)> = Vec::new();
+        for (index, prefix) in pushes {
+            if let Some(pushed) = code.get(*index) {
+                saved_pushes.push((action_key(pushed), *prefix));
+            }
+        }
+        let mut entry_positions: Vec<i32> = entries.iter().copied().collect();
+        entry_positions.sort_unstable_by(|a, b| b.cmp(a));
+        for entry in entry_positions {
+            let Some(original) = code.get(entry) else {
+                return false;
+            };
+            let replacement = return_like(original);
+            let charset = code.charset.clone();
+            if void_entries.contains(&entry) {
+                let mut undefined = push_with_values(vec![PushValue::Undefined], &charset);
+                undefined.set_virtual_address(original.get_virtual_address());
+                undefined.base.file_offset = original.get_file_offset();
+                add_action(
+                    &mut code.actions,
+                    &charset,
+                    usize_at(entry),
+                    Box::new(undefined),
+                    false,
+                    true,
+                );
+                add_action(
+                    &mut code.actions,
+                    &charset,
+                    usize_at(entry + 1),
+                    Box::new(replacement),
+                    false,
+                    false,
+                );
+                code.remove_action(usize_at(entry + 2));
+            } else {
+                add_action(
+                    &mut code.actions,
+                    &charset,
+                    usize_at(entry),
+                    Box::new(replacement),
+                    false,
+                    true,
+                );
+                code.remove_action(usize_at(entry + 1));
+            }
+        }
+        let mut push_positions: Vec<(i32, i32)> = saved_pushes
+            .iter()
+            .filter_map(|(key, prefix)| {
+                let index = index_of_key(&code.actions, *key);
+                if index >= 0 {
+                    Some((index, *prefix))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        push_positions.sort_unstable_by_key(|(index, _)| std::cmp::Reverse(*index));
+        for (index, prefix) in push_positions {
+            let Some(original_values) = code.get(index).and_then(super::push_values) else {
+                continue;
+            };
+            let prefix_usize = usize::try_from(prefix).unwrap_or(0);
+            let charset = code.charset.clone();
+            if prefix_usize < original_values.len() {
+                let Some(original) = code.get(index) else {
+                    continue;
+                };
+                let constant_pool = original
+                    .as_any()
+                    .downcast_ref::<ActionPush>()
+                    .and_then(|push| push.constant_pool.clone());
+                let mut replacement =
+                    push_with_values(original_values[prefix_usize..].to_vec(), &charset);
+                replacement.constant_pool = constant_pool;
+                replacement.set_virtual_address(original.get_virtual_address());
+                replacement.base.file_offset = original.get_file_offset();
+                add_action(
+                    &mut code.actions,
+                    &charset,
+                    usize_at(index),
+                    Box::new(replacement),
+                    false,
+                    true,
+                );
+                code.remove_action(usize_at(index + 1));
+            } else {
+                code.remove_action(usize_at(index));
+            }
+        }
+        true
+    }
+
+    fn phase_scan_prologue(code: &mut ActionList, start: i32, end: i32) -> Option<PrologueScan> {
+        if start >= end {
+            return None;
         }
         let mut registers: Vec<i32> = Vec::new();
         let mut pushes: FastHashMap<i32, i32> = fast_hash_map();
@@ -63,7 +178,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
                     break;
                 };
                 if registers.contains(&register.number) {
-                    return false;
+                    return None;
                 }
                 registers.push(register.number);
                 prefix += 1;
@@ -79,23 +194,34 @@ impl ActionDefineFunctionPushRegistersCleaner {
             pos = follow_jumps(code, pos + 1, start, end, &mut prologue, false);
         }
         if registers.is_empty() || pos < 0 {
-            return false;
+            return None;
         }
+        Some((registers, pushes, prologue))
+    }
 
+    #[expect(
+        clippy::cognitive_complexity,
+        clippy::too_many_lines,
+        reason = "entry-scan loop over the shuffled prologue; kept sequential"
+    )]
+    fn phase_scan_entries(
+        code: &mut ActionList,
+        start: i32,
+        end: i32,
+        registers: &[i32],
+    ) -> Option<JumpScan> {
         let mut entries: HashSet<i32> = HashSet::new();
         let mut void_entries: HashSet<i32> = HashSet::new();
         let mut cleanup: HashSet<i32> = HashSet::new();
         let mut exits: HashSet<i32> = HashSet::new();
         let mut i = start;
         while i < end {
-            let Some(action) = code.get(i) else {
-                return false;
-            };
+            let action = code.get(i)?;
             // Containers and frame-loading guards
             // have their own control flow; do not
             // infer exits from the flat graph.
             if container_sizes(action).is_some() || store_size(action).is_some() {
-                return false;
+                return None;
             }
             if !is_action::<ActionStoreRegister>(Some(action)) {
                 i += 1;
@@ -192,181 +318,11 @@ impl ActionDefineFunctionPushRegistersCleaner {
             }
             i += 1;
         }
-        if entries.is_empty() {
-            return false;
-        }
-
-        // Every reachable exit must restore the
-        // saved registers; branches into the middle
-        // of either sequence are rejected.
-        let mut visited: HashSet<i32> = HashSet::new();
-        let mut pending: Vec<i32> = vec![start];
-        while let Some(index) = pending.pop() {
-            if index < start || index >= end {
-                return false;
-            }
-            if !visited.insert(index) {
-                continue;
-            }
-            let Some(action) = code.get(index) else {
-                return false;
-            };
-            if action.is_exit() || exits.contains(&index) {
-                if !exits.contains(&index) {
-                    return false;
-                }
-                continue;
-            }
-            let mut targets: Vec<i32> = Vec::new();
-            if let Some(jump) = action.as_any().downcast_ref::<ActionJump>() {
-                targets.push(get_index_by_address(
-                    &code.actions,
-                    jump.get_target_address(),
-                ));
-            } else {
-                targets.push(index + 1);
-                if let Some(if_action) = action.as_any().downcast_ref::<ActionIf>() {
-                    targets.push(get_index_by_address(
-                        &code.actions,
-                        if_action.get_target_address(),
-                    ));
-                } else if action.is_branch() || action.is_jump() {
-                    return false;
-                }
-            }
-            for target in targets {
-                if (prologue.contains(&target) && !prologue.contains(&index))
-                    || (cleanup.contains(&target)
-                        && !entries.contains(&target)
-                        && !cleanup.contains(&index))
-                {
-                    return false;
-                }
-                pending.push(target);
-            }
-        }
-
-        // Keep the now-unreachable restore
-        // instructions in place (Java comment).
-        let mut saved_pushes: Vec<(usize, i32)> = Vec::new();
-        for (index, prefix) in &pushes {
-            if let Some(pushed) = code.get(*index) {
-                saved_pushes.push((action_key(pushed), *prefix));
-            }
-        }
-        let mut entry_positions: Vec<i32> = entries.iter().copied().collect();
-        entry_positions.sort_unstable_by(|a, b| b.cmp(a));
-        for entry in entry_positions {
-            let Some(original) = code.get(entry) else {
-                return false;
-            };
-            let replacement = return_like(original);
-            let charset = code.charset.clone();
-            if void_entries.contains(&entry) {
-                let mut undefined = push_with_values(vec![PushValue::Undefined], &charset);
-                undefined.set_virtual_address(original.get_virtual_address());
-                undefined.base.file_offset = original.get_file_offset();
-                add_action(
-                    &mut code.actions,
-                    &charset,
-                    usize_at(entry),
-                    Box::new(undefined),
-                    false,
-                    true,
-                );
-                add_action(
-                    &mut code.actions,
-                    &charset,
-                    usize_at(entry + 1),
-                    Box::new(replacement),
-                    false,
-                    false,
-                );
-                code.remove_action(usize_at(entry + 2));
-            } else {
-                add_action(
-                    &mut code.actions,
-                    &charset,
-                    usize_at(entry),
-                    Box::new(replacement),
-                    false,
-                    true,
-                );
-                code.remove_action(usize_at(entry + 1));
-            }
-        }
-        let mut push_positions: Vec<(i32, i32)> = saved_pushes
-            .iter()
-            .filter_map(|(key, prefix)| {
-                let index = index_of_key(&code.actions, *key);
-                if index >= 0 {
-                    Some((index, *prefix))
-                } else {
-                    None
-                }
-            })
-            .collect();
-        push_positions.sort_unstable_by_key(|(index, _)| std::cmp::Reverse(*index));
-        for (index, prefix) in push_positions {
-            let Some(original_values) = code.get(index).and_then(super::push_values) else {
-                continue;
-            };
-            let prefix_usize = usize::try_from(prefix).unwrap_or(0);
-            let charset = code.charset.clone();
-            if prefix_usize < original_values.len() {
-                let Some(original) = code.get(index) else {
-                    continue;
-                };
-                let constant_pool = original
-                    .as_any()
-                    .downcast_ref::<ActionPush>()
-                    .and_then(|push| push.constant_pool.clone());
-                let mut replacement =
-                    push_with_values(original_values[prefix_usize..].to_vec(), &charset);
-                replacement.constant_pool = constant_pool;
-                replacement.set_virtual_address(original.get_virtual_address());
-                replacement.base.file_offset = original.get_file_offset();
-                add_action(
-                    &mut code.actions,
-                    &charset,
-                    usize_at(index),
-                    Box::new(replacement),
-                    false,
-                    true,
-                );
-                code.remove_action(usize_at(index + 1));
-            } else {
-                code.remove_action(usize_at(index));
-            }
-        }
-        true
+        Some(JumpScan {
+            entries,
+            void_entries,
+            cleanup,
+            exits,
+        })
     }
-}
-
-/// Follows unconditional jumps from `pos` (Java
-/// `followJumps`); records visited positions in
-/// `path`; `-1` on cycles/out-of-range (or `end`
-/// when `allow_end` and the walk lands exactly on
-/// `end`).
-fn follow_jumps(
-    code: &ActionList,
-    mut pos: i32,
-    start: i32,
-    end: i32,
-    path: &mut HashSet<i32>,
-    allow_end: bool,
-) -> i32 {
-    while pos >= start && pos < end {
-        let Some(action) = code.get(pos) else {
-            return -1;
-        };
-        let Some(jump) = action.as_any().downcast_ref::<ActionJump>() else {
-            return if path.contains(&pos) { -1 } else { pos };
-        };
-        if !path.insert(pos) {
-            return -1;
-        }
-        pos = get_index_by_address(&code.actions, jump.get_target_address());
-    }
-    if allow_end && pos == end { end } else { -1 }
 }

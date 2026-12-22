@@ -25,6 +25,7 @@
 /// Shared helpers.
 pub mod helpers;
 /// Jump-separated (shuffled) prologue variant.
+pub mod jump_follow;
 pub mod jump_separated;
 /// Try/finally and StackSwap restore shapes.
 pub mod restore_shapes;
