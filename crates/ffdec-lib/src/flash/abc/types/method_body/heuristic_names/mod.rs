@@ -64,11 +64,13 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 
 pub mod name_table;
+pub mod walk;
 
 pub use name_table::{TYPE_BASE_NAMES, counter_name, type_base_name};
 
 use crate::flash::helpers::utf8_helper::utf8_decode;
 use name_table::RESERVED_WORDS;
+use walk::HeuristicWalk;
 
 /// Resolved local-register operand of a
 /// `setlocal*`/`getlocal*` instruction.
@@ -178,166 +180,28 @@ fn following_setlocal(code: &[Avm2Instruction], at: usize) -> Option<i32> {
 /// `param1` replacement), ready to merge into
 /// the caller's `local_reg_names` map.
 #[must_use]
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "single per-body scan running the five rules in priority order"
-)]
 pub fn heuristic_local_names<S: std::hash::BuildHasher>(
     abc: &Rc<Abc>,
     body: &MethodBody,
     code: &Avm2Code,
     existing: &HashMap<i32, String, S>,
 ) -> HashMap<i32, String> {
-    let instructions = &code.code;
     let mut reserved: HashSet<String> = existing.values().cloned().collect();
     reserved.insert("this".to_string());
     reserved.extend(RESERVED_WORDS.iter().map(|word| (*word).to_string()));
-    let mut assigned: HashMap<i32, String> = HashMap::new();
-
-    let claim = |candidate: &str, reserved: &mut HashSet<String>| -> String {
-        if !reserved.contains(candidate) {
-            reserved.insert(candidate.to_string());
-            return candidate.to_string();
-        }
-        let mut suffix = 2u32;
-        loop {
-            let numbered = format!("{candidate}{suffix}");
-            if !reserved.contains(&numbered) {
-                reserved.insert(numbered.clone());
-                return numbered;
-            }
-            suffix += 1;
-        }
+    let mut walk = HeuristicWalk {
+        abc,
+        instructions: &code.code,
+        existing,
+        reserved,
+        assigned: HashMap::new(),
     };
-    let assign = |reg: i32,
-                  candidate: &str,
-                  reserved: &mut HashSet<String>,
-                  assigned: &mut HashMap<i32, String>| {
-        if reg <= 0 || assigned.contains_key(&reg) || existing.contains_key(&reg) {
-            return;
-        }
-        let name = claim(candidate, reserved);
-        assigned.insert(reg, name);
-    };
-
-    // 1. Event-handler first parameter.
-    let method = abc
-        .methods
-        .get(usize::try_from(body.method).unwrap_or(usize::MAX));
-    if let Some(method) = method
-        && let Some(&param_type) = method.params.first()
-        && param_type != 0
-        && let Some(type_name) = multiname_name(abc, param_type)
-    {
-        let segment = type_name
-            .rsplit("::")
-            .next()
-            .unwrap_or(&type_name)
-            .rsplit('.')
-            .next()
-            .unwrap_or(&type_name);
-        let synthetic =
-            !existing.contains_key(&1) || existing.get(&1).is_some_and(|name| name == "param1");
-        if synthetic && (segment == "Event" || segment.ends_with("Event")) {
-            let name = claim("event", &mut reserved);
-            assigned.insert(1, name);
-        }
-    }
-
-    // 2. Loop counters: constant-0 init (in
-    // instruction order) + in-place mutation or
-    // the getlocal/+1/setlocal idiom.
-    let mut mutated: HashSet<i32> = HashSet::new();
-    for ins in instructions {
-        if let Some(reg) = mutated_local_reg(ins) {
-            mutated.insert(reg);
-        }
-    }
-    for window in instructions.windows(4) {
-        if let (Some(reg), Some(1)) = (getlocal_reg(&window[0]), pushed_int(abc, &window[1]))
-            && window[2].definition.name == "add"
-            && setlocal_reg(&window[3]) == Some(reg)
-        {
-            mutated.insert(reg);
-        }
-    }
-    let mut counter_regs: Vec<i32> = Vec::new();
-    for (index, ins) in instructions.iter().enumerate() {
-        if pushed_int(abc, ins) == Some(0)
-            && let Some(reg) = following_setlocal(instructions, index)
-            && reg > 0
-            && mutated.contains(&reg)
-            && !counter_regs.contains(&reg)
-        {
-            counter_regs.push(reg);
-        }
-    }
-    for (index, &reg) in counter_regs.iter().enumerate() {
-        let candidate = counter_name(index);
-        assign(reg, &candidate, &mut reserved, &mut assigned);
-    }
-
-    // 3. Length assignments -> count.
-    for (index, ins) in instructions.iter().enumerate() {
-        if ins.definition.name == "getproperty"
-            && let Some(&operand) = ins.operands.first()
-            && operand > 0
-            && name_at(abc, operand).as_deref() == Some("length")
-            && let Some(reg) = following_setlocal(instructions, index)
-        {
-            assign(reg, "count", &mut reserved, &mut assigned);
-        }
-    }
-
-    // 4. Type-based definitions.
-    for (index, ins) in instructions.iter().enumerate() {
-        let type_name: Option<String> = match ins.definition.name {
-            "constructprop" => ins
-                .operands
-                .first()
-                .copied()
-                .filter(|operand| *operand > 0)
-                .and_then(|operand| name_at(abc, operand)),
-            "construct" => construct_type_name(abc, instructions, index),
-            "coerce" | "astype" => ins
-                .operands
-                .first()
-                .copied()
-                .filter(|operand| *operand > 0)
-                .and_then(|operand| name_at(abc, operand)),
-            "coerce_b" => Some("Boolean".to_string()),
-            "coerce_d" => Some("Number".to_string()),
-            "coerce_i" => Some("int".to_string()),
-            "coerce_o" => Some("Object".to_string()),
-            "coerce_s" => Some("String".to_string()),
-            "coerce_u" => Some("uint".to_string()),
-            "newcatch" => ins
-                .operands
-                .first()
-                .copied()
-                .filter(|operand| *operand >= 0)
-                .and_then(|operand| usize::try_from(operand).ok())
-                .and_then(|idx| body.exceptions.get(idx))
-                .and_then(|entry| multiname_name(abc, entry.type_name)),
-            _ => None,
-        };
-        if let Some(type_name) = type_name
-            && let Some(candidate) = type_base_name(&type_name)
-            && let Some(reg) = following_setlocal(instructions, index)
-        {
-            assign(reg, &candidate, &mut reserved, &mut assigned);
-        }
-    }
-
-    // 5. Returned variable -> result (last
-    // resort: rules above already claimed the
-    // register when more specific evidence won).
-    for reg in returned_regs(instructions) {
-        assign(reg, "result", &mut reserved, &mut assigned);
-    }
-
-    assigned
+    walk.event_param_hint(body);
+    walk.loop_counter_hints();
+    walk.length_hints();
+    walk.type_hints(body);
+    walk.returned_hints();
+    walk.assigned
 }
 
 /// Registers whose value is returned directly
