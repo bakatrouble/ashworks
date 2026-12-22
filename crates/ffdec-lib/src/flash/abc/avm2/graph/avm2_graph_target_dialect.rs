@@ -24,7 +24,6 @@ use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::true_item::TrueItem;
@@ -55,8 +54,8 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
         clippy::cast_possible_truncation,
         reason = "range-checked against i32 bounds above"
     )]
-    fn val_to_item(&self, value: &EcmaValue) -> Box<dyn GraphTargetItem> {
-        match value {
+    fn val_to_item(&self, value: &EcmaValue) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(match value {
             EcmaValue::Bool(true) => Box::new(TrueItem::new(Some(Self::dialect_ref()), None, None)),
             EcmaValue::Bool(false) => {
                 Box::new(FalseItem::new(Some(Self::dialect_ref()), None, None))
@@ -79,11 +78,7 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
             EcmaValue::Array(array) => Box::new(NewArrayAvm2Item::new(
                 None,
                 None,
-                array
-                    .values()
-                    .iter()
-                    .map(|v| crate::graph::item_arena::alloc_current(self.val_to_item(v)))
-                    .collect(),
+                array.values().iter().map(|v| self.val_to_item(v)).collect(),
             )),
             // Java valToItem has no Decimal128/Float4 arms
             // (returns null); the item forms are the port
@@ -115,17 +110,13 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
                     .get_attribute_names()
                     .map(|name| {
                         crate::graph::item_arena::alloc_current(Box::new(NameValuePair::new(
-                            crate::graph::item_arena::alloc_current(
-                                self.val_to_item(&EcmaValue::Str(name.clone())),
-                            ),
-                            Some(crate::graph::item_arena::alloc_current(
-                                self.val_to_item(&object.get_attribute(name)),
-                            )),
+                            self.val_to_item(&EcmaValue::Str(name.clone())),
+                            Some(self.val_to_item(&object.get_attribute(name))),
                         )))
                     })
                     .collect(),
             )),
-        }
+        })
     }
 
     fn does_allow_multilevel_breaks(&self) -> bool {
@@ -137,9 +128,12 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
         local_data: &LocalData,
         suffix: &str,
         temp_index: i32,
-        value: &dyn GraphTargetItem,
+        value: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_tokens::ItemTokens {
-        let value_toks = value.tokens_try_with(local_data, "", false).render_as3();
+        let value_toks = crate::graph::item_arena::with_item(value, |item| {
+            item.tokens_try_with(local_data, "", false).render_as3()
+        })
+        .unwrap_or_default();
         crate::graph::item_tokens::ItemTokens::literal_as3(&format!(
             "var _temp{suffix}_{temp_index}:* = {value_toks}"
         ))
@@ -152,29 +146,79 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
     /// otherwise (base `GraphTargetDialect.copyCoerce`).
     fn copy_coerce(
         &self,
-        coerced_original: &dyn GraphTargetItem,
-        new_value: Box<dyn GraphTargetItem>,
-    ) -> Box<dyn GraphTargetItem> {
+        coerced_original: crate::graph::item_arena::ItemId,
+        new_value: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
         use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
         use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 
-        if let Some(convert) = coerced_original.as_any().downcast_ref::<ConvertAvm2Item>() {
-            return Box::new(ConvertAvm2Item::new(
-                convert.typed_instruction(),
-                convert.typed_line_start(),
-                crate::graph::item_arena::alloc_current(new_value),
-                convert.type_item,
-            ));
+        enum Rewrap {
+            Convert(
+                Option<
+                    std::rc::Rc<
+                        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
+                    >,
+                >,
+                Option<
+                    std::rc::Rc<
+                        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
+                    >,
+                >,
+                crate::graph::item_arena::ItemId,
+            ),
+            Coerce(
+                Option<
+                    std::rc::Rc<
+                        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
+                    >,
+                >,
+                Option<
+                    std::rc::Rc<
+                        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
+                    >,
+                >,
+                crate::graph::item_arena::ItemId,
+            ),
         }
-        if let Some(coerce) = coerced_original.as_any().downcast_ref::<CoerceAvm2Item>() {
-            return Box::new(CoerceAvm2Item::new(
-                coerce.typed_instruction(),
-                coerce.typed_line_start(),
-                crate::graph::item_arena::alloc_current(new_value),
-                coerce.type_obj,
-            ));
+        let rewrap = crate::graph::item_arena::with_item(coerced_original, |item| {
+            if let Some(convert) = item.as_any().downcast_ref::<ConvertAvm2Item>() {
+                Some(Rewrap::Convert(
+                    convert.typed_instruction(),
+                    convert.typed_line_start(),
+                    convert.type_item,
+                ))
+            } else {
+                item.as_any()
+                    .downcast_ref::<CoerceAvm2Item>()
+                    .map(|coerce| {
+                        Rewrap::Coerce(
+                            coerce.typed_instruction(),
+                            coerce.typed_line_start(),
+                            coerce.type_obj,
+                        )
+                    })
+            }
+        })
+        .flatten();
+        match rewrap {
+            Some(Rewrap::Convert(instruction, line_start, type_item)) => {
+                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
+                    instruction,
+                    line_start,
+                    new_value,
+                    type_item,
+                )))
+            }
+            Some(Rewrap::Coerce(instruction, line_start, type_obj)) => {
+                crate::graph::item_arena::alloc_current(Box::new(CoerceAvm2Item::new(
+                    instruction,
+                    line_start,
+                    new_value,
+                    type_obj,
+                )))
+            }
+            None => new_value,
         }
-        new_value
     }
 }

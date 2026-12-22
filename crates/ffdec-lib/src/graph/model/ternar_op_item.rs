@@ -134,18 +134,19 @@ impl GraphTargetItem for TernarOpItem {
         {
             return on_true_type;
         }
-        let numeric = |item: &dyn GraphTargetItem| {
-            item.item_equals(&std::rc::Rc::new(
-                Box::new(TypeItem::number()) as Box<dyn GraphTargetItem>
-            )) || item.item_equals(&std::rc::Rc::new(
-                Box::new(TypeItem::int()) as Box<dyn GraphTargetItem>
-            )) || item.item_equals(&std::rc::Rc::new(
-                Box::new(TypeItem::uint()) as Box<dyn GraphTargetItem>
-            ))
+        let numeric = |id: crate::graph::item_arena::ItemId| {
+            crate::graph::item_arena::with_item(id, |item| {
+                item.item_equals(&crate::graph::unit_arena::must_rc(
+                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::number())),
+                )) || item.item_equals(&crate::graph::unit_arena::must_rc(
+                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::int())),
+                )) || item.item_equals(&crate::graph::unit_arena::must_rc(
+                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::uint())),
+                ))
+            })
+            .unwrap_or_default()
         };
-        if numeric(&**crate::graph::unit_arena::must_rc(on_true_type))
-            && numeric(&**crate::graph::unit_arena::must_rc(on_false_type))
-        {
+        if numeric(on_true_type) && numeric(on_false_type) {
             return crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()));
         }
         crate::graph::item_arena::alloc_current(Box::new(TypeItem::unknown()))

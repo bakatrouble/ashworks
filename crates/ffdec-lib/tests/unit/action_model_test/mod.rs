@@ -109,19 +109,27 @@ fn action_dialect_val_to_item_and_temporary() {
     assert!(!dialect.does_allow_multilevel_breaks());
 
     let true_item = dialect.val_to_item(&EcmaValue::Bool(true));
-    assert_eq!(render(true_item.as_ref()), "true");
+    assert_eq!(
+        render(&**ffdec_lib::graph::unit_arena::must_rc(true_item)),
+        "true"
+    );
     let text_item = dialect.val_to_item(&EcmaValue::Str("x".to_string()));
     assert_eq!(
-        text_item.get_result(),
+        ffdec_lib::graph::item_arena::with_item(text_item, |item| item.get_result()).flatten(),
         Some(EcmaValue::Str("x".to_string()))
     );
     let null_item = dialect.val_to_item(&EcmaValue::Null);
-    assert_eq!(null_item.get_result(), Some(EcmaValue::Null));
+    assert_eq!(
+        ffdec_lib::graph::item_arena::with_item(null_item, |item| item.get_result()).flatten(),
+        Some(EcmaValue::Null)
+    );
 
     let local_data = LocalData::new();
-    let value = DirectValueActionItem::new_value(PushValue::Int(1));
+    let value = ffdec_lib::graph::item_arena::alloc_current(Box::new(
+        DirectValueActionItem::new_value(PushValue::Int(1)),
+    ));
     let text = dialect
-        .temporary_declaration_tokens(&local_data, "", 3, &value)
+        .temporary_declaration_tokens(&local_data, "", 3, value)
         .render_as2();
     assert!(text.starts_with("var _temp_3"), "got: {text}");
 }

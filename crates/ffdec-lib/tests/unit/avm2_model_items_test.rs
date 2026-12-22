@@ -138,34 +138,20 @@ fn this_item_rendering() {
 #[test]
 fn dialect_val_to_item_arms() {
     let dialect = Avm2GraphTargetDialect::instance();
+    fn is_variant<T: 'static>(id: ffdec_lib::graph::item_arena::ItemId) -> bool {
+        ffdec_lib::graph::item_arena::with_item(id, |item| {
+            item.as_any().downcast_ref::<T>().is_some()
+        })
+        .unwrap_or_default()
+    }
     let int_item = dialect.val_to_item(&EcmaValue::Number(7.0));
-    assert!(
-        int_item
-            .as_any()
-            .downcast_ref::<IntegerValueAvm2Item>()
-            .is_some()
-    );
+    assert!(is_variant::<IntegerValueAvm2Item>(int_item));
     let double_item = dialect.val_to_item(&EcmaValue::Number(7.5));
-    assert!(
-        double_item
-            .as_any()
-            .downcast_ref::<DoubleValueAvm2Item>()
-            .is_some()
-    );
+    assert!(is_variant::<DoubleValueAvm2Item>(double_item));
     let string_item = dialect.val_to_item(&EcmaValue::Str("hi".to_string()));
-    assert!(
-        string_item
-            .as_any()
-            .downcast_ref::<StringAvm2Item>()
-            .is_some()
-    );
+    assert!(is_variant::<StringAvm2Item>(string_item));
     let null_item = dialect.val_to_item(&EcmaValue::Null);
-    assert!(null_item.as_any().downcast_ref::<NullAvm2Item>().is_some());
+    assert!(is_variant::<NullAvm2Item>(null_item));
     let undefined_item = dialect.val_to_item(&EcmaValue::Undefined);
-    assert!(
-        undefined_item
-            .as_any()
-            .downcast_ref::<UndefinedAvm2Item>()
-            .is_some()
-    );
+    assert!(is_variant::<UndefinedAvm2Item>(undefined_item));
 }

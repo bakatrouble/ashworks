@@ -204,7 +204,6 @@ clone_box|graph/type_function_item.rs|1
 clone_box|graph/type_item.rs|1
 dyn-target|flash/abc/avm2/avm2_code/to_graph_target_items.rs|2
 dyn-target|flash/abc/avm2/deobfuscation/simple_old/mod.rs|2
-dyn-target|flash/abc/avm2/graph/avm2_graph_target_dialect.rs|5
 dyn-target|flash/abc/avm2/instructions/ins_behavior/ir_helpers.rs|1
 dyn-target|flash/abc/avm2/instructions/ins_behavior/mod.rs|1
 dyn-target|flash/abc/avm2/instructions/ins_behavior/multiname_to_type.rs|1
@@ -358,7 +357,6 @@ dyn-target|flash/abc/avm2/model/with_end_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/with_object_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/xml_avm2_item.rs|1
 dyn-target|flash/action/action_graph/translate.rs|3
-dyn-target|flash/action/action_graph_target_dialect.rs|2
 dyn-target|flash/action/as2/uninitialized_class_fields_detector/mod.rs|6
 dyn-target|flash/action/cleaners/clean_actions.rs|2
 dyn-target|flash/action/model/action_item.rs|5
@@ -430,7 +428,6 @@ dyn-target|flash/source_generator_local_data.rs|1
 dyn-target|graph/graph/handle_loop_tail.rs|1
 dyn-target|graph/graph/process_ifs.rs|4
 dyn-target|graph/graph/process_switches.rs|2
-dyn-target|graph/graph_target_dialect.rs|5
 dyn-target|graph/graph_target_item/defaults.rs|1
 dyn-target|graph/graph_target_item/helpers.rs|4
 dyn-target|graph/graph_target_item/mod.rs|1
@@ -470,7 +467,7 @@ dyn-target|graph/model/shared_item/target_impl.rs|1
 dyn-target|graph/model/swap_item.rs|1
 dyn-target|graph/model/switch_item.rs|1
 dyn-target|graph/model/temporary_item.rs|1
-dyn-target|graph/model/ternar_op_item.rs|5
+dyn-target|graph/model/ternar_op_item.rs|1
 dyn-target|graph/model/true_item.rs|1
 dyn-target|graph/model/unary_op_item.rs|1
 dyn-target|graph/model/unbounded_type_item.rs|2

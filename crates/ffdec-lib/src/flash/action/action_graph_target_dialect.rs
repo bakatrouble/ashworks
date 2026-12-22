@@ -20,7 +20,6 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::true_item::TrueItem;
@@ -50,8 +49,8 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
         "Action".to_string()
     }
 
-    fn val_to_item(&self, value: &EcmaValue) -> Box<dyn GraphTargetItem> {
-        match value {
+    fn val_to_item(&self, value: &EcmaValue) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(match value {
             EcmaValue::Bool(true) => Box::new(TrueItem::new(Some(Self::dialect_ref()), None, None)),
             EcmaValue::Bool(false) => {
                 Box::new(FalseItem::new(Some(Self::dialect_ref()), None, None))
@@ -75,11 +74,7 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
             EcmaValue::Array(array) => Box::new(InitArrayActionItem::new(
                 None,
                 None,
-                array
-                    .values()
-                    .iter()
-                    .map(|v| crate::graph::item_arena::alloc_current(self.val_to_item(v)))
-                    .collect(),
+                array.values().iter().map(|v| self.val_to_item(v)).collect(),
             )),
             // Java valToItem has no Decimal128/Float4 arms
             // (returns null); item forms are stand-ins.
@@ -107,16 +102,12 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
                 let mut names = Vec::new();
                 let mut values = Vec::new();
                 for name in object.get_attribute_names() {
-                    names.push(crate::graph::item_arena::alloc_current(
-                        self.val_to_item(&EcmaValue::Str(name.clone())),
-                    ));
-                    values.push(crate::graph::item_arena::alloc_current(
-                        self.val_to_item(&object.get_attribute(name)),
-                    ));
+                    names.push(self.val_to_item(&EcmaValue::Str(name.clone())));
+                    values.push(self.val_to_item(&object.get_attribute(name)));
                 }
                 Box::new(InitObjectActionItem::new(None, None, names, values))
             }
-        }
+        })
     }
 
     fn does_allow_multilevel_breaks(&self) -> bool {
@@ -128,9 +119,12 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
         local_data: &LocalData,
         suffix: &str,
         temp_index: i32,
-        value: &dyn GraphTargetItem,
+        value: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_tokens::ItemTokens {
-        let value_toks = value.tokens_try_with(local_data, "", false).render_as2();
+        let value_toks = crate::graph::item_arena::with_item(value, |item| {
+            item.tokens_try_with(local_data, "", false).render_as2()
+        })
+        .unwrap_or_default();
         crate::graph::item_tokens::ItemTokens::literal_as2(&format!(
             "var _temp{suffix}_{temp_index} = {value_toks}"
         ))

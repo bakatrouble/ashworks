@@ -81,7 +81,19 @@ fn avm2_dialect_basics() {
     assert_eq!(dialect.get_name(), "AVM2");
     assert!(dialect.does_allow_multilevel_breaks());
     let true_item = dialect.val_to_item(&EcmaValue::Bool(true));
-    assert!(true_item.as_any().downcast_ref::<TrueItem>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(true_item, |item| item
+            .as_any()
+            .downcast_ref::<TrueItem>()
+            .is_some())
+        .unwrap_or_default()
+    );
     let false_item = dialect.val_to_item(&EcmaValue::Bool(false));
-    assert!(false_item.as_any().downcast_ref::<FalseItem>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(false_item, |item| item
+            .as_any()
+            .downcast_ref::<FalseItem>()
+            .is_some())
+        .unwrap_or_default()
+    );
 }

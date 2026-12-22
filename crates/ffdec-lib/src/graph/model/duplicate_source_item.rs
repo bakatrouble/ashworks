@@ -87,12 +87,7 @@ impl DuplicateSourceItem {
             if self.declaration {
                 if let Some(dialect) = &self.base.dialect {
                     return dialect
-                        .temporary_declaration_tokens(
-                            local_data,
-                            "",
-                            self.temp_index,
-                            &**crate::graph::unit_arena::must_rc(val),
-                        )
+                        .temporary_declaration_tokens(local_data, "", self.temp_index, val)
                         .into_as3();
                 }
                 return String::new();

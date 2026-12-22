@@ -40,7 +40,7 @@ pub fn simplify_something(
     match &rc.base().dialect {
         Some(dialect) => {
             let converted_item = dialect.val_to_item(&converted);
-            crate::graph::item_arena::alloc_current(dialect.copy_coerce(&**rc, converted_item))
+            dialect.copy_coerce(item, converted_item)
         }
         None => item,
     }

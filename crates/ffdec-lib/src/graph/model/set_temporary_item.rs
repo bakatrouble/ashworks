@@ -95,12 +95,7 @@ impl SetTemporaryItem {
                 if let Some(dialect) = &self.base.dialect {
                     let suffix = if SHOW_SUFFIX { self.suffix() } else { "" };
                     return dialect
-                        .temporary_declaration_tokens(
-                            local_data,
-                            suffix,
-                            self.temp_index,
-                            &**crate::graph::unit_arena::must_rc(val),
-                        )
+                        .temporary_declaration_tokens(local_data, suffix, self.temp_index, val)
                         .into_as3();
                 }
                 return String::new();

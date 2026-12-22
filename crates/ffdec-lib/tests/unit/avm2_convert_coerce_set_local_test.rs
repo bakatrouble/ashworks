@@ -205,9 +205,17 @@ fn dialect_copy_coerce_rewraps_convert_and_coerce() {
         ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
         ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::int())),
     );
-    let copied = dialect.copy_coerce(&convert, int_item(9));
+    let convert_id = ffdec_lib::graph::item_arena::alloc_current(Box::new(convert));
+    let copied = dialect.copy_coerce(
+        convert_id,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(9)),
+    );
     assert!(
-        copied.as_any().downcast_ref::<ConvertAvm2Item>().is_some(),
+        ffdec_lib::graph::item_arena::with_item(copied, |item| item
+            .as_any()
+            .downcast_ref::<ConvertAvm2Item>()
+            .is_some())
+        .unwrap_or_default(),
         "convert copy must stay Convert"
     );
     // Coerce arm: new value re-wrapped as Coerce.
@@ -217,19 +225,33 @@ fn dialect_copy_coerce_rewraps_convert_and_coerce() {
         ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
         ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::int())),
     );
-    let copied = dialect.copy_coerce(&coerce, int_item(9));
+    let coerce_id = ffdec_lib::graph::item_arena::alloc_current(Box::new(coerce));
+    let copied = dialect.copy_coerce(
+        coerce_id,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(9)),
+    );
     assert!(
-        copied.as_any().downcast_ref::<CoerceAvm2Item>().is_some(),
+        ffdec_lib::graph::item_arena::with_item(copied, |item| item
+            .as_any()
+            .downcast_ref::<CoerceAvm2Item>()
+            .is_some())
+        .unwrap_or_default(),
         "coerce copy must stay Coerce"
     );
     // Other items: identity (new value returned as-is).
-    let plain = IntegerValueAvm2Item::new(None, None, 5);
-    let copied = dialect.copy_coerce(&plain, int_item(9));
+    let plain_id = ffdec_lib::graph::item_arena::alloc_current(Box::new(
+        IntegerValueAvm2Item::new(None, None, 5),
+    ));
+    let copied = dialect.copy_coerce(
+        plain_id,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(9)),
+    );
     assert!(
-        copied
+        ffdec_lib::graph::item_arena::with_item(copied, |item| item
             .as_any()
             .downcast_ref::<IntegerValueAvm2Item>()
-            .is_some(),
+            .is_some())
+        .unwrap_or_default(),
         "plain copy stays plain"
     );
 }
