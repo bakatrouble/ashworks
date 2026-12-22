@@ -7,6 +7,7 @@ use ash_xfl::{Frame as XflFrame, Timeline as XflTimeline};
 use ash_xfl::{Layer, LayerType, RawAttrs, SoundEnvelopePoint};
 
 use crate::flash::timeline::builder::Timeline;
+use crate::flash::timeline::frame::Frame;
 
 use super::KEY_MODE_NORMAL;
 use super::scene::{convert_scene, empty_frame};
@@ -15,13 +16,6 @@ use crate::flash::xfl::converter::character::character_id;
 use crate::flash::xfl::converter::context::Converter;
 use crate::flash::xfl::converter::media::sound_usage_attrs;
 
-#[expect(
-    clippy::too_many_lines,
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap,
-    reason = "convertSoundLayer with int frame indices"
-)]
 pub(super) fn convert_sound_layers(
     converter: &mut Converter<'_>,
     timeline: &Timeline,
@@ -34,27 +28,86 @@ pub(super) fn convert_sound_layers(
     // Stream ranges for this container.
     if let Some(ranges) = timeline.sound_stream_ranges.get(&timeline.id) {
         for range in ranges {
+            if let Some(layer) = convert_one_sound_layer(
+                converter,
+                scene_start,
+                frame_count,
+                sound_layer_index,
+                SoundLayerSource::Stream(range),
+            ) {
+                layers.push(layer);
+                sound_layer_index += 1;
+            }
+        }
+    }
+    // Start sounds per frame.
+    for (offset, frame) in timeline
+        .frames
+        .iter()
+        .enumerate()
+        .skip(scene_start)
+        .take(frame_count)
+    {
+        for i in 0..frame.sounds.len() {
+            if let Some(layer) = convert_one_sound_layer(
+                converter,
+                scene_start,
+                frame_count,
+                sound_layer_index,
+                SoundLayerSource::Start(frame, i, offset),
+            ) {
+                layers.push(layer);
+                sound_layer_index += 1;
+            }
+        }
+    }
+    layers
+}
+
+/// Source of one sound layer in
+/// [`convert_one_sound_layer`].
+#[derive(Clone, Copy)]
+enum SoundLayerSource<'a> {
+    Stream(&'a SoundStreamFrameRange),
+    Start(&'a Frame, usize, usize),
+}
+
+/// One sound layer of [`convert_sound_layers`].
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_possible_wrap,
+    reason = "convertSoundLayer with int frame indices"
+)]
+fn convert_one_sound_layer(
+    converter: &mut Converter<'_>,
+    scene_start: usize,
+    frame_count: usize,
+    sound_layer_index: i32,
+    source: SoundLayerSource<'_>,
+) -> Option<Layer> {
+    match source {
+        SoundLayerSource::Stream(range) => {
             let stream_start = range.start_frame;
             if stream_start < scene_start as i32
                 || stream_start >= (scene_start + frame_count) as i32
             {
-                continue;
+                return None;
             }
             let start = (stream_start as usize) - scene_start;
             let sound_name = stream_range_name(range);
             if !converter.files.iter().any(|(name, _)| name == &sound_name) {
-                continue;
+                return None;
             }
             let mut frames = Vec::new();
             if start != 0 {
                 frames.push(empty_frame(0, start as u32));
             }
-            let mut raw = RawAttrs::from([
+            let raw = RawAttrs::from([
                 ("keyMode".to_string(), KEY_MODE_NORMAL.to_string()),
                 ("soundName".to_string(), sound_name),
                 ("soundSync".to_string(), "stream".to_string()),
             ]);
-            let _ = &mut raw;
             frames.push(XflFrame {
                 index: scene_start + start,
                 duration: (frame_count - start) as u32,
@@ -75,27 +128,11 @@ pub(super) fn convert_sound_layers(
                 raw_attrs: raw,
             });
             let color = converter.next_outline_color();
-            layers.push(Layer {
-                name: Some(format!("Sound Layer {sound_layer_index}")),
-                layer_type: LayerType::Normal,
-                parent_layer_index: None,
-                frames,
-                children: Vec::new(),
-                raw_attrs: RawAttrs::from([("color".to_string(), color)]),
-            });
-            sound_layer_index += 1;
+            Some(sound_layer(sound_layer_index, frames, color))
         }
-    }
-    // Start sounds per frame.
-    for (offset, frame) in timeline
-        .frames
-        .iter()
-        .enumerate()
-        .skip(scene_start)
-        .take(frame_count)
-    {
-        for (i, sound_id) in frame.sounds.iter().enumerate() {
-            let resolved_id = if *sound_id == -1 {
+        SoundLayerSource::Start(frame, i, offset) => {
+            let sound_id = frame.sounds[i];
+            let resolved_id = if sound_id == -1 {
                 match frame.sound_classes.get(i).and_then(|c| c.as_deref()) {
                     Some(class) => converter
                         .swf
@@ -105,18 +142,16 @@ pub(super) fn convert_sound_layers(
                     None => -1,
                 }
             } else {
-                *sound_id
+                sound_id
             };
             if resolved_id == -1 {
-                continue;
+                return None;
             }
-            let Some(info) = frame.sound_infos.get(i) else {
-                continue;
-            };
+            let info = frame.sound_infos.get(i)?;
             let (attrs, envelope) = sound_usage_attrs(converter, resolved_id, info);
             let sound_name = attrs.get("soundName").cloned().unwrap_or_default();
             if !converter.files.iter().any(|(name, _)| name == &sound_name) {
-                continue;
+                return None;
             }
             let start = offset - scene_start;
             let mut frames = Vec::new();
@@ -140,18 +175,22 @@ pub(super) fn convert_sound_layers(
                 raw_attrs: raw,
             });
             let color = converter.next_outline_color();
-            layers.push(Layer {
-                name: Some(format!("Sound Layer {sound_layer_index}")),
-                layer_type: LayerType::Normal,
-                parent_layer_index: None,
-                frames,
-                children: Vec::new(),
-                raw_attrs: RawAttrs::from([("color".to_string(), color)]),
-            });
-            sound_layer_index += 1;
+            Some(sound_layer(sound_layer_index, frames, color))
         }
     }
-    layers
+}
+
+/// One named sound layer of
+/// [`convert_one_sound_layer`].
+fn sound_layer(sound_layer_index: i32, frames: Vec<XflFrame>, color: String) -> Layer {
+    Layer {
+        name: Some(format!("Sound Layer {sound_layer_index}")),
+        layer_type: LayerType::Normal,
+        parent_layer_index: None,
+        frames,
+        children: Vec::new(),
+        raw_attrs: RawAttrs::from([("color".to_string(), color)]),
+    }
 }
 
 fn stream_range_name(range: &SoundStreamFrameRange) -> String {
