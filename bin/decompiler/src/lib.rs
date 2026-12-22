@@ -86,6 +86,7 @@ pub fn resolve_threads(requested: Option<usize>) -> usize {
     }
 }
 
+use ffdec_lib::flash::abc::types::method_body::install_panic_message_hook;
 /// Panic payload to a one-line message (shared ffdec-lib mapping).
 pub(crate) use ffdec_lib::flash::abc::types::method_body::panic_message;
 
@@ -276,7 +277,7 @@ pub fn run(
     stdout: &mut impl std::fmt::Write,
     stderr: &mut impl std::fmt::Write,
 ) -> ExitCode {
-    ffdec_lib::flash::abc::types::method_body::install_panic_message_hook();
+    install_panic_message_hook();
     run_inner(args, stdout, stderr)
 }
 

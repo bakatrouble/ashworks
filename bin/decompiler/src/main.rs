@@ -3,6 +3,7 @@
 //! to [`ash_decompiler::run`] (mirrors the other workspace
 //! CLIs' thin-bin shape).
 
+use ffdec_lib::ir::counters::snapshot;
 use std::process::ExitCode;
 
 /// Adapter letting [`ash_decompiler::run`] write to real stdio
@@ -33,7 +34,7 @@ fn main() -> ExitCode {
     //  perf evidence hook: print IR/deobfuscator
     // counters when FFDEC_IR_COUNTERS is set.
     if std::env::var_os("FFDEC_IR_COUNTERS").is_some() {
-        let c = ffdec_lib::ir::counters::snapshot();
+        let c = snapshot();
         eprintln!(
             "IR_COUNTERS cloned_items={} path_steps={} conversions={} budget_trips={} computed_skips={}",
             c.cloned_items, c.path_steps, c.conversions, c.budget_trips, c.computed_skips

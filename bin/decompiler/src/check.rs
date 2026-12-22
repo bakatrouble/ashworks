@@ -36,6 +36,7 @@ use crate::check_avm1::{
     Avm1Failure, code_kind, collect_avm1_blocks, decompile_avm1_blocks, has_avm2_tag,
 };
 use crate::{one_line, panic_message};
+use ffdec_lib::flash::abc::sloppy_warnings::SloppyWarning;
 
 /// One failed body (or the single synthetic entry for
 /// parse/panic/decode failures, which uses body/method 0).
@@ -384,10 +385,7 @@ fn scan_obfuscation(data: &[u8], threads: usize) -> crate::obfuscation::Obfuscat
     }
 }
 
-fn scan_warnings(
-    data: &[u8],
-    threads: usize,
-) -> Vec<ffdec_lib::flash::abc::sloppy_warnings::SloppyWarning> {
+fn scan_warnings(data: &[u8], threads: usize) -> Vec<SloppyWarning> {
     match catch_unwind(AssertUnwindSafe(|| {
         Swf::from_bytes_with_threads(data, threads)
             .map(|swf| crate::warnings::warnings_for_swf(&swf))
