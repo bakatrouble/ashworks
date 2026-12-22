@@ -54,10 +54,6 @@ impl Lower<'_> {
 
     /// Lower one IR statement. Constructs without a structural
     /// mapping render through the token printer raw.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "exhaustive Stmt dispatch table kept in one match"
-    )]
     pub(crate) fn stmt(&self, stmt: &Stmt) -> ast::Statement {
         match stmt {
             Stmt::Expr(expr) => self.expr_stmt(stmt, expr),
@@ -138,6 +134,13 @@ impl Lower<'_> {
                     .as_ref()
                     .map_or_else(|| ast::Expr::raw_text(String::new()), |v| self.expr(v)),
             )),
+            _ => self.stmt_rest(stmt),
+        }
+    }
+
+    /// Second dispatch group of [`Self::stmt`].
+    fn stmt_rest(&self, stmt: &Stmt) -> ast::Statement {
+        match stmt {
             Stmt::If {
                 cond, then_, els, ..
             } => self.if_stmt(cond, then_, els),
@@ -212,6 +215,13 @@ impl Lower<'_> {
                 Span::default(),
                 ast::StatementKind::Throw(vec![self.expr(value)]),
             ),
+            _ => self.stmt_rest2(stmt),
+        }
+    }
+
+    /// Third dispatch group of [`Self::stmt`].
+    fn stmt_rest2(&self, stmt: &Stmt) -> ast::Statement {
+        match stmt {
             Stmt::Break {
                 label,
                 script_end_return,

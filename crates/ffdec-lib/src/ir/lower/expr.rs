@@ -13,10 +13,6 @@ impl Lower<'_> {
     /// Lower an IR expression to a spanless asc expression.
     /// Constructs without a structural mapping yet render
     /// through the token printer into raw text.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "exhaustive ExprKind dispatch table kept in one match"
-    )]
     pub(crate) fn expr(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
             ExprKind::Lit(lit) => values::lit_expr(lit),
@@ -114,6 +110,13 @@ impl Lower<'_> {
             } => ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern(&format!(
                 "_temp_{index}"
             )))),
+            _ => self.expr_rest(expr),
+        }
+    }
+
+    /// Second dispatch group of [`Self::expr`].
+    fn expr_rest(&self, expr: &ExprRef) -> ast::Expr {
+        match &expr.kind {
             ExprKind::Paren(inner) => {
                 if let ExprKind::Comma(items) = &inner.kind {
                     // The comma's own Paren is the group.
@@ -145,6 +148,13 @@ impl Lower<'_> {
                         .unwrap_or_else(|| self.raw_expr(expr))
                 }
             }
+            _ => self.expr_rest2(expr),
+        }
+    }
+
+    /// Third dispatch group of [`Self::expr`].
+    fn expr_rest2(&self, expr: &ExprRef) -> ast::Expr {
+        match &expr.kind {
             ExprKind::AssignLocal {
                 reg,
                 value,

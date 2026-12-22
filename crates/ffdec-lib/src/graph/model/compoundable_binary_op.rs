@@ -4,9 +4,28 @@
 //! targets such as `+=`).
 
 use super::binary_op::BinaryOp;
+use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
+use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
+use crate::flash::abc::avm2::model::operations::bit_and_avm2_item::BitAndAvm2Item;
+use crate::flash::abc::avm2::model::operations::bit_or_avm2_item::BitOrAvm2Item;
+use crate::flash::abc::avm2::model::operations::bit_xor_avm2_item::BitXorAvm2Item;
+use crate::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
+use crate::flash::abc::avm2::model::operations::lshift_avm2_item::LShiftAvm2Item;
+use crate::flash::abc::avm2::model::operations::modulo_avm2_item::ModuloAvm2Item;
+use crate::flash::abc::avm2::model::operations::multiply_avm2_item::MultiplyAvm2Item;
+use crate::flash::abc::avm2::model::operations::rshift_avm2_item::RShiftAvm2Item;
+use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
+use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
+use crate::flash::action::model::operations::{
+    AddActionItem, AndActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem,
+    DivideActionItem, LShiftActionItem, ModuloActionItem, MultiplyActionItem, OrActionItem,
+    RShiftActionItem, SubtractActionItem, URShiftActionItem,
+};
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
+use crate::graph::model::and_or_items::{AndItem, OrItem};
+use crate::graph::model::binary_op_item::BinaryOpItemBase;
 
 /// Compoundable binary operation (Java `CompoundableBinaryOp`).
 pub trait CompoundableBinaryOp: BinaryOp {}
@@ -22,31 +41,7 @@ pub fn binary_op_sides(item_id: ItemId) -> Option<BinaryOpSides> {
     with_item(item_id, |item| binary_op_sides_inner(item)).flatten()
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn binary_op_sides_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<BinaryOpSides> {
-    use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
-    use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
-    use crate::flash::abc::avm2::model::operations::bit_and_avm2_item::BitAndAvm2Item;
-    use crate::flash::abc::avm2::model::operations::bit_or_avm2_item::BitOrAvm2Item;
-    use crate::flash::abc::avm2::model::operations::bit_xor_avm2_item::BitXorAvm2Item;
-    use crate::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
-    use crate::flash::abc::avm2::model::operations::lshift_avm2_item::LShiftAvm2Item;
-    use crate::flash::abc::avm2::model::operations::modulo_avm2_item::ModuloAvm2Item;
-    use crate::flash::abc::avm2::model::operations::multiply_avm2_item::MultiplyAvm2Item;
-    use crate::flash::abc::avm2::model::operations::rshift_avm2_item::RShiftAvm2Item;
-    use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
-    use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
-    use crate::flash::action::model::operations::{
-        AddActionItem, AndActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem,
-        DivideActionItem, LShiftActionItem, ModuloActionItem, MultiplyActionItem, OrActionItem,
-        RShiftActionItem, SubtractActionItem, URShiftActionItem,
-    };
-    use crate::graph::model::and_or_items::{AndItem, OrItem};
-    use crate::graph::model::binary_op_item::BinaryOpItemBase;
-
     fn sides(base: &BinaryOpItemBase) -> BinaryOpSides {
         (base.left_side, base.right_side, base.operator.clone())
     }
@@ -146,25 +141,6 @@ pub fn is_compoundable_binary_op(item_id: ItemId) -> bool {
 }
 
 fn is_compoundable_binary_op_inner<T: GraphTargetItem + ?Sized>(item: &T) -> bool {
-    use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
-    use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
-    use crate::flash::abc::avm2::model::operations::bit_and_avm2_item::BitAndAvm2Item;
-    use crate::flash::abc::avm2::model::operations::bit_or_avm2_item::BitOrAvm2Item;
-    use crate::flash::abc::avm2::model::operations::bit_xor_avm2_item::BitXorAvm2Item;
-    use crate::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
-    use crate::flash::abc::avm2::model::operations::lshift_avm2_item::LShiftAvm2Item;
-    use crate::flash::abc::avm2::model::operations::modulo_avm2_item::ModuloAvm2Item;
-    use crate::flash::abc::avm2::model::operations::multiply_avm2_item::MultiplyAvm2Item;
-    use crate::flash::abc::avm2::model::operations::rshift_avm2_item::RShiftAvm2Item;
-    use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
-    use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
-    use crate::flash::action::model::operations::{
-        AddActionItem, AndActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem,
-        DivideActionItem, LShiftActionItem, ModuloActionItem, MultiplyActionItem, OrActionItem,
-        RShiftActionItem, SubtractActionItem, URShiftActionItem,
-    };
-    use crate::graph::model::and_or_items::{AndItem, OrItem};
-
     let any = item.as_any();
     any.downcast_ref::<AddAvm2Item>().is_some()
         || any.downcast_ref::<SubtractAvm2Item>().is_some()
