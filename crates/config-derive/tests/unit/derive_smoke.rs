@@ -76,7 +76,7 @@ struct Cli {
 
 fn parse(raw: &[&str]) -> Dummy {
     let argv: Vec<String> = std::iter::once("dummy".to_string())
-        .chain(raw.iter().map(std::string::ToString::to_string))
+        .chain(raw.iter().map(ToString::to_string))
         .collect();
     Cli::try_parse_from(argv).expect("parse").dummy
 }
