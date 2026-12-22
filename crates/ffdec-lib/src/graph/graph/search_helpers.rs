@@ -4,7 +4,7 @@
 //! continues-command search. See `print_helpers.rs` for the
 //! module-level porting notes.
 
-use crate::graph::block::{block_subs_mut, block_subs_ref, is_block_item};
+use crate::graph::block::{block_subs_ref, is_block_item, with_block_subs_mut};
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::continue_item::ContinueItem;
@@ -151,12 +151,12 @@ impl Graph {
             {
                 count += 1;
             }
-            if is_block_item(item)
-                && let Some(subs) = block_subs_ref(item)
+            if is_block_item(*id)
+                && let Some(subs) = block_subs_ref(*id)
             {
                 // Recurse through reference subs (read-only count;
                 // Java `Block.getSubs()` is a live view).
-                for sub in subs {
+                for sub in &subs {
                     count += Self::count_continues_commands(sub, loop_id);
                 }
             }
@@ -191,12 +191,13 @@ impl Graph {
                 }
                 return true;
             }
-            if is_block_item(arena.borrow().get(id)) {
+            if is_block_item(id) {
                 let mut sub_lists: Vec<Vec<crate::graph::item_arena::ItemId>> = {
                     let mut arena = arena.borrow_mut();
-                    block_subs_mut(arena.get_mut(id)).map_or_else(Vec::new, |subs| {
+                    with_block_subs_mut(arena.get_mut(id), |subs| {
                         subs.iter().map(|s| (**s).clone()).collect()
                     })
+                    .unwrap_or_default()
                 };
                 let mut inserted = false;
                 for sub in &mut sub_lists {
@@ -207,11 +208,11 @@ impl Graph {
                 }
                 if !sub_lists.is_empty() {
                     let mut arena = arena.borrow_mut();
-                    if let Some(subs) = block_subs_mut(arena.get_mut(id)) {
-                        for (dst, src) in subs.into_iter().zip(sub_lists) {
-                            *dst = src;
+                    with_block_subs_mut(arena.get_mut(id), |subs| {
+                        for (dst, src) in subs.iter_mut().zip(sub_lists) {
+                            **dst = src;
                         }
-                    }
+                    });
                 }
                 if inserted {
                     return true;

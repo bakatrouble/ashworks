@@ -4,7 +4,7 @@
 //! (`propagateBreaks`/`changeBreakToBreak` moved to
 //! the IR in step 5a, `ir::propagate_*`.)
 
-use crate::graph::block::block_subs_mut;
+use crate::graph::block::with_block_subs_mut;
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -36,20 +36,21 @@ impl Graph {
         };
         let mut sub_lists: Vec<Vec<ItemId>> = {
             let mut arena = arena.borrow_mut();
-            block_subs_mut(arena.get_mut(id)).map_or_else(Vec::new, |subs| {
+            with_block_subs_mut(arena.get_mut(id), |subs| {
                 subs.iter().map(|s| (**s).clone()).collect()
             })
+            .unwrap_or_default()
         };
         for sub in &mut sub_lists {
             Self::change_continue_to_break_ids(sub, continue_loop_id, break_loop_id, graph);
         }
         if !sub_lists.is_empty() {
             let mut arena = arena.borrow_mut();
-            if let Some(subs) = block_subs_mut(arena.get_mut(id)) {
-                for (dst, src) in subs.into_iter().zip(sub_lists) {
-                    *dst = src;
+            with_block_subs_mut(arena.get_mut(id), |subs| {
+                for (dst, src) in subs.iter_mut().zip(sub_lists) {
+                    **dst = src;
                 }
-            }
+            });
         }
         let mut arena = arena.borrow_mut();
         if let Some(switch_item) = arena.get_mut(id).as_any_mut().downcast_mut::<SwitchItem>() {
@@ -81,7 +82,7 @@ impl Graph {
         };
         for idx in 0..items.len() {
             let id = items[idx];
-            if crate::graph::block::is_block_item(arena.borrow().get(id)) {
+            if crate::graph::block::is_block_item(id) {
                 Self::change_continue_to_break_block_ids(
                     id,
                     continue_loop_id,

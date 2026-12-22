@@ -5,7 +5,7 @@
 //! `resolvePopsAfterExitIfs` moved to the IR in
 //! , `ir::final_passes` / `ir::resolve_pops`.)
 
-use crate::graph::block::{block_subs_mut, is_block_item};
+use crate::graph::block::{is_block_item, with_block_subs_mut};
 use crate::graph::graph::Graph;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::if_item::IfItem;
@@ -64,12 +64,13 @@ impl Graph {
             }
             return;
         }
-        if is_block_item(arena.borrow().get(id)) {
+        if is_block_item(id) {
             let sub_lists: Vec<Vec<ItemId>> = {
                 let mut arena = arena.borrow_mut();
-                block_subs_mut(arena.get_mut(id)).map_or_else(Vec::new, |subs| {
+                with_block_subs_mut(arena.get_mut(id), |subs| {
                     subs.iter().map(|s| (**s).clone()).collect()
                 })
+                .unwrap_or_default()
             };
             for sub in sub_lists {
                 for child in sub {

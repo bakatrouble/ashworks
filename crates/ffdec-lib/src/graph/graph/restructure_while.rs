@@ -6,7 +6,7 @@
 //! Java mutates live lists; here the while item's command
 //! list is taken out, restructured, and put back.
 
-use crate::graph::block::{block_subs_mut, block_subs_ref, is_block_item};
+use crate::graph::block::{block_subs_ref, is_block_item, with_block_subs_mut};
 use crate::graph::graph::Graph;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
@@ -262,10 +262,10 @@ impl Graph {
             {
                 count += 1;
             }
-            if is_block_item(item)
-                && let Some(subs) = block_subs_ref(item)
+            if is_block_item(*id)
+                && let Some(subs) = block_subs_ref(*id)
             {
-                for sub in subs {
+                for sub in &subs {
                     count += Self::count_breaks_of_loop(sub, loop_id);
                 }
             }
@@ -320,13 +320,14 @@ impl Graph {
                 if !clone_items {
                     return;
                 }
-            } else if is_block_item(arena.borrow().get(commands[i])) {
+            } else if is_block_item(commands[i]) {
                 let mut stop = false;
                 let mut sub_lists: Vec<Vec<ItemId>> = {
                     let mut arena_b = arena.borrow_mut();
-                    block_subs_mut(arena_b.get_mut(commands[i])).map_or_else(Vec::new, |subs| {
+                    with_block_subs_mut(arena_b.get_mut(commands[i]), |subs| {
                         subs.iter().map(|s| (**s).clone()).collect()
                     })
+                    .unwrap_or_default()
                 };
                 for sub in &mut sub_lists {
                     Self::insert_before_breaks_of_loop(sub, loop_id, to_insert, clone_items);
@@ -337,11 +338,11 @@ impl Graph {
                 }
                 if !sub_lists.is_empty() {
                     let mut arena_b = arena.borrow_mut();
-                    if let Some(subs) = block_subs_mut(arena_b.get_mut(commands[i])) {
-                        for (dst, src) in subs.into_iter().zip(sub_lists) {
-                            *dst = src;
+                    with_block_subs_mut(arena_b.get_mut(commands[i]), |subs| {
+                        for (dst, src) in subs.iter_mut().zip(sub_lists) {
+                            **dst = src;
                         }
-                    }
+                    });
                 }
                 if stop {
                     return;

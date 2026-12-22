@@ -186,7 +186,9 @@ fn filter_and_for_in_items() {
     );
     let text = render(&for_in, &local_data);
     assert!(text.starts_with("for(1 in 2)"), "got: {text}");
-    assert!(is_block_item(&for_in));
+    assert!(is_block_item(ffdec_lib::graph::item_arena::alloc_current(
+        Box::new(for_in.clone())
+    )));
     assert!(!for_in.needs_semicolon());
 
     let for_each = ForEachInAvm2Item::new(
@@ -198,7 +200,9 @@ fn filter_and_for_in_items() {
     );
     let text = render(&for_each, &local_data);
     assert!(text.starts_with("for each(1 in 2)"), "got: {text}");
-    assert!(is_block_item(&for_each));
+    assert!(is_block_item(ffdec_lib::graph::item_arena::alloc_current(
+        Box::new(for_each.clone())
+    )));
 }
 
 #[test]
@@ -224,7 +228,9 @@ fn try_item_printing_and_block() {
     assert!(text.contains("try"), "got: {text}");
     assert!(text.contains("catch(bar:Foo)"), "got: {text}");
     assert!(!text.contains("finally"), "got: {text}");
-    assert!(is_block_item(&try_item));
+    assert!(is_block_item(ffdec_lib::graph::item_arena::alloc_current(
+        Box::new(try_item.clone())
+    )));
 
     let try_finally = TryAvm2Item::new(
         Some(ids(vec![int_item(1)])),

@@ -9,7 +9,7 @@
 //! `checkContinueAtTheEnd` removal loop removes while
 //! iterating (skipping elements) — replicated literally.
 
-use crate::graph::block::{block_subs_mut, is_block_item};
+use crate::graph::block::{is_block_item, with_block_subs_mut};
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -58,16 +58,17 @@ impl Graph {
         let mut i = 0;
         while i < list.len() {
             let id = list[i];
-            if is_block_item(arena.borrow().get(id)) {
+            if is_block_item(id) {
                 let loop_ref = {
                     let arena = arena.borrow();
                     as_loop_item(arena.get(id)).map(|li| li.loop_ref().clone())
                 };
                 let mut sub_lists: Vec<Vec<ItemId>> = {
                     let mut arena = arena.borrow_mut();
-                    block_subs_mut(arena.get_mut(id)).map_or_else(Vec::new, |subs| {
+                    with_block_subs_mut(arena.get_mut(id), |subs| {
                         subs.iter().map(|s| (**s).clone()).collect()
                     })
+                    .unwrap_or_default()
                 };
                 for sub in &mut sub_lists {
                     Self::process_ifs_ids(sub);
@@ -77,11 +78,11 @@ impl Graph {
                 }
                 if !sub_lists.is_empty() {
                     let mut arena = arena.borrow_mut();
-                    if let Some(subs) = block_subs_mut(arena.get_mut(id)) {
-                        for (dst, src) in subs.into_iter().zip(sub_lists) {
-                            *dst = src;
+                    with_block_subs_mut(arena.get_mut(id), |subs| {
+                        for (dst, src) in subs.iter_mut().zip(sub_lists) {
+                            **dst = src;
                         }
-                    }
+                    });
                 }
             }
             let is_if = arena
@@ -185,9 +186,10 @@ impl Graph {
         };
         let mut sub_lists: Vec<Vec<ItemId>> = {
             let mut arena = arena.borrow_mut();
-            block_subs_mut(arena.get_mut(block_id)).map_or_else(Vec::new, |subs| {
+            with_block_subs_mut(arena.get_mut(block_id), |subs| {
                 subs.iter().map(|s| (**s).clone()).collect()
             })
+            .unwrap_or_default()
         };
         if sub_lists.is_empty() {
             return false;
@@ -211,7 +213,7 @@ impl Graph {
                 has_break = true;
                 last_pos -= 1;
             }
-            if is_block_item(arena.borrow().get(sub[last_pos])) {
+            if is_block_item(sub[last_pos]) {
                 if Self::process_sub_blk_ids(sub[last_pos], replacement_id) {
                     at_least_one = true;
                 } else {
@@ -248,11 +250,11 @@ impl Graph {
             }
         }
         let mut arena = arena.borrow_mut();
-        if let Some(subs) = block_subs_mut(arena.get_mut(block_id)) {
-            for (dst, src) in subs.into_iter().zip(sub_lists) {
-                *dst = src;
+        with_block_subs_mut(arena.get_mut(block_id), |subs| {
+            for (dst, src) in subs.iter_mut().zip(sub_lists) {
+                **dst = src;
             }
-        }
+        });
         all_sub_push && at_least_one
     }
 }
