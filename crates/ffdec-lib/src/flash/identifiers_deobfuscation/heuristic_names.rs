@@ -164,11 +164,18 @@ fn place_hints(
 
 /// Per-ABC hints (rules 1, 4-params, 5, 7; trait
 /// rules live in `super::heuristic_traits`).
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential evidence rules over one ABC, first-hit wins"
-)]
 fn abc_hints(abc: &Abc, hints: &mut HashMap<String, String>) {
+    class_name_hints(abc, hints);
+    trait_hints(abc, hints);
+    for body in &abc.bodies {
+        event_hints(abc, body, hints);
+    }
+    string_hints(abc, hints);
+    namespace_hints(abc, hints);
+}
+
+/// Rule 1/5 class-name hints over instances.
+fn class_name_hints(abc: &Abc, hints: &mut HashMap<String, String>) {
     for instance in &abc.instances {
         let name = multiname_name_text(abc, instance.name);
         if is_valid_avm2_name(&name) {
@@ -187,6 +194,10 @@ fn abc_hints(abc: &Abc, hints: &mut HashMap<String, String>) {
             }
         }
     }
+}
+
+/// Trait hints over scripts, instances, and classes.
+fn trait_hints(abc: &Abc, hints: &mut HashMap<String, String>) {
     let mut visited_classes = HashSet::new();
     let mut visited_bodies = HashSet::new();
     for script in &abc.scripts {
@@ -216,9 +227,10 @@ fn abc_hints(abc: &Abc, hints: &mut HashMap<String, String>) {
             &mut visited_bodies,
         );
     }
-    for body in &abc.bodies {
-        event_hints(abc, body, hints);
-    }
+}
+
+/// Rule 7 string-pool hints.
+fn string_hints(abc: &Abc, hints: &mut HashMap<String, String>) {
     for bytes in abc.pool.strings.iter().skip(1) {
         let text = utf8_decode(bytes);
         if !is_valid_avm2_name(&text)
@@ -227,6 +239,10 @@ fn abc_hints(abc: &Abc, hints: &mut HashMap<String, String>) {
             hint(hints, &text, &candidate);
         }
     }
+}
+
+/// Namespace-part hints.
+fn namespace_hints(abc: &Abc, hints: &mut HashMap<String, String>) {
     for &(kind, name_index) in abc.pool.namespaces.iter().skip(1) {
         if kind != 22 {
             continue;
@@ -241,7 +257,6 @@ fn abc_hints(abc: &Abc, hints: &mut HashMap<String, String>) {
         }
     }
 }
-
 /// Collects heuristic hints for the whole SWF.
 #[must_use]
 pub fn collect_hints(swf: &Swf) -> HashMap<String, String> {
