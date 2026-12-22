@@ -19,6 +19,7 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
 
+pub mod define_function2_flags;
 pub mod field;
 pub mod try_action;
 pub mod try_catch_parse;

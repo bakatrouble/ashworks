@@ -104,15 +104,15 @@ fn parser_define_function2_header_and_register_catch() {
         .expect("define function2");
     assert_eq!(df2.function_name, "test");
     assert_eq!(df2.register_count, 3);
-    assert!(!df2.preload_parent_flag);
-    assert!(df2.preload_root_flag);
-    assert!(df2.suppress_super_flag);
-    assert!(!df2.preload_super_flag);
-    assert!(df2.suppress_arguments_flag);
-    assert!(!df2.preload_arguments_flag);
-    assert!(df2.suppress_this_flag);
-    assert!(!df2.preload_this_flag);
-    assert!(!df2.preload_global_flag);
+    assert!(!df2.preload_parent_flag());
+    assert!(df2.preload_root_flag());
+    assert!(df2.suppress_super_flag());
+    assert!(!df2.preload_super_flag());
+    assert!(df2.suppress_arguments_flag());
+    assert!(!df2.preload_arguments_flag());
+    assert!(df2.suppress_this_flag());
+    assert!(!df2.preload_this_flag());
+    assert!(!df2.preload_global_flag());
     assert_eq!(df2.param_registers, vec![2]);
     assert_eq!(df2.param_names, vec!["p".to_string()]);
     // Body: Push register2+"type": content (2) + (1+5) = 8,

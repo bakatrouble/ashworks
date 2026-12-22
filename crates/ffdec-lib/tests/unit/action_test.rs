@@ -262,9 +262,9 @@ fn read_define_function2_header_and_body_nested() {
     assert_eq!(df2.param_names, vec!["a".to_string()]);
     assert_eq!(df2.param_registers, vec![2]);
     assert_eq!(df2.register_count, 4);
-    assert!(df2.preload_parent_flag);
-    assert!(df2.preload_global_flag);
-    assert!(!df2.preload_root_flag);
+    assert!(df2.preload_parent_flag());
+    assert!(df2.preload_global_flag());
+    assert!(!df2.preload_root_flag());
     assert_eq!(df2.code_size, 2);
     assert_eq!(df2.get_container_sizes(), vec![2]);
     assert_eq!(df2.content_bytes_length(), 12);

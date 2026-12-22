@@ -33,47 +33,10 @@ use crate::graph::item_arena::alloc_current;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::unit_arena::must_source_rc;
 
-/// Preload/suppress flag bits for
-/// [`ActionDefineFunction2::new`] (the nine wire flags).
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-pub struct DefineFunction2Flags(u16);
-
-impl DefineFunction2Flags {
-    pub const PRELOAD_PARENT: Self = Self(1 << 0);
-    pub const PRELOAD_ROOT: Self = Self(1 << 1);
-    pub const SUPPRESS_SUPER: Self = Self(1 << 2);
-    pub const PRELOAD_SUPER: Self = Self(1 << 3);
-    pub const SUPPRESS_ARGUMENTS: Self = Self(1 << 4);
-    pub const PRELOAD_ARGUMENTS: Self = Self(1 << 5);
-    pub const SUPPRESS_THIS: Self = Self(1 << 6);
-    pub const PRELOAD_THIS: Self = Self(1 << 7);
-    pub const PRELOAD_GLOBAL: Self = Self(1 << 8);
-
-    #[must_use]
-    pub const fn bit(on: bool, flag: Self) -> Self {
-        if on { flag } else { Self(0) }
-    }
-
-    #[must_use]
-    pub fn contains(self, other: Self) -> bool {
-        self.0 & other.0 != 0
-    }
-}
-
-impl std::ops::BitOr for DefineFunction2Flags {
-    type Output = Self;
-
-    fn bitor(self, rhs: Self) -> Self {
-        Self(self.0 | rhs.0)
-    }
-}
+pub use super::define_function2_flags::DefineFunction2Flags;
 
 /// Define function 2 (Java `ActionDefineFunction2`).
 #[derive(Debug, Clone)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
-)]
 pub struct ActionDefineFunction2 {
     /// Shared action state.
     pub base: ActionBase,
@@ -89,26 +52,11 @@ pub struct ActionDefineFunction2 {
     pub replaced_param_names: Option<Vec<String>>,
     /// Parameter registers (Java `paramRegisters`).
     pub param_registers: Vec<i32>,
-    /// Preload flags (Java `preloadParentFlag` etc.).
-    pub preload_parent_flag: bool,
-    /// Preload flags (Java `preloadRootFlag`).
-    pub preload_root_flag: bool,
-    /// Suppress flag (Java `suppressSuperFlag`).
-    pub suppress_super_flag: bool,
-    /// Preload flag (Java `preloadSuperFlag`).
-    pub preload_super_flag: bool,
-    /// Suppress flag (Java `suppressArgumentsFlag`).
-    pub suppress_arguments_flag: bool,
-    /// Preload flag (Java `preloadArgumentsFlag`).
-    pub preload_arguments_flag: bool,
-    /// Suppress flag (Java `suppressThisFlag`).
-    pub suppress_this_flag: bool,
-    /// Preload flag (Java `preloadThisFlag`).
-    pub preload_this_flag: bool,
+    /// Preload/suppress flag bits (Java
+    /// `preloadParentFlag` etc.).
+    pub flags: DefineFunction2Flags,
     /// Reserved bits (Java `reserved`).
     pub reserved: i32,
-    /// Preload flag (Java `preloadGlobalFlag`).
-    pub preload_global_flag: bool,
     /// Register count (Java `registerCount`).
     pub register_count: i32,
     /// Body size in bytes (Java `codeSize`).
@@ -152,20 +100,69 @@ impl ActionDefineFunction2 {
             param_names,
             replaced_param_names: None,
             param_registers,
-            preload_parent_flag: flags.contains(DefineFunction2Flags::PRELOAD_PARENT),
-            preload_root_flag: flags.contains(DefineFunction2Flags::PRELOAD_ROOT),
-            suppress_super_flag: flags.contains(DefineFunction2Flags::SUPPRESS_SUPER),
-            preload_super_flag: flags.contains(DefineFunction2Flags::PRELOAD_SUPER),
-            suppress_arguments_flag: flags.contains(DefineFunction2Flags::SUPPRESS_ARGUMENTS),
-            preload_arguments_flag: flags.contains(DefineFunction2Flags::PRELOAD_ARGUMENTS),
-            suppress_this_flag: flags.contains(DefineFunction2Flags::SUPPRESS_THIS),
-            preload_this_flag: flags.contains(DefineFunction2Flags::PRELOAD_THIS),
+            flags,
             reserved: 0,
-            preload_global_flag: flags.contains(DefineFunction2Flags::PRELOAD_GLOBAL),
             register_count,
             code_size,
             constant_pool: None,
         }
+    }
+
+    /// Preload-parent flag (Java `preloadParentFlag`).
+    #[must_use]
+    pub const fn preload_parent_flag(&self) -> bool {
+        self.flags.contains(DefineFunction2Flags::PRELOAD_PARENT)
+    }
+
+    /// Preload-root flag (Java `preloadRootFlag`).
+    #[must_use]
+    pub const fn preload_root_flag(&self) -> bool {
+        self.flags.contains(DefineFunction2Flags::PRELOAD_ROOT)
+    }
+
+    /// Suppress-super flag (Java `suppressSuperFlag`).
+    #[must_use]
+    pub const fn suppress_super_flag(&self) -> bool {
+        self.flags.contains(DefineFunction2Flags::SUPPRESS_SUPER)
+    }
+
+    /// Preload-super flag (Java `preloadSuperFlag`).
+    #[must_use]
+    pub const fn preload_super_flag(&self) -> bool {
+        self.flags.contains(DefineFunction2Flags::PRELOAD_SUPER)
+    }
+
+    /// Suppress-arguments flag (Java
+    /// `suppressArgumentsFlag`).
+    #[must_use]
+    pub const fn suppress_arguments_flag(&self) -> bool {
+        self.flags
+            .contains(DefineFunction2Flags::SUPPRESS_ARGUMENTS)
+    }
+
+    /// Preload-arguments flag (Java
+    /// `preloadArgumentsFlag`).
+    #[must_use]
+    pub const fn preload_arguments_flag(&self) -> bool {
+        self.flags.contains(DefineFunction2Flags::PRELOAD_ARGUMENTS)
+    }
+
+    /// Suppress-this flag (Java `suppressThisFlag`).
+    #[must_use]
+    pub const fn suppress_this_flag(&self) -> bool {
+        self.flags.contains(DefineFunction2Flags::SUPPRESS_THIS)
+    }
+
+    /// Preload-this flag (Java `preloadThisFlag`).
+    #[must_use]
+    pub const fn preload_this_flag(&self) -> bool {
+        self.flags.contains(DefineFunction2Flags::PRELOAD_THIS)
+    }
+
+    /// Preload-global flag (Java `preloadGlobalFlag`).
+    #[must_use]
+    pub const fn preload_global_flag(&self) -> bool {
+        self.flags.contains(DefineFunction2Flags::PRELOAD_GLOBAL)
     }
 
     /// Reads the header (Java `(actionLength, sis)`
@@ -194,6 +191,34 @@ impl ActionDefineFunction2 {
             param_names.push(sis.read_string()?);
         }
         let code_size = sis.read_ui16()?;
+        let flags =
+            DefineFunction2Flags::bit(preload_parent_flag, DefineFunction2Flags::PRELOAD_PARENT)
+                | DefineFunction2Flags::bit(preload_root_flag, DefineFunction2Flags::PRELOAD_ROOT)
+                | DefineFunction2Flags::bit(
+                    suppress_super_flag,
+                    DefineFunction2Flags::SUPPRESS_SUPER,
+                )
+                | DefineFunction2Flags::bit(
+                    preload_super_flag,
+                    DefineFunction2Flags::PRELOAD_SUPER,
+                )
+                | DefineFunction2Flags::bit(
+                    suppress_arguments_flag,
+                    DefineFunction2Flags::SUPPRESS_ARGUMENTS,
+                )
+                | DefineFunction2Flags::bit(
+                    preload_arguments_flag,
+                    DefineFunction2Flags::PRELOAD_ARGUMENTS,
+                )
+                | DefineFunction2Flags::bit(
+                    suppress_this_flag,
+                    DefineFunction2Flags::SUPPRESS_THIS,
+                )
+                | DefineFunction2Flags::bit(preload_this_flag, DefineFunction2Flags::PRELOAD_THIS)
+                | DefineFunction2Flags::bit(
+                    preload_global_flag,
+                    DefineFunction2Flags::PRELOAD_GLOBAL,
+                );
         Ok(Self {
             base: ActionBase::new(0x8E, action_length, UTF8_CHARSET),
             function_name,
@@ -201,16 +226,8 @@ impl ActionDefineFunction2 {
             param_names,
             replaced_param_names: None,
             param_registers,
-            preload_parent_flag,
-            preload_root_flag,
-            suppress_super_flag,
-            preload_super_flag,
-            suppress_arguments_flag,
-            preload_arguments_flag,
-            suppress_this_flag,
-            preload_this_flag,
+            flags,
             reserved,
-            preload_global_flag,
             register_count,
             code_size,
             constant_pool: None,
@@ -237,12 +254,12 @@ impl ActionDefineFunction2 {
         }
         let mut pos = 1;
         let preloads = [
-            (self.preload_this_flag, "this"),
-            (self.preload_arguments_flag, "arguments"),
-            (self.preload_super_flag, "super"),
-            (self.preload_root_flag, "_root"),
-            (self.preload_parent_flag, "_parent"),
-            (self.preload_global_flag, "_global"),
+            (self.preload_this_flag(), "this"),
+            (self.preload_arguments_flag(), "arguments"),
+            (self.preload_super_flag(), "super"),
+            (self.preload_root_flag(), "_root"),
+            (self.preload_parent_flag(), "_parent"),
+            (self.preload_global_flag(), "_global"),
         ];
         for (flag, name) in preloads {
             if flag {
@@ -257,22 +274,22 @@ impl ActionDefineFunction2 {
     #[must_use]
     pub const fn get_first_register(&self) -> i32 {
         let mut pos = 1;
-        if self.preload_this_flag {
+        if self.preload_this_flag() {
             pos += 1;
         }
-        if self.preload_arguments_flag {
+        if self.preload_arguments_flag() {
             pos += 1;
         }
-        if self.preload_super_flag {
+        if self.preload_super_flag() {
             pos += 1;
         }
-        if self.preload_root_flag {
+        if self.preload_root_flag() {
             pos += 1;
         }
-        if self.preload_parent_flag {
+        if self.preload_parent_flag() {
             pos += 1;
         }
-        if self.preload_global_flag {
+        if self.preload_global_flag() {
             pos += 1;
         }
         pos
