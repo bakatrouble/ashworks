@@ -151,10 +151,6 @@ pub(super) fn seg_9_no_result(
 }
 
 /// TestInc10 with result AIR.
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(super) fn seg_10_with_result_air(
     ctx: &mut InsTranslateCtx,
     value: ItemId,
@@ -171,48 +167,12 @@ pub(super) fn seg_10_with_result_air(
     if ctx.output.len() < 2 {
         return false;
     }
-    let tail = ctx.output.len() - 1;
-    let Some(ds_temp) = ctx
-        .output
-        .get(tail)
-        .and_then(|id| {
-            with_item(*id, |item| {
-                item.as_any()
-                    .downcast_ref::<PushItem>()
-                    .and_then(|push| push.base().value)
-            })
-            .flatten()
-        })
-        .and_then(|value_id| {
-            must_rc(value_id)
-                .as_any()
-                .downcast_ref::<DuplicateSourceItem>()
-                .map(|ds| ds.temp_index)
-        })
-    else {
+    let Some((ds_temp, set_temp)) = seg10_tail_temps(ctx) else {
         return false;
     };
     if ds_temp != dup.temp_index {
         return false;
     }
-    let Some(set_temp) = ({
-        {
-            {
-                ctx.output.get(tail - 1).and_then(|id| {
-                    current_arena().and_then(|arena| {
-                        arena
-                            .borrow()
-                            .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetTemporaryItem>()
-                            .map(SetTemporaryItem::arena_copy)
-                    })
-                })
-            }
-        }
-    }) else {
-        return false;
-    };
     if set_temp.temp_index != dup.temp_index {
         return false;
     }
@@ -262,6 +222,47 @@ pub(super) fn seg_10_with_result_air(
             ))));
     }
     true
+}
+
+/// Output-tail temp lookups of
+/// [`seg_10_with_result_air`]: the duplicate-source
+/// temp under the tail push and the set-temp below it.
+fn seg10_tail_temps(ctx: &InsTranslateCtx) -> Option<(i32, SetTemporaryItem)> {
+    let tail = ctx.output.len() - 1;
+    let ds_temp = ctx
+        .output
+        .get(tail)
+        .and_then(|id| {
+            with_item(*id, |item| {
+                item.as_any()
+                    .downcast_ref::<PushItem>()
+                    .and_then(|push| push.base().value)
+            })
+            .flatten()
+        })
+        .and_then(|value_id| {
+            must_rc(value_id)
+                .as_any()
+                .downcast_ref::<DuplicateSourceItem>()
+                .map(|ds| ds.temp_index)
+        })?;
+    let set_temp = ({
+        {
+            {
+                ctx.output.get(tail - 1).and_then(|id| {
+                    current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<SetTemporaryItem>()
+                            .map(SetTemporaryItem::arena_copy)
+                    })
+                })
+            }
+        }
+    })?;
+    Some((ds_temp, set_temp))
 }
 
 /// TestInc10 no result AIR.

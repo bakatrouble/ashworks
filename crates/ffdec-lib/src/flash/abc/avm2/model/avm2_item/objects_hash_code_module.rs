@@ -3,6 +3,31 @@
 //! `Objects.hashCode` dispatch over hashCode-owning
 //! item types; see the doc comment on the function).
 
+use super::super::apply_type_avm2_item::ApplyTypeAvm2Item;
+use super::super::boolean_avm2_item::BooleanAvm2Item;
+use super::super::call_avm2_item::CallAvm2Item;
+use super::super::construct_avm2_item::ConstructAvm2Item;
+use super::super::construct_prop_avm2_item::ConstructPropAvm2Item;
+use super::super::construct_super_avm2_item::ConstructSuperAvm2Item;
+use super::super::dec_local_avm2_item::DecLocalAvm2Item;
+use super::super::decrement_avm2_item::DecrementAvm2Item;
+use super::super::double_value_avm2_item::DoubleValueAvm2Item;
+use super::super::find_property_avm2_item::FindPropertyAvm2Item;
+use super::super::full_multiname_avm2_item::FullMultinameAvm2Item;
+use super::super::inc_local_avm2_item::IncLocalAvm2Item;
+use super::super::increment_avm2_item::IncrementAvm2Item;
+use super::super::integer_value_avm2_item::IntegerValueAvm2Item;
+use super::super::local_reg_avm2_item::LocalRegAvm2Item;
+use super::super::new_array_avm2_item::NewArrayAvm2Item;
+use super::super::new_function_avm2_item::NewFunctionAvm2Item;
+use super::super::new_object_avm2_item::NewObjectAvm2Item;
+use super::super::next_name_avm2_item::NextNameAvm2Item;
+use super::super::next_value_avm2_item::NextValueAvm2Item;
+use super::super::null_avm2_item::NullAvm2Item;
+use super::super::post_decrement_avm2_item::PostDecrementAvm2Item;
+use super::super::post_increment_avm2_item::PostIncrementAvm2Item;
+use super::super::string_avm2_item::StringAvm2Item;
+use super::super::undefined_avm2_item::UndefinedAvm2Item;
 use crate::flash::abc::avm2::model::null_avm2_item::java_hash_code;
 use crate::flash::abc::avm2::model::undefined_avm2_item::java_hash_code as undefined_avm2_item_java_hash_code;
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -24,37 +49,7 @@ pub(crate) fn objects_hash_code(item: Option<ItemId>) -> i32 {
     with_item(item_id, |item| objects_hash_code_inner(Some(item))).unwrap_or_default()
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn objects_hash_code_inner<T: GraphTargetItem + ?Sized>(item: Option<&T>) -> i32 {
-    use super::super::apply_type_avm2_item::ApplyTypeAvm2Item;
-    use super::super::boolean_avm2_item::BooleanAvm2Item;
-    use super::super::call_avm2_item::CallAvm2Item;
-    use super::super::construct_avm2_item::ConstructAvm2Item;
-    use super::super::construct_prop_avm2_item::ConstructPropAvm2Item;
-    use super::super::construct_super_avm2_item::ConstructSuperAvm2Item;
-    use super::super::dec_local_avm2_item::DecLocalAvm2Item;
-    use super::super::decrement_avm2_item::DecrementAvm2Item;
-    use super::super::double_value_avm2_item::DoubleValueAvm2Item;
-    use super::super::find_property_avm2_item::FindPropertyAvm2Item;
-    use super::super::full_multiname_avm2_item::FullMultinameAvm2Item;
-    use super::super::inc_local_avm2_item::IncLocalAvm2Item;
-    use super::super::increment_avm2_item::IncrementAvm2Item;
-    use super::super::integer_value_avm2_item::IntegerValueAvm2Item;
-    use super::super::local_reg_avm2_item::LocalRegAvm2Item;
-    use super::super::new_array_avm2_item::NewArrayAvm2Item;
-    use super::super::new_function_avm2_item::NewFunctionAvm2Item;
-    use super::super::new_object_avm2_item::NewObjectAvm2Item;
-    use super::super::next_name_avm2_item::NextNameAvm2Item;
-    use super::super::next_value_avm2_item::NextValueAvm2Item;
-    use super::super::null_avm2_item::NullAvm2Item;
-    use super::super::post_decrement_avm2_item::PostDecrementAvm2Item;
-    use super::super::post_increment_avm2_item::PostIncrementAvm2Item;
-    use super::super::string_avm2_item::StringAvm2Item;
-    use super::super::undefined_avm2_item::UndefinedAvm2Item;
-
     let Some(item) = item else {
         return 0;
     };
