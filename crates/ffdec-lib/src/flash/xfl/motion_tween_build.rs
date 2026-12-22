@@ -315,13 +315,8 @@ pub(crate) fn build_motion_object(
 /// Whether every strength channel has a native
 /// integer percent (Java `nativeStrengths`).
 #[must_use]
-#[expect(
-    clippy::needless_range_loop,
-    reason = "frame-position arithmetic mirrors the Java loops"
-)]
 pub(crate) fn native_strengths(samples: &[Sample], start: usize, end: usize) -> bool {
-    for f in start..=end {
-        let sample = &samples[f];
+    for sample in &samples[start..=end] {
         for filter in &sample.filters {
             for (pos, name) in filter.numeric.iter().enumerate() {
                 if *name == "strength" && strength_percent(sample.values[filter.offset + pos]) < 0 {

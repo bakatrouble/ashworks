@@ -99,14 +99,10 @@ fn contains_push_stmt(stmt: &Stmt) -> bool {
 /// Merges duplicated conditionals (Java
 /// `mergeDuplicatedConditionals`). `root` is the
 /// pre-merge snapshot of the top-level list.
-#[expect(
-    clippy::needless_range_loop,
-    reason = "index-based block recursion mirrors Java"
-)]
 pub fn merge_duplicated_conditionals(list: &mut Vec<Stmt>, root: &[Stmt]) {
-    for idx in 0..list.len() {
-        if is_block_stmt(&list[idx]) {
-            for sub in list[idx].subs_mut() {
+    for stmt in list.iter_mut() {
+        if is_block_stmt(stmt) {
+            for sub in stmt.subs_mut() {
                 merge_duplicated_conditionals(sub, root);
             }
         }

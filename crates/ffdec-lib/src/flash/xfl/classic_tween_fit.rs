@@ -31,7 +31,6 @@ fn charge(budget: &mut TweenDetectionBudget) -> Result<(), BudgetExhausted> {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    clippy::needless_range_loop,
     reason = "mirrors the Java fit easing-interval intersection"
 )]
 pub fn fit(
@@ -48,15 +47,15 @@ pub fn fit(
     }
     // Native CS6 classic tweens also distort
     // rotated/skewed matrices; use the rotated fit.
-    for f in start..=end {
+    for sample in &samples[start..=end] {
         charge(budget)?;
-        if samples[f].matrix[1] != 0.0 || samples[f].matrix[2] != 0.0 {
+        if sample.matrix[1] != 0.0 || sample.matrix[2] != 0.0 {
             return fit_rotated(samples, start, end, budget);
         }
     }
-    for f in start..end {
+    for sample in &samples[start..end] {
         charge(budget)?;
-        if samples[f].duration != 1 {
+        if sample.duration != 1 {
             return Ok(None);
         }
     }
@@ -90,12 +89,12 @@ pub fn fit(
     // the quantized samples.
     let mut minimum_ease = -100.0_f64;
     let mut maximum_ease = 100.0_f64;
-    for f in start + 1..end {
+    for (offset, sample) in samples[start + 1..end].iter().enumerate() {
+        let f = start + 1 + offset;
         charge(budget)?;
         #[expect(clippy::cast_precision_loss, reason = "sample positions as f64")]
         let t = (f - start) as f64 / (end - start) as f64;
         let q = t * (1.0 - t) / 100.0;
-        let sample = &samples[f];
         for i in 0..width {
             let tolerance = if i < 2 {
                 POSITION_TOLERANCE
@@ -134,12 +133,12 @@ pub fn fit(
         reason = "ease bounded by [-100, 100]"
     )]
     let ease_i = ease as i32;
-    for f in start + 1..end {
+    for (offset, sample) in samples[start + 1..end].iter().enumerate() {
+        let f = start + 1 + offset;
         charge(budget)?;
         #[expect(clippy::cast_precision_loss, reason = "sample positions as f64")]
         let t = (f - start) as f64 / (end - start) as f64;
         let progress = t + ease / 100.0 * t * (1.0 - t);
-        let sample = &samples[f];
         for i in 0..width {
             if (2..6).contains(&i) {
                 continue;
@@ -186,10 +185,6 @@ fn expected_scale(first: &[f64], last: &[f64], index: usize, progress: f64) -> f
 /// # Errors
 /// [`BudgetExhausted`] when the work budget
 /// runs out.
-#[expect(
-    clippy::needless_range_loop,
-    reason = "mirrors the Java fitRotated ease search"
-)]
 pub fn fit_rotated(
     samples: &[Sample],
     start: usize,
@@ -202,9 +197,9 @@ pub fn fit_rotated(
     if rotation.abs() >= PI {
         return Ok(None);
     }
-    for f in start..=end {
+    for (offset, sample) in samples[start..=end].iter().enumerate() {
+        let f = start + offset;
         charge(budget)?;
-        let sample = &samples[f];
         if sample.values[3] <= 0.0
             || (f < end && sample.duration != 1)
             || (sample.matrix[0] * sample.matrix[2] + sample.matrix[1] * sample.matrix[3]).abs()
@@ -229,12 +224,11 @@ pub fn fit_rotated(
         // the outcome — skip their math but keep
         // charging per frame exactly as before.
         let mut alive = true;
-        for f in start + 1..end {
+        for sample in &samples[start + 1..end] {
             charge(budget)?;
             if !alive {
                 continue;
             }
-            let sample = &samples[f];
             let t = f64::from(sample.index - first.index) / span;
             let p = t + f64::from(ease) / 100.0 * t * (1.0 - t);
             let sx = first.values[2] + (last.values[2] - first.values[2]) * p;

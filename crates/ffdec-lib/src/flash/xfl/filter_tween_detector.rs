@@ -306,16 +306,15 @@ fn flag(value: bool) -> String {
 /// (Java `FilterTweenDetector.changing`).
 #[must_use]
 #[expect(
-    clippy::needless_range_loop,
     clippy::float_cmp,
     reason = "exact channel equality for change detection by design"
 )]
 pub fn changing(samples_values: &[&[f64]], start: usize, end: usize) -> bool {
     let first = samples_values[start];
-    for f in start + 1..=end {
-        let values = samples_values[f];
-        for c in 14..first.len() {
-            if values.get(c).copied().unwrap_or(0.0) != first[c] {
+    for values in &samples_values[start + 1..=end] {
+        for (offset, &first_c) in first[14..].iter().enumerate() {
+            let c = 14 + offset;
+            if values.get(c).copied().unwrap_or(0.0) != first_c {
                 return true;
             }
         }

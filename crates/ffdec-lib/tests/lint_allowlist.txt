@@ -9,7 +9,6 @@ lint|clippy::many_single_char_names|13
 lint|clippy::match_same_arms|4
 lint|clippy::module_inception|2
 lint|clippy::needless_pass_by_value|7
-lint|clippy::needless_range_loop|18
 lint|clippy::nonminimal_bool|1
 lint|clippy::ptr_arg|2
 lint|clippy::result_large_err|3
@@ -26,5 +25,5 @@ lint|dead_code|1
 lint|non_upper_case_globals|1
 lint|unused_assignments|1
 lint|unused_imports|4
-parity|all|440
-total|all|815
+parity|all|431
+total|all|805

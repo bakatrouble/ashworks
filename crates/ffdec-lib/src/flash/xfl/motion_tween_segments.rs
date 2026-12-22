@@ -117,10 +117,6 @@ impl SegmentSearch {
     clippy::similar_names,
     reason = "mirrors the Java sumAA/sumBB least-squares names"
 )]
-#[expect(
-    clippy::needless_range_loop,
-    reason = "frame-position arithmetic mirrors the Java loops"
-)]
 pub fn fit_cubic_segment(
     samples: &[Sample],
     start: usize,
@@ -162,9 +158,8 @@ pub fn fit_cubic_segment(
     }
     let (mut sum_aa, mut sum_bb, mut sum_ab, mut sum_ay, mut sum_by) =
         (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
-    for f in start..end {
+    for sample in &samples[start..end] {
         budget.consume(1)?;
-        let sample = &samples[f];
         for frame in sample.index..sample.index + sample.duration {
             let t = f64::from(frame - first_frame) / duration;
             let a = t * (1.0 - t);
@@ -253,10 +248,6 @@ pub fn fit_segments(
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[expect(
-    clippy::needless_range_loop,
-    reason = "frame-position arithmetic mirrors the Java loops"
-)]
 pub fn fit_preset(
     samples: &[Sample],
     start: usize,
@@ -279,13 +270,12 @@ pub fn fit_preset(
             let mut lower = 0.01_f64;
             let mut upper = 1.0_f64;
             let mut matches = true;
-            for f in start..=end {
+            for (offset, sample) in samples[start..=end].iter().enumerate() {
                 budget.consume(1)?;
                 if !matches {
                     break;
                 }
-                let sample = &samples[f];
-                let last = if f == end {
+                let last = if start + offset == end {
                     sample.index
                 } else {
                     sample.index + sample.duration - 1
@@ -314,9 +304,9 @@ pub fn fit_preset(
             }
             // Linear handles between exact observations.
             let mut segments = Vec::new();
-            for f in start..end {
+            for (offset, sample) in samples[start..end].iter().enumerate() {
+                let f = start + offset;
                 budget.consume(1)?;
-                let sample = &samples[f];
                 let value = channel_value(sample, component);
                 for frame in sample.index..sample.index + sample.duration {
                     let next = if frame + 1 < sample.index + sample.duration {

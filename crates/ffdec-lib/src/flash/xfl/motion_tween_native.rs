@@ -13,10 +13,6 @@ use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionB
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[expect(
-    clippy::needless_range_loop,
-    reason = "frame-position arithmetic mirrors the Java loops"
-)]
 pub fn fit_native_polynomial(
     samples: &[Sample],
     start: usize,
@@ -44,12 +40,12 @@ pub fn fit_native_polynomial(
     ] {
         let map = NativeTimeMap::new(type_, 50);
         let mut valid = true;
-        for f in start..=end {
+        for (offset, sample) in samples[start..=end].iter().enumerate() {
+            let f = start + offset;
             budget.consume(1)?;
             if !valid {
                 break;
             }
-            let sample = &samples[f];
             let last_frame = if f == end {
                 sample.index
             } else {
@@ -92,10 +88,6 @@ pub struct NativeCurve {
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
 #[expect(clippy::similar_names, reason = "mirrors the Java sumPV/sumPP names")]
-#[expect(
-    clippy::needless_range_loop,
-    reason = "frame-position arithmetic mirrors the Java loops"
-)]
 pub fn fit_native_wave(
     samples: &[Sample],
     start: usize,
@@ -121,13 +113,12 @@ pub fn fit_native_wave(
             let mut sum_pv = 0.0;
             let mut sum_pp = 0.0;
             let mut valid = true;
-            for f in start..=end {
+            for (offset, sample) in samples[start..=end].iter().enumerate() {
                 budget.consume(1)?;
                 if !valid {
                     break;
                 }
-                let sample = &samples[f];
-                let last_frame = if f == end {
+                let last_frame = if start + offset == end {
                     sample.index
                 } else {
                     sample.index + sample.duration - 1

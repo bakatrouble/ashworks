@@ -166,11 +166,7 @@ fn sampled_value(sample: &Sample, first: &Sample, component: usize) -> f64 {
 /// SWF frame so Adobe cannot interpolate
 /// through constant intervals.
 #[must_use]
-#[expect(
-    clippy::needless_range_loop,
-    clippy::float_cmp,
-    reason = "sampled-property change detection"
-)]
+#[expect(clippy::float_cmp, reason = "sampled-property change detection")]
 pub fn write_sampled_property(
     id: &str,
     samples: &[Sample],
@@ -181,13 +177,13 @@ pub fn write_sampled_property(
     let first = &samples[start];
     let begin = sampled_value(first, first, component);
     let mut changing = false;
-    for f in start + 1..=end {
-        changing |= sampled_value(&samples[f], first, component) != begin;
+    for sample in &samples[start + 1..=end] {
+        changing |= sampled_value(sample, first, component) != begin;
     }
     let mut keyframes = Vec::new();
     let last_f = if changing { end } else { start };
-    for f in start..=last_f {
-        let sample = &samples[f];
+    for (offset, sample) in samples[start..=last_f].iter().enumerate() {
+        let f = start + offset;
         let last_frame = if f == end || !changing {
             sample.index
         } else {

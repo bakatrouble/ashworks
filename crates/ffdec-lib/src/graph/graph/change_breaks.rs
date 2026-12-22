@@ -69,7 +69,6 @@ pub fn change_continue_to_break(
     change_continue_to_break_ids(items, continue_loop_id, break_loop_id, graph);
 }
 
-#[expect(clippy::needless_range_loop, reason = "index replacement mirrors Java")]
 pub(super) fn change_continue_to_break_ids(
     items: &mut [ItemId],
     continue_loop_id: i64,
@@ -79,8 +78,8 @@ pub(super) fn change_continue_to_break_ids(
     let Some(arena) = current_arena() else {
         return;
     };
-    for idx in 0..items.len() {
-        let id = items[idx];
+    for item in items.iter_mut() {
+        let id = *item;
         if is_block_item(id) {
             change_continue_to_break_block_ids(id, continue_loop_id, break_loop_id, graph);
         }
@@ -100,7 +99,7 @@ pub(super) fn change_continue_to_break_ids(
                 line_start,
                 break_loop_id,
             )));
-            items[idx] = replacement;
+            *item = replacement;
         }
     }
 }

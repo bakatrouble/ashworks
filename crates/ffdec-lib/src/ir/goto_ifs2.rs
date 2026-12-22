@@ -179,7 +179,6 @@ fn process_if_gotos2_at(
 /// `containsCommandList`): identity is path
 /// equality.
 #[must_use]
-#[expect(clippy::needless_range_loop, reason = "sublist paths built by index")]
 pub fn contains_command_list(
     root: &Vec<Stmt>,
     start_path: &[usize],
@@ -204,9 +203,10 @@ pub fn contains_command_list(
         let Some(current) = list_ref_at(root, &current_path) else {
             continue;
         };
-        for idx in from..current.len() {
-            if is_block_stmt(&current[idx]) {
-                for sub_idx in 0..current[idx].subs().len() {
+        for (offset, stmt) in current[from..].iter().enumerate() {
+            let idx = from + offset;
+            if is_block_stmt(stmt) {
+                for sub_idx in 0..stmt.subs().len() {
                     let mut sub_path = current_path.clone();
                     sub_path.push(idx);
                     sub_path.push(sub_idx);

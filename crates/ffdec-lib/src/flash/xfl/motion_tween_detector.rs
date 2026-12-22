@@ -57,7 +57,6 @@ pub fn fit(
     clippy::cognitive_complexity,
     clippy::too_many_arguments,
     clippy::similar_names,
-    clippy::needless_range_loop,
     clippy::float_cmp,
     reason = "motionTweenDetector.fit orchestration"
 )]
@@ -118,13 +117,13 @@ fn fit_inner(
         return Ok(None);
     }
     let mut sampled_transform_flag = false;
-    for f in start..=end {
+    for sample in &samples[start..=end] {
         budget.consume(1)?;
-        sampled_transform_flag |= samples[f].matrix[1] != 0.0 || samples[f].matrix[2] != 0.0;
+        sampled_transform_flag |= sample.matrix[1] != 0.0 || sample.matrix[2] != 0.0;
     }
     if sampled_transform_flag {
-        for f in start..=end {
-            if sampled_transform(&samples[f]).is_none() {
+        for sample in &samples[start..=end] {
+            if sampled_transform(sample).is_none() {
                 return Ok(None);
             }
         }
@@ -152,19 +151,19 @@ fn fit_inner(
     let mut waves: Vec<Option<NativeCurve>> = vec![None; width.min(14)];
     if wave_only {
         let mut has_wave = false;
-        for component in 0..waves.len() {
+        for (component, wave) in waves.iter_mut().enumerate() {
             let begin = channel_value(&samples[start], component);
             let mut changing = false;
-            for f in start + 1..=end {
+            for sample in &samples[start + 1..=end] {
                 budget.consume(1)?;
-                changing = channel_value(&samples[f], component) != begin;
+                changing = channel_value(sample, component) != begin;
                 if changing {
                     break;
                 }
             }
             if changing {
-                waves[component] = fit_native_wave(samples, start, end, component, budget)?;
-                has_wave |= waves[component].is_some();
+                *wave = fit_native_wave(samples, start, end, component, budget)?;
+                has_wave |= wave.is_some();
             }
         }
         if !has_wave {
@@ -190,7 +189,7 @@ fn fit_inner(
     let bb = ba * (2.0 * tb - 1.0);
     let det = aa * bb - ab * ba;
     let mut cubic_candidates = vec![true; width];
-    for component in 0..width {
+    for (component, candidate) in cubic_candidates.iter_mut().enumerate() {
         let delta =
             channel_value(&samples[end], component) - channel_value(&samples[start], component);
         let ya = channel_value(&samples[left], component)
@@ -212,33 +211,38 @@ fn fit_inner(
                 if (channel_value(&samples[f], component) - expected).abs()
                     > 4.0 * tolerance(component, &samples[f])
                 {
-                    cubic_candidates[component] = false;
+                    *candidate = false;
                 }
             }
         }
     }
-    for property in 0..width {
+    for (property, ((curve, map), piece)) in curves
+        .iter_mut()
+        .zip(maps.iter_mut())
+        .zip(pieces.iter_mut())
+        .enumerate()
+    {
         let component = property;
         let begin = channel_value(&samples[start], component);
         let finish = channel_value(&samples[end], component);
         let mut constant = true;
-        for f in start..=end {
+        for sample in &samples[start..=end] {
             budget.consume(1)?;
-            let value = channel_value(&samples[f], component);
+            let value = channel_value(sample, component);
             constant &= value == begin;
             largest_change =
-                largest_change.max((value - begin).abs() / tolerance(component, &samples[f]));
+                largest_change.max((value - begin).abs() / tolerance(component, sample));
         }
         if constant {
-            curves[property] = constant_curve(begin);
+            *curve = constant_curve(begin);
             continue;
         }
         if component < 14
             && let Some(strength) = fit_quadratic(samples, start, end, component, budget)?
             && strength != 0
         {
-            maps[property] = Some(NativeTimeMap::new(TimeMapType::Quadratic, strength));
-            curves[property] = [
+            *map = Some(NativeTimeMap::new(TimeMapType::Quadratic, strength));
+            *curve = [
                 begin,
                 begin + (finish - begin) / 3.0,
                 begin + 2.0 * (finish - begin) / 3.0,
@@ -249,8 +253,8 @@ fn fit_inner(
         if component < 14 {
             if let Some(polynomial) = fit_native_polynomial(samples, start, end, component, budget)?
             {
-                maps[property] = Some(polynomial);
-                curves[property] = [
+                *map = Some(polynomial);
+                *curve = [
                     begin,
                     begin + (finish - begin) / 3.0,
                     begin + 2.0 * (finish - begin) / 3.0,
@@ -264,9 +268,9 @@ fn fit_inner(
                 fit_native_wave(samples, start, end, component, budget)?
             };
             if let Some(native_curve) = native {
-                maps[property] = Some(native_curve.map);
+                *map = Some(native_curve.map);
                 let delta = native_curve.delta;
-                curves[property] = [
+                *curve = [
                     begin,
                     begin + delta / 3.0,
                     begin + 2.0 * delta / 3.0,
@@ -277,7 +281,7 @@ fn fit_inner(
         }
         if !cubic_candidates[component] {
             if let Some(strength) = fit_dual_quadratic(samples, start, end, component, budget)? {
-                maps[property] = Some(NativeTimeMap::new(TimeMapType::DualQuadratic, strength));
+                *map = Some(NativeTimeMap::new(TimeMapType::DualQuadratic, strength));
             } else {
                 let mut segments = fit_preset(samples, start, end, component, budget)?;
                 if segments.is_none() {
@@ -286,9 +290,9 @@ fn fit_inner(
                 let Some(segments) = segments else {
                     return Ok(None);
                 };
-                pieces[property] = Some(segments);
+                *piece = Some(segments);
             }
-            curves[property] = [
+            *curve = [
                 begin,
                 begin + (finish - begin) / 3.0,
                 begin + 2.0 * (finish - begin) / 3.0,
@@ -298,9 +302,8 @@ fn fit_inner(
         }
         let (mut sum_aa, mut sum_bb, mut sum_ab, mut sum_ay, mut sum_by) =
             (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
-        for f in start..end {
+        for sample in &samples[start..end] {
             budget.consume(1)?;
-            let sample = &samples[f];
             let value = channel_value(sample, component);
             largest_change =
                 largest_change.max((value - begin).abs() / tolerance(component, sample));
@@ -319,15 +322,15 @@ fn fit_inner(
         let determinant = sum_aa * sum_bb - sum_ab * sum_ab;
         let quadratic = (sum_ay * sum_bb - sum_by * sum_ab) / determinant;
         let cubic = (sum_by * sum_aa - sum_ay * sum_ab) / determinant;
-        curves[property] = [
+        *curve = [
             begin,
             begin + (finish - begin + quadratic - cubic) / 3.0,
             finish - (finish - begin - quadratic - cubic) / 3.0,
             finish,
         ];
-        if !matches_channel(samples, start, end, component, &curves[property], 0, budget)? {
+        if !matches_channel(samples, start, end, component, curve, 0, budget)? {
             if let Some(strength) = fit_dual_quadratic(samples, start, end, component, budget)? {
-                maps[property] = Some(NativeTimeMap::new(TimeMapType::DualQuadratic, strength));
+                *map = Some(NativeTimeMap::new(TimeMapType::DualQuadratic, strength));
             } else {
                 let mut segments = fit_preset(samples, start, end, component, budget)?;
                 if segments.is_none() {
@@ -336,9 +339,9 @@ fn fit_inner(
                 let Some(segments) = segments else {
                     return Ok(None);
                 };
-                pieces[property] = Some(segments);
+                *piece = Some(segments);
             }
-            curves[property] = [
+            *curve = [
                 begin,
                 begin + (finish - begin) / 3.0,
                 begin + 2.0 * (finish - begin) / 3.0,

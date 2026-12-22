@@ -96,7 +96,8 @@ def process(path):
         return len(edits)
     if not edits:
         return 0
-    for start, end, repl in sorted(edits, reverse=True):
+    edits = sorted(set(edits), reverse=True)
+    for start, end, repl in edits:
         text = text[:start] + repl + text[end:]
     path.write_text(text)
     return len(edits)

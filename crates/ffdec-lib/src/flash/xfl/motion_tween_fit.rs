@@ -109,10 +109,6 @@ pub fn evaluate_channel(
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[expect(
-    clippy::needless_range_loop,
-    reason = "frame-position arithmetic mirrors the Java loops"
-)]
 pub fn matches_channel(
     samples: &[Sample],
     start: usize,
@@ -124,10 +120,9 @@ pub fn matches_channel(
 ) -> Result<bool, BudgetExhausted> {
     let first_frame = samples[start].index;
     let duration = samples[end].index - first_frame;
-    for f in start..=end {
+    for (offset, sample) in samples[start..=end].iter().enumerate() {
         budget.consume(1)?;
-        let sample = &samples[f];
-        let last_frame = if f == end {
+        let last_frame = if start + offset == end {
             sample.index
         } else {
             sample.index + sample.duration - 1
@@ -161,7 +156,6 @@ pub fn matches_position(actual: f64, predicted: f64, map: Option<&NativeTimeMap>
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
 #[expect(
-    clippy::needless_range_loop,
     clippy::cast_possible_truncation,
     clippy::similar_names,
     reason = "quadratic strength intersection"
@@ -184,10 +178,9 @@ pub fn fit_quadratic(
     let mut upper = 100.0_f64;
     let mut sum_hh = 0.0;
     let mut sum_hy = 0.0;
-    for f in start..=end {
+    for (offset, sample) in samples[start..=end].iter().enumerate() {
         budget.consume(1)?;
-        let sample = &samples[f];
-        let last = if f == end {
+        let last = if start + offset == end {
             sample.index
         } else {
             sample.index + sample.duration - 1
@@ -234,7 +227,6 @@ pub fn fit_quadratic(
 /// [`BudgetExhausted`] on budget exhaustion.
 #[expect(
     clippy::cast_possible_truncation,
-    clippy::needless_range_loop,
     clippy::similar_names,
     reason = "dual-quadratic intersection"
 )]
@@ -256,10 +248,9 @@ pub fn fit_dual_quadratic(
     let mut sum_hy = 0.0;
     let first_frame = samples[start].index;
     let duration = samples[end].index - first_frame;
-    for f in start..=end {
+    for (offset, sample) in samples[start..=end].iter().enumerate() {
         budget.consume(1)?;
-        let sample = &samples[f];
-        let last_frame = if f == end {
+        let last_frame = if start + offset == end {
             sample.index
         } else {
             sample.index + sample.duration - 1

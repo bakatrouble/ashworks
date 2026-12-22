@@ -28,7 +28,6 @@ pub fn remove_trailing_continues(list: &mut [ItemId]) {
 }
 
 #[expect(
-    clippy::needless_range_loop,
     clippy::cognitive_complexity,
     reason = "Java removeTrailingContinues phases kept sequential"
 )]
@@ -36,8 +35,7 @@ fn remove_trailing_continues_ids(list: &mut [ItemId]) {
     let Some(arena) = current_arena() else {
         return;
     };
-    for idx in 0..list.len() {
-        let id = list[idx];
+    for &id in list.iter() {
         if is_block_item(id) {
             let mut sub_lists: Vec<Vec<ItemId>> = {
                 let mut arena = arena.borrow_mut();
@@ -140,7 +138,6 @@ pub fn eliminate_redundant_labeled_breaks<S>(
 
 #[expect(
     clippy::too_many_lines,
-    clippy::needless_range_loop,
     reason = "Java eliminateRedundantLabeledBreaks phases kept sequential"
 )]
 fn eliminate_redundant_labeled_breaks_ids<S>(
@@ -203,14 +200,14 @@ fn eliminate_redundant_labeled_breaks_ids<S>(
         if let Some((switch_loop_id, mut case_commands)) = switch_taken {
             let switch_exit_targets = continuation_targets.clone();
             let case_count = case_commands.len();
-            for c in 0..case_count {
+            for (c, case_cmds) in case_commands.iter_mut().enumerate() {
                 let mut case_end_targets = HashSet::with_hasher(end_targets.hasher().clone());
                 if c + 1 == case_count {
                     case_end_targets.insert(switch_loop_id);
                     case_end_targets.extend(switch_exit_targets.iter().copied());
                 }
                 eliminate_redundant_labeled_breaks_ids(
-                    &mut case_commands[c],
+                    case_cmds,
                     &case_end_targets,
                     Some(switch_loop_id),
                     &switch_exit_targets,
