@@ -84,12 +84,7 @@ impl LogicalOpItem for TrueItem {
 }
 
 impl TrueItem {
-    #[expect(
-        clippy::unused_self,
-        reason = "constant token tree; shared dispatch shape"
-    )]
-    fn tokens_text(&self, local_data: &LocalData) -> String {
-        let _ = local_data;
+    fn tokens_text() -> String {
         "true".to_string()
     }
 }
@@ -113,7 +108,7 @@ impl GraphTargetItem for TrueItem {
     }
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         ItemTokens::shared(
-            self.tokens_text(local_data),
+            Self::tokens_text(),
             shared_is_as3(self.base().dialect.as_deref(), local_data),
         )
     }

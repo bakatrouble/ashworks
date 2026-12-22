@@ -103,7 +103,7 @@ impl GraphHooksCheck for Avm2Graph {
             part,
             all_parts: _all_parts,
         } = args;
-        self.check_part_with_output_hook(cx, output, stack, local_data, prev, part)
+        Self::check_part_with_output_hook(cx, output, stack, local_data, prev, part)
     }
 }
 
@@ -224,7 +224,7 @@ impl GraphHooks for Avm2Graph {
         prev: Option<&GraphPartRef>,
         part: &GraphPartRef,
     ) -> Option<GraphPartRef> {
-        self.check_part_impl(graph, local_data, prev, part)
+        Self::check_part_impl(graph, local_data, prev, part)
     }
 
     /// Java `checkGraph`.

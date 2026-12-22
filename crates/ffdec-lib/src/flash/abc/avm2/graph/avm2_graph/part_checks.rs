@@ -37,7 +37,6 @@ impl Avm2Graph {
 
     /// Java `checkPart` body (null-output dispatch).
     pub(super) fn check_part_impl(
-        &self,
         _graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         prev: Option<&GraphPartRef>,
@@ -65,18 +64,13 @@ impl Avm2Graph {
         SCRATCH_STACK.with(|cell| {
             let mut stack = cell.borrow_mut();
             stack.clear();
-            self.check_part_with_output_impl(None, &mut stack, data, prev, part)
+            Self::check_part_with_output_impl(None, &mut stack, data, prev, part)
         })
     }
 
     /// Java `checkPartWithOutput` (output may be
     /// `None` from `checkPart`).
-    #[expect(
-        clippy::unused_self,
-        reason = "trait method shape requires &self; state rides on the graph parts parameter"
-    )]
     pub(super) fn check_part_with_output_impl(
-        &self,
         output: Option<&StmtList>,
         stack: &mut TranslateStack,
         local_data: &Avm2LocalData,
@@ -239,7 +233,6 @@ impl Avm2Graph {
     /// Java `checkPartWithOutput` hook body (cell
     /// downcast, then the impl with live output).
     pub(super) fn check_part_with_output_hook(
-        &self,
         _cx: &mut PrintCx<'_>,
         output: &StmtList,
         stack: &mut TranslateStack,
@@ -249,6 +242,6 @@ impl Avm2Graph {
     ) -> Option<GraphPartRef> {
         let borrowed = local_data.borrow();
         let data = borrowed.as_any().downcast_ref::<Avm2LocalData>()?;
-        self.check_part_with_output_impl(Some(output), stack, data, prev, part)
+        Self::check_part_with_output_impl(Some(output), stack, data, prev, part)
     }
 }

@@ -78,12 +78,7 @@ impl Avm2Graph {
     }
 
     /// Java `nearestNonEmptyPart`.
-    #[expect(
-        clippy::unused_self,
-        reason = "trait method shape requires &self; state rides on the Graph parameter"
-    )]
     pub(super) fn nearest_non_empty_part(
-        &self,
         graph: &GraphContext,
         part: &GraphPartRef,
     ) -> GraphPartRef {
@@ -286,7 +281,7 @@ impl Avm2Graph {
             let Some(out_side_part) = out_side_exception_part else {
                 break;
             };
-            let out_side_non_empty = self.nearest_non_empty_part(graph, out_side_part);
+            let out_side_non_empty = Self::nearest_non_empty_part(graph, out_side_part);
             let out_side_finally_part = self.search_first_part_outside_try_catch(
                 graph,
                 local_data,

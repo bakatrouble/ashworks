@@ -67,12 +67,7 @@ impl SimpleValue for AnyItem {
 }
 
 impl AnyItem {
-    #[expect(
-        clippy::unused_self,
-        reason = "constant token tree; shared dispatch shape"
-    )]
-    fn tokens_text(&self, local_data: &LocalData) -> String {
-        let _ = local_data;
+    fn tokens_text() -> String {
         // Single interpolation is the StaticLiteral ->
         // Tokens<L> conversion (no generic literal ctor).
         "§§any()".to_string()
@@ -98,7 +93,7 @@ impl GraphTargetItem for AnyItem {
     }
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         ItemTokens::shared(
-            self.tokens_text(local_data),
+            Self::tokens_text(),
             shared_is_as3(self.base().dialect.as_deref(), local_data),
         )
     }
