@@ -208,10 +208,6 @@ fn try_post_var(
 }
 
 /// Java `ActionSetVariable.translate`.
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn translate_set_variable(
     src: Option<SourceId>,
     line: Option<SourceId>,
@@ -271,60 +267,81 @@ pub fn translate_set_variable(
         }
     }
     // StoreRegister define handling.
-    if let Some(register) = must_rc(value)
+    let set_var =
+        match translate_set_variable_register(value, name, src, line, set_var, local_data, stack) {
+            Ok(()) => return,
+            Err(set_var) => *set_var,
+        };
+    stack.add_to_output(alloc_current(Box::new(set_var)));
+}
+
+/// StoreRegister-define phase of
+/// [`translate_set_variable`]; `Err` carries the
+/// untouched set-var item when not applicable.
+fn translate_set_variable_register(
+    value: ItemId,
+    name: ItemId,
+    src: Option<SourceId>,
+    line: Option<SourceId>,
+    mut set_var: SetVariableActionItem,
+    local_data: &mut dyn BaseLocalData,
+    stack: &mut TranslateStack,
+) -> Result<(), Box<SetVariableActionItem>> {
+    let value_rc = must_rc(value);
+    let Some(register) = value_rc
         .as_any()
         .downcast_ref::<StoreRegisterActionItem>()
-        && register.define
+        .filter(|register| register.define)
+    else {
+        return Err(Box::new(set_var));
+    };
+    let register_number = register.register.number;
+    let inner_value = register.value();
+    let inner_value_id = GraphTargetItem::base(register).value_required();
+    set_var.set_value(inner_value_id);
+    let mut replacement: Option<ItemId> = None;
+    if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()
+        && let Some(get_var) = must_rc(increment.object)
+            .as_any()
+            .downcast_ref::<GetVariableActionItem>()
+        && with_item(get_var.name, |item| item.value_equals(&must_rc(name))).unwrap_or_default()
     {
-        let register_number = register.register.number;
-        let inner_value = register.value();
-        let inner_value_id = GraphTargetItem::base(register).value_required();
-        set_var.set_value(inner_value_id);
-        let mut replacement: Option<ItemId> = None;
-        if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()
-            && let Some(get_var) = must_rc(increment.object)
-                .as_any()
-                .downcast_ref::<GetVariableActionItem>()
-            && with_item(get_var.name, |item| item.value_equals(&must_rc(name))).unwrap_or_default()
-        {
-            mark_obfuscated(increment.object);
-            replacement = Some(alloc_current(Box::new(PreIncrementActionItem::new(
-                src,
-                line,
-                increment.object,
-            ))));
-        } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
-            && let Some(get_var) = must_rc(decrement.object)
-                .as_any()
-                .downcast_ref::<GetVariableActionItem>()
-            && with_item(get_var.name, |item| item.value_equals(&must_rc(name))).unwrap_or_default()
-        {
-            mark_obfuscated(decrement.object);
-            replacement = Some(alloc_current(Box::new(PreDecrementActionItem::new(
-                src,
-                line,
-                decrement.object,
-            ))));
-        } else {
-            let owned_register = alloc_current(clone_id(value));
-            with_item_mut(owned_register, |item| {
-                if let Some(item) = item.as_any_mut().downcast_mut::<StoreRegisterActionItem>() {
-                    item.temporary = true;
-                }
-            });
-            set_var.set_value(owned_register);
-        }
-        let ret_item = replacement.unwrap_or_else(|| alloc_current(Box::new(set_var)));
-        let temporary = TemporaryRegister::new(register_number, ret_item);
-        variables_put(
-            local_data,
-            format!("__register{register_number}"),
-            alloc_current(Box::new(temporary.arena_copy())),
-        );
-        stack.add_to_output(alloc_current(Box::new(TemporaryRegisterMark::new(
-            temporary,
+        mark_obfuscated(increment.object);
+        replacement = Some(alloc_current(Box::new(PreIncrementActionItem::new(
+            src,
+            line,
+            increment.object,
         ))));
-        return;
+    } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
+        && let Some(get_var) = must_rc(decrement.object)
+            .as_any()
+            .downcast_ref::<GetVariableActionItem>()
+        && with_item(get_var.name, |item| item.value_equals(&must_rc(name))).unwrap_or_default()
+    {
+        mark_obfuscated(decrement.object);
+        replacement = Some(alloc_current(Box::new(PreDecrementActionItem::new(
+            src,
+            line,
+            decrement.object,
+        ))));
+    } else {
+        let owned_register = alloc_current(clone_id(value));
+        with_item_mut(owned_register, |item| {
+            if let Some(item) = item.as_any_mut().downcast_mut::<StoreRegisterActionItem>() {
+                item.temporary = true;
+            }
+        });
+        set_var.set_value(owned_register);
     }
-    stack.add_to_output(alloc_current(Box::new(set_var)));
+    let ret_item = replacement.unwrap_or_else(|| alloc_current(Box::new(set_var)));
+    let temporary = TemporaryRegister::new(register_number, ret_item);
+    variables_put(
+        local_data,
+        format!("__register{register_number}"),
+        alloc_current(Box::new(temporary.arena_copy())),
+    );
+    stack.add_to_output(alloc_current(Box::new(TemporaryRegisterMark::new(
+        temporary,
+    ))));
+    Ok(())
 }

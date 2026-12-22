@@ -8,7 +8,7 @@ use crate::flash::exporters::script::dependency_parser::ParseDependenciesFromMul
 use crate::flash::exporters::script::dependency_parser::method_info::ParseDependenciesFromMethodInfoArgs;
 use std::rc::Rc;
 
-use ash_abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::{Abc, Class, Instance, Trait};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -40,7 +40,7 @@ struct ClassHierarchyDepsArgs<'a1, 'a2, 'a3, 'a4> {
 /// [`class_dependencies`].
 fn class_hierarchy_deps(
     args: ClassHierarchyDepsArgs<'_, '_, '_, '_>,
-    instance: &ash_abc_core::structured::Instance,
+    instance: &Instance,
     package_name: Option<&DottedChain>,
 ) {
     let ClassHierarchyDepsArgs {
@@ -91,10 +91,21 @@ pub(super) struct ClassDependenciesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
     pub number_context: &'a7 mut Option<i32>,
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`class_member_deps`].
+struct ClassMemberDepsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub abc: &'a1 Rc<Abc>,
+    pub abc_index: &'a2 AbcIndexing,
+    pub script_index: i32,
+    pub outer_class_index: i32,
+    pub class_index: i32,
+    pub instance: &'a3 Instance,
+    pub class: &'a4 Class,
+    pub package_name: &'a5 Option<DottedChain>,
+    pub dependencies: &'a6 mut Vec<Dependency>,
+    pub uses: &'a7 mut NamespaceUses,
+    pub number_context: &'a8 mut Option<i32>,
+}
+
 pub(super) fn class_dependencies(args: ClassDependenciesArgs<'_, '_, '_, '_, '_, '_, '_>) {
     let ClassDependenciesArgs {
         abc,
@@ -129,6 +140,38 @@ pub(super) fn class_dependencies(args: ClassDependenciesArgs<'_, '_, '_, '_, '_,
         .multiname_namespace(i32::try_from(instance.name).unwrap_or(0))
         .map(|(_, name_idx)| pool.namespace_name(name_idx));
     let class_index = i32::try_from(class_pos).unwrap_or(i32::MAX);
+    class_member_deps(ClassMemberDepsArgs {
+        abc,
+        abc_index,
+        script_index,
+        outer_class_index,
+        class_index,
+        instance: &instance,
+        class: &class,
+        package_name: &package_name,
+        dependencies,
+        uses,
+        number_context,
+    });
+}
+
+/// Member dependency phases of [`class_dependencies`]:
+/// hierarchy, trait walks, and initializers for the
+/// class and instance sides.
+fn class_member_deps(args: ClassMemberDepsArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+    let ClassMemberDepsArgs {
+        abc,
+        abc_index,
+        script_index,
+        outer_class_index,
+        class_index,
+        instance,
+        class,
+        package_name,
+        dependencies,
+        uses,
+        number_context,
+    } = args;
     class_hierarchy_deps(
         ClassHierarchyDepsArgs {
             abc,
@@ -138,7 +181,7 @@ pub(super) fn class_dependencies(args: ClassDependenciesArgs<'_, '_, '_, '_, '_,
             dependencies: &mut *dependencies,
             uses: &mut *uses,
         },
-        &instance,
+        instance,
         package_name.as_ref(),
     );
     traits_get_dependencies(TraitsGetDependenciesArgs {

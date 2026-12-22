@@ -153,10 +153,6 @@ pub fn get_common_part(
     result
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn get_common_part_compute(
     graph: &mut GraphContext,
     local_data: &dyn BaseLocalData,
@@ -174,22 +170,7 @@ fn get_common_part_compute(
     // Java loopContinues/loopBreaks are ArrayLists here,
     // but the reachable sets below are LinkedHashSets;
     // key sets mirror the Java memberships.
-    let mut loop_continues: Vec<GraphPartRef> = Vec::new();
-    let mut loop_breaks: Vec<GraphPartRef> = Vec::new();
-    for loop_ref in loops {
-        let borrowed = loop_ref.borrow();
-        if borrowed.phase == 1 {
-            if let Some(part) = &borrowed.loop_continue {
-                loop_continues.push(part.clone());
-            }
-            if let Some(part) = &borrowed.loop_pre_continue {
-                loop_continues.push(part.clone());
-            }
-            if let Some(part) = &borrowed.loop_break {
-                loop_breaks.push(part.clone());
-            }
-        }
-    }
+    let (loop_continues, loop_breaks) = loop_continue_break_parts(loops);
     let loop_continue_keys: std::collections::HashSet<(i32, i32)> =
         loop_continues.iter().map(part_key).collect();
     let loop_break_keys: std::collections::HashSet<(i32, i32)> =
@@ -272,4 +253,26 @@ fn get_common_part_compute(
         }
     }
     None
+}
+
+/// Phase-1 loop continue/break parts of
+/// [`get_common_part_compute`].
+fn loop_continue_break_parts(loops: &[LoopRef]) -> (Vec<GraphPartRef>, Vec<GraphPartRef>) {
+    let mut loop_continues: Vec<GraphPartRef> = Vec::new();
+    let mut loop_breaks: Vec<GraphPartRef> = Vec::new();
+    for loop_ref in loops {
+        let borrowed = loop_ref.borrow();
+        if borrowed.phase == 1 {
+            if let Some(part) = &borrowed.loop_continue {
+                loop_continues.push(part.clone());
+            }
+            if let Some(part) = &borrowed.loop_pre_continue {
+                loop_continues.push(part.clone());
+            }
+            if let Some(part) = &borrowed.loop_break {
+                loop_breaks.push(part.clone());
+            }
+        }
+    }
+    (loop_continues, loop_breaks)
 }

@@ -108,10 +108,6 @@ pub(crate) fn ensure_part_label(
     Some(label_name)
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(crate) fn walk_precontinue(
     graph: &mut GraphContext,
     cx: &mut PrintCx<'_>,
@@ -141,33 +137,15 @@ pub(crate) fn walk_precontinue(
         backup_walked_local_data(graph, &*borrowed)
     };
     let mut sub_visited: Vec<GraphPartRef> = Vec::new();
-    let precontinue_commands = {
-        let mut sub_cx = PrintCx {
-            has_empty_stack_pops: cx.has_empty_stack_pops,
-            found_gotos: cx.found_gotos,
-            part_codes: cx.part_codes,
-            part_code_pos: cx.part_code_pos,
-            visited: &mut sub_visited,
-            local_data: cx.local_data,
-            all_parts: cx.all_parts,
-            loops: cx.loops,
-            throw_states: cx.throw_states,
-            static_operation: cx.static_operation,
-            path: cx.path,
-        };
-        let mut fresh_stack = create_translate_stack(graph, cx.path);
-        print_graph_inner(PrintGraphInnerArgs {
-            graph,
-            cx: &mut sub_cx,
-            stack_in: &mut fresh_stack,
-            parent_in: None,
-            part_in: Some(backup.clone()),
-            stop_part_in: Some(stop2),
-            stop_part_kind_in: Some(kinds2),
-            ret_in: None,
-            recursion_level: recursion_level + 1,
-        })
-    };
+    let precontinue_commands = walk_precontinue_commands(
+        graph,
+        cx,
+        stop2,
+        kinds2,
+        backup.clone(),
+        recursion_level,
+        &mut sub_visited,
+    );
     current.borrow_mut().loop_pre_continue = Some(backup);
     let current_id = current.borrow().id;
     {
@@ -227,4 +205,42 @@ pub(crate) fn walk_precontinue(
             restore_walked_local_data(graph, cx.local_data, local_backup);
         }
     }
+}
+
+/// Sub-walk of [`walk_precontinue`]: prints the
+/// backup part under a fresh sub-context.
+fn walk_precontinue_commands(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stop2: Vec<GraphPartRef>,
+    kinds2: Vec<StopPartKind>,
+    backup: GraphPartRef,
+    recursion_level: i32,
+    sub_visited: &mut Vec<GraphPartRef>,
+) -> StmtList {
+    let mut sub_cx = PrintCx {
+        has_empty_stack_pops: cx.has_empty_stack_pops,
+        found_gotos: cx.found_gotos,
+        part_codes: cx.part_codes,
+        part_code_pos: cx.part_code_pos,
+        visited: sub_visited,
+        local_data: cx.local_data,
+        all_parts: cx.all_parts,
+        loops: cx.loops,
+        throw_states: cx.throw_states,
+        static_operation: cx.static_operation,
+        path: cx.path,
+    };
+    let mut fresh_stack = create_translate_stack(graph, cx.path);
+    print_graph_inner(PrintGraphInnerArgs {
+        graph,
+        cx: &mut sub_cx,
+        stack_in: &mut fresh_stack,
+        parent_in: None,
+        part_in: Some(backup),
+        stop_part_in: Some(stop2),
+        stop_part_kind_in: Some(kinds2),
+        ret_in: None,
+        recursion_level: recursion_level + 1,
+    })
 }
