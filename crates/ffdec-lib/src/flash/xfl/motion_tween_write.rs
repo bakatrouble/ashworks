@@ -246,7 +246,7 @@ pub fn sampled_transform(sample: &Sample) -> Option<[f64; 4]> {
 #[must_use]
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java writeAlphaMotion parameters"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn alpha_motion_object(
     samples: &[Sample],

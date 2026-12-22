@@ -86,7 +86,7 @@ impl ActionGraphSource {
     #[must_use]
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java constructor arity mirrors the upstream signature"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn new(
         path: &str,
@@ -119,7 +119,7 @@ impl ActionGraphSource {
     #[must_use]
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java constructor arity mirrors the upstream signature"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn from_actions(
         path: &str,

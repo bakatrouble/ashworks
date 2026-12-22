@@ -335,7 +335,7 @@ impl AbcWalker for DetectorWalker<'_> {
 /// method-info usage is commented out upstream).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java handleTraitMethodBase signature ports 1:1"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn handle_trait_method_base(
     usages: &mut super::UsagesMap,

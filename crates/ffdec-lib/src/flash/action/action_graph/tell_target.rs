@@ -99,7 +99,7 @@ pub(super) fn tell_target_pass(list: &mut Vec<Stmt>) {
 
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java telltarget scan ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
     let mut target_start: Option<usize> = None;
@@ -191,7 +191,7 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
 
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java tellTarget second scan kept whole"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn tell_target_scan_second(list: &mut Vec<Stmt>) {
     let mut target_start: Option<usize> = None;

@@ -36,7 +36,7 @@ impl std::ops::BitOr for ScriptExportFlags {
 
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java fields are individual booleans"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 /// Export settings (Java `ScriptExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

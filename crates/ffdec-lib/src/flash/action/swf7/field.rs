@@ -72,7 +72,7 @@ impl std::ops::BitOr for DefineFunction2Flags {
 #[derive(Debug, Clone)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java carries the nine preload/suppress flag fields verbatim"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 pub struct ActionDefineFunction2 {
     /// Shared action state.

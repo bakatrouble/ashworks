@@ -27,7 +27,7 @@ pub fn restructure_while_true_continue_outer(graph: &mut GraphContext, list: &mu
 
 #[expect(
     clippy::too_many_lines,
-    reason = "Java restructureWhileTrueContinueOuter phases kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn restructure_while_true_continue_outer_ids(graph: &mut GraphContext, list: &mut Vec<ItemId>) {
     let Some(arena) = current_arena() else {

@@ -183,7 +183,7 @@ pub fn get_short_circuit_right_side(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java check hook signature (PrintCx-bundled)"
+    reason = "dispatch contract arity shared by every implementor and caller"
 )]
 pub fn check(
     graph: &mut GraphContext,
@@ -230,7 +230,7 @@ pub fn check(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the 21-argument Java checkPartOutput hook"
+    reason = "dispatch contract arity shared by every implementor and caller"
 )]
 pub fn check_part_output(
     graph: &mut GraphContext,
@@ -273,7 +273,10 @@ pub fn check_part_output(
     }
 }
 
-#[expect(clippy::too_many_arguments, reason = "Java checkPartWithOutput arity")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
 pub fn check_part_with_output(
     graph: &GraphContext,
     cx: &mut PrintCx<'_>,

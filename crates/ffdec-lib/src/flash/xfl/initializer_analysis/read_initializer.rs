@@ -34,7 +34,7 @@ use super::{
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "faithful port of the Java readInitializer body"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn read_initializer(
     swf: &Swf,

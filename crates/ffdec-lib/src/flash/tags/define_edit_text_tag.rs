@@ -21,7 +21,7 @@ use super::tag::Tag;
 /// DefineEditText tag (Java `DefineEditTextTag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java fields are individual flag booleans"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone)]
 pub struct DefineEditTextTag {

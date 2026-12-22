@@ -170,7 +170,7 @@ fn read_byte(sis: &mut GFxInputStream) -> Result<u8, EndOfStreamException> {
 /// Bit-unpacking reader (Java `readEdge`).
 #[expect(
     clippy::too_many_lines,
-    reason = "16-case Java bit-unpacking switch ported faithfully"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 fn read_edge(sis: &mut GFxInputStream) -> Result<Vec<i32>, EndOfStreamException> {
     let first = read_byte(sis)?;

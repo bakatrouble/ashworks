@@ -47,7 +47,7 @@ pub(super) enum KillAction {
 /// Java Kill handling inside `toSourceOutput`.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the two Java Kill rewrite blocks; unit arena installed by translate entry points"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn kill_action(
     code: &Avm2Code,

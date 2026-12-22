@@ -11,7 +11,7 @@ use super::tag::Tag;
 /// FileAttributes tag (Java `FileAttributesTag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java FileAttributes fields are individual flag booleans"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone)]
 pub struct FileAttributesTag {

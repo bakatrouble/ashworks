@@ -95,7 +95,7 @@ pub fn flash_player_for_swf(version: i32) -> String {
 #[must_use]
 #[expect(
     clippy::too_many_lines,
-    reason = "mirrors the monolithic Java PublishSettings generation"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn build_publish_settings(
     swf: &Swf,

@@ -19,7 +19,7 @@ impl Curve {
     #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
-        reason = "mirrors the Java findIntersect signature and body"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub fn find_intersect(
         &self,

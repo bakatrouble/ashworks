@@ -58,9 +58,18 @@ pub fn fix_constant_pools(actions: &mut [ActionBox]) -> bool {
     )
 }
 
-#[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
-#[expect(clippy::too_many_lines, reason = "Java walk ported as written")]
-#[expect(clippy::cognitive_complexity, reason = "Java walk ported as written")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
+#[expect(
+    clippy::too_many_lines,
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
+)]
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
+)]
 fn walk(
     actions: &mut [ActionBox],
     by_address: &HashMap<i64, usize>,

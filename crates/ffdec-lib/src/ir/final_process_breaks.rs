@@ -168,7 +168,7 @@ pub fn change_continue_to_break(items: &mut [Stmt], continue_loop_id: i64, break
 /// form of the legacy values/mapping model.
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java fixSwitchEnd phases kept sequential"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 pub fn fix_switch_end(stmt: &mut Stmt) {
     let Stmt::Switch { cases, loop_id, .. } = stmt else {

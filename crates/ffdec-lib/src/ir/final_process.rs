@@ -165,7 +165,7 @@ fn stmt_to_expr(stmt: &Stmt) -> Option<ExprRef> {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java finalProcess phases kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn base_final_process(list: &mut Vec<Stmt>) {
     // Flatten constant branches first (Java comment).

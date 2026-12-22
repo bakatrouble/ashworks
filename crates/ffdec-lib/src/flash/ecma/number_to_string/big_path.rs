@@ -128,7 +128,7 @@ pub struct HardOutcome {
 /// rescale applied by the caller (construction).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java hard-case locals mirrored as parameters"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 #[must_use]
 pub fn hard_big_loop(

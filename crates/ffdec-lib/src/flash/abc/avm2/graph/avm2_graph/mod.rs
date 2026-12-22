@@ -123,7 +123,7 @@ impl Avm2Graph {
     /// data instead) and kept for signature parity.
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the 14-argument Java AVM2Graph constructor"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     #[must_use]
     pub fn make_graph(

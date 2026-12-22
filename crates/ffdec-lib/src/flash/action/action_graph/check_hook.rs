@@ -84,12 +84,15 @@ fn store_value(stmt: &Stmt) -> Option<ExprRef> {
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java check hook signature (PrintCx-bundled)"
+    reason = "dispatch contract arity shared by every implementor and caller"
 )]
-#[expect(clippy::too_many_lines, reason = "Java check hook ported as written")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
+)]
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java check hook ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn check_impl(
     _state: &ActionGraph,

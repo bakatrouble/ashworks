@@ -19,11 +19,14 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
 use crate::ir::print_arena::{StmtList, sl_push};
 
-#[expect(clippy::too_many_arguments, reason = "Java printGraph locals")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "Java printGraph loop-boundary section kept whole"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(crate) fn check_loop_boundaries(
     graph: &mut GraphContext,

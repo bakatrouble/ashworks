@@ -81,7 +81,7 @@ pub(super) fn parse_outer_scope(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java signature arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn parse_call_property_return_type(
     abc_index: &AbcIndexing,

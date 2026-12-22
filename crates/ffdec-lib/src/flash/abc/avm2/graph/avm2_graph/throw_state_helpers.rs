@@ -92,11 +92,11 @@ impl Avm2Graph {
     /// (-1 when none).
     #[expect(
         clippy::too_many_lines,
-        reason = "mirrors the Java getCatchedExceptionIds signature and body"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     #[expect(
         clippy::cognitive_complexity,
-        reason = "faithful port of the Java getCatchedExceptionIds body"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub(super) fn get_catched_exception_ids(
         &self,

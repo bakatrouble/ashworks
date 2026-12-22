@@ -54,7 +54,7 @@ impl LoopLocalData {
     /// Constructs the saved state (Java constructor).
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the 12-argument Java LoopLocalData constructor"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn new(
         part: Option<GraphPartRef>,

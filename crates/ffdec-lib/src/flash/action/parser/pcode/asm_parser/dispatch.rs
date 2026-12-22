@@ -53,7 +53,7 @@ use crate::flash::action::swf4::ActionSetTarget2;
 /// `ASMParser.parseAction`, private static).
 #[expect(
     clippy::too_many_lines,
-    reason = "Java dispatch is a straight-line name table as written"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 pub(super) fn parse_action(
     instruction_name: &str,

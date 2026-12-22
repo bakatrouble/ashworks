@@ -129,7 +129,10 @@ pub(super) fn seg4_no_result_air(
 /// reg checks (+ optional compareSame), rewrites,
 /// removes the three output entries, moves to stack,
 /// pushes Post.
-#[expect(clippy::too_many_arguments, reason = "Java segment locals")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
 fn finish_dup_chain_segment(
     ctx: &mut InsTranslateCtx,
     regs: &LocalIncDec,

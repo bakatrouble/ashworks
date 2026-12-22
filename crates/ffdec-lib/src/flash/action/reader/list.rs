@@ -130,11 +130,17 @@ fn classify(action: &dyn Action, ip: i64, len: i64) -> Classified {
 /// with the boolean-context variant when
 /// `boolean` is present). Returns the entry
 /// action address.
-#[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
-#[expect(clippy::too_many_lines, reason = "Java loop ported as written")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
+#[expect(
+    clippy::too_many_lines,
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
+)]
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java queue loop ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(crate) fn read_at_pos(
     sis: &mut SwfInputStream<'_>,

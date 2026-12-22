@@ -59,12 +59,12 @@ type ItemList = Vec<ItemId>;
 /// `ActionGraphSource.translatePart`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java actionsPartToTree signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java actionsPartToTree ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn actions_part_to_tree(
     state: &ActionGraph,

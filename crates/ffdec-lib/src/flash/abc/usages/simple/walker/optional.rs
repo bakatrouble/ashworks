@@ -20,7 +20,7 @@ use super::{AbcWalker, WalkType};
 /// inserted into upstream — see `walker` module doc).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java optionalHandleClass signature ports 1:1"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn optional_handle_class<S: BuildHasher + Clone>(
     walker: &mut dyn AbcWalker,
@@ -115,7 +115,7 @@ pub fn optional_handle_class<S: BuildHasher + Clone>(
 /// `optionalHandleMethodInfo`, ABCWalker.java:145-164).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java optionalHandleMethodInfo signature ports 1:1"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn optional_handle_method_info<S: BuildHasher + Clone>(
     walker: &mut dyn AbcWalker,
@@ -180,7 +180,7 @@ pub fn optional_handle_method_info<S: BuildHasher + Clone>(
 /// walk; documented deviation).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java optionalHandleMethodBody signature ports 1:1"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn optional_handle_method_body<S: BuildHasher + Clone>(
     walker: &mut dyn AbcWalker,

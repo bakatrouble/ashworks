@@ -220,7 +220,7 @@ impl EcmaNumberToString {
 /// ride in i64 to reproduce the signed comparisons.
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java hard-case locals mirrored as parameters"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 #[must_use]
 fn hard_long_loop(

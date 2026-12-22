@@ -65,7 +65,7 @@ impl LoopDetector {
     /// Detects loops (Java `detectLoops`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the 7-argument Java detectLoops"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub fn detect_loops(
         self,

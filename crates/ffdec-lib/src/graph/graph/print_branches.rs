@@ -47,7 +47,7 @@ pub fn base_make_all_branch_commands_cmd(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java printGraph branch working set, split by phase"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn handle_part_branches(
     graph: &mut GraphContext,
@@ -100,7 +100,7 @@ pub fn handle_part_branches(
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "Java always-break detection kept whole"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn detect_always_break_loops(
     graph: &mut GraphContext,

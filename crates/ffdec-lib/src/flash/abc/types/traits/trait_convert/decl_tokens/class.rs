@@ -45,7 +45,7 @@ pub(super) fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
 /// value; the printer resolves them from the trait).
 #[allow(
     clippy::too_many_arguments,
-    reason = "Java toString arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn slot_const_stmt(
     trait_: &Trait,
@@ -73,7 +73,7 @@ fn slot_const_stmt(
 /// Per-trait declaration statement dispatch.
 #[allow(
     clippy::too_many_arguments,
-    reason = "Java toString arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 #[must_use]
 pub fn trait_decl_stmt(
@@ -142,7 +142,7 @@ pub fn trait_decl_stmt(
 /// Filtered trait list statements (Java `Traits.toString`).
 #[allow(
     clippy::too_many_arguments,
-    reason = "Java toString arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn traits_stmts(
     traits: &[Trait],

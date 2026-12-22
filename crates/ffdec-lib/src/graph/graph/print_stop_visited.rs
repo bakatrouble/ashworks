@@ -19,7 +19,10 @@ use crate::ir::Stmt;
 use crate::ir::print_arena::sl_extend_plain;
 use crate::ir::print_arena::{StmtList, sl_last, sl_len, sl_push};
 
-#[expect(clippy::too_many_arguments, reason = "Java printGraph locals")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
 pub(crate) fn check_stop_and_visited(
     graph: &mut GraphContext,
     cx: &mut PrintCx<'_>,

@@ -87,7 +87,7 @@ pub(crate) fn read_array(
 
 #[expect(
     clippy::too_many_lines,
-    reason = "traits/externalized handling mirrors the Java OBJECT branch"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(crate) fn read_object(
     input: &mut Amf3InputStream<'_>,

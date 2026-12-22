@@ -210,7 +210,7 @@ fn try_post_var(
 /// Java `ActionSetVariable.translate`.
 #[expect(
     clippy::too_many_lines,
-    reason = "Java translate body ported as written; unit arena installed by translate entry points"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn translate_set_variable(
     src: Option<SourceId>,

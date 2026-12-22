@@ -10,7 +10,7 @@ use super::glyph_entry::GlyphEntry;
 /// Text record (Java `TEXTRECORD`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java fields are individual style flag booleans"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone, Default)]
 pub struct TextRecord {

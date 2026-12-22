@@ -131,7 +131,7 @@ pub fn export_action_script(
 #[must_use]
 #[expect(
     clippy::too_many_lines,
-    reason = "single Java method port (exportActionScript3)"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn export_action_script3(
     swf: &Swf,

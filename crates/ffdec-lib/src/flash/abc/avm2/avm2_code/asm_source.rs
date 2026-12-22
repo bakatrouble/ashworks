@@ -92,7 +92,7 @@ impl Avm2Code {
     /// Java `toASMSource` writer form.
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java signature arity forwarded; export phases kept sequential like upstream"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub fn to_asm_source_into(
         &self,

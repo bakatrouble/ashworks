@@ -15,7 +15,10 @@ use crate::flash::tags::resolved_tag::ResolvedTag;
 /// (Java `FontTag.getCharacterExportFileName`,
 /// FontTag.java:789), matching the file the
 /// font exporter writes.
-#[expect(clippy::too_many_arguments, reason = "Java line fields mirror the tag")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
 pub(super) fn font_embed_lines(
     swf: &Swf,
     assets_dir: &str,

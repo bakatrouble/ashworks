@@ -148,11 +148,11 @@ pub(super) fn resolve_duplicated_comparison_chains(list: &mut Vec<Stmt>) {
 
 #[expect(
     clippy::too_many_lines,
-    reason = "Java resolveDuplicatedComparisonChains walk ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java chain walk ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn resolve_chain_at(list: &mut Vec<Stmt>, i: usize) -> bool {
     let snapshot_temp = match &list[i - 1] {

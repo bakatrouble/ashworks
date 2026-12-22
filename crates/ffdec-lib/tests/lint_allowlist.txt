@@ -14,5 +14,5 @@ lint|clippy::unnecessary_wraps|9
 lint|clippy::unused_self|8
 lint|clippy::while_let_loop|1
 lint|non_upper_case_globals|1
-parity|all|356
+parity|all|0
 total|all|745

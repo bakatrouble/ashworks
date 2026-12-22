@@ -102,7 +102,7 @@ pub(crate) fn branch_targets(code: &Avm2Code, ins: &Avm2Instruction) -> Vec<i32>
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java visitCode arity mirrors the upstream signature; the Java method ports section-by-section"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn visit_code(
     code: &Avm2Code,

@@ -95,7 +95,7 @@ impl Order3Curve {
     #[must_use]
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java Order3 constructor"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn new(
         x0: f64,

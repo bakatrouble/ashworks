@@ -46,7 +46,7 @@ pub mod construct_prop_ins {
 
         #[expect(
             clippy::too_many_lines,
-            reason = "Java translate body ported as written"
+            reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
         )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);

@@ -35,7 +35,7 @@ impl StackRef<'_> {
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the 18-argument Java printGraph overload"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn print_graph(
     graph: &mut GraphContext,

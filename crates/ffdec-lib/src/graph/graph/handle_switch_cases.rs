@@ -87,7 +87,10 @@ pub(crate) fn sort_switch_case_bodies(
     }
 }
 
-#[expect(clippy::too_many_arguments, reason = "Java handleSwitch locals")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
 pub(crate) fn print_switch_case_commands(
     graph: &mut GraphContext,
     cx: &mut PrintCx<'_>,
@@ -261,7 +264,7 @@ pub(crate) fn have_independent_switch_cases(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java switchCaseLeadsTo signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn switch_case_leads_to(
     graph: &mut GraphContext,

@@ -9,7 +9,7 @@ use super::fill_style::FillStyle;
 /// Line style 2 (Java `LINESTYLE2`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java LINESTYLE2 fields are individual flag booleans"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone, Default)]
 pub struct LineStyle2 {

@@ -49,7 +49,7 @@ pub mod construct_ins {
 
         #[expect(
             clippy::too_many_lines,
-            reason = "faithful port of the Java ConstructIns.translate XML/RegExp/construct dispatch"
+            reason = "flat dispatch kept together so every case is auditable in one place"
         )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));

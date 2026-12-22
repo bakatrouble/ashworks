@@ -65,7 +65,7 @@ pub(super) fn walk_catch_parts_reg(
 /// Java `walkCatchParts` (splits parts at scope drops).
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java walkCatchParts signature; the part is consumed by the recursion"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn walk_catch_parts(
     graph: &mut GraphContext,

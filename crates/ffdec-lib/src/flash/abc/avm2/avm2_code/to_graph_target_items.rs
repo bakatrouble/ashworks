@@ -57,11 +57,11 @@ impl Avm2Code {
     #[expect(
         clippy::too_many_arguments,
         clippy::needless_pass_by_value,
-        reason = "Java signature arity (21 params) forwarded to translateViaGraph (owned sets like Java); promotion loop mirrors the Java indexed loop"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     #[expect(
         clippy::too_many_lines,
-        reason = "Java toGraphTargetItems body kept sequential through the cutover"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub fn to_graph_target_items(
         &mut self,
@@ -322,7 +322,7 @@ impl Avm2Code {
 /// `inject_ir*`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java declarations tail over the shared registries"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn inject_ir_declarations(
     stmts: &mut Vec<crate::ir::Stmt>,

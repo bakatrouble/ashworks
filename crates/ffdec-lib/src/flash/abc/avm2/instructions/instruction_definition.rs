@@ -12,7 +12,7 @@ use super::generated::definition_table::operand_type_to_string;
 /// Instruction definition (Java `InstructionDefinition` data).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java definition flags are booleans"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstructionDefinition {

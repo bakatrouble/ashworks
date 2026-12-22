@@ -31,7 +31,7 @@ use crate::ir::names::PrintCtx;
 
 #[allow(
     clippy::too_many_arguments,
-    reason = "Java toStringPackaged arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn packaged_trait_stmt(
     pack: &ScriptPack,

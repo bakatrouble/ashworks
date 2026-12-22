@@ -21,7 +21,7 @@ use crate::flash::xfl::converter::symbols_par::rewrite_frames;
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "mirrors the Java per-depth mask/ordinary emission order"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn convert_depth_layers(
     converter: &mut Converter<'_>,

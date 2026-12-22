@@ -28,7 +28,7 @@ pub trait GraphHooksCheck {
     /// Java `checkPartOutput`.
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the 21-argument Java checkPartOutput hook"
+        reason = "dispatch contract arity shared by every implementor and caller"
     )]
     fn check_part_output(
         &self,
@@ -60,7 +60,7 @@ pub trait GraphHooksCheck {
     /// Java `check`.
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java check hook signature (PrintCx-bundled)"
+        reason = "dispatch contract arity shared by every implementor and caller"
     )]
     fn check(
         &self,
@@ -94,7 +94,7 @@ pub trait GraphHooksCheck {
     /// Java `checkPartWithOutput`.
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java checkPartWithOutput signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn check_part_with_output(
         &self,

@@ -67,7 +67,7 @@ impl ActionTry {
     #[must_use]
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java constructor arity mirrors the upstream signature"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn new(
         catch_in_register_flag: bool,

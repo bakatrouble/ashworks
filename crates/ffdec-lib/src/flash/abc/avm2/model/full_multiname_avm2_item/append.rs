@@ -32,7 +32,7 @@ impl FullMultinameAvm2Item {
     /// `LocalData.abc_index`.
     #[expect(
         clippy::too_many_lines,
-        reason = "Java appendTo overload kept whole (single algorithm)"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub fn tokens_full(
         &self,

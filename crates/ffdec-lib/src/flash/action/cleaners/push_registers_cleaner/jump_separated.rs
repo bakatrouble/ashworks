@@ -38,7 +38,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
     #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
-        reason = "Java method ported as written (graph validation mirrors upstream)"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub(super) fn clean_jump_separated_registers(
         code: &mut ActionList,

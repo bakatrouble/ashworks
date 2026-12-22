@@ -28,7 +28,7 @@ use crate::flash::xfl::converter::timeline::KEY_MODE_NORMAL;
 #[must_use]
 #[expect(
     clippy::too_many_lines,
-    reason = "mirrors the Java tween XML rewrite over collapsed frames"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn apply_classic_tweens<S: std::hash::BuildHasher, T: std::hash::BuildHasher>(
     frames: Vec<XflFrame>,

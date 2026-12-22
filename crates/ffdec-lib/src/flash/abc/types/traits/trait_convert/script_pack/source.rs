@@ -33,7 +33,7 @@ impl ScriptPack {
     /// initializer is empty.
     #[expect(
         clippy::too_many_lines,
-        reason = "Java ScriptPack.convert arity/body mirrors the upstream method"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub fn convert_pack(
         &self,

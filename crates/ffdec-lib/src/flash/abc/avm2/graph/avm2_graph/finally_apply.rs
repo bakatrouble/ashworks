@@ -21,7 +21,7 @@ use crate::graph::graph::reachability_plumbing::invalidate_reachability_cache;
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java inline tail over the shared detection locals"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn apply_finally_switch(
     graph: &mut GraphContext,

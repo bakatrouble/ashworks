@@ -103,7 +103,7 @@ impl ShapeLayers {
     #[must_use]
     #[expect(
         clippy::cognitive_complexity,
-        reason = "mirrors the Java split record walk"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub fn split(source: &ShapeWithStyle, shape_num: i32) -> Vec<ShapeWithStyle> {
         let layered = source
@@ -256,7 +256,7 @@ impl ShapeLayers {
 
 #[expect(
     clippy::cognitive_complexity,
-    reason = "mirrors the Java compactStyles walk and remap"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn compact_styles(
     layer: &mut ShapeWithStyle,

@@ -279,7 +279,10 @@ impl Avm2Deobfuscation {
 
     /// Deobfuscates a name (Java `deobfuscateName`,
     /// :302); returns the effective string index.
-    #[expect(clippy::too_many_arguments, reason = "mirrors the Java parameter list")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+    )]
     pub fn deobfuscate_name(
         &mut self,
         string_usage_types: &mut HashMap<i32, String>,

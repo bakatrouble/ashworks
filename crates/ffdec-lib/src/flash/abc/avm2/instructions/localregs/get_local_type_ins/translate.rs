@@ -37,7 +37,7 @@ use crate::ir::convert::convert_ty_opt;
 /// (the caller supplies `register_id(ins)`).
 #[expect(
     clippy::too_many_lines,
-    reason = "Java translate kept whole; splice segments below; unit arena installed by translate entry points"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let ins_rc: Rc<Avm2Instruction> = ctx.ins_rc();

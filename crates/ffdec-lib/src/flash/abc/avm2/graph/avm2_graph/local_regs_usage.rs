@@ -31,7 +31,7 @@ use crate::graph::graph_part;
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "mirrors the Java walkLocalRegsUsage signature and its try/finally walk"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn walk_local_regs_usage(
     code: &[Avm2Instruction],

@@ -26,7 +26,7 @@ fn ends_with_goto(list: &[Stmt]) -> bool {
 /// Processes if-gotos (Java `processIfGotos`).
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java processIfGotos phases kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn process_if_gotos(all_gotos: &mut Vec<Option<String>>, list: &mut Vec<Stmt>) {
     let mut i = 0;

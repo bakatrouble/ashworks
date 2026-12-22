@@ -22,7 +22,7 @@ impl LoopDetector {
     /// Java `findNearestCommonPostDominator`.
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the 7-argument Java findNearestCommonPostDominator"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub fn find_nearest_common_post_dominator(
         self,

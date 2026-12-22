@@ -44,7 +44,7 @@ impl Avm2Graph {
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        reason = "Java inline collect loop over the shared check locals; expects guard the checked dispatch shapes"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub(super) fn collect_case_bodies(
         &self,

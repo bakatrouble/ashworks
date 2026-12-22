@@ -51,7 +51,7 @@ pub(super) fn find_and_mark_next_stmt(
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java visitor-branch descent kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn find_and_mark_next_expr(
     expr: &mut ExprRef,

@@ -158,7 +158,7 @@ pub mod get_property_ins {
 
         #[expect(
             clippy::too_many_lines,
-            reason = "faithful port of the Java dup-removal rewrite chain in GetPropertyIns.translate"
+            reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
         )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);

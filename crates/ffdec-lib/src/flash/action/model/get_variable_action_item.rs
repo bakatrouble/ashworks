@@ -46,7 +46,7 @@ use crate::graph::unit_arena::must_rc;
 #[derive(Debug)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java carries the four independent flags as fields"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 pub struct GetVariableActionItem {
     action_item: ActionItemBase,

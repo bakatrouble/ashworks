@@ -149,7 +149,7 @@ impl AbcIndexing {
 
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java filter set threaded through the walk"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn push_trait_def(
         &self,

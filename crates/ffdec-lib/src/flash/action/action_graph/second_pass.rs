@@ -223,7 +223,7 @@ fn strict_sides(expr: &ExprRef) -> Option<(ExprRef, ExprRef)> {
 #[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    reason = "Java checkIfSwitchChain locals, kept whole"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn check_if_switch_chain(
     graph: &mut GraphContext,

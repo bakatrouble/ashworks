@@ -13,7 +13,7 @@ const MIN_NUM_FRAMES_NO_SOUND: i32 = 2;
 
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java populate loop ports branch-by-branch"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn populate_sound_stream_blocks(
     ranges_by_container: &mut HashMap<i32, Vec<SoundStreamFrameRange>>,

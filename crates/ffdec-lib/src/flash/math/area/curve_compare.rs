@@ -102,7 +102,7 @@ impl Curve {
     #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
-        reason = "mirrors Java Curve.compareTo single-pass subdivision"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     fn compare_to_generic(&self, that: &Curve, yrange: &mut [f64; 2]) -> i32 {
         let y0 = yrange[0];

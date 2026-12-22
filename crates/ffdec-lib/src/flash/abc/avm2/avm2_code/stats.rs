@@ -82,7 +82,7 @@ impl Avm2Code {
     #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        reason = "faithful port of the Java walkCode queue walk"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     fn walk_code(
         &self,

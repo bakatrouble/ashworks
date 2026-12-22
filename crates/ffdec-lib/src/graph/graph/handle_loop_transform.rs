@@ -35,7 +35,7 @@ fn is_break_or_continue_or_exit(stmt: &Stmt) -> bool {
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "mirrors Java handleLoop while phase, kept whole"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(crate) fn handle_loop_while_transform(
     commands: &mut Vec<Stmt>,

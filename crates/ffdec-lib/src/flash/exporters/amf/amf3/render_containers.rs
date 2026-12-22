@@ -17,7 +17,7 @@ use crate::flash::amf::amf3::types::object_type::ObjectType;
 #[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    reason = "mirrors the Java render signature and the Java Object branch"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
     indent_str: &str,
@@ -229,7 +229,7 @@ pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java render signature (level, counts, aliases)"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn render_array<S1: BuildHasher, S2: BuildHasher>(
     indent_str: &str,
@@ -319,7 +319,7 @@ pub(crate) fn render_array<S1: BuildHasher, S2: BuildHasher>(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java render signature (level, counts, aliases)"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn render_dictionary<S1: BuildHasher, S2: BuildHasher>(
     indent_str: &str,

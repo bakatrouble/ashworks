@@ -15,7 +15,7 @@
 )]
 #![expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java statics signatures"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 
 use super::curve::Curve;

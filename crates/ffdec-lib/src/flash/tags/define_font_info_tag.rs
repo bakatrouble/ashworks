@@ -19,7 +19,7 @@ use super::tag::Tag;
 /// DefineFontInfo tag (Java `DefineFontInfoTag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java DefineFontInfo fields are individual flag booleans"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone)]
 pub struct DefineFontInfoTag {

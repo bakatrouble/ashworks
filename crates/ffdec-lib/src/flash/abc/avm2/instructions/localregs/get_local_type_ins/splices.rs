@@ -33,7 +33,7 @@ use crate::graph::unit_arena::must_rc;
 /// with matching duplicate temps becomes post-inc/dec.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java TestIncDec6-with-result rewrite"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
     let Some(set_prop_clone) = ({

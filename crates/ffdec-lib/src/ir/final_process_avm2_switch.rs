@@ -91,7 +91,7 @@ impl FlatSwitch {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "faithful port of the Java switch-merge segment; expect guards the just-checked switch shapes"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 pub fn merge_switches(list: &mut Vec<Stmt>) {
     let mut i = 1usize;

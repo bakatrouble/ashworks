@@ -4,7 +4,7 @@
 //! (quadratic curve variant of `Curve`).
 #![expect(
     clippy::too_many_arguments,
-    reason = "Java source preserved verbatim in this port"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 
 use std::rc::Rc;

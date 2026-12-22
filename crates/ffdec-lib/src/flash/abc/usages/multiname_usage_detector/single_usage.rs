@@ -233,7 +233,7 @@ fn check_multiname_in_method(
 
 #[expect(
     clippy::too_many_lines,
-    reason = "Java findMultinameUsageInTraits ports branch-by-branch"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn find_multiname_in_traits(
     abc: &Abc,

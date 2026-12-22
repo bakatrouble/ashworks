@@ -58,7 +58,7 @@ impl Avm2Instruction {
     #[must_use]
     #[expect(
         clippy::too_many_lines,
-        reason = "faithful port of the Java operand-kind switch"
+        reason = "flat dispatch kept together so every case is auditable in one place"
     )]
     pub fn get_operands(
         &self,

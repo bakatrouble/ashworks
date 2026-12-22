@@ -24,7 +24,10 @@ impl IdentifiersDeobfuscation {
     /// Deobfuscates one name (Java
     /// `deobfuscateName`, :588): `None` when the
     /// name is already valid (Java `null`).
-    #[expect(clippy::too_many_arguments, reason = "mirrors the Java parameter list")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+    )]
     pub fn deobfuscate_name(
         &mut self,
         as3: bool,
@@ -199,7 +202,7 @@ impl IdentifiersDeobfuscation {
     /// One place-object tag (Java place branch).
     #[expect(
         clippy::cognitive_complexity,
-        reason = "faithful port of the Java place branch"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     fn deobfuscate_place(
         &mut self,

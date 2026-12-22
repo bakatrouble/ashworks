@@ -25,7 +25,7 @@ use super::fold_helpers::{boxes_type_eq, inc_dec_inner, type_is, usages_contain_
 /// Java `foldPrefixPropertyUpdate`.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java foldPrefixPropertyUpdate guard chain; unit arena installed by translate entry points"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn fold_prefix_property_update(
     ctx: &mut InsTranslateCtx,

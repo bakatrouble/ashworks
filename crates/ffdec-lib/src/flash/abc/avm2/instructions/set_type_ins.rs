@@ -140,7 +140,7 @@ fn set_result_value(result: ItemId, new_value: ItemId, wrap_coerce: bool) {
 #[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    reason = "mirrors the Java handleResult parameter list and shared-reference value/result handling; unit arena installed by translate entry points"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn handle_result<S: std::hash::BuildHasher>(
     value: ItemId,

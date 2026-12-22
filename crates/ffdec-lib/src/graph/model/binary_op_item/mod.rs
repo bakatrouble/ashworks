@@ -64,7 +64,7 @@ impl BinaryOpItemBase {
     /// `BinaryOpItem` constructor).
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the 9-argument Java BinaryOpItem constructor"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,

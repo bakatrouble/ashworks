@@ -64,7 +64,7 @@ impl AbcCleaner {
     #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        reason = "Java clean() ports step-by-step in upstream order"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub fn clean(abc: &mut Abc) {
         let has_float = has_float_support(abc);

@@ -23,7 +23,7 @@
 #![expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "single Java detectOverlappingEdgesOld body preserved"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 
 use crate::flash::math::bezier_edge::BezierEdge;

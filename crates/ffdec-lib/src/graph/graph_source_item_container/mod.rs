@@ -73,7 +73,7 @@ pub trait GraphSourceItemContainer: std::fmt::Debug {
     /// `:88`); delegates to `Action::action_translate_container`.
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java translateContainer signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn translate_container(
         &self,

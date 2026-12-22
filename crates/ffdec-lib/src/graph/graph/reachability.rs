@@ -154,7 +154,7 @@ pub fn get_common_part(
 
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java getCommonPart two-phase search kept whole"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn get_common_part_compute(
     graph: &mut GraphContext,

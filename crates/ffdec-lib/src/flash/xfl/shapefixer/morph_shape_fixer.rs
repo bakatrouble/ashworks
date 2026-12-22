@@ -24,7 +24,7 @@ impl MorphShapeFixer {
     /// morph hook installed).
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java beforeHandle signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub fn before_handle(
         shape_num: i32,

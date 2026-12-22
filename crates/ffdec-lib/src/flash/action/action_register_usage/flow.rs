@@ -211,7 +211,7 @@ impl Flow {
 
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java Flow.block try-region build"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn block_try(
         &mut self,

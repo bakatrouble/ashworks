@@ -76,7 +76,7 @@ impl AbcIndexing {
     #[must_use]
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java findPropertyTypeOrCallType arity/flag set mirrors the upstream signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub fn find_property_type_or_call_type(
         &self,

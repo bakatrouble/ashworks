@@ -171,7 +171,7 @@ fn get_shadowed_trait_qualifier_inner<T: GraphTargetItem + ?Sized>(
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "Java formatProperty kept whole (single algorithm); unit arena installed by callers"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn format_property_tokens(
     object: ItemId,

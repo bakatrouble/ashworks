@@ -44,7 +44,7 @@ fn decode(abc: &Rc<Abc>, method_index: u32) -> Option<Avm2Code> {
 /// (Java `parseDependenciesFromNewFunctionsInMethodInfo`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java signature arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn parse_dependencies_from_new_functions(
     abc_index: &AbcIndexing,
@@ -93,7 +93,7 @@ pub fn parse_dependencies_from_new_functions(
 /// body (Java `parseDependenciesFromMethodInfo`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java signature arity mirrors the upstream signature; the Java method ports branch-by-branch"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn parse_dependencies_from_method_info(
     abc_index: &AbcIndexing,

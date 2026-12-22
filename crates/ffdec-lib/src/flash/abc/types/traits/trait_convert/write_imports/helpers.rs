@@ -114,7 +114,7 @@ pub(super) fn pool_string_id(pool: &Avm2ConstantPool, value: &str) -> i32 {
 /// branch of `Trait.writeImports`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java branch arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn apply_method_index_filter(
     abc: &Rc<Abc>,

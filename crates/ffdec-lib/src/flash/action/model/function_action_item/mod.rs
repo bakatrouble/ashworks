@@ -118,7 +118,7 @@ impl FunctionActionItem {
     /// Full constructor (Java explicit constructor).
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java constructor arity"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     #[must_use]
     pub fn new(

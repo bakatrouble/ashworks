@@ -11,7 +11,7 @@ use crate::flash::exporters::exported_file::make_file_name;
 use crate::flash::types::clip_actions::key_to_string;
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java CLIPEVENTFLAGS fields are individual event booleans"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ClipEventFlags {

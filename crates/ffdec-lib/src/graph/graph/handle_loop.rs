@@ -170,7 +170,7 @@ pub(crate) fn find_loop_item_index(ret: &StmtList) -> Option<usize> {
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "mirrors Java handleLoop signature and phases"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn handle_loop(
     graph: &mut GraphContext,

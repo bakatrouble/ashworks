@@ -52,7 +52,7 @@ pub enum ShapeInput<'a> {
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "single Java createEdgeMaps port (record walk + group management)"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn build_shape_export_data(_shape_num: i32, shape: ShapeInput<'_>) -> ShapeExportData {
     let mut fill_styles: Vec<FillStyle> = Vec::new();

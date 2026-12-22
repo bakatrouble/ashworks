@@ -127,7 +127,7 @@ fn export_fill_path(
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "single Java exportLinePath port (style assembly + dispatch)"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 fn export_line_path(
     ex: &mut SvgShapeExporter,

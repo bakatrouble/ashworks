@@ -92,7 +92,7 @@ fn sub_blk_block(stmt: &Stmt) -> bool {
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "Java if/short-circuit formation kept sequential"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn form_if_or_short_circuit(
     graph: &mut GraphContext,

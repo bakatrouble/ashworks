@@ -215,7 +215,7 @@ pub fn remove_invalid_exception_handlers(
 /// `MethodBody.removeTraps`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java removeTraps arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn method_body_remove_traps(
     code: &mut Avm2Code,
@@ -245,7 +245,7 @@ pub fn method_body_remove_traps(
 /// modified flag has no port counterpart).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java deobfuscate arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn method_body_deobfuscate(
     code: &mut Avm2Code,
@@ -304,7 +304,7 @@ pub fn method_body_deobfuscate(
 #[must_use]
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java convertMethodBody arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn convert_method_body(
     abc: &Rc<Abc>,

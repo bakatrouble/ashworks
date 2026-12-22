@@ -95,7 +95,7 @@ pub trait GraphSource {
     /// object).
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the 10-argument Java translatePart"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn translate_part(
         &self,

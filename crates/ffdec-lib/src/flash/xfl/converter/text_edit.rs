@@ -18,7 +18,7 @@ use crate::flash::types::filters::filter::Filter;
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "mirrors the Java convertText edit branch"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn convert_edit_text(
     converter: &mut Converter<'_>,

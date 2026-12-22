@@ -93,7 +93,10 @@ pub fn translate_push(
     }
 }
 
-#[expect(clippy::too_many_arguments, reason = "mirrors the Java branch inputs")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
 fn translate_register_push(
     register: &RegisterNumber,
     src: Option<SourceId>,

@@ -47,7 +47,7 @@ pub enum AreaOpKind {
 /// Area operator (Java `AreaOp`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java operator state flags preserved"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone, Copy)]
 pub struct AreaOp {

@@ -51,7 +51,7 @@ pub trait AbcWalker {
     /// Handle method info (Java `handleMethodInfo`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java ABCWalker hook signature ports 1:1"
+        reason = "dispatch contract arity shared by every implementor and caller"
     )]
     fn handle_method_info(
         &mut self,
@@ -70,7 +70,7 @@ pub trait AbcWalker {
     /// Handle method body (Java `handleMethodBody`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java ABCWalker hook signature ports 1:1"
+        reason = "dispatch contract arity shared by every implementor and caller"
     )]
     fn handle_method_body(
         &mut self,
@@ -102,7 +102,7 @@ pub trait AbcWalker {
     /// `handleTraitSlotConst`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java handleTraitSlotConst signature ports 1:1"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn handle_trait_slot_const(
         &mut self,
@@ -123,7 +123,7 @@ pub trait AbcWalker {
     /// `handleTraitMethodGetterSetter`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java ABCWalker hook signature ports 1:1"
+        reason = "dispatch contract arity shared by every implementor and caller"
     )]
     fn handle_trait_method_getter_setter(
         &mut self,
@@ -140,7 +140,7 @@ pub trait AbcWalker {
     /// Handle trait function (Java `handleTraitFunction`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java ABCWalker hook signature ports 1:1"
+        reason = "dispatch contract arity shared by every implementor and caller"
     )]
     fn handle_trait_function(
         &mut self,
@@ -167,7 +167,7 @@ pub trait AbcWalker {
     /// Handle metadata info (Java `handleMetadataInfo`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java handleMetadataInfo signature ports 1:1"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn handle_metadata_info(
         &mut self,

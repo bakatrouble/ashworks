@@ -25,7 +25,7 @@ fn make_break(loop_id: i64) -> Stmt {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java dereferences checked shapes; one-loop tail kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn structure_one_loop_tail(
     commands: &mut [Stmt],

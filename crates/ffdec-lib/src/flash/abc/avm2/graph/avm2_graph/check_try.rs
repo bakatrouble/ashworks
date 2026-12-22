@@ -70,7 +70,7 @@ impl Avm2Graph {
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        reason = "faithful port of the Java checkTry detection half; expects guard the finally/local-data branches checked above"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub(super) fn check_try_detect(
         &self,

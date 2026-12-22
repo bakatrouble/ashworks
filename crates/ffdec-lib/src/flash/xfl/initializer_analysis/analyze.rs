@@ -64,7 +64,7 @@ fn stmt_call_parts(stmt: &Stmt) -> Option<(&ExprRef, Option<String>, &[ExprRef])
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "faithful port of the Java analyze body"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn analyze(
     swf: &Swf,

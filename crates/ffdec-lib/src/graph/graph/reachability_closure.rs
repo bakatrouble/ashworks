@@ -87,7 +87,7 @@ pub(crate) fn expand_part(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java leadsTo argument list; region collection kept whole"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn build_closure_region(
     graph: &mut GraphContext,
@@ -116,7 +116,7 @@ pub(crate) fn build_closure_region(
 #[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    reason = "mirrors the Java leadsTo argument list; region collection kept whole"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn build_closure_region_capped(
     graph: &mut GraphContext,

@@ -23,11 +23,11 @@ use super::{ExprKind, Stmt};
 
 #[expect(
     clippy::too_many_lines,
-    reason = "Java structureCopiedEnumerationKey ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java structureCopiedEnumerationKey ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn structure_copied_enumeration_key(
     list: &mut Vec<Stmt>,

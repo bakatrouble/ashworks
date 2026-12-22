@@ -32,7 +32,7 @@ pub fn new_instance_id() -> i64 {
 #[derive(Debug, Clone)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "state flags mirror the Java DepthState fields"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 pub struct DepthState {
     /// Depth (Java `depth`).

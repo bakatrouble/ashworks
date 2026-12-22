@@ -29,7 +29,7 @@ pub fn cut(value: f64) -> i32 {
 #[must_use]
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java colorEffect signature carries all eight terms"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn color_effect(
     rgb: i32,

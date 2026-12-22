@@ -79,7 +79,7 @@ impl InsBehavior for SetPropertyIns {
 /// Java `SetPropertyIns.handleCompound`.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java handleCompound two-block structure"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn handle_compound(
     ctx: &mut InsTranslateCtx,

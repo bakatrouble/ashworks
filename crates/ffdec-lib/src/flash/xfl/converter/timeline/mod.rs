@@ -137,7 +137,7 @@ fn instance_color_from_cxform(cx: &CxformWithAlpha) -> InstanceColor {
 /// gaps documented in `super::script`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java convertSymbolInstance parameters"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn symbol_instance_element(
     converter: &mut Converter<'_>,

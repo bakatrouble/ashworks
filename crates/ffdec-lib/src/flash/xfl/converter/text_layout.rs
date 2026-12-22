@@ -207,7 +207,7 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java FontTag layout accessors"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn fill_layout(
     info: &mut FontInfo,

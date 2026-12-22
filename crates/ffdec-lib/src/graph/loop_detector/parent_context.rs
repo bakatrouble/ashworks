@@ -15,7 +15,7 @@ impl LoopDetector {
     /// dispatch (Java inline phases of `findBreaks`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java findBreaks per-loop working set, split by phase"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub(crate) fn collect_parent_context(
         loop_ref: &LoopRef,

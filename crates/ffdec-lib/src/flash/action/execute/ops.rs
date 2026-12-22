@@ -74,7 +74,7 @@ fn unary(lda: &mut LocalDataArea, result: impl FnOnce(&EcmaValue) -> EcmaValue) 
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "Java whitelist dispatch transcribed as a type chain"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 pub fn execute_op_action(action: &dyn Action, lda: &mut LocalDataArea) -> bool {
     let any = action.as_any();

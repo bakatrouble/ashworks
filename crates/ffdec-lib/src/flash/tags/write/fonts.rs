@@ -117,7 +117,7 @@ fn effective_wide_flags(
 #[expect(
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
-    reason = "Font2/3 shared body mirrors the Java getData field list"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn write_font23_body(
     font_id: i32,

@@ -37,7 +37,7 @@ impl ResolvedTag {
     /// `getData(SWFOutputStream)`, Tag.java:708).
     #[expect(
         clippy::too_many_lines,
-        reason = "variant dispatch table over every ported tag class"
+        reason = "flat dispatch kept together so every case is auditable in one place"
     )]
     pub fn get_data(&self, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
         match self {

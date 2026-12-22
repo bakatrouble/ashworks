@@ -153,7 +153,7 @@ pub(super) fn seg_9_no_result(
 /// TestInc10 with result AIR.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java AIR segment"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn seg_10_with_result_air(
     ctx: &mut InsTranslateCtx,

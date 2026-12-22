@@ -28,7 +28,7 @@ fn is_empty_path(path: &[BezierEdge]) -> bool {
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "mirrors the Java mergeSimilar signature and body"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn merge_similar(
     shape_num: i32,

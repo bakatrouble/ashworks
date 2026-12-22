@@ -78,7 +78,7 @@ fn is_filtered_chain(obj: &ExprRef) -> bool {
 /// for-in/for-each-in in place at its (shifted) index.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java checkEnumerationLoop body"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn check_enumeration_loop_ir(
     list: &mut Vec<Stmt>,
@@ -278,7 +278,7 @@ fn stmt_to_expr_clone(stmt: &Stmt) -> ExprRef {
 /// the has-next ip and the next item's own use) are empty.
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java scanReg closure over the shared registries"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn scan_dead_setlocals(
     list: &mut Vec<Stmt>,

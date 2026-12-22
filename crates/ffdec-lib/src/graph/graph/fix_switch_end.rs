@@ -44,7 +44,7 @@ pub fn fix_switch_end(_graph: &mut GraphContext, sw: &mut SwitchItem) {
 
 #[expect(
     clippy::too_many_lines,
-    reason = "Java fixSwitchEnd phases kept sequential"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 pub(super) fn fix_switch_end_ids(sw_id: ItemId, loop_id: i64) {
     let Some(arena) = current_arena() else {

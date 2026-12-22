@@ -16,7 +16,7 @@ use crate::flash::types::rgba::Rgba;
 /// v2 fields carried when present.
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java commonshape LineStyle carries individual flag fields"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone)]
 pub struct ExportLineStyle {

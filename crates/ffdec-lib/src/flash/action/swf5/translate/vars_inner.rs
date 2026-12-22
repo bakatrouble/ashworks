@@ -26,8 +26,14 @@ use crate::graph::model::compoundable_binary_op::binary_op_sides;
 use crate::graph::model::compoundable_binary_op::is_compoundable_binary_op;
 use crate::graph::unit_arena::must_rc;
 
-#[expect(clippy::too_many_lines, reason = "Java try body ported as written")]
-#[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
+)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
 pub(super) fn handle_set_member_inner(
     setter: bool,
     value: ItemId,

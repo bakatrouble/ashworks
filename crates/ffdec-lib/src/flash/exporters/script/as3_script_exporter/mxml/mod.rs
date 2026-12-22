@@ -223,7 +223,7 @@ pub(super) fn render_element(name: &str, attrs: &[(String, String)], body: Optio
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "single Java method port (generateMxml)"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn generate_mxml(
     swf_version: i32,

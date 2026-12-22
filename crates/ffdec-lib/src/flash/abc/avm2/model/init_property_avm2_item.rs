@@ -102,7 +102,10 @@ impl InitPropertyAvm2Item {
     /// Constructs the item (Java constructor; the value
     /// is stored in the base `value` field as in Java).
     #[must_use]
-    #[expect(clippy::too_many_arguments, reason = "Java constructor arity")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
+    )]
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,

@@ -22,7 +22,7 @@ use crate::ir::names::PrintCtx;
 /// print paths).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java toString arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn method_print_ctx(
     abc: &Rc<Abc>,

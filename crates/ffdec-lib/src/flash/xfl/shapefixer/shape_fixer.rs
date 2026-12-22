@@ -33,7 +33,7 @@ pub trait ShapeFixerHook {
     /// Hook body (Java `beforeHandle`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java beforeHandle signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn before_handle(
         &self,
@@ -292,7 +292,10 @@ impl ShapeFixer {
     /// Full fix pipeline (Java
     /// `fix(records, shapeNum, base, base,
     /// wasSmall, tinyFillLoopSpan)`).
-    #[expect(clippy::too_many_arguments, reason = "mirrors the Java fix signature")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+    )]
     #[must_use]
     pub fn fix_with_options(
         &self,

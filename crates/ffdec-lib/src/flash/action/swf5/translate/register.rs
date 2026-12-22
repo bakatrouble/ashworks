@@ -41,7 +41,7 @@ use crate::graph::unit_arena::must_rc;
 /// Java `ActionStoreRegister.translate`.
 #[expect(
     clippy::too_many_lines,
-    reason = "Java translate body ported as written; unit arena installed by translate entry points"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn store_register(
     action: &dyn Action,

@@ -174,7 +174,7 @@ fn ty_is_null_chain(ty: Option<&TypeExpr>) -> bool {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "faithful port of the Java type-inference/refinement branches"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn handle_declare_reg_ir(
     minreg: i32,

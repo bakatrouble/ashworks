@@ -98,7 +98,7 @@ pub(crate) fn ensure_part_label(
 
 #[expect(
     clippy::too_many_lines,
-    reason = "Java printGraph precontinue working set, split by phase"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(crate) fn walk_precontinue(
     graph: &mut GraphContext,

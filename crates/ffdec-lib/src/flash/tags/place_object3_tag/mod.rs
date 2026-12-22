@@ -24,7 +24,7 @@ pub mod setters;
 /// PlaceObject3 tag (Java `PlaceObject3Tag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java placeFlag* fields are individual flag booleans"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone)]
 pub struct PlaceObject3Tag {
@@ -158,7 +158,7 @@ impl PlaceObject3Tag {
     #[must_use]
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java parts constructor carries every field"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn new_with_parts(
         place_flag_move: bool,

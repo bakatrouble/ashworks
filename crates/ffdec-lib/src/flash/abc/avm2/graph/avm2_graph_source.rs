@@ -77,7 +77,7 @@ impl Avm2GraphSource {
     #[must_use]
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the 10-argument Java AVM2GraphSource constructor"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn new(
         code: Rc<RefCell<Avm2Code>>,

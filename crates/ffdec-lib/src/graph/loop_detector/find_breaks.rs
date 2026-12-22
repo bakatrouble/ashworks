@@ -90,7 +90,7 @@ impl LoopDetector {
     #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
-        reason = "mirrors the Java findBreaks per-loop working set, kept whole"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn find_loop_break(
         self,
@@ -229,7 +229,7 @@ impl LoopDetector {
         clippy::too_many_arguments,
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        reason = "Java findBreaks per-loop working set, split by phase, kept whole"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn classify_abrupt(
         self,

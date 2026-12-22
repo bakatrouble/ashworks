@@ -24,7 +24,7 @@ pub fn binary_op_sides(item_id: ItemId) -> Option<BinaryOpSides> {
 
 #[expect(
     clippy::too_many_lines,
-    reason = "concrete-type registry enumeration (Java instanceof chain)"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn binary_op_sides_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<BinaryOpSides> {
     use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;

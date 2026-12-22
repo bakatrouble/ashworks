@@ -128,7 +128,7 @@ pub fn convert_swf(
 /// the FLA-version AS1/2 guard.
 #[expect(
     clippy::too_many_lines,
-    reason = "Java convertSWF loose path kept as one orchestration body"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn convert_swf_with_progress(
     swf: &Swf,

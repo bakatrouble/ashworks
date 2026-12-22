@@ -127,7 +127,10 @@ pub fn merge_duplicated_conditionals(list: &mut Vec<Stmt>, root: &[Stmt]) {
 /// One merge attempt at `list[i..i+3]`; returns
 /// true when the pattern matched (Java continues
 /// scanning at the same i after removals).
-#[expect(clippy::too_many_lines, reason = "Java merge pattern kept sequential")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
+)]
 fn merge_one_conditional(list: &mut Vec<Stmt>, root: &[Stmt], i: usize) -> bool {
     // Saved temp declaration/assignment at i.
     let (saved_temp, saved_value) = match &list[i] {

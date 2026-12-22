@@ -18,7 +18,7 @@ fn near(a: i32, b: i32) -> bool {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "mirrors the Java contour extraction"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(crate) fn contour(records: &[ShapeRecord], line_count: usize) -> Option<Vec<Curve>> {
     if line_count > 1 {

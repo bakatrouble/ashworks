@@ -26,7 +26,7 @@ pub(crate) fn objects_hash_code(item: Option<ItemId>) -> i32 {
 
 #[expect(
     clippy::too_many_lines,
-    reason = "concrete-type registry enumeration (Java instanceof chain)"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn objects_hash_code_inner<T: GraphTargetItem + ?Sized>(item: Option<&T>) -> i32 {
     use super::super::apply_type_avm2_item::ApplyTypeAvm2Item;

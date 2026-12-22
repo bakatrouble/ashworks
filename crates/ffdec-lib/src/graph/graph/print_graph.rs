@@ -63,7 +63,7 @@ impl Drop for PrintBudgetGuard {
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "mirrors Java printGraph main loop, kept whole"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn print_graph_inner(
     graph: &mut GraphContext,

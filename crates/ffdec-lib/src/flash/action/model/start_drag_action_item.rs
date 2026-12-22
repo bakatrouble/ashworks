@@ -116,7 +116,7 @@ impl StartDragActionItem {
     #[must_use]
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java constructor arity"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn new(
         instruction: Option<SourceId>,

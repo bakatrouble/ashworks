@@ -76,7 +76,7 @@ pub(crate) fn base_element(
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "mirrors the Java convertText static branch"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn convert_static_text(
     converter: &mut Converter<'_>,

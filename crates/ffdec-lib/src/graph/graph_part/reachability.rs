@@ -95,7 +95,7 @@ pub(crate) fn walk_context(loops: &[LoopRef], throw_states: &[ThrowState]) -> Wa
 /// `Some`) — Java `hasPathTo`.
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the 11-argument Java hasPathTo, kept whole"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn has_path_to(
     local_data: &dyn BaseLocalData,
@@ -219,7 +219,7 @@ pub fn get_reachable_parts(
 /// consulting and populating the graph reachability cache.
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the 8-argument Java leadsTo"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn leads_to(
     local_data: &dyn BaseLocalData,

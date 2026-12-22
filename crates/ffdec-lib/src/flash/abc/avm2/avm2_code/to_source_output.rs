@@ -129,7 +129,7 @@ impl Avm2Code {
     #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        reason = "faithful port of the Java toSourceOutput straight-line loop with its special cases"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub fn to_source_output(
         &mut self,

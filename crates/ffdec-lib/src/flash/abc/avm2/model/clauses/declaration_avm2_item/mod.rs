@@ -41,7 +41,7 @@ use crate::graph::unit_arena::must_rc;
 #[derive(Debug)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java DeclarationAVM2Item carries four independent boolean flags"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 pub struct DeclarationAvm2Item {
     pub(super) avm2: Avm2ItemBase,
@@ -90,7 +90,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
 
     #[expect(
         clippy::too_many_lines,
-        reason = "single Java method port (DeclarationAVM2Item.appendTo branches)"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let assignment_rc = must_rc(self.assignment);

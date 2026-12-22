@@ -164,11 +164,11 @@ fn through_dup_enumerated(expr: &ExprRef) -> bool {
 
 #[expect(
     clippy::too_many_lines,
-    reason = "Java structureForInLoops restructure ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java structureForInLoops restructure ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn restructure_for_in_at(
     list: &mut Vec<Stmt>,

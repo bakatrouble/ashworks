@@ -45,7 +45,7 @@ pub trait SWFDecompilerListener {
     /// `avm2CodeRemoveTraps`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java listener arity mirrors the upstream signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn avm2_code_remove_traps(
         &self,
@@ -166,7 +166,7 @@ pub fn fire_method_body_parsed(abc: &Rc<Abc>, body: &mut MethodBody, swf: &Swf) 
 /// whether any listener exists.
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java fire arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn fire_avm2_code_remove_traps(
     path: &str,

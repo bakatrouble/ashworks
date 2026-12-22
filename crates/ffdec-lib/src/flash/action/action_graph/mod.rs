@@ -101,7 +101,7 @@ impl ActionGraph {
     #[must_use]
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java ActionGraph constructor"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn make_graph(
         needs_uninitialized_class_fields_detection: bool,

@@ -42,7 +42,7 @@ fn is_multiname_l(pool: &Avm2ConstantPool, index: i32) -> bool {
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java loop arity mirrors the upstream signature; the Java loop ports branch-by-branch"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn scan_instructions(
     abc_index: &AbcIndexing,

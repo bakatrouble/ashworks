@@ -3,7 +3,10 @@
 //! `AVM2Instructions`); values cross-checked against the
 //! in-tree `ash_abc_core::op` constants.
 
-#![expect(non_upper_case_globals, reason = "Java const names preserved")]
+#![expect(
+    non_upper_case_globals,
+    reason = "names follow the encoded opcode labels; renaming would break the mapping"
+)]
 
 pub const Bkpt: i32 = 0x01;
 pub const Nop: i32 = 0x02;

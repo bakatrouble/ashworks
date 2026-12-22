@@ -104,7 +104,7 @@ impl ASMParser {
     /// `ASMParser.java:437-518`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java parse signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub fn parse_with_labels(
         ignore_nops: bool,
@@ -228,7 +228,7 @@ impl ASMParser {
     #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        reason = "mirrors the Java parse signature/body as written"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub fn parse(
         address: i64,

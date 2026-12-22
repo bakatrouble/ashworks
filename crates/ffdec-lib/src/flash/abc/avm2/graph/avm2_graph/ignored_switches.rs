@@ -35,7 +35,7 @@ impl Avm2Graph {
     #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        reason = "faithful port of the Java getIgnoredSwitches finally-kind detection"
+        reason = "flat dispatch kept together so every case is auditable in one place"
     )]
     pub(super) fn get_ignored_switches_impl(
         &self,

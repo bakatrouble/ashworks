@@ -22,7 +22,7 @@ use super::amf3_exporter::{
 /// `amfToString(indentStr, newLine, processedObjects, level, ...)`).
 #[expect(
     clippy::too_many_lines,
-    reason = "branch-per-type renderer mirroring the Java amfToString body"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
     indent_str: &str,
@@ -279,7 +279,7 @@ fn render_byte_array(new_line: &str, level: i32, add_id: &str, data: &[u8]) -> S
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java render signature (level, counts, aliases)"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn render_vector<S1: BuildHasher, S2: BuildHasher>(
     indent_str: &str,
@@ -309,7 +309,7 @@ fn render_vector<S1: BuildHasher, S2: BuildHasher>(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java render signature (level, counts, aliases)"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn render_vector_typed<S1: BuildHasher, S2: BuildHasher>(
     indent_str: &str,

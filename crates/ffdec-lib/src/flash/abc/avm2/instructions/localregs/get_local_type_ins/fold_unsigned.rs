@@ -56,7 +56,7 @@ pub(crate) fn usages_of(ctx: &InsTranslateCtx, pos: i32) -> FastHashSet<i32> {
 /// Java `foldUnsignedLocalPostUpdate`.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java foldUnsignedLocalPostUpdate guard chain; unit arena installed by translate entry points"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn fold_unsigned_local_post_update(
     ctx: &mut InsTranslateCtx,

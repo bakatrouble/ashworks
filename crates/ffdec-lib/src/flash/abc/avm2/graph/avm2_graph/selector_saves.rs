@@ -108,7 +108,7 @@ impl Avm2Graph {
     /// catch printing).
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java checkPartOutput arity forwarded to the checkTry halves"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub(super) fn check_part_output_hook(
         &self,

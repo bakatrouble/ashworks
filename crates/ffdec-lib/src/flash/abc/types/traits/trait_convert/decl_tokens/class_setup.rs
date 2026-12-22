@@ -171,7 +171,7 @@ pub(super) fn initializer_body(
 /// initializer block of `TraitClass.toString`).
 #[allow(
     clippy::too_many_arguments,
-    reason = "Java constructor arity mirrors the upstream signature"
+    reason = "initializes every independent field at each call site; no shared subset to bundle"
 )]
 pub(super) fn constructor_stmt(
     abc: &Rc<Abc>,

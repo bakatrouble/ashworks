@@ -138,7 +138,7 @@ impl BezierEdge {
 
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java recursive intersects signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn intersects_subdiv(
         &self,

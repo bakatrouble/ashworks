@@ -9,7 +9,7 @@ use crate::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord;
 
 #[expect(
     clippy::cognitive_complexity,
-    reason = "mirrors the Java SHAPERECORD morph record walk"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn morph_records(
     start_records: &[ShapeRecord],

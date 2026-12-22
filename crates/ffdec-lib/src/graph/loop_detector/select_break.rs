@@ -19,7 +19,7 @@ impl LoopDetector {
     /// `findBreaks`): assigns `loopBreak` or leaves it unset.
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java findBreaks per-loop working set, split by phase"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub(crate) fn select_loop_break(
         self,
@@ -138,7 +138,7 @@ impl LoopDetector {
     /// their per-edge reachable sets.
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java findBreaks per-loop working set, split by phase"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn collect_reachable_outs(
         self,
@@ -211,7 +211,7 @@ impl LoopDetector {
     /// finish the script at a shared terminating tail.
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java findBreaks per-loop working set, split by phase"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn try_condition_completion(
         self,

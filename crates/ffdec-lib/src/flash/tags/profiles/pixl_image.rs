@@ -113,7 +113,7 @@ impl PixlImage {
 
     #[expect(
         clippy::too_many_lines,
-        reason = "single Java readData port (fixed-slot header walk)"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     /// From parsed bytes (Java `readData`, lines 102-141).
     /// The payload window is taken from the stream's

@@ -71,7 +71,7 @@ fn store_name(expr: &ExprRef) -> Option<Rc<str>> {
 
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java makeDefineRegistersUp phases kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn make_register_defines_up<S: std::hash::BuildHasher>(
     list: &mut Vec<Stmt>,

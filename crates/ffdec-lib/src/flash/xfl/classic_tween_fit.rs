@@ -31,7 +31,7 @@ fn charge(budget: &mut TweenDetectionBudget) -> Result<(), BudgetExhausted> {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "mirrors the Java fit easing-interval intersection"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn fit(
     samples: &[Sample],

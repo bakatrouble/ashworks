@@ -181,7 +181,7 @@ pub trait Action: GraphSourceItem {
     /// default no-op (non-container actions).
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java translateContainer signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn action_translate_container(
         &self,

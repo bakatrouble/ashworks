@@ -27,7 +27,10 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::node::Node;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_len, sl_snapshot};
 
-#[expect(clippy::too_many_arguments, reason = "Java printGraph locals")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
 pub(crate) fn translate_into_output(
     graph: &mut GraphContext,
     cx: &mut PrintCx<'_>,

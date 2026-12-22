@@ -55,7 +55,7 @@ pub(super) fn lit(kind: ExprKind, item_id: ItemId) -> ExprRef {
 /// Family dispatch: literals/locals/member/call/super.
 #[expect(
     clippy::too_many_lines,
-    reason = "converter dispatch chain (one arm per Java item family)"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);

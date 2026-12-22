@@ -49,7 +49,7 @@ pub(crate) fn object_ref(object_table: &[Amf3Value], u29: i64) -> Amf3Value {
 /// Reads one AMF3 value (Java `readValue` body).
 #[expect(
     clippy::too_many_lines,
-    reason = "single marker dispatch mirroring the Java readValue switch"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 pub fn read_value(
     input: &mut Amf3InputStream<'_>,

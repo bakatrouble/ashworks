@@ -55,7 +55,7 @@ pub fn base_get_independent_switch_case_tail(
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "mirrors the Java handleSwitch signature and phases"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn handle_switch(
     graph: &mut GraphContext,

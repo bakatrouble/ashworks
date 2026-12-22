@@ -33,7 +33,7 @@ impl Matrix {
     #[must_use]
     #[expect(
         clippy::cognitive_complexity,
-        reason = "statement-for-statement port of the Java function switch"
+        reason = "flat dispatch kept together so every case is auditable in one place"
     )]
     pub fn parse_svg_matrix(
         transform_str: &str,

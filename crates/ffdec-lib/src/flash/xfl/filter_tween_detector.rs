@@ -56,7 +56,7 @@ pub struct FilterChannel {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "mirrors the Java read filter-kind switch"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 pub fn read(entries: &[FilterEntry]) -> Option<Vec<FilterChannel>> {
     let mut result = Vec::new();

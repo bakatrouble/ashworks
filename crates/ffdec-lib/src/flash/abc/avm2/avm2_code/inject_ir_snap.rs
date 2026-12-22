@@ -180,7 +180,7 @@ fn assign_parts(snap: &Snap) -> Option<(ExprRef, Option<ExprRef>, Option<Rc<str>
 #[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    reason = "Java inline block over the shared inject registries"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn process_snap(
     snap: &Snap,

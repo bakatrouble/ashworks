@@ -46,7 +46,7 @@ pub fn to_source_method_body(
 #[must_use]
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java toSource arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn to_source_method_body_with_heuristic(
     abc: &Rc<Abc>,

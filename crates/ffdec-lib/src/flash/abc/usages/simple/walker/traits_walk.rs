@@ -15,7 +15,7 @@ use super::{AbcWalker, WalkType};
 #[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    reason = "Java walkTraits signature and body port branch-by-branch"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn walk_traits<S: BuildHasher + Clone>(
     walker: &mut dyn AbcWalker,

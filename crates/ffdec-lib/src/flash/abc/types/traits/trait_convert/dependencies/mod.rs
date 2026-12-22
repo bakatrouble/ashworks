@@ -38,7 +38,7 @@ pub fn trait_package(pool: &Avm2ConstantPool, trait_: &Trait) -> Option<DottedCh
 /// namespace dep).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java getDependencies arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn base_dependencies(
     abc_index: &AbcIndexing,
@@ -65,7 +65,7 @@ pub(super) fn base_dependencies(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java getDependencies arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn method_info_dependencies(
     abc_index: &AbcIndexing,
@@ -99,7 +99,7 @@ fn method_info_dependencies(
 /// `Trait.getDependencies`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java getDependencies arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn trait_get_dependencies(
     abc: &Rc<Abc>,
@@ -220,7 +220,7 @@ pub fn trait_get_dependencies(
 /// `Traits.getDependencies`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java getDependencies arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn traits_get_dependencies(
     abc: &Rc<Abc>,

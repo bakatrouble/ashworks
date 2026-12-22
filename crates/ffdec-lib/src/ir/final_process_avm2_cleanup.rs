@@ -50,7 +50,7 @@ fn strip_temp_dup(expr: &ExprRef) -> ExprRef {
 /// slots.
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java self-assignment segment kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn final_process_self_assignments(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'_>) {
     let constants = Avm2ConstantPool::new(ctx.abc.clone());
@@ -148,7 +148,7 @@ pub fn final_process_self_assignments(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalC
 /// Java `finalProcess` With/SetLocal cleanup segment.
 #[expect(
     clippy::cognitive_complexity,
-    reason = "faithful port of the Java cleanup segment; index guards mirror upstream"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn final_process_cleanup(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'_>) {
     let mut i = 0;

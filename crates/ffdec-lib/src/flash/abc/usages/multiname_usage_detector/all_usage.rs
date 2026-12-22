@@ -193,7 +193,7 @@ fn check_all_in_method(abc: &Abc, method_info: u32, ret: &mut [Vec<MultinameUsag
 
 #[expect(
     clippy::too_many_lines,
-    reason = "Java findAllMultinameUsageInTraits ports branch-by-branch"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn find_all_in_traits(abc: &Abc, traits: &[Trait], ctx: Ctx, ret: &mut [Vec<MultinameUsage>]) {
     for (t, trait_) in traits.iter().enumerate() {

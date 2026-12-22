@@ -186,7 +186,7 @@ impl ListCtx<'_> {
 /// findproperty-object assignments to trait properties.
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java inline block over the shared injectDeclarations registries"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn handle_set_property_declaration_ir(
     target: &ExprRef,
@@ -285,7 +285,7 @@ fn replace_declared(
 /// activation-scope slot assignments.
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java inline block over the shared injectDeclarations registries"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn handle_set_slot_declaration_ir(
     target: &ExprRef,

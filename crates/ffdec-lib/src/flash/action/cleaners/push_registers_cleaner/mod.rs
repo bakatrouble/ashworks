@@ -92,7 +92,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
     #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
-        reason = "Java method ported as written (index arithmetic mirrors upstream)"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     fn clean_push_registers(code: &mut ActionList, start_index: i32, count: i32) -> bool {
         // Java guards count == 0; negative counts

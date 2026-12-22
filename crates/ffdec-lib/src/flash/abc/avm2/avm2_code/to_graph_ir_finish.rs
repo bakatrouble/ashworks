@@ -55,7 +55,7 @@ fn init_trait_index(init_traits: Option<&[Trait]>, key: &TraitKey) -> i32 {
 #[must_use]
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java tail segment over the shared toGraphTargetItems locals"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn finish_trait_list_ir(
     mut list: Vec<Stmt>,

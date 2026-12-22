@@ -84,7 +84,7 @@ pub(super) fn collect_closed_batches(
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "mirrors the Java fixHolesAndAntiClockwise body structure"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn fix_holes_and_anti_clockwise(
     shapes: &mut Vec<Vec<BezierEdge>>,

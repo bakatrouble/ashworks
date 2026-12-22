@@ -70,7 +70,7 @@ pub(super) fn collect_jump_addrs(items: &[Stmt], label_name: &str, out: &mut Vec
 /// `canMoveConditionalTail`).
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java two-phase walk kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn can_move_conditional_tail(
     root: &[Stmt],
@@ -144,7 +144,7 @@ pub(super) fn can_move_conditional_tail(
 /// `canStructureNestedTail`).
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java two-phase walk kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn can_structure_nested_tail(
     root: &[Stmt],

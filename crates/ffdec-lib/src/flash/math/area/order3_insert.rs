@@ -22,7 +22,7 @@ impl Order3Curve {
     /// `Order3.insert` + `addInstance`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java Order3.insert signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub fn insert(
         curves: &mut Vec<Rc<Curve>>,
@@ -96,7 +96,7 @@ impl Order3Curve {
     /// `addInstance`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the Java addInstance signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub fn add_instance(
         curves: &mut Vec<Rc<Curve>>,

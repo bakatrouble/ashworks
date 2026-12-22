@@ -125,7 +125,7 @@ impl AbcIndexing {
 
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java indexTraits arity (maps threaded)"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     fn index_traits(
         &mut self,

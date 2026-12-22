@@ -57,7 +57,7 @@ fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
 /// discarded by the prepass caller).
 #[allow(
     clippy::too_many_arguments,
-    reason = "Java toString arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn method_trait_body(
     abc: &Rc<Abc>,
@@ -130,7 +130,7 @@ pub fn method_trait_body(
 
 #[allow(
     clippy::too_many_arguments,
-    reason = "Java toStringHeader arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn signature_parts(
     abc: &Rc<Abc>,
@@ -208,7 +208,7 @@ fn signature_parts(
 /// Method/getter/setter trait declaration statement.
 #[allow(
     clippy::too_many_arguments,
-    reason = "Java toString arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 #[must_use]
 pub fn method_trait_stmt(
@@ -283,7 +283,7 @@ pub fn method_trait_stmt(
 /// Function trait declaration statement.
 #[allow(
     clippy::too_many_arguments,
-    reason = "Java toString arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 #[must_use]
 pub fn function_trait_stmt(

@@ -36,7 +36,7 @@ use crate::graph::unit_arena::must_rc;
 /// the commented-out tail).
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java chained-assignment rewrite"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
     let Some(set_type_pos) = ctx.output.iter().rposition(|id| is_set_type_item(*id)) else {

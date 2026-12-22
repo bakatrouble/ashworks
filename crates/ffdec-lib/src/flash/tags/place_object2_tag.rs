@@ -26,7 +26,7 @@ use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
 /// PlaceObject2 tag (Java `PlaceObject2Tag`).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java placeFlag* fields are individual flag booleans"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone)]
 pub struct PlaceObject2Tag {
@@ -109,7 +109,7 @@ impl PlaceObject2Tag {
     #[must_use]
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java parts constructor arity (11 parameters)"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn with_parts(
         tag: Tag,

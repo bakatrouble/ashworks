@@ -61,7 +61,7 @@ impl InsBehavior for DupIns {
 
     #[expect(
         clippy::too_many_lines,
-        reason = "Java translate body ported as written"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         // S3 dual-carry: the operand's IR is recorded

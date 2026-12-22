@@ -23,7 +23,7 @@ use crate::graph::unit_arena::{must_current_arena, must_rc};
 /// print/fscommand URL schemes).
 #[expect(
     clippy::too_many_lines,
-    reason = "Java translate body ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn get_url2(
     action: &ActionGetURL2,

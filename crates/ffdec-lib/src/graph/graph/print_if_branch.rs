@@ -73,7 +73,7 @@ fn expr_contains_pop(expr: &ExprRef, seen: &mut Vec<usize>) -> bool {
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "Java printGraph if/ternar section kept whole"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn handle_if_branch(
     graph: &mut GraphContext,

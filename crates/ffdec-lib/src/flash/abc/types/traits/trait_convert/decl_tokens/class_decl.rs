@@ -29,7 +29,7 @@ use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::pref
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java toString arity mirrors the upstream signature; the Java method ports section-by-section"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 #[must_use]
 pub fn class_trait_stmt(

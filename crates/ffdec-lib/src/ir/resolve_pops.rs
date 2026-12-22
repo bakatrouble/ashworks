@@ -247,7 +247,7 @@ fn collect_pop_ptrs_stmt(stmt: &Stmt, out: &mut Vec<(usize, i64)>, seen: &mut Ha
 
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java resolvePopsAfterExitIfs walk ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn resolve_pops_after_exit_ifs(list: &mut Vec<Stmt>) {
     let mut i = 0;

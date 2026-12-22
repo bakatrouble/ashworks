@@ -36,7 +36,7 @@ impl std::ops::BitOr for PlaceFlags {
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java walkShapeUsages place handling"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn usage_place(
     depth: i32,

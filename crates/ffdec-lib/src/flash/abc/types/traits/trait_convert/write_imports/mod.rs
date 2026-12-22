@@ -80,7 +80,7 @@ pub struct ImportBlock {
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java writeImports arity mirrors the upstream signature; the Java method ports section-by-section"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn build_imports(
     abc: &Rc<Abc>,

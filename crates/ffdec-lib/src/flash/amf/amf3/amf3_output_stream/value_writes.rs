@@ -184,7 +184,7 @@ fn write_object(
 /// Writes one AMF3 value (Java `writeValue` body).
 #[expect(
     clippy::too_many_lines,
-    reason = "single marker dispatch mirroring the Java writeValue switch"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 pub fn write_value(
     out: &mut Amf3OutputStream,

@@ -282,7 +282,7 @@ pub fn stack_restore_connected(_graph: &GraphContext, stack: &mut TranslateStack
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the 21-argument Java check hook"
+    reason = "dispatch contract arity shared by every implementor and caller"
 )]
 pub fn base_check(
     _graph: &GraphContext,
@@ -302,7 +302,7 @@ pub fn base_check(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the 21-argument Java checkPartOutput hook"
+    reason = "dispatch contract arity shared by every implementor and caller"
 )]
 pub fn base_check_part_output(
     _graph: &GraphContext,
@@ -319,7 +319,10 @@ pub fn base_check_part_output(
     false
 }
 
-#[expect(clippy::too_many_arguments, reason = "Java checkPartWithOutput arity")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
 pub fn base_check_part_with_output(
     graph: &GraphContext,
     _cx: &mut PrintCx<'_>,

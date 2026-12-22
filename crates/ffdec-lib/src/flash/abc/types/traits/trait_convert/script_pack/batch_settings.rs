@@ -39,7 +39,7 @@ use crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
 #[derive(Debug, Clone, Default)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "mirrors the Java ScriptExportSettings seed fields 1:1"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 pub struct BatchPackSettings {
     /// Java `ignoreFrameScripts`.

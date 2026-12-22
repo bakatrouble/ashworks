@@ -38,7 +38,7 @@ impl EdgeType {
     /// EdgeType.java:338).
     #[expect(
         clippy::too_many_lines,
-        reason = "branch-for-branch port of EdgeType.write packing bands"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub fn write(&self, sos: &mut GfxOutputStream<'_>) {
         let m1 = 1;

@@ -73,7 +73,10 @@ pub struct SetSlotAvm2Item {
 impl SetSlotAvm2Item {
     /// Constructs the item (Java constructor; the value
     /// is stored in the base `value` field as in Java).
-    #[expect(clippy::too_many_arguments, reason = "Java constructor arity")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
+    )]
     #[must_use]
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,

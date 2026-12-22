@@ -38,7 +38,7 @@ fn yx_top_cmp(a: &Rc<Edge>, b: &Rc<Edge>) -> std::cmp::Ordering {
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "single-pass scan mirroring Java pruneEdges"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn prune_edges(mut edges: Vec<Rc<Edge>>, op: &mut AreaOp) -> Vec<Rc<Curve>> {
     let numedges = i64::try_from(edges.len()).unwrap_or(i64::MAX);

@@ -137,7 +137,7 @@ impl LocalData {
     #[must_use]
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java create() arity mirrors the upstream factory"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     pub fn create(
         call_stack: Vec<Rc<MethodBody>>,

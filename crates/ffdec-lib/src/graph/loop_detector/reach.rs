@@ -233,7 +233,7 @@ impl LoopDetector {
     /// Java `isSharedPreContinueJoin`.
     #[expect(
         clippy::too_many_arguments,
-        reason = "mirrors the 7-argument Java isSharedPreContinueJoin"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub(crate) fn is_shared_pre_continue_join(
         self,

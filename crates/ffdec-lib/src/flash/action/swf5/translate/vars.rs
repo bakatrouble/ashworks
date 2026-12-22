@@ -115,7 +115,10 @@ pub(super) fn cleanup_temp(
 
 /// Java `ActionSetMember.handleSetMember` (setter =
 /// the `__set__` CallMethod form).
-#[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
+)]
 pub fn handle_set_member(
     setter: bool,
     value: ItemId,

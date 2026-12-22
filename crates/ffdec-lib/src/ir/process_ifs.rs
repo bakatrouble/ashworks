@@ -81,7 +81,7 @@ pub fn process_ifs(list: &mut Vec<Stmt>, do_not_process_ifs: bool) {
 /// index `i`, `i+2` to `i+1`.
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java processIfs per-if phases kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn process_one_if(
     cond: &mut super::ExprRef,

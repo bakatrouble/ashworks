@@ -56,7 +56,7 @@ impl BitwiseBinaryOpActionItemBase {
     /// Constructs the shared state (Java constructor).
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java constructor arity mirrors the upstream signature"
+        reason = "initializes every independent field at each call site; no shared subset to bundle"
     )]
     #[must_use]
     pub fn new(

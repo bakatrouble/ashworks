@@ -46,7 +46,7 @@ use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionB
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java verification loop over all channels"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn verify_channels(
     samples: &[Sample],
@@ -133,7 +133,7 @@ pub(crate) fn verify_channels(
     clippy::too_many_lines,
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
-    reason = "mirrors the Java AnimationCore writer orchestration"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn build_motion_object(
     samples: &[Sample],

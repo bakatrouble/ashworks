@@ -35,7 +35,7 @@ fn parse_register_name(text: &str) -> Option<i32> {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java catch-typed parsing loop ported as written"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn parse_catch_typed(
     mut body: Vec<Stmt>,

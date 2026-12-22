@@ -92,7 +92,7 @@ impl ShapeRecord {
     #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        reason = "faithful port of the Java bounds walk"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     #[must_use]
     pub fn get_bounds(

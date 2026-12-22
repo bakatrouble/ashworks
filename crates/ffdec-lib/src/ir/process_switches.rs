@@ -81,7 +81,7 @@ pub fn process_switches_with_loop(list: &mut Vec<Stmt>, last_loop_id: i64, suppo
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "Java processSwitches per-switch phases kept sequential"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 fn process_one_switch(
     cases: &mut Vec<SwitchCase>,
@@ -218,7 +218,7 @@ fn process_one_switch(
 /// default clauses and trailing case breaks.
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java fixSwitchEnd phases kept sequential"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 pub fn fix_switch_end(cases: &mut Vec<SwitchCase>, loop_id: i64) {
     // Remove empty default clauses (Java breaks after

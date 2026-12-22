@@ -44,7 +44,7 @@ fn jump_targets(code: &Avm2Code) -> Vec<i32> {
 /// `removeObfuscationIfs`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java driver arity mirrors the upstream signature; the Java method ports section-by-section"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn remove_obfuscation_ifs(
     code: &mut Avm2Code,

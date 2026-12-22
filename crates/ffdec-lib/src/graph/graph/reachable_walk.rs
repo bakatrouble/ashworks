@@ -31,7 +31,7 @@ struct LoopSnap {
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "Java getReachableParts stack algorithm kept whole"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn get_reachable_parts_stop(
     graph: &mut GraphContext,

@@ -81,7 +81,7 @@ pub(super) fn collect_string_usages(abc: &Abc) -> HashSet<u32> {
 /// else `name` (:543-547).
 #[expect(
     clippy::too_many_lines,
-    reason = "port of the Java trait-walk method; splitting would scatter the conflict rule"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn collect_usage_types(abc: &Abc) -> HashMap<u32, String> {
     fn set_type(ret: &mut HashMap<u32, String>, index: u32, usage: &str) {

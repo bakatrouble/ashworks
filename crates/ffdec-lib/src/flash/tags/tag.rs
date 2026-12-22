@@ -33,7 +33,7 @@ fn must_write<T>(what: &str, result: Result<T, impl fmt::Debug>) -> T {
 /// SWF tag (Java abstract `Tag`; data core).
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "Java Tag state flags are booleans (forceWriteAsLong/modified/imported/importedDeep)"
+    reason = "independent flags, each accessed separately; packing into bits would only add accessors"
 )]
 #[derive(Debug, Clone)]
 pub struct Tag {

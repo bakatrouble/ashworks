@@ -49,7 +49,7 @@ const KIND_NAMESPACE: i32 = 8;
 /// this overload and dropped here).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java signature arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn parse_dependencies_from_multiname(
     abc_index: &AbcIndexing,
@@ -81,7 +81,7 @@ pub fn parse_dependencies_from_multiname(
 /// with `memberAccess = true`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java signature arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn parse_dependencies_from_multiname_member(
     abc_index: &AbcIndexing,
@@ -111,7 +111,7 @@ pub fn parse_dependencies_from_multiname_member(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java signature arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn parse_from_multiname_inner(
     abc_index: &AbcIndexing,

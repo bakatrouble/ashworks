@@ -29,7 +29,7 @@ struct DebugFileLineWindow {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "faithful port of the Java window walk in calculateDebugFileLine"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn calculate_debug_file_line(code: &mut [Avm2Instruction], abc: &Rc<Abc>) {
     let constants = Avm2ConstantPool::new(abc.clone());

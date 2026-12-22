@@ -38,7 +38,7 @@ fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "mirrors the 9-argument Java getLoopsWalk, kept whole; stopPart list cloned per branch as in Java"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(crate) fn get_loops_walk(
     graph: &mut GraphContext,
@@ -250,11 +250,11 @@ pub(crate) fn get_loops_walk(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java getLoopsWalk branch working set, split by phase"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 #[expect(
     clippy::too_many_lines,
-    reason = "three Java branch shapes kept together"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn walk_branches(
     graph: &mut GraphContext,

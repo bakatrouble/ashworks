@@ -79,7 +79,7 @@ fn cxform_with_alpha_to_color_transform(cxform: &CxformWithAlpha) -> ColorTransf
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java PlaceObjectTypeTag branch ports section-by-section"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn place_object(
     frame: &mut Frame,

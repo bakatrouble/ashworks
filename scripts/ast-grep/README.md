@@ -463,6 +463,20 @@ The cast/float attributes themselves stay as the
 justified-keep floor (intentional casts), tracked in
 `tests/lint_justified_keep.txt`.
 
+`scripts/ast-grep/rewrite_structural_reasons.py`
+rewrites parity-worded `too_many_arguments` /
+`too_many_lines` / `cognitive_complexity` /
+`struct_excessive_bools` reasons the same way: only
+the reason literal is spliced, chosen by lint family
+(threaded-value forwarding, dispatch-contract arity,
+sequential phases over shared state, independently
+accessed flags); it asserts no parity word survives.
+The attributes themselves stay until their sites are
+refactored or split; the per-lint ceilings in
+`tests/lint_allowlist.txt` ratchet down only. Inner
+`#![...]` attributes are not reached by the walker;
+the five remaining sites were single-site edits.
+
 Deleting sole-lint attributes between a doc comment
 and its item left blank lines behind
 (`clippy::empty_line_after_doc_comments`, 55 sites).

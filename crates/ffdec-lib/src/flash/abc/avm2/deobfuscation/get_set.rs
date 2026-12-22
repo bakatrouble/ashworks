@@ -95,7 +95,7 @@ fn local_reserved_count(abc: &Abc, body: &MethodBody) -> i32 {
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "Java executeInstructions arity mirrors the upstream signature; the Java method ports branch-by-branch"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn execute_instructions(
     code: &mut Avm2Code,

@@ -24,7 +24,7 @@ use super::traits_get_dependencies;
 #[expect(
     clippy::too_many_arguments,
     clippy::too_many_lines,
-    reason = "Java getDependencies arity mirrors the upstream signature; the Java method ports section-by-section"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn class_dependencies(
     abc: &Rc<Abc>,
@@ -152,7 +152,7 @@ pub(super) fn class_dependencies(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java getDependencies arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn parse_script_init_static_vars(
     abc: &Rc<Abc>,
@@ -191,7 +191,7 @@ fn parse_script_init_static_vars(
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java getDependencies arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 fn parse_initialiser(
     abc: &Rc<Abc>,

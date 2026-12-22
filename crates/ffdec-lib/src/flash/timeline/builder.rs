@@ -154,7 +154,7 @@ pub use super::cyclic::cyclic_characters;
 /// constructor + `initialize`).
 #[expect(
     clippy::too_many_lines,
-    reason = "Java initialize ports section-by-section"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 #[must_use]
 pub fn build_timeline(swf: &Swf, tags: &[ResolvedTag], id: i32) -> Timeline {

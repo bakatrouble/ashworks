@@ -52,12 +52,12 @@ fn single_contains(map: &[(BezierEdge, i32)], key: &BezierEdge) -> bool {
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java fixSidesInLayer signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "mirrors the Java fixSidesInLayer body structure"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn fix_sides_in_layer(
     fill_list: &[Vec<IEdge>],
@@ -241,7 +241,7 @@ fn global_to_local_map(
 /// `fixSwitchedFills`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the Java fixSwitchedFills signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn fix_switched_fills(
     shape_num: i32,

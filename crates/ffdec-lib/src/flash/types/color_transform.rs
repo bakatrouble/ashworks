@@ -167,7 +167,7 @@ impl ColorTransform {
 #[must_use]
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java hashCode chains all eight getters"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn color_transform_hash(
     red_add: i32,
@@ -196,7 +196,7 @@ pub fn color_transform_hash(
 #[must_use]
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java toString reads all eight getters"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn format_color_transform(
     red_add: i32,

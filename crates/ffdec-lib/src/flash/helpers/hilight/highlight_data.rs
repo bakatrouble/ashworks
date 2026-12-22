@@ -99,7 +99,7 @@ impl HighlightData {
     /// when the source holds a non-default value).
     #[expect(
         clippy::cognitive_complexity,
-        reason = "Java merge is a flat field-by-field copy kept whole"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub fn merge(&mut self, data: &Self) {
         if data.declaration {

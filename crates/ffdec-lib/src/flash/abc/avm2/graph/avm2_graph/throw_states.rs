@@ -81,7 +81,7 @@ impl Avm2Graph {
     #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        reason = "faithful port of the Java getThrowStates body"
+        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
     )]
     pub(super) fn get_throw_states_impl(
         &self,

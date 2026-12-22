@@ -65,7 +65,7 @@ fn int_expr(value: i32, line: i32) -> ExprRef {
 #[expect(
     clippy::too_many_arguments,
     clippy::cognitive_complexity,
-    reason = "Java printGraph switch section kept whole"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn handle_switch_branch(
     graph: &mut GraphContext,

@@ -52,7 +52,7 @@ fn is_branch(code: i32) -> bool {
 
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java visitCode ports section-by-section"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn visit_code(
     code: &Avm2Code,

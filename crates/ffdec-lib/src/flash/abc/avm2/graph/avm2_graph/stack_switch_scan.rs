@@ -21,7 +21,7 @@ use crate::graph::graph::make_graph::search_part;
 /// dispatch switch (Java `loopFound` block).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java inline block over the shared detection locals"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn scan_stack_based_switch(
     graph: &GraphContext,

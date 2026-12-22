@@ -36,7 +36,7 @@ use crate::graph::unit_arena::must_rc;
 /// Java `foldPostfixPropertyUpdate`.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java foldPostfixPropertyUpdate guard chain; unit arena installed by translate entry points"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn fold_postfix_property_update(
     ctx: &mut InsTranslateCtx,

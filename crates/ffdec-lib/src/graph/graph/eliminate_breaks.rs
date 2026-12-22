@@ -29,7 +29,7 @@ pub fn remove_trailing_continues(list: &mut [ItemId]) {
 
 #[expect(
     clippy::cognitive_complexity,
-    reason = "Java removeTrailingContinues phases kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn remove_trailing_continues_ids(list: &mut [ItemId]) {
     let Some(arena) = current_arena() else {
@@ -138,7 +138,7 @@ pub fn eliminate_redundant_labeled_breaks<S>(
 
 #[expect(
     clippy::too_many_lines,
-    reason = "Java eliminateRedundantLabeledBreaks phases kept sequential"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 fn eliminate_redundant_labeled_breaks_ids<S>(
     commands: &mut [ItemId],

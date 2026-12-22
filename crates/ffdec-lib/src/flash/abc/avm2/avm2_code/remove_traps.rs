@@ -21,7 +21,7 @@ impl Avm2Code {
     /// Removes traps (Java `removeTraps`).
     #[expect(
         clippy::too_many_arguments,
-        reason = "Java removeTraps arity mirrors the upstream signature"
+        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
     )]
     pub fn remove_traps(
         &mut self,

@@ -33,7 +33,7 @@ use super::to_graph_ir_promote_scan::{
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    reason = "faithful port of the Java promotion loop over its collected locals; standard-hasher sets like Java"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub fn promote_trait_initializers_ir<S: std::hash::BuildHasher + Clone>(
     list: &mut Vec<Stmt>,

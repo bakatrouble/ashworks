@@ -170,7 +170,7 @@ fn pool_namespace_id(abc: &Abc, kind: i32, name: &str) -> i32 {
 /// `parseDependenciesFromNS`).
 #[expect(
     clippy::too_many_arguments,
-    reason = "Java helper arity mirrors the upstream signature"
+    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
 pub(super) fn parse_dependencies_from_ns(
     abc_index: &AbcIndexing,

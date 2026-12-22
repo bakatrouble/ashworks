@@ -20,7 +20,7 @@ use crate::graph::unit_arena::must_rc;
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "Java processSwitches per-switch phases kept sequential"
+    reason = "flat dispatch kept together so every case is auditable in one place"
 )]
 pub(super) fn process_one_switch_ids(
     graph: &mut GraphContext,

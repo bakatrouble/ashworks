@@ -101,7 +101,7 @@ fn frame_key(converter: &Converter<'_>, state: &DepthState) -> FrameKey {
 /// Collapse per-frame elements into keyframes (Java `convertFrames` duration logic).
 #[expect(
     clippy::too_many_lines,
-    reason = "mirrors the Java per-depth frame collapse plus tween wiring"
+    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn collapse_depth_frames(
     converter: &mut Converter<'_>,
