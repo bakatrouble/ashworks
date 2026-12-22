@@ -73,7 +73,7 @@ fn table(entries: &[HelpEntry]) -> HelpTable<'_> {
         // pre-kit `unwrap_or(&SIGNED)` fallback).
         fallback_entry: entries.iter().find(|entry| entry.name == "digest.signed"),
         resolve: &|avar: &str| unalias(avar).to_string(),
-        compare: &std::cmp::Ord::cmp,
+        compare: &Ord::cmp,
     }
 }
 
