@@ -16,15 +16,17 @@ use super::{
     exit_n, fixture_config, flex_base, masked_tag_dump, mxmlc_base, run_flex, scratch,
     stdout_modulo_byte_counts, write_file,
 };
+use ash_compiler::mxmlc::cli::run;
+use ash_compiler::mxmlc::cli::run_air;
 
 fn to_owned(args: &[&str]) -> Vec<String> {
-    args.iter().map(std::string::ToString::to_string).collect()
+    args.iter().map(ToString::to_string).collect()
 }
 
 fn run_air_app(args: &[String]) -> (std::process::ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = ash_compiler::mxmlc::cli::run_air(args, &mut out, &mut err);
+    let code = run_air(args, &mut out, &mut err);
     (code, out, err)
 }
 
@@ -285,7 +287,7 @@ fn build_json_matches_diagnostics_format_json() {
     legacy_args.push(src_arg);
     let mut legacy_out = String::new();
     let mut legacy_err = String::new();
-    let code_l = ash_compiler::mxmlc::cli::run(&legacy_args, &mut legacy_out, &mut legacy_err);
+    let code_l = run(&legacy_args, &mut legacy_out, &mut legacy_err);
 
     assert_eq!(exit_n(code_m), exit_n(code_l));
     assert_eq!(exit_n(code_m), 2);

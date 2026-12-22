@@ -8,7 +8,7 @@ use super::{
 };
 
 fn to_owned(args: &[&str]) -> Vec<String> {
-    args.iter().map(std::string::ToString::to_string).collect()
+    args.iter().map(ToString::to_string).collect()
 }
 
 #[test]

@@ -8,6 +8,7 @@
 use clap::CommandFactory as _;
 
 use super::{exit_n, run_flex_strs};
+use ashworks::flex::args::Cli;
 
 const SHELLS: [(&str, clap_complete::Shell); 5] = [
     ("bash", clap_complete::Shell::Bash),
@@ -18,7 +19,7 @@ const SHELLS: [(&str, clap_complete::Shell); 5] = [
 ];
 
 fn generated(shell: clap_complete::Shell) -> String {
-    let mut command = ashworks::flex::args::Cli::command();
+    let mut command = Cli::command();
     let mut buf: Vec<u8> = Vec::new();
     clap_complete::generate(shell, &mut command, "ashworks", &mut buf);
     String::from_utf8(buf).expect("completion script is utf8")

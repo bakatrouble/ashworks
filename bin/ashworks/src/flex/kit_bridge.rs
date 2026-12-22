@@ -19,6 +19,7 @@
 //! modes, where stdout is replaced by a JSON document while
 //! stderr diagnostics are forwarded verbatim).
 
+use crate::flex::diag_render::ModernDiag;
 use std::io::Write as _;
 use std::process::ExitCode;
 
@@ -88,7 +89,7 @@ pub(crate) fn run_kit(
     argv: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-    diag: crate::flex::diag_render::ModernDiag,
+    diag: ModernDiag,
 ) -> ExitCode {
     let mut out = FmtWriter::new(stdout);
     let mut err = FmtWriter::new(stderr);
@@ -107,7 +108,7 @@ pub(crate) fn run_kit(
 pub(crate) fn capture_kit(
     tool: KitTool,
     argv: &[String],
-    diag: crate::flex::diag_render::ModernDiag,
+    diag: ModernDiag,
 ) -> (u8, String, String) {
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();

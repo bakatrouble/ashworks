@@ -17,6 +17,7 @@ use super::super::args::Command;
 use super::exec_targets::{Parts, parts, run_filespec, run_targets};
 use super::schema::parse_project_str;
 use super::{fail, fail_parse};
+use crate::flex::diag_render::ModernDiag;
 
 /// Scalar keys the explicit CLI set (project values for these
 /// drop). TOML-only scalars have no CLI occurrence and are
@@ -135,7 +136,7 @@ pub(crate) fn run_project(
     project_path: &Path,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-    diag: crate::flex::diag_render::ModernDiag,
+    diag: ModernDiag,
 ) -> ExitCode {
     let Some(parts) = parts(command) else {
         return ExitCode::from(2);

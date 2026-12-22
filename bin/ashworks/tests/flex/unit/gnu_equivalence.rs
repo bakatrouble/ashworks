@@ -13,7 +13,7 @@
 use super::{exit_n, run_flex_strs};
 
 fn translate_ok(args: &[&str]) -> Vec<String> {
-    let owned: Vec<String> = args.iter().map(std::string::ToString::to_string).collect();
+    let owned: Vec<String> = args.iter().map(ToString::to_string).collect();
     ashworks::flex::translate(&owned).expect("translate flex argv")
 }
 

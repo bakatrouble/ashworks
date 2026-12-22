@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use super::{exit_n, fixture_config, flex_base, run_flex, scratch};
+use ashworks::flex::project::parse_project_str;
 
 /// Serializes cwd-changing rows (nextest isolates per test,
 /// but a plain runner shares the process cwd).
@@ -117,7 +118,7 @@ fn xfl_project_file_kind() {
         fixture_config().display()
     );
     // Parse-level: the kind survives resolution.
-    let file = ashworks::flex::project::parse_project_str(&text).expect("xfl kind parses");
+    let file = parse_project_str(&text).expect("xfl kind parses");
     assert_eq!(file.targets[0].kind.as_str(), "xfl");
     let resolved = file.resolved_targets(&dir);
     assert_eq!(resolved[0].kind.as_str(), "xfl");

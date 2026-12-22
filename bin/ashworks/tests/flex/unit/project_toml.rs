@@ -16,7 +16,7 @@ use ashworks::flex::project::{discover_project_from, parse_project_str};
 static CWD_LOCK: Mutex<()> = Mutex::new(());
 
 fn to_owned(args: &[&str]) -> Vec<String> {
-    args.iter().map(std::string::ToString::to_string).collect()
+    args.iter().map(ToString::to_string).collect()
 }
 
 /// Project header pointing at the hermetic frameworks dir + the

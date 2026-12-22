@@ -15,7 +15,7 @@ use ash_compiler::compc::run as run_compc;
 use super::{exit_n, masked_tag_dump, run_flex, scratch, write_file};
 
 fn to_owned(args: &[&str]) -> Vec<String> {
-    args.iter().map(std::string::ToString::to_string).collect()
+    args.iter().map(ToString::to_string).collect()
 }
 
 fn run_compc_strs(args: &[String]) -> (std::process::ExitCode, String, String) {

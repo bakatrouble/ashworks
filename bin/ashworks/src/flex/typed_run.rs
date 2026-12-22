@@ -7,6 +7,9 @@
 use std::process::ExitCode;
 
 use super::diag_render::{ModernDiag, emit_stderr, write_simple_error};
+use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::run;
 
 /// Materialize typed-compile artifacts to disk (slice
 /// 1 made `compile_typed` emission in-memory; this front end is
@@ -49,7 +52,7 @@ fn materialize_artifacts(
 /// Run application groups through the typed compile API,
 /// re-emitting captured text verbatim with the numeric exit code.
 pub(crate) fn run_typed_app(
-    groups: ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs,
+    groups: MxmlcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     diag: ModernDiag,
@@ -67,7 +70,7 @@ pub(crate) fn run_typed_app(
 /// Run library groups through the typed compile API (see
 /// [`run_typed_app`]).
 pub(crate) fn run_typed_lib(
-    args: ash_compiler::compc::args::CompcArgs,
+    args: CompcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     diag: ModernDiag,
@@ -98,7 +101,7 @@ pub(crate) fn run_facade_app(
 ) -> ExitCode {
     let mut captured_stdout = String::new();
     let mut captured_stderr = String::new();
-    let code = ash_compiler::mxmlc::cli::run(argv, &mut captured_stdout, &mut captured_stderr);
+    let code = run(argv, &mut captured_stdout, &mut captured_stderr);
     let _ = write!(stdout, "{captured_stdout}");
     let records = ash_compiler::parse_text_diagnostics(&captured_stderr);
     emit_stderr(&records, &captured_stderr, diag, stderr);

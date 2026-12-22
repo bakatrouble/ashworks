@@ -204,7 +204,7 @@ pub fn compare_all(arg_sets: &[Vec<&str>], cwd: &Path) -> Vec<bool> {
     const MAX_WORKERS: usize = 8;
     let machine = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
     let jobs = machine.min(MAX_WORKERS).min(arg_sets.len()).max(1);
-    let next = std::sync::atomic::AtomicUsize::new(0);
+    let next = AtomicUsize::new(0);
     let mut indexed: Vec<(usize, bool)> = Vec::new();
     std::thread::scope(|scope| {
         let mut handles = Vec::with_capacity(jobs);
@@ -213,7 +213,7 @@ pub fn compare_all(arg_sets: &[Vec<&str>], cwd: &Path) -> Vec<bool> {
             handles.push(scope.spawn(move || {
                 let mut local = Vec::new();
                 loop {
-                    let idx = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let idx = next.fetch_add(1, Ordering::Relaxed);
                     let Some(args) = arg_sets.get(idx) else { break };
                     local.push((idx, compare(args, cwd)));
                 }

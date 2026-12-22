@@ -64,12 +64,15 @@ mod swcdepends_golden_fixtures;
 mod xfl_project;
 mod xfl_sample;
 
+use ash_compiler::mxmlc::cli::run;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::Ordering;
 
 pub(crate) fn scratch(name: &str) -> PathBuf {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("flex-cli-unit-{name}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(dir.join("frameworks")).expect("create scratch dir");
     dir
@@ -114,12 +117,12 @@ pub(crate) fn run_flex(args: &[String]) -> (ExitCode, String, String) {
 pub(crate) fn run_mxmlc(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = ash_compiler::mxmlc::cli::run(args, &mut out, &mut err);
+    let code = run(args, &mut out, &mut err);
     (code, out, err)
 }
 
 pub(crate) fn run_flex_strs(args: &[&str]) -> (ExitCode, String, String) {
-    let owned: Vec<String> = args.iter().map(std::string::ToString::to_string).collect();
+    let owned: Vec<String> = args.iter().map(ToString::to_string).collect();
     run_flex(&owned)
 }
 
@@ -245,11 +248,11 @@ pub(crate) fn masked_tag_dump(swf_bytes: &[u8]) -> Vec<String> {
 /// so reflink-copied target dirs reuse binaries without stale
 /// checkout paths). Fallback for direct binary execution: nearest
 /// cwd ancestor holding a `Cargo.toml`.
-pub(crate) fn manifest_dir() -> std::path::PathBuf {
+pub(crate) fn manifest_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
-        return std::path::PathBuf::from(dir);
+        return PathBuf::from(dir);
     }
-    let mut dir = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     loop {
         if dir.join("Cargo.toml").is_file() {
             return dir;

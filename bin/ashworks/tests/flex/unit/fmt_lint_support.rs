@@ -11,6 +11,8 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use ashworks::flex::args::{Cli, Command};
+use ashworks::flex::fmt_lint::run_fmt_with_stdin_in_dir;
+use ashworks::flex::fmt_lint::run_lint_with_stdin_in_dir as fmt_lint_run_lint_with_stdin_in_dir;
 use ashworks::flex::fmt_lint::{FmtArgs, LintArgs};
 use clap::Parser as _;
 
@@ -70,9 +72,7 @@ pub(crate) fn run_format_with_stdin_in_dir(
         Ok(args) => args,
         Err(code) => return code,
     };
-    ashworks::flex::fmt_lint::run_fmt_with_stdin_in_dir(
-        &fmt_args, stdin, stdout, stderr, config_dir,
-    )
+    run_fmt_with_stdin_in_dir(&fmt_args, stdin, stdout, stderr, config_dir)
 }
 
 /// Former `flex_fmt_cli::lint_cli::run_with_stdin`.
@@ -100,7 +100,5 @@ pub(crate) fn run_lint_with_stdin_in_dir(
         Ok(args) => args,
         Err(code) => return code,
     };
-    ashworks::flex::fmt_lint::run_lint_with_stdin_in_dir(
-        &lint_args, stdin, stdout, stderr, config_dir,
-    )
+    fmt_lint_run_lint_with_stdin_in_dir(&lint_args, stdin, stdout, stderr, config_dir)
 }

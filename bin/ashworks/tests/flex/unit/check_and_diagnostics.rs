@@ -5,7 +5,7 @@
 use super::{exit_n, flex_base, mxmlc_base, run_flex, run_mxmlc, scratch, write_file};
 
 fn to_owned(args: &[&str]) -> Vec<String> {
-    args.iter().map(std::string::ToString::to_string).collect()
+    args.iter().map(ToString::to_string).collect()
 }
 
 #[test]
