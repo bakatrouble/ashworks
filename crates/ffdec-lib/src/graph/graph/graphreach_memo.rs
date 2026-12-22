@@ -249,7 +249,7 @@ pub fn graphreach_memo_get(
     let snapshot = normalize(local_data, loops, throw_states);
     let hash = snapshot_hash(&snapshot);
     let key = memo_key(part, stop_parts);
-    let bucket = graph.graphreach_memo.get(&hash)?;
+    let bucket = graph.reach.graphreach_memo.get(&hash)?;
     for (known, entries) in bucket {
         if *known == snapshot
             && let Some(result) = entries.get(&key)
@@ -272,20 +272,20 @@ pub fn graphreach_memo_insert(
     if result.len() > MAX_GRAPHR_MEMO_REFS {
         return;
     }
-    if graph.graphreach_memo_refs + result.len() > MAX_GRAPHR_MEMO_REFS
-        || graph.graphreach_memo.len() > 4096
+    if graph.reach.graphreach_memo_refs + result.len() > MAX_GRAPHR_MEMO_REFS
+        || graph.reach.graphreach_memo.len() > 4096
     {
-        graph.graphreach_memo.clear();
-        graph.graphreach_memo_refs = 0;
+        graph.reach.graphreach_memo.clear();
+        graph.reach.graphreach_memo_refs = 0;
     }
     let snapshot = normalize(local_data, loops, throw_states);
     let hash = snapshot_hash(&snapshot);
     let key = memo_key(part, stop_parts);
-    let bucket = graph.graphreach_memo.entry(hash).or_default();
+    let bucket = graph.reach.graphreach_memo.entry(hash).or_default();
     for (known, entries) in bucket.iter_mut() {
         if *known == snapshot {
             if entries.insert(key, result.to_vec()).is_none() {
-                graph.graphreach_memo_refs += result.len();
+                graph.reach.graphreach_memo_refs += result.len();
             }
             return;
         }
@@ -297,5 +297,5 @@ pub fn graphreach_memo_insert(
     > = fast_hash_map();
     entries.insert(key, result.to_vec());
     bucket.push((snapshot, entries));
-    graph.graphreach_memo_refs += result.len();
+    graph.reach.graphreach_memo_refs += result.len();
 }

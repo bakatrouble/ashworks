@@ -138,14 +138,15 @@ pub fn get_common_part(
         return None;
     }
     let key = CommonPartKey::new(local_data, parts, loops, throw_states);
-    if let Some((_, result)) = graph.common_part_cache.get(&key) {
+    if let Some((_, result)) = graph.reach.common_part_cache.get(&key) {
         return result.clone();
     }
     let result = get_common_part_compute(graph, local_data, prev, parts, loops, throw_states);
-    if graph.common_part_cache.len() >= 8192 {
-        graph.common_part_cache.clear();
+    if graph.reach.common_part_cache.len() >= 8192 {
+        graph.reach.common_part_cache.clear();
     }
     graph
+        .reach
         .common_part_cache
         .insert(key, (parts.to_vec(), result.clone()));
     result

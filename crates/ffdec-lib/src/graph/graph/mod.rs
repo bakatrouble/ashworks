@@ -52,6 +52,7 @@ pub mod reachability_closure;
 pub mod reachability_closure_answer;
 pub mod reachability_closure_dp;
 pub mod reachability_plumbing;
+pub mod reachability_state;
 pub mod reachable_walk;
 pub mod restructure_while;
 pub mod script_end;
@@ -65,8 +66,6 @@ use self::make_graph::make_graph;
 use self::reachability_plumbing::invalidate_reachability_cache;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::fast_hasher::FastBuildHasher;
-use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph_exception::GraphException;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
@@ -74,7 +73,6 @@ use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::translate_stack::TranslateStack;
-use reachability_cache::{ReachabilityCache, ReachabilityContext};
 
 /// Max reachability cache rows per context (per-context
 /// cap + word budget bound memory; results unchanged).
@@ -111,44 +109,9 @@ pub struct GraphContext {
     /// `Graph` behavior via the `base_*` methods.
     pub hooks: Option<Rc<dyn hooks_trait::GraphHooks>>,
 
-    reachability_caches: Vec<(ReachabilityContext, ReachabilityCache)>,
-    reachability_cache_index: Option<usize>,
-    reachability_context: Option<ReachabilityContext>,
-    reachability_part_indices: Vec<GraphPartRef>,
-    /// Pointer -> index mirror of `reachability_part_indices`
-    /// (Java identity map); the vec keeps the parts alive so
-    /// addresses stay unique while indexed.
-    reachability_part_index_by_ptr: std::collections::HashMap<usize, usize, FastBuildHasher>,
-    reachability_cache_words: usize,
-    /// Monotone tick for closure LRU eviction.
-    closure_tick: u64,
-    /// Total backing words of retained closures.
-    closure_words: usize,
-    /// Effective contexts for closures, by id.
-    effective_contexts: Vec<effective_context::EffectiveContext>,
-    /// Effective-context ids by snapshot hash.
-    effective_by_hash: std::collections::HashMap<u64, Vec<usize>, FastBuildHasher>,
-    /// Effective-context id per reachability cache slot,
-    /// resolved lazily.
-    slot_effective: Vec<Option<usize>>,
-    /// `leadsTo` misses per effective context.
-    effective_misses: Vec<u32>,
-    /// Transitive closures by effective-context id.
-    closures: reachability_cache::ClosureStore,
-    /// Effective contexts whose closure build aborted.
-    closure_tried: std::collections::HashSet<usize, FastBuildHasher>,
-    /// Effective-context id of the current `leadsTo` call.
-    closure_eff_current: Option<usize>,
-    /// Memoized `Graph.getReachableParts` results.
-    graphreach_memo: graphreach_memo::GraphReachMemo,
-    /// Part refs retained in the graph-reach memo.
-    graphreach_memo_refs: usize,
-    /// Memoized `getCommonPart` results by query key.
-    common_part_cache: std::collections::HashMap<
-        reachability::CommonPartKey,
-        (Vec<GraphPartRef>, Option<GraphPartRef>),
-        FastBuildHasher,
-    >,
+    /// Reachability/closure caches (see
+    /// `reachability_state`).
+    pub(crate) reach: reachability_state::ReachabilityState,
 }
 
 #[must_use]
@@ -168,24 +131,7 @@ pub fn new_graph_context(
         captured_final_data: None,
         goto_target_ips: std::collections::HashSet::new(),
         hooks: None,
-        reachability_caches: Vec::new(),
-        reachability_cache_index: None,
-        reachability_context: None,
-        reachability_part_indices: Vec::new(),
-        reachability_part_index_by_ptr: fast_hash_map(),
-        reachability_cache_words: 0,
-        closure_tick: 0,
-        closure_words: 0,
-        effective_contexts: Vec::new(),
-        effective_by_hash: fast_hash_map(),
-        slot_effective: Vec::new(),
-        effective_misses: Vec::new(),
-        closures: fast_hash_map(),
-        closure_tried: std::collections::HashSet::default(),
-        closure_eff_current: None,
-        graphreach_memo: fast_hash_map(),
-        graphreach_memo_refs: 0,
-        common_part_cache: fast_hash_map(),
+        reach: reachability_state::ReachabilityState::new(),
     }
 }
 

@@ -28,6 +28,7 @@ pub(crate) fn prepare_reachability_cache(
     // fresh snapshot per call cloned every loop/throw list
     // per leadsTo.
     if graph
+        .reach
         .reachability_context
         .as_ref()
         .is_some_and(|current| current.matches(local_data_addr, loops, throw_states))
@@ -35,27 +36,29 @@ pub(crate) fn prepare_reachability_cache(
         return;
     }
     let fresh = ReachabilityContext::new(local_data_addr, loops, throw_states);
-    graph.reachability_cache_index = graph
+    graph.reach.reachability_cache_index = graph
+        .reach
         .reachability_caches
         .iter()
         .position(|(known, _)| known.context_equals(&fresh));
-    graph.reachability_context = Some(fresh);
-    if graph.reachability_cache_index.is_none()
-        && graph.reachability_cache_words < MAX_REACHABILITY_CACHE_WORDS
-        && graph.reachability_caches.len() < MAX_REACHABILITY_CONTEXTS
+    graph.reach.reachability_context = Some(fresh);
+    if graph.reach.reachability_cache_index.is_none()
+        && graph.reach.reachability_cache_words < MAX_REACHABILITY_CACHE_WORDS
+        && graph.reach.reachability_caches.len() < MAX_REACHABILITY_CONTEXTS
     {
-        graph.reachability_caches.push((
+        graph.reach.reachability_caches.push((
             ReachabilityContext::new(local_data_addr, loops, throw_states),
             ReachabilityCache::default(),
         ));
-        graph.slot_effective.push(None);
-        graph.reachability_cache_index = Some(graph.reachability_caches.len() - 1);
+        graph.reach.slot_effective.push(None);
+        graph.reach.reachability_cache_index = Some(graph.reach.reachability_caches.len() - 1);
     }
 }
 
 fn current_cache_mut(graph: &mut GraphContext) -> Option<&mut ReachabilityCache> {
-    let index = graph.reachability_cache_index?;
+    let index = graph.reach.reachability_cache_index?;
     graph
+        .reach
         .reachability_caches
         .get_mut(index)
         .map(|(_, cache)| cache)
@@ -116,7 +119,7 @@ pub(crate) fn should_cache_reachability_prepared(
     from: &GraphPartRef,
     first_can_be_loop_continue: bool,
 ) -> bool {
-    if graph.reachability_cache_words >= MAX_REACHABILITY_CACHE_WORDS {
+    if graph.reach.reachability_cache_words >= MAX_REACHABILITY_CACHE_WORDS {
         return false;
     }
     let key = ReachabilitySourceKey::new(from.clone(), first_can_be_loop_continue);
@@ -149,7 +152,7 @@ pub(crate) fn cache_reachability_prepared(
 ) {
     let key = ReachabilitySourceKey::new(from.clone(), first_can_be_loop_continue);
     let new_words = reachable_parts.word_count();
-    let total_words = graph.reachability_cache_words;
+    let total_words = graph.reach.reachability_cache_words;
     let old_words = match current_cache_mut(graph) {
         Some(cache) => {
             if cache.words_of(&key).is_none()
@@ -167,10 +170,10 @@ pub(crate) fn cache_reachability_prepared(
         None => return,
     };
     if is_new {
-        graph.reachability_cache_words += new_words;
+        graph.reach.reachability_cache_words += new_words;
     } else {
-        graph.reachability_cache_words =
-            graph.reachability_cache_words + new_words - old_words.unwrap_or(0);
+        graph.reach.reachability_cache_words =
+            graph.reach.reachability_cache_words + new_words - old_words.unwrap_or(0);
     }
 }
 
@@ -178,30 +181,38 @@ pub fn get_reachability_part_index(graph: &mut GraphContext, part: &GraphPartRef
     // Java identity map lookup (was a linear
     // ptr_eq scan over every indexed part).
     let addr = Rc::as_ptr(part).cast::<u8>() as usize;
-    if let Some(index) = graph.reachability_part_index_by_ptr.get(&addr).copied() {
+    if let Some(index) = graph
+        .reach
+        .reachability_part_index_by_ptr
+        .get(&addr)
+        .copied()
+    {
         return index;
     }
-    let index = graph.reachability_part_indices.len();
-    graph.reachability_part_index_by_ptr.insert(addr, index);
-    graph.reachability_part_indices.push(part.clone());
+    let index = graph.reach.reachability_part_indices.len();
+    graph
+        .reach
+        .reachability_part_index_by_ptr
+        .insert(addr, index);
+    graph.reach.reachability_part_indices.push(part.clone());
     index
 }
 
 pub fn invalidate_reachability_cache(graph: &mut GraphContext) {
-    graph.reachability_context = None;
-    graph.reachability_cache_index = None;
-    graph.reachability_caches.clear();
-    graph.reachability_part_indices.clear();
-    graph.reachability_part_index_by_ptr.clear();
-    graph.reachability_cache_words = 0;
-    graph.closure_words = 0;
-    graph.effective_contexts.clear();
-    graph.effective_by_hash.clear();
-    graph.slot_effective.clear();
-    graph.effective_misses.clear();
-    graph.closures.clear();
-    graph.closure_tried.clear();
-    graph.closure_eff_current = None;
-    graph.graphreach_memo.clear();
-    graph.graphreach_memo_refs = 0;
+    graph.reach.reachability_context = None;
+    graph.reach.reachability_cache_index = None;
+    graph.reach.reachability_caches.clear();
+    graph.reach.reachability_part_indices.clear();
+    graph.reach.reachability_part_index_by_ptr.clear();
+    graph.reach.reachability_cache_words = 0;
+    graph.reach.closure_words = 0;
+    graph.reach.effective_contexts.clear();
+    graph.reach.effective_by_hash.clear();
+    graph.reach.slot_effective.clear();
+    graph.reach.effective_misses.clear();
+    graph.reach.closures.clear();
+    graph.reach.closure_tried.clear();
+    graph.reach.closure_eff_current = None;
+    graph.reach.graphreach_memo.clear();
+    graph.reach.graphreach_memo_refs = 0;
 }

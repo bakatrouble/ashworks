@@ -50,11 +50,11 @@ pub(crate) fn prepare_closure_context(
     loops: &[LoopRef],
     throw_states: &[ThrowState],
 ) -> Option<usize> {
-    graph.closure_eff_current = None;
+    graph.reach.closure_eff_current = None;
     prepare_reachability_cache(graph, identity_addr(local_data), loops, throw_states);
-    let slot = graph.reachability_cache_index?;
+    let slot = graph.reach.reachability_cache_index?;
     let effective = effective_id_for_slot(graph, slot, local_data, loops, throw_states);
-    graph.closure_eff_current = Some(effective);
+    graph.reach.closure_eff_current = Some(effective);
     Some(slot)
 }
 
@@ -65,8 +65,8 @@ pub(crate) fn closure_contains_prepared(
     first_can_be_loop_continue: bool,
     part_index: usize,
 ) -> Option<bool> {
-    let effective = graph.closure_eff_current?;
-    let layers = graph.closures.get(&effective)?;
+    let effective = graph.reach.closure_eff_current?;
+    let layers = graph.reach.closures.get(&effective)?;
     let mut answer: Option<bool> = None;
     for layer in layers {
         match closure_answer(
@@ -92,9 +92,9 @@ pub(crate) fn closure_contains_prepared(
         }
     }
     if answer.is_some() {
-        graph.closure_tick += 1;
-        let tick = graph.closure_tick;
-        if let Some(layers) = graph.closures.get_mut(&effective) {
+        graph.reach.closure_tick += 1;
+        let tick = graph.reach.closure_tick;
+        if let Some(layers) = graph.reach.closures.get_mut(&effective) {
             for layer in layers.iter_mut() {
                 layer.last_used = tick;
             }
@@ -111,38 +111,43 @@ fn effective_id_for_slot(
     loops: &[LoopRef],
     throw_states: &[ThrowState],
 ) -> usize {
-    if let Some(Some(id)) = graph.slot_effective.get(slot) {
+    if let Some(Some(id)) = graph.reach.slot_effective.get(slot) {
         return *id;
     }
     let snapshot = EffectiveContext::new(local_data, loops, throw_states);
     let hash = snapshot.hash_key();
-    let found = graph.effective_by_hash.get(&hash).and_then(|bucket| {
+    let found = graph.reach.effective_by_hash.get(&hash).and_then(|bucket| {
         bucket
             .iter()
             .copied()
-            .find(|&candidate| graph.effective_contexts[candidate] == snapshot)
+            .find(|&candidate| graph.reach.effective_contexts[candidate] == snapshot)
     });
     let id = if let Some(position) = found {
         position
     } else {
-        let id = graph.effective_contexts.len();
-        graph.effective_contexts.push(snapshot);
-        graph.effective_misses.push(0);
-        graph.effective_by_hash.entry(hash).or_default().push(id);
+        let id = graph.reach.effective_contexts.len();
+        graph.reach.effective_contexts.push(snapshot);
+        graph.reach.effective_misses.push(0);
+        graph
+            .reach
+            .effective_by_hash
+            .entry(hash)
+            .or_default()
+            .push(id);
         id
     };
-    if graph.slot_effective.len() <= slot {
-        graph.slot_effective.resize(slot + 1, None);
+    if graph.reach.slot_effective.len() <= slot {
+        graph.reach.slot_effective.resize(slot + 1, None);
     }
-    graph.slot_effective[slot] = Some(id);
+    graph.reach.slot_effective[slot] = Some(id);
     id
 }
 
 pub fn note_effective_miss(graph: &mut GraphContext) -> u32 {
-    match graph.closure_eff_current {
+    match graph.reach.closure_eff_current {
         Some(effective) => {
-            graph.effective_misses[effective] += 1;
-            graph.effective_misses[effective]
+            graph.reach.effective_misses[effective] += 1;
+            graph.reach.effective_misses[effective]
         }
         None => 0,
     }
@@ -183,12 +188,12 @@ pub fn closure_reachable_bits(
     throw_states: &[ThrowState],
     first_can_be_loop_continue: bool,
 ) -> Option<PartBitSet> {
-    graph.closure_eff_current = None;
+    graph.reach.closure_eff_current = None;
     prepare_reachability_cache(graph, identity_addr(local_data), loops, throw_states);
-    let slot = graph.reachability_cache_index?;
+    let slot = graph.reach.reachability_cache_index?;
     let effective = effective_id_for_slot(graph, slot, local_data, loops, throw_states);
-    graph.closure_eff_current = Some(effective);
-    if let Some(layers) = graph.closures.get(&effective) {
+    graph.reach.closure_eff_current = Some(effective);
+    if let Some(layers) = graph.reach.closures.get(&effective) {
         for layer in layers {
             if let Some(bits) =
                 closure_bits_for(graph, local_data, layer, from, first_can_be_loop_continue)
@@ -216,7 +221,7 @@ fn build_closure_for_current(
     throw_states: &[ThrowState],
     first_can_be_loop_continue: bool,
 ) -> Option<ClosureData> {
-    let effective = graph.closure_eff_current?;
+    let effective = graph.reach.closure_eff_current?;
     build_closure_for_current_as(
         graph,
         effective,
@@ -243,14 +248,14 @@ fn build_closure_for_current_as(
     first_can_be_loop_continue: bool,
     blocked_override: Option<&[usize]>,
 ) -> Option<ClosureData> {
-    if graph.closure_tried.contains(&effective) {
+    if graph.reach.closure_tried.contains(&effective) {
         return None;
     }
     // Take the stored layers out while building (the
     // build borrows `&mut self` for part indexing);
     // they act as extension terminals and are put
     // back with the new layer appended on every path.
-    let mut layers = graph.closures.remove(&effective).unwrap_or_default();
+    let mut layers = graph.reach.closures.remove(&effective).unwrap_or_default();
     let existing_words: usize = layers.iter().map(|layer| layer.words).sum();
     let built = build_closure_region(
         graph,
@@ -263,32 +268,32 @@ fn build_closure_for_current_as(
         blocked_override,
     );
     let Some(mut built) = built else {
-        graph.closures.insert(effective, layers);
-        graph.closure_tried.insert(effective);
+        graph.reach.closures.insert(effective, layers);
+        graph.reach.closure_tried.insert(effective);
         return None;
     };
     // Store as a new layer unless the context would
     // exceed the per-context cap; the built region
     // still answers the triggering query.
     if existing_words + built.words > MAX_CLOSURE_WORDS_PER_CONTEXT {
-        graph.closures.insert(effective, layers);
-        graph.closure_tried.insert(effective);
+        graph.reach.closures.insert(effective, layers);
+        graph.reach.closure_tried.insert(effective);
         return Some(built);
     }
     let built_words = built.words;
-    graph.closure_tick += 1;
-    built.last_used = graph.closure_tick;
+    graph.reach.closure_tick += 1;
+    built.last_used = graph.reach.closure_tick;
     evict_closures_for(graph, built_words, effective);
-    graph.closure_words += built_words;
+    graph.reach.closure_words += built_words;
     layers.push(built.clone());
-    graph.closures.insert(effective, layers);
+    graph.reach.closures.insert(effective, layers);
     Some(built)
 }
 
 fn evict_closures_for(graph: &mut GraphContext, need: usize, keep_effective: usize) {
-    while graph.closure_words + need > MAX_CLOSURE_WORDS_TOTAL {
+    while graph.reach.closure_words + need > MAX_CLOSURE_WORDS_TOTAL {
         let mut victim: Option<(u64, usize, usize)> = None;
-        for (&effective, layers) in &graph.closures {
+        for (&effective, layers) in &graph.reach.closures {
             if effective == keep_effective {
                 continue;
             }
@@ -305,7 +310,7 @@ fn evict_closures_for(graph: &mut GraphContext, need: usize, keep_effective: usi
         let Some((_, effective, words)) = victim else {
             break;
         };
-        graph.closures.remove(&effective);
-        graph.closure_words -= words;
+        graph.reach.closures.remove(&effective);
+        graph.reach.closure_words -= words;
     }
 }
