@@ -48,25 +48,23 @@
 pub mod embedded;
 pub mod jobs;
 pub mod mxml;
+mod script3_prep;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
-use crate::flash::abc::types::traits::trait_convert::script_pack::BatchPackSettings;
-use crate::flash::abc::types::traits::trait_convert::script_pack::to_source_packs_parallel_indexed;
-use crate::flash::abc::types::traits::trait_convert::{
-    ScriptPack, embed_lines_by_class, swf_metadata_line_by_class,
-};
+use crate::flash::abc::types::traits::trait_convert::{ScriptPack, swf_metadata_line_by_class};
 use crate::flash::exporters::exported_file::ExportedFile;
 use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::graph::dotted_chain::DottedChain;
-use jobs::{ExportJob, collect_export_jobs, pack_threads};
+use jobs::{ExportJob, collect_export_jobs};
+use script3_prep::{ExportPrep, export_script3_prep, export_script3_render_outcomes};
 
 /// `Configuration.ignoreCLikePackages` shipped
 /// default (Configuration.java:555-557).
@@ -129,10 +127,6 @@ pub fn export_action_script(
 /// `as3scripts` mirrors the Java parameter: `None`
 /// exports every pack of the SWF (`getAS3Packs`).
 #[must_use]
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub fn export_action_script3(
     swf: &Swf,
     as3scripts: Option<&[ScriptPack]>,
@@ -150,42 +144,15 @@ pub fn export_action_script3(
     let flex_class: Option<String> = None;
     let ignored_classes: Vec<String> = Vec::new();
 
-    let document_class = swf.get_document_class();
-    let mut effective_settings = export_settings.clone();
-
-    let mut include_classes = String::new();
-    let mut imports = String::new();
-    let document_pkg = document_class.as_ref().map(|class| {
-        DottedChain::parse_no_suffix(Some(class))
-            .get_without_last()
-            .to_printable_string(&mut HashSet::new(), Some(swf), true)
-    });
-
-    if document_class.is_some() {
-        let scanned =
-            embedded::scan_include_classes(swf, &packs, flex_class.as_deref(), &ignored_classes);
-        imports = scanned.0;
-        include_classes = scanned.1;
-    }
-
-    // Java :459-462: no sound/image/font classes ->
-    // includeAllClasses off for this export.
-    if include_classes.is_empty() {
-        effective_settings.set_include_all_classes(false);
-    }
-
-    // Synthesized [Embed] header lines (Java
-    // InstanceInfo.java:173-296 via TraitClass.java:257):
-    // precomputed once for the pack renders below.
-    let embed_lines = embed_lines_by_class(
-        swf,
-        &indexing,
-        effective_settings
-            .assets_dir
-            .as_deref()
-            .unwrap_or("/_assets/"),
-        effective_settings.export_embed_fla_mode(),
-    );
+    let prep = export_script3_prep(swf, &packs, &indexing, export_settings);
+    let ExportPrep {
+        document_class,
+        effective_settings,
+        mut include_classes,
+        imports,
+        document_pkg,
+        embed_lines,
+    } = prep;
 
     let mut ret: Vec<ExportedFile> = Vec::new();
     let mut single_buffer = String::new();
@@ -205,28 +172,12 @@ pub fn export_action_script3(
     // index-ordered; assembly below stays in job
     // order. A failed outcome falls back to the
     // sequential render (identical panic behavior).
-    let mut batch_settings = BatchPackSettings::default();
-    batch_settings
-        .assets_dir
-        .clone_from(&effective_settings.assets_dir);
-    batch_settings.document_class.clone_from(&document_class);
-    batch_settings.embed_lines.clone_from(&embed_lines);
-    batch_settings.deobfuscation_level = effective_settings.deobfuscation_level;
-    batch_settings.set_ignore_frame_scripts(effective_settings.ignore_frame_scripts());
-    batch_settings.set_ignore_accessibility(effective_settings.ignore_accessibility());
-    batch_settings.set_export_embed(effective_settings.export_embed());
-    batch_settings.set_export_embed_fla_mode(effective_settings.export_embed_fla_mode());
-    batch_settings.set_include_all_classes(effective_settings.include_all_classes());
-    batch_settings.set_heuristic_local_names(effective_settings.heuristic_local_names());
-    // Indexed entry: SWF-wide index (same
-    // construction as `indexing` above).
-    let index_abcs = swf.abc_list();
-    let outcomes = to_source_packs_parallel_indexed(
+    let outcomes = export_script3_render_outcomes(
+        swf,
         &render_packs,
-        swf.version,
-        pack_threads(&effective_settings),
-        &batch_settings,
-        &index_abcs,
+        &effective_settings,
+        document_class.as_ref(),
+        &embed_lines,
     );
 
     // Pass 3: assemble outputs in job order.
@@ -315,7 +266,7 @@ fn render_pack(
     pack: &ScriptPack,
     settings: &ScriptExportSettings,
     document_class: Option<&str>,
-    embed_lines: &std::collections::HashMap<String, Vec<String>>,
+    embed_lines: &HashMap<String, Vec<String>>,
 ) -> String {
     let mut convert_data = ConvertData::new();
     convert_data.ignore_frame_scripts = settings.ignore_frame_scripts();

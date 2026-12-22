@@ -78,7 +78,6 @@ fn name_items(
 }
 
 /// Converts `object.property` access (GetProperty shape).
-#[expect(clippy::too_many_lines, reason = "formatProperty algorithm kept whole")]
 pub(super) fn convert_member_like(
     ctx: &mut ConvertCtx<'_>,
     whole: ItemId,
@@ -130,6 +129,48 @@ pub(super) fn convert_member_like(
         let index = convert_expr(ctx, property_id);
         return Expr::at(ExprKind::Index { base, index }, whole.get_line());
     };
+    convert_member_tail(
+        ctx,
+        ConvertMemberTailArgs {
+            whole_id,
+            whole_line: whole.get_line(),
+            object_id,
+            property_id,
+            null_cond,
+            type_item,
+            call_type,
+        },
+        full,
+    )
+}
+
+/// Arguments for [`convert_member_tail`].
+#[derive(Clone, Copy)]
+struct ConvertMemberTailArgs {
+    whole_id: ItemId,
+    whole_line: i32,
+    object_id: ItemId,
+    property_id: ItemId,
+    null_cond: bool,
+    type_item: Option<ItemId>,
+    call_type: Option<ItemId>,
+}
+
+/// Multiname tail of [`convert_member_like`].
+fn convert_member_tail(
+    ctx: &mut ConvertCtx<'_>,
+    args: ConvertMemberTailArgs,
+    full: &FullMultinameAvm2Item,
+) -> ExprRef {
+    let ConvertMemberTailArgs {
+        whole_id,
+        whole_line,
+        object_id,
+        property_id,
+        null_cond,
+        type_item,
+        call_type,
+    } = args;
     // E4X attribute QName form (format_property.rs:321)
     // is not modelled in S2: counted opaque fallback.
     let constants = ctx.ld().constants_avm2.as_deref();
@@ -154,7 +195,7 @@ pub(super) fn convert_member_like(
         && !matches!(base.kind, ExprKind::Empty)
     {
         let index = convert_expr(ctx, *name_item);
-        return Expr::at(ExprKind::Index { base, index }, whole.get_line());
+        return Expr::at(ExprKind::Index { base, index }, whole_line);
     }
     if matches!(base.kind, ExprKind::Empty) {
         let display = {
@@ -179,9 +220,53 @@ pub(super) fn convert_member_like(
                 name,
                 namespace,
             },
-            whole.get_line(),
+            whole_line,
         );
     }
+    convert_member_final(
+        ctx,
+        ConvertMemberFinalArgs {
+            base,
+            object_id,
+            property_id,
+            type_item,
+            call_type,
+            null_cond,
+            whole_line,
+            is_attribute,
+        },
+        full,
+    )
+}
+
+/// Arguments for [`convert_member_final`].
+struct ConvertMemberFinalArgs {
+    base: ExprRef,
+    object_id: ItemId,
+    property_id: ItemId,
+    type_item: Option<ItemId>,
+    call_type: Option<ItemId>,
+    null_cond: bool,
+    whole_line: i32,
+    is_attribute: bool,
+}
+
+/// Final member construction of [`convert_member_tail`].
+fn convert_member_final(
+    ctx: &mut ConvertCtx<'_>,
+    args: ConvertMemberFinalArgs,
+    full: &FullMultinameAvm2Item,
+) -> ExprRef {
+    let ConvertMemberFinalArgs {
+        base,
+        object_id,
+        property_id,
+        type_item,
+        call_type,
+        null_cond,
+        whole_line,
+        is_attribute,
+    } = args;
     // Display via tokens_full(after_dot=true) — the
     // formatProperty non-empty context.
     let parent_type = with_item(object_id, |item| item.return_type(object_id)).unwrap_or(object_id);
@@ -218,7 +303,7 @@ pub(super) fn convert_member_like(
             name,
             namespace,
         },
-        whole.get_line(),
+        whole_line,
     )
 }
 

@@ -188,36 +188,10 @@ pub(super) struct ProcessSnapArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
     pub minreg: i32,
 }
 
-/// Processes one snapshot entry (legacy snapshot loop
-/// body). A top-level `Stmt::Expr` wrapping a candidate
-/// expression is the current item (converter statement
-/// forms for set-local/set-property ride `Stmt::Expr`).
-#[expect(
-    clippy::too_many_lines,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub(super) fn process_snap(args: ProcessSnapArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
-    let ProcessSnapArgs {
-        snap,
-        is_current,
-        index,
-        ctx,
-        inserted,
-        state,
-        param_names,
-        trait_entries,
-        minreg,
-    } = args;
-    let normalized_owned: Snap;
-    let snap = match snap {
-        Snap::Stmt(Stmt::Expr(e)) => {
-            normalized_owned = Snap::Expr(e.clone());
-            &normalized_owned
-        }
-        other => other,
-    };
-    // SetLocal path.
-    let set_local: Option<DeclAssign> = match snap {
+/// SetLocal forms of one snapshot (statement and
+/// expression shapes).
+fn snap_set_local_forms(snap: &Snap) -> Option<DeclAssign> {
+    match snap {
         Snap::Stmt(Stmt::AssignLocal {
             reg,
             value,
@@ -258,7 +232,35 @@ pub(super) fn process_snap(args: ProcessSnapArgs<'_, '_, '_, '_, '_, '_, '_, '_>
             }
         }
         Snap::Stmt(_) => None,
+    }
+}
+
+/// Processes one snapshot entry (legacy snapshot loop
+/// body). A top-level `Stmt::Expr` wrapping a candidate
+/// expression is the current item (converter statement
+/// forms for set-local/set-property ride `Stmt::Expr`).
+pub(super) fn process_snap(args: ProcessSnapArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+    let ProcessSnapArgs {
+        snap,
+        is_current,
+        index,
+        ctx,
+        inserted,
+        state,
+        param_names,
+        trait_entries,
+        minreg,
+    } = args;
+    let normalized_owned: Snap;
+    let snap = match snap {
+        Snap::Stmt(Stmt::Expr(e)) => {
+            normalized_owned = Snap::Expr(e.clone());
+            &normalized_owned
+        }
+        other => other,
     };
+    // SetLocal path.
+    let set_local: Option<DeclAssign> = snap_set_local_forms(snap);
     if let Some(assign) = &set_local {
         let reg = match assign {
             DeclAssign::AssignLocalStmt { reg, .. } | DeclAssign::AssignLocalExpr { reg, .. } => {
