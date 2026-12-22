@@ -2,8 +2,11 @@
 //! One-switch processing of `processSwitches` (split of
 //! `graph/graph/process_switches.rs`).
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::graph::graph::GraphContext;
-use crate::graph::item_arena::{ItemId, current_arena};
+use crate::graph::item_arena::{ItemArena, ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::exit_item::is_exit_item;
@@ -17,21 +20,13 @@ use super::process_switches::is_default_only_case_ids;
 use super::process_switches::is_loop_control;
 use crate::graph::unit_arena::must_rc;
 
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "flat dispatch kept together so every case is auditable in one place"
-)]
-pub(super) fn process_one_switch_ids(
-    graph: &mut GraphContext,
-    sw_id: ItemId,
-    list: &mut Vec<ItemId>,
-    i: usize,
+struct SwitchPhaseCtx {
+    loop_id: i64,
+    break_case_index: i32,
     last_loop_id: i64,
-) {
-    let Some(arena) = current_arena() else {
-        return;
-    };
+}
+
+fn phase_switch_scan(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId) -> Option<(i64, i32)> {
     let loop_id = {
         let arena = arena.borrow();
         arena
@@ -48,35 +43,39 @@ pub(super) fn process_one_switch_ids(
         {
             break_count += 1;
             if break_count > 2 {
-                return;
+                return None;
             }
         }
     }
     {
         let arena = arena.borrow();
-        let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
-            return;
-        };
+        let swi = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>()?;
         if let Some(last_commands) = swi.case_commands.last() {
             if last_commands.is_empty() && break_count > 0 {
-                return;
+                return None;
             }
             if break_count > 0
                 && last_commands
                     .last()
                     .is_some_and(|last| !is_continue_or_exit(*last))
             {
-                return;
+                return None;
             }
         }
     }
+    Some((loop_id, break_count))
+}
 
+fn phase_switch_break_index(
+    arena: &Rc<RefCell<ItemArena>>,
+    sw_id: ItemId,
+    loop_id: i64,
+    break_count: i32,
+) -> Option<i32> {
     let mut break_case_index: i32 = -1;
     {
         let arena = arena.borrow();
-        let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
-            return;
-        };
+        let swi = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>()?;
         for (c, commands) in swi.case_commands.iter().enumerate() {
             if !commands.is_empty()
                 && let Some(last) = commands.last()
@@ -101,19 +100,16 @@ pub(super) fn process_one_switch_ids(
             }
         }
     }
-
     if break_count == 2 {
         if break_case_index <= 0 {
-            return;
+            return None;
         }
         let prev = usize::try_from(break_case_index - 1).unwrap_or(0);
         let should_pop = {
             let arena = arena.borrow();
-            let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
-                return;
-            };
+            let swi = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>()?;
             if swi.case_commands[prev].is_empty() {
-                return;
+                return None;
             }
             match swi.case_commands[prev].last() {
                 Some(tail) => arena
@@ -125,7 +121,7 @@ pub(super) fn process_one_switch_ids(
             }
         };
         if !should_pop {
-            return;
+            return None;
         }
         let mut arena = arena.borrow_mut();
         if let Some(swi) = arena
@@ -137,11 +133,25 @@ pub(super) fn process_one_switch_ids(
             swi.case_commands[prev].pop();
         }
     }
+    Some(break_case_index)
+}
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "continue replacement phases over the shared switch state; kept sequential"
+)]
+fn phase_switch_continues(
+    arena: &Rc<RefCell<ItemArena>>,
+    graph: &mut GraphContext,
+    sw_id: ItemId,
+    list: &mut Vec<ItemId>,
+    i: usize,
+    ctx: &SwitchPhaseCtx,
+) -> bool {
     let has_continues = {
         let arena = arena.borrow();
         let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
-            return;
+            return false;
         };
         swi.case_commands.iter().any(|commands| {
             commands.last().is_some_and(|last| {
@@ -149,15 +159,14 @@ pub(super) fn process_one_switch_ids(
                     .get(*last)
                     .as_any()
                     .downcast_ref::<ContinueItem>()
-                    .is_some_and(|cnt| cnt.loop_id == last_loop_id)
+                    .is_some_and(|cnt| cnt.loop_id == ctx.last_loop_id)
             })
         })
     };
-
     if has_continues && !supports_labeled_breaks_and_continues(graph) {
         let mut loop_control_moved = false;
-        if break_case_index > -1 && is_default_only_case_ids(sw_id, break_case_index) {
-            let case_index = usize::try_from(break_case_index).unwrap_or(0);
+        if ctx.break_case_index > -1 && is_default_only_case_ids(sw_id, ctx.break_case_index) {
+            let case_index = usize::try_from(ctx.break_case_index).unwrap_or(0);
             let last_id = {
                 let arena = arena.borrow();
                 arena
@@ -168,7 +177,7 @@ pub(super) fn process_one_switch_ids(
                     .and_then(|commands| commands.last().copied())
             };
             if let Some(last_id) = last_id
-                && is_loop_control(last_id, last_loop_id)
+                && is_loop_control(last_id, ctx.last_loop_id)
             {
                 {
                     let mut arena = arena.borrow_mut();
@@ -181,7 +190,7 @@ pub(super) fn process_one_switch_ids(
                         commands.pop();
                     }
                 }
-                fix_switch_end_ids(sw_id, loop_id);
+                fix_switch_end_ids(sw_id, ctx.loop_id);
                 // Box is out of the list; inserting at i puts
                 // the command right after the switch on return.
                 list.insert(i, last_id);
@@ -189,17 +198,16 @@ pub(super) fn process_one_switch_ids(
             }
         }
         if loop_control_moved {
-            return;
+            return false;
         }
     }
-
     if has_continues {
         // Collect replacement sites first (arena borrows
         // must not nest), then assign fresh break ids.
         let replace_cases: Vec<usize> = {
             let arena = arena.borrow();
             let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
-                return;
+                return false;
             };
             swi.case_commands
                 .iter()
@@ -210,7 +218,7 @@ pub(super) fn process_one_switch_ids(
                             .get(**last)
                             .as_any()
                             .downcast_ref::<ContinueItem>()
-                            .is_some_and(|cnt| cnt.loop_id == last_loop_id)
+                            .is_some_and(|cnt| cnt.loop_id == ctx.last_loop_id)
                     })?;
                     Some(c)
                 })
@@ -225,7 +233,7 @@ pub(super) fn process_one_switch_ids(
                     dialect.clone(),
                     None,
                     None,
-                    loop_id,
+                    ctx.loop_id,
                 )))
             })
             .collect();
@@ -240,8 +248,7 @@ pub(super) fn process_one_switch_ids(
             }
         }
     }
-
-    if has_continues && break_case_index > -1 && i < list.len() {
+    if has_continues && ctx.break_case_index > -1 && i < list.len() {
         let continue_on_end = list.last().is_some_and(|item| {
             arena
                 .borrow()
@@ -272,10 +279,10 @@ pub(super) fn process_one_switch_ids(
                 graph.dialect.clone(),
                 None,
                 None,
-                loop_id,
+                ctx.loop_id,
             ))))
         };
-        let case_index = usize::try_from(break_case_index).unwrap_or(0);
+        let case_index = usize::try_from(ctx.break_case_index).unwrap_or(0);
         let target_last_is_break = {
             let arena = arena.borrow();
             arena
@@ -307,6 +314,34 @@ pub(super) fn process_one_switch_ids(
                 target.push(break_id);
             }
         }
+    }
+    true
+}
+
+pub(super) fn process_one_switch_ids(
+    graph: &mut GraphContext,
+    sw_id: ItemId,
+    list: &mut Vec<ItemId>,
+    i: usize,
+    last_loop_id: i64,
+) {
+    let Some(arena) = current_arena() else {
+        return;
+    };
+    let Some((loop_id, break_count)) = phase_switch_scan(&arena, sw_id) else {
+        return;
+    };
+    let Some(break_case_index) = phase_switch_break_index(&arena, sw_id, loop_id, break_count)
+    else {
+        return;
+    };
+    let ctx = SwitchPhaseCtx {
+        loop_id,
+        break_case_index,
+        last_loop_id,
+    };
+    if !phase_switch_continues(&arena, graph, sw_id, list, i, &ctx) {
+        return;
     }
     fix_switch_end_ids(sw_id, loop_id);
 }
