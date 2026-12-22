@@ -7,6 +7,7 @@
 
 use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use ash_abc_core::optimizer::emit::emit_method_body;
+use ash_abc_core::optimizer::ir::IrMethod;
 use ash_abc_core::optimizer::ir::decode_method_body;
 use ash_abc_core::reader::Writer;
 use ash_abc_core::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_body};
@@ -47,13 +48,13 @@ pub(crate) fn body_code(code: Vec<u8>) -> MethodBody {
         exceptions: Vec::new(),
     }
 }
-pub(crate) fn decode(b: &MethodBody) -> ash_abc_core::optimizer::ir::IrMethod {
+pub(crate) fn decode(b: &MethodBody) -> IrMethod {
     decode_method_body(&pool(), 16, 1, b).expect("decode")
 }
-pub(crate) fn ops(ir: &ash_abc_core::optimizer::ir::IrMethod) -> Vec<u8> {
+pub(crate) fn ops(ir: &IrMethod) -> Vec<u8> {
     ir.instrs.iter().map(|i| i.op).collect()
 }
-pub(crate) fn emit_code(info: MethodInfo, ir: &ash_abc_core::optimizer::ir::IrMethod) -> Vec<u8> {
+pub(crate) fn emit_code(info: MethodInfo, ir: &IrMethod) -> Vec<u8> {
     let emitted = emit_method_body(&pool(), ir).expect("emit");
     verify_body(&pool(), &info, &emitted, 4, 2).expect("emitted must verify");
     emitted.code

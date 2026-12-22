@@ -4,6 +4,9 @@
 use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use ash_abc_core::optimizer::analysis::validate;
 use ash_abc_core::optimizer::emit::emit_method_body;
+use ash_abc_core::optimizer::ir::Edge;
+use ash_abc_core::optimizer::ir::EdgeKind;
+use ash_abc_core::optimizer::ir::IrMethod;
 use ash_abc_core::optimizer::ir::{IrError, TargetRef, decode_method_body};
 use ash_abc_core::verify::{ExceptionEntry, MethodBody, MethodInfo, VerifyError, verify_body};
 
@@ -47,7 +50,7 @@ fn body(code: Vec<u8>) -> MethodBody {
         exceptions: Vec::new(),
     }
 }
-fn decode(b: &MethodBody) -> Result<ash_abc_core::optimizer::ir::IrMethod, IrError> {
+fn decode(b: &MethodBody) -> Result<IrMethod, IrError> {
     decode_method_body(&pool(), 16, 1, b)
 }
 /// decode→emit→verify→re-decode identity for one synthetic body.
@@ -354,12 +357,10 @@ fn unreachable_beyond_code_branch_emits_nothing() {
 fn hand_broken_ir_fails_validation_and_emit() {
     let b = body(vec![0x24, 1, 0x29, 0x47]);
     let mut ir = decode(&b).expect("decode");
-    ir.blocks[0]
-        .successors
-        .push(ash_abc_core::optimizer::ir::Edge {
-            to_block: 7,
-            kind: ash_abc_core::optimizer::ir::EdgeKind::Branch,
-        });
+    ir.blocks[0].successors.push(Edge {
+        to_block: 7,
+        kind: EdgeKind::Branch,
+    });
     assert!(matches!(validate(&ir), Err(IrError::InvalidIr(_))));
     assert!(emit_method_body(&pool(), &ir).is_err());
     // Operand arity breakage is caught too.

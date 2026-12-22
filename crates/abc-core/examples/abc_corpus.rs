@@ -107,7 +107,7 @@ fn default_roots() -> Vec<PathBuf> {
     let workspace = manifest
         .parent()
         .and_then(|p| p.parent())
-        .map_or_else(|| PathBuf::from("."), std::path::Path::to_path_buf);
+        .map_or_else(|| PathBuf::from("."), Path::to_path_buf);
     let sdk = workspace.join("apache-flex-sdk-4.16.1-src");
     vec![sdk.join("frameworks"), sdk.join("samples")]
 }
@@ -267,11 +267,11 @@ fn main() {
 /// so reflink-copied target dirs reuse binaries without stale
 /// checkout paths). Fallback for direct binary execution: nearest
 /// cwd ancestor holding a `Cargo.toml`.
-fn manifest_dir() -> std::path::PathBuf {
+fn manifest_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
-        return std::path::PathBuf::from(dir);
+        return PathBuf::from(dir);
     }
-    let mut dir = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     loop {
         if dir.join("Cargo.toml").is_file() {
             return dir;

@@ -1,6 +1,9 @@
 //! Scratch: dump playerglobal class->super chains (deleted after probing).
 
 use std::path::PathBuf;
+use swf::avm2::types::Index;
+use swf::avm2::types::Multiname;
+use swf::avm2::types::Namespace;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let swc = std::env::args().nth(1).unwrap_or_else(|| {
@@ -32,28 +35,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
         let abc = swf::avm2::read::Reader::new(data).read()?;
         let pool = &abc.constant_pool;
-        let at = |i: swf::avm2::types::Index<String>| -> String {
+        let at = |i: Index<String>| -> String {
             if i.0 == 0 {
                 return String::new();
             }
             String::from_utf8_lossy(&pool.strings[i.0 as usize - 1]).into_owned()
         };
-        let ns_at = |i: swf::avm2::types::Index<swf::avm2::types::Namespace>| -> String {
+        let ns_at = |i: Index<Namespace>| -> String {
             if i.0 == 0 {
                 return String::new();
             }
             match &pool.namespaces[i.0 as usize - 1] {
-                swf::avm2::types::Namespace::Package(s)
-                | swf::avm2::types::Namespace::Private(s) => at(*s),
+                Namespace::Package(s) | Namespace::Private(s) => at(*s),
                 other => format!("{other:?}"),
             }
         };
-        let mn_at = |i: swf::avm2::types::Index<swf::avm2::types::Multiname>| -> String {
+        let mn_at = |i: Index<Multiname>| -> String {
             if i.0 == 0 {
                 return String::new();
             }
             match &pool.multinames[i.0 as usize - 1] {
-                swf::avm2::types::Multiname::QName { namespace, name } => {
+                Multiname::QName { namespace, name } => {
                     format!("{}.{}", ns_at(*namespace), at(*name))
                 }
                 other => format!("{other:?}"),

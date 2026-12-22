@@ -7,6 +7,7 @@
 use super::merge_support as sup;
 use ash_abc_core::constant_pool::{C_INTEGER, Multiname};
 use ash_abc_core::{MergeError, MergeOptions, UnifiedAbc, merge_abcs};
+use swf::avm2::types::AbcFile;
 use swf::avm2::types::{DefaultValue, Index};
 
 #[test]
@@ -80,7 +81,7 @@ fn assert_pool_dedup(file: &UnifiedAbc) {
 }
 
 /// Ruffle cross-check assertions for the two-file hermetic merge.
-fn assert_ruffle_shift(ruffle: &swf::avm2::types::AbcFile) {
+fn assert_ruffle_shift(ruffle: &AbcFile) {
     assert_eq!(ruffle.methods.len(), 2);
     assert_eq!(ruffle.scripts.len(), 2);
     assert_eq!(ruffle.method_bodies.len(), 2);

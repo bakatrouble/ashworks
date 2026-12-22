@@ -140,9 +140,7 @@ pub fn remove_unreachable(pool: &ConstantPool, ir: &IrMethod) -> Result<PassOutc
 }
 
 fn is_unconditional_jump(ins: &IrInstr) -> bool {
-    ins.op == OP_JUMP
-        && spec(ins.op)
-            .is_some_and(|s| ins.branch.is_some() && s.form == crate::verify::tables::Form::S24)
+    ins.op == OP_JUMP && spec(ins.op).is_some_and(|s| ins.branch.is_some() && s.form == Form::S24)
 }
 
 /// Follow a chain of unconditional jumps to its final target.
@@ -268,3 +266,4 @@ pub fn simplify_jumps(pool: &ConstantPool, ir: &IrMethod) -> Result<PassOutcome,
 /// (layout cap); re-exported here so existing paths
 /// (`passes::optimize_method_with`, `passes::MethodStats`) hold.
 pub use super::driver::{MethodStats, optimize_method, optimize_method_with};
+use crate::verify::tables::Form;

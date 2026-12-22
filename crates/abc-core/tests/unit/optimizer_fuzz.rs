@@ -22,6 +22,7 @@ use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use ash_abc_core::optimizer::analysis::validate;
 use ash_abc_core::optimizer::const_branch::simplify_const_branches;
 use ash_abc_core::optimizer::const_fold::fold_constants;
+use ash_abc_core::optimizer::ir::CodePos;
 use ash_abc_core::optimizer::ir::{IrMethod, TargetRef, decode_method_body};
 use ash_abc_core::optimizer::passes::optimize_method_with;
 use ash_abc_core::optimizer::pure_pop::remove_pure_pops;
@@ -235,9 +236,9 @@ fn mutated_ir_never_panics_and_ok_results_validate() {
                 _ => {
                     if let Some(e) = ir.exceptions.first_mut() {
                         let v = (rng.next() as u32) % 25;
-                        e.from = ash_abc_core::optimizer::ir::CodePos::Instr(v);
-                        e.to = ash_abc_core::optimizer::ir::CodePos::Instr(v + 1);
-                        e.target = ash_abc_core::optimizer::ir::CodePos::Instr(v);
+                        e.from = CodePos::Instr(v);
+                        e.to = CodePos::Instr(v + 1);
+                        e.target = CodePos::Instr(v);
                     }
                 }
             }

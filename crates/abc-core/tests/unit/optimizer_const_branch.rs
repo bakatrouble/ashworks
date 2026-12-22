@@ -11,6 +11,8 @@ use ash_abc_core::{OptimizeConfig, OptimizeOutcome, OptimizePass, PassSelection}
 use super::optimizer_const_harness::{
     TYPED, VOID, body_code, decode, emit_code, exc, file_bytes, ops, pb, pool, pshort,
 };
+use ash_abc_core::optimizer::ir::Edge;
+use ash_abc_core::optimizer::ir::EdgeKind;
 
 fn assert_pair(producer: &[u8], branch_op: u8, taken: bool) {
     let mut code = producer.to_vec();
@@ -144,12 +146,10 @@ fn unprovable_branches_never_fire() {
 #[test]
 fn broken_ir_is_rejected_before_const_branch() {
     let mut ir = decode(&body_code(vec![0x26, 0x11, 0, 0, 0, 0x21, 0x48]));
-    ir.blocks[0]
-        .successors
-        .push(ash_abc_core::optimizer::ir::Edge {
-            to_block: 7,
-            kind: ash_abc_core::optimizer::ir::EdgeKind::Branch,
-        });
+    ir.blocks[0].successors.push(Edge {
+        to_block: 7,
+        kind: EdgeKind::Branch,
+    });
     assert!(matches!(
         simplify_const_branches(&pool(), &ir),
         Err(IrError::InvalidIr(_))

@@ -172,13 +172,13 @@ pub struct OptimizeStats {
     /// Selected passes that ran to completion on at least one body.
     pub ran_passes: super::selection::PassSelection,
     /// Distinct skip reasons (bounded by `MAX_REPORTED_SKIPS`).
-    pub skips: Vec<super::OptimizeSkip>,
+    pub skips: Vec<OptimizeSkip>,
 }
 
 impl OptimizeStats {
     /// Record a skip reason unless already present or the report cap
     /// is reached (the caller still bumps `skipped_bodies`).
-    pub(super) fn record_skip(&mut self, skip: super::OptimizeSkip) {
+    pub(super) fn record_skip(&mut self, skip: OptimizeSkip) {
         if self.skips.len() < super::file::MAX_REPORTED_SKIPS && !self.skips.contains(&skip) {
             self.skips.push(skip);
         }

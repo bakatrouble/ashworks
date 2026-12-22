@@ -5,6 +5,9 @@
 
 use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use ash_abc_core::optimizer::emit::emit_method_body;
+use ash_abc_core::optimizer::ir::Edge;
+use ash_abc_core::optimizer::ir::EdgeKind;
+use ash_abc_core::optimizer::ir::IrMethod;
 use ash_abc_core::optimizer::ir::{IrError, TargetRef, decode_method_body};
 use ash_abc_core::optimizer::passes::{
     optimize_method, remove_nops, remove_unreachable, simplify_jumps,
@@ -48,13 +51,13 @@ fn body(code: Vec<u8>) -> MethodBody {
         exceptions: Vec::new(),
     }
 }
-fn decode(b: &MethodBody) -> ash_abc_core::optimizer::ir::IrMethod {
+fn decode(b: &MethodBody) -> IrMethod {
     decode_method_body(&pool(), 16, 1, b).expect("decode")
 }
-fn ops(ir: &ash_abc_core::optimizer::ir::IrMethod) -> Vec<u8> {
+fn ops(ir: &IrMethod) -> Vec<u8> {
     ir.instrs.iter().map(|i| i.op).collect()
 }
-fn emit_code(info: MethodInfo, ir: &ash_abc_core::optimizer::ir::IrMethod) -> Vec<u8> {
+fn emit_code(info: MethodInfo, ir: &IrMethod) -> Vec<u8> {
     let emitted = emit_method_body(&pool(), ir).expect("emit");
     verify_body(&pool(), &info, &emitted, 4, 2).expect("emitted must verify");
     emitted.code
@@ -310,12 +313,10 @@ fn scope_join_debug_and_stack_join_preserved() {
 #[test]
 fn broken_ir_is_rejected_before_any_pass() {
     let mut ir = decode(&body(vec![0x24, 1, 0x29, 0x47]));
-    ir.blocks[0]
-        .successors
-        .push(ash_abc_core::optimizer::ir::Edge {
-            to_block: 7,
-            kind: ash_abc_core::optimizer::ir::EdgeKind::Branch,
-        });
+    ir.blocks[0].successors.push(Edge {
+        to_block: 7,
+        kind: EdgeKind::Branch,
+    });
     assert!(matches!(
         remove_nops(&pool(), &ir),
         Err(IrError::InvalidIr(_))

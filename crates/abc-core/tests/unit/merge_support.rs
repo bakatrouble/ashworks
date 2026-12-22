@@ -9,6 +9,7 @@
 
 use ash_abc_core::constant_pool::ConstantPool;
 use ash_abc_core::reader::Writer;
+use swf::avm2::types::AbcFile;
 
 /// Trait metadata flag (high nibble), mirroring the ABC format.
 pub(crate) const TRAIT_FLAG_METADATA: u8 = 0x04;
@@ -177,7 +178,7 @@ pub(crate) fn jump(offset: i32) -> Vec<u8> {
     out
 }
 
-pub(crate) fn ruffle_read(buf: &[u8]) -> swf::avm2::types::AbcFile {
+pub(crate) fn ruffle_read(buf: &[u8]) -> AbcFile {
     swf::avm2::read::Reader::new(buf)
         .read()
         .expect("merged ABC must pass the Ruffle AVM2 reader")
