@@ -210,11 +210,49 @@ impl IdentifiersDeobfuscation {
         }
     }
 
+    /// One place-object body (Java place branch);
+    /// `true` when a name changed.
+    fn deobfuscate_place_body<P: PlaceObjectTypeTag>(
+        &mut self,
+        as3: bool,
+        names_map: &mut NamesMap,
+        rename_type: RenameType,
+        selected: Option<&NamesMap>,
+        place: &mut P,
+    ) -> bool {
+        let mut modified = false;
+        if let Some(name) = place.get_instance_name().map(str::to_string) {
+            let changed = self.deobfuscate_name(DeobfuscateNameArgs {
+                as3,
+                text: &name,
+                first_uppercase: false,
+                usage_type: Some("instance"),
+                names_map,
+                rename_type,
+                selected,
+            });
+            if let Some(changed_name) = changed {
+                place.set_instance_name(Some(changed_name));
+                modified = true;
+            }
+        }
+        if let Some(class_name) = place.get_class_name().map(str::to_string) {
+            let changed = self.deobfuscate_name_with_package(
+                as3,
+                &class_name,
+                names_map,
+                rename_type,
+                selected,
+            );
+            if let Some(changed_class) = changed {
+                place.set_class_name(Some(changed_class));
+                modified = true;
+            }
+        }
+        modified
+    }
+
     /// One place-object tag (Java place branch).
-    #[expect(
-        clippy::cognitive_complexity,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     fn deobfuscate_place(
         &mut self,
         as3: bool,
@@ -225,33 +263,8 @@ impl IdentifiersDeobfuscation {
     ) {
         macro_rules! place_body {
             ($place:expr) => {{
-                if let Some(name) = $place.get_instance_name().map(str::to_string) {
-                    let changed = self.deobfuscate_name(DeobfuscateNameArgs {
-                        as3,
-                        text: &name,
-                        first_uppercase: false,
-                        usage_type: Some("instance"),
-                        names_map,
-                        rename_type,
-                        selected,
-                    });
-                    if let Some(changed_name) = changed {
-                        $place.set_instance_name(Some(changed_name));
-                        $place.tag.set_modified(true);
-                    }
-                }
-                if let Some(class_name) = $place.get_class_name().map(str::to_string) {
-                    let changed = self.deobfuscate_name_with_package(
-                        as3,
-                        &class_name,
-                        names_map,
-                        rename_type,
-                        selected,
-                    );
-                    if let Some(changed_class) = changed {
-                        $place.set_class_name(Some(changed_class));
-                        $place.tag.set_modified(true);
-                    }
+                if self.deobfuscate_place_body(as3, names_map, rename_type, selected, $place) {
+                    $place.tag.set_modified(true);
                 }
             }};
         }
