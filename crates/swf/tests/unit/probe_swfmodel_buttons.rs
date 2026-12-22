@@ -20,7 +20,7 @@ use swf::{
 
 use super::probe_swfmodel::{bytes_of, color, rect, sound_info, with_parsed};
 
-fn button_record(states: swf::ButtonState) -> ButtonRecord {
+fn button_record(states: ButtonState) -> ButtonRecord {
     ButtonRecord {
         states,
         id: 2,

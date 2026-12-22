@@ -102,7 +102,7 @@ pub fn collect_swf_files(roots: &[&Path]) -> Vec<PathBuf> {
         let Ok(mut entries) = entries else {
             continue; // Missing/unreadable root: skip, caller reports totals.
         };
-        entries.sort_by_key(std::fs::DirEntry::path);
+        entries.sort_by_key(fs::DirEntry::path);
         for entry in entries {
             let path = entry.path();
             if path.is_dir() {

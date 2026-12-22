@@ -8,6 +8,7 @@
 //! before any inflate allocation; the post-check re-verifies the body
 //! size as defense in depth.
 
+use swf::avm2::types::AbcFile;
 use swf::{decompress_swf, error};
 
 /// Maximum declared uncompressed SWF length (`FileLength`, including the
@@ -48,16 +49,16 @@ pub fn decompress_swf_checked(bytes: &[u8]) -> Result<swf::SwfBuf, error::Error>
 /// aborts on allocation instead of returning a parse error. [`check_abc_counts`]
 /// walks the section structure first — every count must fit in the bytes
 /// remaining (each entry consumes ≥1 byte) — then the real reader runs.
-pub fn read_abc_checked(data: &[u8]) -> Result<swf::avm2::types::AbcFile, swf::error::Error> {
+pub fn read_abc_checked(data: &[u8]) -> Result<AbcFile, error::Error> {
     check_abc_counts(data)?;
     Ok(swf::avm2::read::Reader::new(data).read()?)
 }
 
-fn eof() -> swf::error::Error {
+fn eof() -> error::Error {
     error::Error::invalid_data("unexpected end of ABC data")
 }
 
-fn count_eof() -> swf::error::Error {
+fn count_eof() -> error::Error {
     error::Error::invalid_data("ABC count exceeds remaining input")
 }
 
@@ -73,13 +74,13 @@ impl Walker<'_> {
         self.data.len() - self.pos
     }
 
-    fn u8(&mut self) -> Result<u8, swf::error::Error> {
+    fn u8(&mut self) -> Result<u8, error::Error> {
         let byte = *self.data.get(self.pos).ok_or_else(eof)?;
         self.pos += 1;
         Ok(byte)
     }
 
-    fn skip(&mut self, n: usize) -> Result<(), swf::error::Error> {
+    fn skip(&mut self, n: usize) -> Result<(), error::Error> {
         if n > self.remaining() {
             return Err(eof());
         }
@@ -87,12 +88,12 @@ impl Walker<'_> {
         Ok(())
     }
 
-    fn u16(&mut self) -> Result<(), swf::error::Error> {
+    fn u16(&mut self) -> Result<(), error::Error> {
         self.skip(2)
     }
 
     /// Mirror of `ReadSwfExt::read_encoded_u32` (≤5 bytes).
-    fn u30(&mut self) -> Result<u32, swf::error::Error> {
+    fn u30(&mut self) -> Result<u32, error::Error> {
         let mut val: u32 = 0;
         for i in (0..35).step_by(7) {
             let byte = u32::from(self.u8()?);
@@ -106,7 +107,7 @@ impl Walker<'_> {
 
     /// A counted section of `count` entries, each ≥ `min_each` bytes:
     /// reject counts the remaining input cannot possibly contain.
-    fn check_count(&self, count: u32, min_each: usize) -> Result<(), swf::error::Error> {
+    fn check_count(&self, count: u32, min_each: usize) -> Result<(), error::Error> {
         if (count as usize)
             .checked_mul(min_each)
             .is_none_or(|n| n > self.remaining())
@@ -116,7 +117,7 @@ impl Walker<'_> {
         Ok(())
     }
 
-    fn skip_u30s(&mut self, n: u32) -> Result<(), swf::error::Error> {
+    fn skip_u30s(&mut self, n: u32) -> Result<(), error::Error> {
         self.check_count(n, 1)?;
         for _ in 0..n {
             self.u30()?;
@@ -124,7 +125,7 @@ impl Walker<'_> {
         Ok(())
     }
 
-    fn trait_(&mut self) -> Result<(), swf::error::Error> {
+    fn trait_(&mut self) -> Result<(), error::Error> {
         self.u30()?;
         let flags = self.u8()?;
         match flags & 0x0f {
@@ -141,8 +142,8 @@ impl Walker<'_> {
                 self.u30()?;
             }
             kind => {
-                return Err(swf::error::Error::AbcParseError(
-                    swf::error::AbcParseError::InvalidTraitKind { kind },
+                return Err(error::Error::AbcParseError(
+                    error::AbcParseError::InvalidTraitKind { kind },
                 ));
             }
         }
@@ -153,7 +154,7 @@ impl Walker<'_> {
         Ok(())
     }
 
-    fn traits(&mut self) -> Result<(), swf::error::Error> {
+    fn traits(&mut self) -> Result<(), error::Error> {
         let count = self.u30()?;
         self.check_count(count, 1)?;
         for _ in 0..count {
@@ -162,7 +163,7 @@ impl Walker<'_> {
         Ok(())
     }
 
-    fn multiname(&mut self) -> Result<(), swf::error::Error> {
+    fn multiname(&mut self) -> Result<(), error::Error> {
         match self.u8()? {
             0x07 | 0x0d | 0x09 | 0x0e => {
                 self.u30()?;
@@ -178,15 +179,15 @@ impl Walker<'_> {
                 self.skip_u30s(params)?;
             }
             kind => {
-                return Err(swf::error::Error::AbcParseError(
-                    swf::error::AbcParseError::InvalidMultiname { kind },
+                return Err(error::Error::AbcParseError(
+                    error::AbcParseError::InvalidMultiname { kind },
                 ));
             }
         }
         Ok(())
     }
 
-    fn pool_section(&mut self, min_each: usize) -> Result<u32, swf::error::Error> {
+    fn pool_section(&mut self, min_each: usize) -> Result<u32, error::Error> {
         let count = self.u30()?.saturating_sub(1);
         self.check_count(count, min_each)?;
         Ok(count)
@@ -195,7 +196,7 @@ impl Walker<'_> {
 
 /// Walk one ABC image's counts without allocating (see
 /// [`read_abc_checked`]). Mirrors `swf::avm2::read::Reader` section order.
-fn check_pool(w: &mut Walker<'_>) -> Result<(), swf::error::Error> {
+fn check_pool(w: &mut Walker<'_>) -> Result<(), error::Error> {
     // Constant pool (counts include the index-0 slot).
     let ints = w.pool_section(1)?;
     for _ in 0..ints {
@@ -229,7 +230,7 @@ fn check_pool(w: &mut Walker<'_>) -> Result<(), swf::error::Error> {
     Ok(())
 }
 
-pub fn check_abc_counts(data: &[u8]) -> Result<(), swf::error::Error> {
+pub fn check_abc_counts(data: &[u8]) -> Result<(), error::Error> {
     let mut w = Walker { data, pos: 0 };
     w.u16()?;
     w.u16()?;
@@ -237,7 +238,7 @@ pub fn check_abc_counts(data: &[u8]) -> Result<(), swf::error::Error> {
     check_sections(&mut w)
 }
 
-fn check_sections(w: &mut Walker<'_>) -> Result<(), swf::error::Error> {
+fn check_sections(w: &mut Walker<'_>) -> Result<(), error::Error> {
     // Methods.
     let methods = w.u30()?;
     w.check_count(methods, 1)?;
