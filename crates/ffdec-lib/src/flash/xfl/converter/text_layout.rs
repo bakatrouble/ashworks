@@ -137,36 +137,36 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
     };
     match tag {
         ResolvedTag::DefineFont2(t) => {
-            fill_layout(
-                &mut info,
-                &t.font_name,
-                FontStyleFlags::bit(t.font_flags_bold, FontStyleFlags::BOLD)
+            fill_layout(FillLayoutArgs {
+                info: &mut info,
+                name: &t.font_name,
+                flags: FontStyleFlags::bit(t.font_flags_bold, FontStyleFlags::BOLD)
                     | FontStyleFlags::bit(t.font_flags_italic, FontStyleFlags::ITALIC)
                     | FontStyleFlags::bit(t.font_flags_small_text, FontStyleFlags::SMALL)
                     | FontStyleFlags::bit(t.font_flags_has_layout, FontStyleFlags::HAS_LAYOUT),
-                t.font_ascent,
-                t.font_descent,
-                t.font_leading,
-                &t.font_advance_table,
-                &t.font_kerning_table,
-                &t.code_table,
-            );
+                ascent: t.font_ascent,
+                descent: t.font_descent,
+                leading: t.font_leading,
+                advances: &t.font_advance_table,
+                kerning: &t.font_kerning_table,
+                codes: &t.code_table,
+            });
         }
         ResolvedTag::DefineFont3(t) => {
-            fill_layout(
-                &mut info,
-                &t.font_name,
-                FontStyleFlags::bit(t.font_flags_bold, FontStyleFlags::BOLD)
+            fill_layout(FillLayoutArgs {
+                info: &mut info,
+                name: &t.font_name,
+                flags: FontStyleFlags::bit(t.font_flags_bold, FontStyleFlags::BOLD)
                     | FontStyleFlags::bit(t.font_flags_italic, FontStyleFlags::ITALIC)
                     | FontStyleFlags::bit(t.font_flags_small_text, FontStyleFlags::SMALL)
                     | FontStyleFlags::bit(t.font_flags_has_layout, FontStyleFlags::HAS_LAYOUT),
-                t.font_ascent,
-                t.font_descent,
-                t.font_leading,
-                &t.font_advance_table,
-                &t.font_kerning_table,
-                &t.code_table,
-            );
+                ascent: t.font_ascent,
+                descent: t.font_descent,
+                leading: t.font_leading,
+                advances: &t.font_advance_table,
+                kerning: &t.font_kerning_table,
+                codes: &t.code_table,
+            });
         }
         ResolvedTag::DefineFont4(t) => {
             // DefineFont4 carries external font data
@@ -205,21 +205,31 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
     info
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-fn fill_layout(
-    info: &mut FontInfo,
-    name: &str,
-    flags: FontStyleFlags,
-    ascent: i32,
-    descent: i32,
-    leading: i32,
-    advances: &[i32],
-    kerning: &[KerningRecord],
-    codes: &[i32],
-) {
+/// Arguments for [`fill_layout`].
+struct FillLayoutArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub info: &'a1 mut FontInfo,
+    pub name: &'a2 str,
+    pub flags: FontStyleFlags,
+    pub ascent: i32,
+    pub descent: i32,
+    pub leading: i32,
+    pub advances: &'a3 [i32],
+    pub kerning: &'a4 [KerningRecord],
+    pub codes: &'a5 [i32],
+}
+
+fn fill_layout(args: FillLayoutArgs<'_, '_, '_, '_, '_>) {
+    let FillLayoutArgs {
+        info,
+        name,
+        flags,
+        ascent,
+        descent,
+        leading,
+        advances,
+        kerning,
+        codes,
+    } = args;
     if info.name == DEFAULT_FONT_NAME && !name.is_empty() {
         info.name.clear();
         info.name.push_str(name);

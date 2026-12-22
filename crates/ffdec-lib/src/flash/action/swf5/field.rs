@@ -15,6 +15,7 @@
 //! limited stream) and keep partial entries on
 //! end-of-stream, as Java's catch does.
 
+use crate::flash::action::model::function_action_item::FunctionActionItemArgs;
 use std::any::Any;
 
 use crate::graph::item_arena::ItemId;
@@ -273,21 +274,21 @@ impl Action for ActionDefineFunction {
         // function expression (dual-carry).
         let func_list = FunctionActionItem::inner_functions_from(&functions.borrow());
         let body = content.into_iter().next().unwrap_or_default();
-        let fti = FunctionActionItem::new(
-            Some(self.clone_rc()),
-            line_start_item,
-            self.function_name.clone(),
-            self.param_names.clone(),
-            std::collections::HashMap::new(),
-            Vec::new(),
-            self.constant_pool.clone().unwrap_or_default(),
-            1,
-            Vec::new(),
-            func_list,
-            false,
-            Vec::new(),
-            None,
-        );
+        let fti = FunctionActionItem::new(FunctionActionItemArgs {
+            instruction: Some(self.clone_rc()),
+            line_start_ins: line_start_item,
+            function_name: self.function_name.clone(),
+            param_names: self.param_names.clone(),
+            reg_names: std::collections::HashMap::new(),
+            actions: Vec::new(),
+            constants: self.constant_pool.clone().unwrap_or_default(),
+            reg_start: 1,
+            variables: Vec::new(),
+            inner_functions: func_list,
+            has_eval: false,
+            param_positions: Vec::new(),
+            param_registers: None,
+        });
         let line = line_start_item
             .as_ref()
             .map_or(0, |item| must_source_rc(*item).get_line());

@@ -31,6 +31,8 @@ use crate::flash::types::matrix::Matrix;
 use super::context::Converter;
 use super::shape::matrix_to_2d;
 
+pub mod args;
+
 mod depth;
 mod depth_collapse;
 mod morph;
@@ -43,7 +45,8 @@ use depth::sprite_rect_wh;
 
 pub(crate) use morph::morph_pose;
 
-use crate::flash::types::clip_actions::ClipActions;
+pub use args::SymbolInstanceElementArgs;
+
 use crate::flash::xfl::fla_version::FlaVersion;
 pub use scene::convert_scene;
 pub use scene_layers::convert_timeline_scenes;
@@ -135,24 +138,23 @@ fn instance_color_from_cxform(cx: &CxformWithAlpha) -> InstanceColor {
 /// `XFLConverter.java:1738-1934`, script and
 /// matte-color children at integration/model
 /// gaps documented in `super::script`).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 pub fn symbol_instance_element(
-    converter: &mut Converter<'_>,
-    character_id: i32,
-    tag: &ResolvedTag,
-    name: Option<&str>,
-    matrix: Option<&Matrix>,
-    color: Option<InstanceColor>,
-    cache_as_bitmap: bool,
-    blend_mode: i32,
-    filters: Vec<ash_xfl::FilterEntry>,
-    is_visible: bool,
-    small: bool,
-    clip_actions: Option<&ClipActions>,
+    args: SymbolInstanceElementArgs<'_, '_, '_, '_, '_, '_>,
 ) -> TimelineElement {
+    let SymbolInstanceElementArgs {
+        converter,
+        character_id,
+        tag,
+        name,
+        matrix,
+        color,
+        cache_as_bitmap,
+        blend_mode,
+        filters,
+        is_visible,
+        small,
+        clip_actions,
+    } = args;
     let mut raw_attrs = RawAttrs::new();
     if let Some(blend) = BLEND_MODES
         .get(usize::try_from(blend_mode).unwrap_or(usize::MAX))

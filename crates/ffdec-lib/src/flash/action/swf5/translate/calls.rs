@@ -12,6 +12,7 @@ use crate::flash::action::model::{
     NewObjectActionItem,
 };
 use crate::flash::action::swf4::translate::pop_required;
+use crate::flash::action::swf5::translate::vars::HandleSetMemberArgs;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::local_data::LocalData;
@@ -108,17 +109,17 @@ pub fn call_method(
             let member_name_item = Box::new(DirectValueActionItem::new_value(PushValue::Str(
                 var_name.to_string(),
             )));
-            handle_set_member(
-                true,
+            handle_set_member(HandleSetMemberArgs {
+                setter: true,
                 value,
-                alloc_current(member_name_item),
-                script_object,
-                &src,
-                &line,
+                member_name: alloc_current(member_name_item),
+                object: script_object,
+                src: &src,
+                line: &line,
                 local_data,
                 stack,
                 output,
-            );
+            });
             return;
         }
     }

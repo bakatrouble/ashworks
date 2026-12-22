@@ -91,6 +91,23 @@ pub struct FunctionActionItem {
     pub param_registers: Option<Vec<i32>>,
 }
 
+/// Arguments for [`new`].
+pub struct FunctionActionItemArgs {
+    pub instruction: Option<SourceId>,
+    pub line_start_ins: Option<SourceId>,
+    pub function_name: String,
+    pub param_names: Vec<String>,
+    pub reg_names: HashMap<i32, String>,
+    pub actions: Vec<ItemId>,
+    pub constants: Vec<String>,
+    pub reg_start: i32,
+    pub variables: Vec<ItemId>,
+    pub inner_functions: Vec<ItemId>,
+    pub has_eval: bool,
+    pub param_positions: Vec<i32>,
+    pub param_registers: Option<Vec<i32>>,
+}
+
 impl FunctionActionItem {
     /// Constructs an empty function (Java no-arg
     /// constructor; null Java lists map to empty).
@@ -116,26 +133,23 @@ impl FunctionActionItem {
     }
 
     /// Full constructor (Java explicit constructor).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
     #[must_use]
-    pub fn new(
-        instruction: Option<SourceId>,
-        line_start_ins: Option<SourceId>,
-        function_name: String,
-        param_names: Vec<String>,
-        reg_names: HashMap<i32, String>,
-        actions: Vec<ItemId>,
-        constants: Vec<String>,
-        reg_start: i32,
-        variables: Vec<ItemId>,
-        inner_functions: Vec<ItemId>,
-        has_eval: bool,
-        param_positions: Vec<i32>,
-        param_registers: Option<Vec<i32>>,
-    ) -> Self {
+    pub fn new(args: FunctionActionItemArgs) -> Self {
+        let FunctionActionItemArgs {
+            instruction,
+            line_start_ins,
+            function_name,
+            param_names,
+            reg_names,
+            actions,
+            constants,
+            reg_start,
+            variables,
+            inner_functions,
+            has_eval,
+            param_positions,
+            param_registers,
+        } = args;
         Self {
             action_item: ActionItemBase::with_precedence(
                 instruction,

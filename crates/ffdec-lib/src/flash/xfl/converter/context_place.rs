@@ -34,21 +34,31 @@ impl std::ops::BitOr for PlaceFlags {
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub(super) fn usage_place(
-    depth: i32,
-    flags: PlaceFlags,
-    character_id: i32,
-    depth_map: &mut BTreeMap<i32, i32>,
-    depth_name: &mut BTreeMap<i32, bool>,
-    depth_color: &mut BTreeMap<i32, bool>,
-    depth_cache: &mut BTreeMap<i32, bool>,
-    depth_matrix: &mut BTreeMap<i32, bool>,
-    usages: &mut BTreeMap<i32, i64>,
-) {
+/// Arguments for [`usage_place`].
+pub(super) struct UsagePlaceArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub depth: i32,
+    pub flags: PlaceFlags,
+    pub character_id: i32,
+    pub depth_map: &'a1 mut BTreeMap<i32, i32>,
+    pub depth_name: &'a2 mut BTreeMap<i32, bool>,
+    pub depth_color: &'a3 mut BTreeMap<i32, bool>,
+    pub depth_cache: &'a4 mut BTreeMap<i32, bool>,
+    pub depth_matrix: &'a5 mut BTreeMap<i32, bool>,
+    pub usages: &'a6 mut BTreeMap<i32, i64>,
+}
+
+pub(super) fn usage_place(args: UsagePlaceArgs<'_, '_, '_, '_, '_, '_>) {
+    let UsagePlaceArgs {
+        depth,
+        flags,
+        character_id,
+        depth_map,
+        depth_name,
+        depth_color,
+        depth_cache,
+        depth_matrix,
+        usages,
+    } = args;
     let flag_move = flags.contains(PlaceFlags::MOVE);
     let has_name = flags.contains(PlaceFlags::NAME);
     let has_color = flags.contains(PlaceFlags::COLOR);

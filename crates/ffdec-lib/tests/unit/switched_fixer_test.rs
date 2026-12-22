@@ -12,6 +12,7 @@ use ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord;
 use ffdec_lib::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
 use ffdec_lib::flash::types::shaperecords::style_change_record::StyleChangeRecord;
 use ffdec_lib::flash::xfl::shapefixer::switched_fill_sides_fixer::polygon_area;
+use ffdec_lib::flash::xfl::shapefixer::switched_fill_sides_fixer_fix::FixSwitchedFillsArgs;
 use ffdec_lib::flash::xfl::shapefixer::switched_fill_sides_fixer_fix::fix_switched_fills;
 
 fn straight(dx: i32, dy: i32, vert: bool) -> ShapeRecord {
@@ -109,16 +110,16 @@ fn switched_fixer_swaps_ccw_fill_to_side0() {
     let mut shapes = shapes;
     let mut fill0 = vec![0_i32];
     let mut fill1 = vec![1_i32];
-    fix_switched_fills(
-        3,
-        &records,
-        &base_fills,
-        &LineStyleArray::V1(Vec::new()),
-        &mut shapes,
-        &mut fill0,
-        &mut fill1,
-        &[0],
-    );
+    fix_switched_fills(FixSwitchedFillsArgs {
+        shape_num: 3,
+        records: &records,
+        fill_styles: &base_fills,
+        line_styles: &LineStyleArray::V1(Vec::new()),
+        shapes: &mut shapes,
+        fill_styles0: &mut fill0,
+        fill_styles1: &mut fill1,
+        layers: &[0],
+    });
     assert_eq!(
         (fill0[0], fill1[0]),
         (1, 0),

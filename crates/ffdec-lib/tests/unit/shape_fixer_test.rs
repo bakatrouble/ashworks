@@ -12,6 +12,7 @@ use ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord;
 use ffdec_lib::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
 use ffdec_lib::flash::types::shaperecords::style_change_record::StyleChangeRecord;
 use ffdec_lib::flash::xfl::shapefixer::morph_shape_fixer::MorphShapeFixer;
+use ffdec_lib::flash::xfl::shapefixer::shape_fixer::FixWithOptionsArgs;
 use ffdec_lib::flash::xfl::shapefixer::shape_fixer::{NoHook, ShapeFixer};
 use ffdec_lib::flash::xfl::shapefixer::shape_record_advanced::ShapeRecordAdvanced;
 
@@ -130,16 +131,16 @@ fn shape_fixer_removes_tiny_fill_loop() {
     let base = FillStyleArray {
         fill_styles: vec![FillStyle::default()],
     };
-    let out = ShapeFixer::default().fix_with_options(
-        &records,
-        3,
-        &base,
-        &LineStyleArray::V1(Vec::new()),
-        false,
-        10.0,
-        false,
-        &NoHook,
-    );
+    let out = ShapeFixer::default().fix_with_options(&FixWithOptionsArgs {
+        records: &records,
+        shape_num: 3,
+        base_fill_styles: &base,
+        base_line_styles: &LineStyleArray::V1(Vec::new()),
+        was_small: false,
+        tiny_fill_loop_span: 10.0,
+        fix_shapes: false,
+        hook: &NoHook,
+    });
     let ends = edge_endpoints(&out);
     assert!(
         !ends
@@ -173,16 +174,16 @@ fn shape_fixer_morph_hook_extracts_hole() {
     let base = FillStyleArray {
         fill_styles: vec![FillStyle::default()],
     };
-    let out = ShapeFixer::default().fix_with_options(
-        &records,
-        3,
-        &base,
-        &LineStyleArray::V1(Vec::new()),
-        false,
-        0.0,
-        false,
-        &MorphShapeFixer,
-    );
+    let out = ShapeFixer::default().fix_with_options(&FixWithOptionsArgs {
+        records: &records,
+        shape_num: 3,
+        base_fill_styles: &base,
+        base_line_styles: &LineStyleArray::V1(Vec::new()),
+        was_small: false,
+        tiny_fill_loop_span: 0.0,
+        fix_shapes: false,
+        hook: &MorphShapeFixer,
+    });
     let hole_style = out.iter().any(|rec| {
         matches!(rec, ShapeRecordAdvanced::StyleChange(s)
             if s.state_fill_style0 && s.fill_style0 == 0

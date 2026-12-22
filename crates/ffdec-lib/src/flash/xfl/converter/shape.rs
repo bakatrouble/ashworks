@@ -133,27 +133,41 @@ pub struct ShapePlane {
     pub interior: ShapeInterior,
 }
 
+/// Arguments for [`convert_shape_planes`].
+pub struct ConvertShapePlanesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub converter: &'a2 mut Converter<'a1>,
+    pub mat: &'a3 Matrix,
+    pub shape_num: i32,
+    pub records: &'a4 [ShapeRecord],
+    pub fills: &'a5 [FillStyle],
+    pub strokes: &'a6 LineStyleArray,
+    pub morphshape: bool,
+    pub small: bool,
+}
+
 /// Convert shape records into shape planes
 /// (Java `convertShapeLayer` segmentation,
 /// `XFLConverter.java:970-1225`, direct-record
 /// deviation documented at module level).
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::float_cmp,
     clippy::cast_possible_truncation,
     reason = "convertShapeLayer segmentation loop"
 )]
 pub fn convert_shape_planes(
-    converter: &mut Converter<'_>,
-    mat: &Matrix,
-    shape_num: i32,
-    records: &[ShapeRecord],
-    fills: &[FillStyle],
-    strokes: &LineStyleArray,
-    morphshape: bool,
-    small: bool,
+    args: ConvertShapePlanesArgs<'_, '_, '_, '_, '_, '_>,
 ) -> Vec<ShapePlane> {
+    let ConvertShapePlanesArgs {
+        converter,
+        mat,
+        shape_num,
+        records,
+        fills,
+        strokes,
+        morphshape,
+        small,
+    } = args;
     let scale = if small { UNIT_DIVISOR } else { 1.0 };
     let mut planes: Vec<ShapePlane> = Vec::new();
     let mut current = ShapeInterior {

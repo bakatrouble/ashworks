@@ -22,25 +22,38 @@ fn is_empty_path(path: &[BezierEdge]) -> bool {
     path.iter().all(BezierEdge::is_empty)
 }
 
+/// Arguments for [`merge_similar`].
+pub(super) struct MergeSimilarArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
+    pub shape_num: i32,
+    pub shapes: &'a1 mut [Vec<BezierEdge>],
+    pub fill_styles0: &'a2 [i32],
+    pub line_styles: &'a3 [i32],
+    pub layers: &'a4 [i32],
+    pub base_fill_styles: &'a5 FillStyleArray,
+    pub base_line_styles: &'a6 LineStyleArray,
+    pub fill_style_layers: &'a7 [Option<FillStyleArray>],
+    pub line_style_layers: &'a8 [Option<LineStyleArray>],
+}
+
 /// Merges similar closed paths (Java
 /// `mergeSimilar`; `Distances` threshold 10).
 #[expect(
-    clippy::too_many_arguments,
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-pub(super) fn merge_similar(
-    shape_num: i32,
-    shapes: &mut [Vec<BezierEdge>],
-    fill_styles0: &[i32],
-    line_styles: &[i32],
-    layers: &[i32],
-    base_fill_styles: &FillStyleArray,
-    base_line_styles: &LineStyleArray,
-    fill_style_layers: &[Option<FillStyleArray>],
-    line_style_layers: &[Option<LineStyleArray>],
-) {
+pub(super) fn merge_similar(args: MergeSimilarArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+    let MergeSimilarArgs {
+        shape_num,
+        shapes,
+        fill_styles0,
+        line_styles,
+        layers,
+        base_fill_styles,
+        base_line_styles,
+        fill_style_layers,
+        line_style_layers,
+    } = args;
     let (closed_shapes, closed_fill, closed_line, closed_layers) =
         collect_closed_batches(shapes, fill_styles0, line_styles, layers);
     let mut replacements: HashMap<usize, usize> = HashMap::new();

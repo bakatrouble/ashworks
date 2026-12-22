@@ -77,9 +77,16 @@ pub fn translate_push(
                     )))
                 }
             }
-            PushValue::Register(register) => {
-                translate_register_push(register, src, line, pos, action, local_data, stack, output)
-            }
+            PushValue::Register(register) => translate_register_push(TranslateRegisterPushArgs {
+                register,
+                src,
+                line,
+                pos,
+                action,
+                local_data,
+                stack,
+                output,
+            }),
             other => alloc_current(Box::new(DirectValueActionItem::new(
                 src,
                 line,
@@ -93,20 +100,29 @@ pub fn translate_push(
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-fn translate_register_push(
-    register: &RegisterNumber,
-    src: Option<SourceId>,
-    line: Option<SourceId>,
-    pos: i32,
-    action: &ActionPush,
-    local_data: &mut dyn BaseLocalData,
-    stack: &mut TranslateStack,
-    output: &mut Vec<ItemId>,
-) -> ItemId {
+/// Arguments for [`translate_register_push`].
+struct TranslateRegisterPushArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub register: &'a1 RegisterNumber,
+    pub src: Option<SourceId>,
+    pub line: Option<SourceId>,
+    pub pos: i32,
+    pub action: &'a2 ActionPush,
+    pub local_data: &'a3 mut dyn BaseLocalData,
+    pub stack: &'a4 mut TranslateStack,
+    pub output: &'a5 mut Vec<ItemId>,
+}
+
+fn translate_register_push(args: TranslateRegisterPushArgs<'_, '_, '_, '_, '_>) -> ItemId {
+    let TranslateRegisterPushArgs {
+        register,
+        src,
+        line,
+        pos,
+        action,
+        local_data,
+        stack,
+        output,
+    } = args;
     let key = format!("__register{}", register.number);
     let (computed, reg_name) = match local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
         Some(ld) => {

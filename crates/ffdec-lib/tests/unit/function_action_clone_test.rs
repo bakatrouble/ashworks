@@ -6,6 +6,7 @@
 //! per nesting level and blows up exponentially; the list
 //! now holds arena ids, copied in O(1) on clone).
 
+use ffdec_lib::flash::action::model::function_action_item::FunctionActionItemArgs;
 use std::collections::HashMap;
 
 use ffdec_lib::flash::action::model::function_action_item::FunctionActionItem;
@@ -17,21 +18,21 @@ use ffdec_lib::graph::item_arena::ItemArena;
 fn level(arena: &mut ItemArena, child: &FunctionActionItem) -> FunctionActionItem {
     let inner = arena.alloc(Box::new(child.arena_copy()));
     let body_child = arena.alloc(Box::new(child.arena_copy()));
-    FunctionActionItem::new(
-        None,
-        None,
-        "f".to_string(),
-        Vec::new(),
-        HashMap::new(),
-        vec![body_child],
-        Vec::new(),
-        0,
-        Vec::new(),
-        vec![inner],
-        false,
-        Vec::new(),
-        None,
-    )
+    FunctionActionItem::new(FunctionActionItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        function_name: "f".to_string(),
+        param_names: Vec::new(),
+        reg_names: HashMap::new(),
+        actions: vec![body_child],
+        constants: Vec::new(),
+        reg_start: 0,
+        variables: Vec::new(),
+        inner_functions: vec![inner],
+        has_eval: false,
+        param_positions: Vec::new(),
+        param_registers: None,
+    })
 }
 
 #[test]

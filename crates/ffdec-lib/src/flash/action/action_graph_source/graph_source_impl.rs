@@ -2,6 +2,7 @@
 //! Layout split of `ActionGraphSource`: the
 //! `GraphSource` trait impl (layout limit).
 
+use crate::flash::action::action_graph::parts_to_tree::ActionsPartToTreeArgs;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -150,18 +151,18 @@ impl GraphSource for ActionGraphSource {
         if let Some(hooks) = &graph.hooks
             && let Some(state) = hooks.as_any().downcast_ref::<ActionGraph>()
         {
-            return actions_part_to_tree(
+            return actions_part_to_tree(ActionsPartToTreeArgs {
                 state,
                 graph,
                 output,
                 local_data,
                 stack,
-                &self.actions,
+                actions: &self.actions,
                 start,
                 end,
                 static_operation,
-                path.unwrap_or(""),
-            );
+                path: path.unwrap_or(""),
+            });
         }
         // Minimal sequential delegation (see the module
         // doc). Range is clamped to the action list.

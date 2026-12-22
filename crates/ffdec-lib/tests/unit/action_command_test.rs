@@ -3,6 +3,7 @@
 
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::flash::action::model::direct_value_action_item::DirectValueActionItem;
+use ffdec_lib::flash::action::model::start_drag_action_item::StartDragActionItemArgs;
 use ffdec_lib::flash::action::model::{
     CallActionItem, CastOpActionItem, CloneSpriteActionItem, DefineLocalActionItem,
     DeleteActionItem, EnumerateActionItem, EvalActionItem, ExtendsActionItem, FSCommand2ActionItem,
@@ -228,17 +229,17 @@ fn as2_misc_items() {
     );
     assert_eq!(render(&implements), "\"Sub\" implements \"IA\",\"IB\"");
 
-    let start_drag = StartDragActionItem::new(
-        None,
-        None,
-        str_value("mc"),
-        int_value(1),
-        int_value(0),
-        Some(alloc_current(clone_id(int_value(0)))),
-        Some(alloc_current(clone_id(int_value(0)))),
-        Some(alloc_current(clone_id(int_value(100)))),
-        Some(alloc_current(clone_id(int_value(100)))),
-    );
+    let start_drag = StartDragActionItem::new(&StartDragActionItemArgs {
+        instruction: None,
+        line_start_ins: None,
+        target: str_value("mc"),
+        lock_center: int_value(1),
+        constrain: int_value(0),
+        x1: Some(alloc_current(clone_id(int_value(0)))),
+        y1: Some(alloc_current(clone_id(int_value(0)))),
+        x2: Some(alloc_current(clone_id(int_value(100)))),
+        y2: Some(alloc_current(clone_id(int_value(100)))),
+    });
     assert_eq!(render(&start_drag), "startDrag(\"mc\",1)");
 }
 

@@ -16,6 +16,7 @@
 //! `ActionUnknown`; the reader checks the length
 //! before dispatching here).
 
+use crate::flash::action::model::function_action_item::FunctionActionItemArgs;
 use std::any::Any;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
@@ -350,21 +351,21 @@ impl Action for ActionDefineFunction2 {
     ) {
         let func_list = FunctionActionItem::inner_functions_from(&functions.borrow());
         let body = content.into_iter().next().unwrap_or_default();
-        let fti = FunctionActionItem::new(
-            Some(self.clone_rc()),
-            line_start_item,
-            self.function_name.clone(),
-            self.param_names.clone(),
-            self.get_reg_names(),
-            Vec::new(),
-            self.constant_pool.clone().unwrap_or_default(),
-            self.get_first_register(),
-            Vec::new(),
-            func_list,
-            false,
-            Vec::new(),
-            Some(self.param_registers.clone()),
-        );
+        let fti = FunctionActionItem::new(FunctionActionItemArgs {
+            instruction: Some(self.clone_rc()),
+            line_start_ins: line_start_item,
+            function_name: self.function_name.clone(),
+            param_names: self.param_names.clone(),
+            reg_names: self.get_reg_names(),
+            actions: Vec::new(),
+            constants: self.constant_pool.clone().unwrap_or_default(),
+            reg_start: self.get_first_register(),
+            variables: Vec::new(),
+            inner_functions: func_list,
+            has_eval: false,
+            param_positions: Vec::new(),
+            param_registers: Some(self.param_registers.clone()),
+        });
         let line = line_start_item
             .as_ref()
             .map_or(0, |item| must_source_rc(*item).get_line());

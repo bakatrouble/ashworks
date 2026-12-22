@@ -241,23 +241,32 @@ pub fn sampled_transform(sample: &Sample) -> Option<[f64; 4]> {
     Some(result)
 }
 
+/// Arguments for [`alpha_motion_object`].
+pub struct AlphaMotionObjectArgs<'a1> {
+    pub samples: &'a1 [Sample],
+    pub start: usize,
+    pub end: usize,
+    pub frame_rate: f64,
+    pub registration_point: (f64, f64),
+    pub alpha_begin: f64,
+    pub alpha_finish: f64,
+    pub alpha_strength: i32,
+}
+
 /// Alpha-only motion object (Java
 /// `writeAlphaMotion`).
 #[must_use]
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn alpha_motion_object(
-    samples: &[Sample],
-    start: usize,
-    end: usize,
-    frame_rate: f64,
-    registration_point: (f64, f64),
-    alpha_begin: f64,
-    alpha_finish: f64,
-    alpha_strength: i32,
-) -> MotionObject {
+pub fn alpha_motion_object(args: &AlphaMotionObjectArgs<'_>) -> MotionObject {
+    let AlphaMotionObjectArgs {
+        samples,
+        start,
+        end,
+        frame_rate,
+        registration_point,
+        alpha_begin,
+        alpha_finish,
+        alpha_strength,
+    } = *args;
     let initial = &samples[start].values;
     let last_time = f64::from(samples[end].index - samples[start].index) * 1000.0;
     let rotation = initial[4].to_degrees();

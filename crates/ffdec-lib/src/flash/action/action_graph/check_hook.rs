@@ -84,10 +84,23 @@ fn store_value(stmt: &Stmt) -> Option<ExprRef> {
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "dispatch contract arity shared by every implementor and caller"
-)]
+/// Arguments for [`check_impl`].
+pub(super) struct CheckImplArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12, 'a13>
+{
+    pub state: &'a1 ActionGraph,
+    pub graph: &'a2 mut GraphContext,
+    pub cx: &'a4 mut PrintCx<'a3>,
+    pub current_ret: &'a5 StmtList,
+    pub code: &'a6 Rc<dyn GraphSource>,
+    pub stack: &'a7 mut TranslateStack,
+    pub parent: Option<&'a8 GraphPartRef>,
+    pub part: &'a9 GraphPartRef,
+    pub stop_part: &'a10 [GraphPartRef],
+    pub stop_part_kind: &'a11 [StopPartKind],
+    pub output: &'a12 StmtList,
+    pub current_loop: Option<&'a13 LoopRef>,
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
@@ -97,19 +110,22 @@ fn store_value(stmt: &Stmt) -> Option<ExprRef> {
     reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn check_impl(
-    _state: &ActionGraph,
-    graph: &mut GraphContext,
-    cx: &mut PrintCx<'_>,
-    current_ret: &StmtList,
-    code: &Rc<dyn GraphSource>,
-    stack: &mut TranslateStack,
-    _parent: Option<&GraphPartRef>,
-    part: &GraphPartRef,
-    stop_part: &[GraphPartRef],
-    stop_part_kind: &[StopPartKind],
-    output: &StmtList,
-    _current_loop: Option<&LoopRef>,
+    args: CheckImplArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> Option<Vec<Stmt>> {
+    let CheckImplArgs {
+        state: _state,
+        graph,
+        cx,
+        current_ret,
+        code,
+        stack,
+        parent: _parent,
+        part,
+        stop_part,
+        stop_part_kind,
+        output,
+        current_loop: _current_loop,
+    } = args;
     let _ = current_ret;
     if sl_last(output).is_some_and(|last| is_enumerate_store(&last)) {
         let _ = sl_pop(output);

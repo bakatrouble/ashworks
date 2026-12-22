@@ -50,25 +50,34 @@ fn single_contains(map: &[(BezierEdge, i32)], key: &BezierEdge) -> bool {
     map.iter().any(|(k, _)| k == key)
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`fix_sides_in_layer`].
+struct FixSidesInLayerArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub fill_list: &'a1 [Vec<IEdge>],
+    pub shapes: &'a2 mut [Vec<BezierEdge>],
+    pub fill_styles0: &'a3 mut [i32],
+    pub fill_styles1: &'a4 mut [i32],
+    pub layer_in: i32,
+    pub start_index: usize,
+    pub end_index: usize,
+    pub global_to_local: &'a5 FastHashMap<i32, i32>,
+}
+
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
-fn fix_sides_in_layer(
-    fill_list: &[Vec<IEdge>],
-    shapes: &mut [Vec<BezierEdge>],
-    fill_styles0: &mut [i32],
-    fill_styles1: &mut [i32],
-    layer_in: i32,
-    start_index: usize,
-    end_index: usize,
-    global_to_local: &FastHashMap<i32, i32>,
-) {
+fn fix_sides_in_layer(args: FixSidesInLayerArgs<'_, '_, '_, '_, '_>) {
+    let FixSidesInLayerArgs {
+        fill_list,
+        shapes,
+        fill_styles0,
+        fill_styles1,
+        layer_in,
+        start_index,
+        end_index,
+        global_to_local,
+    } = args;
     let layer = layer_in + 1;
     if layer < 0 || usize::try_from(layer).unwrap_or(usize::MAX) >= fill_list.len() {
         // Java logs a warning and returns.
@@ -237,22 +246,31 @@ fn global_to_local_map(
     map
 }
 
+/// Arguments for [`fix_switched_fills`].
+pub struct FixSwitchedFillsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub shape_num: i32,
+    pub records: &'a1 [ShapeRecord],
+    pub fill_styles: &'a2 FillStyleArray,
+    pub line_styles: &'a3 LineStyleArray,
+    pub shapes: &'a4 mut [Vec<BezierEdge>],
+    pub fill_styles0: &'a5 mut [i32],
+    pub fill_styles1: &'a6 mut [i32],
+    pub layers: &'a7 [i32],
+}
+
 /// Fixes switched fill sides (Java
 /// `fixSwitchedFills`).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn fix_switched_fills(
-    shape_num: i32,
-    records: &[ShapeRecord],
-    fill_styles: &FillStyleArray,
-    line_styles: &LineStyleArray,
-    shapes: &mut [Vec<BezierEdge>],
-    fill_styles0: &mut [i32],
-    fill_styles1: &mut [i32],
-    layers: &[i32],
-) {
+pub fn fix_switched_fills(args: FixSwitchedFillsArgs<'_, '_, '_, '_, '_, '_, '_>) {
+    let FixSwitchedFillsArgs {
+        shape_num,
+        records,
+        fill_styles,
+        line_styles,
+        shapes,
+        fill_styles0,
+        fill_styles1,
+        layers,
+    } = args;
     let shape = ShapeWithStyle {
         fill_styles: fill_styles.clone(),
         line_styles: line_styles.clone(),
@@ -265,29 +283,29 @@ pub fn fix_switched_fills(
     let mut from = 0_usize;
     for i in 1..layers.len() {
         if layers[i] != layers[i - 1] {
-            fix_sides_in_layer(
+            fix_sides_in_layer(FixSidesInLayerArgs {
                 fill_list,
                 shapes,
                 fill_styles0,
                 fill_styles1,
-                layers[i - 1],
-                from,
-                i,
-                &global_to_local,
-            );
+                layer_in: layers[i - 1],
+                start_index: from,
+                end_index: i,
+                global_to_local: &global_to_local,
+            });
             from = i;
         }
     }
     if let Some(&last_layer) = layers.last() {
-        fix_sides_in_layer(
+        fix_sides_in_layer(FixSidesInLayerArgs {
             fill_list,
             shapes,
             fill_styles0,
             fill_styles1,
-            last_layer,
-            from,
-            layers.len(),
-            &global_to_local,
-        );
+            layer_in: last_layer,
+            start_index: from,
+            end_index: layers.len(),
+            global_to_local: &global_to_local,
+        });
     }
 }

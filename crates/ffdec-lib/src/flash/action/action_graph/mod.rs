@@ -32,6 +32,7 @@ pub mod tell_target;
 pub mod translate;
 pub mod wait_body;
 
+use crate::flash::action::action_graph_source::ActionGraphSourceArgs;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -95,39 +96,52 @@ impl std::fmt::Debug for ActionGraph {
     }
 }
 
+/// Arguments for [`make_graph`].
+pub struct MakeGraphArgs<'a1, 'a2> {
+    pub needs_uninitialized_class_fields_detection: bool,
+    pub uninitialized_class_traits: UninitializedClassTraits,
+    pub path: &'a1 str,
+    pub inside_do_init_action: bool,
+    pub inside_function: bool,
+    pub code: SharedActions,
+    pub register_names: SharedRegNames,
+    pub variables: SharedActionItems,
+    pub functions: SharedActionItems,
+    pub version: i32,
+    pub charset: &'a2 str,
+    pub start_ip: i32,
+}
+
 impl ActionGraph {
     /// Builds the graph (Java constructor): source +
     /// hooks installed.
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn make_graph(
-        needs_uninitialized_class_fields_detection: bool,
-        uninitialized_class_traits: UninitializedClassTraits,
-        path: &str,
-        inside_do_init_action: bool,
-        inside_function: bool,
-        code: SharedActions,
-        register_names: SharedRegNames,
-        variables: SharedActionItems,
-        functions: SharedActionItems,
-        version: i32,
-        charset: &str,
-        start_ip: i32,
-    ) -> (GraphContext, Rc<Self>) {
-        let source = Rc::new(ActionGraphSource::new(
+    pub fn make_graph(args: MakeGraphArgs<'_, '_>) -> (GraphContext, Rc<Self>) {
+        let MakeGraphArgs {
+            needs_uninitialized_class_fields_detection,
+            uninitialized_class_traits,
             path,
             inside_do_init_action,
+            inside_function,
             code,
+            register_names,
+            variables,
+            functions,
+            version,
+            charset,
+            start_ip,
+        } = args;
+        let source = Rc::new(ActionGraphSource::new(ActionGraphSourceArgs {
+            path,
+            inside_do_init_action,
+            actions: code,
             version,
             register_names,
             variables,
             functions,
             charset,
             start_ip,
-        ));
+        }));
         let state = Rc::new(Self {
             source: source.clone(),
             needs_uninitialized_class_fields_detection,
@@ -313,20 +327,24 @@ impl ActionGraph {
                             .map(|item| item.clone_action())
                             .collect(),
                     ));
-                    let (subgraph, subgraph_state) = Self::make_graph(
-                        self.needs_uninitialized_class_fields_detection,
-                        self.uninitialized_class_traits.borrow().clone(),
-                        "",
-                        false,
-                        false,
-                        shared.clone(),
-                        Rc::new(RefCell::new(std::collections::HashMap::new())),
-                        Rc::new(RefCell::new(std::collections::HashMap::new())),
-                        Rc::new(RefCell::new(std::collections::HashMap::new())),
+                    let (subgraph, subgraph_state) = Self::make_graph(MakeGraphArgs {
+                        needs_uninitialized_class_fields_detection: self
+                            .needs_uninitialized_class_fields_detection,
+                        uninitialized_class_traits: self
+                            .uninitialized_class_traits
+                            .borrow()
+                            .clone(),
+                        path: "",
+                        inside_do_init_action: false,
+                        inside_function: false,
+                        code: shared.clone(),
+                        register_names: Rc::new(RefCell::new(std::collections::HashMap::new())),
+                        variables: Rc::new(RefCell::new(std::collections::HashMap::new())),
+                        functions: Rc::new(RefCell::new(std::collections::HashMap::new())),
                         version,
-                        &charset,
-                        0,
-                    );
+                        charset: &charset,
+                        start_ip: 0,
+                    });
                     subgraph_state.source.set_complete_actions(shared);
                     end_addr += size;
                     let label = format!(

@@ -79,26 +79,49 @@ impl std::fmt::Debug for ActionGraphSource {
     }
 }
 
+/// Arguments for [`from_actions`].
+pub struct FromActionsArgs<'a1, 'a2> {
+    pub path: &'a1 str,
+    pub inside_do_init_action: bool,
+    pub actions: Vec<Box<dyn Action>>,
+    pub version: i32,
+    pub register_names: SharedRegNames,
+    pub variables: SharedActionItems,
+    pub functions: SharedActionItems,
+    pub charset: &'a2 str,
+    pub start_ip: i32,
+}
+
+/// Arguments for [`new`].
+pub struct ActionGraphSourceArgs<'a1, 'a2> {
+    pub path: &'a1 str,
+    pub inside_do_init_action: bool,
+    pub actions: SharedActions,
+    pub version: i32,
+    pub register_names: SharedRegNames,
+    pub variables: SharedActionItems,
+    pub functions: SharedActionItems,
+    pub charset: &'a2 str,
+    pub start_ip: i32,
+}
+
 impl ActionGraphSource {
     /// Constructs the source (Java constructor; the
     /// complete-actions list starts aliased to
     /// `actions`).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn new(
-        path: &str,
-        inside_do_init_action: bool,
-        actions: SharedActions,
-        version: i32,
-        register_names: SharedRegNames,
-        variables: SharedActionItems,
-        functions: SharedActionItems,
-        charset: &str,
-        start_ip: i32,
-    ) -> Self {
+    pub fn new(args: ActionGraphSourceArgs<'_, '_>) -> Self {
+        let ActionGraphSourceArgs {
+            path,
+            inside_do_init_action,
+            actions,
+            version,
+            register_names,
+            variables,
+            functions,
+            charset,
+            start_ip,
+        } = args;
         Self {
             complete_actions: RefCell::new(actions.clone()),
             actions,
@@ -117,32 +140,29 @@ impl ActionGraphSource {
     /// Constructs from an owned action vector (the
     /// reader's `ActionList` form).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn from_actions(
-        path: &str,
-        inside_do_init_action: bool,
-        actions: Vec<Box<dyn Action>>,
-        version: i32,
-        register_names: SharedRegNames,
-        variables: SharedActionItems,
-        functions: SharedActionItems,
-        charset: &str,
-        start_ip: i32,
-    ) -> Self {
-        Self::new(
+    pub fn from_actions(args: FromActionsArgs<'_, '_>) -> Self {
+        let FromActionsArgs {
             path,
             inside_do_init_action,
-            Rc::new(RefCell::new(actions)),
+            actions,
             version,
             register_names,
             variables,
             functions,
             charset,
             start_ip,
-        )
+        } = args;
+        Self::new(ActionGraphSourceArgs {
+            path,
+            inside_do_init_action,
+            actions: Rc::new(RefCell::new(actions)),
+            version,
+            register_names,
+            variables,
+            functions,
+            charset,
+            start_ip,
+        })
     }
 
     /// Constructs from a reader [`ActionList`]
@@ -159,17 +179,17 @@ impl ActionGraphSource {
     ) -> Self {
         let version = list.version;
         let charset = list.charset.clone();
-        Self::from_actions(
+        Self::from_actions(FromActionsArgs {
             path,
             inside_do_init_action,
-            list.actions,
+            actions: list.actions,
             version,
             register_names,
             variables,
             functions,
-            &charset,
+            charset: &charset,
             start_ip,
-        )
+        })
     }
 
     /// The action list handle (Java `getActions`

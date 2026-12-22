@@ -86,6 +86,19 @@ fn base_with(
     base
 }
 
+/// Arguments for [`new_with_all`].
+pub struct NewWithAllArgs {
+    pub second_pass_data: Option<SecondPassData>,
+    pub inside_do_init_action: bool,
+    pub reg_names: RegNames,
+    pub variables: ActionVariables,
+    pub functions: ActionFunctions,
+    pub uninitialized_class_traits: UninitializedClassTraits,
+    pub used_deobfuscations: HashSet<String>,
+    pub switch_cases: Vec<Vec<GraphPartRef>>,
+    pub switch_breaks: Vec<GraphPartRef>,
+}
+
 impl ActionLocalData {
     /// Constructs with fresh registries (Java first
     /// constructor).
@@ -147,21 +160,18 @@ impl ActionLocalData {
     /// Constructs sharing all registries (Java third
     /// constructor).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn new_with_all(
-        second_pass_data: Option<SecondPassData>,
-        inside_do_init_action: bool,
-        reg_names: RegNames,
-        variables: ActionVariables,
-        functions: ActionFunctions,
-        uninitialized_class_traits: UninitializedClassTraits,
-        used_deobfuscations: HashSet<String>,
-        switch_cases: Vec<Vec<GraphPartRef>>,
-        switch_breaks: Vec<GraphPartRef>,
-    ) -> Self {
+    pub fn new_with_all(args: NewWithAllArgs) -> Self {
+        let NewWithAllArgs {
+            second_pass_data,
+            inside_do_init_action,
+            reg_names,
+            variables,
+            functions,
+            uninitialized_class_traits,
+            used_deobfuscations,
+            switch_cases,
+            switch_breaks,
+        } = args;
         Self {
             base: base_with(
                 second_pass_data,

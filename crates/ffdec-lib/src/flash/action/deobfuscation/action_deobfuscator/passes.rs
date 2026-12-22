@@ -11,6 +11,7 @@
 //! degenerate lists break the pass instead of
 //! throwing (reader catch-all equivalent).
 
+use crate::flash::action::deobfuscation::action_deobfuscator::execute::ExecuteActionsArgs;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -194,17 +195,17 @@ pub fn remove_obfuscation_at_entry<S: std::hash::BuildHasher>(
     };
     let pool = get_constant_pool(fast);
     let loop_headers = get_loop_headers(fast);
-    execute_actions(
+    execute_actions(ExecuteActionsArgs {
         fast,
-        entry,
-        &mut local_data,
-        pool.as_ref(),
-        &mut result,
-        Some(fake_functions),
-        true,
-        true,
-        &loop_headers,
-    );
+        start_item: entry,
+        local_data: &mut local_data,
+        constant_pool: pool.as_ref(),
+        result: &mut result,
+        fake_functions: Some(fake_functions),
+        use_variables: true,
+        starts_at_entry: true,
+        loop_headers: &loop_headers,
+    });
     if result.item.is_some() && result.result_value.is_none() {
         let _ = replace_execution_result(fast, entry, &result, false, &charset);
     }
@@ -238,17 +239,17 @@ pub fn remove_obfuscation_in_flow_order<S: std::hash::BuildHasher>(
         local_data.check_stack_size = true;
         result.clear();
         let pool = pools.get(&item).cloned().unwrap_or_default();
-        let stopped_at = execute_actions(
+        let stopped_at = execute_actions(ExecuteActionsArgs {
             fast,
-            item,
-            &mut local_data,
-            pool.as_ref(),
-            &mut result,
-            Some(fake_functions),
-            false,
-            false,
-            &loop_headers,
-        );
+            start_item: item,
+            local_data: &mut local_data,
+            constant_pool: pool.as_ref(),
+            result: &mut result,
+            fake_functions: Some(fake_functions),
+            use_variables: false,
+            starts_at_entry: false,
+            loop_headers: &loop_headers,
+        });
         if result.item.is_some()
             && result.result_value.is_none()
             && replace_execution_result(fast, item, &result, true, &charset).is_some()
@@ -326,17 +327,17 @@ pub fn remove_obfuscation_ifs<S: std::hash::BuildHasher>(
         // comment with the obfuscated Not/If shape).
         local_data.check_stack_size = !first;
         let pool = pools.get(&action_item).cloned().unwrap_or_default();
-        execute_actions(
+        execute_actions(ExecuteActionsArgs {
             fast,
-            action_item,
-            &mut local_data,
-            pool.as_ref(),
-            &mut result,
-            Some(fake_functions),
+            start_item: action_item,
+            local_data: &mut local_data,
+            constant_pool: pool.as_ref(),
+            result: &mut result,
+            fake_functions: Some(fake_functions),
             use_variables,
-            first,
-            &loop_headers,
-        );
+            starts_at_entry: first,
+            loop_headers: &loop_headers,
+        });
         if result.item.is_some()
             && result.result_value.is_none()
             && let Some(cursor) =

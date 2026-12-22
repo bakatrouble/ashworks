@@ -32,27 +32,41 @@ pub(super) enum ContainerOutcome {
     Finished,
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`handle_container`].
+pub(super) struct HandleContainerArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub state: &'a1 ActionGraph,
+    pub action_rc: SourceId,
+    pub header: i64,
+    pub sizes: &'a2 [i64],
+    pub output: &'a3 mut ItemList,
+    pub stack: &'a4 mut TranslateStack,
+    pub inner_cell: &'a5 Rc<RefCell<dyn BaseLocalData>>,
+    pub static_operation: i32,
+    pub path: &'a6 str,
+    pub ip: i32,
+    pub end: i32,
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub(super) fn handle_container(
-    state: &ActionGraph,
-    action_rc: SourceId,
-    header: i64,
-    sizes: &[i64],
-    output: &mut ItemList,
-    stack: &mut TranslateStack,
-    inner_cell: &Rc<RefCell<dyn BaseLocalData>>,
-    static_operation: i32,
-    path: &str,
-    ip: i32,
-    end: i32,
+    args: HandleContainerArgs<'_, '_, '_, '_, '_, '_>,
 ) -> ContainerOutcome {
+    let HandleContainerArgs {
+        state,
+        action_rc,
+        header,
+        sizes,
+        output,
+        stack,
+        inner_cell,
+        static_operation,
+        path,
+        ip,
+        end,
+    } = args;
     let source = &state.source;
     let mut end_addr = action_rc.get_address() + header;
     let action_handle = must_source_rc(action_rc);

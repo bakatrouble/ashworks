@@ -20,6 +20,7 @@ use crate::flash::math::point2d::Point2d;
 use crate::flash::types::fill_style_array::FillStyleArray;
 use crate::flash::types::line_style_array::LineStyleArray;
 use crate::flash::types::shaperecords::shape_record::ShapeRecord;
+use crate::flash::xfl::shapefixer::switched_fill_sides_fixer_fix::FixSwitchedFillsArgs;
 
 use super::curved_edge_record_advanced::CurvedEdgeRecordAdvanced;
 use super::shape_record_advanced::ShapeRecordAdvanced;
@@ -263,6 +264,18 @@ fn combine_layers(layered: &LayeredShapes) -> Vec<ShapeRecordAdvanced> {
     ret
 }
 
+/// Arguments for [`fix_with_options`].
+pub struct FixWithOptionsArgs<'a1, 'a2, 'a3, 'a4> {
+    pub records: &'a1 [ShapeRecord],
+    pub shape_num: i32,
+    pub base_fill_styles: &'a2 FillStyleArray,
+    pub base_line_styles: &'a3 LineStyleArray,
+    pub was_small: bool,
+    pub tiny_fill_loop_span: f64,
+    pub fix_shapes: bool,
+    pub hook: &'a4 dyn ShapeFixerHook,
+}
+
 impl ShapeFixer {
     /// Fixes with default options (Java
     /// `fix(records, shapeNum, base, base, wasSmall)`:
@@ -277,37 +290,36 @@ impl ShapeFixer {
         base_line_styles: &LineStyleArray,
         was_small: bool,
     ) -> Vec<ShapeRecordAdvanced> {
-        self.fix_with_options(
+        self.fix_with_options(&FixWithOptionsArgs {
             records,
             shape_num,
             base_fill_styles,
             base_line_styles,
             was_small,
-            0.0,
-            true,
-            &NoHook,
-        )
+            tiny_fill_loop_span: 0.0,
+            fix_shapes: true,
+            hook: &NoHook,
+        })
     }
 
     /// Full fix pipeline (Java
     /// `fix(records, shapeNum, base, base,
     /// wasSmall, tinyFillLoopSpan)`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
     #[must_use]
     pub fn fix_with_options(
         &self,
-        records: &[ShapeRecord],
-        shape_num: i32,
-        base_fill_styles: &FillStyleArray,
-        base_line_styles: &LineStyleArray,
-        was_small: bool,
-        tiny_fill_loop_span: f64,
-        fix_shapes: bool,
-        hook: &dyn ShapeFixerHook,
+        args: &FixWithOptionsArgs<'_, '_, '_, '_>,
     ) -> Vec<ShapeRecordAdvanced> {
+        let FixWithOptionsArgs {
+            records,
+            shape_num,
+            base_fill_styles,
+            base_line_styles,
+            was_small,
+            tiny_fill_loop_span,
+            fix_shapes,
+            hook,
+        } = *args;
         let mut layered = split_to_layers(records);
         hook.before_handle(
             shape_num,
@@ -322,16 +334,16 @@ impl ShapeFixer {
             &mut layered.line_style_layers,
         );
         if fix_shapes {
-            fix_switched_fills(
+            fix_switched_fills(FixSwitchedFillsArgs {
                 shape_num,
                 records,
-                base_fill_styles,
-                base_line_styles,
-                &mut layered.shapes,
-                &mut layered.fill_styles0,
-                &mut layered.fill_styles1,
-                &layered.layers,
-            );
+                fill_styles: base_fill_styles,
+                line_styles: base_line_styles,
+                shapes: &mut layered.shapes,
+                fill_styles0: &mut layered.fill_styles0,
+                fill_styles1: &mut layered.fill_styles1,
+                layers: &layered.layers,
+            });
             super::shape_fixer_sweep::detect_overlapping_edges(
                 &mut layered.shapes,
                 &layered.fill_styles0,

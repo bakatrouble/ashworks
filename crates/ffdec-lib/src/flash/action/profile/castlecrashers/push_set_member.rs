@@ -14,6 +14,7 @@
 //! is not yet ported (non-whitelist execute bodies
 //! deferred in 6e-81).
 
+use crate::flash::action::swf5::translate::vars::HandleSetMemberArgs;
 use std::any::Any;
 
 use crate::flash::action::action::{Action, ActionBase, UTF8_CHARSET};
@@ -211,16 +212,16 @@ impl Action for ActionPushSetMember {
         stack.finish_block(output);
         stack.allow_swap(output);
         stack.move_to_stack(output);
-        handle_set_member(
-            false,
-            alloc_current(Box::new(value_item)),
-            alloc_current(Box::new(member_item)),
+        handle_set_member(HandleSetMemberArgs {
+            setter: false,
+            value: alloc_current(Box::new(value_item)),
+            member_name: alloc_current(Box::new(member_item)),
             object,
-            &src,
-            &line,
+            src: &src,
+            line: &line,
             local_data,
             stack,
             output,
-        );
+        });
     }
 }

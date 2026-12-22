@@ -12,6 +12,9 @@
 //! per sample read in the fit loops (//! `consume` convention) plus the alpha
 //! search's per-pair charge.
 
+use crate::flash::xfl::motion_tween_build::BuildMotionObjectArgs;
+use crate::flash::xfl::motion_tween_build::VerifyChannelsArgs;
+use crate::flash::xfl::motion_tween_write::AlphaMotionObjectArgs;
 use ash_xfl::MotionObject;
 
 use crate::flash::xfl::classic_tween_detector::Sample;
@@ -40,7 +43,7 @@ pub fn fit(
     cache: &mut FitCache,
     budget: &mut TweenDetectionBudget,
 ) -> Result<Option<MotionObject>, BudgetExhausted> {
-    fit_inner(
+    fit_inner(FitInnerArgs {
         samples,
         start,
         end,
@@ -48,27 +51,29 @@ pub fn fit(
         registration_point,
         cache,
         budget,
-        false,
-    )
+        wave_only: false,
+    })
 }
+
+use crate::flash::xfl::motion_tween_detector_args::FitInnerArgs;
 
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    clippy::too_many_arguments,
     clippy::float_cmp,
     reason = "motionTweenDetector.fit orchestration"
 )]
-fn fit_inner(
-    samples: &[Sample],
-    start: usize,
-    end: usize,
-    frame_rate: f64,
-    registration_point: (f64, f64),
-    cache: &mut FitCache,
-    budget: &mut TweenDetectionBudget,
-    wave_only: bool,
-) -> Result<Option<MotionObject>, BudgetExhausted> {
+fn fit_inner(args: FitInnerArgs<'_, '_, '_>) -> Result<Option<MotionObject>, BudgetExhausted> {
+    let FitInnerArgs {
+        samples,
+        start,
+        end,
+        frame_rate,
+        registration_point,
+        cache,
+        budget,
+        wave_only,
+    } = args;
     // Four points always define a cubic; require
     // additional evidence.
     if end - start < 5 || !frame_rate.is_finite() || frame_rate <= 0.0 {
@@ -95,16 +100,16 @@ fn fit_inner(
         last.duration = 1;
         expanded.push(last);
         let mut fresh = FitCache::new();
-        if let Some(full) = fit_inner(
-            &expanded,
+        if let Some(full) = fit_inner(FitInnerArgs {
+            samples: &expanded,
             start,
-            end + 1,
+            end: end + 1,
             frame_rate,
             registration_point,
-            &mut fresh,
+            cache: &mut fresh,
             budget,
-            true,
-        )? && full
+            wave_only: true,
+        })? && full
             .time_maps
             .iter()
             .any(|m| matches!(m.type_name.as_str(), "Spring" | "Bounce" | "BounceIn"))
@@ -134,16 +139,16 @@ fn fit_inner(
         return Ok(if wave_only {
             None
         } else {
-            Some(alpha_motion_object(
+            Some(alpha_motion_object(&AlphaMotionObjectArgs {
                 samples,
                 start,
                 end,
                 frame_rate,
                 registration_point,
-                alpha.begin,
-                alpha.finish,
-                alpha.strength,
-            ))
+                alpha_begin: alpha.begin,
+                alpha_finish: alpha.finish,
+                alpha_strength: alpha.strength,
+            }))
         });
     }
     let width = samples[start].values.len();
@@ -367,29 +372,29 @@ fn fit_inner(
             || pieces[1].is_some()
             || !is_linear(&curves[0])
             || !is_linear(&curves[1]));
-    if !verify_channels(
+    if !verify_channels(VerifyChannelsArgs {
         samples,
         start,
         end,
-        &curves,
-        &maps,
-        &pieces,
-        &mut sampled_colors,
+        curves: &curves,
+        maps: &maps,
+        pieces: &pieces,
+        sampled_colors: &mut sampled_colors,
         budget,
-    )? {
+    })? {
         return Ok(None);
     }
-    Ok(Some(build_motion_object(
+    Ok(Some(build_motion_object(BuildMotionObjectArgs {
         samples,
         start,
         end,
         frame_rate,
         registration_point,
-        &mut curves,
-        &maps,
-        &mut pieces,
+        curves: &mut curves,
+        maps: &maps,
+        pieces: &mut pieces,
         sampled_colors,
         sampled_position,
         sampled_transform_flag,
-    )))
+    })))
 }

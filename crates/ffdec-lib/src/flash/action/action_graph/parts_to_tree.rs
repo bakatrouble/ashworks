@@ -20,6 +20,8 @@
 //! range failures produce the Java error comment
 //! with literal English lines (no AppResources port).
 
+use crate::flash::action::action_graph::container::HandleContainerArgs;
+use crate::flash::action::action_local_data::NewWithAllArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -55,29 +57,42 @@ use crate::graph::unit_arena::must_source_rc;
 
 type ItemList = Vec<ItemId>;
 
+/// Arguments for [`actions_part_to_tree`].
+pub struct ActionsPartToTreeArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub state: &'a1 ActionGraph,
+    pub graph: &'a2 GraphContext,
+    pub output: &'a3 mut ItemList,
+    pub local_data: &'a4 Rc<RefCell<dyn BaseLocalData>>,
+    pub stack: &'a5 mut TranslateStack,
+    pub actions: &'a6 SharedActions,
+    pub start: i32,
+    pub end: i32,
+    pub static_operation: i32,
+    pub path: &'a7 str,
+}
+
 /// Java `Action.actionsPartToTree` (called from
 /// `ActionGraphSource.translatePart`).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
 pub fn actions_part_to_tree(
-    state: &ActionGraph,
-    graph: &GraphContext,
-    output: &mut ItemList,
-    local_data: &Rc<RefCell<dyn BaseLocalData>>,
-    stack: &mut TranslateStack,
-    actions: &SharedActions,
-    start: i32,
-    end: i32,
-    static_operation: i32,
-    path: &str,
+    args: ActionsPartToTreeArgs<'_, '_, '_, '_, '_, '_, '_>,
 ) -> Result<(), GraphPartChangeException> {
+    let ActionsPartToTreeArgs {
+        state,
+        graph,
+        output,
+        local_data,
+        stack,
+        actions,
+        start,
+        end,
+        static_operation,
+        path,
+    } = args;
     let source_actions = actions.clone();
     let (spd_base, spd_action, used_deobfuscations, outer_line_start) = {
         let borrowed = local_data.borrow();
@@ -93,17 +108,17 @@ pub fn actions_part_to_tree(
             borrowed.line_start_instruction(),
         )
     };
-    let mut inner = ActionLocalData::new_with_all(
-        spd_base,
-        state.source.inside_do_init_action,
-        state.source.register_names.clone(),
-        state.source.variables.clone(),
-        state.source.functions.clone(),
-        state.get_uninitialized_class_traits(),
+    let mut inner = ActionLocalData::new_with_all(NewWithAllArgs {
+        second_pass_data: spd_base,
+        inside_do_init_action: state.source.inside_do_init_action,
+        reg_names: state.source.register_names.clone(),
+        variables: state.source.variables.clone(),
+        functions: state.source.functions.clone(),
+        uninitialized_class_traits: state.get_uninitialized_class_traits(),
         used_deobfuscations,
-        Vec::new(),
-        Vec::new(),
-    );
+        switch_cases: Vec::new(),
+        switch_breaks: Vec::new(),
+    });
     inner.action_second_pass_data = spd_action;
     if let Some(stack_data) = &stack.local_data {
         let max_temp = stack_data.borrow().max_temp_index().get_val();
@@ -173,19 +188,19 @@ pub fn actions_part_to_tree(
                 .set_line_start_instruction(Some(action_rc));
         }
         if let Some((header, sizes)) = action_rc.container_window() {
-            let container_result = handle_container(
+            let container_result = handle_container(HandleContainerArgs {
                 state,
                 action_rc,
                 header,
-                &sizes,
+                sizes: &sizes,
                 output,
                 stack,
-                &inner_cell,
+                inner_cell: &inner_cell,
                 static_operation,
                 path,
                 ip,
                 end,
-            );
+            });
             match container_result {
                 ContainerOutcome::Continue(next_ip) => {
                     ip = next_ip;

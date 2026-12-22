@@ -7,6 +7,7 @@
 //! `ActionDeobfuscateJump`, `ActionUnknown`; split of
 //! `field_ctors` for the <400-line layout limit).
 
+use crate::flash::action::swf7::try_action::ActionTryArgs;
 use std::sync::Arc;
 
 use crate::flash::action::action::{Action, ActionBase};
@@ -238,9 +239,18 @@ pub(super) fn from_try(
             (true, None, register)
         }
         ASMParsedSymbol::TYPE_BLOCK_START => {
-            return Ok(Box::new(ActionTry::new(
-                false, false, false, None, 0, 0, 0, 0, version, charset,
-            )));
+            return Ok(Box::new(ActionTry::new(ActionTryArgs {
+                catch_in_register_flag: false,
+                finally_block_flag: false,
+                catch_block_flag: false,
+                catch_name: None,
+                catch_register: 0,
+                try_size: 0,
+                catch_size: 0,
+                finally_size: 0,
+                version,
+                charset,
+            })));
         }
         _ => {
             return Err(ActionParseException::new(
@@ -250,18 +260,18 @@ pub(super) fn from_try(
         }
     };
     lex_block_open(lexer)?;
-    Ok(Box::new(ActionTry::new(
+    Ok(Box::new(ActionTry::new(ActionTryArgs {
         catch_in_register_flag,
-        false,
-        false,
+        finally_block_flag: false,
+        catch_block_flag: false,
         catch_name,
         catch_register,
-        0,
-        0,
-        0,
+        try_size: 0,
+        catch_size: 0,
+        finally_size: 0,
         version,
         charset,
-    )))
+    })))
 }
 
 /// `ActionDeobfuscateJump(FlasmLexer, charset)`

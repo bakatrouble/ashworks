@@ -7,6 +7,7 @@ use crate::flash::action::model::operations::{
     AddActionItem, AndActionItem, DivideActionItem, EqActionItem, LtActionItem, MultiplyActionItem,
     OrActionItem, StringAddActionItem, StringEqActionItem, StringLtActionItem, SubtractActionItem,
 };
+use crate::flash::action::model::start_drag_action_item::StartDragActionItemArgs;
 use crate::flash::action::model::{
     AsciiToCharActionItem, CharToAsciiActionItem, CloneSpriteActionItem, MBAsciiToCharActionItem,
     MBCharToAsciiActionItem, MBStringExtractActionItem, MBStringLengthActionItem,
@@ -289,14 +290,16 @@ pub fn start_drag(
         (None, None, None, None)
     };
     stack.add_to_output(alloc_current(Box::new(StartDragActionItem::new(
-        src,
-        line,
-        target,
-        lock_center,
-        constrain,
-        x1,
-        y1,
-        x2,
-        y2,
+        &StartDragActionItemArgs {
+            instruction: src,
+            line_start_ins: line,
+            target,
+            lock_center,
+            constrain,
+            x1,
+            y1,
+            x2,
+            y2,
+        },
     ))));
 }

@@ -111,24 +111,34 @@ impl StartDragActionItem {
     }
 }
 
+/// Arguments for [`new`].
+pub struct StartDragActionItemArgs {
+    pub instruction: Option<SourceId>,
+    pub line_start_ins: Option<SourceId>,
+    pub target: ItemId,
+    pub lock_center: ItemId,
+    pub constrain: ItemId,
+    pub x1: Option<ItemId>,
+    pub y1: Option<ItemId>,
+    pub x2: Option<ItemId>,
+    pub y2: Option<ItemId>,
+}
+
 impl StartDragActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn new(
-        instruction: Option<SourceId>,
-        line_start_ins: Option<SourceId>,
-        target: ItemId,
-        lock_center: ItemId,
-        constrain: ItemId,
-        x1: Option<ItemId>,
-        y1: Option<ItemId>,
-        x2: Option<ItemId>,
-        y2: Option<ItemId>,
-    ) -> Self {
+    pub fn new(args: &StartDragActionItemArgs) -> Self {
+        let StartDragActionItemArgs {
+            instruction,
+            line_start_ins,
+            target,
+            lock_center,
+            constrain,
+            x1,
+            y1,
+            x2,
+            y2,
+        } = *args;
         Self {
             action_item: ActionItemBase::with_precedence(
                 instruction,

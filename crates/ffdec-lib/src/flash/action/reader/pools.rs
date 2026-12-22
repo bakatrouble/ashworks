@@ -46,22 +46,30 @@ pub fn fix_constant_pools(actions: &mut [ActionBox]) -> bool {
     let start_ip = actions[0].get_address();
     let mut visited_map: HashMap<i64, usize> = HashMap::new();
     let mut visited_containers: Vec<i64> = Vec::new();
-    walk(
+    walk(WalkArgs {
         actions,
-        &by_address,
-        start_ip,
+        by_address: &by_address,
+        ip_in: start_ip,
         start_ip,
         end_ip,
-        None,
-        &mut visited_map,
-        &mut visited_containers,
-    )
+        cpool_in: None,
+        visited_map: &mut visited_map,
+        visited_containers: &mut visited_containers,
+    })
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Arguments for [`walk`].
+struct WalkArgs<'a1, 'a2, 'a3, 'a4> {
+    pub actions: &'a1 mut [ActionBox],
+    pub by_address: &'a2 HashMap<i64, usize>,
+    pub ip_in: i64,
+    pub start_ip: i64,
+    pub end_ip: i64,
+    pub cpool_in: Option<Vec<String>>,
+    pub visited_map: &'a3 mut HashMap<i64, usize>,
+    pub visited_containers: &'a4 mut Vec<i64>,
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
@@ -70,16 +78,17 @@ pub fn fix_constant_pools(actions: &mut [ActionBox]) -> bool {
     clippy::cognitive_complexity,
     reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
-fn walk(
-    actions: &mut [ActionBox],
-    by_address: &HashMap<i64, usize>,
-    ip_in: i64,
-    start_ip: i64,
-    end_ip: i64,
-    cpool_in: Option<Vec<String>>,
-    visited_map: &mut HashMap<i64, usize>,
-    visited_containers: &mut Vec<i64>,
-) -> bool {
+fn walk(args: WalkArgs<'_, '_, '_, '_>) -> bool {
+    let WalkArgs {
+        actions,
+        by_address,
+        ip_in,
+        start_ip,
+        end_ip,
+        cpool_in,
+        visited_map,
+        visited_containers,
+    } = args;
     if visited_containers.contains(&ip_in) {
         return false;
     }
@@ -163,16 +172,16 @@ fn walk(
                         if size != 0 {
                             let inner_start = ip + current_len;
                             let inner_end = ip + current_len + size;
-                            let changed = walk(
+                            let changed = walk(WalkArgs {
                                 actions,
                                 by_address,
-                                inner_start,
+                                ip_in: inner_start,
                                 start_ip,
-                                inner_end,
-                                cpool.clone(),
+                                end_ip: inner_end,
+                                cpool_in: cpool.clone(),
                                 visited_map,
                                 visited_containers,
-                            );
+                            });
                             ret |= changed;
                             current_len += size;
                         }

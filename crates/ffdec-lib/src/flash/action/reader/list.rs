@@ -126,14 +126,25 @@ fn classify(action: &dyn Action, ip: i64, len: i64) -> Classified {
     }
 }
 
+/// Arguments for [`read_at_pos`].
+pub(crate) struct ReadAtPosArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub sis: &'a2 mut SwfInputStream<'a1>,
+    pub version: i32,
+    pub actions: &'a3 mut BTreeMap<i64, ActionBox>,
+    pub next_offsets: &'a4 mut HashMap<i64, i64>,
+    pub ip_in: i64,
+    pub start_ip: i64,
+    pub end_ip: i64,
+    pub visited_containers: &'a5 mut Vec<i64>,
+    pub outer_queue: Option<&'a6 mut VecDeque<PendingRead>>,
+    pub cpool_in: Option<Vec<String>>,
+    pub boolean: Option<&'a7 mut BooleanReadContext>,
+}
+
 /// Queue-driven reader (Java `readActionListAtPos`
 /// with the boolean-context variant when
 /// `boolean` is present). Returns the entry
 /// action address.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
 #[expect(
     clippy::too_many_lines,
     reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
@@ -142,19 +153,20 @@ fn classify(action: &dyn Action, ip: i64, len: i64) -> Classified {
     clippy::cognitive_complexity,
     reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
-pub(crate) fn read_at_pos(
-    sis: &mut SwfInputStream<'_>,
-    version: i32,
-    actions: &mut BTreeMap<i64, ActionBox>,
-    next_offsets: &mut HashMap<i64, i64>,
-    ip_in: i64,
-    start_ip: i64,
-    end_ip: i64,
-    visited_containers: &mut Vec<i64>,
-    outer_queue: Option<&mut VecDeque<PendingRead>>,
-    cpool_in: Option<Vec<String>>,
-    mut boolean: Option<&mut BooleanReadContext>,
-) -> Option<i64> {
+pub(crate) fn read_at_pos(args: ReadAtPosArgs<'_, '_, '_, '_, '_, '_, '_>) -> Option<i64> {
+    let ReadAtPosArgs {
+        sis,
+        version,
+        actions,
+        next_offsets,
+        ip_in,
+        start_ip,
+        end_ip,
+        visited_containers,
+        outer_queue,
+        cpool_in,
+        mut boolean,
+    } = args;
     if visited_containers.contains(&ip_in) {
         return None;
     }
@@ -296,34 +308,34 @@ pub(crate) fn read_at_pos(
                                 let inner_end = ip + current_len + size;
                                 if try_outer {
                                     let mut sub_queue: VecDeque<PendingRead> = VecDeque::new();
-                                    read_at_pos(
+                                    read_at_pos(ReadAtPosArgs {
                                         sis,
                                         version,
                                         actions,
                                         next_offsets,
-                                        inner_start,
+                                        ip_in: inner_start,
                                         start_ip,
-                                        inner_end,
+                                        end_ip: inner_end,
                                         visited_containers,
-                                        Some(&mut sub_queue),
-                                        cpool.clone(),
-                                        boolean.as_deref_mut(),
-                                    );
+                                        outer_queue: Some(&mut sub_queue),
+                                        cpool_in: cpool.clone(),
+                                        boolean: boolean.as_deref_mut(),
+                                    });
                                     jump_queue.extend(sub_queue);
                                 } else {
-                                    read_at_pos(
+                                    read_at_pos(ReadAtPosArgs {
                                         sis,
                                         version,
                                         actions,
                                         next_offsets,
-                                        inner_start,
+                                        ip_in: inner_start,
                                         start_ip,
-                                        inner_end,
+                                        end_ip: inner_end,
                                         visited_containers,
-                                        None,
-                                        cpool.clone(),
-                                        boolean.as_deref_mut(),
-                                    );
+                                        outer_queue: None,
+                                        cpool_in: cpool.clone(),
+                                        boolean: boolean.as_deref_mut(),
+                                    });
                                 }
                                 if boolean.as_ref().is_some_and(|ctx| ctx.unsupported) {
                                     return entry;

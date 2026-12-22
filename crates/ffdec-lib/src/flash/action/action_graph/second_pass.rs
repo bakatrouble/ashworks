@@ -163,19 +163,19 @@ fn check_switches_in_list(
             ..
         } = item
         {
-            check_if_switch_chain(
+            check_if_switch_chain(CheckIfSwitchChainArgs {
                 graph,
                 local_data,
                 loops,
                 throw_states,
                 cond,
-                decision_part.as_ref(),
-                on_true_part.as_ref(),
-                on_false_part.as_ref(),
-                item,
+                decision_part: decision_part.as_ref(),
+                on_true_part: on_true_part.as_ref(),
+                on_false_part: on_false_part.as_ref(),
+                root_stmt: item,
                 data,
                 processed_ifs,
-            );
+            });
         }
         if is_block_stmt(item) {
             for sub in item.subs() {
@@ -220,24 +220,39 @@ fn strict_sides(expr: &ExprRef) -> Option<(ExprRef, ExprRef)> {
     }
 }
 
+/// Arguments for [`check_if_switch_chain`].
+struct CheckIfSwitchChainArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
+    pub graph: &'a1 mut GraphContext,
+    pub local_data: &'a2 dyn BaseLocalData,
+    pub loops: &'a3 [LoopRef],
+    pub throw_states: &'a4 [ThrowState],
+    pub cond: &'a5 ExprRef,
+    pub decision_part: Option<&'a6 GraphPartRef>,
+    pub on_true_part: Option<&'a7 GraphPartRef>,
+    pub on_false_part: Option<&'a8 GraphPartRef>,
+    pub root_stmt: &'a9 Stmt,
+    pub data: &'a10 mut ActionSecondPassData,
+    pub processed_ifs: &'a11 mut Vec<GraphPartRef>,
+}
+
 #[expect(
-    clippy::too_many_arguments,
     clippy::too_many_lines,
     reason = "threaded values cross call layers unchanged; no bundle covers this working set"
 )]
-fn check_if_switch_chain(
-    graph: &mut GraphContext,
-    local_data: &dyn BaseLocalData,
-    loops: &[LoopRef],
-    throw_states: &[ThrowState],
-    cond: &ExprRef,
-    decision_part: Option<&GraphPartRef>,
-    on_true_part: Option<&GraphPartRef>,
-    on_false_part: Option<&GraphPartRef>,
-    root_stmt: &Stmt,
-    data: &mut ActionSecondPassData,
-    processed_ifs: &mut Vec<GraphPartRef>,
-) {
+fn check_if_switch_chain(args: CheckIfSwitchChainArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>) {
+    let CheckIfSwitchChainArgs {
+        graph,
+        local_data,
+        loops,
+        throw_states,
+        cond,
+        decision_part,
+        on_true_part,
+        on_false_part,
+        root_stmt,
+        data,
+        processed_ifs,
+    } = args;
     let Some(first_decision) = decision_part.cloned() else {
         return;
     };

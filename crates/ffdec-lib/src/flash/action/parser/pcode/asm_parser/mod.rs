@@ -48,6 +48,19 @@ pub use swf_profile::SwfProfile;
 /// entry points static).
 pub struct ASMParser;
 
+/// Arguments for [`parse_with_labels`].
+pub struct ParseWithLabelsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub ignore_nops: bool,
+    pub labels: &'a1 mut Vec<Label>,
+    pub line_map: &'a2 mut HashMap<usize, i32>,
+    pub address: i64,
+    pub lexer: &'a3 mut FlasmLexer,
+    pub constant_pool: &'a4 [String],
+    pub version: i32,
+    pub charset: &'a5 str,
+    pub profile: Option<&'a6 dyn SwfProfile>,
+}
+
 impl ASMParser {
     /// First pass over the source (Java
     /// `parseAllActions`, `ASMParser.java:382-420`):
@@ -98,25 +111,41 @@ impl ASMParser {
         }
     }
 
+    /// Comment-token phase of [`Self::parse_with_labels`]:
+    /// compile-time jump/ignore markers on the trailing
+    /// if-action.
+    fn apply_trailing_comment(actions: &mut [Box<dyn Action>], comment: &str) {
+        if actions.is_empty() {
+            return;
+        }
+        let tail_index = actions.len() - 1;
+        if let Some(if_action) = actions[tail_index].as_any_mut().downcast_mut::<ActionIf>() {
+            if comment == "compileTimeJump" {
+                if_action.ignore_used = false;
+            } else if comment == "compileTimeIgnore" {
+                if_action.jump_used = false;
+            }
+        }
+    }
+
     /// Full parse with out-params (Java
     /// `parse(ignoreNops, labels, lineMap, address, lexer,
     /// constantPool, version, charset, profile)`,
     /// `ASMParser.java:437-518`).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
     pub fn parse_with_labels(
-        ignore_nops: bool,
-        labels: &mut Vec<Label>,
-        line_map: &mut HashMap<usize, i32>,
-        address: i64,
-        lexer: &mut FlasmLexer,
-        constant_pool: &[String],
-        version: i32,
-        charset: &str,
-        profile: Option<&dyn SwfProfile>,
+        args: ParseWithLabelsArgs<'_, '_, '_, '_, '_, '_>,
     ) -> Result<ActionList, ActionParseException> {
+        let ParseWithLabelsArgs {
+            ignore_nops,
+            labels,
+            line_map,
+            address,
+            lexer,
+            constant_pool,
+            version,
+            charset,
+            profile,
+        } = args;
         let mut list = ActionList::new(charset, version);
         let mut containers: Vec<usize> = Vec::new();
         let mut address = address;
@@ -135,20 +164,8 @@ impl ASMParser {
                     labels.push(Label::new(symb.as_str().unwrap_or_default(), address));
                 }
                 ASMParsedSymbol::TYPE_COMMENT => {
-                    if !list.actions.is_empty() {
-                        let comment = symb.as_str().unwrap_or_default().to_string();
-                        let tail_index = list.actions.len() - 1;
-                        if let Some(if_action) = list.actions[tail_index]
-                            .as_any_mut()
-                            .downcast_mut::<ActionIf>()
-                        {
-                            if comment == "compileTimeJump" {
-                                if_action.ignore_used = false;
-                            } else if comment == "compileTimeIgnore" {
-                                if_action.jump_used = false;
-                            }
-                        }
-                    }
+                    let comment = symb.as_str().unwrap_or_default().to_string();
+                    Self::apply_trailing_comment(&mut list.actions, &comment);
                 }
                 ASMParsedSymbol::TYPE_BLOCK_END => {
                     let Some(&top) = containers.last() else {
@@ -252,17 +269,17 @@ impl ASMParser {
         let mut lexer = FlasmLexer::with_input(source);
         let mut labels: Vec<Label> = Vec::new();
         let mut line_map: HashMap<usize, i32> = HashMap::new();
-        let mut ret = Self::parse_with_labels(
+        let mut ret = Self::parse_with_labels(ParseWithLabelsArgs {
             ignore_nops,
-            &mut labels,
-            &mut line_map,
+            labels: &mut labels,
+            line_map: &mut line_map,
             address,
-            &mut lexer,
-            &constant_pool,
+            lexer: &mut lexer,
+            constant_pool: &constant_pool,
             version,
             charset,
             profile,
-        )?;
+        })?;
 
         for index in 0..ret.actions.len() {
             // Java instanceof ActionJump (incl. the

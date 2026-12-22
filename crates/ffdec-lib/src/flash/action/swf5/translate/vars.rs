@@ -14,6 +14,7 @@ use crate::flash::action::model::{
     PostIncrementActionItem,
 };
 use crate::flash::action::swf4::translate::pop_required;
+use crate::flash::action::swf5::translate::vars_inner::HandleSetMemberInnerArgs;
 
 use super::vars_inner::handle_set_member_inner;
 
@@ -113,23 +114,33 @@ pub(super) fn cleanup_temp(
     }
 }
 
+/// Arguments for [`handle_set_member`].
+pub struct HandleSetMemberArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub setter: bool,
+    pub value: ItemId,
+    pub member_name: ItemId,
+    pub object: ItemId,
+    pub src: &'a1 Option<SourceId>,
+    pub line: &'a2 Option<SourceId>,
+    pub local_data: &'a3 mut dyn BaseLocalData,
+    pub stack: &'a4 mut TranslateStack,
+    pub output: &'a5 mut Vec<ItemId>,
+}
+
 /// Java `ActionSetMember.handleSetMember` (setter =
 /// the `__set__` CallMethod form).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub fn handle_set_member(
-    setter: bool,
-    value: ItemId,
-    member_name: ItemId,
-    object: ItemId,
-    src: &Option<SourceId>,
-    line: &Option<SourceId>,
-    local_data: &mut dyn BaseLocalData,
-    stack: &mut TranslateStack,
-    output: &mut Vec<ItemId>,
-) {
+pub fn handle_set_member(args: HandleSetMemberArgs<'_, '_, '_, '_, '_>) {
+    let HandleSetMemberArgs {
+        setter,
+        value,
+        member_name,
+        object,
+        src,
+        line,
+        local_data,
+        stack,
+        output,
+    } = args;
     let value_rc = must_rc(value);
     // Pre-try increment/decrement stack-top branches.
     for increment in [true, false] {
@@ -167,17 +178,17 @@ pub fn handle_set_member(
     }
     // Try body (the setter finally below runs on every
     // exit path through it, as in Java).
-    handle_set_member_inner(
+    handle_set_member_inner(HandleSetMemberInnerArgs {
         setter,
         value,
         member_name,
         object,
-        src.as_ref(),
-        line.as_ref(),
+        src: src.as_ref(),
+        line: line.as_ref(),
         local_data,
         stack,
         output,
-    );
+    });
     if setter {
         stack.finish_block(output);
         if let Some(last) = output.pop() {
@@ -204,8 +215,8 @@ pub fn set_member(
         with_item(value_id, |item| item.get_through_duplicate(value_id)).unwrap_or(value_id);
     let member_name = pop_required(stack);
     let object = pop_required(stack);
-    handle_set_member(
-        false,
+    handle_set_member(HandleSetMemberArgs {
+        setter: false,
         value,
         member_name,
         object,
@@ -214,5 +225,5 @@ pub fn set_member(
         local_data,
         stack,
         output,
-    );
+    });
 }

@@ -26,25 +26,35 @@ use crate::graph::model::compoundable_binary_op::binary_op_sides;
 use crate::graph::model::compoundable_binary_op::is_compoundable_binary_op;
 use crate::graph::unit_arena::must_rc;
 
+/// Arguments for [`handle_set_member_inner`].
+pub(super) struct HandleSetMemberInnerArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    pub setter: bool,
+    pub value: ItemId,
+    pub member_name: ItemId,
+    pub object: ItemId,
+    pub src: Option<&'a1 SourceId>,
+    pub line: Option<&'a2 SourceId>,
+    pub local_data: &'a3 mut dyn BaseLocalData,
+    pub stack: &'a4 mut TranslateStack,
+    pub output: &'a5 mut Vec<ItemId>,
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
 )]
-#[expect(
-    clippy::too_many_arguments,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
-pub(super) fn handle_set_member_inner(
-    setter: bool,
-    value: ItemId,
-    member_name: ItemId,
-    object: ItemId,
-    src: Option<&SourceId>,
-    line: Option<&SourceId>,
-    local_data: &mut dyn BaseLocalData,
-    stack: &mut TranslateStack,
-    output: &mut Vec<ItemId>,
-) {
+pub(super) fn handle_set_member_inner(args: HandleSetMemberInnerArgs<'_, '_, '_, '_, '_>) {
+    let HandleSetMemberInnerArgs {
+        setter,
+        value,
+        member_name,
+        object,
+        src,
+        line,
+        local_data,
+        stack,
+        output,
+    } = args;
     let value_rc = must_rc(value);
     let object_rc = must_rc(object);
     let member_name_rc = must_rc(member_name);

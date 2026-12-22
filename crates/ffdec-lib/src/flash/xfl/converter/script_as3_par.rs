@@ -44,26 +44,35 @@ pub(super) struct FrameBodyJob {
     pub(super) method_index: u32,
 }
 
+/// Arguments for [`render_frame_body`].
+pub(super) struct RenderFrameBodyArgs<'a1, 'a2, 'a3> {
+    pub abc: &'a1 Rc<Abc>,
+    pub indexing: &'a2 AbcIndexing,
+    pub body: &'a3 MethodBody,
+    pub version: i32,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub heuristic_local_names: bool,
+    pub deobfuscation_level: Option<DeobfuscationLevel>,
+}
+
 /// Renders one frame body (Java
 /// `getFrameScriptsFromPack` per-body tail,
 /// XFLConverter.java:4163-4195): convert,
 /// drop `__setTab_`/`__setAcc_` calls, render
 /// triple-indented. Shared by the sequential
 /// loop and the parallel workers.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "batch render inputs mirror the sequential loop's context"
-)]
-pub(super) fn render_frame_body(
-    abc: &Rc<Abc>,
-    indexing: &AbcIndexing,
-    body: &MethodBody,
-    version: i32,
-    script_index: i32,
-    class_index: i32,
-    heuristic_local_names: bool,
-    deobfuscation_level: Option<DeobfuscationLevel>,
-) -> String {
+pub(super) fn render_frame_body(args: &RenderFrameBodyArgs<'_, '_, '_>) -> String {
+    let RenderFrameBodyArgs {
+        abc,
+        indexing,
+        body,
+        version,
+        script_index,
+        class_index,
+        heuristic_local_names,
+        deobfuscation_level,
+    } = *args;
     let mut seen_methods: HashSet<i32> = HashSet::new();
     let used_deobfuscations: HashSet<String> = HashSet::new();
     let mut convert_data = ConvertData::new();
@@ -143,6 +152,19 @@ fn worker_cache(batch_id: usize, shared: &[Abc], pack_pos: usize) -> Rc<WorkerCa
     })
 }
 
+/// Arguments for [`render_frame_bodies_parallel`].
+pub(super) struct RenderFrameBodiesParallelArgs<'a1, 'a2, 'a3> {
+    pub jobs: &'a1 [FrameBodyJob],
+    pub index_abcs: &'a2 [Rc<Abc>],
+    pub pack_abc: &'a3 Abc,
+    pub version: i32,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub threads: usize,
+    pub heuristic_local_names: bool,
+    pub deobfuscation_level: Option<DeobfuscationLevel>,
+}
+
 /// Renders all jobs in parallel, index-ordered
 /// (one outcome slot per job; `None` only if a
 /// pre-resolved body vanished from the snapshot,
@@ -151,21 +173,20 @@ fn worker_cache(batch_id: usize, shared: &[Abc], pack_pos: usize) -> Rc<WorkerCa
 /// ABC list the sequential indexing was built
 /// from; `pack_abc` positions into it by `Rc`
 /// identity (the pack came from that list).
-#[expect(
-    clippy::too_many_arguments,
-    reason = "batch render inputs mirror the sequential loop's context"
-)]
 pub(super) fn render_frame_bodies_parallel(
-    jobs: &[FrameBodyJob],
-    index_abcs: &[Rc<Abc>],
-    pack_abc: &Abc,
-    version: i32,
-    script_index: i32,
-    class_index: i32,
-    threads: usize,
-    heuristic_local_names: bool,
-    deobfuscation_level: Option<DeobfuscationLevel>,
+    args: &RenderFrameBodiesParallelArgs<'_, '_, '_>,
 ) -> Vec<Option<String>> {
+    let RenderFrameBodiesParallelArgs {
+        jobs,
+        index_abcs,
+        pack_abc,
+        version,
+        script_index,
+        class_index,
+        threads,
+        heuristic_local_names,
+        deobfuscation_level,
+    } = *args;
     let mut shared: Vec<Abc> = index_abcs.iter().map(|abc| abc.as_ref().clone()).collect();
     let pack_pos = if let Some(pos) = index_abcs.iter().position(|abc| abc.as_ref() == pack_abc) {
         pos
@@ -184,41 +205,50 @@ pub(super) fn render_frame_bodies_parallel(
         jobs.par_iter()
             .map(|job| {
                 let worker = worker_cache(batch_id, &shared, pack_pos);
-                render_frame_body_opt(
-                    &worker.pack_abc,
-                    &worker.indexing,
-                    *job,
+                render_frame_body_opt(&RenderFrameBodyOptArgs {
+                    pack_abc: &worker.pack_abc,
+                    indexing: &worker.indexing,
+                    job: *job,
                     version,
                     script_index,
                     class_index,
                     heuristic_local_names,
                     deobfuscation_level,
-                )
+                })
             })
             .collect::<Vec<Option<String>>>()
     })
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "batch render inputs mirror the sequential loop's context"
-)]
-fn render_frame_body_opt(
-    pack_abc: &Rc<Abc>,
-    indexing: &AbcIndexing,
-    job: FrameBodyJob,
-    version: i32,
-    script_index: i32,
-    class_index: i32,
-    heuristic_local_names: bool,
-    deobfuscation_level: Option<DeobfuscationLevel>,
-) -> Option<String> {
+/// Arguments for [`render_frame_body_opt`].
+struct RenderFrameBodyOptArgs<'a1, 'a2> {
+    pub pack_abc: &'a1 Rc<Abc>,
+    pub indexing: &'a2 AbcIndexing,
+    pub job: FrameBodyJob,
+    pub version: i32,
+    pub script_index: i32,
+    pub class_index: i32,
+    pub heuristic_local_names: bool,
+    pub deobfuscation_level: Option<DeobfuscationLevel>,
+}
+
+fn render_frame_body_opt(args: &RenderFrameBodyOptArgs<'_, '_>) -> Option<String> {
+    let RenderFrameBodyOptArgs {
+        pack_abc,
+        indexing,
+        job,
+        version,
+        script_index,
+        class_index,
+        heuristic_local_names,
+        deobfuscation_level,
+    } = *args;
     let body = pack_abc
         .bodies
         .iter()
         .find(|body| body.method == job.method_index)?;
-    Some(render_frame_body(
-        pack_abc,
+    Some(render_frame_body(&RenderFrameBodyArgs {
+        abc: pack_abc,
         indexing,
         body,
         version,
@@ -226,5 +256,5 @@ fn render_frame_body_opt(
         class_index,
         heuristic_local_names,
         deobfuscation_level,
-    ))
+    }))
 }

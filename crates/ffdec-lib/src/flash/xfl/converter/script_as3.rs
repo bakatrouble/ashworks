@@ -12,6 +12,7 @@
 //! 400-line layout limit.
 
 use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
+use crate::flash::xfl::converter::script_as3_par::RenderFrameBodiesParallelArgs;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
 
@@ -288,17 +289,18 @@ pub fn frame_scripts_from_pack(
     // user direction 2026-12-18) — no sequential
     // path for any size.
     let index_abcs: Vec<Rc<ash_abc_core::structured::Abc>> = indexing.abcs().to_vec();
-    let rendered = super::script_as3_par::render_frame_bodies_parallel(
-        &jobs,
-        &index_abcs,
-        abc.as_ref(),
-        version,
-        pack.script_index,
-        class_index,
-        threads,
-        heuristic_local_names,
-        deobfuscation_level,
-    );
+    let rendered =
+        super::script_as3_par::render_frame_bodies_parallel(&RenderFrameBodiesParallelArgs {
+            jobs: &jobs,
+            index_abcs: &index_abcs,
+            pack_abc: abc.as_ref(),
+            version,
+            script_index: pack.script_index,
+            class_index,
+            threads,
+            heuristic_local_names,
+            deobfuscation_level,
+        });
     for (job, text) in jobs.iter().zip(rendered) {
         if let Some(text) = text {
             ret.insert(job.frame, text);

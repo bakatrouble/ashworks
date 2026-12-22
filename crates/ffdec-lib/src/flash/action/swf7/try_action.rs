@@ -61,26 +61,37 @@ pub struct ActionTry {
     pub version: i32,
 }
 
+/// Arguments for [`new`].
+pub struct ActionTryArgs<'a1> {
+    pub catch_in_register_flag: bool,
+    pub finally_block_flag: bool,
+    pub catch_block_flag: bool,
+    pub catch_name: Option<String>,
+    pub catch_register: i32,
+    pub try_size: i64,
+    pub catch_size: i64,
+    pub finally_size: i64,
+    pub version: i32,
+    pub charset: &'a1 str,
+}
+
 impl ActionTry {
     /// Constructs the action (Java 10-argument
     /// constructor, in Java parameter order).
     #[must_use]
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "initializes every independent field at each call site; no shared subset to bundle"
-    )]
-    pub fn new(
-        catch_in_register_flag: bool,
-        finally_block_flag: bool,
-        catch_block_flag: bool,
-        catch_name: Option<String>,
-        catch_register: i32,
-        try_size: i64,
-        catch_size: i64,
-        finally_size: i64,
-        version: i32,
-        charset: &str,
-    ) -> Self {
+    pub fn new(args: ActionTryArgs<'_>) -> Self {
+        let ActionTryArgs {
+            catch_in_register_flag,
+            finally_block_flag,
+            catch_block_flag,
+            catch_name,
+            catch_register,
+            try_size,
+            catch_size,
+            finally_size,
+            version,
+            charset,
+        } = args;
         Self {
             base: ActionBase::new(0x8F, 0, charset),
             reserved: 0,

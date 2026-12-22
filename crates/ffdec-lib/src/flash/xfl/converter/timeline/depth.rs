@@ -3,6 +3,7 @@
 //! `convertSymbolInstance` / frame depth
 //! collapse, `XFLConverter.java:4203-4438` subset).
 
+use crate::flash::xfl::converter::shape::ConvertShapePlanesArgs;
 use ash_xfl::{ElementKind, RawAttrs, TimelineElement};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
@@ -10,7 +11,10 @@ use crate::flash::timeline::depth_state::DepthState;
 use crate::flash::types::matrix::Matrix;
 
 use super::morph::morph_elements;
-use super::{image_instance_element, symbol_instance_element, video_instance_element};
+use super::{
+    SymbolInstanceElementArgs, image_instance_element, symbol_instance_element,
+    video_instance_element,
+};
 use super::{instance_color_from_transform, shape_element};
 use crate::flash::xfl::converter::context::Converter;
 use crate::flash::xfl::converter::filter_convert::convert_filters;
@@ -119,16 +123,16 @@ pub(super) fn shape_elements(
     let Some((records, fills, strokes)) = shape_parts(&tag) else {
         return Vec::new();
     };
-    let planes = convert_shape_planes(
+    let planes = convert_shape_planes(ConvertShapePlanesArgs {
         converter,
         mat,
-        shape_num(&tag),
-        &records,
-        &fills,
-        &strokes,
-        false,
+        shape_num: shape_num(&tag),
+        records: &records,
+        fills: &fills,
+        strokes: &strokes,
+        morphshape: false,
         small,
-    );
+    });
     planes
         .into_iter()
         .map(|plane| shape_element(plane.interior))
@@ -219,23 +223,23 @@ pub(super) fn depth_elements(
         )];
     }
     let small = is_shape(&tag) && converter.small_shapes.contains(&character_id);
-    vec![symbol_instance_element(
+    vec![symbol_instance_element(SymbolInstanceElementArgs {
         converter,
         character_id,
-        &tag,
-        state.instance_name.as_deref(),
-        Some(&mat),
-        state
+        tag: &tag,
+        name: state.instance_name.as_deref(),
+        matrix: Some(&mat),
+        color: state
             .color_trans_form
             .as_ref()
             .map(instance_color_from_transform),
-        state.cache_as_bitmap(),
-        state.blend_mode,
-        convert_filters(&state.filters),
-        state.is_visible(),
+        cache_as_bitmap: state.cache_as_bitmap(),
+        blend_mode: state.blend_mode,
+        filters: convert_filters(&state.filters),
+        is_visible: state.is_visible(),
         small,
-        state.clip_actions.as_ref(),
-    )]
+        clip_actions: state.clip_actions.as_ref(),
+    })]
 }
 
 pub(super) use super::depth_collapse::collapse_depth_frames;

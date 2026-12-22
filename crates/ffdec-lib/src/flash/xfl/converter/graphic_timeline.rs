@@ -4,6 +4,7 @@
 //! graphic symbols; split from `library` for
 //! the layout limit).
 
+use crate::flash::xfl::converter::shape::ConvertShapePlanesArgs;
 use ash_xfl::{Layer, RawAttrs};
 
 use super::timeline::KEY_MODE_SHAPE_LAYERS;
@@ -25,16 +26,16 @@ pub(super) fn graphic_symbol_timeline(
     };
     let small = converter.small_shapes.contains(&character_id);
     let mat = super::shape::identity_matrix();
-    let planes = super::shape::convert_shape_planes(
+    let planes = super::shape::convert_shape_planes(ConvertShapePlanesArgs {
         converter,
-        &mat,
-        super::character::shape_num(tag),
-        &records,
-        &fills,
-        &strokes,
-        false,
+        mat: &mat,
+        shape_num: super::character::shape_num(tag),
+        records: &records,
+        fills: &fills,
+        strokes: &strokes,
+        morphshape: false,
         small,
-    );
+    });
     // Layers in reverse document order (Java
     // convertShape useLayers=true).
     let mut layers = Vec::new();

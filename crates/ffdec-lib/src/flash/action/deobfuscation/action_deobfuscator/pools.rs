@@ -10,6 +10,7 @@
 //! action identity; cloned pool actions in the
 //! port have no stable identity).
 
+use crate::flash::action::deobfuscation::action_deobfuscator::execute::ExecuteActionsArgs;
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
@@ -222,17 +223,17 @@ pub fn get_fake_function_results(fast: &mut FastActionList) -> HashMap<String, S
         if mark_container_actions(fast, action_item) {
             local_data.clear();
             let first = fast.item(action_item).next;
-            execute_actions(
+            execute_actions(ExecuteActionsArgs {
                 fast,
-                first,
-                &mut local_data,
-                None,
-                &mut result,
-                None::<&HashMap<String, ScriptValue>>,
-                true,
-                false,
-                &loop_headers,
-            );
+                start_item: first,
+                local_data: &mut local_data,
+                constant_pool: None,
+                result: &mut result,
+                fake_functions: None::<&HashMap<String, ScriptValue>>,
+                use_variables: true,
+                starts_at_entry: false,
+                loop_headers: &loop_headers,
+            });
             if let Some(value) = &result.result_value
                 && is_literal_script_value(value)
             {

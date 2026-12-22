@@ -9,6 +9,7 @@
 use crate::flash::math::bezier_edge::BezierEdge;
 use crate::flash::types::fill_style_array::FillStyleArray;
 use crate::flash::types::line_style_array::LineStyleArray;
+use crate::flash::xfl::shapefixer::morph_shape_fixer_merge::MergeSimilarArgs;
 
 use super::morph_shape_fixer_holes::fix_holes_and_anti_clockwise;
 use super::morph_shape_fixer_merge::merge_similar;
@@ -39,7 +40,7 @@ impl MorphShapeFixer {
         line_style_layers: &[Option<LineStyleArray>],
     ) {
         remove_empty_edges(shapes);
-        merge_similar(
+        merge_similar(MergeSimilarArgs {
             shape_num,
             shapes,
             fill_styles0,
@@ -49,7 +50,7 @@ impl MorphShapeFixer {
             base_line_styles,
             fill_style_layers,
             line_style_layers,
-        );
+        });
         merge_with_same_prefix(shapes, fill_styles0, fill_styles1, line_styles);
         clear_duplicate_paths_next_to_each_other(shapes, fill_styles0, line_styles);
         fix_holes_and_anti_clockwise(shapes, fill_styles0, fill_styles1, line_styles, layers);

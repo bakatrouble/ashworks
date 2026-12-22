@@ -3,6 +3,7 @@
 //! (`DirectValueActionItem`, `ConstantPool`, the action
 //! dialect, `ActionLocalData`, `ActionGraphSource`).
 
+use ffdec_lib::flash::action::action_local_data::NewWithAllArgs;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -133,17 +134,17 @@ fn action_local_data_shared_registries() {
     let reg_names = Rc::new(RefCell::new(HashMap::new()));
     let variables = Rc::new(RefCell::new(HashMap::new()));
     let functions = Rc::new(RefCell::new(HashMap::new()));
-    let mut data = ActionLocalData::new_with_all(
-        None,
-        true,
-        reg_names.clone(),
+    let mut data = ActionLocalData::new_with_all(NewWithAllArgs {
+        second_pass_data: None,
+        inside_do_init_action: true,
+        reg_names: reg_names.clone(),
         variables,
         functions,
-        HashMap::new(),
-        HashSet::new(),
-        Vec::new(),
-        Vec::new(),
-    );
+        uninitialized_class_traits: HashMap::new(),
+        used_deobfuscations: HashSet::new(),
+        switch_cases: Vec::new(),
+        switch_breaks: Vec::new(),
+    });
     assert!(data.inside_do_init_action);
     assert_eq!(data.swf_version(), -1);
     reg_names.borrow_mut().insert(1, "r1".to_string());
