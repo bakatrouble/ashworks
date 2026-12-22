@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Branch-print/ternar/finish helpers of
+//! `handle_if_branch` (split for the layout limit).
+
+use crate::graph::graph::GraphContext;
+use crate::graph::graph::form_if::FormIfOrShortCircuitArgs;
+use crate::graph::graph::handle_loop::invert_cond;
+use crate::graph::graph::print_state::{PrintCx, PrintState};
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::stop_part_kind::StopPartKind;
+use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::{StmtList, sl_is_empty_list, sl_len, sl_pop, sl_push, stmt_list_new};
+use crate::ir::{ExprRef, Stmt};
+
+use super::form_if::form_if_or_short_circuit;
+use super::hooks::handle_ternar;
+use super::hooks_dispatch::prepare_branch_local_data;
+use super::print_helpers::can_be_commaised;
+use super::print_if_branch::{
+    expr_contains_pop, last_is_continue, last_is_push, push_value_as_ternar_branch,
+};
+use super::print_stack_ref::{PrintGraphArgs, print_graph};
+use super::print_stmt_connected::make_all_commands_cmd;
+
+/// Arguments for [`handle_if_print_one_branch`].
+pub(super) struct IfBranchPrintArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+    pub(super) graph: &'a1 mut GraphContext,
+    pub(super) cx: &'a3 mut PrintCx<'a2>,
+    pub(super) stack: &'a4 mut TranslateStack,
+    pub(super) parent: &'a5 GraphPartRef,
+    pub(super) part: &'a6 GraphPartRef,
+    pub(super) stop2: Vec<GraphPartRef>,
+    pub(super) kinds2: Vec<StopPartKind>,
+    pub(super) recursion_level: i32,
+}
+
+/// One-branch printing of [`handle_if_branch`].
+pub(super) fn handle_if_print_one_branch(
+    args: IfBranchPrintArgs<'_, '_, '_, '_, '_, '_>,
+) -> StmtList {
+    let IfBranchPrintArgs {
+        graph,
+        cx,
+        stack,
+        parent,
+        part,
+        stop2,
+        kinds2,
+        recursion_level,
+    } = args;
+    // Java passes prepareBranchLocalData(localData) for
+    // each branch (Graph.java:5528,5533). The base hook is
+    // identity; the AVM2 override copies the local scope
+    // stack, so a popscope in one branch cannot drain the
+    // scope the sibling branch (or the join) still reads.
+    let branch_data = prepare_branch_local_data(graph, cx.local_data);
+    let mut branch_cx = PrintCx {
+        has_empty_stack_pops: cx.has_empty_stack_pops,
+        found_gotos: &mut *cx.found_gotos,
+        part_codes: &mut *cx.part_codes,
+        part_code_pos: &mut *cx.part_code_pos,
+        visited: &mut *cx.visited,
+        local_data: &branch_data,
+        all_parts: cx.all_parts,
+        loops: &mut *cx.loops,
+        throw_states: &mut *cx.throw_states,
+        static_operation: cx.static_operation,
+        path: cx.path,
+    };
+    print_graph(PrintGraphArgs {
+        graph,
+        cx: &mut branch_cx,
+        stack,
+        parent: Some(parent.clone()),
+        part: Some(part.clone()),
+        stop_part: Some(stop2),
+        stop_part_kind: Some(kinds2),
+        ret: None,
+        recursion_level: recursion_level + 1,
+    })
+}
+
+/// Ternary phase of [`handle_if_branch`]; returns the
+/// after-if stmt and whether a ternary was made.
+pub(super) fn handle_if_ternar_phase(
+    graph: &mut GraphContext,
+    expr: &ExprRef,
+    on_true: &mut StmtList,
+    on_false: &mut StmtList,
+    stack: &mut TranslateStack,
+    next: Option<&GraphPartRef>,
+    expression_stack_join: &mut Option<GraphPartRef>,
+) -> (Option<Stmt>, bool) {
+    let mut add_after_if: Option<Stmt> = None;
+    if let (Some(true_id), Some(false_id)) = (last_is_continue(on_true), last_is_continue(on_false))
+        && true_id == false_id
+    {
+        add_after_if = sl_pop(on_true);
+        let _ = sl_pop(on_false);
+    }
+    let mut made_ternar = false;
+    if !sl_is_empty_list(on_true)
+        && !sl_is_empty_list(on_false)
+        && last_is_push(on_true)
+        && last_is_push(on_false)
+        && can_be_commaised(on_true.borrow().items())
+        && can_be_commaised(on_false.borrow().items())
+    {
+        let ternar_on_true = push_value_as_ternar_branch(on_true);
+        let ternar_on_false = push_value_as_ternar_branch(on_false);
+        if let (Some(on_true_value), Some(on_false_value)) = (ternar_on_true, ternar_on_false) {
+            let both_single = sl_len(on_true) == 1 && sl_len(on_false) == 1;
+            let cond_inv = invert_cond(expr);
+            let contains_ops = expr_contains_pop(&cond_inv, &mut Vec::new())
+                || expr_contains_pop(&on_true_value, &mut Vec::new())
+                || expr_contains_pop(&on_false_value, &mut Vec::new());
+            let result = handle_ternar(graph, cond_inv, on_true_value, on_false_value);
+            stack.push_ir_only(result);
+            if next.is_some_and(|next_part| next_part.borrow().refs.len() == 2)
+                && both_single
+                && !contains_ops
+            {
+                *expression_stack_join = next.cloned();
+            }
+            made_ternar = true;
+        }
+    }
+    (add_after_if, made_ternar)
+}
+
+/// Arguments for [`handle_if_finish`].
+pub(super) struct IfFinishArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
+    pub(super) graph: &'a1 mut GraphContext,
+    pub(super) cx: &'a3 mut PrintCx<'a2>,
+    pub(super) state: &'a4 mut PrintState,
+    pub(super) stack: &'a5 mut TranslateStack,
+    pub(super) part: &'a6 GraphPartRef,
+    pub(super) current_ret: &'a7 mut StmtList,
+    pub(super) expr: &'a8 mut ExprRef,
+    pub(super) on_true: &'a9 mut StmtList,
+    pub(super) on_false: &'a9 mut StmtList,
+    pub(super) nps: &'a9 [GraphPartRef],
+    pub(super) made_ternar: bool,
+    pub(super) add_after_if: Option<Stmt>,
+    pub(super) next: Option<GraphPartRef>,
+}
+
+/// Finish tail of [`handle_if_branch`].
+pub(super) fn handle_if_finish(args: IfFinishArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>) {
+    let IfFinishArgs {
+        graph,
+        cx,
+        state,
+        stack,
+        part,
+        current_ret,
+        expr,
+        on_true,
+        on_false,
+        nps,
+        made_ternar,
+        add_after_if,
+        next,
+    } = args;
+    if !made_ternar {
+        form_if_or_short_circuit(FormIfOrShortCircuitArgs {
+            graph,
+            cx,
+            state,
+            stack,
+            part,
+            current_ret,
+            expr,
+            on_true,
+            on_false,
+            nps,
+        });
+    }
+    if let Some(after) = add_after_if {
+        sl_push(current_ret, after);
+    }
+    if let Some(next_part) = next {
+        state.next_one_part = Some(next_part);
+    }
+}
+
+/// Branch command finalization of [`handle_if_branch`].
+pub(super) fn handle_if_make_all(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    on_true: &StmtList,
+    true_stack: &mut TranslateStack,
+    on_false: &StmtList,
+    false_stack: &mut TranslateStack,
+) {
+    let branches_leave_values = true_stack.size() > 0 && true_stack.size() == false_stack.size();
+    make_all_commands_cmd(graph, cx, on_true, true_stack);
+    make_all_commands_cmd(graph, cx, on_false, false_stack);
+    let _ = branches_leave_values;
+}
+
+/// Arguments for [`handle_if_print_branches`].
+pub(super) struct IfBranchesPrintArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
+    pub(super) graph: &'a1 mut GraphContext,
+    pub(super) cx: &'a3 mut PrintCx<'a2>,
+    pub(super) part: &'a4 GraphPartRef,
+    pub(super) nps: &'a5 [GraphPartRef],
+    pub(super) branches_empty: bool,
+    pub(super) has_on_true: bool,
+    pub(super) has_on_false: bool,
+    pub(super) true_stack: &'a6 mut TranslateStack,
+    pub(super) false_stack: &'a7 mut TranslateStack,
+    pub(super) stop2: Vec<GraphPartRef>,
+    pub(super) kinds2: Vec<StopPartKind>,
+    pub(super) recursion_level: i32,
+}
+
+/// Both-branch printing of [`handle_if_branch`].
+pub(super) fn handle_if_print_branches(
+    args: IfBranchesPrintArgs<'_, '_, '_, '_, '_, '_, '_>,
+) -> (StmtList, StmtList) {
+    let IfBranchesPrintArgs {
+        graph,
+        cx,
+        part,
+        nps,
+        branches_empty,
+        has_on_true,
+        has_on_false,
+        true_stack,
+        false_stack,
+        stop2,
+        kinds2,
+        recursion_level,
+    } = args;
+    let mut on_true = stmt_list_new();
+    if !branches_empty && has_on_true {
+        on_true = handle_if_print_one_branch(IfBranchPrintArgs {
+            graph,
+            cx,
+            stack: true_stack,
+            parent: part,
+            part: &nps[1],
+            stop2: stop2.clone(),
+            kinds2: kinds2.clone(),
+            recursion_level,
+        });
+    }
+    let mut on_false = stmt_list_new();
+    if !branches_empty && has_on_false {
+        on_false = handle_if_print_one_branch(IfBranchPrintArgs {
+            graph,
+            cx,
+            stack: false_stack,
+            parent: part,
+            part: &nps[0],
+            stop2,
+            kinds2,
+            recursion_level,
+        });
+    }
+    (on_true, on_false)
+}

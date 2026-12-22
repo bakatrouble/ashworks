@@ -4,21 +4,27 @@
 //! if-expression, next parts, common part, and the
 //! shared terminal-exit candidate.
 
-use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
+
+use crate::graph::graph::GraphContext;
+use crate::graph::graph::print_branches::DetectAlwaysBreakLoopsArgs;
+use crate::graph::graph::print_state::{PrintCx, PrintState};
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_source::GraphSource;
+use crate::graph::stop_part_kind::StopPartKind;
+use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::StmtList;
+
+use super::print_branches::detect_always_break_loops;
+
+use crate::graph::graph_part::reachability::LeadsToArgs;
 
 use super::hooks::get_if_expression;
 use super::hooks_dispatch::get_next_parts;
 use super::print_helpers::is_terminal_exit_part;
 use super::reachability::get_common_part;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_state::PrintCx;
-use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::reachability::leads_to;
-use crate::graph::graph_source::GraphSource;
-use crate::graph::translate_stack::TranslateStack;
 use crate::ir::ExprRef;
-use crate::ir::print_arena::StmtList;
 
 pub(super) struct IfSetup {
     pub(super) code: Rc<dyn GraphSource>,
@@ -120,4 +126,122 @@ pub(super) fn phase_if_setup(
         next,
         shared_exit,
     })
+}
+
+/// Arguments for [`handle_if_branch_flags`].
+pub(super) struct IfBranchSetupArgs<
+    'a1,
+    'a2,
+    'a3,
+    'a4,
+    'a5,
+    'a6,
+    'a7,
+    'a8,
+    'a9,
+    'a10,
+    'a11,
+    'a12,
+    'a13,
+    'a14,
+> {
+    pub(super) graph: &'a1 mut GraphContext,
+    pub(super) cx: &'a3 mut PrintCx<'a2>,
+    pub(super) state: &'a4 mut PrintState,
+    pub(super) part: &'a5 GraphPartRef,
+    pub(super) nps: &'a6 [GraphPartRef],
+    pub(super) next: &'a7 mut Option<GraphPartRef>,
+    pub(super) shared_exit: &'a8 Option<GraphPartRef>,
+    pub(super) current_ret: &'a9 mut StmtList,
+    pub(super) ret_local: &'a10 mut StmtList,
+    pub(super) stop_part: &'a11 [GraphPartRef],
+    pub(super) stop_part_kind: &'a12 [StopPartKind],
+    pub(super) recursion_level: i32,
+    pub(super) code: &'a13 Rc<dyn GraphSource>,
+    pub(super) branches_empty: bool,
+    pub(super) stack: &'a14 mut TranslateStack,
+}
+
+/// Flags/stacks bundle of [`handle_if_branch_flags`].
+pub(super) struct IfBranchFlags {
+    pub(super) has_on_true: bool,
+    pub(super) has_on_false: bool,
+    pub(super) stop2: Vec<GraphPartRef>,
+    pub(super) kinds2: Vec<StopPartKind>,
+    pub(super) true_stack: TranslateStack,
+    pub(super) false_stack: TranslateStack,
+}
+
+/// Always-break recovery + branch flags of
+/// [`handle_if_branch`].
+pub(super) fn handle_if_branch_flags(
+    args: IfBranchSetupArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
+) -> IfBranchFlags {
+    let IfBranchSetupArgs {
+        graph,
+        cx,
+        state,
+        part,
+        nps,
+        next,
+        shared_exit,
+        current_ret,
+        ret_local,
+        stop_part,
+        stop_part_kind,
+        recursion_level,
+        code,
+        branches_empty,
+        stack,
+    } = args;
+    // Always-break loop recovery (Java inline phase).
+    let has_second_pass = cx.local_data.borrow().second_pass_data().is_some();
+    if has_second_pass && next.is_some() {
+        detect_always_break_loops(DetectAlwaysBreakLoopsArgs {
+            graph,
+            cx,
+            state,
+            part,
+            nps,
+            next,
+            shared_exit,
+            current_ret,
+            ret_local,
+            stop_part,
+            stop_part_kind,
+            recursion_level,
+        });
+    }
+    let mut true_stack = stack.clone();
+    let mut false_stack = stack.clone();
+    true_stack.clear();
+    false_stack.clear();
+    if branches_empty {
+        *next = Some(nps[0].clone());
+    }
+    let mut has_on_true = next
+        .as_ref()
+        .is_none_or(|next_part| !Rc::ptr_eq(next_part, &nps[1]));
+    let mut has_on_false = next
+        .as_ref()
+        .is_none_or(|next_part| !Rc::ptr_eq(next_part, &nps[0]));
+    if nps[1].borrow().start >= code.size() || nps[0].borrow().start >= code.size() {
+        *next = None;
+        has_on_true = true;
+        has_on_false = true;
+    }
+    let mut stop2 = stop_part.to_vec();
+    let mut kinds2 = stop_part_kind.to_vec();
+    if !branches_empty && let Some(next_part) = &*next {
+        stop2.push(next_part.clone());
+        kinds2.push(StopPartKind::BlockClose);
+    }
+    IfBranchFlags {
+        has_on_true,
+        has_on_false,
+        stop2,
+        kinds2,
+        true_stack,
+        false_stack,
+    }
 }
