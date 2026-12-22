@@ -35,9 +35,7 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::type_item::TypeItem;
 
 use self::helpers::{objects_value_equals_opt, same_item_ref};
-use super::avm2_item::format_property::{
-    Unwrapped, through_duplicate_ref, unwrap_local_reg_chain_ref,
-};
+use super::avm2_item::format_property::{through_duplicate_id, unwrap_local_reg_chain_id};
 use super::avm2_item::{Avm2ItemBase, objects_hash_code};
 
 mod append;
@@ -271,25 +269,17 @@ impl FullMultinameAvm2Item {
         if self.multiname_index != other.multiname_index {
             return false;
         }
-        let name_a = self
-            .name
-            .and_then(crate::graph::item_arena::item_rc)
-            .map(|rc| unwrap_local_reg_chain_ref(Unwrapped::Owned(rc)));
-        let name_b = other
-            .name
-            .and_then(crate::graph::item_arena::item_rc)
-            .map(|rc| unwrap_local_reg_chain_ref(Unwrapped::Owned(rc)));
+        let name_a = self.name.map(unwrap_local_reg_chain_id);
+        let name_b = other.name.map(unwrap_local_reg_chain_id);
         if !same_item_ref(name_a, name_b) {
             return false;
         }
-        let first_ns_rc = self.namespace.and_then(crate::graph::item_arena::item_rc);
-        let ns_a = first_ns_rc
-            .as_ref()
-            .map(|rc| unwrap_local_reg_chain_ref(through_duplicate_ref(&***rc)));
-        let second_ns_rc = other.namespace.and_then(crate::graph::item_arena::item_rc);
-        let ns_b = second_ns_rc
-            .as_ref()
-            .map(|rc| unwrap_local_reg_chain_ref(through_duplicate_ref(&***rc)));
+        let ns_a = self
+            .namespace
+            .map(|ns| unwrap_local_reg_chain_id(through_duplicate_id(ns)));
+        let ns_b = other
+            .namespace
+            .map(|ns| unwrap_local_reg_chain_id(through_duplicate_id(ns)));
         same_item_ref(ns_a, ns_b)
     }
 }

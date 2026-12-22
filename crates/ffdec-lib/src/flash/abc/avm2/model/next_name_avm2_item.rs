@@ -18,7 +18,6 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::avm2_item::format_property::same_item_object;
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
 
 /// Next-name item (Java `NextNameAVM2Item`).
@@ -103,10 +102,7 @@ impl GraphTargetItem for NextNameAvm2Item {
         visitor.visit(self.index);
         visitor.visit(self.obj);
         if let Some(local_reg) = self.local_reg
-            && !same_item_object(
-                &**crate::graph::unit_arena::must_rc(local_reg),
-                &**crate::graph::unit_arena::must_rc(self.index),
-            )
+            && local_reg != self.index
         {
             visitor.visit(local_reg);
         }

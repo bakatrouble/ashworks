@@ -242,9 +242,8 @@ dyn-target|flash/abc/avm2/model/alchemy_load_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/alchemy_sign_extend_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/alchemy_store_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/apply_type_avm2_item.rs|1
-dyn-target|flash/abc/avm2/model/avm2_item/format_property.rs|5
-dyn-target|flash/abc/avm2/model/avm2_item/identity.rs|9
-dyn-target|flash/abc/avm2/model/avm2_item/mod.rs|2
+dyn-target|flash/abc/avm2/model/avm2_item/format_property.rs|2
+dyn-target|flash/abc/avm2/model/avm2_item/mod.rs|1
 dyn-target|flash/abc/avm2/model/avm2_item/objects_hash_code_module.rs|1
 dyn-target|flash/abc/avm2/model/boolean_avm2_item.rs|1
 dyn-target|flash/abc/avm2/model/call_avm2_item.rs|1

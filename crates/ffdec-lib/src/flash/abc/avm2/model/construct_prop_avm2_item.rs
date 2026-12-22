@@ -135,8 +135,8 @@ impl GraphTargetItem for ConstructPropAvm2Item {
             definition.render_as3()
         } else {
             format_property_tokens(
-                &**crate::graph::unit_arena::must_rc(self.object),
-                &**crate::graph::unit_arena::must_rc(self.property_name),
+                self.object,
+                self.property_name,
                 local_data,
                 self.is_static,
                 false,

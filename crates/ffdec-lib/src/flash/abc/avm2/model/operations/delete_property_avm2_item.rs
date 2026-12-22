@@ -138,8 +138,8 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let inner: String = if let Some(property_name) = &self.property_name {
             format_property_tokens(
-                &**crate::graph::unit_arena::must_rc(self.object),
-                &**crate::graph::unit_arena::must_rc(*property_name),
+                self.object,
+                *property_name,
                 local_data,
                 self.is_static,
                 false,

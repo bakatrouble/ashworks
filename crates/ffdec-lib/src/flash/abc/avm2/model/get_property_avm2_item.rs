@@ -154,8 +154,8 @@ impl GraphTargetItem for GetPropertyAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         format_property_tokens(
-            &**crate::graph::unit_arena::must_rc(self.object),
-            &**crate::graph::unit_arena::must_rc(self.property_name),
+            self.object,
+            self.property_name,
             local_data,
             self.is_static,
             self.null_condition,

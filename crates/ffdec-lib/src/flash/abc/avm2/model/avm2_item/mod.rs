@@ -161,11 +161,15 @@ pub trait Avm2Item: GraphTargetItem {
 
     /// Whether this item is identical to another after
     /// unwrapping local registers (Java `isIdentical`).
-    fn is_identical(&self, other: &dyn GraphTargetItem) -> bool
+    fn is_identical(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+        other: crate::graph::item_arena::ItemId,
+    ) -> bool
     where
         Self: Sized,
     {
-        items_are_identical(self, other)
+        items_are_identical(self_id, other)
     }
 }
 

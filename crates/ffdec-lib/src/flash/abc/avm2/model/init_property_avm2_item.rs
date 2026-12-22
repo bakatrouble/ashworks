@@ -216,8 +216,8 @@ impl GraphTargetItem for InitPropertyAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let head = format_property_tokens(
-            &**crate::graph::unit_arena::must_rc(self.object),
-            &**crate::graph::unit_arena::must_rc(self.property_name),
+            self.object,
+            self.property_name,
             local_data,
             self.is_static,
             false,

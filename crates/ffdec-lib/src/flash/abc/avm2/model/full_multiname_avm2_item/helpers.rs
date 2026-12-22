@@ -5,7 +5,6 @@
 use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::simple_value::SimpleValue;
 
-use crate::flash::abc::avm2::model::avm2_item::identity::{Unwrapped, same_item_object};
 use crate::flash::abc::avm2::model::avm2_item::{Avm2Item, Avm2ItemBase};
 
 use super::FullMultinameAvm2Item;
@@ -13,12 +12,11 @@ use super::FullMultinameAvm2Item;
 /// Whether two optional item references are the same
 /// object (Java `==` on unwrapped items; both absent
 /// counts as same here, mirroring Java null == null).
-pub(super) fn same_item_ref(a: Option<Unwrapped<'_>>, b: Option<Unwrapped<'_>>) -> bool {
-    match (a, b) {
-        (None, None) => true,
-        (Some(a_item), Some(b_item)) => same_item_object(a_item.as_dyn(), b_item.as_dyn()),
-        _ => false,
-    }
+pub(super) fn same_item_ref(
+    a: Option<crate::graph::item_arena::ItemId>,
+    b: Option<crate::graph::item_arena::ItemId>,
+) -> bool {
+    a == b
 }
 
 pub(super) fn objects_value_equals_opt(

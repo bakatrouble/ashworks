@@ -133,8 +133,8 @@ impl GraphTargetItem for CallPropertyAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let head = format_property_tokens(
-            &**crate::graph::unit_arena::must_rc(self.receiver),
-            &**crate::graph::unit_arena::must_rc(self.property_name),
+            self.receiver,
+            self.property_name,
             local_data,
             self.is_static,
             false,

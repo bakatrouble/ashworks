@@ -36,9 +36,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::type_item::TypeItem;
 
-pub(crate) use super::identity::{
-    Unwrapped, same_item_object, through_duplicate_ref, unwrap_local_reg_chain_ref,
-};
+pub(crate) use super::identity::{through_duplicate_id, unwrap_local_reg_chain_id};
 
 use super::{
     AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS, find_method_class, has_trait_named,
@@ -163,22 +161,23 @@ fn get_shadowed_trait_qualifier(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     clippy::expect_used,
-    unused_assignments,
-    reason = "Java formatProperty kept whole (single algorithm); holder overwritten before first read when no find-property"
+    reason = "Java formatProperty kept whole (single algorithm); unit arena installed by callers"
 )]
 pub fn format_property_tokens(
-    object: &dyn GraphTargetItem,
-    property_name: &dyn GraphTargetItem,
+    object: crate::graph::item_arena::ItemId,
+    property_name: crate::graph::item_arena::ItemId,
     local_data: &LocalData,
     is_static: bool,
     null_condition: bool,
 ) -> ItemTokens {
-    let mut empty = through_duplicate_ref(object)
-        .as_dyn()
-        .as_any()
-        .downcast_ref::<FindPropertyAvm2Item>()
-        .is_some();
-    if let Some(reg) = object.as_any().downcast_ref::<LocalRegAvm2Item>()
+    let object_rc = crate::graph::unit_arena::must_rc(object);
+    let mut empty = crate::graph::item_arena::with_item(through_duplicate_id(object), |item| {
+        item.as_any()
+            .downcast_ref::<FindPropertyAvm2Item>()
+            .is_some()
+    })
+    .unwrap_or_default();
+    if let Some(reg) = object_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
     {
         let through = crate::graph::item_arena::with_item(*computed, |item| {
@@ -200,30 +199,25 @@ pub fn format_property_tokens(
     // constructprop; the flag mutation is a printing
     // side effect on a shared item and is not applied in
     // the port — see module doc).
-    let mut effective_name: &dyn GraphTargetItem = property_name;
-    let mut fp_holder: Option<crate::graph::item_arena::ItemRc> = None;
-    let unwrapped = through_duplicate_ref(object);
-    if let Some(fp) = unwrapped
-        .as_dyn()
-        .as_any()
-        .downcast_ref::<FindPropertyAvm2Item>()
+    let mut effective_name = property_name;
+    let unwrapped = through_duplicate_id(object);
+    let unwrapped_rc = crate::graph::unit_arena::must_rc(unwrapped);
+    if let Some(fp) = unwrapped_rc.as_any().downcast_ref::<FindPropertyAvm2Item>()
         && crate::graph::unit_arena::must_rc(fp.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .is_some()
     {
-        fp_holder = Some(crate::graph::unit_arena::must_rc(fp.property_name));
-        if let Some(rc) = fp_holder.as_ref() {
-            effective_name = &***rc;
-        }
+        effective_name = fp.property_name;
     }
+    let effective_rc = crate::graph::unit_arena::must_rc(effective_name);
 
     let mut head: Option<String> = None;
     if !empty {
-        let object_tokens = object.tokens(local_data);
+        let object_tokens = object_rc.tokens(local_data);
         let renders_empty = object_tokens.renders_empty();
-        if object.get_precedence() > PRECEDENCE_PRIMARY
-            || object
+        if object_rc.get_precedence() > PRECEDENCE_PRIMARY
+            || object_rc
                 .as_any()
                 .downcast_ref::<IntegerValueAvm2Item>()
                 .is_some()
@@ -253,12 +247,12 @@ pub fn format_property_tokens(
             );
             parent_type = Some(TypeItem::from_chain(chain));
         }
-        let qualifier_toks: String = get_shadowed_trait_qualifier(local_data, effective_name)
+        let qualifier_toks: String = get_shadowed_trait_qualifier(local_data, &**effective_rc)
             .map_or_else(String::new, |qualifier| format!("{qualifier}."));
         // Java casts here for the name; unreachable when
         // `empty` came from a findproperty chain. Defensive
         // plain printing where Java would throw.
-        let name_toks: String = if let Some(full) = effective_name
+        let name_toks: String = if let Some(full) = effective_rc
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
         {
@@ -272,16 +266,16 @@ pub fn format_property_tokens(
             )
             .render_as3()
         } else {
-            effective_name.tokens(local_data).render_as3()
+            effective_rc.tokens(local_data).render_as3()
         };
         return ItemTokens::literal_as3(&format!("{qualifier_toks}{name_toks}"));
     }
 
-    if let Some(full) = effective_name
+    if let Some(full) = effective_rc
         .as_any()
         .downcast_ref::<FullMultinameAvm2Item>()
     {
-        let return_type = object.return_type();
+        let return_type = object_rc.return_type();
         let operator = if null_condition { "?." } else { "." };
         let multiname_index = full.multiname_index;
         let constants = local_data.constants_avm2.as_deref();
@@ -380,6 +374,6 @@ pub fn format_property_tokens(
     ItemTokens::literal_as3(&format!(
         "{}[{}]",
         head.unwrap_or_default(),
-        effective_name.tokens(local_data).render_as3()
+        effective_rc.tokens(local_data).render_as3()
     ))
 }

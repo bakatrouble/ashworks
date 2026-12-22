@@ -161,7 +161,14 @@ fn format_property(
     is_static: bool,
     null_condition: bool,
 ) -> String {
-    format_property_tokens(object, property, local_data, is_static, null_condition).render_as3()
+    format_property_tokens(
+        ffdec_lib::graph::item_arena::alloc_current(object.clone_box()),
+        ffdec_lib::graph::item_arena::alloc_current(property.clone_box()),
+        local_data,
+        is_static,
+        null_condition,
+    )
+    .render_as3()
 }
 
 #[test]
@@ -239,13 +246,12 @@ fn is_identical_and_must_stay_intact() {
         Some(ffdec_lib::graph::item_arena::alloc_current(computed)),
         None,
     );
-    let computed_rc =
-        ffdec_lib::graph::unit_arena::must_rc(reg.computed_value.expect("computed value"));
-    let computed_ref: &dyn GraphTargetItem = &**computed_rc;
-    assert!(reg.is_identical(computed_ref));
-    assert!(items_are_identical(&reg, computed_ref));
-    let other_null = NullAvm2Item::new(None, None);
-    assert!(!reg.is_identical(&other_null));
+    let computed_id = reg.computed_value.expect("computed value");
+    let reg_id = ffdec_lib::graph::item_arena::alloc_current(Box::new(reg));
+    assert!(items_are_identical(reg_id, computed_id));
+    let other_null_id =
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(None, None)));
+    assert!(!items_are_identical(reg_id, other_null_id));
     assert!(!must_stay_intact1(
         ffdec_lib::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(None, None)))
     ));
