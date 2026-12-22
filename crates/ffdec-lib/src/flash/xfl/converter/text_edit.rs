@@ -5,6 +5,7 @@
 
 use ash_xfl::{RawAttrs, TextData, TextRun, TimelineElement};
 
+use crate::flash::tags::define_edit_text_tag::DefineEditTextTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::matrix::Matrix;
 
@@ -15,30 +16,28 @@ use super::text::{base_element, csm_settings, twip_to_pixel};
 use super::text_layout::{FontInfo, font_info};
 use crate::flash::types::filters::filter::Filter;
 
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
-pub fn convert_edit_text(
+/// Font rendering state of an edit text.
+struct EditFontState {
+    mode: String,
+    anti_alias: Option<(f32, f32)>,
+    font_id: Option<i32>,
+    info: FontInfo,
+}
+
+/// Resolves font rendering mode, anti-alias settings,
+/// font id, and font info for an edit text.
+fn edit_font_state(
     converter: &mut Converter<'_>,
     character_id: i32,
-    matrix: &Matrix,
-    filters: &[Option<Filter>],
-    instance_name: Option<&str>,
-) -> Option<TimelineElement> {
-    let tag = converter.swf.get_character(character_id)?;
-    let det = match tag {
-        ResolvedTag::DefineEditText(t) => t.clone(),
-        _ => return None,
-    };
-    let mut font_rendering_mode = "standard".to_string();
+    det: &DefineEditTextTag,
+) -> EditFontState {
+    let mut mode = "standard".to_string();
     let mut anti_alias: Option<(f32, f32)> = None;
     if let Some((thickness, sharpness)) = csm_settings(converter, character_id) {
         if thickness == 0.0 && sharpness == 0.0 {
-            font_rendering_mode.clear();
+            mode.clear();
         } else {
-            font_rendering_mode = "customThicknessSharpness".to_string();
+            mode = "customThicknessSharpness".to_string();
         }
         anti_alias = Some((thickness, sharpness));
     }
@@ -54,24 +53,31 @@ pub fn convert_edit_text(
     };
     let info = font_id.map_or_else(FontInfo::default, |id| font_info(converter, id));
     if info.small() {
-        font_rendering_mode = "bitmap".to_string();
+        mode = "bitmap".to_string();
     }
     if !det.use_outlines {
-        font_rendering_mode = "device".to_string();
+        mode = "device".to_string();
     }
-    let (dynamic, input) = if det.was_static {
-        (false, false)
-    } else if det.read_only {
-        (true, false)
-    } else {
-        (true, true)
-    };
+    EditFontState {
+        mode,
+        anti_alias,
+        font_id,
+        info,
+    }
+}
+
+/// Element raw attrs plus pixel width/height of an edit text.
+fn edit_text_raw_attrs(
+    det: &DefineEditTextTag,
+    mode: String,
+    anti_alias: Option<(f32, f32)>,
+) -> (RawAttrs, f64, f64) {
     let mut raw_attrs = RawAttrs::new();
     if det.auto_size {
         raw_attrs.insert("autoExpand".to_string(), "true".to_string());
     }
-    if !font_rendering_mode.is_empty() {
-        raw_attrs.insert("fontRenderingMode".to_string(), font_rendering_mode);
+    if !mode.is_empty() {
+        raw_attrs.insert("fontRenderingMode".to_string(), mode);
     }
     if let Some((thickness, sharpness)) = anti_alias {
         raw_attrs.insert("antiAliasSharpness".to_string(), format!("{sharpness}"));
@@ -103,24 +109,11 @@ pub fn convert_edit_text(
     if !det.variable_name.is_empty() {
         raw_attrs.insert("variableName".to_string(), det.variable_name.clone());
     }
-    // Matrix with bounds-origin offset (Java
-    // preConcatenate translate(Xmin+40, Ymin+40)).
-    let offset = Matrix {
-        translate_x: det.bounds.x_min + 40,
-        translate_y: det.bounds.y_min + 40,
-        ..Matrix::default()
-    };
-    let composed = compose_matrices(&offset, matrix);
-    let mut element = base_element(ash_xfl::ElementKind::Text, matrix, raw_attrs);
-    element.matrix = Some(composed);
-    element.name = instance_name.map(str::to_string);
-    element.filters = convert_filters(filters);
+    (raw_attrs, width, height)
+}
 
-    let txt = if det.has_text {
-        det.initial_text.clone().unwrap_or_default()
-    } else {
-        String::new()
-    };
+/// Run raw attrs, alignment, and line spacing of an edit text.
+fn edit_text_run_attrs(det: &DefineEditTextTag) -> (RawAttrs, Option<String>, i32) {
     let mut alignment = None;
     let (mut indent, mut left_margin, mut right_margin, mut line_spacing) = (-1, -1, -1, -1);
     if det.has_layout {
@@ -169,6 +162,18 @@ pub fn convert_edit_text(
         );
     }
     run_raw.insert("autoKern".to_string(), "false".to_string());
+    (run_raw, alignment, line_spacing)
+}
+
+/// Face and size of an edit text run; also inserts the
+/// fill color/alpha attrs into the run attrs.
+fn edit_text_face(
+    converter: &mut Converter<'_>,
+    det: &DefineEditTextTag,
+    font_id: Option<i32>,
+    info: &FontInfo,
+    run_raw: &mut RawAttrs,
+) -> (Option<String>, Option<f64>, Option<f64>) {
     let mut size = None;
     let mut bitmap_size = None;
     if font_id.is_some() && det.font_height > -1 {
@@ -198,6 +203,55 @@ pub fn convert_edit_text(
             format!("{}", f64::from(color.alpha) / 255.0),
         );
     }
+    (face, size, bitmap_size)
+}
+
+pub fn convert_edit_text(
+    converter: &mut Converter<'_>,
+    character_id: i32,
+    matrix: &Matrix,
+    filters: &[Option<Filter>],
+    instance_name: Option<&str>,
+) -> Option<TimelineElement> {
+    let tag = converter.swf.get_character(character_id)?;
+    let det = match tag {
+        ResolvedTag::DefineEditText(t) => t.clone(),
+        _ => return None,
+    };
+    let EditFontState {
+        mode,
+        anti_alias,
+        font_id,
+        info,
+    } = edit_font_state(converter, character_id, &det);
+    let (dynamic, input) = if det.was_static {
+        (false, false)
+    } else if det.read_only {
+        (true, false)
+    } else {
+        (true, true)
+    };
+    let (raw_attrs, width, height) = edit_text_raw_attrs(&det, mode, anti_alias);
+    // Matrix with bounds-origin offset (Java
+    // preConcatenate translate(Xmin+40, Ymin+40)).
+    let offset = Matrix {
+        translate_x: det.bounds.x_min + 40,
+        translate_y: det.bounds.y_min + 40,
+        ..Matrix::default()
+    };
+    let composed = compose_matrices(&offset, matrix);
+    let mut element = base_element(ash_xfl::ElementKind::Text, matrix, raw_attrs);
+    element.matrix = Some(composed);
+    element.name = instance_name.map(str::to_string);
+    element.filters = convert_filters(filters);
+
+    let txt = if det.has_text {
+        det.initial_text.clone().unwrap_or_default()
+    } else {
+        String::new()
+    };
+    let (mut run_raw, alignment, line_spacing) = edit_text_run_attrs(&det);
+    let (face, size, bitmap_size) = edit_text_face(converter, &det, font_id, &info, &mut run_raw);
     element.text = Some(TextData {
         dynamic,
         input,
