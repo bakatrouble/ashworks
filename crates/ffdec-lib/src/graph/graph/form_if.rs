@@ -103,11 +103,172 @@ pub(crate) struct FormIfOrShortCircuitArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a
     pub nps: &'a11 [GraphPartRef],
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-)]
+/// Short-circuit preparation bundle.
+struct ShortCircuitPrep {
+    condition: ExprRef,
+    right_side: Option<ExprRef>,
+    first_is_pop: bool,
+    last_index: i32,
+}
+
+/// Swaps branches when only false is present, then
+/// prepares the short-circuit condition.
+fn prepare_short_circuit(
+    graph: &mut GraphContext,
+    current_ret: &StmtList,
+    stack: &mut TranslateStack,
+    expr: &mut ExprRef,
+    on_true: &mut StmtList,
+    on_false: &mut StmtList,
+) -> ShortCircuitPrep {
+    if sl_is_empty(on_true) && !sl_is_empty(on_false) {
+        *expr = invert_cond(expr);
+        std::mem::swap(on_true, on_false);
+    }
+    // Borrowed reads: snapshot-cloning the
+    // branch list deep-cloned its whole subtree per if.
+    let last_index = i32::try_from(sl_len(on_true)).unwrap_or(i32::MAX) - 1;
+    let (right_side, first_is_pop) = {
+        let borrowed = on_true.borrow();
+        (
+            get_short_circuit_right_side(graph, borrowed.items()),
+            borrowed
+                .items()
+                .first()
+                .is_some_and(|item| matches!(item, Stmt::Pop(..))),
+        )
+    };
+    let mut condition = expr.clone();
+    if right_side.is_some() {
+        // Java passes the live currentRet list; the base
+        // hook is identity (documented deviation).
+        let mut snapshot = sl_snapshot(current_ret);
+        condition = prepare_short_circuit_condition(graph, condition, &mut snapshot, stack);
+    }
+    ShortCircuitPrep {
+        condition,
+        right_side,
+        first_is_pop,
+        last_index,
+    }
+}
+
+/// Whether a side matches the previous value through dups
+/// (the legacy repeated-value gate keys on item output
+/// positions, which IR expressions do not carry).
+fn side_matches_dup(side: &ExprRef, prev_through_dup: &ExprRef) -> bool {
+    is_dup_expr(side) || not_coerced(side) == *prev_through_dup
+}
+
+/// Pushes a short-circuit binary, hiding empty sides.
+fn push_short_circuit_binary(
+    stack: &mut TranslateStack,
+    op: BinOp,
+    prev_expr: ExprRef,
+    right_side: ExprRef,
+    hide_value: bool,
+) {
+    if is_lit_bool(&prev_expr, hide_value) {
+        stack.push_ir_only(right_side);
+    } else if is_lit_bool(&right_side, hide_value) {
+        stack.push_ir_only(prev_expr);
+    } else {
+        let line = prev_expr.line;
+        stack.push_ir_only(crate::ir::Expr::at(
+            ExprKind::Binary {
+                op,
+                left: prev_expr,
+                right: right_side,
+                coerce_left: None,
+                coerce_right: None,
+            },
+            line,
+        ));
+    }
+}
+
+/// Arguments for [`try_short_circuit_form`].
+struct FormShortCircuitArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
+    graph: &'a1 mut GraphContext,
+    cx: &'a3 mut PrintCx<'a2>,
+    stack: &'a4 mut TranslateStack,
+    current_ret: &'a5 StmtList,
+    condition: &'a5 ExprRef,
+    right_side: Option<ExprRef>,
+}
+
+/// Short-circuit formation over the popped previous value;
+/// returns the resulting `is_if` flag.
+fn try_short_circuit_form(args: FormShortCircuitArgs<'_, '_, '_, '_, '_>) -> bool {
+    let FormShortCircuitArgs {
+        graph,
+        cx,
+        stack,
+        current_ret,
+        condition,
+        right_side,
+    } = args;
+    let Some(right_side) = right_side else {
+        return true;
+    };
+    let ld = cx.ir_ld();
+    let dialect = cx.dialect();
+    let Some(original_prev) = stack.pop_ir(&ld, dialect) else {
+        return true;
+    };
+    let prev_box = original_prev.clone();
+    let left_side = strip_coerce(condition);
+    let inverted_left_side = match &left_side.kind {
+        ExprKind::Unary {
+            op: UnOp::Not,
+            operand,
+            ..
+        } => operand.clone(),
+        _ => invert_cond(&left_side),
+    };
+    let prev_through_dup = through_duplicate(&prev_box);
+    // Take the cell's items out (Java mutates
+    // the live list) instead of snapshot-clone
+    // + clone-write-back; restored
+    // below on paths that do not consume them.
+    let mut cur_vec = Some(sl_take_items(current_ret));
+    let matches_left = side_matches_dup(&left_side, &prev_through_dup);
+    let matches_inverted = side_matches_dup(&inverted_left_side, &prev_through_dup);
+    let mut is_if = true;
+    if matches_left || matches_inverted {
+        let side = if matches_left {
+            left_side.clone()
+        } else {
+            strip_coerce(&inverted_left_side)
+        };
+        let mut empty: Vec<Stmt> = Vec::new();
+        let cur_items = cur_vec.as_mut().unwrap_or(&mut empty);
+        let prev_expr =
+            get_short_circuit_left_side(graph, original_prev.clone(), &side, cur_items, stack);
+        sl_extend_plain(current_ret, cur_vec.take().unwrap_or_default());
+        is_if = false;
+        let (op, hide_value) = if matches_left {
+            (BinOp::Or, false)
+        } else {
+            (BinOp::And, true)
+        };
+        push_short_circuit_binary(stack, op, prev_expr, right_side, hide_value);
+    } else if is_lit_bool(&prev_through_dup, false) {
+        is_if = false;
+        let inverted_left = invert_cond(&left_side);
+        push_short_circuit_binary(stack, BinOp::And, inverted_left, right_side, true);
+    } else if is_lit_bool(&prev_through_dup, true) {
+        is_if = false;
+        push_short_circuit_binary(stack, BinOp::Or, left_side.clone(), right_side, false);
+    } else {
+        stack.push_ir_only(original_prev);
+    }
+    if let Some(rest) = cur_vec.take() {
+        sl_extend_plain(current_ret, rest);
+    }
+    is_if
+}
+
 pub(crate) fn form_if_or_short_circuit(
     args: FormIfOrShortCircuitArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) {
@@ -124,152 +285,28 @@ pub(crate) fn form_if_or_short_circuit(
         nps,
     } = args;
     let line_start = cx.local_data.borrow().line_start_instruction();
+    let prep = prepare_short_circuit(graph, current_ret, stack, expr, on_true, on_false);
+    let ShortCircuitPrep {
+        condition: short_circuit_condition,
+        right_side: short_circuit_right_side,
+        first_is_pop,
+        last_index,
+    } = prep;
     let mut is_if = true;
-    if sl_is_empty(on_true) && !sl_is_empty(on_false) {
-        *expr = invert_cond(expr);
-        std::mem::swap(on_true, on_false);
-    }
-    let last_index = i32::try_from(sl_len(on_true)).unwrap_or(i32::MAX) - 1;
-    // Borrowed reads: snapshot-cloning the
-    // branch list deep-cloned its whole subtree per if.
-    let (short_circuit_right_side, first_is_pop) = {
-        let borrowed = on_true.borrow();
-        (
-            get_short_circuit_right_side(graph, borrowed.items()),
-            borrowed
-                .items()
-                .first()
-                .is_some_and(|item| matches!(item, Stmt::Pop(..))),
-        )
-    };
-    let mut short_circuit_condition = expr.clone();
-    if short_circuit_right_side.is_some() {
-        // Java passes the live currentRet list; the base
-        // hook is identity (documented deviation).
-        let mut snapshot = sl_snapshot(current_ret);
-        short_circuit_condition =
-            prepare_short_circuit_condition(graph, short_circuit_condition, &mut snapshot, stack);
-    }
     if !stack.is_empty()
         && last_index >= 0
         && first_is_pop
         && (last_index == 0 || short_circuit_right_side.is_some())
     {
         if last_index > 0 {
-            if let Some(right_side) = short_circuit_right_side {
-                let ld = cx.ir_ld();
-                let dialect = cx.dialect();
-                if let Some(original_prev) = stack.pop_ir(&ld, dialect) {
-                    let prev_box = original_prev.clone();
-                    let left_side = strip_coerce(&short_circuit_condition);
-                    let inverted_left_side = match &left_side.kind {
-                        ExprKind::Unary {
-                            op: UnOp::Not,
-                            operand,
-                            ..
-                        } => operand.clone(),
-                        _ => invert_cond(&left_side),
-                    };
-                    // The legacy repeated-value gate keys
-                    // on item output positions, which IR
-                    // expressions do not carry; it never
-                    // fires in the flip (dual-runs judge).
-                    let can_match_repeated = false;
-                    let prev_through_dup = through_duplicate(&prev_box);
-                    let identical = |a: &ExprRef, b: &ExprRef| a == b;
-                    // Take the cell's items out (Java mutates
-                    // the live list) instead of snapshot-clone
-                    // + clone-write-back; restored
-                    // below on paths that do not consume them.
-                    let mut cur_vec = Some(sl_take_items(current_ret));
-                    let matches_left = is_dup_expr(&left_side)
-                        || identical(&not_coerced(&left_side), &prev_through_dup)
-                        || (can_match_repeated && not_coerced(&left_side) == prev_through_dup);
-                    let matches_inverted = is_dup_expr(&inverted_left_side)
-                        || identical(&not_coerced(&inverted_left_side), &prev_through_dup)
-                        || (can_match_repeated
-                            && not_coerced(&inverted_left_side) == prev_through_dup);
-                    let hide_empty_true_false = true;
-                    let push_binary =
-                        |stack: &mut TranslateStack, op: BinOp, left: ExprRef, right: ExprRef| {
-                            let line = left.line;
-                            stack.push_ir_only(crate::ir::Expr::at(
-                                ExprKind::Binary {
-                                    op,
-                                    left,
-                                    right,
-                                    coerce_left: None,
-                                    coerce_right: None,
-                                },
-                                line,
-                            ));
-                        };
-                    if matches_left {
-                        let mut empty: Vec<Stmt> = Vec::new();
-                        let cur_items = cur_vec.as_mut().unwrap_or(&mut empty);
-                        let prev_expr = get_short_circuit_left_side(
-                            graph,
-                            original_prev.clone(),
-                            &left_side,
-                            cur_items,
-                            stack,
-                        );
-                        sl_extend_plain(current_ret, cur_vec.take().unwrap_or_default());
-                        is_if = false;
-                        if hide_empty_true_false && is_lit_bool(&prev_expr, false) {
-                            stack.push_ir_only(right_side);
-                        } else if hide_empty_true_false && is_lit_bool(&right_side, false) {
-                            stack.push_ir_only(prev_expr);
-                        } else {
-                            push_binary(stack, BinOp::Or, prev_expr, right_side);
-                        }
-                    } else if matches_inverted {
-                        let inverted_no_dup = strip_coerce(&inverted_left_side);
-                        let mut empty: Vec<Stmt> = Vec::new();
-                        let cur_items = cur_vec.as_mut().unwrap_or(&mut empty);
-                        let prev_expr = get_short_circuit_left_side(
-                            graph,
-                            original_prev.clone(),
-                            &inverted_no_dup,
-                            cur_items,
-                            stack,
-                        );
-                        sl_extend_plain(current_ret, cur_vec.take().unwrap_or_default());
-                        is_if = false;
-                        if hide_empty_true_false && is_lit_bool(&prev_expr, true) {
-                            stack.push_ir_only(right_side);
-                        } else if hide_empty_true_false && is_lit_bool(&right_side, true) {
-                            stack.push_ir_only(prev_expr);
-                        } else {
-                            push_binary(stack, BinOp::And, prev_expr, right_side);
-                        }
-                    } else if is_lit_bool(&prev_through_dup, false) {
-                        is_if = false;
-                        let inverted_left = invert_cond(&left_side);
-                        if hide_empty_true_false && is_lit_bool(&inverted_left, true) {
-                            stack.push_ir_only(right_side);
-                        } else if hide_empty_true_false && is_lit_bool(&right_side, true) {
-                            stack.push_ir_only(inverted_left);
-                        } else {
-                            push_binary(stack, BinOp::And, inverted_left, right_side);
-                        }
-                    } else if is_lit_bool(&prev_through_dup, true) {
-                        is_if = false;
-                        if hide_empty_true_false && is_lit_bool(&left_side, false) {
-                            stack.push_ir_only(right_side);
-                        } else if hide_empty_true_false && is_lit_bool(&right_side, false) {
-                            stack.push_ir_only(left_side.clone());
-                        } else {
-                            push_binary(stack, BinOp::Or, left_side.clone(), right_side);
-                        }
-                    } else {
-                        stack.push_ir_only(original_prev);
-                    }
-                    if let Some(rest) = cur_vec.take() {
-                        sl_extend_plain(current_ret, rest);
-                    }
-                }
-            }
+            is_if = try_short_circuit_form(FormShortCircuitArgs {
+                graph: &mut *graph,
+                cx: &mut *cx,
+                stack,
+                current_ret,
+                condition: &short_circuit_condition,
+                right_side: short_circuit_right_side,
+            });
         } else {
             is_if = false;
         }
