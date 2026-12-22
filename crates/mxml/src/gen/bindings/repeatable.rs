@@ -106,7 +106,7 @@ impl Codegen<'_> {
                 "                ",
                 format!("var result:* = ({source});"),
             ));
-            e.push_line(&super::super::render::indented(
+            e.push_line(&indented(
                 "                ",
                 "return (result == undefined ? null : String(result));",
             ));

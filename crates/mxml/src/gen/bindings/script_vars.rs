@@ -116,7 +116,7 @@ impl Codegen<'_> {
                             ty = Some(if rest.is_empty() {
                                 tokens
                                     .get(i + 3)
-                                    .map_or_else(String::new, std::string::ToString::to_string)
+                                    .map_or_else(String::new, ToString::to_string)
                             } else {
                                 rest.to_string()
                             });

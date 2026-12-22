@@ -106,7 +106,7 @@ const MX_EFFECTS: &[&str] = &[
 
 /// `checkMxmlNamespace` (`InterfaceCompiler.java:667-678`): macromedia
 /// namespaces are rejected before base-class resolution.
-pub(crate) fn check_root_namespace(tag: &crate::dom::Tag) -> Result<(), GenError> {
+pub(crate) fn check_root_namespace(tag: &Tag) -> Result<(), GenError> {
     if matches!(
         tag.namespace.as_str(),
         "http://www.macromedia.com/2003/mxml" | "http://www.macromedia.com/2005/mxml"

@@ -21,7 +21,7 @@ impl Codegen<'_> {
                 &indented("                ", format!("var result:* = ({source});")),
                 mxml_line,
             );
-            e.push_line(&super::super::render::indented(
+            e.push_line(&indented(
                 "                ",
                 "return (result == undefined ? null : String(result));",
             ));

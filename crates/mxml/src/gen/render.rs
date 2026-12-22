@@ -41,7 +41,7 @@ fn print_stmt(stmt: Stmt) -> String {
 
 /// Print one expression as a fragment.
 fn print_expr(expr: Expr) -> String {
-    print_stmt(Stmt::new(ash_ast::as3::ast::StmtKind::Expr(expr)))
+    print_stmt(Stmt::new(StmtKind::Expr(expr)))
         .trim_end_matches(';')
         .to_string()
 }

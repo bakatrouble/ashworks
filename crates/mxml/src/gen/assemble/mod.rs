@@ -33,11 +33,8 @@ impl Codegen<'_> {
             }
             None => self.opts.main_document,
         };
-        let styles_init = self::trailing::needs_styles_init(
-            !style_rules.is_empty(),
-            flex_application,
-            &self.metadata,
-        );
+        let styles_init =
+            trailing::needs_styles_init(!style_rules.is_empty(), flex_application, &self.metadata);
         self.prepare_bindings(&class_name);
         self.prepare_state_interfaces();
         // Unconditional `ClassDef` import seed; MXML 2006 seeds
@@ -212,7 +209,7 @@ impl Codegen<'_> {
         }
         e.push_line(&super::render::open_brace(""));
         e.push_blank();
-        self::trailing::emit_members(
+        trailing::emit_members(
             e,
             &self.members,
             self.opts.component_model.as_ref(),

@@ -126,7 +126,7 @@ pub(crate) struct ContentSibling {
 /// (`MxmlDocument.ensureId`, MxmlDocument.java:807-822).
 pub(crate) fn content_sibling_id(
     codegen: &super::super::Codegen<'_>,
-    attributes: &[crate::dom::Attribute],
+    attributes: &[Attribute],
     call: &str,
 ) -> Option<String> {
     if let Some(id) = codegen.id_value(attributes) {

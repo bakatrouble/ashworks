@@ -188,13 +188,13 @@ pub enum GenError {
     /// site) instead of bailing on the first; the driver renders them
     /// with source excerpts.
     #[error("{}", validation_errors_text(errors))]
-    Validation { errors: Vec<model::ValidationError> },
+    Validation { errors: Vec<ValidationError> },
 }
 
 /// One message per validation error, newline-separated (empty for none).
 /// The manual `Display` impl wrote the first message plain and prefixed
 /// every later one with `writeln!`.
-fn validation_errors_text(errors: &[model::ValidationError]) -> String {
+fn validation_errors_text(errors: &[ValidationError]) -> String {
     let mut out = String::new();
     for (index, error) in errors.iter().enumerate() {
         if index > 0 {

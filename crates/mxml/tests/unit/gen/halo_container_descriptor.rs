@@ -158,7 +158,7 @@ fn gen_root_doc(
     let doc = parse(doc_text).unwrap();
     let mut opts = GenOptions::new("", class);
     opts.component_model = Some(Arc::new(HaloRootModel));
-    ash_mxml::r#gen::generate(&doc, &opts)
+    generate(&doc, &opts)
 }
 
 #[test]

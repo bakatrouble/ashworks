@@ -277,19 +277,16 @@ impl Codegen<'_> {
                 }
                 Node::Binding { attributes, line } => {
                     let source = super::super::values::strip_braces(
-                        &super::super::exprs::attr_value(attributes, "source").unwrap_or_default(),
+                        &attr_value(attributes, "source").unwrap_or_default(),
                     );
-                    let dest = super::super::exprs::attr_value(attributes, "destination")
-                        .unwrap_or_default();
+                    let dest = attr_value(attributes, "destination").unwrap_or_default();
                     if !source.is_empty() && !dest.is_empty() {
                         self.has_binding_tags = true;
                         self.bindings.push(super::super::PendingBinding {
                             source,
                             dest,
                             explicit_setter: true,
-                            two_way: if super::super::exprs::attr_value(attributes, "twoWay")
-                                .as_deref()
-                                == Some("true")
+                            two_way: if attr_value(attributes, "twoWay").as_deref() == Some("true")
                             {
                                 super::super::TwoWayDest::FxRootOnly
                             } else {

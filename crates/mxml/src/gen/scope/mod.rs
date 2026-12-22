@@ -98,7 +98,7 @@ pub(crate) struct Codegen<'a> {
     /// (`basedOn`, …), from the pre-scan
     /// (`StatesModel.State.generateDefinitionBody`,
     /// StatesModel.java:1194-1211).
-    pub(crate) state_props: std::collections::BTreeMap<String, Vec<(String, super::Frag)>>,
+    pub(crate) state_props: BTreeMap<String, Vec<(String, super::Frag)>>,
     /// State-group name -> member state names, in first-appearance
     /// order (`DocumentInfo.addStateGroup`, DocumentInfo.java:310-322;
     /// expanded by `StatesModel.expandState`, StatesModel.java:591-606);
@@ -191,7 +191,7 @@ impl<'a> Codegen<'a> {
             xml_roots: BTreeSet::new(),
             has_binding_tags: false,
             state_names: Vec::new(),
-            state_props: std::collections::BTreeMap::new(),
+            state_props: BTreeMap::new(),
             state_groups: Vec::new(),
             state_specifics: Vec::new(),
             reparents: super::reparent::ReparentState::default(),

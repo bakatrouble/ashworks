@@ -56,6 +56,6 @@ pub(super) fn emit_binding_dest(
             ));
             e.push_line(&super::super::render::punct_line("            ", "},"));
         }
-        None => e.push_line(&super::super::render::indented("            ", "null,")),
+        None => e.push_line(&indented("            ", "null,")),
     }
 }

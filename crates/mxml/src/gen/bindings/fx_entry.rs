@@ -25,12 +25,9 @@ impl Codegen<'_> {
         ));
         let public_src = self.is_public_source(source);
         if public_src {
-            e.push_line(&super::super::render::indented("            ", "null,"));
+            e.push_line(&indented("            ", "null,"));
         } else {
-            e.push_line(&super::super::render::indented(
-                "            ",
-                "function():*",
-            ));
+            e.push_line(&indented("            ", "function():*"));
             e.push_line(&super::super::render::open_brace("            "));
             e.embed_line_compile_only(
                 &indented("                ", format!("return ({source});")),
@@ -38,10 +35,7 @@ impl Codegen<'_> {
             );
             e.push_line(&super::super::render::punct_line("            ", "},"));
         }
-        e.push_line(&super::super::render::indented(
-            "            ",
-            "function(value:*):void",
-        ));
+        e.push_line(&indented("            ", "function(value:*):void"));
         e.push_line(&super::super::render::open_brace("            "));
         e.embed_line_compile_only(
             &indented("                ", format!("{dest} = value;")),

@@ -262,11 +262,7 @@ pub(super) fn resolve_text_runs(
 
 /// Declared ids in a default-content subtree, document order, deduped
 /// (`ValueInitializer.collectDeclarations`, ValueInitializer.java:652-669).
-pub(super) fn collect_declared_ids(
-    codegen: &super::super::Codegen<'_>,
-    node: &Node,
-    out: &mut Vec<String>,
-) {
+pub(super) fn collect_declared_ids(codegen: &Codegen<'_>, node: &Node, out: &mut Vec<String>) {
     let attrs = match node {
         Node::Component { attributes, .. }
         | Node::Application { attributes, .. }

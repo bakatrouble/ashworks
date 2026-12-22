@@ -49,10 +49,7 @@ impl Codegen<'_> {
             ));
         }
         e.push_blank();
-        e.push_line(&super::super::render::indented(
-            "        ",
-            "return result;",
-        ));
+        e.push_line(&indented("        ", "return result;"));
         e.push_line(&super::super::render::close_brace("    "));
     }
 
@@ -71,15 +68,12 @@ impl Codegen<'_> {
             "mx.binding.Binding",
             idx,
         ));
-        e.push_line(&super::super::render::indented(
-            "            ",
-            "function():*",
-        ));
+        e.push_line(&indented("            ", "function():*"));
         e.push_line(&super::super::render::open_brace("            "));
         e.push_blank();
         e.push_line(&indented("                ", format!("return {dest};")));
         e.push_line(&super::super::render::punct_line("            ", "},"));
-        e.push_line(&super::super::render::indented(
+        e.push_line(&indented(
             "            ",
             "function(_sourceFunctionReturnValue:*):void",
         ));

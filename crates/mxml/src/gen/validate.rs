@@ -316,7 +316,7 @@ impl super::Codegen<'_> {
         let Some(model) = self.opts.component_model.clone() else {
             return;
         };
-        let Some(mut checks) = super::validate::ElementValidator::new(
+        let Some(mut checks) = ElementValidator::new(
             model.as_ref(),
             class,
             line,

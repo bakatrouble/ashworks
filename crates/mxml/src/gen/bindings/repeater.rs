@@ -86,12 +86,7 @@ impl Codegen<'_> {
             "currentIndex" if segs.len() == 2 => Some((rep.to_string(), RepKind::CurrentIndex)),
             "currentItem" => Some((
                 rep.to_string(),
-                RepKind::CurrentItem(
-                    segs[2..]
-                        .iter()
-                        .map(std::string::ToString::to_string)
-                        .collect(),
-                ),
+                RepKind::CurrentItem(segs[2..].iter().map(ToString::to_string).collect()),
             )),
             _ => None,
         }
