@@ -16,8 +16,8 @@ use crate::graph::graph::finalize::FinalizeLoopArgs;
 use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
-use super::common_part::get_most_common_part;
 use super::finalize::finalize_loop;
+use super::get_loops_branches::walk_many_branches;
 use super::hooks::can_be_break_candidate;
 use super::hooks::check_get_loops_part;
 use super::hooks::part_is_switch;
@@ -248,11 +248,42 @@ pub(crate) fn get_loops_walk(args: GetLoopsWalkArgs<'_, '_, '_, '_, '_, '_, '_, 
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn walk_branches(args: WalkBranchesArgs<'_, '_, '_, '_, '_, '_, '_, '_>) -> Option<GraphPartRef> {
+    let next_parts = args.part.borrow().next_parts.clone();
+    if next_parts.len() == 2 && !part_is_switch(args.graph, args.part) {
+        walk_two_branches(args, &next_parts);
+        return None;
+    }
+    if next_parts.len() > 2 || part_is_switch(args.graph, args.part) {
+        walk_many_branches(args, &next_parts);
+        return None;
+    }
+    if next_parts.len() == 1 {
+        if !args.is_loop || !args.has_current_loop {
+            // Java also sets its (never-read) `first` flag.
+            return Some(next_parts[0].clone());
+        }
+        get_loops_walk(GetLoopsWalkArgs {
+            graph: args.graph,
+            code: args.code,
+            local_data: args.local_data,
+            part_in: &next_parts[0],
+            loops: args.loops,
+            throw_states: args.throw_states,
+            stop_part: args.stop_part,
+            first: false,
+            visited: args.visited,
+            level: args.level,
+        });
+    }
+    None
+}
+
+/// Two-successor branch of [`walk_branches`].
+fn walk_two_branches(
+    args: WalkBranchesArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
+    next_parts: &[GraphPartRef],
+) {
     let WalkBranchesArgs {
         graph,
         code,
@@ -263,16 +294,15 @@ fn walk_branches(args: WalkBranchesArgs<'_, '_, '_, '_, '_, '_, '_, '_>) -> Opti
         stop_part,
         visited,
         level,
-        is_loop,
-        has_current_loop,
+        is_loop: _,
+        has_current_loop: _,
     } = args;
-    let next_parts = part.borrow().next_parts.clone();
-    if next_parts.len() == 2 && !part_is_switch(graph, part) {
+    if true {
         let next = get_common_part(
             graph,
             local_data,
             Some(part),
-            &next_parts,
+            next_parts,
             loops.as_slice(),
             &*throw_states,
         );
@@ -322,71 +352,5 @@ fn walk_branches(args: WalkBranchesArgs<'_, '_, '_, '_, '_, '_, '_, '_>) -> Opti
                 level,
             });
         }
-    } else if next_parts.len() > 2 || part_is_switch(graph, part) {
-        let next = get_most_common_part(
-            graph,
-            local_data,
-            &next_parts,
-            loops.as_slice(),
-            &*throw_states,
-            stop_part.unwrap_or(&[]),
-        );
-        for p in &next_parts {
-            let mut stop2 = stop_part.map_or_else(Vec::new, <[GraphPartRef]>::to_vec);
-            if let Some(n) = &next {
-                stop2.push(n.clone());
-            }
-            for p2 in &next_parts {
-                if !Rc::ptr_eq(p2, p) && !contains_part(&stop2, p2) {
-                    stop2.push(p2.clone());
-                }
-            }
-            if next.as_ref().is_none_or(|n| !Rc::ptr_eq(n, p)) {
-                get_loops_walk(GetLoopsWalkArgs {
-                    graph,
-                    code,
-                    local_data,
-                    part_in: p,
-                    loops,
-                    throw_states,
-                    stop_part: Some(&stop2),
-                    first: false,
-                    visited,
-                    level: level + 1,
-                });
-            }
-        }
-        if let Some(n) = next {
-            get_loops_walk(GetLoopsWalkArgs {
-                graph,
-                code,
-                local_data,
-                part_in: &n,
-                loops,
-                throw_states,
-                stop_part,
-                first: false,
-                visited,
-                level,
-            });
-        }
-    } else if next_parts.len() == 1 {
-        if !is_loop || !has_current_loop {
-            // Java also sets its (never-read) `first` flag.
-            return Some(next_parts[0].clone());
-        }
-        get_loops_walk(GetLoopsWalkArgs {
-            graph,
-            code,
-            local_data,
-            part_in: &next_parts[0],
-            loops,
-            throw_states,
-            stop_part,
-            first: false,
-            visited,
-            level,
-        });
     }
-    None
 }

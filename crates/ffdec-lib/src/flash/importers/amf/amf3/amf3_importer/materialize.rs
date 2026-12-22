@@ -85,7 +85,6 @@ pub(crate) fn materialize(
 }
 
 #[expect(
-    clippy::too_many_lines,
     clippy::cast_precision_loss,
     reason = "branch-per-type conversions resolve switch; (double) cast on date millis"
 )]
@@ -124,6 +123,19 @@ fn materialize_object(
             memo_insert(memo, key, amf.clone());
             Ok(ImportedValue::Amf(amf))
         }
+        other => materialize_object_rest(value, object, memo, key, other),
+    }
+}
+
+/// Remaining type arms of [`materialize_object`].
+fn materialize_object_rest(
+    value: &JsValue,
+    object: &Rc<RefCell<JsObject>>,
+    memo: &mut Vec<(usize, Amf3Value)>,
+    key: usize,
+    type_str: &str,
+) -> Result<ImportedValue, AmfParseException> {
+    match type_str {
         "Object" => {
             if object.borrow().contains_key(&str_key("serialized")) {
                 // Java TODO branch: result stays the raw object.
