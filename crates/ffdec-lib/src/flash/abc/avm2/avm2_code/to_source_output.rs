@@ -124,13 +124,14 @@ pub struct ToSourceParams<'a> {
     pub code_snapshot: Rc<Avm2Code>,
 }
 
+/// Outcome of one source-output step.
+enum StepOutcome {
+    Advance,
+    Break,
+}
+
 impl Avm2Code {
     /// Java `toSourceOutput`.
-    #[expect(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     pub fn to_source_output(
         &mut self,
         params: &mut ToSourceParams<'_>,
@@ -161,140 +162,164 @@ impl Avm2Code {
         }
 
         let code_rc = params.code_snapshot.clone();
-        let mut local_data = LocalData::new();
-        local_data.abc = Some(params.abc.clone());
-        local_data.constants_avm2 = Some(Rc::new(Avm2ConstantPool::new(params.abc.clone())));
-        local_data.class_index = params.class_index;
-        local_data.script_index = params.script_index;
-        local_data.swf_version = params.swf_version;
-        local_data
-            .local_reg_names
-            .clone_from(&params.local_reg_names);
-        local_data
-            .fully_qualified_names
-            .clone_from(&params.fully_qualified_names);
-        local_data
-            .used_deobfuscations
-            .clone_from(&params.used_deobfuscations);
-        local_data.call_stack.clone_from(&params.call_stack);
-        local_data.seen_methods.clone_from(&params.seen_methods);
+        let mut local_data = make_source_local_data(params);
 
         let mut ip = params.start;
         let end = params.end;
         while ip <= end {
-            if ip >= visited.len() {
-                // Java throws ArrayIndexOutOfBounds past
-                // the code end; the port stops instead
-                // (documented guard).
-                break;
+            match self.source_step(params, visited, &mut local_data, &code_rc, &mut ip, end)? {
+                StepOutcome::Advance => {}
+                StepOutcome::Break => break,
             }
-            if visited[ip] {
-                break;
-            }
-            // Java AVM2Code.java:1938:
-            // `if (Configuration.simplifyExpressions.get())
-            // stack.simplify();` (default false).
-            if simplify_expressions() {
-                params.stack.simplify();
-            }
-            visited[ip] = true;
-            add_path_step();
-            let ins = self.code[ip].dup();
-            if params.stack.is_empty() {
-                *params.line_start_item = Some(Rc::new(ins.dup()));
-            }
-
-            // NewFunction followed by Pop: skip both
-            // (upstream special case).
-            if ins.definition.code == avm2_instructions::NewFunction
-                && ip < end
-                && self
-                    .code
-                    .get(ip + 1)
-                    .is_some_and(|next| next.definition.code == avm2_instructions::Pop)
-            {
-                ip += 2;
-                continue;
-            }
-
-            if ins.definition.code == avm2_instructions::Kill {
-                match kill_action(self, params, ip)? {
-                    KillAction::HandledSkip1 => {
-                        ip += 1;
-                        continue;
-                    }
-                    KillAction::HandledSkip2 => {
-                        ip += 2;
-                        continue;
-                    }
-                    KillAction::None => {}
-                }
-            }
-
-            if matches!(
-                ins.definition.code,
-                avm2_instructions::ReturnValue
-                    | avm2_instructions::ReturnVoid
-                    | avm2_instructions::Throw
-            ) {
-                translate_one(self, &code_rc, &mut local_data, params, &ins, ip);
-                break;
-            }
-
-            if ins.definition.code == avm2_instructions::NewFunction {
-                let (mut function_name, skip_to) = new_function_name_segment(self, params, ip);
-                translate_one(self, &code_rc, &mut local_data, params, &ins, ip);
-                params.stack.with_top_mut(|top_id| {
-                    if let Some(id) = top_id {
-                        with_item_mut(id, |item| {
-                            if let Some(function) =
-                                item.as_any_mut().downcast_mut::<NewFunctionAvm2Item>()
-                            {
-                                function.function_name = std::mem::take(&mut function_name);
-                            }
-                        });
-                    }
-                });
-                ip = skip_to.unwrap_or(ip);
-                ip += 1;
-                continue;
-            }
-
-            translate_one(self, &code_rc, &mut local_data, params, &ins, ip);
-
-            if params.stack.items().len() == 1
-                && let Some(set_local) = params
-                    .stack
-                    .peek_rc()
-                    .as_ref()
-                    .and_then(|peek| peek.as_any().downcast_ref::<SetLocalAvm2Item>())
-            {
-                // Java's identity set ported by source
-                // instruction address (gate):
-                // allocation addresses are unsound here —
-                // graph processing clones and drops items
-                // between recording and matching, so raw
-                // pointers miss their clones or false-hit
-                // after allocator reuse (nondeterministic
-                // hoisting). The setlocal's src address is
-                // stable across clones.
-                if let Some(key) = set_local
-                    .base()
-                    .src
-                    .as_ref()
-                    .and_then(|src| usize::try_from(src.get_address()).ok())
-                {
-                    let mut bottom = params.bottom_stack_set_locals.borrow_mut();
-                    if !bottom.contains(&key) {
-                        bottom.push(key);
-                    }
-                }
-            }
-
-            ip += 1;
         }
         Ok(())
     }
+
+    /// One source-output loop step over `*ip`.
+    fn source_step(
+        &mut self,
+        params: &mut ToSourceParams<'_>,
+        visited: &mut [bool],
+        local_data: &mut LocalData,
+        code_rc: &Rc<Avm2Code>,
+        ip: &mut usize,
+        end: usize,
+    ) -> Result<StepOutcome, ConvertException> {
+        if *ip >= visited.len() {
+            // Java throws ArrayIndexOutOfBounds past
+            // the code end; the port stops instead
+            // (documented guard).
+            return Ok(StepOutcome::Break);
+        }
+        if visited[*ip] {
+            return Ok(StepOutcome::Break);
+        }
+        // Java AVM2Code.java:1938:
+        // `if (Configuration.simplifyExpressions.get())
+        // stack.simplify();` (default false).
+        if simplify_expressions() {
+            params.stack.simplify();
+        }
+        visited[*ip] = true;
+        add_path_step();
+        let ins = self.code[*ip].dup();
+        if params.stack.is_empty() {
+            *params.line_start_item = Some(Rc::new(ins.dup()));
+        }
+
+        // NewFunction followed by Pop: skip both
+        // (upstream special case).
+        if ins.definition.code == avm2_instructions::NewFunction
+            && *ip < end
+            && self
+                .code
+                .get(*ip + 1)
+                .is_some_and(|next| next.definition.code == avm2_instructions::Pop)
+        {
+            *ip += 2;
+            return Ok(StepOutcome::Advance);
+        }
+
+        if ins.definition.code == avm2_instructions::Kill {
+            match kill_action(self, params, *ip)? {
+                KillAction::HandledSkip1 => {
+                    *ip += 1;
+                    return Ok(StepOutcome::Advance);
+                }
+                KillAction::HandledSkip2 => {
+                    *ip += 2;
+                    return Ok(StepOutcome::Advance);
+                }
+                KillAction::None => {}
+            }
+        }
+
+        if matches!(
+            ins.definition.code,
+            avm2_instructions::ReturnValue
+                | avm2_instructions::ReturnVoid
+                | avm2_instructions::Throw
+        ) {
+            translate_one(self, code_rc, local_data, params, &ins, *ip);
+            return Ok(StepOutcome::Break);
+        }
+
+        if ins.definition.code == avm2_instructions::NewFunction {
+            let (mut function_name, skip_to) = new_function_name_segment(self, params, *ip);
+            translate_one(self, code_rc, local_data, params, &ins, *ip);
+            params.stack.with_top_mut(|top_id| {
+                if let Some(id) = top_id {
+                    with_item_mut(id, |item| {
+                        if let Some(function) =
+                            item.as_any_mut().downcast_mut::<NewFunctionAvm2Item>()
+                        {
+                            function.function_name = std::mem::take(&mut function_name);
+                        }
+                    });
+                }
+            });
+            *ip = skip_to.unwrap_or(*ip);
+            *ip += 1;
+            return Ok(StepOutcome::Advance);
+        }
+
+        translate_one(self, code_rc, local_data, params, &ins, *ip);
+
+        if params.stack.items().len() == 1
+            && let Some(set_local) = params
+                .stack
+                .peek_rc()
+                .as_ref()
+                .and_then(|peek| peek.as_any().downcast_ref::<SetLocalAvm2Item>())
+        {
+            // Java's identity set ported by source
+            // instruction address (gate):
+            // allocation addresses are unsound here —
+            // graph processing clones and drops items
+            // between recording and matching, so raw
+            // pointers miss their clones or false-hit
+            // after allocator reuse (nondeterministic
+            // hoisting). The setlocal's src address is
+            // stable across clones.
+            if let Some(key) = set_local
+                .base()
+                .src
+                .as_ref()
+                .and_then(|src| usize::try_from(src.get_address()).ok())
+            {
+                let mut bottom = params.bottom_stack_set_locals.borrow_mut();
+                if !bottom.contains(&key) {
+                    bottom.push(key);
+                }
+            }
+        }
+
+        *ip += 1;
+        Ok(StepOutcome::Advance)
+    }
+}
+
+/// Source-output local data seeded from params.
+fn make_source_local_data(params: &ToSourceParams<'_>) -> LocalData {
+    let mut local_data = LocalData::new();
+    local_data.abc = Some(params.abc.clone());
+    local_data.constants_avm2 = Some(Rc::new(Avm2ConstantPool::new(params.abc.clone())));
+    local_data.class_index = params.class_index;
+    local_data.script_index = params.script_index;
+    local_data.swf_version = params.swf_version;
+    local_data
+        .local_reg_names
+        .clone_from(&params.local_reg_names);
+    local_data
+        .fully_qualified_names
+        .clone_from(&params.fully_qualified_names);
+    local_data
+        .used_deobfuscations
+        .clone_from(&params.used_deobfuscations);
+    local_data.call_stack.clone_from(&params.call_stack);
+    local_data.seen_methods.clone_from(&params.seen_methods);
+
+    local_data
 }
 
 fn translate_one(
