@@ -68,10 +68,6 @@ pub(super) fn collect_jump_addrs(items: &[Stmt], label_name: &str, out: &mut Vec
 
 /// Whether the shared tail can move (Java
 /// `canMoveConditionalTail`).
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(super) fn can_move_conditional_tail(
     root: &[Stmt],
     branch: &Stmt,
@@ -80,7 +76,18 @@ pub(super) fn can_move_conditional_tail(
     jump_addr: usize,
     dialect: Dialect,
 ) -> bool {
-    // Phase 1 over the root snapshot: structural counts.
+    let Some(counts) = count_label_defs_refs(root, label_name) else {
+        return false;
+    };
+    if counts != (1, 1) {
+        return false;
+    }
+    branch_tail_ok(branch, label_addr, jump_addr, dialect)
+}
+
+/// Phase 1 of [`can_move_conditional_tail`]: structural
+/// label/goto counts over the root snapshot.
+fn count_label_defs_refs(root: &[Stmt], label_name: &str) -> Option<(usize, usize)> {
     let mut definitions = 0;
     let mut references = 0;
     let mut visited: HashSet<usize> = HashSet::new();
@@ -88,7 +95,7 @@ pub(super) fn can_move_conditional_tail(
     while let Some(item) = pending.pop_front() {
         if !visited.insert(stmt_addr(item)) {
             if is_block_stmt(item) {
-                return false;
+                return None;
             }
             continue;
         }
@@ -101,7 +108,7 @@ pub(super) fn can_move_conditional_tail(
             && label.as_deref() == Some(label_name)
         {
             if body.is_some() {
-                return false;
+                return None;
             }
             references += 1;
         }
@@ -111,12 +118,13 @@ pub(super) fn can_move_conditional_tail(
             }
         }
     }
-    if definitions != 1 || references != 1 {
-        return false;
-    }
-    // Phase 2 over the live branch: only nested ifs, the
-    // label, and the jump may appear.
-    visited.clear();
+    Some((definitions, references))
+}
+
+/// Phase 2 of [`can_move_conditional_tail`]: only nested
+/// ifs, the label, and the jump may appear in the branch.
+fn branch_tail_ok(branch: &Stmt, label_addr: usize, jump_addr: usize, dialect: Dialect) -> bool {
+    let mut visited: HashSet<usize> = HashSet::new();
     let mut pending: VecDeque<&Stmt> = VecDeque::from([branch]);
     while let Some(item) = pending.pop_front() {
         let addr = stmt_addr(item);
@@ -142,16 +150,23 @@ pub(super) fn can_move_conditional_tail(
 
 /// Whether a nested tail can be structured (Java
 /// `canStructureNestedTail`).
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(super) fn can_structure_nested_tail(
     root: &[Stmt],
     label_name: &str,
     prefix: &[Stmt],
     dialect: Dialect,
 ) -> Option<usize> {
+    let jump_count = count_prefix_jumps(prefix, label_name, dialect)?;
+    let (definitions, root_gotos) = root_label_counts(root, label_name)?;
+    if definitions == 1 && root_gotos == jump_count {
+        Some(jump_count)
+    } else {
+        None
+    }
+}
+
+/// Prefix-walk jump count of [`can_structure_nested_tail`].
+fn count_prefix_jumps(prefix: &[Stmt], label_name: &str, dialect: Dialect) -> Option<usize> {
     let mut inner_loops: HashSet<i64> = HashSet::new();
     let mut visited: HashSet<usize> = HashSet::new();
     let mut pending: VecDeque<&Stmt> = prefix.iter().collect();
@@ -190,14 +205,15 @@ pub(super) fn can_structure_nested_tail(
             }
         }
     }
-    if jump_count == 0 {
-        return None;
-    }
-    // Root snapshot walk: exactly one definition, and
-    // every goto to the label is a counted jump.
+    Some(jump_count)
+}
+
+/// Root-snapshot label/goto counts of
+/// [`can_structure_nested_tail`].
+fn root_label_counts(root: &[Stmt], label_name: &str) -> Option<(usize, usize)> {
     let mut definitions = 0;
     let mut root_gotos = 0;
-    visited.clear();
+    let mut visited: HashSet<usize> = HashSet::new();
     let mut pending: VecDeque<&Stmt> = root.iter().collect();
     while let Some(item) = pending.pop_front() {
         if !visited.insert(stmt_addr(item)) {
@@ -225,11 +241,7 @@ pub(super) fn can_structure_nested_tail(
             }
         }
     }
-    if definitions == 1 && root_gotos == jump_count {
-        Some(jump_count)
-    } else {
-        None
-    }
+    Some((definitions, root_gotos))
 }
 
 /// Replaces tail jumps with breaks (Java
