@@ -17,10 +17,12 @@ use crate::graph::unit_arena::must_rc;
 
 fn phase_family_b_early(
     ctx: &mut ConvertCtx<'_>,
-    item: &dyn GraphTargetItem,
+    item_id: ItemId,
     any: &dyn std::any::Any,
     line: i32,
 ) -> ConvResult {
+    let item_rc = must_rc(item_id);
+    let item = &**item_rc;
     if let Some(v) = any.downcast_ref::<UnLoadMovieActionItem>() {
         return Some((
             "UnLoadMovieActionItem",
@@ -78,7 +80,7 @@ fn phase_family_b_early(
 
 fn phase_family_b_mid_a(
     ctx: &mut ConvertCtx<'_>,
-    _item: &dyn GraphTargetItem,
+    _item_id: ItemId,
     any: &dyn std::any::Any,
     line: i32,
 ) -> ConvResult {
@@ -150,7 +152,7 @@ fn phase_family_b_mid_a(
 
 fn phase_family_b_mid_b(
     ctx: &mut ConvertCtx<'_>,
-    _item: &dyn GraphTargetItem,
+    _item_id: ItemId,
     any: &dyn std::any::Any,
     line: i32,
 ) -> ConvResult {
@@ -208,23 +210,23 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Con
     let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
-    let r = phase_family_b_early(ctx, item, any, line);
+    let r = phase_family_b_early(ctx, item_id, any, line);
     if r.is_some() {
         return r;
     }
-    let r = phase_family_b_mid_a(ctx, item, any, line);
+    let r = phase_family_b_mid_a(ctx, item_id, any, line);
     if r.is_some() {
         return r;
     }
-    let r = phase_family_b_mid_b(ctx, item, any, line);
+    let r = phase_family_b_mid_b(ctx, item_id, any, line);
     if r.is_some() {
         return r;
     }
-    let r = super::part_b_late::phase_family_b_late(ctx, item, any, line);
+    let r = super::part_b_late::phase_family_b_late(ctx, item_id, any, line);
     if r.is_some() {
         return r;
     }
-    let r = super::part_b_late::phase_family_b_tail(ctx, item, any, line);
+    let r = super::part_b_late::phase_family_b_tail(ctx, item_id, any, line);
     if r.is_some() {
         return r;
     }

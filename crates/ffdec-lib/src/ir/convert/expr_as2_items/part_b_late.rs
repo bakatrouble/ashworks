@@ -8,11 +8,12 @@ use super::{
     MBStringLengthActionItem, PostDecrementActionItem, PostIncrementActionItem, TernarOpItem,
     TypeOfActionItem, UnOp, UnaryOpItemBase, call_name, convert_expr, int_expr,
 };
+use crate::graph::item_arena::ItemId;
 use crate::ir::ops::BinOp;
 
 pub(super) fn phase_family_b_late(
     ctx: &mut ConvertCtx<'_>,
-    _item: &dyn GraphTargetItem,
+    _item_id: ItemId,
     any: &dyn std::any::Any,
     line: i32,
 ) -> ConvResult {
@@ -110,7 +111,7 @@ pub(super) fn phase_family_b_late(
 
 pub(super) fn phase_family_b_tail(
     ctx: &mut ConvertCtx<'_>,
-    _item: &dyn GraphTargetItem,
+    _item_id: ItemId,
     any: &dyn std::any::Any,
     line: i32,
 ) -> ConvResult {
