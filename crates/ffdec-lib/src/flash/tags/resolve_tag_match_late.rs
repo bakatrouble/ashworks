@@ -38,10 +38,6 @@ use super::resolve_helpers::{data_range, resolve_with};
 /// Late-batch `resolveTag` arms (Java
 /// `SWFInputStream.resolveTag` cases 2, 4, 7, 10, 12,
 /// 11, 13, 17, 22, 23, 26, 32, 33, 34, 37, 39, 42, 46, 48, 51, 64, 70, 75, 83, 84, 91, 94).
-#[expect(
-    clippy::too_many_lines,
-    reason = "mirrors the upstream resolveTag switch arm-for-arm"
-)]
 pub(crate) fn resolve_tag_match_late(stub: &TagStub) -> Option<ResolvedTag> {
     let data = data_range(stub);
     match stub.tag.id {
@@ -135,6 +131,14 @@ pub(crate) fn resolve_tag_match_late(stub: &TagStub) -> Option<ResolvedTag> {
             |sis, data| Ok(DefineShape2Tag::from_data(sis, data)?),
             ResolvedTag::DefineShape2,
         )),
+        _ => resolve_tag_match_late_rest(stub),
+    }
+}
+
+/// Remaining late-batch `resolveTag` arms.
+fn resolve_tag_match_late_rest(stub: &TagStub) -> Option<ResolvedTag> {
+    let data = data_range(stub);
+    match stub.tag.id {
         DefineShape3Tag::ID => Some(resolve_with(
             stub,
             data,
