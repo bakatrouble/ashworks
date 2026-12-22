@@ -78,11 +78,6 @@ pub fn process_switches_with_loop(list: &mut Vec<Stmt>, last_loop_id: i64, suppo
 /// One switch (Java inline phases of `processSwitches`
 /// for a `SwitchItem`); `list` currently lacks the
 /// switch (it sits at index `i` logically).
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "flat dispatch kept together so every case is auditable in one place"
-)]
 fn process_one_switch(
     cases: &mut Vec<SwitchCase>,
     loop_id: i64,
@@ -91,42 +86,9 @@ fn process_one_switch(
     last_loop_id: i64,
     supports_labeled: bool,
 ) {
-    let break_count = cases.iter().fold(0usize, |count, case| {
-        count + count_breaks(&case.body, loop_id)
-    });
-    if break_count > 2 {
+    let Some((break_count, break_case_index)) = switch_break_gates(cases, loop_id) else {
         return;
-    }
-    if let Some(last_commands) = cases.last().map(|case| &case.body) {
-        if last_commands.is_empty() && break_count > 0 {
-            return;
-        }
-        if break_count > 0
-            && !last_commands.is_empty()
-            && !is_continue_or_exit(&last_commands[last_commands.len() - 1])
-        {
-            return;
-        }
-    }
-
-    let mut break_case_index: i32 = -1;
-    for (c, case) in cases.iter().enumerate() {
-        let commands = &case.body;
-        if !commands.is_empty()
-            && let Stmt::Break { loop_id: id, .. } = commands[commands.len() - 1]
-            && commands.len() == 1
-            && id == loop_id
-        {
-            break_case_index = i32::try_from(c).unwrap_or(i32::MAX);
-            break;
-        }
-        if c + 1 == cases.len()
-            && (commands.is_empty() || !is_continue_or_exit(&commands[commands.len() - 1]))
-        {
-            break_case_index = i32::try_from(c).unwrap_or(i32::MAX);
-            break;
-        }
-    }
+    };
 
     if break_count == 2 {
         if break_case_index <= 0 {
@@ -154,26 +116,11 @@ fn process_one_switch(
         }
     }
 
-    if has_continues && !supports_labeled {
-        let mut loop_control_moved = false;
-        if break_case_index > -1
-            && is_default_only_case(cases, usize::try_from(break_case_index).unwrap_or(0))
-        {
-            let commands = &mut cases[usize::try_from(break_case_index).unwrap_or(0)].body;
-            if let Some(last) = commands.last().cloned()
-                && is_loop_control(&last, last_loop_id)
-            {
-                commands.pop();
-                fix_switch_end(cases, loop_id);
-                // Switch is out of the list; inserting at i
-                // puts the command right after it on return.
-                list.insert(i, last);
-                loop_control_moved = true;
-            }
-        }
-        if loop_control_moved {
-            return;
-        }
+    if has_continues
+        && !supports_labeled
+        && move_default_loop_control(cases, loop_id, last_loop_id, list, i, break_case_index)
+    {
+        return;
     }
 
     if has_continues {
@@ -212,6 +159,77 @@ fn process_one_switch(
         }
     }
     fix_switch_end(cases, loop_id);
+}
+
+/// Break-count gates and break-case search of
+/// [`process_one_switch`]; `None` bails out.
+fn switch_break_gates(cases: &[SwitchCase], loop_id: i64) -> Option<(usize, i32)> {
+    let break_count = cases.iter().fold(0usize, |count, case| {
+        count + count_breaks(&case.body, loop_id)
+    });
+    if break_count > 2 {
+        return None;
+    }
+    if let Some(last_commands) = cases.last().map(|case| &case.body) {
+        if last_commands.is_empty() && break_count > 0 {
+            return None;
+        }
+        if break_count > 0
+            && !last_commands.is_empty()
+            && !is_continue_or_exit(&last_commands[last_commands.len() - 1])
+        {
+            return None;
+        }
+    }
+
+    let mut break_case_index: i32 = -1;
+    for (c, case) in cases.iter().enumerate() {
+        let commands = &case.body;
+        if !commands.is_empty()
+            && let Stmt::Break { loop_id: id, .. } = commands[commands.len() - 1]
+            && commands.len() == 1
+            && id == loop_id
+        {
+            break_case_index = i32::try_from(c).unwrap_or(i32::MAX);
+            break;
+        }
+        if c + 1 == cases.len()
+            && (commands.is_empty() || !is_continue_or_exit(&commands[commands.len() - 1]))
+        {
+            break_case_index = i32::try_from(c).unwrap_or(i32::MAX);
+            break;
+        }
+    }
+    Some((break_count, break_case_index))
+}
+
+/// Default-case loop-control move of
+/// [`process_one_switch`].
+fn move_default_loop_control(
+    cases: &mut Vec<SwitchCase>,
+    loop_id: i64,
+    last_loop_id: i64,
+    list: &mut Vec<Stmt>,
+    i: usize,
+    break_case_index: i32,
+) -> bool {
+    if break_case_index <= -1
+        || !is_default_only_case(cases, usize::try_from(break_case_index).unwrap_or(0))
+    {
+        return false;
+    }
+    let commands = &mut cases[usize::try_from(break_case_index).unwrap_or(0)].body;
+    if let Some(last) = commands.last().cloned()
+        && is_loop_control(&last, last_loop_id)
+    {
+        commands.pop();
+        fix_switch_end(cases, loop_id);
+        // Switch is out of the list; inserting at i
+        // puts the command right after it on return.
+        list.insert(i, last);
+        return true;
+    }
+    false
 }
 
 /// Fixes switch ends (Java `fixSwitchEnd`): drops empty

@@ -8,14 +8,17 @@
 //! logging port in this crate).
 
 use crate::graph::basic_prev_next_walker::BasicPrevNextWalker;
-use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
+use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
 use crate::graph::loop_detector::find_breaks_natural::ClassifyAbruptNaturalArgs;
+use crate::graph::loop_detector::find_breaks_targets::{
+    CollectLoopBreakTargets, CollectLoopBreakTargetsArgs,
+};
 use crate::graph::loop_detector::parent_context::CollectParentContextArgs;
 use crate::graph::loop_detector::reach::IsSharedPreContinueJoinArgs;
 use crate::graph::loop_detector::select_break::SelectLoopBreakArgs;
-use crate::graph::loop_detector::{LoopDetector, PartKeySet, add_edge_unique, contains_edge};
+use crate::graph::loop_detector::{LoopDetector, PartKeySet, add_edge_unique};
 use crate::graph::prev_next_walker::PrevNextWalker;
 use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 use crate::graph::throw_state::ThrowState;
@@ -118,10 +121,6 @@ impl LoopDetector {
         }
     }
 
-    #[expect(
-        clippy::too_many_lines,
-        reason = "threaded values cross call layers unchanged; no bundle covers this working set"
-    )]
     fn find_loop_break(self, args: &FindLoopBreakArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
         let FindLoopBreakArgs {
             loop_ref,
@@ -154,60 +153,20 @@ impl LoopDetector {
                 basic_walker,
             });
 
-        let parent_continue_keys = PartKeySet::from_parts(&parent_continues);
-        let parent_break_keys = PartKeySet::from_parts(&parent_breaks);
-        let mut exception_targets: Vec<GraphPartRef> = Vec::new();
-        let mut exception_keys = PartKeySet::from_parts(&exception_targets);
-        for state in sub_throw_states {
-            let mut catch_parts: Vec<GraphPartRef> = state.catch_parts.clone();
-            if catch_parts.is_empty()
-                && let Some(target) = &state.target_part
-            {
-                catch_parts.push(target.clone());
-            }
-            if loop_continue
-                .as_ref()
-                .is_some_and(|part| contains_part(&catch_parts, part))
-            {
-                continue;
-            }
-            catch_parts.retain(|part| !parent_continue_keys.contains(part));
-            catch_parts.retain(|part| !parent_break_keys.contains(part));
-            for part in catch_parts {
-                if exception_keys.insert(&part) {
-                    exception_targets.push(part);
-                }
-            }
-        }
-
-        let mut abrupt_targets: Vec<GraphPartRef> = parent_breaks.clone();
-        let mut abrupt_keys = PartKeySet::from_parts(&abrupt_targets);
-        for part in &parent_continues {
-            if abrupt_keys.insert(part) {
-                abrupt_targets.push(part.clone());
-            }
-        }
-
-        let mut out_parts: Vec<GraphPartRef> = Vec::new();
-        let mut out_part_keys = PartKeySet::from_parts(&out_parts);
-        let mut natural_out_parts: Vec<GraphPartRef> = Vec::new();
-        let mut natural_out_keys = PartKeySet::from_parts(&natural_out_parts);
-        let mut considered_outside_edges: Vec<GraphPartEdge> = Vec::new();
-        for edge in &edges_outside {
-            if contains_edge(ignored_edges, edge) {
-                continue;
-            }
-            considered_outside_edges.push(edge.clone());
-            if out_part_keys.insert(&edge.to) {
-                out_parts.push(edge.to.clone());
-            }
-            let from_is_continue = loop_continue
-                .as_ref()
-                .is_some_and(|part| std::rc::Rc::ptr_eq(&edge.from, part));
-            if from_is_continue && natural_out_keys.insert(&edge.to) {
-                natural_out_parts.push(edge.to.clone());
-            }
-        }
+        let CollectLoopBreakTargets {
+            exception_targets,
+            mut abrupt_targets,
+            out_parts,
+            natural_out_parts,
+            considered_outside_edges,
+        } = Self::collect_loop_break_targets(&CollectLoopBreakTargetsArgs {
+            sub_throw_states,
+            loop_continue: loop_continue.as_ref(),
+            parent_continues: &parent_continues,
+            parent_breaks: &parent_breaks,
+            edges_outside: &edges_outside,
+            ignored_edges,
+        });
 
         let classified_abrupt_targets = self.classify_abrupt(ClassifyAbruptArgs {
             loop_ref,

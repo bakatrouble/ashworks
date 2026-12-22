@@ -31,69 +31,69 @@ pub(crate) struct CheckLoopBoundariesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8
     pub local_line_start: Option<&'a9 SourceId>,
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::too_many_lines,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 pub(crate) fn check_loop_boundaries(
     args: CheckLoopBoundariesArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> bool {
-    let CheckLoopBoundariesArgs {
-        graph,
-        cx,
-        state,
-        stack,
-        ret_local,
-        part,
-        code,
-        local_line_start,
-    } = args;
-    let _ = local_line_start;
+    let mut args = args;
+    let _ = args.local_line_start;
     let v_can_handle_loop = {
-        let local_borrow = cx.local_data.borrow();
+        let local_borrow = args.cx.local_data.borrow();
         can_handle_loop(
-            graph,
+            args.graph,
             &*local_borrow,
-            part,
-            cx.loops.as_slice(),
-            &*cx.throw_states,
+            args.part,
+            args.cx.loops.as_slice(),
+            &*args.cx.throw_states,
         )
     };
+    let ignored_loop = scan_ignored_loop(&mut args, v_can_handle_loop);
+    if args.state.is_loop {
+        make_all_commands_cmd(args.graph, args.cx, args.ret_local, args.stack);
+    }
+    check_loop_break_targets(&mut args, ignored_loop.as_ref())
+}
+
+/// Ignored-loop scan of [`check_loop_boundaries`].
+fn scan_ignored_loop(
+    args: &mut CheckLoopBoundariesArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
+    v_can_handle_loop: bool,
+) -> Option<LoopRef> {
     let mut ignored_loop: Option<LoopRef> = None;
-    for el in cx.loops.iter() {
+    for el in args.cx.loops.iter() {
         let (is_continue, phase) = {
             let borrowed = el.borrow();
             (
-                opt_ptr_eq(borrowed.loop_continue.as_ref(), part),
+                opt_ptr_eq(borrowed.loop_continue.as_ref(), args.part),
                 borrowed.phase,
             )
         };
         if is_continue && phase == 0 {
             if v_can_handle_loop {
                 el.borrow_mut().phase = 1;
-                state.current_loop = Some(el.clone());
-                state.is_loop = true;
+                args.state.current_loop = Some(el.clone());
+                args.state.is_loop = true;
             } else {
                 ignored_loop = Some(el.clone());
             }
             break;
         }
     }
-    if state.is_loop {
-        make_all_commands_cmd(graph, cx, ret_local, stack);
-    }
+    ignored_loop
+}
 
-    let mut broke_out = false;
-    for l in (0..cx.loops.len()).rev() {
-        let el = cx.loops[l].clone();
-        if ignored_loop
-            .as_ref()
-            .is_some_and(|ignored| Rc::ptr_eq(ignored, &el))
-        {
+/// Break-target sweep of [`check_loop_boundaries`];
+/// true when a break/continue was emitted.
+fn check_loop_break_targets(
+    args: &mut CheckLoopBoundariesArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
+    ignored_loop: Option<&LoopRef>,
+) -> bool {
+    for l in (0..args.cx.loops.len()).rev() {
+        let el = args.cx.loops[l].clone();
+        if ignored_loop.is_some_and(|ignored| Rc::ptr_eq(ignored, &el)) {
             continue;
         }
-        if state
+        if args
+            .state
             .current_loop
             .as_ref()
             .is_some_and(|current| Rc::ptr_eq(current, &el))
@@ -116,54 +116,51 @@ pub(crate) fn check_loop_boundaries(
         if phase != 1 {
             continue;
         }
-        if is_loop_break_target(graph, loop_break.as_ref(), part) {
-            if let Some(current) = &state.current_loop {
+        if is_loop_break_target(args.graph, loop_break.as_ref(), args.part) {
+            if let Some(current) = &args.state.current_loop {
                 current.borrow_mut().phase = 0;
             }
-            make_all_commands_cmd(graph, cx, ret_local, stack);
-            let script_end_return = part.borrow().start >= code.size() - 1;
+            make_all_commands_cmd(args.graph, args.cx, args.ret_local, args.stack);
+            let script_end_return = args.part.borrow().start >= args.code.size() - 1;
             sl_push(
-                ret_local,
+                args.ret_local,
                 Stmt::Break {
                     label: None,
                     script_end_return,
                     loop_id: id,
                 },
             );
-            broke_out = true;
-            break;
+            return true;
         }
-        if opt_ptr_eq(loop_pre_continue.as_ref(), part) {
-            if let Some(current) = &state.current_loop {
+        if opt_ptr_eq(loop_pre_continue.as_ref(), args.part) {
+            if let Some(current) = &args.state.current_loop {
                 current.borrow_mut().phase = 0;
             }
-            make_all_commands_cmd(graph, cx, ret_local, stack);
+            make_all_commands_cmd(args.graph, args.cx, args.ret_local, args.stack);
             sl_push(
-                ret_local,
+                args.ret_local,
                 Stmt::Continue {
                     label: None,
                     loop_id: id,
                 },
             );
-            broke_out = true;
-            break;
+            return true;
         }
         let loop_continue = el.borrow().loop_continue.clone();
-        if opt_ptr_eq(loop_continue.as_ref(), part) {
-            if let Some(current) = &state.current_loop {
+        if opt_ptr_eq(loop_continue.as_ref(), args.part) {
+            if let Some(current) = &args.state.current_loop {
                 current.borrow_mut().phase = 0;
             }
-            make_all_commands_cmd(graph, cx, ret_local, stack);
+            make_all_commands_cmd(args.graph, args.cx, args.ret_local, args.stack);
             sl_push(
-                ret_local,
+                args.ret_local,
                 Stmt::Continue {
                     label: None,
                     loop_id: id,
                 },
             );
-            broke_out = true;
-            break;
+            return true;
         }
     }
-    broke_out
+    false
 }
