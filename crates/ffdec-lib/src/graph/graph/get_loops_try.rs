@@ -52,15 +52,15 @@ pub(super) fn get_loops_last_p1(
 }
 
 /// Arguments for [`get_loops_try_block`].
-pub(super) struct GetLoopsTryArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub(super) graph: &'a1 mut GraphContext,
-    pub(super) code: &'a2 Rc<dyn GraphSource>,
-    pub(super) local_data: &'a3 dyn BaseLocalData,
-    pub(super) part: &'a4 GraphPartRef,
-    pub(super) loops: &'a5 mut Vec<LoopRef>,
-    pub(super) throw_states: &'a6 mut [ThrowState],
-    pub(super) stop_part: Option<&'a7 [GraphPartRef]>,
-    pub(super) last_p1: &'a8 Option<LoopRef>,
+pub(super) struct GetLoopsTryArgs<'a> {
+    pub(super) graph: &'a mut GraphContext,
+    pub(super) code: &'a Rc<dyn GraphSource>,
+    pub(super) local_data: &'a dyn BaseLocalData,
+    pub(super) part: &'a GraphPartRef,
+    pub(super) loops: &'a mut Vec<LoopRef>,
+    pub(super) throw_states: &'a mut [ThrowState],
+    pub(super) stop_part: Option<&'a [GraphPartRef]>,
+    pub(super) last_p1: &'a Option<LoopRef>,
     pub(super) can_be_candidate: bool,
     pub(super) level: i32,
 }
@@ -74,10 +74,7 @@ pub(super) struct GetLoopsTryOutcome {
 
 /// Break-candidate probe of [`get_loops_try_block`];
 /// `true` sets early return.
-pub(super) fn get_loops_try_candidate(
-    args: GetLoopsTryArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
-    last_loop: &LoopRef,
-) -> bool {
+pub(super) fn get_loops_try_candidate(args: GetLoopsTryArgs, last_loop: &LoopRef) -> bool {
     let GetLoopsTryArgs {
         graph,
         code,
@@ -132,9 +129,7 @@ pub(super) fn get_loops_try_candidate(
 }
 
 /// Try block of [`get_loops_walk`].
-pub(super) fn get_loops_try_block(
-    args: GetLoopsTryArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
-) -> GetLoopsTryOutcome {
+pub(super) fn get_loops_try_block(args: GetLoopsTryArgs) -> GetLoopsTryOutcome {
     let GetLoopsTryArgs {
         graph,
         code,

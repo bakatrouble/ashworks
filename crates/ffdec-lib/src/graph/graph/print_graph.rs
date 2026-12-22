@@ -42,7 +42,7 @@ use crate::ir::print_arena::{StmtList, stmt_list_new};
 use super::print_graph_args::PrintGraphInnerArgs;
 use super::print_graph_tail::PrintBudgetGuard;
 
-pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs<'_, '_, '_, '_>) -> StmtList {
+pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
     let _budget_guard = PrintBudgetGuard;
     let mut session = print_session_setup(args);
     // Java dereferences the code field throughout; a graph
@@ -76,20 +76,22 @@ pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs<'_, '_, '_, '_>) -> St
                 <= i32::try_from(session.cx.all_parts.len() + 1).unwrap_or(i32::MAX),
             "printGraph max recursion level reached."
         );
-        let part = match iteration_entry(IterationEntryArgs {
-            graph: session.graph,
-            cx: session.cx,
-            state: &mut state,
-            stack_ref: &mut stack_ref,
-            ret_local: &session.ret_local,
-            current_ret: &mut current_ret,
-            parent: session.parent.as_ref(),
-            part_in_loop: &session.part_in_loop,
-            stop_part: &mut session.stop_part,
-            stop_part_kind: &mut session.stop_part_kind,
-            code: &code,
-            recursion_level: session.recursion_level,
-        }) {
+        let part = match iteration_entry(
+            IterationEntryArgs {
+                graph: session.graph,
+                cx: session.cx,
+                state: &mut state,
+                ret_local: &session.ret_local,
+                current_ret: &mut current_ret,
+                parent: session.parent.as_ref(),
+                part_in_loop: &session.part_in_loop,
+                stop_part: &mut session.stop_part,
+                stop_part_kind: &mut session.stop_part_kind,
+                code: &code,
+                recursion_level: session.recursion_level,
+            },
+            &mut stack_ref,
+        ) {
             IterationEntryOutcome::Proceed(part) => part,
             IterationEntryOutcome::Break => break 'loop_print_graph,
             IterationEntryOutcome::Continue => continue 'loop_print_graph,
@@ -164,10 +166,10 @@ pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs<'_, '_, '_, '_>) -> St
 /// [`PrintGraphInnerArgs`] for one print walk.
 /// `graph`/`cx`/`stack_in` pass through to the
 /// loop; the rest is owned walk state.
-struct PrintSession<'a1, 'a2, 'a3, 'a4> {
-    graph: &'a1 mut GraphContext,
-    cx: &'a3 mut PrintCx<'a2>,
-    stack_in: &'a4 mut TranslateStack,
+struct PrintSession<'a, 'b> {
+    graph: &'a mut GraphContext,
+    cx: &'a mut PrintCx<'b>,
+    stack_in: &'a mut TranslateStack,
     code: Option<Rc<dyn GraphSource>>,
     original_ret: StmtList,
     ret_local: StmtList,
@@ -180,9 +182,7 @@ struct PrintSession<'a1, 'a2, 'a3, 'a4> {
 
 /// Seeds the print session (depth counters, list
 /// aliases, initial walk state).
-fn print_session_setup<'a1, 'a2, 'a3, 'a4>(
-    args: PrintGraphInnerArgs<'a1, 'a2, 'a3, 'a4>,
-) -> PrintSession<'a1, 'a2, 'a3, 'a4> {
+fn print_session_setup<'a, 'b>(args: PrintGraphInnerArgs<'a, 'b>) -> PrintSession<'a, 'b> {
     let PrintGraphInnerArgs {
         graph,
         cx,

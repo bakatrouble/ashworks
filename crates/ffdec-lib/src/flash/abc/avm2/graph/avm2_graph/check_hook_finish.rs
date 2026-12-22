@@ -219,10 +219,7 @@ impl Avm2Graph {
     }
 
     /// Switch-install tail of [`Self::check_impl`].
-    pub(super) fn check_impl_finish(
-        &self,
-        args: CheckFinishArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> Vec<Stmt> {
+    pub(super) fn check_impl_finish(&self, args: CheckFinishArgs) -> Vec<Stmt> {
         let CheckFinishArgs {
             graph,
             cx,
@@ -302,19 +299,19 @@ impl Avm2Graph {
 }
 
 /// Arguments for [`Avm2Graph::check_impl_finish`].
-pub(super) struct CheckFinishArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
-    pub(super) graph: &'a1 mut GraphContext,
-    pub(super) cx: &'a3 mut PrintCx<'a2>,
-    pub(super) code: &'a4 std::rc::Rc<dyn GraphSource>,
-    pub(super) stack: &'a5 mut TranslateStack,
-    pub(super) part: &'a6 GraphPartRef,
+pub(super) struct CheckFinishArgs<'a, 'b> {
+    pub(super) graph: &'a mut GraphContext,
+    pub(super) cx: &'a mut PrintCx<'b>,
+    pub(super) code: &'a std::rc::Rc<dyn GraphSource>,
+    pub(super) stack: &'a mut TranslateStack,
+    pub(super) part: &'a GraphPartRef,
     pub(super) branch_num: usize,
-    pub(super) stop_part: &'a7 [GraphPartRef],
-    pub(super) stop_part_kind: &'a8 [StopPartKind],
-    pub(super) output: &'a9 StmtList,
+    pub(super) stop_part: &'a [GraphPartRef],
+    pub(super) stop_part_kind: &'a [StopPartKind],
+    pub(super) output: &'a StmtList,
     pub(super) switched_object: Option<ExprRef>,
-    pub(super) case_values_map: &'a10 [ExprRef],
-    pub(super) case_body_parts: &'a11 [GraphPartRef],
+    pub(super) case_values_map: &'a [ExprRef],
+    pub(super) case_body_parts: &'a [GraphPartRef],
 }
 
 /// Collected bundle of [`Avm2Graph::check_impl_collect`].

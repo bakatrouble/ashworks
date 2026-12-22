@@ -26,21 +26,21 @@ use crate::graph::graph::make_graph::search_part;
 use crate::graph::graph_part;
 
 /// Arguments for [`walk_local_regs_usage`].
-pub(super) struct WalkLocalRegsUsageArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub code: &'a1 [Avm2Instruction],
-    pub throw_states: &'a2 [ThrowState],
-    pub local_data: &'a3 Avm2LocalData,
-    pub get_local_pos: &'a4 mut HashSet<i32>,
-    pub start_part: &'a5 GraphPartRef,
-    pub part: &'a6 GraphPartRef,
-    pub visited: &'a7 mut Vec<GraphPartRef>,
+pub(super) struct WalkLocalRegsUsageArgs<'a> {
+    pub code: &'a [Avm2Instruction],
+    pub throw_states: &'a [ThrowState],
+    pub local_data: &'a Avm2LocalData,
+    pub get_local_pos: &'a mut HashSet<i32>,
+    pub start_part: &'a GraphPartRef,
+    pub part: &'a GraphPartRef,
+    pub visited: &'a mut Vec<GraphPartRef>,
     pub ip: i32,
     pub search_reg_id: i32,
 }
 
 /// Walks register usages from a part (Java
 /// `walkLocalRegsUsage`).
-pub(super) fn walk_local_regs_usage(args: WalkLocalRegsUsageArgs<'_, '_, '_, '_, '_, '_, '_>) {
+pub(super) fn walk_local_regs_usage(args: WalkLocalRegsUsageArgs) {
     let WalkLocalRegsUsageArgs {
         code,
         throw_states,

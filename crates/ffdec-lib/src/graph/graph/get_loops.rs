@@ -33,7 +33,7 @@ use super::get_loops_try::{
     GetLoopsTryArgs, GetLoopsTryOutcome, get_loops_last_p1, get_loops_try_block,
 };
 
-pub(crate) fn get_loops_walk(args: GetLoopsWalkArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+pub(crate) fn get_loops_walk(args: GetLoopsWalkArgs) {
     let GetLoopsWalkArgs {
         graph,
         code,
@@ -141,7 +141,7 @@ pub(crate) fn get_loops_walk(args: GetLoopsWalkArgs<'_, '_, '_, '_, '_, '_, '_, 
     }
 }
 
-fn walk_branches(args: WalkBranchesArgs<'_, '_, '_, '_, '_, '_, '_, '_>) -> Option<GraphPartRef> {
+fn walk_branches(args: WalkBranchesArgs) -> Option<GraphPartRef> {
     let next_parts = args.part.borrow().next_parts.clone();
     if next_parts.len() == 2 && !part_is_switch(args.graph, args.part) {
         walk_two_branches(args, &next_parts);
@@ -173,10 +173,7 @@ fn walk_branches(args: WalkBranchesArgs<'_, '_, '_, '_, '_, '_, '_, '_>) -> Opti
 }
 
 /// Two-successor branch of [`walk_branches`].
-fn walk_two_branches(
-    args: WalkBranchesArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
-    next_parts: &[GraphPartRef],
-) {
+fn walk_two_branches(args: WalkBranchesArgs, next_parts: &[GraphPartRef]) {
     let WalkBranchesArgs {
         graph,
         code,

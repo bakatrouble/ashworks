@@ -221,21 +221,21 @@ fn strict_sides(expr: &ExprRef) -> Option<(ExprRef, ExprRef)> {
 }
 
 /// Arguments for [`check_if_switch_chain`].
-struct CheckIfSwitchChainArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
-    pub graph: &'a1 mut GraphContext,
-    pub local_data: &'a2 dyn BaseLocalData,
-    pub loops: &'a3 [LoopRef],
-    pub throw_states: &'a4 [ThrowState],
-    pub cond: &'a5 ExprRef,
-    pub decision_part: Option<&'a6 GraphPartRef>,
-    pub on_true_part: Option<&'a7 GraphPartRef>,
-    pub on_false_part: Option<&'a8 GraphPartRef>,
-    pub root_stmt: &'a9 Stmt,
-    pub data: &'a10 mut ActionSecondPassData,
-    pub processed_ifs: &'a11 mut Vec<GraphPartRef>,
+struct CheckIfSwitchChainArgs<'a> {
+    pub graph: &'a mut GraphContext,
+    pub local_data: &'a dyn BaseLocalData,
+    pub loops: &'a [LoopRef],
+    pub throw_states: &'a [ThrowState],
+    pub cond: &'a ExprRef,
+    pub decision_part: Option<&'a GraphPartRef>,
+    pub on_true_part: Option<&'a GraphPartRef>,
+    pub on_false_part: Option<&'a GraphPartRef>,
+    pub root_stmt: &'a Stmt,
+    pub data: &'a mut ActionSecondPassData,
+    pub processed_ifs: &'a mut Vec<GraphPartRef>,
 }
 
-fn check_if_switch_chain(args: CheckIfSwitchChainArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>) {
+fn check_if_switch_chain(args: CheckIfSwitchChainArgs) {
     let CheckIfSwitchChainArgs {
         graph,
         local_data,

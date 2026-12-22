@@ -119,24 +119,24 @@ pub(super) fn common_reach_counts(
 }
 
 /// Arguments for [`common_filter_candidates`].
-pub(super) struct CommonFilterArgs<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h, 'i, 'j, 'k> {
+pub(super) struct CommonFilterArgs<'a> {
     pub(super) graph: &'a mut GraphContext,
-    pub(super) local_data: &'b dyn BaseLocalData,
-    pub(super) code: &'c Rc<dyn GraphSource>,
-    pub(super) parts: &'d [GraphPartRef],
-    pub(super) loop_continues: &'e [GraphPartRef],
-    pub(super) reach_counts: &'f [PartCommon],
-    pub(super) independent_counts: &'g [(GraphPartRef, i32)],
-    pub(super) independent_index: &'h std::collections::HashMap<(i32, i32), usize, FastBuildHasher>,
-    pub(super) case_entries: &'i [GraphPartRef],
-    pub(super) loops: &'j [LoopRef],
-    pub(super) throw_states: &'k [ThrowState],
+    pub(super) local_data: &'a dyn BaseLocalData,
+    pub(super) code: &'a Rc<dyn GraphSource>,
+    pub(super) parts: &'a [GraphPartRef],
+    pub(super) loop_continues: &'a [GraphPartRef],
+    pub(super) reach_counts: &'a [PartCommon],
+    pub(super) independent_counts: &'a [(GraphPartRef, i32)],
+    pub(super) independent_index: &'a std::collections::HashMap<(i32, i32), usize, FastBuildHasher>,
+    pub(super) case_entries: &'a [GraphPartRef],
+    pub(super) loops: &'a [LoopRef],
+    pub(super) throw_states: &'a [ThrowState],
 }
 
 /// Candidate-filter phase of [`get_most_common_part_inner`];
 /// `Err` carries an early-return common part.
 pub(super) fn common_filter_candidates(
-    args: CommonFilterArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
+    args: CommonFilterArgs,
 ) -> Result<Vec<PartCommon>, GraphPartRef> {
     let CommonFilterArgs {
         graph,

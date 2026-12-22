@@ -89,18 +89,17 @@ fn sub_blk_block(stmt: &Stmt) -> bool {
 }
 
 /// Arguments for [`form_if_or_short_circuit`].
-pub(crate) struct FormIfOrShortCircuitArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11>
-{
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub state: &'a4 mut PrintState,
-    pub stack: &'a5 mut TranslateStack,
-    pub part: &'a6 GraphPartRef,
-    pub current_ret: &'a7 StmtList,
-    pub expr: &'a8 mut ExprRef,
-    pub on_true: &'a9 mut StmtList,
-    pub on_false: &'a10 mut StmtList,
-    pub nps: &'a11 [GraphPartRef],
+pub(crate) struct FormIfOrShortCircuitArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub state: &'a mut PrintState,
+    pub stack: &'a mut TranslateStack,
+    pub part: &'a GraphPartRef,
+    pub current_ret: &'a StmtList,
+    pub expr: &'a mut ExprRef,
+    pub on_true: &'a mut StmtList,
+    pub on_false: &'a mut StmtList,
+    pub nps: &'a [GraphPartRef],
 }
 
 /// Short-circuit preparation bundle.
@@ -188,18 +187,18 @@ fn push_short_circuit_binary(
 }
 
 /// Arguments for [`try_short_circuit_form`].
-struct FormShortCircuitArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    graph: &'a1 mut GraphContext,
-    cx: &'a3 mut PrintCx<'a2>,
-    stack: &'a4 mut TranslateStack,
-    current_ret: &'a5 StmtList,
-    condition: &'a5 ExprRef,
+struct FormShortCircuitArgs<'a, 'b> {
+    graph: &'a mut GraphContext,
+    cx: &'a mut PrintCx<'b>,
+    stack: &'a mut TranslateStack,
+    current_ret: &'a StmtList,
+    condition: &'a ExprRef,
     right_side: Option<ExprRef>,
 }
 
 /// Short-circuit formation over the popped previous value;
 /// returns the resulting `is_if` flag.
-fn try_short_circuit_form(args: FormShortCircuitArgs<'_, '_, '_, '_, '_>) -> bool {
+fn try_short_circuit_form(args: FormShortCircuitArgs) -> bool {
     let FormShortCircuitArgs {
         graph,
         cx,
@@ -269,9 +268,7 @@ fn try_short_circuit_form(args: FormShortCircuitArgs<'_, '_, '_, '_, '_>) -> boo
     is_if
 }
 
-pub(crate) fn form_if_or_short_circuit(
-    args: FormIfOrShortCircuitArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) {
+pub(crate) fn form_if_or_short_circuit(args: FormIfOrShortCircuitArgs) {
     let FormIfOrShortCircuitArgs {
         graph,
         cx,

@@ -23,21 +23,19 @@ use super::print_stack_ref::{PrintGraphArgs, print_graph};
 use super::print_stmt_connected::make_all_commands_cmd;
 
 /// Arguments for [`handle_if_print_one_branch`].
-pub(super) struct IfBranchPrintArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub(super) graph: &'a1 mut GraphContext,
-    pub(super) cx: &'a3 mut PrintCx<'a2>,
-    pub(super) stack: &'a4 mut TranslateStack,
-    pub(super) parent: &'a5 GraphPartRef,
-    pub(super) part: &'a6 GraphPartRef,
+pub(super) struct IfBranchPrintArgs<'a, 'b> {
+    pub(super) graph: &'a mut GraphContext,
+    pub(super) cx: &'a mut PrintCx<'b>,
+    pub(super) stack: &'a mut TranslateStack,
+    pub(super) parent: &'a GraphPartRef,
+    pub(super) part: &'a GraphPartRef,
     pub(super) stop2: Vec<GraphPartRef>,
     pub(super) kinds2: Vec<StopPartKind>,
     pub(super) recursion_level: i32,
 }
 
 /// One-branch printing of [`handle_if_branch`].
-pub(super) fn handle_if_print_one_branch(
-    args: IfBranchPrintArgs<'_, '_, '_, '_, '_, '_>,
-) -> StmtList {
+pub(super) fn handle_if_print_one_branch(args: IfBranchPrintArgs) -> StmtList {
     let IfBranchPrintArgs {
         graph,
         cx,
@@ -129,24 +127,24 @@ pub(super) fn handle_if_ternar_phase(
 }
 
 /// Arguments for [`handle_if_finish`].
-pub(super) struct IfFinishArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
-    pub(super) graph: &'a1 mut GraphContext,
-    pub(super) cx: &'a3 mut PrintCx<'a2>,
-    pub(super) state: &'a4 mut PrintState,
-    pub(super) stack: &'a5 mut TranslateStack,
-    pub(super) part: &'a6 GraphPartRef,
-    pub(super) current_ret: &'a7 mut StmtList,
-    pub(super) expr: &'a8 mut ExprRef,
-    pub(super) on_true: &'a9 mut StmtList,
-    pub(super) on_false: &'a9 mut StmtList,
-    pub(super) nps: &'a9 [GraphPartRef],
+pub(super) struct IfFinishArgs<'a, 'b> {
+    pub(super) graph: &'a mut GraphContext,
+    pub(super) cx: &'a mut PrintCx<'b>,
+    pub(super) state: &'a mut PrintState,
+    pub(super) stack: &'a mut TranslateStack,
+    pub(super) part: &'a GraphPartRef,
+    pub(super) current_ret: &'a mut StmtList,
+    pub(super) expr: &'a mut ExprRef,
+    pub(super) on_true: &'a mut StmtList,
+    pub(super) on_false: &'a mut StmtList,
+    pub(super) nps: &'a [GraphPartRef],
     pub(super) made_ternar: bool,
     pub(super) add_after_if: Option<Stmt>,
     pub(super) next: Option<GraphPartRef>,
 }
 
 /// Finish tail of [`handle_if_branch`].
-pub(super) fn handle_if_finish(args: IfFinishArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>) {
+pub(super) fn handle_if_finish(args: IfFinishArgs) {
     let IfFinishArgs {
         graph,
         cx,
@@ -200,25 +198,23 @@ pub(super) fn handle_if_make_all(
 }
 
 /// Arguments for [`handle_if_print_branches`].
-pub(super) struct IfBranchesPrintArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub(super) graph: &'a1 mut GraphContext,
-    pub(super) cx: &'a3 mut PrintCx<'a2>,
-    pub(super) part: &'a4 GraphPartRef,
-    pub(super) nps: &'a5 [GraphPartRef],
+pub(super) struct IfBranchesPrintArgs<'a, 'b> {
+    pub(super) graph: &'a mut GraphContext,
+    pub(super) cx: &'a mut PrintCx<'b>,
+    pub(super) part: &'a GraphPartRef,
+    pub(super) nps: &'a [GraphPartRef],
     pub(super) branches_empty: bool,
     pub(super) has_on_true: bool,
     pub(super) has_on_false: bool,
-    pub(super) true_stack: &'a6 mut TranslateStack,
-    pub(super) false_stack: &'a7 mut TranslateStack,
+    pub(super) true_stack: &'a mut TranslateStack,
+    pub(super) false_stack: &'a mut TranslateStack,
     pub(super) stop2: Vec<GraphPartRef>,
     pub(super) kinds2: Vec<StopPartKind>,
     pub(super) recursion_level: i32,
 }
 
 /// Both-branch printing of [`handle_if_branch`].
-pub(super) fn handle_if_print_branches(
-    args: IfBranchesPrintArgs<'_, '_, '_, '_, '_, '_, '_>,
-) -> (StmtList, StmtList) {
+pub(super) fn handle_if_print_branches(args: IfBranchesPrintArgs) -> (StmtList, StmtList) {
     let IfBranchesPrintArgs {
         graph,
         cx,

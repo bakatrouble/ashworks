@@ -281,24 +281,22 @@ pub fn stack_restore_connected(_graph: &GraphContext, stack: &mut TranslateStack
 }
 
 /// Arguments for [`base_check`].
-pub struct BaseCheckArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub current_ret: &'a4 StmtList,
-    pub code: &'a5 Rc<dyn GraphSource>,
-    pub stack: &'a6 mut TranslateStack,
-    pub parent: Option<&'a7 GraphPartRef>,
-    pub part: &'a8 GraphPartRef,
-    pub stop_part: &'a9 [GraphPartRef],
-    pub stop_part_kind: &'a10 [StopPartKind],
-    pub output: &'a11 StmtList,
-    pub current_loop: Option<&'a12 LoopRef>,
+pub struct BaseCheckArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub current_ret: &'a StmtList,
+    pub code: &'a Rc<dyn GraphSource>,
+    pub stack: &'a mut TranslateStack,
+    pub parent: Option<&'a GraphPartRef>,
+    pub part: &'a GraphPartRef,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
+    pub output: &'a StmtList,
+    pub current_loop: Option<&'a LoopRef>,
 }
 
 #[must_use]
-pub fn base_check(
-    args: BaseCheckArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> Option<Vec<Stmt>> {
+pub fn base_check(args: BaseCheckArgs) -> Option<Vec<Stmt>> {
     let BaseCheckArgs {
         graph: _graph,
         cx: _cx,
@@ -316,23 +314,21 @@ pub fn base_check(
 }
 
 /// Arguments for [`base_check_part_output`].
-pub struct BaseCheckPartOutputArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub current_ret: &'a4 StmtList,
-    pub stack: &'a5 mut TranslateStack,
-    pub parent: Option<&'a6 GraphPartRef>,
-    pub part: &'a7 GraphPartRef,
-    pub stop_part: &'a8 [GraphPartRef],
-    pub stop_part_kind: &'a9 [StopPartKind],
-    pub current_loop: Option<&'a10 LoopRef>,
+pub struct BaseCheckPartOutputArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub current_ret: &'a StmtList,
+    pub stack: &'a mut TranslateStack,
+    pub parent: Option<&'a GraphPartRef>,
+    pub part: &'a GraphPartRef,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
+    pub current_loop: Option<&'a LoopRef>,
     pub recursion_level: i32,
 }
 
 #[must_use]
-pub fn base_check_part_output(
-    args: BaseCheckPartOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> bool {
+pub fn base_check_part_output(args: BaseCheckPartOutputArgs) -> bool {
     let BaseCheckPartOutputArgs {
         graph: _graph,
         cx: _cx,
@@ -349,21 +345,19 @@ pub fn base_check_part_output(
 }
 
 /// Arguments for [`base_check_part_with_output`].
-pub struct BaseCheckPartWithOutputArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
-    pub graph: &'a1 GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub output: &'a4 StmtList,
-    pub stack: &'a5 mut TranslateStack,
-    pub local_data: &'a6 Rc<RefCell<dyn BaseLocalData>>,
-    pub prev: Option<&'a7 GraphPartRef>,
-    pub part: &'a8 GraphPartRef,
-    pub all_parts: &'a9 [GraphPartRef],
+pub struct BaseCheckPartWithOutputArgs<'a, 'b> {
+    pub graph: &'a GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub output: &'a StmtList,
+    pub stack: &'a mut TranslateStack,
+    pub local_data: &'a Rc<RefCell<dyn BaseLocalData>>,
+    pub prev: Option<&'a GraphPartRef>,
+    pub part: &'a GraphPartRef,
+    pub all_parts: &'a [GraphPartRef],
 }
 
 #[must_use]
-pub fn base_check_part_with_output(
-    args: BaseCheckPartWithOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> Option<GraphPartRef> {
+pub fn base_check_part_with_output(args: BaseCheckPartWithOutputArgs) -> Option<GraphPartRef> {
     let BaseCheckPartWithOutputArgs {
         graph,
         cx: _cx,

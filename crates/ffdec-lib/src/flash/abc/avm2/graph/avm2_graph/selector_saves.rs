@@ -106,14 +106,14 @@ fn is_finally_selector_restore(
 }
 
 /// Arguments for [`check_part_output_hook`].
-pub(super) struct CheckPartOutputHookArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub current_ret: &'a4 StmtList,
-    pub stack: &'a5 mut TranslateStack,
-    pub part: &'a6 GraphPartRef,
-    pub stop_part: &'a7 [GraphPartRef],
-    pub stop_part_kind: &'a8 [StopPartKind],
+pub(super) struct CheckPartOutputHookArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub current_ret: &'a StmtList,
+    pub stack: &'a mut TranslateStack,
+    pub part: &'a GraphPartRef,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
     pub recursion_level: i32,
 }
 
@@ -121,10 +121,7 @@ impl Avm2Graph {
     /// Java `checkPartOutput` hook body (detect, then
     /// catch printing).
     #[must_use]
-    pub(super) fn check_part_output_hook(
-        &self,
-        args: CheckPartOutputHookArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> bool {
+    pub(super) fn check_part_output_hook(&self, args: CheckPartOutputHookArgs) -> bool {
         let CheckPartOutputHookArgs {
             graph,
             cx,

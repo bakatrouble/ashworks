@@ -19,15 +19,15 @@ use super::local_regs_usage::walk_local_regs_usage;
 use crate::graph::graph::make_graph::search_part;
 
 /// Arguments for [`scan_stack_based_switch`].
-pub(super) struct ScanStackBasedSwitchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub graph: &'a1 GraphContext,
-    pub code: &'a2 [Avm2Instruction],
-    pub local_data: &'a3 mut Avm2LocalData,
-    pub throw_states: &'a4 [ThrowState],
-    pub all_parts: &'a5 [GraphPartRef],
+pub(super) struct ScanStackBasedSwitchArgs<'a> {
+    pub graph: &'a GraphContext,
+    pub code: &'a [Avm2Instruction],
+    pub local_data: &'a mut Avm2LocalData,
+    pub throw_states: &'a [ThrowState],
+    pub all_parts: &'a [GraphPartRef],
     pub e: i32,
-    pub found_ips: &'a6 [i32],
-    pub found_parts: &'a7 [GraphPartRef],
+    pub found_ips: &'a [i32],
+    pub found_parts: &'a [GraphPartRef],
 }
 
 /// Pop-branch phase of [`scan_stack_based_switch`]:
@@ -78,9 +78,7 @@ fn scan_pop_for_lookup(
 /// Scans found pop/setlocal ips for the finally
 /// dispatch switch (Java `loopFound` block).
 #[must_use]
-pub(super) fn scan_stack_based_switch(
-    args: ScanStackBasedSwitchArgs<'_, '_, '_, '_, '_, '_, '_>,
-) -> Option<GraphPartRef> {
+pub(super) fn scan_stack_based_switch(args: ScanStackBasedSwitchArgs) -> Option<GraphPartRef> {
     let ScanStackBasedSwitchArgs {
         graph,
         code,

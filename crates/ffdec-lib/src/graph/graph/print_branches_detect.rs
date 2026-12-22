@@ -119,20 +119,20 @@ pub(super) fn detect_break_reachable(
 
 /// Arguments for [`detect_break_resolve_common`].
 #[derive(Clone, Copy)]
-pub(super) struct DetectBreakCommonArgs<'c, 'x, 'p> {
-    pub(super) cx: &'c PrintCx<'x>,
-    pub(super) code: &'p dyn GraphSource,
-    pub(super) r: &'p GraphPartRef,
-    pub(super) next_part: &'p GraphPartRef,
-    pub(super) n: &'p GraphPartRef,
-    pub(super) ig: &'p std::collections::HashSet<(i32, i32), FastBuildHasher>,
-    pub(super) shared_exit: Option<&'p GraphPartRef>,
+pub(super) struct DetectBreakCommonArgs<'a, 'b> {
+    pub(super) cx: &'a PrintCx<'b>,
+    pub(super) code: &'a dyn GraphSource,
+    pub(super) r: &'a GraphPartRef,
+    pub(super) next_part: &'a GraphPartRef,
+    pub(super) n: &'a GraphPartRef,
+    pub(super) ig: &'a std::collections::HashSet<(i32, i32), FastBuildHasher>,
+    pub(super) shared_exit: Option<&'a GraphPartRef>,
 }
 
 /// Common-part resolution of [`detect_always_break_loops`].
 pub(super) fn detect_break_resolve_common(
     graph: &mut GraphContext,
-    args: DetectBreakCommonArgs<'_, '_, '_>,
+    args: DetectBreakCommonArgs,
 ) -> Option<GraphPartRef> {
     let mut n2 = get_common_part(
         graph,
@@ -185,46 +185,28 @@ pub(super) fn detect_break_resolve_common(
 }
 
 /// Arguments for [`detect_break_create_loop`].
-pub(super) struct DetectBreakCreateArgs<
-    'g,
-    'x,
-    'c,
-    's,
-    'p,
-    'np,
-    'cr,
-    'rl,
-    'sp,
-    'sk,
-    'cd,
-    'ig,
-    'pr,
-    'st,
-    'vs,
-> {
-    pub(super) graph: &'g mut GraphContext,
-    pub(super) cx: &'c mut PrintCx<'x>,
-    pub(super) state: &'s mut PrintState,
-    pub(super) part: &'p GraphPartRef,
-    pub(super) next_part: &'np GraphPartRef,
-    pub(super) current_ret: &'cr mut StmtList,
-    pub(super) ret_local: &'rl mut StmtList,
-    pub(super) stop_part: &'sp [GraphPartRef],
-    pub(super) stop_part_kind: &'sk [StopPartKind],
-    pub(super) code: &'cd dyn GraphSource,
+pub(super) struct DetectBreakCreateArgs<'a, 'b> {
+    pub(super) graph: &'a mut GraphContext,
+    pub(super) cx: &'a mut PrintCx<'b>,
+    pub(super) state: &'a mut PrintState,
+    pub(super) part: &'a GraphPartRef,
+    pub(super) next_part: &'a GraphPartRef,
+    pub(super) current_ret: &'a mut StmtList,
+    pub(super) ret_local: &'a mut StmtList,
+    pub(super) stop_part: &'a [GraphPartRef],
+    pub(super) stop_part_kind: &'a [StopPartKind],
+    pub(super) code: &'a dyn GraphSource,
     pub(super) n2: Option<GraphPartRef>,
-    pub(super) ig: &'ig mut std::collections::HashSet<(i32, i32), FastBuildHasher>,
-    pub(super) part_reachable: &'pr mut Option<PartBitSet>,
-    pub(super) stack: &'st mut Vec<GraphPartRef>,
-    pub(super) visited: &'vs mut std::collections::HashSet<(i32, i32), FastBuildHasher>,
+    pub(super) ig: &'a mut std::collections::HashSet<(i32, i32), FastBuildHasher>,
+    pub(super) part_reachable: &'a mut Option<PartBitSet>,
+    pub(super) stack: &'a mut Vec<GraphPartRef>,
+    pub(super) visited: &'a mut std::collections::HashSet<(i32, i32), FastBuildHasher>,
     pub(super) recursion_level: i32,
 }
 
 /// Loop creation of [`detect_always_break_loops`];
 /// `true` restarts the walk.
-pub(super) fn detect_break_create_loop(
-    args: DetectBreakCreateArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> bool {
+pub(super) fn detect_break_create_loop(args: DetectBreakCreateArgs) -> bool {
     let DetectBreakCreateArgs {
         graph,
         cx,

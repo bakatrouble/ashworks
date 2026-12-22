@@ -20,22 +20,20 @@ use crate::ir::print_arena::sl_extend_plain;
 use crate::ir::print_arena::{StmtList, sl_last, sl_len, sl_push};
 
 /// Arguments for [`check_stop_and_visited`].
-pub(crate) struct CheckStopAndVisitedArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub state: &'a4 mut PrintState,
-    pub stop_part: &'a5 [GraphPartRef],
-    pub stop_part_kind: &'a6 [StopPartKind],
-    pub ret_local: &'a7 StmtList,
-    pub part: &'a8 GraphPartRef,
-    pub code: &'a9 Rc<dyn GraphSource>,
-    pub local_line_start: Option<&'a10 SourceId>,
-    pub stack: &'a11 mut TranslateStack,
+pub(crate) struct CheckStopAndVisitedArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub state: &'a mut PrintState,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
+    pub ret_local: &'a StmtList,
+    pub part: &'a GraphPartRef,
+    pub code: &'a Rc<dyn GraphSource>,
+    pub local_line_start: Option<&'a SourceId>,
+    pub stack: &'a mut TranslateStack,
 }
 
-pub(crate) fn check_stop_and_visited(
-    args: CheckStopAndVisitedArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> bool {
+pub(crate) fn check_stop_and_visited(args: CheckStopAndVisitedArgs) -> bool {
     let CheckStopAndVisitedArgs {
         graph,
         cx,

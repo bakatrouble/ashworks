@@ -23,18 +23,18 @@ use super::check_hook_helpers::{CheckRegisterSides, check_impl_register_values};
 use crate::graph::loop_::LoopRef;
 
 /// Arguments for [`check_impl`].
-pub(super) struct CheckImplArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub current_ret: &'a4 StmtList,
-    pub code: &'a5 std::rc::Rc<dyn GraphSource>,
-    pub stack: &'a6 mut TranslateStack,
-    pub parent: Option<&'a7 GraphPartRef>,
-    pub part: &'a8 GraphPartRef,
-    pub stop_part: &'a9 [GraphPartRef],
-    pub stop_part_kind: &'a10 [StopPartKind],
-    pub output: &'a11 StmtList,
-    pub current_loop: Option<&'a12 LoopRef>,
+pub(super) struct CheckImplArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub current_ret: &'a StmtList,
+    pub code: &'a std::rc::Rc<dyn GraphSource>,
+    pub stack: &'a mut TranslateStack,
+    pub parent: Option<&'a GraphPartRef>,
+    pub part: &'a GraphPartRef,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
+    pub output: &'a StmtList,
+    pub current_loop: Option<&'a LoopRef>,
 }
 
 impl Avm2Graph {
@@ -74,10 +74,7 @@ impl Avm2Graph {
 
     /// Java `check`.
     #[must_use]
-    pub(super) fn check_impl(
-        &self,
-        args: CheckImplArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> Option<Vec<Stmt>> {
+    pub(super) fn check_impl(&self, args: CheckImplArgs) -> Option<Vec<Stmt>> {
         let CheckImplArgs {
             graph,
             cx,

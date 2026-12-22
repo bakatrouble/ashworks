@@ -16,24 +16,24 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::graph::graph::reachability_plumbing::invalidate_reachability_cache;
 
 /// Arguments for [`apply_finally_switch`].
-pub(super) struct ApplyFinallySwitchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub graph: &'a1 mut GraphContext,
-    pub local_data: &'a2 mut Avm2LocalData,
-    pub code: &'a3 [Avm2Instruction],
+pub(super) struct ApplyFinallySwitchArgs<'a> {
+    pub graph: &'a mut GraphContext,
+    pub local_data: &'a mut Avm2LocalData,
+    pub code: &'a [Avm2Instruction],
     pub e: i32,
     pub finally_kind: i32,
     pub switched_reg: i32,
-    pub handler_part: &'a4 GraphPartRef,
-    pub handler_start: &'a5 GraphPartRef,
-    pub finally_part: Option<&'a6 GraphPartRef>,
-    pub switch_part: Option<&'a7 GraphPartRef>,
+    pub handler_part: &'a GraphPartRef,
+    pub handler_start: &'a GraphPartRef,
+    pub finally_part: Option<&'a GraphPartRef>,
+    pub switch_part: Option<&'a GraphPartRef>,
     pub default_push_byte: Option<i32>,
     pub finally_throw_push_byte: Option<i32>,
 }
 
 /// Applies a detected finally switch (Java tail of
 /// the `getIgnoredSwitches` loop body).
-pub(super) fn apply_finally_switch(args: ApplyFinallySwitchArgs<'_, '_, '_, '_, '_, '_, '_>) {
+pub(super) fn apply_finally_switch(args: ApplyFinallySwitchArgs) {
     args.local_data.finally_kinds.insert(
         args.e,
         if args.switch_part.is_none() && !part_eq(args.handler_part, args.handler_start) {
@@ -50,7 +50,7 @@ pub(super) fn apply_finally_switch(args: ApplyFinallySwitchArgs<'_, '_, '_, '_, 
 
 /// Switch/finally recording of
 /// [`apply_finally_switch`].
-fn apply_finally_switch_parts(args: ApplyFinallySwitchArgs<'_, '_, '_, '_, '_, '_, '_>) {
+fn apply_finally_switch_parts(args: ApplyFinallySwitchArgs) {
     let ApplyFinallySwitchArgs {
         graph,
         local_data,

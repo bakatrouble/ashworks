@@ -189,7 +189,7 @@ impl Avm2Graph {
     /// Switch search of [`Self::get_ignored_one`].
     pub(super) fn get_ignored_search(
         &self,
-        args: IgnoredSearchArgs<'_, '_, '_, '_>,
+        args: IgnoredSearchArgs,
     ) -> (Option<GraphPartRef>, Option<i32>) {
         let IgnoredSearchArgs {
             graph,
@@ -354,15 +354,15 @@ pub(super) struct IgnoredHandler {
 }
 
 /// Arguments for [`Avm2Graph::get_ignored_search`].
-pub(super) struct IgnoredSearchArgs<'a, 'b, 'c, 'd> {
+pub(super) struct IgnoredSearchArgs<'a> {
     pub(super) graph: &'a mut GraphContext,
-    pub(super) local_data: &'b mut Avm2LocalData,
-    pub(super) all_parts: &'c [GraphPartRef],
-    pub(super) throw_states: &'d [ThrowState],
+    pub(super) local_data: &'a mut Avm2LocalData,
+    pub(super) all_parts: &'a [GraphPartRef],
+    pub(super) throw_states: &'a [ThrowState],
     pub(super) e: i32,
-    pub(super) exception: &'d Exception,
+    pub(super) exception: &'a Exception,
     pub(super) finally_kind: i32,
     pub(super) switched_reg: i32,
-    pub(super) handler_part: &'d GraphPartRef,
-    pub(super) finally_part: &'d Option<GraphPartRef>,
+    pub(super) handler_part: &'a GraphPartRef,
+    pub(super) finally_part: &'a Option<GraphPartRef>,
 }

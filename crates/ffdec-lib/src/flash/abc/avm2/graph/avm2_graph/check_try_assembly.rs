@@ -74,13 +74,13 @@ fn build_catches(cx: &PrintCx<'_>, exceptions: &[Exception], bodies: &[Vec<Stmt>
 }
 
 /// Arguments for [`assemble_try_item`].
-pub(super) struct AssembleTryItemArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub current_ret: &'a4 StmtList,
-    pub stack: &'a5 mut TranslateStack,
-    pub stop_part: &'a6 [GraphPartRef],
-    pub stop_part_kind: &'a7 [StopPartKind],
+pub(super) struct AssembleTryItemArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub current_ret: &'a StmtList,
+    pub stack: &'a mut TranslateStack,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
     pub recursion_level: i32,
     pub ctx: AssemblyCtx,
 }
@@ -240,7 +240,7 @@ fn pop_max_continue(mut blocks: Vec<&mut Vec<Stmt>>, current_ret: &StmtList) {
 /// Assembles the try item and prints the
 /// after part (Java `checkTry` tail).
 #[must_use]
-pub(super) fn assemble_try_item(args: AssembleTryItemArgs<'_, '_, '_, '_, '_, '_, '_>) -> bool {
+pub(super) fn assemble_try_item(args: AssembleTryItemArgs) -> bool {
     let AssembleTryItemArgs {
         graph,
         cx,

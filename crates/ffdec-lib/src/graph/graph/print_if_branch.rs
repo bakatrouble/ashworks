@@ -61,21 +61,21 @@ pub(super) fn expr_contains_pop(expr: &ExprRef, seen: &mut Vec<usize>) -> bool {
 }
 
 /// Arguments for [`handle_if_branch`].
-pub struct HandleIfBranchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub state: &'a4 mut PrintState,
-    pub stack: &'a5 mut TranslateStack,
-    pub part: &'a6 GraphPartRef,
-    pub stop_part: &'a7 [GraphPartRef],
-    pub stop_part_kind: &'a8 [StopPartKind],
-    pub current_ret: &'a9 mut StmtList,
-    pub ret_local: &'a10 mut StmtList,
-    pub expression_stack_join: &'a11 mut Option<GraphPartRef>,
+pub struct HandleIfBranchArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub state: &'a mut PrintState,
+    pub stack: &'a mut TranslateStack,
+    pub part: &'a GraphPartRef,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
+    pub current_ret: &'a mut StmtList,
+    pub ret_local: &'a mut StmtList,
+    pub expression_stack_join: &'a mut Option<GraphPartRef>,
     pub recursion_level: i32,
 }
 
-pub fn handle_if_branch(args: HandleIfBranchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>) {
+pub fn handle_if_branch(args: HandleIfBranchArgs) {
     let HandleIfBranchArgs {
         graph,
         cx,

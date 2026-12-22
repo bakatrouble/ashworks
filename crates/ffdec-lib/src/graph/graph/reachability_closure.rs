@@ -86,20 +86,18 @@ pub(crate) fn expand_part(
 }
 
 /// Arguments for [`build_closure_region`].
-pub(crate) struct BuildClosureRegionArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub graph: &'a1 mut GraphContext,
-    pub local_data: &'a2 dyn BaseLocalData,
-    pub seed: &'a3 GraphPartRef,
-    pub loops: &'a4 [LoopRef],
-    pub throw_states: &'a5 [ThrowState],
+pub(crate) struct BuildClosureRegionArgs<'a> {
+    pub graph: &'a mut GraphContext,
+    pub local_data: &'a dyn BaseLocalData,
+    pub seed: &'a GraphPartRef,
+    pub loops: &'a [LoopRef],
+    pub throw_states: &'a [ThrowState],
     pub first_can_be_loop_continue: bool,
-    pub existing: &'a6 [ClosureData],
-    pub blocked_override: Option<&'a7 [usize]>,
+    pub existing: &'a [ClosureData],
+    pub blocked_override: Option<&'a [usize]>,
 }
 
-pub(crate) fn build_closure_region(
-    args: BuildClosureRegionArgs<'_, '_, '_, '_, '_, '_, '_>,
-) -> Option<ClosureData> {
+pub(crate) fn build_closure_region(args: BuildClosureRegionArgs) -> Option<ClosureData> {
     let BuildClosureRegionArgs {
         graph,
         local_data,
@@ -125,15 +123,15 @@ pub(crate) fn build_closure_region(
 }
 
 /// Arguments for [`build_closure_region_capped`].
-struct BuildClosureRegionCappedArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub graph: &'a1 mut GraphContext,
-    pub local_data: &'a2 dyn BaseLocalData,
-    pub seed: &'a3 GraphPartRef,
-    pub loops: &'a4 [LoopRef],
-    pub throw_states: &'a5 [ThrowState],
+struct BuildClosureRegionCappedArgs<'a> {
+    pub graph: &'a mut GraphContext,
+    pub local_data: &'a dyn BaseLocalData,
+    pub seed: &'a GraphPartRef,
+    pub loops: &'a [LoopRef],
+    pub throw_states: &'a [ThrowState],
     pub first_can_be_loop_continue: bool,
-    pub existing: &'a6 [ClosureData],
-    pub blocked_override: Option<&'a7 [usize]>,
+    pub existing: &'a [ClosureData],
+    pub blocked_override: Option<&'a [usize]>,
     pub node_cap: usize,
 }
 
@@ -297,7 +295,7 @@ impl<'a> RegionCollect<'a> {
 }
 
 fn build_closure_region_capped(
-    args: BuildClosureRegionCappedArgs<'_, '_, '_, '_, '_, '_, '_>,
+    args: BuildClosureRegionCappedArgs,
 ) -> Result<ClosureData, BuildAbort> {
     let BuildClosureRegionCappedArgs {
         graph,

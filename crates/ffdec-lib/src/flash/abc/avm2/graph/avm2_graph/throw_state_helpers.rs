@@ -19,15 +19,15 @@ use crate::graph::graph::make_graph::search_part;
 use crate::graph::graph::reachability::get_reachable_parts;
 
 /// Arguments for [`Avm2Graph::finally_index_for`].
-struct FinallySearchArgs<'a1, 'a2, 'a3, 'a4> {
-    graph: &'a1 mut GraphContext,
-    local_data: &'a2 Avm2LocalData,
-    body: &'a3 MethodBody,
-    loops: &'a4 [LoopRef],
-    all_parts: &'a4 [GraphPartRef],
-    catched_exception_ids: &'a4 [i32],
-    out_side_exception_part: Option<&'a4 GraphPartRef>,
-    finallys_indices_to_be: &'a4 [i32],
+struct FinallySearchArgs<'a> {
+    graph: &'a mut GraphContext,
+    local_data: &'a Avm2LocalData,
+    body: &'a MethodBody,
+    loops: &'a [LoopRef],
+    all_parts: &'a [GraphPartRef],
+    catched_exception_ids: &'a [i32],
+    out_side_exception_part: Option<&'a GraphPartRef>,
+    finallys_indices_to_be: &'a [i32],
 }
 
 impl Avm2Graph {
@@ -260,7 +260,7 @@ impl Avm2Graph {
 
     /// Finally index whose outside-catch part matches the
     /// out-side part (or the push-byte-only span).
-    fn finally_index_for(&self, args: FinallySearchArgs<'_, '_, '_, '_>) -> i32 {
+    fn finally_index_for(&self, args: FinallySearchArgs) -> i32 {
         let FinallySearchArgs {
             graph,
             local_data,

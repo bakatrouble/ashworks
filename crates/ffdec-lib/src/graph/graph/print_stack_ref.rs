@@ -35,10 +35,10 @@ impl StackRef<'_> {
 }
 
 /// Arguments for [`print_graph`].
-pub struct PrintGraphArgs<'a1, 'a2, 'a3, 'a4> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub stack: &'a4 mut TranslateStack,
+pub struct PrintGraphArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub stack: &'a mut TranslateStack,
     pub parent: Option<GraphPartRef>,
     pub part: Option<GraphPartRef>,
     pub stop_part: Option<Vec<GraphPartRef>>,
@@ -48,7 +48,7 @@ pub struct PrintGraphArgs<'a1, 'a2, 'a3, 'a4> {
 }
 
 #[must_use]
-pub fn print_graph(args: PrintGraphArgs<'_, '_, '_, '_>) -> StmtList {
+pub fn print_graph(args: PrintGraphArgs) -> StmtList {
     let PrintGraphArgs {
         graph,
         cx,

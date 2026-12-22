@@ -10,10 +10,10 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::StmtList;
 
 /// Arguments for [`super::print_graph::print_graph_inner`].
-pub(crate) struct PrintGraphInnerArgs<'a1, 'a2, 'a3, 'a4> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub stack_in: &'a4 mut TranslateStack,
+pub(crate) struct PrintGraphInnerArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub stack_in: &'a mut TranslateStack,
     pub parent_in: Option<GraphPartRef>,
     pub part_in: Option<GraphPartRef>,
     pub stop_part_in: Option<Vec<GraphPartRef>>,

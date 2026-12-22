@@ -43,10 +43,7 @@ use crate::ir::print_arena::sl_push;
 use crate::ir::print_arena::sl_take_items;
 
 impl GraphHooksCheck for ActionGraph {
-    fn check(
-        &self,
-        args: BaseCheckArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> Option<Vec<crate::ir::Stmt>> {
+    fn check(&self, args: BaseCheckArgs) -> Option<Vec<crate::ir::Stmt>> {
         let BaseCheckArgs {
             graph,
             cx,
@@ -76,10 +73,7 @@ impl GraphHooksCheck for ActionGraph {
         })
     }
 
-    fn check_part_with_output(
-        &self,
-        args: BaseCheckPartWithOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> Option<GraphPartRef> {
+    fn check_part_with_output(&self, args: BaseCheckPartWithOutputArgs) -> Option<GraphPartRef> {
         let BaseCheckPartWithOutputArgs {
             graph,
             cx,

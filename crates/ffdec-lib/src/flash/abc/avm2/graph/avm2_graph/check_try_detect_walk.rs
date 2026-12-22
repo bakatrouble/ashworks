@@ -25,14 +25,14 @@ use super::check_try_finally::FinallyCtx;
 use super::check_try_finally_args::CheckTryFinallyPrintArgs;
 
 /// Mutable state of the try detection walk.
-pub(super) struct TryDetectWalk<'o, 'g, 'c, 'p, 's, 'part, 'stop, 'kind> {
-    pub(super) owner: &'o Avm2Graph,
-    pub(super) graph: &'g mut GraphContext,
-    pub(super) cx: &'c mut PrintCx<'p>,
-    pub(super) stack: &'s mut TranslateStack,
-    pub(super) part: &'part GraphPartRef,
-    pub(super) stop_part: &'stop [GraphPartRef],
-    pub(super) stop_part_kind: &'kind [StopPartKind],
+pub(super) struct TryDetectWalk<'a, 'b> {
+    pub(super) owner: &'a Avm2Graph,
+    pub(super) graph: &'a mut GraphContext,
+    pub(super) cx: &'a mut PrintCx<'b>,
+    pub(super) stack: &'a mut TranslateStack,
+    pub(super) part: &'a GraphPartRef,
+    pub(super) stop_part: &'a [GraphPartRef],
+    pub(super) stop_part_kind: &'a [StopPartKind],
     pub(super) body: Rc<MethodBody>,
     pub(super) catched_ids_all: Vec<i32>,
     pub(super) finally_index: i32,
@@ -48,13 +48,11 @@ pub(super) struct TryDetectWalk<'o, 'g, 'c, 'p, 's, 'part, 'stop, 'kind> {
     pub(super) ex_after_part: Option<GraphPartRef>,
 }
 
-impl<'o, 'g, 'c, 'p, 's, 'part, 'stop, 'kind>
-    TryDetectWalk<'o, 'g, 'c, 'p, 's, 'part, 'stop, 'kind>
-{
+impl<'a, 'b> TryDetectWalk<'a, 'b> {
     /// Runs the full detection phase.
     pub(super) fn run(
-        owner: &'o Avm2Graph,
-        args: CheckTryDetectArgs<'g, 'p, 'c, 'part, 's, 'part, 'stop, 'kind>,
+        owner: &'a Avm2Graph,
+        args: CheckTryDetectArgs<'a, 'b>,
     ) -> Option<TryDetection> {
         let CheckTryDetectArgs {
             graph,

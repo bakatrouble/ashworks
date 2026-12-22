@@ -21,26 +21,17 @@ use super::translate_part::base_check_loop;
 /// `checkLoop`).
 pub trait GraphHooksCheck {
     /// Java `checkPartOutput`.
-    fn check_part_output(
-        &self,
-        args: BaseCheckPartOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> bool {
+    fn check_part_output(&self, args: BaseCheckPartOutputArgs) -> bool {
         base_check_part_output(args)
     }
 
     /// Java `check`.
-    fn check(
-        &self,
-        args: BaseCheckArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> Option<Vec<crate::ir::Stmt>> {
+    fn check(&self, args: BaseCheckArgs) -> Option<Vec<crate::ir::Stmt>> {
         base_check(args)
     }
 
     /// Java `checkPartWithOutput`.
-    fn check_part_with_output(
-        &self,
-        args: BaseCheckPartWithOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> Option<GraphPartRef> {
+    fn check_part_with_output(&self, args: BaseCheckPartWithOutputArgs) -> Option<GraphPartRef> {
         base_check_part_with_output(args)
     }
 

@@ -63,19 +63,19 @@ pub(super) fn walk_catch_parts_reg(
 }
 
 /// Arguments for [`walk_catch_parts`].
-pub(super) struct WalkCatchPartsArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    pub graph: &'a1 mut GraphContext,
-    pub stats: &'a2 CodeStats,
-    pub part: &'a3 GraphPartRef,
+pub(super) struct WalkCatchPartsArgs<'a> {
+    pub graph: &'a mut GraphContext,
+    pub stats: &'a CodeStats,
+    pub part: &'a GraphPartRef,
     pub start_ip: i32,
-    pub catch_parts: &'a4 mut Vec<GraphPartRef>,
+    pub catch_parts: &'a mut Vec<GraphPartRef>,
     pub scope_pos: i32,
-    pub all_parts: &'a5 mut Vec<GraphPartRef>,
+    pub all_parts: &'a mut Vec<GraphPartRef>,
     pub is_finally: bool,
 }
 
 /// Java `walkCatchParts` (splits parts at scope drops).
-pub(super) fn walk_catch_parts(args: WalkCatchPartsArgs<'_, '_, '_, '_, '_>) {
+pub(super) fn walk_catch_parts(args: WalkCatchPartsArgs) {
     let WalkCatchPartsArgs {
         graph,
         stats,

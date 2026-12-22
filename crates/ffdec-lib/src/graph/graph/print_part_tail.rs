@@ -54,29 +54,26 @@ pub(crate) fn finish_branches(
 }
 
 /// Arguments for [`part_tail`].
-pub(crate) struct PhaseTailArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12, 'a13>
-{
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub state: &'a4 mut PrintState,
-    pub stack: &'a5 mut TranslateStack,
-    pub part: &'a6 GraphPartRef,
-    pub parent: &'a7 Option<GraphPartRef>,
-    pub stop_part: &'a8 mut Vec<GraphPartRef>,
-    pub stop_part_kind: &'a9 mut Vec<StopPartKind>,
-    pub current_ret: &'a10 mut StmtList,
-    pub ret_local: &'a11 mut StmtList,
-    pub expression_stack_join: &'a12 mut Option<GraphPartRef>,
+pub(crate) struct PhaseTailArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub state: &'a mut PrintState,
+    pub stack: &'a mut TranslateStack,
+    pub part: &'a GraphPartRef,
+    pub parent: &'a Option<GraphPartRef>,
+    pub stop_part: &'a mut Vec<GraphPartRef>,
+    pub stop_part_kind: &'a mut Vec<StopPartKind>,
+    pub current_ret: &'a mut StmtList,
+    pub ret_local: &'a mut StmtList,
+    pub expression_stack_join: &'a mut Option<GraphPartRef>,
     pub recursion_level: i32,
-    pub loop_stack: &'a13 mut Vec<LoopLocalData>,
+    pub loop_stack: &'a mut Vec<LoopLocalData>,
     pub parse_next: bool,
 }
 
 /// Branch tail + advance of one iteration;
 /// yields the next `(parent, part, ret)` triple.
-pub(crate) fn part_tail(
-    args: PhaseTailArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> Option<(GraphPartRef, GraphPartRef, StmtList)> {
+pub(crate) fn part_tail(args: PhaseTailArgs) -> Option<(GraphPartRef, GraphPartRef, StmtList)> {
     let PhaseTailArgs {
         graph,
         cx,
@@ -118,18 +115,18 @@ pub(crate) fn part_tail(
 }
 
 /// Arguments for [`reset_linear_window`].
-pub(crate) struct LinearResetArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
+pub(crate) struct LinearResetArgs<'a> {
     pub is_loop: bool,
-    pub parent: Option<&'a1 GraphPartRef>,
-    pub part: &'a2 GraphPartRef,
-    pub current_ret: &'a3 StmtList,
-    pub linear_output_start: &'a4 mut usize,
-    pub last_translated_part: &'a5 mut Option<GraphPartRef>,
-    pub expression_stack_join: &'a6 mut Option<GraphPartRef>,
+    pub parent: Option<&'a GraphPartRef>,
+    pub part: &'a GraphPartRef,
+    pub current_ret: &'a StmtList,
+    pub linear_output_start: &'a mut usize,
+    pub last_translated_part: &'a mut Option<GraphPartRef>,
+    pub expression_stack_join: &'a mut Option<GraphPartRef>,
 }
 
 /// Linear-window reset + current-parts clear.
-pub(crate) fn reset_linear_window(args: &mut LinearResetArgs<'_, '_, '_, '_, '_, '_>) {
+pub(crate) fn reset_linear_window(args: &mut LinearResetArgs) {
     if linear_output_reset_needed(
         args.is_loop,
         args.parent,

@@ -14,10 +14,7 @@ use super::get_loops_args::{GetLoopsWalkArgs, WalkBranchesArgs};
 
 /// Many-successor branch of
 /// `get_loops::walk_branches`.
-pub(super) fn walk_many_branches(
-    args: WalkBranchesArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
-    next_parts: &[GraphPartRef],
-) {
+pub(super) fn walk_many_branches(args: WalkBranchesArgs, next_parts: &[GraphPartRef]) {
     let WalkBranchesArgs {
         graph,
         code,

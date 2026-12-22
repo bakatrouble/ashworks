@@ -27,10 +27,7 @@ use crate::ir::print_arena::StmtList;
 
 impl GraphHooksCheck for Avm2Graph {
     /// Java `checkPartOutput`.
-    fn check_part_output(
-        &self,
-        args: BaseCheckPartOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> bool {
+    fn check_part_output(&self, args: BaseCheckPartOutputArgs) -> bool {
         let BaseCheckPartOutputArgs {
             graph,
             cx,
@@ -56,10 +53,7 @@ impl GraphHooksCheck for Avm2Graph {
     }
 
     /// Java `check`.
-    fn check(
-        &self,
-        args: BaseCheckArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> Option<Vec<crate::ir::Stmt>> {
+    fn check(&self, args: BaseCheckArgs) -> Option<Vec<crate::ir::Stmt>> {
         let BaseCheckArgs {
             graph,
             cx,
@@ -89,10 +83,7 @@ impl GraphHooksCheck for Avm2Graph {
     }
 
     /// Java `checkPartWithOutput`.
-    fn check_part_with_output(
-        &self,
-        args: BaseCheckPartWithOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) -> Option<GraphPartRef> {
+    fn check_part_with_output(&self, args: BaseCheckPartWithOutputArgs) -> Option<GraphPartRef> {
         let BaseCheckPartWithOutputArgs {
             graph: _graph,
             cx,

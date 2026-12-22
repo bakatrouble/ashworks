@@ -151,34 +151,20 @@ pub(super) fn handle_switch_cases(
 }
 
 /// Arguments for [`handle_switch_print_cases`].
-pub(super) struct HandleSwitchPrintArgs<
-    'a1,
-    'a2,
-    'a3,
-    'a4,
-    'a5,
-    'a6,
-    'a7,
-    'a8,
-    'a9,
-    'a10,
-    'a11,
-    'a12,
-    'a13,
-> {
-    pub(super) graph: &'a1 mut GraphContext,
-    pub(super) cx: &'a3 mut PrintCx<'a2>,
-    pub(super) case_body_parts: &'a4 [GraphPartRef],
-    pub(super) case_bodies: &'a5 [GraphPartRef],
-    pub(super) break_part: Option<&'a6 GraphPartRef>,
-    pub(super) cases_reaching_tail: Option<&'a7 Vec<GraphPartRef>>,
+pub(super) struct HandleSwitchPrintArgs<'a, 'b> {
+    pub(super) graph: &'a mut GraphContext,
+    pub(super) cx: &'a mut PrintCx<'b>,
+    pub(super) case_body_parts: &'a [GraphPartRef],
+    pub(super) case_bodies: &'a [GraphPartRef],
+    pub(super) break_part: Option<&'a GraphPartRef>,
+    pub(super) cases_reaching_tail: Option<&'a Vec<GraphPartRef>>,
     pub(super) independent_cases: bool,
-    pub(super) stop_part: &'a8 [GraphPartRef],
-    pub(super) stop_part_kind: &'a9 [StopPartKind],
-    pub(super) stack: &'a10 mut TranslateStack,
-    pub(super) current_loop: &'a11 LoopRef,
-    pub(super) local_line_start: &'a12 Option<SourceId>,
-    pub(super) next: &'a13 Option<GraphPartRef>,
+    pub(super) stop_part: &'a [GraphPartRef],
+    pub(super) stop_part_kind: &'a [StopPartKind],
+    pub(super) stack: &'a mut TranslateStack,
+    pub(super) current_loop: &'a LoopRef,
+    pub(super) local_line_start: &'a Option<SourceId>,
+    pub(super) next: &'a Option<GraphPartRef>,
 }
 
 /// Printed-cases bundle of [`handle_switch_print_cases`].
@@ -189,9 +175,7 @@ pub(super) struct HandleSwitchPrinted {
 }
 
 /// Case printing of [`super::handle_switch::handle_switch`].
-pub(super) fn handle_switch_print_cases(
-    args: HandleSwitchPrintArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> HandleSwitchPrinted {
+pub(super) fn handle_switch_print_cases(args: HandleSwitchPrintArgs) -> HandleSwitchPrinted {
     let HandleSwitchPrintArgs {
         graph,
         cx,

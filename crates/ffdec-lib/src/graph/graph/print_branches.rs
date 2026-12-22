@@ -43,24 +43,22 @@ pub fn base_make_all_branch_commands_cmd(
 }
 
 /// Arguments for [`handle_part_branches`].
-pub struct HandlePartBranchesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub state: &'a4 mut PrintState,
-    pub stack: &'a5 mut TranslateStack,
-    pub part: &'a6 GraphPartRef,
-    pub parent: &'a7 Option<GraphPartRef>,
-    pub stop_part: &'a8 mut [GraphPartRef],
-    pub stop_part_kind: &'a9 mut [StopPartKind],
-    pub current_ret: &'a10 mut StmtList,
-    pub ret_local: &'a11 mut StmtList,
-    pub expression_stack_join: &'a12 mut Option<GraphPartRef>,
+pub struct HandlePartBranchesArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub state: &'a mut PrintState,
+    pub stack: &'a mut TranslateStack,
+    pub part: &'a GraphPartRef,
+    pub parent: &'a Option<GraphPartRef>,
+    pub stop_part: &'a mut [GraphPartRef],
+    pub stop_part_kind: &'a mut [StopPartKind],
+    pub current_ret: &'a mut StmtList,
+    pub ret_local: &'a mut StmtList,
+    pub expression_stack_join: &'a mut Option<GraphPartRef>,
     pub recursion_level: i32,
 }
 
-pub fn handle_part_branches(
-    args: HandlePartBranchesArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) {
+pub fn handle_part_branches(args: HandlePartBranchesArgs) {
     let HandlePartBranchesArgs {
         graph,
         cx,
@@ -109,25 +107,22 @@ pub fn handle_part_branches(
 }
 
 /// Arguments for [`detect_always_break_loops`].
-pub struct DetectAlwaysBreakLoopsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12>
-{
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub state: &'a4 mut PrintState,
-    pub part: &'a5 GraphPartRef,
-    pub nps: &'a6 [GraphPartRef],
-    pub next: &'a7 mut Option<GraphPartRef>,
-    pub shared_exit: &'a8 Option<GraphPartRef>,
-    pub current_ret: &'a9 mut StmtList,
-    pub ret_local: &'a10 mut StmtList,
-    pub stop_part: &'a11 [GraphPartRef],
-    pub stop_part_kind: &'a12 [StopPartKind],
+pub struct DetectAlwaysBreakLoopsArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub state: &'a mut PrintState,
+    pub part: &'a GraphPartRef,
+    pub nps: &'a [GraphPartRef],
+    pub next: &'a mut Option<GraphPartRef>,
+    pub shared_exit: &'a Option<GraphPartRef>,
+    pub current_ret: &'a mut StmtList,
+    pub ret_local: &'a mut StmtList,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
     pub recursion_level: i32,
 }
 
-pub fn detect_always_break_loops(
-    args: DetectAlwaysBreakLoopsArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) {
+pub fn detect_always_break_loops(args: DetectAlwaysBreakLoopsArgs) {
     let DetectAlwaysBreakLoopsArgs {
         graph,
         cx,

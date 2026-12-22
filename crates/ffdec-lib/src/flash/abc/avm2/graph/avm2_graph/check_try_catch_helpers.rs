@@ -32,7 +32,7 @@ impl Avm2Graph {
     /// [`Self::check_try_catch`].
     pub(super) fn check_try_catch_one(
         &self,
-        args: CatchOneArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
+        args: CatchOneArgs,
         ex: &Exception,
     ) -> Vec<crate::ir::Stmt> {
         let CatchOneArgs {
@@ -135,9 +135,7 @@ impl Avm2Graph {
     }
 
     /// Assembly tail of [`Self::check_try_catch`].
-    pub(super) fn check_try_catch_finish(
-        args: CatchFinishArgs<'_, '_, '_, '_, '_, '_, '_>,
-    ) -> bool {
+    pub(super) fn check_try_catch_finish(args: CatchFinishArgs) -> bool {
         let CatchFinishArgs {
             graph,
             cx,
@@ -230,28 +228,28 @@ impl Avm2Graph {
 }
 
 /// Arguments for [`Avm2Graph::check_try_catch_one`].
-pub(super) struct CatchOneArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10> {
-    pub(super) graph: &'a1 mut GraphContext,
-    pub(super) cx: &'a3 mut PrintCx<'a2>,
-    pub(super) stack: &'a4 mut TranslateStack,
-    pub(super) stop_part: &'a5 [GraphPartRef],
-    pub(super) stop_part_kind: &'a6 [StopPartKind],
-    pub(super) ex_after_part: &'a7 Option<GraphPartRef>,
-    pub(super) default_part: &'a8 Option<GraphPartRef>,
-    pub(super) finally_part: &'a9 Option<GraphPartRef>,
-    pub(super) catch_after_parts: &'a10 [GraphPartRef],
+pub(super) struct CatchOneArgs<'a, 'b> {
+    pub(super) graph: &'a mut GraphContext,
+    pub(super) cx: &'a mut PrintCx<'b>,
+    pub(super) stack: &'a mut TranslateStack,
+    pub(super) stop_part: &'a [GraphPartRef],
+    pub(super) stop_part_kind: &'a [StopPartKind],
+    pub(super) ex_after_part: &'a Option<GraphPartRef>,
+    pub(super) default_part: &'a Option<GraphPartRef>,
+    pub(super) finally_part: &'a Option<GraphPartRef>,
+    pub(super) catch_after_parts: &'a [GraphPartRef],
     pub(super) finally_index: i32,
     pub(super) switched_reg: i32,
 }
 
 /// Arguments for [`Avm2Graph::check_try_catch_finish`].
-pub(super) struct CatchFinishArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub(super) graph: &'a1 mut GraphContext,
-    pub(super) cx: &'a3 mut PrintCx<'a2>,
-    pub(super) current_ret: &'a4 StmtList,
-    pub(super) stack: &'a5 mut TranslateStack,
-    pub(super) stop_part: &'a6 [GraphPartRef],
-    pub(super) stop_part_kind: &'a7 [StopPartKind],
+pub(super) struct CatchFinishArgs<'a, 'b> {
+    pub(super) graph: &'a mut GraphContext,
+    pub(super) cx: &'a mut PrintCx<'b>,
+    pub(super) current_ret: &'a StmtList,
+    pub(super) stack: &'a mut TranslateStack,
+    pub(super) stop_part: &'a [GraphPartRef],
+    pub(super) stop_part_kind: &'a [StopPartKind],
     pub(super) recursion_level: i32,
     pub(super) catched_ids: Vec<i32>,
     pub(super) finally_index: i32,

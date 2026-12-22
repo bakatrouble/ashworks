@@ -234,10 +234,7 @@ impl Avm2Graph {
     }
 
     /// Catch-parts computation of [`Self::get_throw_one`].
-    fn throw_states_catch_parts(
-        &self,
-        args: ThrowCatchArgs<'_, '_, '_, '_, '_>,
-    ) -> Vec<GraphPartRef> {
+    fn throw_states_catch_parts(&self, args: ThrowCatchArgs) -> Vec<GraphPartRef> {
         let ThrowCatchArgs {
             graph,
             local_data,
@@ -337,13 +334,13 @@ impl Avm2Graph {
 }
 
 /// Arguments for [`Avm2Graph::throw_states_catch_parts`].
-struct ThrowCatchArgs<'a1, 'a2, 'a3, 'a4, 'a5> {
-    graph: &'a1 mut GraphContext,
-    local_data: &'a2 mut Avm2LocalData,
-    all_parts: &'a3 [GraphPartRef],
-    exception: &'a4 Exception,
-    target_part: &'a5 Option<GraphPartRef>,
-    part: &'a5 Option<GraphPartRef>,
+struct ThrowCatchArgs<'a> {
+    graph: &'a mut GraphContext,
+    local_data: &'a mut Avm2LocalData,
+    all_parts: &'a [GraphPartRef],
+    exception: &'a Exception,
+    target_part: &'a Option<GraphPartRef>,
+    part: &'a Option<GraphPartRef>,
     scope_pos: i32,
     ip: i32,
 }

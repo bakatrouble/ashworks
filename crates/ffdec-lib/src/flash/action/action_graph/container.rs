@@ -34,16 +34,16 @@ pub(super) enum ContainerOutcome {
 }
 
 /// Arguments for [`handle_container`].
-pub(super) struct HandleContainerArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub state: &'a1 ActionGraph,
+pub(super) struct HandleContainerArgs<'a> {
+    pub state: &'a ActionGraph,
     pub action_rc: SourceId,
     pub header: i64,
-    pub sizes: &'a2 [i64],
-    pub output: &'a3 mut ItemList,
-    pub stack: &'a4 mut TranslateStack,
-    pub inner_cell: &'a5 Rc<RefCell<dyn BaseLocalData>>,
+    pub sizes: &'a [i64],
+    pub output: &'a mut ItemList,
+    pub stack: &'a mut TranslateStack,
+    pub inner_cell: &'a Rc<RefCell<dyn BaseLocalData>>,
     pub static_operation: i32,
-    pub path: &'a6 str,
+    pub path: &'a str,
     pub ip: i32,
     pub end: i32,
 }
@@ -52,7 +52,7 @@ pub(super) struct HandleContainerArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
 /// translates each container segment and accumulates
 /// the per-segment statement lists.
 fn collect_container_outs(
-    args: &HandleContainerArgs<'_, '_, '_, '_, '_, '_>,
+    args: &HandleContainerArgs,
     mut end_addr: i64,
     any: &dyn std::any::Any,
     is_define_function: bool,
@@ -145,9 +145,7 @@ fn collect_container_outs(
     (outs, end_addr)
 }
 
-pub(super) fn handle_container(
-    args: HandleContainerArgs<'_, '_, '_, '_, '_, '_>,
-) -> ContainerOutcome {
+pub(super) fn handle_container(args: HandleContainerArgs) -> ContainerOutcome {
     let source = &args.state.source;
     let end_addr = args.action_rc.get_address() + args.header;
     let action_handle = must_source_rc(args.action_rc);

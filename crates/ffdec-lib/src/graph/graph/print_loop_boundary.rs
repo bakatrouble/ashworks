@@ -23,20 +23,18 @@ use crate::ir::Stmt;
 use crate::ir::print_arena::{StmtList, sl_push, stmt_list_new};
 
 /// Arguments for [`check_loop_boundaries`].
-pub(crate) struct CheckLoopBoundariesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub state: &'a4 mut PrintState,
-    pub stack: &'a5 mut TranslateStack,
-    pub ret_local: &'a6 StmtList,
-    pub part: &'a7 GraphPartRef,
-    pub code: &'a8 Rc<dyn GraphSource>,
-    pub local_line_start: Option<&'a9 SourceId>,
+pub(crate) struct CheckLoopBoundariesArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub state: &'a mut PrintState,
+    pub stack: &'a mut TranslateStack,
+    pub ret_local: &'a StmtList,
+    pub part: &'a GraphPartRef,
+    pub code: &'a Rc<dyn GraphSource>,
+    pub local_line_start: Option<&'a SourceId>,
 }
 
-pub(crate) fn check_loop_boundaries(
-    args: CheckLoopBoundariesArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> bool {
+pub(crate) fn check_loop_boundaries(args: CheckLoopBoundariesArgs) -> bool {
     let mut args = args;
     let _ = args.local_line_start;
     let v_can_handle_loop = {
@@ -58,7 +56,7 @@ pub(crate) fn check_loop_boundaries(
 
 /// Ignored-loop scan of [`check_loop_boundaries`].
 fn scan_ignored_loop(
-    args: &mut CheckLoopBoundariesArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
+    args: &mut CheckLoopBoundariesArgs,
     v_can_handle_loop: bool,
 ) -> Option<LoopRef> {
     let mut ignored_loop: Option<LoopRef> = None;
@@ -87,7 +85,7 @@ fn scan_ignored_loop(
 /// Break-target sweep of [`check_loop_boundaries`];
 /// true when a break/continue was emitted.
 fn check_loop_break_targets(
-    args: &mut CheckLoopBoundariesArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
+    args: &mut CheckLoopBoundariesArgs,
     ignored_loop: Option<&LoopRef>,
 ) -> bool {
     for l in (0..args.cx.loops.len()).rev() {
@@ -169,17 +167,17 @@ fn check_loop_break_targets(
 }
 
 /// Arguments for [`entry_checks`].
-pub(crate) struct EntryChecksArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub state: &'a4 mut PrintState,
-    pub stack: &'a5 mut TranslateStack,
-    pub ret_local: &'a6 StmtList,
-    pub parent: Option<&'a7 GraphPartRef>,
-    pub part_in_loop: &'a8 Option<GraphPartRef>,
-    pub stop_part: &'a9 [GraphPartRef],
-    pub stop_part_kind: &'a10 [StopPartKind],
-    pub code: &'a11 Rc<dyn GraphSource>,
+pub(crate) struct EntryChecksArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub state: &'a mut PrintState,
+    pub stack: &'a mut TranslateStack,
+    pub ret_local: &'a StmtList,
+    pub parent: Option<&'a GraphPartRef>,
+    pub part_in_loop: &'a Option<GraphPartRef>,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
+    pub code: &'a Rc<dyn GraphSource>,
 }
 
 /// Outcome of [`entry_checks`].
@@ -194,9 +192,7 @@ pub(crate) enum EntryOutcome {
 /// Entry checks of one `printGraph` iteration:
 /// part-output check, loop boundaries, stop and
 /// visited checks.
-pub(crate) fn entry_checks(
-    args: EntryChecksArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> EntryOutcome {
+pub(crate) fn entry_checks(args: EntryChecksArgs) -> EntryOutcome {
     let EntryChecksArgs {
         graph,
         cx,

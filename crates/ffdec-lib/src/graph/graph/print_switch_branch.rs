@@ -64,17 +64,17 @@ fn int_expr(value: i32, line: i32) -> ExprRef {
 }
 
 /// Arguments for [`handle_switch_branch`].
-pub struct HandleSwitchBranchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub state: &'a4 mut PrintState,
-    pub stack: &'a5 mut TranslateStack,
-    pub part: &'a6 GraphPartRef,
-    pub next_parts: &'a7 [GraphPartRef],
-    pub stop_part: &'a8 mut [GraphPartRef],
-    pub stop_part_kind: &'a9 mut [StopPartKind],
-    pub current_ret: &'a10 StmtList,
-    pub ret_local: &'a11 mut StmtList,
+pub struct HandleSwitchBranchArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub state: &'a mut PrintState,
+    pub stack: &'a mut TranslateStack,
+    pub part: &'a GraphPartRef,
+    pub next_parts: &'a [GraphPartRef],
+    pub stop_part: &'a mut [GraphPartRef],
+    pub stop_part_kind: &'a mut [StopPartKind],
+    pub current_ret: &'a StmtList,
+    pub ret_local: &'a mut StmtList,
     pub recursion_level: i32,
 }
 
@@ -116,9 +116,7 @@ fn unwind_switch_it(mut it: SwitchIt) -> SwitchIt {
     it
 }
 
-pub fn handle_switch_branch(
-    args: HandleSwitchBranchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) {
+pub fn handle_switch_branch(args: HandleSwitchBranchArgs) {
     let HandleSwitchBranchArgs {
         graph,
         cx,

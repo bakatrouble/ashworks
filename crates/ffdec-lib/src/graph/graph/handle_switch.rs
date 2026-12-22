@@ -158,23 +158,21 @@ fn phase_switch_setup(
 }
 
 /// Arguments for [`handle_switch`].
-pub struct HandleSwitchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
+pub struct HandleSwitchArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
     pub switched_object: ExprRef,
-    pub stack: &'a4 mut TranslateStack,
-    pub stop_part: &'a5 [GraphPartRef],
-    pub stop_part_kind: &'a6 [StopPartKind],
-    pub case_values_map: &'a7 [ExprRef],
-    pub default_part: &'a8 GraphPartRef,
-    pub case_body_parts_in: &'a9 [GraphPartRef],
+    pub stack: &'a mut TranslateStack,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
+    pub case_values_map: &'a [ExprRef],
+    pub default_part: &'a GraphPartRef,
+    pub case_body_parts_in: &'a [GraphPartRef],
     pub recursion_level: i32,
 }
 
 #[must_use]
-pub fn handle_switch(
-    args: HandleSwitchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> (Stmt, Option<GraphPartRef>, Option<Stmt>) {
+pub fn handle_switch(args: HandleSwitchArgs) -> (Stmt, Option<GraphPartRef>, Option<Stmt>) {
     let HandleSwitchArgs {
         graph,
         cx,

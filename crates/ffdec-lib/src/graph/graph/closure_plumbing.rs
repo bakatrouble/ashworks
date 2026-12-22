@@ -236,20 +236,18 @@ fn build_closure_for_current(
 }
 
 /// Arguments for [`build_closure_for_current_as`].
-struct BuildClosureForCurrentAsArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6> {
-    pub graph: &'a1 mut GraphContext,
+struct BuildClosureForCurrentAsArgs<'a> {
+    pub graph: &'a mut GraphContext,
     pub effective: usize,
-    pub local_data: &'a2 dyn BaseLocalData,
-    pub seed: &'a3 GraphPartRef,
-    pub loops: &'a4 [LoopRef],
-    pub throw_states: &'a5 [ThrowState],
+    pub local_data: &'a dyn BaseLocalData,
+    pub seed: &'a GraphPartRef,
+    pub loops: &'a [LoopRef],
+    pub throw_states: &'a [ThrowState],
     pub first_can_be_loop_continue: bool,
-    pub blocked_override: Option<&'a6 [usize]>,
+    pub blocked_override: Option<&'a [usize]>,
 }
 
-fn build_closure_for_current_as(
-    args: BuildClosureForCurrentAsArgs<'_, '_, '_, '_, '_, '_>,
-) -> Option<ClosureData> {
+fn build_closure_for_current_as(args: BuildClosureForCurrentAsArgs) -> Option<ClosureData> {
     let BuildClosureForCurrentAsArgs {
         graph,
         effective,

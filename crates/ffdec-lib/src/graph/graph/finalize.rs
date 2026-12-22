@@ -82,19 +82,19 @@ pub(crate) fn find_parts_outside_try(
 }
 
 /// Arguments for [`finalize_loop`].
-pub(crate) struct FinalizeLoopArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub graph: &'a1 mut GraphContext,
-    pub code: &'a2 Rc<dyn GraphSource>,
-    pub local_data: &'a3 dyn BaseLocalData,
-    pub current_loop: &'a4 LoopRef,
-    pub loops: &'a5 mut Vec<LoopRef>,
-    pub throw_states: &'a6 mut [ThrowState],
-    pub stop_part: Option<&'a7 [GraphPartRef]>,
-    pub visited: &'a8 mut Vec<GraphPartRef>,
+pub(crate) struct FinalizeLoopArgs<'a> {
+    pub graph: &'a mut GraphContext,
+    pub code: &'a Rc<dyn GraphSource>,
+    pub local_data: &'a dyn BaseLocalData,
+    pub current_loop: &'a LoopRef,
+    pub loops: &'a mut Vec<LoopRef>,
+    pub throw_states: &'a mut [ThrowState],
+    pub stop_part: Option<&'a [GraphPartRef]>,
+    pub visited: &'a mut Vec<GraphPartRef>,
     pub level: i32,
 }
 
-pub(crate) fn finalize_loop(args: FinalizeLoopArgs<'_, '_, '_, '_, '_, '_, '_, '_>) {
+pub(crate) fn finalize_loop(args: FinalizeLoopArgs) {
     let FinalizeLoopArgs {
         graph,
         code,

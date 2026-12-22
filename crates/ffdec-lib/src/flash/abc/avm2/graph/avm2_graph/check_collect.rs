@@ -40,15 +40,15 @@ pub(super) struct CollectState {
 }
 
 /// Arguments for [`collect_case_bodies`].
-pub(super) struct CollectCaseBodiesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub code: &'a4 std::rc::Rc<dyn GraphSource>,
-    pub stack: &'a5 mut TranslateStack,
-    pub part: &'a6 GraphPartRef,
+pub(super) struct CollectCaseBodiesArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub code: &'a std::rc::Rc<dyn GraphSource>,
+    pub stack: &'a mut TranslateStack,
+    pub part: &'a GraphPartRef,
     pub branch_num: usize,
     pub case_body_parts: Vec<GraphPartRef>,
-    pub index_switch_part: Option<&'a7 GraphPartRef>,
+    pub index_switch_part: Option<&'a GraphPartRef>,
     pub index_bodies_linear: bool,
     pub case_values_left: Vec<ExprRef>,
     pub case_values_right: Vec<ExprRef>,
@@ -59,10 +59,7 @@ pub(super) struct CollectCaseBodiesArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
 impl Avm2Graph {
     /// Java `check` collect loop.
     #[must_use]
-    pub(super) fn collect_case_bodies(
-        &self,
-        args: CollectCaseBodiesArgs<'_, '_, '_, '_, '_, '_, '_>,
-    ) -> CollectState {
+    pub(super) fn collect_case_bodies(&self, args: CollectCaseBodiesArgs) -> CollectState {
         let CollectCaseBodiesArgs {
             graph,
             cx,
@@ -168,7 +165,7 @@ impl Avm2Graph {
     }
 
     /// Whether the next part is already reached from a case body.
-    fn reached_from_case_body(&self, args: CaseReachedArgs<'_, '_, '_, '_, '_, '_, '_>) -> bool {
+    fn reached_from_case_body(&self, args: CaseReachedArgs) -> bool {
         let CaseReachedArgs {
             graph,
             cx,
@@ -243,13 +240,13 @@ impl Avm2Graph {
 }
 
 /// Arguments for `reached_from_case_body`.
-struct CaseReachedArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    graph: &'a1 mut GraphContext,
-    cx: &'a3 mut PrintCx<'a2>,
-    code: &'a4 std::rc::Rc<dyn GraphSource>,
-    index_switch_part: Option<&'a5 GraphPartRef>,
-    case_body_parts: &'a6 [GraphPartRef],
-    possible_next: &'a7 GraphPartRef,
+struct CaseReachedArgs<'a, 'b> {
+    graph: &'a mut GraphContext,
+    cx: &'a mut PrintCx<'b>,
+    code: &'a std::rc::Rc<dyn GraphSource>,
+    index_switch_part: Option<&'a GraphPartRef>,
+    case_body_parts: &'a [GraphPartRef],
+    possible_next: &'a GraphPartRef,
     index_bodies_linear: bool,
 }
 

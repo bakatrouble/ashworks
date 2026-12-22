@@ -90,35 +90,21 @@ pub(crate) fn sort_switch_case_bodies(
 }
 
 /// Arguments for [`print_switch_case_commands`].
-pub(crate) struct PrintSwitchCaseCommandsArgs<
-    'a1,
-    'a2,
-    'a3,
-    'a4,
-    'a5,
-    'a6,
-    'a7,
-    'a8,
-    'a9,
-    'a10,
-    'a11,
-> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub case_bodies: &'a4 [GraphPartRef],
-    pub break_part: Option<&'a5 GraphPartRef>,
-    pub cases_reaching_tail: Option<&'a6 Vec<GraphPartRef>>,
+pub(crate) struct PrintSwitchCaseCommandsArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub case_bodies: &'a [GraphPartRef],
+    pub break_part: Option<&'a GraphPartRef>,
+    pub cases_reaching_tail: Option<&'a Vec<GraphPartRef>>,
     pub independent_cases: bool,
-    pub stop_part: &'a7 [GraphPartRef],
-    pub stop_part_kind: &'a8 [StopPartKind],
-    pub stack: &'a9 mut TranslateStack,
-    pub current_loop: &'a10 LoopRef,
-    pub local_line_start: Option<&'a11 SourceId>,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
+    pub stack: &'a mut TranslateStack,
+    pub current_loop: &'a LoopRef,
+    pub local_line_start: Option<&'a SourceId>,
 }
 
-pub(crate) fn print_switch_case_commands(
-    args: PrintSwitchCaseCommandsArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> Vec<Vec<Stmt>> {
+pub(crate) fn print_switch_case_commands(args: PrintSwitchCaseCommandsArgs) -> Vec<Vec<Stmt>> {
     let PrintSwitchCaseCommandsArgs {
         graph,
         cx,
@@ -291,20 +277,18 @@ pub(crate) fn have_independent_switch_cases(
 }
 
 /// Arguments for [`switch_case_leads_to`].
-pub(crate) struct SwitchCaseLeadsToArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub graph: &'a1 mut GraphContext,
-    pub local_data: &'a2 dyn BaseLocalData,
-    pub from: &'a3 GraphPartRef,
-    pub to: &'a4 GraphPartRef,
-    pub shared_tail: Option<&'a5 GraphPartRef>,
-    pub cases_reaching_tail: Option<&'a6 [GraphPartRef]>,
-    pub loops: &'a7 [LoopRef],
-    pub throw_states: &'a8 [ThrowState],
+pub(crate) struct SwitchCaseLeadsToArgs<'a> {
+    pub graph: &'a mut GraphContext,
+    pub local_data: &'a dyn BaseLocalData,
+    pub from: &'a GraphPartRef,
+    pub to: &'a GraphPartRef,
+    pub shared_tail: Option<&'a GraphPartRef>,
+    pub cases_reaching_tail: Option<&'a [GraphPartRef]>,
+    pub loops: &'a [LoopRef],
+    pub throw_states: &'a [ThrowState],
 }
 
-pub(crate) fn switch_case_leads_to(
-    args: SwitchCaseLeadsToArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
-) -> bool {
+pub(crate) fn switch_case_leads_to(args: SwitchCaseLeadsToArgs) -> bool {
     let SwitchCaseLeadsToArgs {
         graph,
         local_data,

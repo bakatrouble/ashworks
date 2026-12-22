@@ -129,37 +129,22 @@ pub(super) fn phase_if_setup(
 }
 
 /// Arguments for [`handle_if_branch_flags`].
-pub(super) struct IfBranchSetupArgs<
-    'a1,
-    'a2,
-    'a3,
-    'a4,
-    'a5,
-    'a6,
-    'a7,
-    'a8,
-    'a9,
-    'a10,
-    'a11,
-    'a12,
-    'a13,
-    'a14,
-> {
-    pub(super) graph: &'a1 mut GraphContext,
-    pub(super) cx: &'a3 mut PrintCx<'a2>,
-    pub(super) state: &'a4 mut PrintState,
-    pub(super) part: &'a5 GraphPartRef,
-    pub(super) nps: &'a6 [GraphPartRef],
-    pub(super) next: &'a7 mut Option<GraphPartRef>,
-    pub(super) shared_exit: &'a8 Option<GraphPartRef>,
-    pub(super) current_ret: &'a9 mut StmtList,
-    pub(super) ret_local: &'a10 mut StmtList,
-    pub(super) stop_part: &'a11 [GraphPartRef],
-    pub(super) stop_part_kind: &'a12 [StopPartKind],
+pub(super) struct IfBranchSetupArgs<'a, 'b> {
+    pub(super) graph: &'a mut GraphContext,
+    pub(super) cx: &'a mut PrintCx<'b>,
+    pub(super) state: &'a mut PrintState,
+    pub(super) part: &'a GraphPartRef,
+    pub(super) nps: &'a [GraphPartRef],
+    pub(super) next: &'a mut Option<GraphPartRef>,
+    pub(super) shared_exit: &'a Option<GraphPartRef>,
+    pub(super) current_ret: &'a mut StmtList,
+    pub(super) ret_local: &'a mut StmtList,
+    pub(super) stop_part: &'a [GraphPartRef],
+    pub(super) stop_part_kind: &'a [StopPartKind],
     pub(super) recursion_level: i32,
-    pub(super) code: &'a13 Rc<dyn GraphSource>,
+    pub(super) code: &'a Rc<dyn GraphSource>,
     pub(super) branches_empty: bool,
-    pub(super) stack: &'a14 mut TranslateStack,
+    pub(super) stack: &'a mut TranslateStack,
 }
 
 /// Flags/stacks bundle of [`handle_if_branch_flags`].
@@ -174,9 +159,7 @@ pub(super) struct IfBranchFlags {
 
 /// Always-break recovery + branch flags of
 /// [`handle_if_branch`].
-pub(super) fn handle_if_branch_flags(
-    args: IfBranchSetupArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> IfBranchFlags {
+pub(super) fn handle_if_branch_flags(args: IfBranchSetupArgs) -> IfBranchFlags {
     let IfBranchSetupArgs {
         graph,
         cx,

@@ -86,25 +86,22 @@ fn store_value(stmt: &Stmt) -> Option<ExprRef> {
 }
 
 /// Arguments for [`check_impl`].
-pub(super) struct CheckImplArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12, 'a13>
-{
-    pub state: &'a1 ActionGraph,
-    pub graph: &'a2 mut GraphContext,
-    pub cx: &'a4 mut PrintCx<'a3>,
-    pub current_ret: &'a5 StmtList,
-    pub code: &'a6 Rc<dyn GraphSource>,
-    pub stack: &'a7 mut TranslateStack,
-    pub parent: Option<&'a8 GraphPartRef>,
-    pub part: &'a9 GraphPartRef,
-    pub stop_part: &'a10 [GraphPartRef],
-    pub stop_part_kind: &'a11 [StopPartKind],
-    pub output: &'a12 StmtList,
-    pub current_loop: Option<&'a13 LoopRef>,
+pub(super) struct CheckImplArgs<'a, 'b> {
+    pub state: &'a ActionGraph,
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub current_ret: &'a StmtList,
+    pub code: &'a Rc<dyn GraphSource>,
+    pub stack: &'a mut TranslateStack,
+    pub parent: Option<&'a GraphPartRef>,
+    pub part: &'a GraphPartRef,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
+    pub output: &'a StmtList,
+    pub current_loop: Option<&'a LoopRef>,
 }
 
-pub(super) fn check_impl(
-    args: CheckImplArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> Option<Vec<Stmt>> {
+pub(super) fn check_impl(args: CheckImplArgs) -> Option<Vec<Stmt>> {
     let CheckImplArgs {
         state: _state,
         graph,

@@ -138,10 +138,7 @@ use super::check_try_finally_helpers::{
 
 impl Avm2Graph {
     /// Java `checkTry` finally branch.
-    pub(super) fn check_try_finally_print(
-        &self,
-        args: CheckTryFinallyPrintArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
-    ) {
+    pub(super) fn check_try_finally_print(&self, args: CheckTryFinallyPrintArgs) {
         let CheckTryFinallyPrintArgs {
             graph,
             cx,
@@ -276,10 +273,7 @@ impl Avm2Graph {
 
     /// After-part resolution of
     /// [`Self::check_try_finally_print`].
-    fn check_try_finally_after(
-        &self,
-        args: &mut FinallyAfterArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-    ) {
+    fn check_try_finally_after(&self, args: &mut FinallyAfterArgs) {
         if let Some(part_ref) = args.finally_part {
             args.try_stop_part.push(part_ref.clone());
             args.try_stop_part_kind.push(StopPartKind::Other);

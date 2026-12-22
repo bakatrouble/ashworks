@@ -36,20 +36,18 @@ use crate::ir::print_arena::{
 };
 
 /// Arguments for [`translate_into_output`].
-pub(crate) struct TranslateIntoOutputArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub stack: &'a4 mut TranslateStack,
-    pub part: &'a5 GraphPartRef,
-    pub current_ret: &'a6 StmtList,
-    pub output: &'a7 StmtList,
-    pub code: &'a8 Rc<dyn GraphSource>,
+pub(crate) struct TranslateIntoOutputArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub stack: &'a mut TranslateStack,
+    pub part: &'a GraphPartRef,
+    pub current_ret: &'a StmtList,
+    pub output: &'a StmtList,
+    pub code: &'a Rc<dyn GraphSource>,
     pub linear_output_start: usize,
 }
 
-pub(crate) fn translate_into_output(
-    args: TranslateIntoOutputArgs<'_, '_, '_, '_, '_, '_, '_, '_>,
-) -> Option<GraphPartRef> {
+pub(crate) fn translate_into_output(args: TranslateIntoOutputArgs) -> Option<GraphPartRef> {
     let TranslateIntoOutputArgs {
         graph,
         cx,
@@ -154,21 +152,20 @@ pub(crate) fn translate_into_output(
 }
 
 /// Arguments for [`translate_and_check`].
-pub(crate) struct TranslateCheckArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10, 'a11, 'a12>
-{
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub stack: &'a4 mut TranslateStack,
-    pub part: &'a5 GraphPartRef,
-    pub parent: Option<&'a6 GraphPartRef>,
-    pub stop_part: &'a7 [GraphPartRef],
-    pub stop_part_kind: &'a8 [StopPartKind],
-    pub current_ret: &'a9 StmtList,
-    pub code: &'a10 Rc<dyn GraphSource>,
+pub(crate) struct TranslateCheckArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub stack: &'a mut TranslateStack,
+    pub part: &'a GraphPartRef,
+    pub parent: Option<&'a GraphPartRef>,
+    pub stop_part: &'a [GraphPartRef],
+    pub stop_part_kind: &'a [StopPartKind],
+    pub current_ret: &'a StmtList,
+    pub code: &'a Rc<dyn GraphSource>,
     pub linear_output_start: usize,
-    pub current_loop: Option<&'a11 LoopRef>,
+    pub current_loop: Option<&'a LoopRef>,
     pub recursion_level: i32,
-    pub last_translated_part: &'a12 mut Option<GraphPartRef>,
+    pub last_translated_part: &'a mut Option<GraphPartRef>,
 }
 
 /// Outcome of [`translate_and_check`].
@@ -179,9 +176,7 @@ pub(crate) enum TranslateOutcome {
 
 /// Part-output check, translation (with restart),
 /// and the `check` hook of one iteration.
-pub(crate) fn translate_and_check(
-    args: TranslateCheckArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> TranslateOutcome {
+pub(crate) fn translate_and_check(args: TranslateCheckArgs) -> TranslateOutcome {
     let TranslateCheckArgs {
         graph,
         cx,

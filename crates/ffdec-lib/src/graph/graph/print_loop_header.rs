@@ -58,15 +58,14 @@ pub(crate) fn loop_header_stmt(
 }
 
 /// Arguments for [`loop_entry`].
-pub(crate) struct LoopEntryArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9, 'a10> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub state: &'a4 mut PrintState,
-    pub stack_ref: &'a5 mut StackRef<'a10>,
-    pub ret_local: &'a6 StmtList,
-    pub current_ret: &'a7 mut StmtList,
-    pub stop_part: &'a8 mut Vec<GraphPartRef>,
-    pub stop_part_kind: &'a9 mut Vec<StopPartKind>,
+pub(crate) struct LoopEntryArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub state: &'a mut PrintState,
+    pub ret_local: &'a StmtList,
+    pub current_ret: &'a mut StmtList,
+    pub stop_part: &'a mut Vec<GraphPartRef>,
+    pub stop_part_kind: &'a mut Vec<StopPartKind>,
     pub local_line_start: Option<SourceId>,
     pub recursion_level: i32,
 }
@@ -79,14 +78,11 @@ pub(crate) enum LoopEntryOutcome {
 
 /// Iteration entry: command-list aliasing, loop
 /// header setup, and precontinue walk.
-pub(crate) fn loop_entry(
-    args: LoopEntryArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
-) -> LoopEntryOutcome {
+pub(crate) fn loop_entry(args: LoopEntryArgs, stack_ref: &mut StackRef) -> LoopEntryOutcome {
     let LoopEntryArgs {
         graph,
         cx,
         state,
-        stack_ref,
         ret_local,
         current_ret,
         stop_part,
@@ -119,32 +115,17 @@ pub(crate) fn loop_entry(
 }
 
 /// Arguments for [`iteration_entry`].
-pub(crate) struct IterationEntryArgs<
-    'a1,
-    'a2,
-    'a3,
-    'a4,
-    'a5,
-    'a6,
-    'a7,
-    'a8,
-    'a9,
-    'a10,
-    'a11,
-    'a12,
-    'a13,
-> {
-    pub graph: &'a1 mut GraphContext,
-    pub cx: &'a3 mut PrintCx<'a2>,
-    pub state: &'a4 mut PrintState,
-    pub stack_ref: &'a5 mut StackRef<'a12>,
-    pub ret_local: &'a6 StmtList,
-    pub current_ret: &'a7 mut StmtList,
-    pub parent: Option<&'a8 GraphPartRef>,
-    pub part_in_loop: &'a9 Option<GraphPartRef>,
-    pub stop_part: &'a10 mut Vec<GraphPartRef>,
-    pub stop_part_kind: &'a11 mut Vec<StopPartKind>,
-    pub code: &'a13 std::rc::Rc<dyn GraphSource>,
+pub(crate) struct IterationEntryArgs<'a, 'b> {
+    pub graph: &'a mut GraphContext,
+    pub cx: &'a mut PrintCx<'b>,
+    pub state: &'a mut PrintState,
+    pub ret_local: &'a StmtList,
+    pub current_ret: &'a mut StmtList,
+    pub parent: Option<&'a GraphPartRef>,
+    pub part_in_loop: &'a Option<GraphPartRef>,
+    pub stop_part: &'a mut Vec<GraphPartRef>,
+    pub stop_part_kind: &'a mut Vec<StopPartKind>,
+    pub code: &'a std::rc::Rc<dyn GraphSource>,
     pub recursion_level: i32,
 }
 
@@ -158,13 +139,13 @@ pub(crate) enum IterationEntryOutcome {
 /// Entry checks followed by loop-entry setup of
 /// one iteration.
 pub(crate) fn iteration_entry(
-    args: IterationEntryArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_, '_>,
+    args: IterationEntryArgs,
+    stack_ref: &mut StackRef,
 ) -> IterationEntryOutcome {
     let IterationEntryArgs {
         graph,
         cx,
         state,
-        stack_ref,
         ret_local,
         current_ret,
         parent,
@@ -192,18 +173,20 @@ pub(crate) fn iteration_entry(
     else {
         return IterationEntryOutcome::Break;
     };
-    let LoopEntryOutcome::Header = loop_entry(LoopEntryArgs {
-        graph,
-        cx,
-        state,
+    let LoopEntryOutcome::Header = loop_entry(
+        LoopEntryArgs {
+            graph,
+            cx,
+            state,
+            ret_local,
+            current_ret,
+            stop_part,
+            stop_part_kind,
+            local_line_start,
+            recursion_level,
+        },
         stack_ref,
-        ret_local,
-        current_ret,
-        stop_part,
-        stop_part_kind,
-        local_line_start,
-        recursion_level,
-    }) else {
+    ) else {
         return IterationEntryOutcome::Continue;
     };
     IterationEntryOutcome::Proceed(part)

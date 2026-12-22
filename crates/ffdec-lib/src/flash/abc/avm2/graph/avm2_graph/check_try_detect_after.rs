@@ -10,7 +10,7 @@ use crate::graph::graph_part::{contains_part, part_eq};
 
 use super::check_try_detect_walk::TryDetectWalk;
 
-impl TryDetectWalk<'_, '_, '_, '_, '_, '_, '_, '_> {
+impl TryDetectWalk<'_, '_> {
     /// First-part-outside fallback search.
     pub(super) fn after_fallback(&mut self) {
         if self.catched_exceptions.is_empty() || self.after_part.is_some() {

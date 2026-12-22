@@ -58,17 +58,17 @@ use crate::graph::unit_arena::must_source_rc;
 type ItemList = Vec<ItemId>;
 
 /// Arguments for [`actions_part_to_tree`].
-pub struct ActionsPartToTreeArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7> {
-    pub state: &'a1 ActionGraph,
-    pub graph: &'a2 GraphContext,
-    pub output: &'a3 mut ItemList,
-    pub local_data: &'a4 Rc<RefCell<dyn BaseLocalData>>,
-    pub stack: &'a5 mut TranslateStack,
-    pub actions: &'a6 SharedActions,
+pub struct ActionsPartToTreeArgs<'a> {
+    pub state: &'a ActionGraph,
+    pub graph: &'a GraphContext,
+    pub output: &'a mut ItemList,
+    pub local_data: &'a Rc<RefCell<dyn BaseLocalData>>,
+    pub stack: &'a mut TranslateStack,
+    pub actions: &'a SharedActions,
     pub start: i32,
     pub end: i32,
     pub static_operation: i32,
-    pub path: &'a7 str,
+    pub path: &'a str,
 }
 
 /// Builds the inner action local data cell for one part.
@@ -279,9 +279,7 @@ impl PartTreeWalk<'_> {
 
 /// Java `Action.actionsPartToTree` (called from
 /// `ActionGraphSource.translatePart`).
-pub fn actions_part_to_tree(
-    args: ActionsPartToTreeArgs<'_, '_, '_, '_, '_, '_, '_>,
-) -> Result<(), GraphPartChangeException> {
+pub fn actions_part_to_tree(args: ActionsPartToTreeArgs) -> Result<(), GraphPartChangeException> {
     let ActionsPartToTreeArgs {
         state,
         graph,

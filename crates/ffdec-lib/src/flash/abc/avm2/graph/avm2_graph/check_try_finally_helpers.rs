@@ -15,31 +15,31 @@ use crate::ir::process_ifs::process_ifs;
 use crate::ir::{ExprKind, Lit, Stmt};
 
 /// Arguments for [`Avm2Graph::check_try_finally_after`].
-pub(super) struct FinallyAfterArgs<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h, 'i, 'j, 'k, 'l> {
+pub(super) struct FinallyAfterArgs<'a, 'b> {
     pub(super) graph: &'a mut GraphContext,
-    pub(super) cx: &'b mut PrintCx<'c>,
+    pub(super) cx: &'a mut PrintCx<'b>,
     pub(super) finally_index: i32,
-    pub(super) finally_exception: &'d Option<ash_abc_core::structured::Exception>,
-    pub(super) switch_part: &'e Option<GraphPartRef>,
-    pub(super) default_part: &'f Option<GraphPartRef>,
-    pub(super) finally_part: &'g Option<GraphPartRef>,
-    pub(super) after_part: &'h mut Option<GraphPartRef>,
-    pub(super) ex_after_part: &'i mut Option<GraphPartRef>,
+    pub(super) finally_exception: &'a Option<ash_abc_core::structured::Exception>,
+    pub(super) switch_part: &'a Option<GraphPartRef>,
+    pub(super) default_part: &'a Option<GraphPartRef>,
+    pub(super) finally_part: &'a Option<GraphPartRef>,
+    pub(super) after_part: &'a mut Option<GraphPartRef>,
+    pub(super) ex_after_part: &'a mut Option<GraphPartRef>,
     pub(super) inlined_finally: bool,
-    pub(super) finally_as_unnamed: &'j mut bool,
-    pub(super) try_stop_part: &'k mut Vec<GraphPartRef>,
-    pub(super) try_stop_part_kind: &'l mut Vec<StopPartKind>,
+    pub(super) finally_as_unnamed: &'a mut bool,
+    pub(super) try_stop_part: &'a mut Vec<GraphPartRef>,
+    pub(super) try_stop_part_kind: &'a mut Vec<StopPartKind>,
 }
 
 /// Arguments for [`finally_print_finally`].
-pub(super) struct FinallyPrintArgs<'a, 'b, 'c, 'd, 'e, 'f, 'g> {
+pub(super) struct FinallyPrintArgs<'a, 'b> {
     pub(super) graph: &'a mut GraphContext,
-    pub(super) cx: &'b mut PrintCx<'c>,
-    pub(super) stack: &'d mut TranslateStack,
-    pub(super) finally_part: &'e Option<GraphPartRef>,
-    pub(super) switch_part: &'f Option<GraphPartRef>,
-    pub(super) stop_part: &'g [GraphPartRef],
-    pub(super) stop_part_kind: &'g [StopPartKind],
+    pub(super) cx: &'a mut PrintCx<'b>,
+    pub(super) stack: &'a mut TranslateStack,
+    pub(super) finally_part: &'a Option<GraphPartRef>,
+    pub(super) switch_part: &'a Option<GraphPartRef>,
+    pub(super) stop_part: &'a [GraphPartRef],
+    pub(super) stop_part_kind: &'a [StopPartKind],
 }
 
 /// Inlined-finally detection of
@@ -111,10 +111,7 @@ pub(super) fn finally_print_try(
 
 /// Finally-part printing of
 /// [`Avm2Graph::check_try_finally_print`].
-pub(super) fn finally_print_finally(
-    args: &mut FinallyPrintArgs<'_, '_, '_, '_, '_, '_, '_>,
-    finally_commands: &mut Vec<Stmt>,
-) {
+pub(super) fn finally_print_finally(args: &mut FinallyPrintArgs, finally_commands: &mut Vec<Stmt>) {
     let mut finally_stop_part: Vec<GraphPartRef> = args.stop_part.to_vec();
     let mut finally_stop_part_kind: Vec<StopPartKind> = args.stop_part_kind.to_vec();
     if let Some(switch_ref) = args.switch_part {
