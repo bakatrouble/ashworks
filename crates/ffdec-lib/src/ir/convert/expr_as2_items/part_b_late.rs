@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Late dispatch groups of `convert_family_b`
+//! (split of `part_b.rs` for the layout limit).
+
+use super::{
+    As2PreDecrementActionItem, As2PreIncrementActionItem, ConvResult, ConvertCtx,
+    DecrementActionItem, Expr, ExprKind, GraphTargetItem, IncrementActionItem,
+    MBStringLengthActionItem, PostDecrementActionItem, PostIncrementActionItem, TernarOpItem,
+    TypeOfActionItem, UnOp, UnaryOpItemBase, call_name, convert_expr, int_expr,
+};
+use crate::ir::ops::BinOp;
+
+pub(super) fn phase_family_b_late(
+    ctx: &mut ConvertCtx<'_>,
+    _item: &dyn GraphTargetItem,
+    any: &dyn std::any::Any,
+    line: i32,
+) -> ConvResult {
+    if let Some(v) = any.downcast_ref::<TypeOfActionItem>() {
+        let operand = convert_expr(ctx, v.base().value_required());
+        return Some((
+            "TypeOfActionItem",
+            Expr::at(
+                ExprKind::Unary {
+                    op: UnOp::TypeOf,
+                    operand,
+                    ty: None,
+                },
+                line,
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<MBStringLengthActionItem>() {
+        let operand = convert_expr(ctx, v.base().value_required());
+        let wrapped = if matches!(
+            &operand.kind,
+            ExprKind::Binary { .. }
+                | ExprKind::Unary { .. }
+                | ExprKind::Conditional { .. }
+                | ExprKind::Assign { .. }
+                | ExprKind::Comma(_)
+        ) {
+            Expr::at(ExprKind::Paren(operand), line)
+        } else {
+            operand
+        };
+        return Some((
+            "MBStringLengthActionItem",
+            call_name("mblength", vec![wrapped], line),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<IncrementActionItem>() {
+        return Some((
+            "IncrementActionItem",
+            Expr::at(
+                ExprKind::Binary {
+                    op: BinOp::Add,
+                    left: convert_expr(ctx, v.object),
+                    right: int_expr(1, line),
+                    coerce_left: None,
+                    coerce_right: None,
+                },
+                line,
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<DecrementActionItem>() {
+        return Some((
+            "DecrementActionItem",
+            Expr::at(
+                ExprKind::Binary {
+                    op: BinOp::Sub,
+                    left: convert_expr(ctx, v.object),
+                    right: int_expr(1, line),
+                    coerce_left: None,
+                    coerce_right: None,
+                },
+                line,
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<PostIncrementActionItem>() {
+        return Some((
+            "PostIncrementActionItem",
+            Expr::at(
+                ExprKind::Unary {
+                    op: UnOp::PostInc,
+                    operand: convert_expr(ctx, v.object),
+                    ty: None,
+                },
+                line,
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<PostDecrementActionItem>() {
+        return Some((
+            "PostDecrementActionItem",
+            Expr::at(
+                ExprKind::Unary {
+                    op: UnOp::PostDec,
+                    operand: convert_expr(ctx, v.object),
+                    ty: None,
+                },
+                line,
+            ),
+        ));
+    }
+    None
+}
+
+pub(super) fn phase_family_b_tail(
+    ctx: &mut ConvertCtx<'_>,
+    _item: &dyn GraphTargetItem,
+    any: &dyn std::any::Any,
+    line: i32,
+) -> ConvResult {
+    if let Some(v) = any.downcast_ref::<As2PreIncrementActionItem>() {
+        let operand = v
+            .unary_base()
+            .value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
+        return Some((
+            "PreIncrementActionItem",
+            Expr::at(
+                ExprKind::Unary {
+                    op: UnOp::PreInc,
+                    operand,
+                    ty: None,
+                },
+                line,
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<As2PreDecrementActionItem>() {
+        let operand = v
+            .unary_base()
+            .value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
+        return Some((
+            "PreDecrementActionItem",
+            Expr::at(
+                ExprKind::Unary {
+                    op: UnOp::PreDec,
+                    operand,
+                    ty: None,
+                },
+                line,
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<UnaryOpItemBase>() {
+        let op = match v.operator.as_str() {
+            "-" => UnOp::Neg,
+            "+" => UnOp::Plus,
+            "!" => UnOp::Not,
+            "~" => UnOp::BitNot,
+            "typeof " => UnOp::TypeOf,
+            "++" => UnOp::PreInc,
+            "--" => UnOp::PreDec,
+            _ => return None,
+        };
+        let operand = v
+            .value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
+        return Some((
+            "UnaryOpItemBase",
+            Expr::at(
+                ExprKind::Unary {
+                    op,
+                    operand,
+                    ty: None,
+                },
+                line,
+            ),
+        ));
+    }
+    if let Some(v) = any.downcast_ref::<TernarOpItem>() {
+        let _ = v;
+        return None;
+    }
+    None
+}

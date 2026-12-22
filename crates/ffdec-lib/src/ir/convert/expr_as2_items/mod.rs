@@ -147,6 +147,7 @@ use part_a::{
     convert_delete, convert_init_object, convert_new_method, convert_start_drag, load_like,
 };
 mod part_b;
+mod part_b_late;
 mod part_c;
 
 #[expect(clippy::too_many_lines, reason = "AS2 command dispatch chain")]
