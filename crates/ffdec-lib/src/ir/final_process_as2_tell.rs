@@ -102,33 +102,80 @@ pub(super) fn tell_target_pass(list: &mut Vec<Stmt>) {
     tell_target_scan_second(list);
 }
 
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-)]
 fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
-    let mut target_start: Option<usize> = None;
-    let mut target_end: Option<usize> = None;
-    let mut target: Option<ExprRef> = None;
+    let mut scan = TellScan::default();
     let mut t = 0usize;
     while t < list.len() {
+        match scan.step(list, t) {
+            TellStep::Advance => t += 1,
+            TellStep::Removed => {}
+            TellStep::Break => break,
+        }
+    }
+    if let (Some(_), None) = (scan.target_start, scan.target_end) {
+        let mut end = list.len();
+        if end > 0 && matches!(list[end - 1], Stmt::ScriptEnd(_)) {
+            end -= 1;
+        }
+        scan.target_end = Some(end);
+    }
+    if let (Some(start), Some(end)) = (scan.target_start, scan.target_end) {
+        // Out-of-range scan marks (block running to the list end
+        // or past it) leave the list untouched instead of slicing.
+        if end > list.len() || start >= end {
+            return false;
+        }
+        let Some(target_value) = scan.target else {
+            return false;
+        };
+        let tell_items: Vec<Stmt> = list[start + 1..end].to_vec();
+        let mut new_list: Vec<Stmt> = list[..start].to_vec();
+        new_list.push(Stmt::As2TellTarget {
+            target: target_value,
+            body: tell_items,
+        });
+        new_list.extend_from_slice(&list[(end + 1).min(list.len())..]);
+        *list = new_list;
+        return true;
+    }
+    false
+}
+
+/// Outcome of one tell-target scan step.
+enum TellStep {
+    Advance,
+    Removed,
+    Break,
+}
+
+/// Tell-target scan state.
+#[derive(Default)]
+struct TellScan {
+    target_start: Option<usize>,
+    target_end: Option<usize>,
+    target: Option<ExprRef>,
+}
+
+impl TellScan {
+    /// One scan step over `list[t]`.
+    fn step(&mut self, list: &mut Vec<Stmt>, t: usize) -> TellStep {
         let mut break_scan = false;
         // Push unwraps/removals and set-temporary
-        // target-property removals (Java first block).
+        // self.target-property removals (Java first block).
         let mut remove_current = tell_unwrap_remove(list, t);
         if !remove_current {
             if let Some(text) = tell_target_string(&list[t]) {
                 if text.is_empty() {
-                    if target_start.is_some() {
-                        target_end = Some(t);
+                    if self.target_start.is_some() {
+                        self.target_end = Some(t);
                         break_scan = true;
                     }
                 } else {
-                    target = Some(Expr::at(
+                    self.target = Some(Expr::at(
                         ExprKind::Lit(Lit::Str(Rc::from(text.as_str()))),
                         stmt_line(&list[t]),
                     ));
-                    target_start = Some(t);
+                    self.target_start = Some(t);
                 }
             }
             if !break_scan && let Some(target_expr) = tell_target_expr(&list[t]) {
@@ -145,52 +192,25 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
                 {
                     remove_current = true;
                 } else if is_empty_string_result(&target_expr) {
-                    if target_start.is_some() {
-                        target_end = Some(t);
+                    if self.target_start.is_some() {
+                        self.target_end = Some(t);
                         break_scan = true;
                     }
                 } else {
-                    target_start = Some(t);
-                    target = Some(target_expr);
+                    self.target_start = Some(t);
+                    self.target = Some(target_expr);
                 }
             }
         }
         if remove_current {
             list.remove(t);
-            continue;
+            return TellStep::Removed;
         }
         if break_scan {
-            break;
+            return TellStep::Break;
         }
-        t += 1;
+        TellStep::Advance
     }
-    if let (Some(_), None) = (target_start, target_end) {
-        let mut end = list.len();
-        if end > 0 && matches!(list[end - 1], Stmt::ScriptEnd(_)) {
-            end -= 1;
-        }
-        target_end = Some(end);
-    }
-    if let (Some(start), Some(end)) = (target_start, target_end) {
-        // Out-of-range scan marks (block running to the list end
-        // or past it) leave the list untouched instead of slicing.
-        if end > list.len() || start >= end {
-            return false;
-        }
-        let Some(target_value) = target else {
-            return false;
-        };
-        let tell_items: Vec<Stmt> = list[start + 1..end].to_vec();
-        let mut new_list: Vec<Stmt> = list[..start].to_vec();
-        new_list.push(Stmt::As2TellTarget {
-            target: target_value,
-            body: tell_items,
-        });
-        new_list.extend_from_slice(&list[(end + 1).min(list.len())..]);
-        *list = new_list;
-        return true;
-    }
-    false
 }
 
 /// Push-unwrap removals of
