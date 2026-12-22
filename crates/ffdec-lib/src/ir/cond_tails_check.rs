@@ -157,6 +157,9 @@ pub(super) fn can_structure_nested_tail(
     dialect: Dialect,
 ) -> Option<usize> {
     let jump_count = count_prefix_jumps(prefix, label_name, dialect)?;
+    if jump_count == 0 {
+        return None;
+    }
     let (definitions, root_gotos) = root_label_counts(root, label_name)?;
     if definitions == 1 && root_gotos == jump_count {
         Some(jump_count)
