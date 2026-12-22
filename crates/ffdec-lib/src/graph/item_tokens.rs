@@ -16,12 +16,14 @@
 /// Dialect choice for a shared graph item: the item's own
 /// dialect (`"AVM2"` / `"Action"`) wins, then the print
 /// context (AS3 when an AVM2 constant pool is present).
+use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::model::local_data::LocalData;
 #[must_use]
 pub fn shared_is_as3(
-    dialect: Option<&(dyn crate::graph::graph_target_dialect::GraphTargetDialect + 'static)>,
-    local_data: &crate::graph::model::local_data::LocalData,
+    dialect: Option<&(dyn GraphTargetDialect + 'static)>,
+    local_data: &LocalData,
 ) -> bool {
-    match dialect.map(crate::graph::graph_target_dialect::GraphTargetDialect::get_name) {
+    match dialect.map(GraphTargetDialect::get_name) {
         Some(name) if name == "AVM2" => true,
         Some(name) if name == "Action" => false,
         _ => local_data.is_as3(),

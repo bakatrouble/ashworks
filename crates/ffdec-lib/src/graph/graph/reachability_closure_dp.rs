@@ -7,6 +7,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::fast_hasher::fast_hash_map;
+use crate::graph::fast_hasher::fast_hash_set;
 use crate::graph::graph::reachability_cache::{ClosureData, PartBitSet};
 use crate::graph::graph_part::GraphPartRef;
 
@@ -191,10 +193,8 @@ pub(crate) fn closure_sets(
             }
         }
     }
-    let mut by_node: HashMap<usize, PartBitSet, FastBuildHasher> =
-        crate::graph::fast_hasher::fast_hash_map();
-    let mut incomplete: std::collections::HashSet<usize, FastBuildHasher> =
-        crate::graph::fast_hasher::fast_hash_set();
+    let mut by_node: HashMap<usize, PartBitSet, FastBuildHasher> = fast_hash_map();
+    let mut incomplete: std::collections::HashSet<usize, FastBuildHasher> = fast_hash_set();
     for (index, node) in nodes.iter().enumerate() {
         let ptr = part_ptr(node);
         by_node.insert(ptr, comp_reach[component_of[index]].clone());

@@ -11,7 +11,11 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -31,7 +35,7 @@ impl UniversalLoopItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             while_item: self.while_item.arena_copy_mapped(arena),
         }
@@ -54,8 +58,8 @@ impl UniversalLoopItem {
     /// is a single `TrueItem`).
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        src: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         loop_: LoopRef,
         commands: Option<Vec<ItemId>>,
     ) -> Self {
@@ -65,9 +69,11 @@ impl UniversalLoopItem {
                 src,
                 line_start_ins,
                 loop_,
-                Some(vec![crate::graph::item_arena::alloc_current(Box::new(
-                    TrueItem::new(dialect, src, line_start_ins),
-                ))]),
+                Some(vec![alloc_current(Box::new(TrueItem::new(
+                    dialect,
+                    src,
+                    line_start_ins,
+                )))]),
                 commands,
             ),
         }
@@ -135,7 +141,7 @@ impl Block for UniversalLoopItem {
 }
 
 impl GraphTargetItem for UniversalLoopItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
 
@@ -143,10 +149,7 @@ impl GraphTargetItem for UniversalLoopItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -170,32 +173,21 @@ impl GraphTargetItem for UniversalLoopItem {
         self.while_item.has_return_value()
     }
 
-    fn return_type(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        let while_id =
-            crate::graph::item_arena::alloc_current(Box::new(self.while_item.arena_copy()));
-        crate::graph::item_arena::with_item(while_id, |item| item.return_type(while_id))
-            .unwrap_or(self_id)
+    fn return_type(&self, self_id: ItemId) -> ItemId {
+        let while_id = alloc_current(Box::new(self.while_item.arena_copy()));
+        with_item(while_id, |item| item.return_type(while_id)).unwrap_or(self_id)
     }
 
     fn get_first_part(&self) -> Option<GraphPartRef> {
         self.while_item.get_first_part()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

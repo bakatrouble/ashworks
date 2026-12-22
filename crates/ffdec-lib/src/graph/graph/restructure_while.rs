@@ -8,6 +8,8 @@
 
 use crate::graph::block::{block_subs_ref, is_block_item, with_block_subs_mut};
 use crate::graph::graph::Graph;
+use crate::graph::item_arena::clone_id;
+use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -22,7 +24,7 @@ impl Graph {
     /// expressed by a continue of an outer loop (Java
     /// `restructureWhileTrueContinueOuter`).
     pub fn restructure_while_true_continue_outer(&mut self, list: &mut Vec<ItemId>) {
-        let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
+        let (_unit, _unit_guard) = ensure_unit();
         self.restructure_while_true_continue_outer_ids(list);
     }
 
@@ -137,7 +139,7 @@ impl Graph {
             let expr_id = if plan.invert_cond {
                 let expr_rc = arena.borrow().get_rc(plan.if_expression);
                 let inverted = expr_rc.invert(None, plan.if_expression);
-                let inverted_box = crate::graph::item_arena::clone_id(inverted);
+                let inverted_box = clone_id(inverted);
                 arena.borrow_mut().alloc(inverted_box)
             } else {
                 plan.if_expression

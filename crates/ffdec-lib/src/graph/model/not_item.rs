@@ -20,7 +20,15 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::action::model::operations::inverted::Inverted;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::defaults::try_with_tokens;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::logical_op_item::LogicalOpItem;
@@ -28,6 +36,7 @@ use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::must_rc;
 
 /// Logical NOT (Java `NotItem`).
 #[derive(Debug)]
@@ -40,7 +49,7 @@ impl NotItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             unary: self.unary.arena_copy_mapped(arena),
         }
@@ -63,9 +72,9 @@ impl NotItem {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        value: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        value: ItemId,
     ) -> Self {
         Self {
             unary: UnaryOpItemBase::new(
@@ -88,15 +97,15 @@ impl NotItem {
 
     /// The original value (Java `getOriginal()`).
     #[must_use]
-    pub fn get_original(&self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn get_original(&self) -> Option<ItemId> {
         self.unary.value()
     }
 
     /// Inner value when elision applies (Java NotItem.toString:
     /// Boolean context + nested NotItem -> its value).
-    fn elided_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    fn elided_value(&self) -> Option<ItemId> {
         let inner = self.get_original()?;
-        let rc = crate::graph::item_arena::item_rc(inner)?;
+        let rc = item_rc(inner)?;
         let not_inner = rc.as_any().downcast_ref::<NotItem>()?;
         not_inner.get_original()
     }
@@ -115,11 +124,7 @@ impl SimpleValue for NotItem {
 }
 
 impl LogicalOpItem for NotItem {
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, self_id: ItemId) -> ItemId {
         // Java invert(src):
         // - value is NotItem -> return the inner item (!!x -> !x is
         //   handled by returning value.value through the inner Not)
@@ -128,7 +133,7 @@ impl LogicalOpItem for NotItem {
         // - else return value itself.
         let value = self.unary.value();
         if let Some(value_id) = value {
-            let value_item = crate::graph::unit_arena::must_rc(value_id);
+            let value_item = must_rc(value_id);
             if value_item.as_any().downcast_ref::<NotItem>().is_some() {
                 // Java: `return value;` — the inner NotItem itself
                 // (!!x inverted is !x).
@@ -138,15 +143,13 @@ impl LogicalOpItem for NotItem {
                 .as_any()
                 .downcast_ref::<DuplicateItem>()
                 .is_some();
-            if !crate::graph::item_arena::with_item(value_item.return_type(value_id), |item| {
-                item.item_equals(&crate::graph::unit_arena::must_rc(
-                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean())),
-                ))
+            if !with_item(value_item.return_type(value_id), |item| {
+                item.item_equals(&must_rc(alloc_current(Box::new(TypeItem::boolean()))))
             })
             .unwrap_or_default()
                 && !is_duplicate
             {
-                return crate::graph::item_arena::alloc_current(Box::new(NotItem::new(
+                return alloc_current(Box::new(NotItem::new(
                     self.unary.base().dialect.clone(),
                     None,
                     None,
@@ -160,17 +163,13 @@ impl LogicalOpItem for NotItem {
 }
 
 impl Inverted for NotItem {
-    fn invert(
-        &self,
-        src: Option<crate::graph::item_arena::SourceId>,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
         <Self as LogicalOpItem>::invert(self, src, self_id)
     }
 }
 
 impl GraphTargetItem for NotItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
 
@@ -178,10 +177,7 @@ impl GraphTargetItem for NotItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -193,16 +189,13 @@ impl GraphTargetItem for NotItem {
         self.unary.base_mut()
     }
 
-    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.unary.tokens_unary(local_data)
     }
 
     fn is_compile_time(&self) -> bool {
         self.unary.value().is_some_and(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |item| {
-                super::super::graph_target_item::GraphTargetItem::is_compile_time(item)
-            })
-            .unwrap_or(false)
+            with_item(__value_id, |item| GraphTargetItem::is_compile_time(item)).unwrap_or(false)
         })
     }
 
@@ -211,49 +204,39 @@ impl GraphTargetItem for NotItem {
     /// NOT elision, else the defaults funnel.
     fn tokens_try_with(
         &self,
-        self_id: crate::graph::item_arena::ItemId,
+        self_id: ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
-    ) -> crate::graph::item_tokens::ItemTokens {
+    ) -> ItemTokens {
         if implicit_coerce == "Boolean"
             && let Some(value_id) = self.elided_value()
-            && let Some(value) = crate::graph::item_arena::item_rc(value_id)
+            && let Some(value) = item_rc(value_id)
         {
             return value.tokens_bool(value_id, local_data);
         }
-        crate::graph::graph_target_item::defaults::try_with_tokens(
-            self_id,
-            local_data,
-            implicit_coerce,
-            no_parenthesis,
-        )
+        try_with_tokens(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
     fn tokens_try_coerce(
         &self,
-        self_id: crate::graph::item_arena::ItemId,
+        self_id: ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
-    ) -> crate::graph::item_tokens::ItemTokens {
+    ) -> ItemTokens {
         // Java NotItem.toString: in a Boolean context a nested
         // NotItem elides (the explicit boolean conversion is
         // implicit) — print the inner value as Boolean.
         if implicit_coerce == "Boolean"
             && let Some(value_id) = self.elided_value()
-            && let Some(value) = crate::graph::item_arena::item_rc(value_id)
+            && let Some(value) = item_rc(value_id)
         {
             return value.tokens_bool(value_id, local_data);
         }
         // Trait-default body (no trait-super call exists;
         // delegate to the free fn as other port helpers do).
-        crate::graph::graph_target_item::defaults::try_with_tokens(
-            self_id,
-            local_data,
-            implicit_coerce,
-            no_parenthesis,
-        )
+        try_with_tokens(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
@@ -266,7 +249,7 @@ impl GraphTargetItem for NotItem {
     fn get_result_as_boolean(&self) -> bool {
         // Java NotItem.getResultAsBoolean (:54).
         !self.unary.value().is_some_and(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |item| {
+            with_item(__value_id, |item| {
                 GraphTargetItem::get_result_as_boolean(item)
             })
             .unwrap_or(false)
@@ -277,39 +260,26 @@ impl GraphTargetItem for NotItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::boolean()))
     }
 
-    fn invert(
-        &self,
-        src: Option<crate::graph::item_arena::SourceId>,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
         <Self as LogicalOpItem>::invert(self, src, self_id)
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
 
 impl UnaryOp for NotItem {
-    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_value(&self) -> Option<ItemId> {
         self.unary.value()
     }
 

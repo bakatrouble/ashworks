@@ -7,6 +7,10 @@
 
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::model::and_or_items::AndItem;
+use crate::graph::model::and_or_items::OrItem;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::comma_expression_item::CommaExpressionItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -26,7 +30,7 @@ use crate::graph::model::while_item::WhileItem;
 use crate::graph::type_item::TypeItem;
 
 /// Generated source items (Java `List<GraphSourceItem>`).
-pub type GeneratedSource = Vec<crate::graph::item_arena::SourceId>;
+pub type GeneratedSource = Vec<SourceId>;
 
 /// Low-level source generator (Java `SourceGenerator`).
 pub trait SourceGenerator {
@@ -65,7 +69,7 @@ pub trait SourceGenerator {
     fn generate_and(
         &mut self,
         local_data: &mut SourceGeneratorLocalData,
-        item: &crate::graph::model::and_or_items::AndItem,
+        item: &AndItem,
     ) -> Result<GeneratedSource, CompilationException>;
 
     /// Generates source for a logical OR (Java
@@ -73,7 +77,7 @@ pub trait SourceGenerator {
     fn generate_or(
         &mut self,
         local_data: &mut SourceGeneratorLocalData,
-        item: &crate::graph::model::and_or_items::OrItem,
+        item: &OrItem,
     ) -> Result<GeneratedSource, CompilationException>;
 
     /// Generates source for an if (Java `generate(IfItem)`).
@@ -159,7 +163,7 @@ pub trait SourceGenerator {
     fn generate_commands(
         &mut self,
         local_data: &mut SourceGeneratorLocalData,
-        commands: &[crate::graph::item_arena::ItemId],
+        commands: &[ItemId],
     ) -> Result<GeneratedSource, CompilationException>;
 
     /// Generates source for a comma expression (Java
@@ -191,6 +195,6 @@ pub trait SourceGenerator {
     fn generate_discard_value(
         &mut self,
         local_data: &mut SourceGeneratorLocalData,
-        item: crate::graph::item_arena::ItemId,
+        item: ItemId,
     ) -> Result<GeneratedSource, CompilationException>;
 }

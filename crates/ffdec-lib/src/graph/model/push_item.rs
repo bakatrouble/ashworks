@@ -7,10 +7,17 @@
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
+use crate::graph::item_tokens::shared_is_as3;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::must_rc;
 
 /// Push item (Java `PushItem`).
 #[derive(Debug)]
@@ -27,7 +34,7 @@ impl PushItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             base: self.base.clone(),
             as_comment: self.as_comment,
@@ -56,8 +63,8 @@ impl PushItem {
         clippy::expect_used,
         reason = "the pushed value resolves in the unit arena"
     )]
-    pub fn new(value: crate::graph::item_arena::ItemId) -> Self {
-        let mut base = crate::graph::item_arena::item_rc(value)
+    pub fn new(value: ItemId) -> Self {
+        let mut base = item_rc(value)
             .expect("unit arena")
             .base()
             .clone_without_value();
@@ -71,7 +78,7 @@ impl PushItem {
 
     /// The pushed value (Java `value` field).
     #[must_use]
-    pub fn value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn value(&self) -> Option<ItemId> {
         self.base.value
     }
 }
@@ -86,7 +93,7 @@ impl PushItem {
     fn tokens_text(&self, local_data: &LocalData) -> String {
         // Java: value.appendTry(localData) in both branches.
         let value_toks: String = self.value().map_or_default(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |value| {
+            with_item(__value_id, |value| {
                 value
                     .tokens_try_with(__value_id, local_data, "", false)
                     .into_as3()
@@ -102,7 +109,7 @@ impl PushItem {
 }
 
 impl GraphTargetItem for PushItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
 
@@ -110,10 +117,7 @@ impl GraphTargetItem for PushItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -126,9 +130,9 @@ impl GraphTargetItem for PushItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::ItemTokens::shared(
+        ItemTokens::shared(
             self.tokens_text(local_data),
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            shared_is_as3(self.base().dialect.as_deref(), local_data),
         )
     }
 
@@ -136,79 +140,51 @@ impl GraphTargetItem for PushItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn get_not_coerced(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |v| v.get_not_coerced(__value_id))
-                    .unwrap_or(self_id)
+                with_item(__value_id, |v| v.get_not_coerced(__value_id)).unwrap_or(self_id)
             },
         )
     }
 
-    fn get_not_coerced_no_dup(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |v| {
-                    v.get_not_coerced_no_dup(__value_id)
-                })
-                .unwrap_or(self_id)
+                with_item(__value_id, |v| v.get_not_coerced_no_dup(__value_id)).unwrap_or(self_id)
             },
         )
     }
 
-    fn get_through_register(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_through_register(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |v| {
-                    v.get_through_register(__value_id)
-                })
-                .unwrap_or(self_id)
+                with_item(__value_id, |v| v.get_through_register(__value_id)).unwrap_or(self_id)
             },
         )
     }
 
-    fn get_through_duplicate(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |v| {
-                    v.get_through_duplicate(__value_id)
-                })
-                .unwrap_or(self_id)
+                with_item(__value_id, |v| v.get_through_duplicate(__value_id)).unwrap_or(self_id)
             },
         )
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         // Java equals: value equality under Objects.equals.
         match other.as_any().downcast_ref::<PushItem>() {
-            Some(other_push) => match (
-                self.value().and_then(crate::graph::item_arena::item_rc),
-                other_push.value(),
-            ) {
-                (Some(a), Some(b)) => a.item_equals(&crate::graph::unit_arena::must_rc(b)),
+            Some(other_push) => match (self.value().and_then(item_rc), other_push.value()) {
+                (Some(a), Some(b)) => a.item_equals(&must_rc(b)),
                 (None, None) => true,
                 _ => false,
             },
@@ -216,18 +192,12 @@ impl GraphTargetItem for PushItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

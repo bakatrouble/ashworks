@@ -19,22 +19,38 @@ mod copy_impl;
 use std::any::Any;
 use std::rc::Rc;
 
+use crate::graph::dotted_chain::java_string_hash;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
+use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::default_needed_sources;
+use crate::graph::graph_target_item::simplify_something;
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
 };
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::must_rc;
 
 /// Shared binary-operation state (Java `BinaryOpItem` fields).
 #[derive(Debug)]
 pub struct BinaryOpItemBase {
     base: TargetBase,
     /// Left side (Java `leftSide`).
-    pub left_side: crate::graph::item_arena::ItemId,
+    pub left_side: ItemId,
     /// Right side (Java `rightSide`).
-    pub right_side: crate::graph::item_arena::ItemId,
+    pub right_side: ItemId,
     /// Operator text (Java `operator`).
     pub operator: String,
     /// Coerce left side to this type (Java `coerceLeft`).
@@ -51,12 +67,12 @@ impl BinaryOpItemBase {
         reason = "mirrors the 9-argument Java BinaryOpItem constructor"
     )]
     pub fn new(
-        dialect: Option<Rc<dyn crate::graph::graph_target_dialect::GraphTargetDialect>>,
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_item: Option<crate::graph::item_arena::SourceId>,
+        dialect: Option<Rc<dyn GraphTargetDialect>>,
+        instruction: Option<SourceId>,
+        line_start_item: Option<SourceId>,
         precedence: i32,
-        left_side: crate::graph::item_arena::ItemId,
-        right_side: crate::graph::item_arena::ItemId,
+        left_side: ItemId,
+        right_side: ItemId,
         operator: impl Into<String>,
         coerce_left: Option<String>,
         coerce_right: Option<String>,
@@ -85,15 +101,12 @@ impl BinaryOpItemBase {
     /// Java `BinaryOpItem.getNeededSources`: the
     /// base item's needed sources plus both sides'.
     #[must_use]
-    pub fn needed_sources<T: GraphTargetItem + ?Sized>(
-        &self,
-        item: &T,
-    ) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
-        let mut ret = crate::graph::graph_target_item::default_needed_sources(item);
-        if let Some(rc) = crate::graph::item_arena::item_rc(self.left_side) {
+    pub fn needed_sources<T: GraphTargetItem + ?Sized>(&self, item: &T) -> Vec<GraphSourceItemPos> {
+        let mut ret = default_needed_sources(item);
+        if let Some(rc) = item_rc(self.left_side) {
             ret.extend(rc.get_needed_sources());
         }
-        if let Some(rc) = crate::graph::item_arena::item_rc(self.right_side) {
+        if let Some(rc) = item_rc(self.right_side) {
             ret.extend(rc.get_needed_sources());
         }
         ret
@@ -102,11 +115,8 @@ impl BinaryOpItemBase {
     /// Binary-operation tokens with Java
     /// `BinaryOpItem.appendTo` parenthesis rules.
     #[must_use]
-    pub fn tokens_binary(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
-        crate::graph::item_tokens::ItemTokens::shared(
-            self.tokens_binary_text(local_data),
-            local_data.is_as3(),
-        )
+    pub fn tokens_binary(&self, local_data: &LocalData) -> ItemTokens {
+        ItemTokens::shared(self.tokens_binary_text(local_data), local_data.is_as3())
     }
 
     /// Binary-operation text (Java `BinaryOpItem.appendTo`
@@ -114,7 +124,7 @@ impl BinaryOpItemBase {
     #[must_use]
     pub fn tokens_binary_text(&self, local_data: &LocalData) -> String {
         let precedence = self.base.precedence;
-        let left_rc = crate::graph::item_arena::item_rc(self.left_side);
+        let left_rc = item_rc(self.left_side);
         let left = left_rc
             .as_deref()
             .map_or_default(|l| l.tokens(local_data).into_as3());
@@ -126,7 +136,7 @@ impl BinaryOpItemBase {
         } else {
             left
         };
-        let right_rc = crate::graph::item_arena::item_rc(self.right_side);
+        let right_rc = item_rc(self.right_side);
         let right = right_rc
             .as_deref()
             .map_or_default(|r| r.tokens(local_data).into_as3());
@@ -146,10 +156,10 @@ impl BinaryOpItemBase {
     /// nested `BinaryOpItemBase` left sides. Subclass nesting is
     /// handled by subclass overrides using their own base field.
     #[must_use]
-    pub fn left_most(&self) -> Option<crate::graph::item_arena::ItemRc> {
+    pub fn left_most(&self) -> Option<ItemRc> {
         let mut current = self.left_side;
         loop {
-            let rc = crate::graph::item_arena::item_rc(current)?;
+            let rc = item_rc(current)?;
             match rc.as_any().downcast_ref::<BinaryOpItemBase>() {
                 Some(inner) => current = inner.left_side,
                 None => return Some(rc),
@@ -162,16 +172,16 @@ impl BinaryOpItemBase {
     /// under `item_equals`).
     #[must_use]
     pub fn base_equals(&self, other: &BinaryOpItemBase) -> bool {
-        crate::graph::item_arena::with_item(self.left_side, |l| {
-            crate::graph::item_arena::with_item(other.left_side, |_r| {
-                l.item_equals(&crate::graph::unit_arena::must_rc(other.left_side))
+        with_item(self.left_side, |l| {
+            with_item(other.left_side, |_r| {
+                l.item_equals(&must_rc(other.left_side))
             })
         })
         .flatten()
         .unwrap_or(false)
-            && crate::graph::item_arena::with_item(self.right_side, |l| {
-                crate::graph::item_arena::with_item(other.right_side, |_r| {
-                    l.item_equals(&crate::graph::unit_arena::must_rc(other.right_side))
+            && with_item(self.right_side, |l| {
+                with_item(other.right_side, |_r| {
+                    l.item_equals(&must_rc(other.right_side))
                 })
             })
             .flatten()
@@ -194,7 +204,7 @@ impl BinaryOpItemBase {
     #[must_use]
     pub fn hash_code(&self) -> i32 {
         let mut hash = 7;
-        hash = 71 * hash + crate::graph::dotted_chain::java_string_hash(&self.operator);
+        hash = 71 * hash + java_string_hash(&self.operator);
         hash
     }
 }
@@ -206,7 +216,7 @@ impl SimpleValue for BinaryOpItemBase {
 }
 
 impl GraphTargetItem for BinaryOpItemBase {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
 
@@ -214,10 +224,7 @@ impl GraphTargetItem for BinaryOpItemBase {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -230,15 +237,12 @@ impl GraphTargetItem for BinaryOpItemBase {
     }
 
     // Java BinaryOpItem.visit: left side, then right side.
-    fn visit_children(
-        &self,
-        visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
-    ) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.left_side);
         visitor.visit(self.right_side);
     }
 
-    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.tokens_binary(local_data)
     }
 
@@ -246,31 +250,23 @@ impl GraphTargetItem for BinaryOpItemBase {
         // Java tracks a dependency identity set to break cycles;
         // Rust box-tree ownership cannot cycle, so the structural
         // recursion is equivalent (see trait doc in file map).
-        crate::graph::item_arena::with_item(self.left_side, |l| l.is_converted_compile_time())
-            .unwrap_or(false)
-            && crate::graph::item_arena::with_item(self.right_side, |r| {
-                r.is_converted_compile_time()
-            })
-            .unwrap_or(false)
+        with_item(self.left_side, |l| l.is_converted_compile_time()).unwrap_or(false)
+            && with_item(self.right_side, |r| r.is_converted_compile_time()).unwrap_or(false)
     }
 
     fn is_variable_computed(&self) -> bool {
-        crate::graph::item_arena::with_item(self.left_side, |l| l.is_variable_computed())
-            .unwrap_or(false)
-            || crate::graph::item_arena::with_item(self.right_side, |r| r.is_variable_computed())
-                .unwrap_or(false)
+        with_item(self.left_side, |l| l.is_variable_computed()).unwrap_or(false)
+            || with_item(self.right_side, |r| r.is_variable_computed()).unwrap_or(false)
     }
 
     fn has_side_effect(&self) -> bool {
-        crate::graph::item_arena::with_item(self.left_side, |l| l.has_side_effect())
-            .unwrap_or(false)
-            || crate::graph::item_arena::with_item(self.right_side, |r| r.has_side_effect())
-                .unwrap_or(false)
+        with_item(self.left_side, |l| l.has_side_effect()).unwrap_or(false)
+            || with_item(self.right_side, |r| r.has_side_effect()).unwrap_or(false)
     }
 
     fn get_first_part(&self) -> Option<GraphPartRef> {
         // Java: leftSide.getFirstPart(), else super's firstPart.
-        crate::graph::item_arena::with_item(self.left_side, |l| l.get_first_part())
+        with_item(self.left_side, |l| l.get_first_part())
             .flatten()
             .or_else(|| self.base.first_part.clone())
     }
@@ -279,80 +275,67 @@ impl GraphTargetItem for BinaryOpItemBase {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::type_item::TypeItem::unbounded_boxed()
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        TypeItem::unbounded_boxed()
     }
 
-    fn simplify(
-        &self,
-        implicit_coerce: &str,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn simplify(&self, implicit_coerce: &str, _self_id: ItemId) -> ItemId {
         // Java BinaryOpItem.simplify: clone, simplify sides with
         // the operand coerces, keep `this` when unchanged, then
         // simplifySomething. Rust ownership cannot return `self`
         // by reference; the clone is behavior-equal except object
         // identity (documented in the file header).
         let mut cloned = self.arena_copy();
-        if let Some(rc) = crate::graph::item_arena::item_rc(self.left_side) {
+        if let Some(rc) = item_rc(self.left_side) {
             cloned.left_side =
                 rc.simplify(self.coerce_left.as_deref().unwrap_or(""), self.left_side);
         }
-        if let Some(rc) = crate::graph::item_arena::item_rc(self.right_side) {
+        if let Some(rc) = item_rc(self.right_side) {
             cloned.right_side =
                 rc.simplify(self.coerce_right.as_deref().unwrap_or(""), self.right_side);
         }
-        let cloned_id = crate::graph::item_arena::alloc_current(Box::new(cloned));
-        crate::graph::graph_target_item::simplify_something(cloned_id, implicit_coerce)
+        let cloned_id = alloc_current(Box::new(cloned));
+        simplify_something(cloned_id, implicit_coerce)
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<BinaryOpItemBase>() {
             Some(other_base) => self.base_equals(other_base),
             None => false,
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<BinaryOpItemBase>() {
             Some(other_base) => self.base_value_equals(other_base),
             None => false,
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
 
 impl BinaryOp for BinaryOpItemBase {
-    fn get_left_side(&self) -> crate::graph::item_arena::ItemId {
+    fn get_left_side(&self) -> ItemId {
         self.left_side
     }
 
-    fn get_right_side(&self) -> crate::graph::item_arena::ItemId {
+    fn get_right_side(&self) -> ItemId {
         self.right_side
     }
 
-    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_left_side(&mut self, value: ItemId) {
         self.left_side = value;
     }
 
-    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_right_side(&mut self, value: ItemId) {
         self.right_side = value;
     }
 
@@ -360,7 +343,7 @@ impl BinaryOp for BinaryOpItemBase {
         self.base.precedence
     }
 
-    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
+    fn get_all_sub_items(&self) -> Vec<ItemId> {
         vec![self.left_side, self.right_side]
     }
 
@@ -368,7 +351,7 @@ impl BinaryOp for BinaryOpItemBase {
         &self.operator
     }
 
-    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
+    fn get_operator_instruction(&self) -> Vec<SourceId> {
         // Java: BinaryOpItem does not override this; the GraphTargetItem
         // default returns the needed sources' items. Deferred with
         // getNeededSources (simplification slice).

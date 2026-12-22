@@ -6,6 +6,9 @@
 use std::fmt::Write as _;
 
 use crate::graph::graph::Graph;
+use crate::graph::graph_target_item::semicoloned_tokens;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::{ItemTokens, shared_is_as3};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::script_end_item::ScriptEndItem;
@@ -15,13 +18,10 @@ impl Graph {
     /// `graphToString`): items joined with the
     /// line-state machine's newline pushes.
     #[must_use]
-    pub fn graph_to_tokens(
-        tree: &[crate::graph::item_arena::ItemId],
-        local_data: &LocalData,
-    ) -> ItemTokens {
+    pub fn graph_to_tokens(tree: &[ItemId], local_data: &LocalData) -> ItemTokens {
         let mut tree_size = tree.len();
         if tree.last().is_some_and(|last| {
-            crate::graph::item_arena::with_item(*last, |item| {
+            with_item(*last, |item| {
                 item.as_any().downcast_ref::<ScriptEndItem>().is_some()
             })
             .unwrap_or_default()
@@ -31,7 +31,7 @@ impl Graph {
         let mut parts: Vec<String> = Vec::new();
         let mut last_new_line = true;
         for (i, ti) in tree.iter().take(tree_size).enumerate() {
-            let view = crate::graph::item_arena::with_item(*ti, |item| {
+            let view = with_item(*ti, |item| {
                 (
                     item.is_empty(),
                     item.has_single_new_line_around(),
@@ -49,8 +49,7 @@ impl Graph {
             if single_new_line && !last_new_line {
                 part.push('\n');
             }
-            let semi =
-                crate::graph::graph_target_item::semicoloned_tokens(*ti, local_data).into_as3();
+            let semi = semicoloned_tokens(*ti, local_data).into_as3();
             part.push_str(&semi);
             if !handles_new_line {
                 if comment.is_empty() {

@@ -3,11 +3,9 @@
 //! inverts the logical operation.
 
 /// Logical operation item interface (Java `LogicalOpItem`).
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 pub trait LogicalOpItem {
     /// Inverts the logical operation (Java `invert(GraphSourceItem)`).
-    fn invert(
-        &self,
-        src: Option<crate::graph::item_arena::SourceId>,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId;
+    fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId;
 }

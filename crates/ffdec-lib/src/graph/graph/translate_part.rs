@@ -16,12 +16,15 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
+use crate::graph::graph::print_state::dialect_of;
 use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part};
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::node::Node;
 
 impl Graph {
     /// Translates a part and pops the stack top (Java final
@@ -32,7 +35,7 @@ impl Graph {
         part: &GraphPartRef,
         stack: &TranslateStack,
         static_operation: i32,
-    ) -> Result<Option<crate::graph::item_arena::ItemId>, GraphPartChangeException> {
+    ) -> Result<Option<ItemId>, GraphPartChangeException> {
         let mut stack = stack.clone();
         let mut output: Vec<ItemId> = Vec::new();
         self.translate_part(
@@ -57,7 +60,7 @@ impl Graph {
         stack: &TranslateStack,
         static_operation: i32,
         output: &mut Vec<ItemId>,
-    ) -> Result<Option<crate::graph::item_arena::ItemId>, GraphPartChangeException> {
+    ) -> Result<Option<ItemId>, GraphPartChangeException> {
         let mut stack = stack.clone();
         output.clear();
         let mut part = part.clone();
@@ -144,7 +147,7 @@ impl Graph {
             }
         }
         let ld = local_data.borrow().ir_local_data();
-        let dialect = crate::graph::graph::print_state::dialect_of(&*local_data.borrow());
+        let dialect = dialect_of(&*local_data.borrow());
         let top = cloned_stack.pop_ir(&ld, dialect);
         let stmts = cloned_stack.convert_queue_ir(&output, &ld, dialect);
         Ok((top, stmts))
@@ -166,9 +169,9 @@ impl Graph {
         };
         let code = code.clone();
         let sub = GraphPart::sub_parts(part);
-        let owned_output: Vec<crate::ir::node::Node> = std::mem::take(output)
+        let owned_output: Vec<Node> = std::mem::take(output)
             .into_iter()
-            .map(crate::ir::node::Node::from_id)
+            .map(Node::from_id)
             .collect();
         stack.set_connected_output(0, owned_output, Some(local_data.clone()));
         let mut result: Result<(), GraphPartChangeException> = Ok(());
@@ -211,15 +214,12 @@ impl Graph {
             if !scratch.is_empty()
                 && let Some(mut connected) = stack.take_connected_output()
             {
-                connected.extend(scratch.into_iter().map(crate::ir::node::Node::from_id));
+                connected.extend(scratch.into_iter().map(Node::from_id));
                 stack.set_connected_output(0, connected, Some(local_data.clone()));
             }
         }
         if let Some(connected) = stack.take_connected_output() {
-            *output = connected
-                .into_iter()
-                .map(crate::ir::node::Node::into_id)
-                .collect();
+            *output = connected.into_iter().map(Node::into_id).collect();
         }
         result
     }
@@ -227,10 +227,7 @@ impl Graph {
     /// Source item at the end of a part, following single-ref
     /// chains (Java `getLastPartSourceItem`).
     #[must_use]
-    pub fn get_last_part_source_item(
-        &self,
-        part: &GraphPartRef,
-    ) -> Option<crate::graph::item_arena::SourceId> {
+    pub fn get_last_part_source_item(&self, part: &GraphPartRef) -> Option<SourceId> {
         let code = self.code.as_ref()?;
         let mut part = part.clone();
         loop {

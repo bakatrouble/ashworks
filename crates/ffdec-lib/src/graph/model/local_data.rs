@@ -19,6 +19,7 @@ use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::flash::action::model::as2_class_member_scope::As2ClassMemberScope;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Local data for printing/translation (Java `LocalData`).
@@ -67,8 +68,7 @@ pub struct LocalData {
     pub deobfuscation_mode: i32,
     /// AS2 class member scope (Java `as2ClassMemberScope`,
     /// default null; set by the AS2 class conversion).
-    pub as2_class_member_scope:
-        Option<crate::flash::action::model::as2_class_member_scope::As2ClassMemberScope>,
+    pub as2_class_member_scope: Option<As2ClassMemberScope>,
     /// Generated namespace aliases by URI (Java
     /// the Java writer's generated namespaces, carried here as
     /// print context; `None` mirrors the Java null map, i.e.

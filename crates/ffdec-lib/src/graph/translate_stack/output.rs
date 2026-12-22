@@ -18,13 +18,15 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::node::Node;
 
 use super::sink::OutputSink;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::item_rc;
+use crate::graph::model::shared_item::SharedItem;
+use crate::graph::unit_arena::must_rc;
 
 impl TranslateStack {
     /// `pop()` with the recorded IR counterpart (S3 dual-carry).
     #[expect(clippy::expect_used, reason = "connected output checked above")]
-    pub(crate) fn pop_entry_impl(
-        &mut self,
-    ) -> Option<(crate::graph::item_arena::ItemId, Option<crate::ir::ExprRef>)> {
+    pub(crate) fn pop_entry_impl(&mut self) -> Option<(ItemId, Option<crate::ir::ExprRef>)> {
         if !self.output_queue.is_empty() {
             let old_queue: Vec<Node> = std::mem::take(&mut self.output_queue);
             self.finish_block_connected(false);
@@ -71,10 +73,7 @@ impl TranslateStack {
             // Java: oldpop = getPop(); pop = null; log; emptyPopCount++.
             self.pop = None;
             self.empty_pop_count += 1;
-            return Some((
-                crate::graph::item_arena::alloc_current(Box::new(PopItem::fresh_for_stack())),
-                None,
-            ));
+            return Some((alloc_current(Box::new(PopItem::fresh_for_stack())), None));
         }
         self.heal_ir_alignment();
         let ir = self.ir_items.pop().flatten();
@@ -117,7 +116,7 @@ impl TranslateStack {
                     item.as_any()
                         .downcast_ref::<PushItem>()
                         .and_then(|push_item| push_item.base().value)
-                        .and_then(crate::graph::item_arena::item_rc),
+                        .and_then(item_rc),
                 )
             };
             if is_shared {
@@ -131,15 +130,13 @@ impl TranslateStack {
                 // Java pushes the value reference itself
                 // (`TranslateStack.moveToStack`); share the
                 // `Rc` instead of deep-cloning the tree.
-                self.push(crate::graph::item_arena::alloc_current(Box::new(
-                    crate::graph::model::shared_item::SharedItem::new(value_rc),
-                )));
+                self.push(alloc_current(Box::new(SharedItem::new(value_rc))));
             }
         }
     }
 
     /// Java `addToOutput(GraphTargetItem)`.
-    pub fn add_to_output(&mut self, item: crate::graph::item_arena::ItemId) {
+    pub fn add_to_output(&mut self, item: ItemId) {
         // Java: stack empty, or peek is ExceptionAVM2Item /
         // NewActivationAVM2Item (TranslateStack.java:367-368;
         // peek() only evaluated when the stack is non-empty
@@ -247,7 +244,7 @@ impl TranslateStack {
                 let wrapped_box = if is_exit {
                     item
                 } else {
-                    Box::new(PushItem::new(crate::graph::item_arena::alloc_current(item)))
+                    Box::new(PushItem::new(alloc_current(item)))
                 };
                 wrapped.push(self.arena.borrow_mut().alloc(wrapped_box));
             }
@@ -257,8 +254,8 @@ impl TranslateStack {
         output.splice(clen, wrapped, &mut self.output_queue);
     }
 
-    pub(super) fn discards_stack(&self, item: crate::graph::item_arena::ItemId) -> bool {
-        let item_rc = crate::graph::unit_arena::must_rc(item);
+    pub(super) fn discards_stack(&self, item: ItemId) -> bool {
+        let item_rc = must_rc(item);
         is_exit_item(item)
             && !(self.preserve_stack_on_script_end
                 && item_rc.as_any().downcast_ref::<ScriptEndItem>().is_some())
@@ -282,10 +279,7 @@ impl TranslateStack {
             else {
                 return;
             };
-            let Some(last_value) = last_push
-                .value()
-                .and_then(crate::graph::item_arena::item_rc)
-            else {
+            let Some(last_value) = last_push.value().and_then(item_rc) else {
                 return;
             };
             let Some(temp_item) = last_value.as_any().downcast_ref::<TemporaryItem>() else {
@@ -311,7 +305,7 @@ impl TranslateStack {
                 .get(output[len - 2])
                 .as_any()
                 .downcast_ref::<PushItem>()
-                .and_then(super::super::model::push_item::PushItem::value)
+                .and_then(PushItem::value)
         };
         output.truncate(len - 3);
         if let Some(second) = second_value {
@@ -323,7 +317,7 @@ impl TranslateStack {
     }
 }
 
-pub(crate) fn is_branch_stack_resistant(item: crate::graph::item_arena::ItemId) -> bool {
+pub(crate) fn is_branch_stack_resistant(item: ItemId) -> bool {
     // Java: `p instanceof BranchStackResistant`. No ported item
     // implements the marker yet (AS1/2 for..in items land with the
     // action slice); register concrete types here as they land.

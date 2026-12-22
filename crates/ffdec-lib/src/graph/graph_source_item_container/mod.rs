@@ -31,6 +31,7 @@
 use std::collections::HashMap;
 
 use crate::flash::action::action::Action;
+use crate::flash::action::action::ActionBase;
 use crate::flash::action::action_graph_source::{SharedActionItems, SharedRegNames};
 use crate::flash::action::parser::pcode::flasm_lexer::FlasmLexer;
 use crate::flash::action::swf5::ActionWith;
@@ -38,6 +39,7 @@ use crate::flash::action::swf5::field::ActionDefineFunction;
 use crate::flash::action::swf7::field::ActionDefineFunction2;
 use crate::flash::action::swf7::try_action::ActionTry;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 use crate::graph::translate_stack::TranslateStack;
 
 /// `ActionTry` container impl (split for the <400-line
@@ -76,7 +78,7 @@ pub trait GraphSourceItemContainer: std::fmt::Debug {
     fn translate_container(
         &self,
         contents: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<crate::graph::item_arena::SourceId>,
+        line_start_item: Option<SourceId>,
         stack: &mut TranslateStack,
         output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,
@@ -131,7 +133,7 @@ pub fn parse_division_for_action(
 
 /// `getHeaderSize()` shared body (Java: `getBytesLength()`
 /// — content bytes plus the action header).
-fn header_size_of(base: &crate::flash::action::action::ActionBase, content_length: i32) -> i64 {
+fn header_size_of(base: &ActionBase, content_length: i32) -> i64 {
     i64::from(base.bytes_length_for(content_length))
 }
 
@@ -195,7 +197,7 @@ impl GraphSourceItemContainer for ActionDefineFunction {
     fn translate_container(
         &self,
         contents: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<crate::graph::item_arena::SourceId>,
+        line_start_item: Option<SourceId>,
         stack: &mut TranslateStack,
         output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,
@@ -249,7 +251,7 @@ impl GraphSourceItemContainer for ActionWith {
     fn translate_container(
         &self,
         contents: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<crate::graph::item_arena::SourceId>,
+        line_start_item: Option<SourceId>,
         stack: &mut TranslateStack,
         output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,
@@ -305,7 +307,7 @@ impl GraphSourceItemContainer for ActionDefineFunction2 {
     fn translate_container(
         &self,
         contents: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<crate::graph::item_arena::SourceId>,
+        line_start_item: Option<SourceId>,
         stack: &mut TranslateStack,
         output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,

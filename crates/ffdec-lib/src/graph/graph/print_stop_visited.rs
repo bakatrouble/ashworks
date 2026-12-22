@@ -8,9 +8,11 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::print_state::{PrintCx, PrintState, is_exit_stmt};
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_source::GraphSource;
+use crate::graph::item_arena::SourceId;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
+use crate::ir::print_arena::sl_extend_plain;
 use crate::ir::print_arena::{StmtList, sl_last, sl_len, sl_push};
 
 impl Graph {
@@ -26,7 +28,7 @@ impl Graph {
         ret_local: &StmtList,
         part: &GraphPartRef,
         code: &Rc<dyn GraphSource>,
-        local_line_start: Option<&crate::graph::item_arena::SourceId>,
+        local_line_start: Option<&SourceId>,
         stack: &mut TranslateStack,
     ) -> bool {
         if contains_part(stop_part, part) {
@@ -68,7 +70,7 @@ impl Graph {
                 let dialect = cx.dialect();
                 self.stack_set_connected_stmt(stack, ret_local, 0);
                 let drained = stack.script_end_drain_stmts(&ld, dialect, self.dialect.clone());
-                crate::ir::print_arena::sl_extend_plain(ret_local, drained);
+                sl_extend_plain(ret_local, drained);
                 self.stack_restore_connected_stmt(stack, ret_local);
             }
             return true;

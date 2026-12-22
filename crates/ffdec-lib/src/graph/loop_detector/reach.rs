@@ -11,9 +11,11 @@
 
 use std::collections::VecDeque;
 
+use crate::graph::graph_part;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
+use crate::graph::loop_detector::PartKeySet;
 use crate::graph::loop_detector::{LoopDetector, contains_edge, part_set_insert};
 use crate::graph::prev_next_walker::PrevNextWalker;
 
@@ -100,14 +102,14 @@ impl LoopDetector {
         // scan that made natural loops quadratic.
         let mut seen: std::collections::HashSet<(i32, i32)> = std::collections::HashSet::new();
         for seed in [header, tail] {
-            if seen.insert(crate::graph::graph_part::part_key(seed)) {
+            if seen.insert(graph_part::part_key(seed)) {
                 natural.push(seed.clone());
             }
         }
         let mut stack: Vec<GraphPartRef> = vec![tail.clone()];
         while let Some(part) = stack.pop() {
             for prev in pnw.get_prev(&part) {
-                if seen.insert(crate::graph::graph_part::part_key(&prev)) {
+                if seen.insert(graph_part::part_key(&prev)) {
                     natural.push(prev.clone());
                     stack.push(prev);
                 }
@@ -152,17 +154,15 @@ impl LoopDetector {
         let mut visited: Vec<GraphPartRef> = Vec::new();
         let mut visited_keys: std::collections::HashSet<(i32, i32)> =
             std::collections::HashSet::new();
-        let stop_keys: std::collections::HashSet<(i32, i32)> = stop_parts
-            .iter()
-            .map(crate::graph::graph_part::part_key)
-            .collect();
+        let stop_keys: std::collections::HashSet<(i32, i32)> =
+            stop_parts.iter().map(graph_part::part_key).collect();
         let ignored_keys: std::collections::HashSet<((i32, i32), (i32, i32))> =
             ignored_edges.iter().map(GraphPartEdge::key).collect();
         let back_keys: std::collections::HashSet<((i32, i32), (i32, i32))> =
             back_edges.iter().map(GraphPartEdge::key).collect();
         let mut queue: VecDeque<GraphPartRef> = start_parts.iter().cloned().collect();
         while let Some(part) = queue.pop_front() {
-            let part_key = crate::graph::graph_part::part_key(&part);
+            let part_key = graph_part::part_key(&part);
             if visited_keys.contains(&part_key) {
                 continue;
             }
@@ -172,10 +172,7 @@ impl LoopDetector {
                 continue;
             }
             for next in pnw.get_next(&part) {
-                let edge_key = (
-                    crate::graph::graph_part::part_key(&part),
-                    crate::graph::graph_part::part_key(&next),
-                );
+                let edge_key = (graph_part::part_key(&part), graph_part::part_key(&next));
                 if ignored_keys.contains(&edge_key) {
                     continue;
                 }
@@ -366,8 +363,8 @@ impl LoopDetector {
         // Key sets, not linear scans: reachable/loop-body
         // membership here is per part over thousands of
         // parts (Java sets are hash-backed).
-        let loop_body_keys = crate::graph::loop_detector::PartKeySet::from_parts(&loop_body);
-        let reachable_keys = crate::graph::loop_detector::PartKeySet::from_parts(&reachable);
+        let loop_body_keys = PartKeySet::from_parts(&loop_body);
+        let reachable_keys = PartKeySet::from_parts(&reachable);
         for part in &reachable {
             if part.borrow().start >= self.code_size {
                 continue;

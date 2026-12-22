@@ -23,6 +23,7 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{
     StmtList, sl_is_empty_list, sl_len, sl_pop, sl_push, sl_take_items, stmt_list_new,
 };
+use crate::ir::query::children;
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 fn continue_loop_id(stmt: &Stmt) -> Option<i64> {
@@ -52,7 +53,7 @@ fn expr_contains_pop(expr: &ExprRef, seen: &mut Vec<usize>) -> bool {
     }
     seen.push(addr);
     matches!(expr.kind, ExprKind::Pop(None, _))
-        || crate::ir::query::children(expr)
+        || children(expr)
             .iter()
             .any(|child| expr_contains_pop(child, seen))
 }

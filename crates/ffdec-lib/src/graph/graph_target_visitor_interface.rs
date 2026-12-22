@@ -6,14 +6,15 @@
 
 /// Graph target visitor interface (Java
 /// `GraphTargetVisitorInterface`).
+use crate::graph::item_arena::ItemId;
 pub trait GraphTargetVisitorInterface {
     /// Visits a graph target item; return true to continue
     /// (Java `visit`).
-    fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool;
+    fn visit(&mut self, item: ItemId) -> bool;
 
     /// Visits all items (Java `AbstractGraphTargetVisitor.visitAll`,
     /// final there).
-    fn visit_all(&mut self, items: &[crate::graph::item_arena::ItemId]) {
+    fn visit_all(&mut self, items: &[ItemId]) {
         for item in items {
             self.visit(*item);
         }

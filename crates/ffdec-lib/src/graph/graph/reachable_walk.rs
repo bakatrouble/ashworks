@@ -9,6 +9,8 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph_part::{GraphPartRef, part_key};
 use crate::graph::graph_part_queue::GraphPartQueue;
+use crate::graph::graph_target_item::target_base::add_path_steps;
+use crate::graph::graph_target_item::target_base::check_print_budget;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
@@ -179,11 +181,11 @@ impl Graph {
                     Head::Pop
                 }
             };
-            crate::graph::graph_target_item::target_base::add_path_steps(1);
+            add_path_steps(1);
             // Abort mid-walk once the print budget is spent
             //: one call can otherwise burn far past
             // the budget between `printGraph` loop-top checks.
-            crate::graph::graph_target_item::target_base::check_print_budget();
+            check_print_budget();
             let current = match head {
                 Head::Part(part) => part,
                 Head::Pop => {

@@ -8,7 +8,9 @@ use std::rc::Rc;
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 use crate::graph::loop_::LoopRef;
 
 /// Loop item interface (Java abstract `LoopItem` methods).
@@ -34,8 +36,8 @@ impl LoopItemBase {
     /// Constructs the shared state (Java `LoopItem` constructor).
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        src: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         loop_: LoopRef,
     ) -> Self {
         Self {
@@ -110,18 +112,12 @@ fn as_loop_item_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<&dyn Loop
 /// Loop ref of a loop item in `arena` (Java
 /// `instanceof LoopItem` dispatch).
 #[must_use]
-pub fn loop_ref_of(
-    arena: &crate::graph::item_arena::ItemArena,
-    item_id: crate::graph::item_arena::ItemId,
-) -> Option<LoopRef> {
+pub fn loop_ref_of(arena: &ItemArena, item_id: ItemId) -> Option<LoopRef> {
     as_loop_item_inner(arena.get(item_id)).map(|li| li.loop_ref().clone())
 }
 
 /// `(loop id, has_base_body)` of a loop item in `arena`.
 #[must_use]
-pub fn loop_info_of(
-    arena: &crate::graph::item_arena::ItemArena,
-    item_id: crate::graph::item_arena::ItemId,
-) -> Option<(i64, bool)> {
+pub fn loop_info_of(arena: &ItemArena, item_id: ItemId) -> Option<(i64, bool)> {
     as_loop_item_inner(arena.get(item_id)).map(|li| (li.loop_ref().borrow().id, li.has_base_body()))
 }

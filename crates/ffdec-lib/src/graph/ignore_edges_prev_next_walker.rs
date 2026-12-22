@@ -30,10 +30,9 @@ impl IgnoreEdgesPrevNextWalker {
     }
 
     fn is_ignored(&self, from: &GraphPartRef, to: &GraphPartRef) -> bool {
-        self.ignored.iter().any(|edge| {
-            edge.key()
-                == crate::graph::graph_part_edge::GraphPartEdge::new(from.clone(), to.clone()).key()
-        })
+        self.ignored
+            .iter()
+            .any(|edge| edge.key() == GraphPartEdge::new(from.clone(), to.clone()).key())
     }
 }
 

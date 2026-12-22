@@ -8,6 +8,11 @@ use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::with_item;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::source_generator::SourceGenerator;
 
@@ -23,7 +28,7 @@ impl ParenthesisItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             base: self.base.clone(),
         }
@@ -46,9 +51,9 @@ impl ParenthesisItem {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        value: crate::graph::item_arena::ItemId,
+        src: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        value: ItemId,
     ) -> Self {
         Self {
             base: TargetBase::new(
@@ -63,7 +68,7 @@ impl ParenthesisItem {
 
     /// The wrapped value (Java `value` field).
     #[must_use]
-    pub fn value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn value(&self) -> Option<ItemId> {
         self.base.value
     }
 }
@@ -77,7 +82,7 @@ impl SimpleValue for ParenthesisItem {
 impl ParenthesisItem {}
 
 impl GraphTargetItem for ParenthesisItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
 
@@ -85,10 +90,7 @@ impl GraphTargetItem for ParenthesisItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -104,9 +106,9 @@ impl GraphTargetItem for ParenthesisItem {
         &self,
         local_data: &mut SourceGeneratorLocalData,
         generator: &mut dyn SourceGenerator,
-    ) -> Result<Vec<crate::graph::item_arena::SourceId>, CompilationException> {
+    ) -> Result<Vec<SourceId>, CompilationException> {
         // Java: return value.toSource(localData, generator).
-        match self.base.value.and_then(crate::graph::item_arena::item_rc) {
+        match self.base.value.and_then(item_rc) {
             Some(value) => value.to_source(local_data, generator),
             None => Ok(Vec::new()),
         }
@@ -114,20 +116,15 @@ impl GraphTargetItem for ParenthesisItem {
 
     fn has_return_value(&self) -> bool {
         self.base.value.is_some_and(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |value| value.has_return_value())
-                .unwrap_or(false)
+            with_item(__value_id, |value| value.has_return_value()).unwrap_or(false)
         })
     }
 
-    fn return_type(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, self_id: ItemId) -> ItemId {
         // Java: return value.returnType().
         match self.base.value {
             Some(value_id) => {
-                crate::graph::item_arena::with_item(value_id, |value| value.return_type(value_id))
-                    .unwrap_or(self_id)
+                with_item(value_id, |value| value.return_type(value_id)).unwrap_or(self_id)
             }
             None => self_id,
         }
@@ -135,18 +132,12 @@ impl GraphTargetItem for ParenthesisItem {
 
     // Java equals/hashCode are not overridden (identity).
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

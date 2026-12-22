@@ -10,11 +10,15 @@ use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2I
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::translate_stack::output::is_branch_stack_resistant;
+use crate::ir::convert::PROD_CONVERSION_BUDGET;
+use crate::ir::convert::size::COMPUTED_LIMIT;
+use crate::ir::convert::stmt::convert_list;
 use crate::ir::convert::{ConvertCtx, convert_expr};
 use crate::ir::node::Node;
 use crate::ir::{Dialect, ExprKind, ExprRef, Stmt};
@@ -83,11 +87,10 @@ impl TranslateStack {
         // returns; the flip restores the checkout instead),
         // so the drain always runs for these callers.
         if self.do_no_push_items_to_output {
-            let queue_boxes: Vec<crate::graph::item_arena::ItemId> =
-                std::mem::take(&mut self.output_queue)
-                    .into_iter()
-                    .map(Node::into_id)
-                    .collect();
+            let queue_boxes: Vec<ItemId> = std::mem::take(&mut self.output_queue)
+                .into_iter()
+                .map(Node::into_id)
+                .collect();
             out.extend(self.convert_queue_ir(&queue_boxes, ld, dialect));
             return;
         }
@@ -153,11 +156,10 @@ impl TranslateStack {
         let tail: Vec<Stmt> = out.drain(clen..).collect();
         out.extend(wrapped);
         out.extend(tail);
-        let queue_boxes: Vec<crate::graph::item_arena::ItemId> =
-            std::mem::take(&mut self.output_queue)
-                .into_iter()
-                .map(Node::into_id)
-                .collect();
+        let queue_boxes: Vec<ItemId> = std::mem::take(&mut self.output_queue)
+            .into_iter()
+            .map(Node::into_id)
+            .collect();
         out.extend(self.convert_queue_ir(&queue_boxes, ld, dialect));
     }
 
@@ -189,9 +191,9 @@ impl TranslateStack {
             return vec![Stmt::ScriptEnd(Rc::from("return;"))];
         }
         self.output_queue
-            .push(Node::from_id(crate::graph::item_arena::alloc_current(
-                Box::new(ScriptEndItem::new(item_dialect)),
-            )));
+            .push(Node::from_id(alloc_current(Box::new(ScriptEndItem::new(
+                item_dialect,
+            )))));
         let mut drained = Vec::new();
         self.finish_block_stmts(&mut drained, false, ld, dialect);
         drained
@@ -200,17 +202,12 @@ impl TranslateStack {
     /// Converts one stack item to IR on demand (as in
     /// `pop_ir`: stack memo + generated namespaces ride
     /// along).
-    fn convert_item_ir(
-        &mut self,
-        item: crate::graph::item_arena::ItemId,
-        ld: &LocalData,
-        dialect: Dialect,
-    ) -> ExprRef {
+    fn convert_item_ir(&mut self, item: ItemId, ld: &LocalData, dialect: Dialect) -> ExprRef {
         let mut cctx = ConvertCtx::new(ld, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
-        cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+        cctx.computed_limit = Some(COMPUTED_LIMIT);
+        cctx.budget = Some(PROD_CONVERSION_BUDGET);
         let converted = convert_expr(&mut cctx, item);
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
@@ -225,16 +222,16 @@ impl TranslateStack {
     /// demand (one context for the queue, as above).
     pub(crate) fn convert_queue_ir(
         &mut self,
-        items: &[crate::graph::item_arena::ItemId],
+        items: &[ItemId],
         ld: &LocalData,
         dialect: Dialect,
     ) -> Vec<Stmt> {
         let mut cctx = ConvertCtx::new(ld, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
-        cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let stmts = crate::ir::convert::stmt::convert_list(&mut cctx, items);
+        cctx.computed_limit = Some(COMPUTED_LIMIT);
+        cctx.budget = Some(PROD_CONVERSION_BUDGET);
+        let stmts = convert_list(&mut cctx, items);
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
         let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);

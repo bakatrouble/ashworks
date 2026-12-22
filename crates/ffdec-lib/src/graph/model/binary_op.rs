@@ -3,22 +3,24 @@
 //! an operation on two operands.
 
 /// Binary operation interface (Java `BinaryOp`).
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 pub trait BinaryOp {
     /// Left side (Java `getLeftSide()`).
-    fn get_left_side(&self) -> crate::graph::item_arena::ItemId;
+    fn get_left_side(&self) -> ItemId;
     /// Right side (Java `getRightSide()`).
-    fn get_right_side(&self) -> crate::graph::item_arena::ItemId;
+    fn get_right_side(&self) -> ItemId;
     /// Sets left side (Java `setLeftSide`).
-    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId);
+    fn set_left_side(&mut self, value: ItemId);
     /// Sets right side (Java `setRightSide`).
-    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId);
+    fn set_right_side(&mut self, value: ItemId);
     /// Precedence (Java `getPrecedence()`).
     fn get_precedence(&self) -> i32;
     /// All sub items (Java `getAllSubItems()`); arena ids of
     /// the live operand items.
-    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId>;
+    fn get_all_sub_items(&self) -> Vec<ItemId>;
     /// Operator text (Java `getOperator()`).
     fn get_operator(&self) -> &str;
     /// Operator instruction (Java `getOperatorInstruction()`).
-    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId>;
+    fn get_operator_instruction(&self) -> Vec<SourceId>;
 }

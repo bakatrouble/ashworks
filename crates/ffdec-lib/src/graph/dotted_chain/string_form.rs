@@ -32,7 +32,7 @@ impl DottedChain {
     /// `None` -> EMPTY, `""` -> TOPLEVEL, parts
     /// unescaped through the SWF replacement map.
     #[must_use]
-    pub fn parse_printable(swf: &crate::flash::swf::Swf, name: Option<&str>) -> Self {
+    pub fn parse_printable(swf: &Swf, name: Option<&str>) -> Self {
         match name {
             None => Self::empty(),
             Some("") => Self::top_level(),

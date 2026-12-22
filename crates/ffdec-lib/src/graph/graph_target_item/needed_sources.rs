@@ -7,6 +7,7 @@
 
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::item_rc;
 
 /// See module doc.
 #[must_use]
@@ -22,7 +23,7 @@ pub fn default_needed_sources<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<Grap
             .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
     );
     if let Some(value_id) = item.base().value
-        && let Some(rc) = crate::graph::item_arena::item_rc(value_id)
+        && let Some(rc) = item_rc(value_id)
     {
         ret.extend(rc.get_needed_sources());
     }

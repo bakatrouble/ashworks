@@ -33,15 +33,19 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::fast_hasher::fast_hash_map;
+use crate::graph::fast_hasher::fast_hash_set;
 use crate::graph::graph::Graph;
 use crate::graph::graph::reachability_cache::{ClosureData, PartBitSet};
 use crate::graph::graph::reachability_cache::{MAX_CLOSURE_NODES, MAX_CLOSURE_WORDS_PER_CONTEXT};
+use crate::graph::graph::reachability_closure_dp::assign_slot;
 use crate::graph::graph::reachability_closure_dp::{closure_sets, part_ptr};
 use crate::graph::graph_part::reachability::walk_context;
 use crate::graph::graph_part::{GraphPartRef, part_key};
 use crate::graph::graph_target_item::target_base::add_path_steps;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
+use std::collections::hash_map::Entry;
 
 /// Outcome of resolving a raw part through `checkPart`
 /// with no previous part (the `hasPathTo` call shape,
@@ -147,14 +151,14 @@ impl Graph {
             Expand::Substituted => return Err(BuildAbort::Structural),
             Expand::Dead => {
                 return Ok(ClosureData {
-                    by_node: crate::graph::fast_hasher::fast_hash_map(),
+                    by_node: fast_hash_map(),
                     blocked,
                     words: 0,
                     last_used: 0,
-                    incomplete: crate::graph::fast_hasher::fast_hash_set(),
-                    global_to_local: crate::graph::fast_hasher::fast_hash_map(),
+                    incomplete: fast_hash_set(),
+                    global_to_local: fast_hash_map(),
                     local_to_global: Vec::new(),
-                    expand_memo: std::cell::RefCell::new(crate::graph::fast_hasher::fast_hash_map()),
+                    expand_memo: std::cell::RefCell::new(fast_hash_map()),
                 });
             }
             Expand::Effective(effective) => effective,
@@ -162,35 +166,32 @@ impl Graph {
         if !first_can_be_loop_continue && blocked.binary_search(&part_ptr(&seed_effective)).is_ok()
         {
             return Ok(ClosureData {
-                by_node: crate::graph::fast_hasher::fast_hash_map(),
+                by_node: fast_hash_map(),
                 blocked,
                 words: 0,
                 last_used: 0,
-                incomplete: crate::graph::fast_hasher::fast_hash_set(),
-                global_to_local: crate::graph::fast_hasher::fast_hash_map(),
+                incomplete: fast_hash_set(),
+                global_to_local: fast_hash_map(),
                 local_to_global: Vec::new(),
-                expand_memo: std::cell::RefCell::new(crate::graph::fast_hasher::fast_hash_map()),
+                expand_memo: std::cell::RefCell::new(fast_hash_map()),
             });
         }
         // Terminals already covered by stored layers:
         // collection stops there and the DP unions their
         // sets (translated) instead of re-expanding them.
-        let mut terminal_ptrs: std::collections::HashSet<usize, FastBuildHasher> =
-            crate::graph::fast_hasher::fast_hash_set();
+        let mut terminal_ptrs: std::collections::HashSet<usize, FastBuildHasher> = fast_hash_set();
         for layer in existing {
             terminal_ptrs.extend(layer.by_node.keys().copied());
         }
         // Region collection over effective nodes.
         let mut nodes: Vec<GraphPartRef> = vec![seed_effective];
-        let mut node_index: HashMap<usize, usize, FastBuildHasher> =
-            crate::graph::fast_hasher::fast_hash_map();
+        let mut node_index: HashMap<usize, usize, FastBuildHasher> = fast_hash_map();
         node_index.insert(part_ptr(&nodes[0]), 0);
         let mut direct: Vec<PartBitSet> = vec![PartBitSet::new()];
         let mut adjacency: Vec<Vec<usize>> = vec![Vec::new()];
         let mut external: Vec<Vec<usize>> = vec![Vec::new()];
         let mut frontier: Vec<Vec<usize>> = vec![Vec::new()];
-        let mut raw_keys: HashMap<(i32, i32), usize, FastBuildHasher> =
-            crate::graph::fast_hasher::fast_hash_map();
+        let mut raw_keys: HashMap<(i32, i32), usize, FastBuildHasher> = fast_hash_map();
         if !register_raw(&mut raw_keys, &nodes[0]) {
             return Err(BuildAbort::Structural);
         }
@@ -199,12 +200,12 @@ impl Graph {
         // parents); aborted builds still count the nodes
         // collected so the budget trips on wasted work.
         let mut expand_cache: HashMap<usize, Option<GraphPartRef>, FastBuildHasher> =
-            crate::graph::fast_hasher::fast_hash_map();
+            fast_hash_map();
         expand_cache.insert(part_ptr(&nodes[0]), Some(nodes[0].clone()));
         // Region-local bit slots (global index -> slot):
         // DP unions only region-width rows.
         let mut slots: (HashMap<usize, usize, FastBuildHasher>, Vec<usize>) =
-            (crate::graph::fast_hasher::fast_hash_map(), Vec::new());
+            (fast_hash_map(), Vec::new());
         let mut stack: Vec<usize> = vec![0];
         while let Some(index) = stack.pop() {
             let node = nodes[index].clone();
@@ -219,11 +220,7 @@ impl Graph {
                     return Err(BuildAbort::Structural);
                 }
                 let global_index = self.get_reachability_part_index(raw);
-                let slot = crate::graph::graph::reachability_closure_dp::assign_slot(
-                    &mut slots.0,
-                    &mut slots.1,
-                    global_index,
-                );
+                let slot = assign_slot(&mut slots.0, &mut slots.1, global_index);
                 direct[index].set(slot);
                 let raw_ptr = part_ptr(raw);
                 let cached = expand_cache.get(&raw_ptr).cloned();
@@ -299,7 +296,7 @@ impl Graph {
             incomplete,
             global_to_local: slots.0,
             local_to_global: slots.1,
-            expand_memo: std::cell::RefCell::new(crate::graph::fast_hasher::fast_hash_map()),
+            expand_memo: std::cell::RefCell::new(fast_hash_map()),
         })
     }
 }
@@ -315,8 +312,8 @@ fn register_raw(
 ) -> bool {
     let ptr = part_ptr(part);
     match keys.entry(part_key(part)) {
-        std::collections::hash_map::Entry::Occupied(entry) => *entry.get() == ptr,
-        std::collections::hash_map::Entry::Vacant(entry) => {
+        Entry::Occupied(entry) => *entry.get() == ptr,
+        Entry::Vacant(entry) => {
             entry.insert(ptr);
             true
         }

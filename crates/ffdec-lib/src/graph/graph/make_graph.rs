@@ -32,6 +32,7 @@ use crate::graph::graph_part::GraphPart;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_path::GraphPath;
 use crate::graph::graph_source::GraphSource;
+use crate::graph::graph_source::visit_code;
 
 struct MakeGraphWindow {
     parent: Option<GraphPartRef>,
@@ -125,7 +126,7 @@ impl Graph {
             alternate_entries.push(ex.start);
             alternate_entries.push(ex.target);
         }
-        let refs = crate::graph::graph_source::visit_code(code.as_ref(), &alternate_entries);
+        let refs = visit_code(code.as_ref(), &alternate_entries);
         let mut gret: Vec<GraphPartRef> = Vec::new();
         let mut visited = vec![false; code.size().max(0) as usize];
 

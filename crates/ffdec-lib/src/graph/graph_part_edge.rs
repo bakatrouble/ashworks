@@ -6,6 +6,7 @@
 
 use std::fmt;
 
+use crate::graph::graph_part::part_hash;
 use crate::graph::graph_part::{GraphPartRef, part_eq, part_key};
 
 /// Edge of a graph (Java `GraphPartEdge`).
@@ -39,8 +40,8 @@ impl GraphPartEdge {
     #[must_use]
     pub fn hash_code(&self) -> i32 {
         let mut hash = 3;
-        hash = 79 * hash + crate::graph::graph_part::part_hash(&self.from);
-        hash = 79 * hash + crate::graph::graph_part::part_hash(&self.to);
+        hash = 79 * hash + part_hash(&self.from);
+        hash = 79 * hash + part_hash(&self.to);
         hash
     }
 }

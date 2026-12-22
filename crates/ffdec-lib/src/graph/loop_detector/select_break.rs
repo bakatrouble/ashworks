@@ -4,9 +4,11 @@
 //! completion, dead-end filtering, reachability collection, and
 //! the common-exit / candidate choice.
 
+use crate::graph::graph_part::part_key;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
+use crate::graph::loop_detector::PartKeySet;
 use crate::graph::loop_detector::{
     LoopDetector, part_set_insert, reach::CandidateResult, reach::compare_candidates,
 };
@@ -94,16 +96,11 @@ impl LoopDetector {
         // instead of a linear scan per candidate.
         let reachable_keys: Vec<std::collections::HashSet<(i32, i32)>> = all_reachable
             .iter()
-            .map(|reachable| {
-                reachable
-                    .iter()
-                    .map(crate::graph::graph_part::part_key)
-                    .collect()
-            })
+            .map(|reachable| reachable.iter().map(part_key).collect())
             .collect();
         let mut candidate_list: Vec<CandidateResult> = Vec::new();
         for part in &all_out_reachable {
-            let part_key = crate::graph::graph_part::part_key(part);
+            let part_key = part_key(part);
             let num_branches = i32::try_from(
                 reachable_keys
                     .iter()
@@ -180,8 +177,7 @@ impl LoopDetector {
         // Key set alongside the ordered vec (Java set
         // semantics): per-part linear scans over the
         // accumulated reachable set are quadratic here.
-        let mut all_out_keys =
-            crate::graph::loop_detector::PartKeySet::from_parts(&all_out_reachable);
+        let mut all_out_keys = PartKeySet::from_parts(&all_out_reachable);
         for edge in considered_outside_edges {
             let out_part = &edge.to;
             if contains_part(&dead_end_out_parts, out_part) {
@@ -204,7 +200,7 @@ impl LoopDetector {
             }
             all_reachable.push(reachable);
         }
-        let exception_keys = crate::graph::loop_detector::PartKeySet::from_parts(exception_targets);
+        let exception_keys = PartKeySet::from_parts(exception_targets);
         all_out_reachable.retain(|part| !exception_keys.contains(part));
 
         (all_out_reachable, all_reachable)

@@ -3,6 +3,7 @@
 //! a graph part changed shape mid-translation; carries the output
 //! produced so far and the IP (Java holds references; Rust owns).
 
+use crate::graph::item_arena::ItemId;
 use std::fmt;
 
 /// Exception when part of the graph is changed (Java
@@ -11,14 +12,14 @@ use std::fmt;
 #[error("Graph part changed at ip {}", .ip)]
 pub struct GraphPartChangeException {
     ip: i32,
-    output: Vec<crate::graph::item_arena::ItemId>,
+    output: Vec<ItemId>,
 }
 
 impl GraphPartChangeException {
     /// Constructs a new graph part change exception (Java
     /// constructor).
     #[must_use]
-    pub fn new(output: Vec<crate::graph::item_arena::ItemId>, ip: i32) -> Self {
+    pub fn new(output: Vec<ItemId>, ip: i32) -> Self {
         Self { ip, output }
     }
 
@@ -30,13 +31,13 @@ impl GraphPartChangeException {
 
     /// Output (Java `getOutput()`).
     #[must_use]
-    pub fn get_output(&self) -> &[crate::graph::item_arena::ItemId] {
+    pub fn get_output(&self) -> &[ItemId] {
         &self.output
     }
 
     /// Consumes the exception, returning the output.
     #[must_use]
-    pub fn into_output(self) -> Vec<crate::graph::item_arena::ItemId> {
+    pub fn into_output(self) -> Vec<ItemId> {
         self.output
     }
 }

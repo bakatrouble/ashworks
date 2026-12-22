@@ -6,6 +6,7 @@
 //! equality by (kind, id) as in Java `equals` (`getClass()` + id),
 //! hash `53`-based over id.
 
+use crate::graph::graph_part::GraphPartRef;
 use std::cell::RefCell;
 use std::fmt;
 use std::rc::Rc;
@@ -52,7 +53,7 @@ pub struct Node {
     /// Previous nodes (Java `prev`).
     pub prev: Vec<NodeRef>,
     /// Graph part (Java `graphPart`).
-    pub graph_part: Option<crate::graph::graph_part::GraphPartRef>,
+    pub graph_part: Option<GraphPartRef>,
     /// Parent node (Java `parentNode`).
     pub parent_node: Option<NodeRef>,
     /// Kind tag (Java subclass).
@@ -68,7 +69,7 @@ pub struct Node {
     id: i32,
 }
 
-impl std::fmt::Debug for Node {
+impl fmt::Debug for Node {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Node")
             .field("id", &self.id)

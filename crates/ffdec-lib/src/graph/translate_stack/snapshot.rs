@@ -7,6 +7,7 @@
 //! at the end of the legacy translate phase; the
 //! IR boundary drains it (`ir::stack_finish`).
 
+use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::ir::node::Node;
 
@@ -14,7 +15,7 @@ use crate::ir::node::Node;
 #[derive(Debug)]
 pub struct StackSnapshot {
     /// Leftover stack items, bottom to top.
-    pub items: Vec<crate::graph::item_arena::ItemId>,
+    pub items: Vec<ItemId>,
     /// Queued output items (Java `outputQueue`).
     pub queue: Vec<Node>,
     /// Whether a connected output is bound (Java
@@ -38,7 +39,7 @@ impl super::TranslateStack {
     /// Removes the item at `index` (Java list-removal shape
     /// of the former `items_mut().remove(i)`), returning an
     /// owned copy. Panics out of bounds like `Vec::remove`.
-    pub fn remove_item(&mut self, index: usize) -> crate::graph::item_arena::ItemId {
+    pub fn remove_item(&mut self, index: usize) -> ItemId {
         self.items.remove(index)
     }
 

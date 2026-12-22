@@ -8,6 +8,12 @@ use crate::ir::convert::{ConvertCtx, convert_expr};
 use crate::ir::{Dialect, ExprRef};
 
 use super::TranslateStack;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::model::ir_only_item::IrOnlyItem;
+use crate::ir::convert::PROD_CONVERSION_BUDGET;
+use crate::ir::convert::expr_exotic::record_src_addr_to;
+use crate::ir::convert::size::COMPUTED_LIMIT;
 
 impl TranslateStack {
     /// Heals IR alignment after direct `items` mutation
@@ -36,19 +42,19 @@ impl TranslateStack {
 
     /// Records a recorded-IR hit's source address into
     /// the harvest (same key rules as conversion).
-    pub(crate) fn record_addr_for(&self, item: crate::graph::item_arena::ItemId, expr: &ExprRef) {
+    pub(crate) fn record_addr_for(&self, item: ItemId, expr: &ExprRef) {
         let mut harvest = self.conversion_harvest.borrow_mut();
         let ConversionHarvest {
             expr_addrs,
             expr_positions,
             ..
         } = &mut *harvest;
-        crate::ir::convert::expr_exotic::record_src_addr_to(item, expr, expr_addrs, expr_positions);
+        record_src_addr_to(item, expr, expr_addrs, expr_positions);
     }
 
     /// Pushes an item with its already-built IR expression
     /// (flipped producers;).
-    pub fn push_ir(&mut self, item: crate::graph::item_arena::ItemId, ir: ExprRef) {
+    pub fn push_ir(&mut self, item: ItemId, ir: ExprRef) {
         self.record_addr_for(item, &ir);
         self.arena.borrow_mut().get_mut(item).base_mut().recorded_ir = Some(ir.clone());
         self.push(item);
@@ -61,17 +67,12 @@ impl TranslateStack {
     /// (flipped producers whose old construction is kept
     /// as the transitional fallback; converter state —
     /// generated namespaces — carries across pushes).
-    pub fn push_auto(
-        &mut self,
-        item: crate::graph::item_arena::ItemId,
-        ld: &LocalData,
-        dialect: Dialect,
-    ) {
+    pub fn push_auto(&mut self, item: ItemId, ld: &LocalData, dialect: Dialect) {
         let mut cctx = ConvertCtx::new(ld, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
-        cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+        cctx.computed_limit = Some(COMPUTED_LIMIT);
+        cctx.budget = Some(PROD_CONVERSION_BUDGET);
         let ir = convert_expr(&mut cctx, item);
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
@@ -87,9 +88,9 @@ impl TranslateStack {
     /// only form is IR; the carrier item's recorded IR
     /// is honored by production conversion contexts).
     pub fn push_ir_only(&mut self, ir: ExprRef) {
-        let mut item = crate::graph::model::ir_only_item::IrOnlyItem::new();
+        let mut item = IrOnlyItem::new();
         item.base_mut().recorded_ir = Some(ir.clone());
-        self.push(crate::graph::item_arena::alloc_current(Box::new(item)));
+        self.push(alloc_current(Box::new(item)));
         if let Some(last) = self.ir_items.last_mut() {
             *last = Some(ir);
         }
@@ -129,8 +130,8 @@ impl TranslateStack {
         let mut cctx = ConvertCtx::new(ld, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
-        cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+        cctx.computed_limit = Some(COMPUTED_LIMIT);
+        cctx.budget = Some(PROD_CONVERSION_BUDGET);
         let converted = convert_expr(&mut cctx, old);
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
@@ -158,8 +159,8 @@ impl TranslateStack {
         let mut cctx = ConvertCtx::new(ld, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
-        cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
-        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+        cctx.computed_limit = Some(COMPUTED_LIMIT);
+        cctx.budget = Some(PROD_CONVERSION_BUDGET);
         let converted = convert_expr(&mut cctx, top);
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);

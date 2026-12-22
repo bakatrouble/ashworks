@@ -26,6 +26,8 @@ use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_stack_ref::StackRef;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_target_item::target_base::reset_work_counters;
+use crate::graph::graph_target_item::target_base::set_path_budget_limit;
 use crate::graph::graph_target_item::target_base::{PRINT_DEPTH, check_print_budget};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
@@ -63,10 +65,8 @@ impl Graph {
     ) -> StmtList {
         PRINT_DEPTH.with(|d| {
             if d.get() == 0 {
-                crate::graph::graph_target_item::target_base::reset_work_counters();
-                crate::graph::graph_target_item::target_base::set_path_budget_limit(
-                    cx.all_parts.len(),
-                );
+                reset_work_counters();
+                set_path_budget_limit(cx.all_parts.len());
             }
             d.set(d.get() + 1);
         });

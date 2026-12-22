@@ -6,7 +6,12 @@
 
 use std::rc::Rc;
 
+use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::translate_stack::TranslateStack;
+use crate::graph::unit_arena::must_source_rc;
 
 /// Handle into a [`SourceArena`].
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -24,79 +29,73 @@ impl SourceId {
     /// because it returns a borrowed view).
     #[must_use]
     pub fn get_address(&self) -> i64 {
-        crate::graph::unit_arena::must_source_rc(*self).get_address()
+        must_source_rc(*self).get_address()
     }
 
     /// Delegates to the resolved source item.
     #[must_use]
     pub fn is_jump(&self) -> bool {
-        crate::graph::unit_arena::must_source_rc(*self).is_jump()
+        must_source_rc(*self).is_jump()
     }
 
     /// Delegates to the resolved source item.
     #[must_use]
     pub fn is_branch(&self) -> bool {
-        crate::graph::unit_arena::must_source_rc(*self).is_branch()
+        must_source_rc(*self).is_branch()
     }
 
     /// Delegates to the resolved source item.
     #[must_use]
     pub fn is_exit(&self) -> bool {
-        crate::graph::unit_arena::must_source_rc(*self).is_exit()
+        must_source_rc(*self).is_exit()
     }
 
     /// Delegates to the resolved source item.
     #[must_use]
     pub fn is_ignored(&self) -> bool {
-        crate::graph::unit_arena::must_source_rc(*self).is_ignored()
+        must_source_rc(*self).is_ignored()
     }
 
     /// Delegates to the resolved source item.
     #[must_use]
     pub fn container_window(&self) -> Option<(i64, Vec<i64>)> {
-        crate::graph::unit_arena::must_source_rc(*self).container_window()
+        must_source_rc(*self).container_window()
     }
 
     /// Delegates to the resolved source item.
     #[must_use]
     pub fn get_bytes_length(&self) -> i32 {
-        crate::graph::unit_arena::must_source_rc(*self).get_bytes_length()
+        must_source_rc(*self).get_bytes_length()
     }
 
     /// Delegates to the resolved source item.
     #[must_use]
     pub fn get_line(&self) -> i32 {
-        crate::graph::unit_arena::must_source_rc(*self).get_line()
+        must_source_rc(*self).get_line()
     }
 
     /// Delegates to the resolved source item.
     #[must_use]
     pub fn get_file(&self) -> String {
-        crate::graph::unit_arena::must_source_rc(*self).get_file()
+        must_source_rc(*self).get_file()
     }
 
     /// Delegates to the resolved source item.
     #[must_use]
-    pub fn get_branches(&self, code: &dyn crate::graph::graph_source::GraphSource) -> Vec<i32> {
-        crate::graph::unit_arena::must_source_rc(*self).get_branches(code)
+    pub fn get_branches(&self, code: &dyn GraphSource) -> Vec<i32> {
+        must_source_rc(*self).get_branches(code)
     }
 
     /// Delegates to the resolved source item.
     pub fn translate(
         &self,
-        local_data: &mut dyn crate::flash::base_local_data::BaseLocalData,
-        stack: &mut crate::graph::translate_stack::TranslateStack,
-        output: &mut Vec<crate::graph::item_arena::ItemId>,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        output: &mut Vec<ItemId>,
         static_operation: i32,
         path: &str,
     ) {
-        crate::graph::unit_arena::must_source_rc(*self).translate(
-            local_data,
-            stack,
-            output,
-            static_operation,
-            path,
-        );
+        must_source_rc(*self).translate(local_data, stack, output, static_operation, path);
     }
 }
 

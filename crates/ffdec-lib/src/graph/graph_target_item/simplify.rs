@@ -9,18 +9,17 @@
 /// implicit coerce. Null dialect or null result keeps the item
 /// (Java `valToItem(null)` outcomes are dialect-specific and land
 /// with the dialect impls).
+use crate::graph::item_arena::ItemId;
+use crate::graph::unit_arena::must_rc;
 #[expect(
     clippy::nonminimal_bool,
     reason = "Java condition ported as written (simplifySomething)"
 )]
 #[must_use]
-pub fn simplify_something(
-    item: crate::graph::item_arena::ItemId,
-    implicit_coerce: &str,
-) -> crate::graph::item_arena::ItemId {
+pub fn simplify_something(item: ItemId, implicit_coerce: &str) -> ItemId {
     use crate::flash::EcmaValue;
 
-    let rc = crate::graph::unit_arena::must_rc(item);
+    let rc = must_rc(item);
     if rc.is_simple_value() && implicit_coerce.is_empty() {
         return item;
     }

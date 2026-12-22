@@ -12,6 +12,8 @@
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
+use crate::graph::graph::effective_context::EffectiveContext;
+use crate::graph::graph::reachability_cache::ClosureData;
 use crate::graph::graph::reachability_cache::{
     MAX_CLOSURE_WORDS_PER_CONTEXT, MAX_CLOSURE_WORDS_TOTAL, PartBitSet, identity_addr,
 };
@@ -111,11 +113,7 @@ impl Graph {
         if let Some(Some(id)) = self.slot_effective.get(slot) {
             return *id;
         }
-        let snapshot = crate::graph::graph::effective_context::EffectiveContext::new(
-            local_data,
-            loops,
-            throw_states,
-        );
+        let snapshot = EffectiveContext::new(local_data, loops, throw_states);
         let hash = snapshot.hash_key();
         let found = self.effective_by_hash.get(&hash).and_then(|bucket| {
             bucket
@@ -232,7 +230,7 @@ impl Graph {
         loops: &[LoopRef],
         throw_states: &[ThrowState],
         first_can_be_loop_continue: bool,
-    ) -> Option<crate::graph::graph::reachability_cache::ClosureData> {
+    ) -> Option<ClosureData> {
         let effective = self.closure_eff_current?;
         self.build_closure_for_current_as(
             effective,
@@ -261,7 +259,7 @@ impl Graph {
         throw_states: &[ThrowState],
         first_can_be_loop_continue: bool,
         blocked_override: Option<&[usize]>,
-    ) -> Option<crate::graph::graph::reachability_cache::ClosureData> {
+    ) -> Option<ClosureData> {
         if self.closure_tried.contains(&effective) {
             return None;
         }

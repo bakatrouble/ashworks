@@ -62,10 +62,15 @@ pub mod translate_part;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
+use crate::flash::final_process_local_data::FinalProcessLocalData;
+use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph_exception::GraphException;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 use crate::graph::translate_stack::TranslateStack;
 use reachability_cache::{ReachabilityCache, ReachabilityContext};
 
@@ -93,7 +98,7 @@ pub struct Graph {
     pub do_not_process_ifs: bool,
     /// Final-process data captured at the skip point
     /// (Java `getFinalData` result) for the IR boundary.
-    pub captured_final_data: Option<crate::flash::final_process_local_data::FinalProcessLocalData>,
+    pub captured_final_data: Option<FinalProcessLocalData>,
     /// Instruction positions targeted by unstructured jumps
     /// (Java `gotoTargetIps`).
     pub goto_target_ips: std::collections::HashSet<i32>,
@@ -109,8 +114,7 @@ pub struct Graph {
     /// Pointer -> index mirror of `reachability_part_indices`
     /// (Java identity map); the vec keeps the parts alive so
     /// addresses stay unique while indexed.
-    reachability_part_index_by_ptr:
-        std::collections::HashMap<usize, usize, crate::graph::fast_hasher::FastBuildHasher>,
+    reachability_part_index_by_ptr: std::collections::HashMap<usize, usize, FastBuildHasher>,
     reachability_cache_words: usize,
     /// Monotone tick for closure LRU eviction.
     closure_tick: u64,
@@ -119,8 +123,7 @@ pub struct Graph {
     /// Effective contexts for closures, by id.
     effective_contexts: Vec<effective_context::EffectiveContext>,
     /// Effective-context ids by snapshot hash.
-    effective_by_hash:
-        std::collections::HashMap<u64, Vec<usize>, crate::graph::fast_hasher::FastBuildHasher>,
+    effective_by_hash: std::collections::HashMap<u64, Vec<usize>, FastBuildHasher>,
     /// Effective-context id per reachability cache slot,
     /// resolved lazily.
     slot_effective: Vec<Option<usize>>,
@@ -129,7 +132,7 @@ pub struct Graph {
     /// Transitive closures by effective-context id.
     closures: reachability_cache::ClosureStore,
     /// Effective contexts whose closure build aborted.
-    closure_tried: std::collections::HashSet<usize, crate::graph::fast_hasher::FastBuildHasher>,
+    closure_tried: std::collections::HashSet<usize, FastBuildHasher>,
     /// Effective-context id of the current `leadsTo` call.
     closure_eff_current: Option<usize>,
     /// Memoized `Graph.getReachableParts` results.
@@ -140,7 +143,7 @@ pub struct Graph {
     common_part_cache: std::collections::HashMap<
         reachability::CommonPartKey,
         (Vec<GraphPartRef>, Option<GraphPartRef>),
-        crate::graph::fast_hasher::FastBuildHasher,
+        FastBuildHasher,
     >,
 }
 
@@ -167,20 +170,20 @@ impl Graph {
             reachability_cache_index: None,
             reachability_context: None,
             reachability_part_indices: Vec::new(),
-            reachability_part_index_by_ptr: crate::graph::fast_hasher::fast_hash_map(),
+            reachability_part_index_by_ptr: fast_hash_map(),
             reachability_cache_words: 0,
             closure_tick: 0,
             closure_words: 0,
             effective_contexts: Vec::new(),
-            effective_by_hash: crate::graph::fast_hasher::fast_hash_map(),
+            effective_by_hash: fast_hash_map(),
             slot_effective: Vec::new(),
             effective_misses: Vec::new(),
-            closures: crate::graph::fast_hasher::fast_hash_map(),
+            closures: fast_hash_map(),
             closure_tried: std::collections::HashSet::default(),
             closure_eff_current: None,
-            graphreach_memo: crate::graph::fast_hasher::fast_hash_map(),
+            graphreach_memo: fast_hash_map(),
             graphreach_memo_refs: 0,
-            common_part_cache: crate::graph::fast_hasher::fast_hash_map(),
+            common_part_cache: fast_hash_map(),
         }
     }
 
@@ -301,8 +304,8 @@ impl Graph {
     /// Source items of a part, following single-ref chains
     /// (Java `getPartItems`).
     #[must_use]
-    pub fn get_part_items(&self, part: &GraphPartRef) -> Vec<crate::graph::item_arena::SourceId> {
-        let mut ret: Vec<crate::graph::item_arena::SourceId> = Vec::new();
+    pub fn get_part_items(&self, part: &GraphPartRef) -> Vec<SourceId> {
+        let mut ret: Vec<SourceId> = Vec::new();
         let Some(code) = &self.code else {
             return ret;
         };
@@ -337,11 +340,7 @@ impl Graph {
     }
 
     /// Moves all stack items to commands (Java `makeAllCommands`).
-    pub fn base_make_all_commands(
-        &self,
-        commands: &mut Vec<crate::graph::item_arena::ItemId>,
-        stack: &mut TranslateStack,
-    ) {
+    pub fn base_make_all_commands(&self, commands: &mut Vec<ItemId>, stack: &mut TranslateStack) {
         stack.finish_block_make_branch(commands, true);
     }
 
@@ -349,7 +348,7 @@ impl Graph {
     /// `makeAllCommands`, step-7 flip).
     pub fn base_make_all_commands_stmt(
         &self,
-        cx: &crate::graph::graph::print_state::PrintCx<'_>,
+        cx: &print_state::PrintCx<'_>,
         commands: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
     ) {

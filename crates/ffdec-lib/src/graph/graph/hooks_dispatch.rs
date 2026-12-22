@@ -13,9 +13,11 @@ use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::loop_::LoopRef;
+use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::StmtList;
 
 impl Graph {
     /// Restores a dialect-cached operand for short-circuit
@@ -70,7 +72,7 @@ impl Graph {
         loops: &[LoopRef],
         throw_states: &[ThrowState],
         list: &[crate::ir::Stmt],
-    ) -> Option<crate::graph::second_pass_data::SecondPassData> {
+    ) -> Option<SecondPassData> {
         if let Some(hooks) = self.hooks.clone() {
             return hooks.prepare_second_pass(self, local_data, loops, throw_states, list);
         }
@@ -196,14 +198,14 @@ impl Graph {
     pub fn check(
         &mut self,
         cx: &mut PrintCx<'_>,
-        current_ret: &crate::ir::print_arena::StmtList,
+        current_ret: &StmtList,
         code: &Rc<dyn GraphSource>,
         stack: &mut TranslateStack,
         parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        output: &crate::ir::print_arena::StmtList,
+        output: &StmtList,
         current_loop: Option<&LoopRef>,
     ) -> Option<Vec<crate::ir::Stmt>> {
         if let Some(hooks) = self.hooks.clone() {
@@ -244,7 +246,7 @@ impl Graph {
     pub fn check_part_output(
         &mut self,
         cx: &mut PrintCx<'_>,
-        current_ret: &crate::ir::print_arena::StmtList,
+        current_ret: &StmtList,
         stack: &mut TranslateStack,
         parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
@@ -288,7 +290,7 @@ impl Graph {
     pub fn check_part_with_output(
         &self,
         cx: &mut PrintCx<'_>,
-        output: &crate::ir::print_arena::StmtList,
+        output: &StmtList,
         stack: &mut TranslateStack,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,

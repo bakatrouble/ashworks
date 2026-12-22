@@ -6,23 +6,28 @@
 
 use crate::graph::block::{block_subs_ref, is_block_item, with_block_subs_mut};
 use crate::graph::graph::Graph;
+use crate::graph::graph_target_item::helpers::visit_recursively;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::push_item::PushItem;
+use crate::graph::unit_arena::must_rc;
+use crate::ir::node::Node;
+use crate::ir::query::children;
 use crate::ir::{ExprKind, ExprRef, Stmt};
 
 /// Visitor adapter recording the first matching item (Java
 /// anonymous `AbstractGraphTargetVisitor` searches).
-struct SearchFlag<'a, F: Fn(crate::graph::item_arena::ItemId) -> bool> {
+struct SearchFlag<'a, F: Fn(ItemId) -> bool> {
     found: &'a mut bool,
     pred: F,
 }
 
-impl<F: Fn(crate::graph::item_arena::ItemId) -> bool> GraphTargetVisitorInterface
-    for SearchFlag<'_, F>
-{
-    fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool {
+impl<F: Fn(ItemId) -> bool> GraphTargetVisitorInterface for SearchFlag<'_, F> {
+    fn visit(&mut self, item: ItemId) -> bool {
         if (self.pred)(item) {
             *self.found = true;
             false
@@ -36,20 +41,20 @@ impl Graph {
     /// Whether any item (recursively) is an unresolved pop
     /// (Java `containsPopItems`).
     #[must_use]
-    pub fn contains_pop_items(list: &[crate::graph::item_arena::ItemId]) -> bool {
+    pub fn contains_pop_items(list: &[ItemId]) -> bool {
         Self::contains_pop_id(list.iter().copied())
     }
 
     /// `contains_pop_items` over IR storage nodes (storage flip).
     #[must_use]
-    pub fn contains_pop_items_nodes(list: &[crate::ir::node::Node]) -> bool {
+    pub fn contains_pop_items_nodes(list: &[Node]) -> bool {
         list.iter()
             .any(|node| Self::contains_pop_items(&[node.id()]))
     }
 
-    fn contains_pop_id(items: impl Iterator<Item = crate::graph::item_arena::ItemId>) -> bool {
-        fn is_unresolved_pop(item: crate::graph::item_arena::ItemId) -> bool {
-            crate::graph::item_arena::with_item(item, |item| {
+    fn contains_pop_id(items: impl Iterator<Item = ItemId>) -> bool {
+        fn is_unresolved_pop(item: ItemId) -> bool {
+            with_item(item, |item| {
                 item.as_any()
                     .downcast_ref::<PopItem>()
                     .is_some_and(|pop| pop.resolved_value.is_none())
@@ -61,8 +66,8 @@ impl Graph {
                 return true;
             }
             let mut found = false;
-            let item_rc = crate::graph::unit_arena::must_rc(item);
-            crate::graph::graph_target_item::helpers::visit_recursively(
+            let item_rc = must_rc(item);
+            visit_recursively(
                 &**item_rc,
                 &mut SearchFlag {
                     found: &mut found,
@@ -79,9 +84,9 @@ impl Graph {
     /// Whether the expression (recursively) contains stack
     /// operations (Java `containsStackOperations`).
     #[must_use]
-    pub fn contains_stack_operations(expression: crate::graph::item_arena::ItemId) -> bool {
-        fn is_stack_op(item: crate::graph::item_arena::ItemId) -> bool {
-            crate::graph::item_arena::with_item(item, |item| {
+    pub fn contains_stack_operations(expression: ItemId) -> bool {
+        fn is_stack_op(item: ItemId) -> bool {
+            with_item(item, |item| {
                 item.as_any().downcast_ref::<PushItem>().is_some()
                     // BranchStackResistant: no ported implementors yet.
                     || item
@@ -95,8 +100,8 @@ impl Graph {
             return true;
         }
         let mut found = false;
-        let expression_rc = crate::graph::unit_arena::must_rc(expression);
-        crate::graph::graph_target_item::helpers::visit_recursively(
+        let expression_rc = must_rc(expression);
+        visit_recursively(
             &**expression_rc,
             &mut SearchFlag {
                 found: &mut found,
@@ -109,9 +114,9 @@ impl Graph {
     /// Whether `item` or any descendant is a push (Java
     /// `getAllSubItemsRecursively` push scan, ref walk).
     #[must_use]
-    pub fn item_tree_contains_push(item: crate::graph::item_arena::ItemId) -> bool {
-        fn is_push(candidate: crate::graph::item_arena::ItemId) -> bool {
-            crate::graph::item_arena::with_item(candidate, |item| {
+    pub fn item_tree_contains_push(item: ItemId) -> bool {
+        fn is_push(candidate: ItemId) -> bool {
+            with_item(candidate, |item| {
                 item.as_any().downcast_ref::<PushItem>().is_some()
             })
             .unwrap_or_default()
@@ -120,8 +125,8 @@ impl Graph {
             return true;
         }
         let mut found = false;
-        let item_rc = crate::graph::unit_arena::must_rc(item);
-        crate::graph::graph_target_item::helpers::visit_recursively(
+        let item_rc = must_rc(item);
+        visit_recursively(
             &**item_rc,
             &mut SearchFlag {
                 found: &mut found,
@@ -135,11 +140,8 @@ impl Graph {
     /// `loop_id` (Java `getContinuesCommands` result size; Java
     /// adds the list once per matching direct continue).
     #[must_use]
-    pub fn count_continues_commands(
-        commands: &[crate::graph::item_arena::ItemId],
-        loop_id: i64,
-    ) -> usize {
-        let Some(arena) = crate::graph::item_arena::current_arena() else {
+    pub fn count_continues_commands(commands: &[ItemId], loop_id: i64) -> usize {
+        let Some(arena) = current_arena() else {
             return 0;
         };
         let mut count = 0;
@@ -169,11 +171,11 @@ impl Graph {
     /// continue for `loop_id` (Java `getContinuesCommands`
     /// consumer in `handleLoop`). Returns whether found.
     pub fn insert_into_first_continue_list(
-        commands: &mut Vec<crate::graph::item_arena::ItemId>,
+        commands: &mut Vec<ItemId>,
         loop_id: i64,
-        items: Vec<crate::graph::item_arena::ItemId>,
+        items: Vec<ItemId>,
     ) -> bool {
-        let Some(arena) = crate::graph::item_arena::current_arena() else {
+        let Some(arena) = current_arena() else {
             return false;
         };
         for idx in 0..commands.len() {
@@ -192,7 +194,7 @@ impl Graph {
                 return true;
             }
             if is_block_item(id) {
-                let mut sub_lists: Vec<Vec<crate::graph::item_arena::ItemId>> = {
+                let mut sub_lists: Vec<Vec<ItemId>> = {
                     let mut arena = arena.borrow_mut();
                     with_block_subs_mut(arena.get_mut(id), |subs| {
                         subs.iter().map(|s| (**s).clone()).collect()
@@ -236,7 +238,7 @@ impl Graph {
             if matches!(expr.kind, ExprKind::Pop(None, _)) {
                 return true;
             }
-            crate::ir::query::children(expr)
+            children(expr)
                 .into_iter()
                 .any(|child| expr_has_pop(&child, seen))
         }

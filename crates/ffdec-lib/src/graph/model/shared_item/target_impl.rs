@@ -10,13 +10,26 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 
 use super::SharedItem;
+use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
+use crate::graph::compilation_exception::CompilationException;
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
+use crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface;
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_tokens::ItemTokens;
+use crate::graph::model::binary_op::BinaryOp;
+use crate::graph::source_generator::SourceGenerator;
 
 impl GraphTargetItem for SharedItem {
     fn is_shared_carrier(&self) -> bool {
         true
     }
 
-    fn shared_inner_rc(&self) -> Option<crate::graph::item_arena::ItemRc> {
+    fn shared_inner_rc(&self) -> Option<ItemRc> {
         if self.spare.is_none() {
             Some(self.inner.clone())
         } else {
@@ -40,7 +53,7 @@ impl GraphTargetItem for SharedItem {
         self.effective_mut().base_mut()
     }
 
-    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.effective().tokens(local_data)
     }
 
@@ -48,24 +61,15 @@ impl GraphTargetItem for SharedItem {
         self.effective().has_return_value()
     }
 
-    fn return_type(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, self_id: ItemId) -> ItemId {
         self.effective().return_type(self_id)
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         self.effective().arena_deep_copy(arena)
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         let spare = self.spare.as_ref().map(|spare| {
             let id = spare.as_ref().arena_shallow_copy(arena);
             arena.take_box(id)
@@ -76,10 +80,7 @@ impl GraphTargetItem for SharedItem {
         }))
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         self.effective().get_through_not_compilable(self_id)
     }
 
@@ -87,15 +88,15 @@ impl GraphTargetItem for SharedItem {
         self.effective().has_side_effect()
     }
 
-    fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
+    fn get_first_part(&self) -> Option<GraphPartRef> {
         self.effective().get_first_part()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         self.effective().item_equals(other)
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         self.effective().value_equals(other)
     }
 
@@ -115,11 +116,11 @@ impl GraphTargetItem for SharedItem {
         self.effective().is_converted_compile_time()
     }
 
-    fn get_src(&self) -> Option<crate::graph::item_arena::SourceId> {
+    fn get_src(&self) -> Option<SourceId> {
         self.effective().get_src()
     }
 
-    fn get_line_start_item(&self) -> Option<crate::graph::item_arena::SourceId> {
+    fn get_line_start_item(&self) -> Option<SourceId> {
         self.effective().get_line_start_item()
     }
 
@@ -131,13 +132,11 @@ impl GraphTargetItem for SharedItem {
         self.effective_mut().set_pos(pos);
     }
 
-    fn get_more_src(
-        &mut self,
-    ) -> &mut Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+    fn get_more_src(&mut self) -> &mut Vec<GraphSourceItemPos> {
         self.effective_mut().get_more_src()
     }
 
-    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         self.effective().get_needed_sources()
     }
 
@@ -185,154 +184,107 @@ impl GraphTargetItem for SharedItem {
         self.effective().get_file()
     }
 
-    fn visit_children(
-        &self,
-        visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
-    ) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         self.effective().visit_children(visitor);
     }
 
-    fn visit_children_no_block(
-        &self,
-        visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
-    ) {
+    fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         self.effective().visit_children_no_block(visitor);
     }
 
-    fn get_not_coerced(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         self.effective().get_not_coerced(self_id)
     }
 
-    fn get_not_coerced_no_dup(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         self.effective().get_not_coerced_no_dup(self_id)
     }
 
-    fn get_through_register(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_through_register(&self, self_id: ItemId) -> ItemId {
         self.effective().get_through_register(self_id)
     }
 
-    fn get_through_duplicate(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
         self.effective().get_through_duplicate(self_id)
     }
 
-    fn tokens_no_parenthesis(
-        &self,
-        local_data: &LocalData,
-    ) -> crate::graph::item_tokens::ItemTokens {
+    fn tokens_no_parenthesis(&self, local_data: &LocalData) -> ItemTokens {
         self.effective().tokens_no_parenthesis(local_data)
     }
 
     fn tokens_try_with(
         &self,
-        self_id: crate::graph::item_arena::ItemId,
+        self_id: ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
-    ) -> crate::graph::item_tokens::ItemTokens {
+    ) -> ItemTokens {
         self.effective()
             .tokens_try_with(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
     fn tokens_try_coerce(
         &self,
-        self_id: crate::graph::item_arena::ItemId,
+        self_id: ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
-    ) -> crate::graph::item_tokens::ItemTokens {
+    ) -> ItemTokens {
         self.effective()
             .tokens_try_coerce(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
-    fn tokens_bool(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-        local_data: &LocalData,
-    ) -> crate::graph::item_tokens::ItemTokens {
+    fn tokens_bool(&self, self_id: ItemId, local_data: &LocalData) -> ItemTokens {
         self.effective().tokens_bool(self_id, local_data)
     }
 
     fn to_source(
         &self,
-        local_data: &mut crate::flash::source_generator_local_data::SourceGeneratorLocalData,
-        generator: &mut dyn crate::graph::source_generator::SourceGenerator,
-    ) -> Result<
-        Vec<crate::graph::item_arena::SourceId>,
-        crate::graph::compilation_exception::CompilationException,
-    > {
+        local_data: &mut SourceGeneratorLocalData,
+        generator: &mut dyn SourceGenerator,
+    ) -> Result<Vec<SourceId>, CompilationException> {
         self.effective().to_source(local_data, generator)
     }
 
-    fn to_source_binary(
-        &self,
-        op: &dyn crate::graph::model::binary_op::BinaryOp,
-        action: crate::graph::item_arena::SourceId,
-    ) -> Vec<crate::graph::item_arena::SourceId> {
+    fn to_source_binary(&self, op: &dyn BinaryOp, action: SourceId) -> Vec<SourceId> {
         self.effective().to_source_binary(op, action)
     }
 
-    fn invert(
-        &self,
-        src: Option<crate::graph::item_arena::SourceId>,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
         self.effective().invert(src, self_id)
     }
 
-    fn simplify(
-        &self,
-        implicit_coerce: &str,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn simplify(&self, implicit_coerce: &str, self_id: ItemId) -> ItemId {
         self.effective().simplify(implicit_coerce, self_id)
     }
 
-    fn visit_recursively(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-        visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
-    ) {
+    fn visit_recursively(&self, self_id: ItemId, visitor: &mut dyn GraphTargetVisitorInterface) {
         self.effective().visit_recursively(self_id, visitor);
     }
 
     fn visit_recursively_no_block(
         &self,
-        self_id: crate::graph::item_arena::ItemId,
-        visitor: &mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
+        self_id: ItemId,
+        visitor: &mut dyn GraphTargetRecursiveVisitorInterface,
     ) {
         self.effective()
             .visit_recursively_no_block(self_id, visitor);
     }
 
-    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
+    fn get_all_sub_items(&self) -> Vec<ItemId> {
         self.effective().get_all_sub_items()
     }
 
-    fn get_all_sub_items_recursively(&self) -> Vec<crate::graph::item_arena::ItemId> {
+    fn get_all_sub_items_recursively(&self) -> Vec<ItemId> {
         self.effective().get_all_sub_items_recursively()
     }
 
     fn to_source_ignore_return_value(
         &self,
-        self_id: crate::graph::item_arena::ItemId,
-        local_data: &mut crate::flash::source_generator_local_data::SourceGeneratorLocalData,
-        generator: &mut dyn crate::graph::source_generator::SourceGenerator,
-    ) -> Result<
-        Vec<crate::graph::item_arena::SourceId>,
-        crate::graph::compilation_exception::CompilationException,
-    > {
+        self_id: ItemId,
+        local_data: &mut SourceGeneratorLocalData,
+        generator: &mut dyn SourceGenerator,
+    ) -> Result<Vec<SourceId>, CompilationException> {
         self.effective()
             .to_source_ignore_return_value(self_id, local_data, generator)
     }

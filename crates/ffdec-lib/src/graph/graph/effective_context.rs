@@ -4,6 +4,8 @@
 
 use std::rc::Rc;
 
+use crate::flash::abc::avm2_local_data::Avm2LocalData;
+use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_part::part_key;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
@@ -42,14 +44,12 @@ impl EffectiveContext {
     /// Normalizes the effective context from raw inputs.
     #[must_use]
     pub fn new(
-        local_data: &dyn crate::flash::base_local_data::BaseLocalData,
+        local_data: &dyn BaseLocalData,
         loops: &[LoopRef],
         throw_states: &[ThrowState],
     ) -> Self {
-        let (avm2_local, finally_throw) = match local_data
-            .as_any()
-            .downcast_ref::<crate::flash::abc::avm2_local_data::Avm2LocalData>(
-        ) {
+        let (avm2_local, finally_throw) = match local_data.as_any().downcast_ref::<Avm2LocalData>()
+        {
             Some(data) => {
                 let mut ptrs: Vec<usize> = data
                     .finally_throw_parts

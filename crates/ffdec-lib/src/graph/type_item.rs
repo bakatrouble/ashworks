@@ -19,9 +19,14 @@
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::dotted_chain::{DottedChain, java_string_hash};
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
 use crate::graph::item_tokens::ItemTokens;
+use crate::graph::item_tokens::shared_is_as3;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::simple_value::SimpleValue;
@@ -41,7 +46,7 @@ impl TypeItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             base: self.base.clone(),
             full_type_name: self.full_type_name.clone(),
@@ -140,7 +145,7 @@ impl TypeItem {
 
     /// `UNBOUNDED` boxed type (Java `TypeItem.UNBOUNDED`).
     #[must_use]
-    pub fn unbounded_boxed() -> crate::graph::item_arena::ItemId {
+    pub fn unbounded_boxed() -> ItemId {
         UnboundedTypeItem::boxed()
     }
 
@@ -199,13 +204,7 @@ impl TypeItem {
             self.full_type_name
                 .to_printable_string(&mut used, None, as3)
         } else {
-            crate::flash::identifiers_deobfuscation::print::print_identifier(
-                None,
-                &mut used,
-                as3,
-                self.full_type_name.get_last(),
-                &[],
-            )
+            print_identifier(None, &mut used, as3, self.full_type_name.get_last(), &[])
         };
         // Single interpolation is the StaticLiteral ->
         // Tokens<L> conversion (no generic literal ctor).
@@ -222,10 +221,7 @@ impl GraphTargetItem for TypeItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -238,9 +234,9 @@ impl GraphTargetItem for TypeItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::ItemTokens::shared(
+        ItemTokens::shared(
             self.tokens_text(local_data),
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            shared_is_as3(self.base().dialect.as_deref(), local_data),
         )
     }
 
@@ -248,14 +244,11 @@ impl GraphTargetItem for TypeItem {
         true
     }
 
-    fn return_type(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, self_id: ItemId) -> ItemId {
         self_id
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         // Java equals: same class, namespace + full name.
         match other.as_any().downcast_ref::<TypeItem>() {
             Some(other_type) => self.type_eq(other_type),
@@ -263,18 +256,12 @@ impl GraphTargetItem for TypeItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

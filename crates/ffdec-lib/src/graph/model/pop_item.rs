@@ -11,7 +11,15 @@ use crate::flash::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::clone_id;
+use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
+use crate::graph::item_tokens::shared_is_as3;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -25,7 +33,7 @@ pub struct PopItem {
     pub order: i64,
     /// The pushed value this pop reads, once resolved (Java
     /// `resolvedValue`).
-    pub resolved_value: Option<crate::graph::item_arena::ItemId>,
+    pub resolved_value: Option<ItemId>,
 }
 
 impl PopItem {
@@ -33,7 +41,7 @@ impl PopItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             base: self.base.clone(),
             order: self.order,
@@ -69,8 +77,8 @@ impl PopItem {
     /// creation order).
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        src: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
     ) -> Self {
         Self {
             base: TargetBase::new(dialect, src, line_start_ins, PRECEDENCE_PRIMARY, None),
@@ -96,10 +104,7 @@ impl SimpleValue for PopItem {
 
 impl PopItem {
     fn tokens_text(&self, local_data: &LocalData) -> String {
-        if let Some(resolved) = self
-            .resolved_value
-            .and_then(crate::graph::item_arena::item_rc)
-        {
+        if let Some(resolved) = self.resolved_value.and_then(item_rc) {
             let inner = resolved.tokens(local_data).into_as3();
             if resolved.get_precedence() > PRECEDENCE_PRIMARY {
                 format!("({inner})")
@@ -115,7 +120,7 @@ impl PopItem {
 }
 
 impl GraphTargetItem for PopItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
 
@@ -123,10 +128,7 @@ impl GraphTargetItem for PopItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -145,9 +147,9 @@ impl GraphTargetItem for PopItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::ItemTokens::shared(
+        ItemTokens::shared(
             self.tokens_text(local_data),
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            shared_is_as3(self.base().dialect.as_deref(), local_data),
         )
     }
 
@@ -155,17 +157,12 @@ impl GraphTargetItem for PopItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         self.resolved_value
             .map_or_else(TypeItem::unbounded_boxed, |resolved_id| {
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    crate::graph::item_arena::with_item(resolved_id, |resolved| {
-                        resolved.return_type(resolved_id)
-                    })
-                    .unwrap_or(resolved_id),
+                alloc_current(clone_id(
+                    with_item(resolved_id, |resolved| resolved.return_type(resolved_id))
+                        .unwrap_or(resolved_id),
                 ))
             })
     }
@@ -174,7 +171,7 @@ impl GraphTargetItem for PopItem {
         // Java: resolvedValue?.getResult() else Null.INSTANCE.
         Some(
             self.resolved_value
-                .and_then(crate::graph::item_arena::item_rc)
+                .and_then(item_rc)
                 .and_then(|resolved| resolved.get_result())
                 .unwrap_or(EcmaValue::Null),
         )
@@ -182,23 +179,17 @@ impl GraphTargetItem for PopItem {
 
     fn has_side_effect(&self) -> bool {
         self.resolved_value
-            .and_then(crate::graph::item_arena::item_rc)
+            .and_then(item_rc)
             .is_some_and(|resolved| resolved.has_side_effect())
             || self.resolved_value.is_none()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

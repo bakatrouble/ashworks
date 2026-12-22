@@ -16,6 +16,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::graph::graph_part_marked_array_list::GraphPartMarkedArrayList;
+use crate::graph::item_arena::ItemId;
 use crate::ir::node::{Node, NodeKind};
 
 /// Shared marked command list (Java `List<GraphTargetItem>`
@@ -32,7 +33,7 @@ pub fn cmd_list_new() -> CmdList {
 /// Constructs a shared command list from plain items (Java
 /// `new GraphPartMarkedArrayList` + addAll).
 #[must_use]
-pub fn cmd_list_from(items: Vec<crate::graph::item_arena::ItemId>) -> CmdList {
+pub fn cmd_list_from(items: Vec<ItemId>) -> CmdList {
     let mut list = GraphPartMarkedArrayList::new();
     for item in items {
         list.add(Node::from_id(item));
@@ -53,7 +54,7 @@ pub fn cmd_is_empty(list: &CmdList) -> bool {
 }
 
 /// Appends an item (Java `add`).
-pub fn cmd_push(list: &CmdList, item: crate::graph::item_arena::ItemId) {
+pub fn cmd_push(list: &CmdList, item: ItemId) {
     list.borrow_mut().add(Node::from_id(item));
 }
 
@@ -68,7 +69,7 @@ pub fn cmd_extend(list: &CmdList, other: &CmdList) {
 }
 
 /// Appends plain items (Java `addAll` of a plain list).
-pub fn cmd_extend_plain(list: &CmdList, items: Vec<crate::graph::item_arena::ItemId>) {
+pub fn cmd_extend_plain(list: &CmdList, items: Vec<ItemId>) {
     let mut borrowed = list.borrow_mut();
     for item in items {
         borrowed.add(Node::from_id(item));
@@ -77,12 +78,8 @@ pub fn cmd_extend_plain(list: &CmdList, items: Vec<crate::graph::item_arena::Ite
 
 /// Cloned items snapshot (Java read-only iteration).
 #[must_use]
-pub fn cmd_snapshot(list: &CmdList) -> Vec<crate::graph::item_arena::ItemId> {
-    list.borrow()
-        .items()
-        .iter()
-        .map(crate::ir::node::Node::id)
-        .collect()
+pub fn cmd_snapshot(list: &CmdList) -> Vec<ItemId> {
+    list.borrow().items().iter().map(Node::id).collect()
 }
 
 /// Takes all storage nodes out (storage flip boundary).
@@ -94,7 +91,7 @@ pub fn cmd_take_nodes(list: &CmdList) -> Vec<Node> {
 /// Takes all items out, leaving the list (and its marks) empty
 /// (used when moving contents into an item field).
 #[must_use]
-pub fn cmd_take_items(list: &CmdList) -> Vec<crate::graph::item_arena::ItemId> {
+pub fn cmd_take_items(list: &CmdList) -> Vec<ItemId> {
     list.borrow_mut()
         .take_all()
         .into_iter()
@@ -104,7 +101,7 @@ pub fn cmd_take_items(list: &CmdList) -> Vec<crate::graph::item_arena::ItemId> {
 
 /// Pops the last item (Java `remove(size()-1)`).
 #[must_use]
-pub fn cmd_pop(list: &CmdList) -> Option<crate::graph::item_arena::ItemId> {
+pub fn cmd_pop(list: &CmdList) -> Option<ItemId> {
     let mut borrowed = list.borrow_mut();
     let len = borrowed.len();
     if len == 0 {

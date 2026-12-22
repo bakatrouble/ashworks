@@ -8,9 +8,12 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_state::{PrintCx, PrintState, format_address, is_block_stmt};
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_part::part_eq;
+use crate::graph::item_arena::SourceId;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::ir::Stmt;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_take_items};
+use crate::ir::process_ifs::check_continue_at_the_end;
 
 impl Graph {
     pub(crate) fn snapshot_loop_data(
@@ -44,7 +47,7 @@ impl Graph {
         &self,
         cx: &mut PrintCx<'_>,
         part: &GraphPartRef,
-        _line_start: Option<crate::graph::item_arena::SourceId>,
+        _line_start: Option<SourceId>,
     ) -> Option<String> {
         let Some(code) = &self.code else {
             return None;
@@ -56,7 +59,7 @@ impl Graph {
         let Some(((), first_code)) = cx
             .part_codes
             .iter()
-            .find(|(known, _)| crate::graph::graph_part::part_eq(known, part))
+            .find(|(known, _)| part_eq(known, part))
             .map(|(_, list)| ((), list.clone()))
         else {
             return Some(label_name);
@@ -105,7 +108,7 @@ impl Graph {
         state: &mut PrintState,
         stop_part: &mut [GraphPartRef],
         stop_part_kind: &mut [StopPartKind],
-        _line_start: Option<crate::graph::item_arena::SourceId>,
+        _line_start: Option<SourceId>,
         recursion_level: i32,
     ) {
         let current = state.current_loop.clone().expect("checked by caller");
@@ -158,7 +161,7 @@ impl Graph {
         let current_id = current.borrow().id;
         {
             let mut items = sl_take_items(&precontinue_commands);
-            crate::ir::process_ifs::check_continue_at_the_end(&mut items, current_id);
+            check_continue_at_the_end(&mut items, current_id);
             sl_extend_plain(&precontinue_commands, items);
         }
         state.precontinue_commands.clone_from(&precontinue_commands);

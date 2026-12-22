@@ -3,6 +3,7 @@
 //! (split for the layout limit).
 
 use super::BinaryOpItemBase;
+use crate::graph::item_arena::ItemArena;
 
 impl BinaryOpItemBase {
     /// Field-wise copy (explicit arena copy primitive;
@@ -25,7 +26,7 @@ impl BinaryOpItemBase {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             base: self.base.clone(),
             left_side: arena.copy_subtree(self.left_side),

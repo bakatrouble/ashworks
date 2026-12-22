@@ -8,6 +8,7 @@
 //! the read-only collectors in `Graph`.
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -84,7 +85,7 @@ pub fn is_block_item(item: ItemId) -> bool {
     use crate::graph::model::switch_item::SwitchItem;
     use crate::graph::model::universal_loop_item::UniversalLoopItem;
     use crate::graph::model::while_item::WhileItem;
-    crate::graph::item_arena::with_item(item, |item| {
+    with_item(item, |item| {
         item.as_any().downcast_ref::<WhileItem>().is_some()
             || item.as_any().downcast_ref::<DoWhileItem>().is_some()
             || item.as_any().downcast_ref::<ForItem>().is_some()
@@ -105,8 +106,7 @@ pub fn is_block_item(item: ItemId) -> bool {
 /// types register in this match).
 #[must_use]
 pub fn block_continues_id(item: ItemId) -> Vec<ContinueItem> {
-    crate::graph::item_arena::with_item(item, |item| block_continues_dispatch(item))
-        .unwrap_or_default()
+    with_item(item, |item| block_continues_dispatch(item)).unwrap_or_default()
 }
 
 fn block_continues_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<ContinueItem> {
@@ -156,8 +156,7 @@ fn block_continues_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<Contin
 /// Breaks counterpart of [`block_continues_id`].
 #[must_use]
 pub fn block_breaks_id(item: ItemId) -> Vec<BreakItem> {
-    crate::graph::item_arena::with_item(item, |item| block_breaks_dispatch(item))
-        .unwrap_or_default()
+    with_item(item, |item| block_breaks_dispatch(item)).unwrap_or_default()
 }
 
 fn block_breaks_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<BreakItem> {
@@ -210,7 +209,7 @@ fn block_breaks_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<BreakItem
 /// cloned sub lists.
 #[must_use]
 pub fn block_subs(item: ItemId) -> Option<Vec<Vec<ItemId>>> {
-    crate::graph::item_arena::with_item(item, |item| block_subs_dispatch(item)).flatten()
+    with_item(item, |item| block_subs_dispatch(item)).flatten()
 }
 
 fn block_subs_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Option<Vec<Vec<ItemId>>> {

@@ -7,6 +7,10 @@ use std::rc::Rc;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_COMMA, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -15,7 +19,7 @@ use crate::graph::type_item::TypeItem;
 pub struct CommaExpressionItem {
     base: TargetBase,
     /// Commands (Java `commands`).
-    pub commands: Vec<crate::graph::item_arena::ItemId>,
+    pub commands: Vec<ItemId>,
 }
 
 impl CommaExpressionItem {
@@ -23,7 +27,7 @@ impl CommaExpressionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             base: self.base.clone(),
             commands: self
@@ -52,9 +56,9 @@ impl CommaExpressionItem {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        commands: Vec<crate::graph::item_arena::ItemId>,
+        src: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        commands: Vec<ItemId>,
     ) -> Self {
         Self {
             base: TargetBase::new(dialect, src, line_start_ins, PRECEDENCE_COMMA, None),
@@ -72,7 +76,7 @@ impl SimpleValue for CommaExpressionItem {
 impl CommaExpressionItem {}
 
 impl GraphTargetItem for CommaExpressionItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
 
@@ -80,10 +84,7 @@ impl GraphTargetItem for CommaExpressionItem {
         self
     }
 
-    fn get_through_not_compilable(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -103,30 +104,21 @@ impl GraphTargetItem for CommaExpressionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         self.commands
             .last()
             .map_or_else(TypeItem::unbounded_boxed, |last| {
-                crate::graph::item_arena::with_item(*last, |item| item.return_type(*last))
+                with_item(*last, |item| item.return_type(*last))
                     .unwrap_or_else(TypeItem::unbounded_boxed)
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

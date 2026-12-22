@@ -7,6 +7,7 @@
 //! Java source uses `==`. Logger calls in Java are dropped (no
 //! logging port in this crate).
 
+use crate::graph::basic_prev_next_walker::BasicPrevNextWalker;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
@@ -32,7 +33,7 @@ impl LoopDetector {
     ) {
         // Java builds `throwEdges` here but never reads it (dead);
         // not ported.
-        let basic_walker = crate::graph::basic_prev_next_walker::BasicPrevNextWalker;
+        let basic_walker = BasicPrevNextWalker;
 
         // Per-loop walkers / sub throw states (Java LinkedHashMaps
         // keyed by loop identity; parallel Vecs by loop index).

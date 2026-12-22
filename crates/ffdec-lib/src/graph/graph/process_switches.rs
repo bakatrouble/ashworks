@@ -10,6 +10,8 @@
 //! matches Java's in-place list edits.
 
 use crate::graph::graph::Graph;
+use crate::graph::item_arena::ensure_unit;
+use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -29,7 +31,7 @@ impl Graph {
     /// breaks of the switch loop and moves following commands
     /// into the break case.
     pub fn process_switches_with_loop(&mut self, list: &mut Vec<ItemId>, last_loop_id: i64) {
-        let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
+        let (_unit, _unit_guard) = ensure_unit();
         self.process_switches_with_loop_ids(list, last_loop_id);
     }
 
@@ -117,8 +119,8 @@ impl Graph {
 
     /// Whether the item is break/continue of `loop_id` (Java
     /// `isLoopControl`).
-    pub(super) fn is_loop_control(item: crate::graph::item_arena::ItemId, loop_id: i64) -> bool {
-        crate::graph::item_arena::with_item(item, |item| {
+    pub(super) fn is_loop_control(item: ItemId, loop_id: i64) -> bool {
+        with_item(item, |item| {
             item.as_any()
                 .downcast_ref::<BreakItem>()
                 .is_some_and(|br| br.loop_id == loop_id)
@@ -131,8 +133,8 @@ impl Graph {
     }
 }
 
-pub(super) fn is_continue_or_exit(item: crate::graph::item_arena::ItemId) -> bool {
-    crate::graph::item_arena::with_item(item, |item| {
+pub(super) fn is_continue_or_exit(item: ItemId) -> bool {
+    with_item(item, |item| {
         item.as_any().downcast_ref::<ContinueItem>().is_some()
     })
     .unwrap_or_default()

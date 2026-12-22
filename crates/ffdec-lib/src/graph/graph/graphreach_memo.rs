@@ -27,7 +27,10 @@
 
 use std::rc::Rc;
 
+use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph::Graph;
 use crate::graph::graph::reachability_cache::MAX_GRAPHR_MEMO_REFS;
 use crate::graph::graph_part::{GraphPartRef, part_key};
@@ -70,13 +73,9 @@ pub type GraphReachMemo = std::collections::HashMap<
     u64,
     Vec<(
         GraphReachSnapshot,
-        std::collections::HashMap<
-            (usize, Vec<usize>),
-            Vec<GraphPartRef>,
-            crate::graph::fast_hasher::FastBuildHasher,
-        >,
+        std::collections::HashMap<(usize, Vec<usize>), Vec<GraphPartRef>, FastBuildHasher>,
     )>,
-    crate::graph::fast_hasher::FastBuildHasher,
+    FastBuildHasher,
 >;
 
 fn part_ptr(part: &GraphPartRef) -> usize {
@@ -105,10 +104,7 @@ fn normalize(
     throw_states: &[ThrowState],
 ) -> GraphReachSnapshot {
     let (avm2_local, in_get_loops, finally_throw, ignored_switches, finally_jumps) =
-        match local_data
-            .as_any()
-            .downcast_ref::<crate::flash::abc::avm2_local_data::Avm2LocalData>()
-        {
+        match local_data.as_any().downcast_ref::<Avm2LocalData>() {
             Some(data) => (
                 true,
                 data.in_get_loops,
@@ -126,10 +122,8 @@ fn normalize(
     // normalize runs per memo query. Order kept (walk
     // reads it); sets only track already-emitted tuples.
     let mut loop_tuples: Vec<LoopTuple> = Vec::new();
-    let mut seen_loops: std::collections::HashSet<
-        LoopTuple,
-        crate::graph::fast_hasher::FastBuildHasher,
-    > = std::collections::HashSet::default();
+    let mut seen_loops: std::collections::HashSet<LoopTuple, FastBuildHasher> =
+        std::collections::HashSet::default();
     for loop_ref in loops {
         let borrowed = loop_ref.borrow();
         if borrowed.loop_continue.is_none()
@@ -149,10 +143,8 @@ fn normalize(
         }
     }
     let mut throw_tuples: Vec<ThrowTuple> = Vec::new();
-    let mut seen_throws: std::collections::HashSet<
-        (usize, u64),
-        crate::graph::fast_hasher::FastBuildHasher,
-    > = std::collections::HashSet::default();
+    let mut seen_throws: std::collections::HashSet<(usize, u64), FastBuildHasher> =
+        std::collections::HashSet::default();
     for ts in throw_states {
         if ts.state == 1 || ts.throwing_parts.is_empty() {
             continue;
@@ -312,8 +304,8 @@ impl Graph {
         let mut entries: std::collections::HashMap<
             (usize, Vec<usize>),
             Vec<GraphPartRef>,
-            crate::graph::fast_hasher::FastBuildHasher,
-        > = crate::graph::fast_hasher::fast_hash_map();
+            FastBuildHasher,
+        > = fast_hash_map();
         entries.insert(key, result.to_vec());
         bucket.push((snapshot, entries));
         self.graphreach_memo_refs += result.len();

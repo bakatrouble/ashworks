@@ -7,6 +7,7 @@
 
 use crate::graph::block::{is_block_item, with_block_subs_mut};
 use crate::graph::graph::Graph;
+use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::if_item::IfItem;
 use crate::graph::model::push_item::PushItem;
@@ -18,7 +19,7 @@ impl Graph {
         if self.has_shared_operand_stack() || Self::contains_pop_items(list) {
             return;
         }
-        let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
+        let (_unit, _unit_guard) = ensure_unit();
         for &id in list.iter() {
             Self::mark_unpopped_pushes_ids(id);
         }

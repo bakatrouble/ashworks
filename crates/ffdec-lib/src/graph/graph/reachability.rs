@@ -12,7 +12,10 @@
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph::Graph;
+use crate::graph::graph::reachability_cache::PartBitSet;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_key};
 use crate::graph::loop_::LoopRef;
@@ -194,11 +197,8 @@ impl Graph {
         // on switch-heavy bodies. Bits are exact for this
         // context, so answers match `leadsTo` bit-for-bit;
         // sources without a fetched set fall back to it.
-        let mut bits_cache: std::collections::HashMap<
-            usize,
-            Option<crate::graph::graph::reachability_cache::PartBitSet>,
-            crate::graph::fast_hasher::FastBuildHasher,
-        > = crate::graph::fast_hasher::fast_hash_map();
+        let mut bits_cache: std::collections::HashMap<usize, Option<PartBitSet>, FastBuildHasher> =
+            fast_hash_map();
         for p in parts {
             if loop_continue_keys.contains(&part_key(p)) {
                 break;

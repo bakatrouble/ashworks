@@ -3,10 +3,14 @@
 //! output list or the IR node queue (split from
 //! `output` for the layout limit).
 
+use crate::graph::item_arena::ItemBox;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::current_arena;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::exit_item::is_exit_item;
+use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::ir::node::Node;
 
@@ -23,14 +27,10 @@ impl OutputSink<'_> {
         }
     }
 
-    pub(crate) fn get(&self, i: usize) -> crate::graph::item_arena::ItemRc {
+    pub(crate) fn get(&self, i: usize) -> ItemRc {
         match self {
-            Self::Boxes(v) => crate::graph::item_arena::current_arena().map_or_else(
-                || {
-                    std::rc::Rc::new(Box::new(
-                        crate::graph::model::pop_item::PopItem::fresh_for_stack(),
-                    ) as crate::graph::item_arena::ItemBox)
-                },
+            Self::Boxes(v) => current_arena().map_or_else(
+                || std::rc::Rc::new(Box::new(PopItem::fresh_for_stack()) as ItemBox),
                 |arena| arena.borrow().get_rc(v[i]),
             ),
             Self::Nodes(v) => v[i].slot_rc(),
@@ -69,12 +69,7 @@ impl OutputSink<'_> {
         }
     }
 
-    pub(crate) fn splice(
-        &mut self,
-        clen: usize,
-        wrapped: Vec<crate::graph::item_arena::ItemId>,
-        queue: &mut Vec<Node>,
-    ) {
+    pub(crate) fn splice(&mut self, clen: usize, wrapped: Vec<ItemId>, queue: &mut Vec<Node>) {
         match self {
             Self::Boxes(v) => {
                 let tail = v.split_off(clen);

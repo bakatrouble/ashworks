@@ -19,9 +19,12 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::item_arena::ItemId;
 use crate::graph::loop_::LoopRef;
+use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::StmtList;
 
 /// Overridable `Graph` hooks (Java protected methods
 /// overridden by subclasses such as `AVM2Graph`).
@@ -170,7 +173,7 @@ pub trait GraphHooks: GraphHooksCheck {
     fn restore_walked_local_data(
         &self,
         graph: &Graph,
-        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+        local_data: &Rc<RefCell<dyn BaseLocalData>>,
         backup: Option<Box<dyn Any>>,
     ) {
         graph.base_restore_walked_local_data(local_data, backup);
@@ -217,7 +220,7 @@ pub trait GraphHooks: GraphHooksCheck {
     fn make_all_commands(
         &self,
         graph: &Graph,
-        commands: &mut Vec<crate::graph::item_arena::ItemId>,
+        commands: &mut Vec<ItemId>,
         stack: &mut TranslateStack,
     ) {
         graph.base_make_all_commands(commands, stack);
@@ -241,7 +244,7 @@ pub trait GraphHooks: GraphHooksCheck {
         &self,
         graph: &Graph,
         cx: &mut PrintCx<'_>,
-        list: &crate::ir::print_arena::StmtList,
+        list: &StmtList,
         stack: &mut TranslateStack,
         branches_leave_values: bool,
     ) {
@@ -309,7 +312,7 @@ pub trait GraphHooks: GraphHooksCheck {
         loops: &[LoopRef],
         throw_states: &[ThrowState],
         list: &[crate::ir::Stmt],
-    ) -> Option<crate::graph::second_pass_data::SecondPassData> {
+    ) -> Option<SecondPassData> {
         graph.base_prepare_second_pass(local_data, loops, throw_states, list)
     }
 

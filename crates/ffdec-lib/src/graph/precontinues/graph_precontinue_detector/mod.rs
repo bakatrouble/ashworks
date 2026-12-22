@@ -14,6 +14,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::graph::graph_part::{GraphPartRef, part_eq, part_key};
 use crate::graph::loop_::LoopRef;
+use crate::graph::precontinues::node::NodeKind;
 use crate::graph::precontinues::node::{Node, NodeRef, same_node};
 use crate::graph::throw_state::ThrowState;
 
@@ -25,7 +26,7 @@ pub struct GraphPrecontinueDetector;
 pub mod folds;
 
 type PartKey = (i32, i32);
-pub(crate) type NodeKey = (i32, crate::graph::precontinues::node::NodeKind);
+pub(crate) type NodeKey = (i32, NodeKind);
 
 pub(crate) fn node_key(node: &NodeRef) -> NodeKey {
     let borrowed = node.borrow();

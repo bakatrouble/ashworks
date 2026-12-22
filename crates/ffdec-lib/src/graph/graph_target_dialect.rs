@@ -8,6 +8,8 @@
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 
 /// Dialect — high level language type (Java `GraphTargetDialect`).
@@ -17,7 +19,7 @@ pub trait GraphTargetDialect {
 
     /// Conversion of an ECMA value back to a graph target item
     /// (Java `valToItem(Object)`).
-    fn val_to_item(&self, value: &EcmaValue) -> crate::graph::item_arena::ItemId;
+    fn val_to_item(&self, value: &EcmaValue) -> ItemId;
 
     /// Whether multilevel breaks are allowed (Java
     /// `doesAllowMultilevelBreaks()`).
@@ -30,15 +32,11 @@ pub trait GraphTargetDialect {
         local_data: &LocalData,
         suffix: &str,
         temp_index: i32,
-        value: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_tokens::ItemTokens;
+        value: ItemId,
+    ) -> ItemTokens;
 
     /// Copy coerce value (Java `copyCoerce` default: identity).
-    fn copy_coerce(
-        &self,
-        _coerced_original: crate::graph::item_arena::ItemId,
-        new_value: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn copy_coerce(&self, _coerced_original: ItemId, new_value: ItemId) -> ItemId {
         new_value
     }
 }

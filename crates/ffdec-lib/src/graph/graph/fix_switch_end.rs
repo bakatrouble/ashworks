@@ -4,6 +4,7 @@
 
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -16,7 +17,7 @@ impl Graph {
     /// Fixes switch ends (Java `fixSwitchEnd`): drops empty
     /// default clauses and trailing case breaks.
     pub fn fix_switch_end(&mut self, sw: &mut SwitchItem) {
-        let (arena, _unit_guard) = crate::graph::item_arena::ensure_unit();
+        let (arena, _unit_guard) = ensure_unit();
         let id = arena.borrow_mut().alloc(Box::new(sw.arena_copy()));
         Self::fix_switch_end_ids(id, sw.loop_ref().borrow().id);
         let processed = {
@@ -184,11 +185,7 @@ impl Graph {
             let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
                 return;
             };
-            if swi
-                .case_commands
-                .last()
-                .is_some_and(std::vec::Vec::is_empty)
-            {
+            if swi.case_commands.last().is_some_and(Vec::is_empty) {
                 let last_index = i32::try_from(swi.case_commands.len() - 1).unwrap_or(i32::MAX);
                 swi.values_mapping
                     .iter()

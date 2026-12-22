@@ -47,7 +47,11 @@ use crate::graph::item_arena::{
     ItemArena, ItemId, ItemRc, UnitArenaGuard, current_arena, open_unit,
 };
 use crate::graph::model::pop_item::PopItem;
+use crate::ir::convert::ConversionMemo;
+use crate::ir::counters::add_cloned;
 use crate::ir::eval::EvalCtx;
+use crate::ir::print_arena::StmtList;
+use crate::ir::simplify::simplify;
 use crate::ir::{ExprRef, node::Node};
 
 /// Stack for translation (Java `TranslateStack extends Stack`).
@@ -70,7 +74,7 @@ pub struct TranslateStack {
     pub ir_eval: EvalCtx,
     /// Rc-conversion memo (computed-value DAG sharing;
     /// see `ir::convert::convert_memoized`).
-    pub ir_memo: crate::ir::convert::ConversionMemo,
+    pub ir_memo: ConversionMemo,
     /// Path (Java `path`, private).
     path: Option<String>,
     /// Cached fallback pop item (Java `pop`, lazy).
@@ -82,7 +86,7 @@ pub struct TranslateStack {
     pub connected_origin: Option<CmdList>,
     /// IR connected output + its origin cell (step 7).
     pub connected_stmt_output: Option<Vec<crate::ir::Stmt>>,
-    pub connected_stmt_origin: Option<crate::ir::print_arena::StmtList>,
+    pub connected_stmt_origin: Option<StmtList>,
     /// Preceding output for `popFromOutput` recursion (Java
     /// `precedingOutput` + `precedingOutputStart`).
     pub preceding_output: Option<(Vec<Node>, usize)>,
@@ -112,7 +116,7 @@ impl Clone for TranslateStack {
     /// clones share arena slots (COW on write), restoring the
     /// Java sharing the deep-clone port had lost.
     fn clone(&self) -> Self {
-        crate::ir::counters::add_cloned(
+        add_cloned(
             self.items.len()
                 + self.output_queue.len()
                 + self.connected_output.as_ref().map_or(0, Vec::len)
@@ -129,7 +133,7 @@ impl Clone for TranslateStack {
             ir_items: self.ir_items.clone(),
             ir_gen_ns: self.ir_gen_ns.clone(),
             ir_eval: EvalCtx::new(),
-            ir_memo: std::collections::HashMap::new(),
+            ir_memo: HashMap::new(),
             path: self.path.clone(),
             pop: None,
             connected_output: self.connected_output.clone(),
@@ -325,7 +329,7 @@ impl TranslateStack {
             }
             let ir = &mut self.ir_items[pos];
             if let Some(expr) = ir {
-                *expr = crate::ir::simplify::simplify(expr, "", &mut self.ir_eval);
+                *expr = simplify(expr, "", &mut self.ir_eval);
             }
         }
     }

@@ -13,6 +13,7 @@ use crate::graph::graph_part::{GraphPartRef, contains_part, part_key};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_detector::{LoopDetector, contains_edge, part_set_contains};
 use crate::graph::prev_next_walker::PrevNextWalker;
+use std::collections::hash_map::Entry;
 
 type Key = (i32, i32);
 type Successors = Vec<(GraphPartRef, Vec<GraphPartRef>)>;
@@ -241,9 +242,7 @@ fn select_nearest(
             let next_distance = distances[&part_key(&part)] + 1;
             if let Some(nexts) = successor_map.get(&part_key(&part)) {
                 for next in nexts.clone() {
-                    if let std::collections::hash_map::Entry::Vacant(e) =
-                        distances.entry(part_key(&next))
-                    {
+                    if let Entry::Vacant(e) = distances.entry(part_key(&next)) {
                         e.insert(next_distance);
                         distance_queue.push_back(next);
                     }

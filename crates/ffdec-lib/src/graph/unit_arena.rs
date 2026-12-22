@@ -8,7 +8,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceBox;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::SourceRc;
+use crate::graph::item_arena::item_rc;
 use crate::graph::item_arena::{ItemArena, SourceArena};
+use crate::ir::node::Node;
 
 thread_local! {
     /// Unit arena current on this thread (one decompile
@@ -78,11 +85,8 @@ pub fn ensure_unit() -> (Rc<RefCell<ItemArena>>, Option<UnitArenaGuard>) {
 /// Allocates legacy boxes from IR nodes into the
 /// current unit arena, returning ids.
 #[must_use]
-pub fn ids_from_nodes(nodes: Vec<crate::ir::node::Node>) -> Vec<crate::graph::item_arena::ItemId> {
-    nodes
-        .into_iter()
-        .map(crate::ir::node::Node::into_id)
-        .collect()
+pub fn ids_from_nodes(nodes: Vec<Node>) -> Vec<ItemId> {
+    nodes.into_iter().map(Node::into_id).collect()
 }
 
 /// Resolves `id` in the current unit arena (panics when
@@ -92,8 +96,8 @@ pub fn ids_from_nodes(nodes: Vec<crate::ir::node::Node>) -> Vec<crate::graph::it
     clippy::expect_used,
     reason = "operands resolve in the installed unit arena"
 )]
-pub fn must_rc(id: crate::graph::item_arena::ItemId) -> crate::graph::item_arena::ItemRc {
-    crate::graph::item_arena::item_rc(id).expect("unit arena installed")
+pub fn must_rc(id: ItemId) -> ItemRc {
+    item_rc(id).expect("unit arena installed")
 }
 
 /// Stores a shared source handle in the current source
@@ -104,9 +108,7 @@ pub fn must_rc(id: crate::graph::item_arena::ItemId) -> crate::graph::item_arena
     clippy::expect_used,
     reason = "source arena just installed by open_unit above"
 )]
-pub fn alloc_source_current(
-    item: crate::graph::item_arena::SourceRc,
-) -> crate::graph::item_arena::SourceId {
+pub fn alloc_source_current(item: SourceRc) -> SourceId {
     if current_source_arena().is_none() {
         let (_arena, guard) = open_unit();
         std::mem::forget(guard);
@@ -118,10 +120,8 @@ pub fn alloc_source_current(
 /// Stores a boxed source item in the current source arena,
 /// returning its id.
 #[must_use]
-pub fn alloc_source_box_current(
-    item: crate::graph::item_arena::SourceBox,
-) -> crate::graph::item_arena::SourceId {
-    alloc_source_current(std::rc::Rc::from(item))
+pub fn alloc_source_box_current(item: SourceBox) -> SourceId {
+    alloc_source_current(Rc::from(item))
 }
 
 /// Resolves `id` in the current source arena (panics when
@@ -131,9 +131,7 @@ pub fn alloc_source_box_current(
     clippy::expect_used,
     reason = "sources resolve in the installed unit arena"
 )]
-pub fn must_source_rc(
-    id: crate::graph::item_arena::SourceId,
-) -> crate::graph::item_arena::SourceRc {
+pub fn must_source_rc(id: SourceId) -> SourceRc {
     current_source_arena()
         .expect("unit arena installed")
         .borrow()

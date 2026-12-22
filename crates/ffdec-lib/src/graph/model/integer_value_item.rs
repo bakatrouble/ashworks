@@ -9,7 +9,12 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
 use crate::graph::item_tokens::ItemTokens;
+use crate::graph::item_tokens::shared_is_as3;
 use crate::graph::model::integer_value_type_item::IntegerValueTypeItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -27,7 +32,7 @@ impl IntegerValueItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             base: self.base.clone(),
             int_value: self.int_value,
@@ -52,8 +57,8 @@ impl IntegerValueItem {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        src: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         value: i32,
     ) -> Self {
         Self {
@@ -88,17 +93,14 @@ impl IntegerValueItem {
 }
 
 impl GraphTargetItem for IntegerValueItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
 
     fn as_any(&self) -> &dyn Any {
         self
     }
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
     fn base(&self) -> &TargetBase {
@@ -109,9 +111,9 @@ impl GraphTargetItem for IntegerValueItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::ItemTokens::shared(
+        ItemTokens::shared(
             self.tokens_text(local_data),
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            shared_is_as3(self.base().dialect.as_deref(), local_data),
         )
     }
 
@@ -125,31 +127,22 @@ impl GraphTargetItem for IntegerValueItem {
     fn has_return_value(&self) -> bool {
         true
     }
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<IntegerValueItem>() {
             Some(other_item) => self.int_value == other_item.int_value,
             None => false,
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

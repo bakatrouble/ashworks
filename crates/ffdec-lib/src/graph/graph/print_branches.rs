@@ -13,8 +13,10 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::part_key;
 
 /// Back-edge key set by (from, to) part keys.
-type EdgeKeySet =
-    std::collections::HashSet<((i32, i32), (i32, i32)), crate::graph::fast_hasher::FastBuildHasher>;
+type EdgeKeySet = std::collections::HashSet<((i32, i32), (i32, i32)), FastBuildHasher>;
+use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::fast_hasher::fast_hash_set;
+use crate::graph::graph::reachability_cache::PartBitSet;
 use crate::graph::graph_part::reachability::{get_reachable_parts, leads_to};
 use crate::graph::loop_::Loop;
 use crate::graph::stop_part_kind::StopPartKind;
@@ -121,11 +123,8 @@ impl Graph {
         // Membership by part key (`part_eq` semantics):
         // linear Vec scans here are quadratic over the
         // walked region on branch-heavy bodies.
-        let mut ig: std::collections::HashSet<
-            (i32, i32),
-            crate::graph::fast_hasher::FastBuildHasher,
-        > = crate::graph::fast_hasher::fast_hash_set();
-        let mut back_edges: EdgeKeySet = crate::graph::fast_hasher::fast_hash_set();
+        let mut ig: std::collections::HashSet<(i32, i32), FastBuildHasher> = fast_hash_set();
+        let mut back_edges: EdgeKeySet = fast_hash_set();
         for el in cx.loops.iter() {
             let borrowed = el.borrow();
             if let Some(cont) = &borrowed.loop_continue {
@@ -144,11 +143,8 @@ impl Graph {
         }
 
         let mut stack: Vec<GraphPartRef> = vec![next_part.clone()];
-        let mut visited: std::collections::HashSet<
-            (i32, i32),
-            crate::graph::fast_hasher::FastBuildHasher,
-        > = crate::graph::fast_hasher::fast_hash_set();
-        let mut part_reachable: Option<crate::graph::graph::reachability_cache::PartBitSet> = None;
+        let mut visited: std::collections::HashSet<(i32, i32), FastBuildHasher> = fast_hash_set();
+        let mut part_reachable: Option<PartBitSet> = None;
         'loops: while let Some(p) = stack.pop() {
             visited.insert(part_key(&p));
             if Rc::ptr_eq(&p, part) {

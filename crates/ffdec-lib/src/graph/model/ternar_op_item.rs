@@ -14,19 +14,26 @@ use std::rc::Rc;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_CONDITIONAL, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::must_rc;
 
 /// Ternary operator item (Java `TernarOpItem`).
 #[derive(Debug)]
 pub struct TernarOpItem {
     base: TargetBase,
     /// Expression (Java `expression`).
-    pub expression: crate::graph::item_arena::ItemId,
+    pub expression: ItemId,
     /// On true (Java `onTrue`).
-    pub on_true: crate::graph::item_arena::ItemId,
+    pub on_true: ItemId,
     /// On false (Java `onFalse`).
-    pub on_false: crate::graph::item_arena::ItemId,
+    pub on_false: ItemId,
 }
 
 impl TernarOpItem {
@@ -34,7 +41,7 @@ impl TernarOpItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             base: self.base.clone(),
             expression: arena.copy_subtree(self.expression),
@@ -63,11 +70,11 @@ impl TernarOpItem {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        expression: crate::graph::item_arena::ItemId,
-        on_true: crate::graph::item_arena::ItemId,
-        on_false: crate::graph::item_arena::ItemId,
+        src: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        expression: ItemId,
+        on_true: ItemId,
+        on_false: ItemId,
     ) -> Self {
         Self {
             base: TargetBase::new(dialect, src, line_start_ins, PRECEDENCE_CONDITIONAL, None),
@@ -83,15 +90,9 @@ impl TernarOpItem {
     #[must_use]
     pub fn hash_code(&self) -> i32 {
         let mut hash = 5;
-        hash = 61 * hash
-            + crate::graph::item_arena::with_item(self.expression, |i| i.get_precedence())
-                .unwrap_or(0);
-        hash = 61 * hash
-            + crate::graph::item_arena::with_item(self.on_true, |i| i.get_precedence())
-                .unwrap_or(0);
-        hash = 61 * hash
-            + crate::graph::item_arena::with_item(self.on_false, |i| i.get_precedence())
-                .unwrap_or(0);
+        hash = 61 * hash + with_item(self.expression, |i| i.get_precedence()).unwrap_or(0);
+        hash = 61 * hash + with_item(self.on_true, |i| i.get_precedence()).unwrap_or(0);
+        hash = 61 * hash + with_item(self.on_false, |i| i.get_precedence()).unwrap_or(0);
         hash
     }
 }
@@ -103,7 +104,7 @@ impl SimpleValue for TernarOpItem {
 }
 
 impl GraphTargetItem for TernarOpItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
 
@@ -111,10 +112,7 @@ impl GraphTargetItem for TernarOpItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -136,53 +134,39 @@ impl GraphTargetItem for TernarOpItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        let on_true_type =
-            crate::graph::item_arena::with_item(self.on_true, |t| t.return_type(self.on_true))
-                .unwrap_or_else(TypeItem::unbounded_boxed);
-        let on_false_type =
-            crate::graph::item_arena::with_item(self.on_false, |t| t.return_type(self.on_false))
-                .unwrap_or_else(TypeItem::unbounded_boxed);
-        if crate::graph::item_arena::with_item(on_true_type, |item| {
-            item.item_equals(&crate::graph::unit_arena::must_rc(on_false_type))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        let on_true_type = with_item(self.on_true, |t| t.return_type(self.on_true))
+            .unwrap_or_else(TypeItem::unbounded_boxed);
+        let on_false_type = with_item(self.on_false, |t| t.return_type(self.on_false))
+            .unwrap_or_else(TypeItem::unbounded_boxed);
+        if with_item(on_true_type, |item| {
+            item.item_equals(&must_rc(on_false_type))
         })
         .unwrap_or_default()
         {
             return on_true_type;
         }
-        let numeric = |id: crate::graph::item_arena::ItemId| {
-            crate::graph::item_arena::with_item(id, |item| {
-                item.item_equals(&crate::graph::unit_arena::must_rc(
-                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::number())),
-                )) || item.item_equals(&crate::graph::unit_arena::must_rc(
-                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::int())),
-                )) || item.item_equals(&crate::graph::unit_arena::must_rc(
-                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::uint())),
-                ))
+        let numeric = |id: ItemId| {
+            with_item(id, |item| {
+                item.item_equals(&must_rc(alloc_current(Box::new(TypeItem::number()))))
+                    || item.item_equals(&must_rc(alloc_current(Box::new(TypeItem::int()))))
+                    || item.item_equals(&must_rc(alloc_current(Box::new(TypeItem::uint()))))
             })
             .unwrap_or_default()
         };
         if numeric(on_true_type) && numeric(on_false_type) {
-            return crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()));
+            return alloc_current(Box::new(TypeItem::number()));
         }
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::unknown()))
+        alloc_current(Box::new(TypeItem::unknown()))
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<TernarOpItem>() {
             Some(other_item) => {
-                let eq = |a: crate::graph::item_arena::ItemId,
-                          b: crate::graph::item_arena::ItemId| {
-                    crate::graph::item_arena::with_item(a, |ai| {
-                        crate::graph::item_arena::with_item(b, |_bi| {
-                            ai.item_equals(&crate::graph::unit_arena::must_rc(b))
-                        })
-                    })
-                    .flatten()
-                    .unwrap_or(false)
+                let eq = |a: ItemId, b: ItemId| {
+                    with_item(a, |ai| with_item(b, |_bi| ai.item_equals(&must_rc(b))))
+                        .flatten()
+                        .unwrap_or(false)
                 };
                 eq(self.expression, other_item.expression)
                     && eq(self.on_true, other_item.on_true)
@@ -192,18 +176,12 @@ impl GraphTargetItem for TernarOpItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

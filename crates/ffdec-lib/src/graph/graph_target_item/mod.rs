@@ -35,17 +35,17 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// First graph part (Java `getFirstPart()`).
-    fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
+    fn get_first_part(&self) -> Option<GraphPartRef> {
         defaults::first_part(self)
     }
 
     /// Java `equals` (default: identity).
-    fn item_equals(&self, _other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, _other: &ItemRc) -> bool {
         false
     }
 
     /// Java `valueEquals` (default delegates to `equals`).
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         self.item_equals(other)
     }
 
@@ -55,7 +55,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Shared pointee `Rc` for carrier flattening.
-    fn shared_inner_rc(&self) -> Option<crate::graph::item_arena::ItemRc> {
+    fn shared_inner_rc(&self) -> Option<ItemRc> {
         None
     }
 
@@ -68,46 +68,39 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// `appendTo`). The default is empty text for items
     /// with no live append path (never constructed by
     /// production code); live items override it.
-    fn tokens(&self, _local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
-        crate::graph::item_tokens::ItemTokens::empty(true)
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        ItemTokens::empty(true)
     }
 
     /// Token tree without parenthesis handling (Java `appendNoParenthesis`).
-    fn tokens_no_parenthesis(
-        &self,
-        local_data: &LocalData,
-    ) -> crate::graph::item_tokens::ItemTokens {
+    fn tokens_no_parenthesis(&self, local_data: &LocalData) -> ItemTokens {
         self.tokens(local_data)
     }
 
     /// Coerce-aware token funnel (Java `appendTry`, body in `defaults`).
     fn tokens_try_with(
         &self,
-        self_id: crate::graph::item_arena::ItemId,
+        self_id: ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
-    ) -> crate::graph::item_tokens::ItemTokens {
+    ) -> ItemTokens {
         defaults::try_with_tokens(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
     /// Coerce-aware token dispatch; default delegates to `tokens_try_with`.
     fn tokens_try_coerce(
         &self,
-        self_id: crate::graph::item_arena::ItemId,
+        self_id: ItemId,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
-    ) -> crate::graph::item_tokens::ItemTokens {
+    ) -> ItemTokens {
         self.tokens_try_with(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
     /// Token tree as Boolean (Java `toStringBoolean`).
-    fn tokens_bool(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-        local_data: &LocalData,
-    ) -> crate::graph::item_tokens::ItemTokens {
+    fn tokens_bool(&self, self_id: ItemId, local_data: &LocalData) -> ItemTokens {
         self.tokens_try_coerce(self_id, local_data, "Boolean", false)
     }
 
@@ -115,20 +108,14 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     fn has_return_value(&self) -> bool;
 
     /// Return type of this item (Java abstract `returnType`).
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId;
+    fn return_type(&self, _self_id: ItemId) -> ItemId;
 
     /// Structural deep copy into `arena` (the explicit-copy
     /// primitive behind `ItemArena::copy_subtree`): sub-item
     /// ids are remapped through `copy_subtree` recursion by
     /// the generated per-type impls. Every item type
     /// overrides this (generated); the default panics.
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let _ = arena;
         panic!("arena_deep_copy not implemented for this item type")
     }
@@ -138,10 +125,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// `take_or_clone` and the `get_mut` COW). Generated
     /// per-type impls delegate to the inherent `arena_copy`;
     /// the default panics.
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         let _ = arena;
         panic!("arena_shallow_copy not implemented for this item type")
     }
@@ -167,12 +151,12 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Source instruction (Java `getSrc()`).
-    fn get_src(&self) -> Option<crate::graph::item_arena::SourceId> {
+    fn get_src(&self) -> Option<SourceId> {
         self.base().src
     }
 
     /// Line start item (Java `getLineStartItem()`).
-    fn get_line_start_item(&self) -> Option<crate::graph::item_arena::SourceId> {
+    fn get_line_start_item(&self) -> Option<SourceId> {
         self.base().line_start_item
     }
 
@@ -242,16 +226,14 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Through non-compilable (default `this`).
-    fn get_through_not_compilable(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId>;
+    fn get_through_not_compilable(&self, self_id: ItemId) -> Option<ItemId>;
 
     /// Source line (Java `getLine()`).
     fn get_line(&self) -> i32 {
-        self.base().src.as_ref().map_or(0, |src| {
-            crate::graph::unit_arena::must_source_rc(*src).get_line()
-        })
+        self.base()
+            .src
+            .as_ref()
+            .map_or(0, |src| must_source_rc(*src).get_line())
     }
 
     /// Source file (Java `getFile()`).
@@ -259,100 +241,70 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         self.base()
             .src
             .as_ref()
-            .map(|src| crate::graph::unit_arena::must_source_rc(*src).get_file())
+            .map(|src| must_source_rc(*src).get_file())
     }
 
     /// Visit children (Java `visit` base: wrapped `value`).
-    fn visit_children(
-        &self,
-        visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
-    ) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         defaults::visit_children(self, visitor);
     }
 
     /// Visits child items excluding blocks (Java `visitNoBlock`).
-    fn visit_children_no_block(
-        &self,
-        visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
-    ) {
+    fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         self.visit_children(visitor);
     }
 
     /// Item not coerced (Java `getNotCoerced()`, default this).
-    fn get_not_coerced(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         self_id
     }
 
     /// Item not coerced, no dup (default this).
-    fn get_not_coerced_no_dup(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         self_id
     }
 
     /// Through register (Java `getThroughRegister()`, default this).
-    fn get_through_register(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_through_register(&self, self_id: ItemId) -> ItemId {
         self_id
     }
 
     /// Through duplicate (Java `getThroughDuplicate()`, default this).
-    fn get_through_duplicate(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
         self_id
     }
 
     /// Invert (Java `invert`, default wraps in `NotItem`).
-    fn invert(
-        &self,
-        src: Option<crate::graph::item_arena::SourceId>,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
         defaults::invert(self_id, src)
     }
 
     /// Simplify (Java `simplify(String)`).
-    fn simplify(
-        &self,
-        implicit_coerce: &str,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn simplify(&self, implicit_coerce: &str, self_id: ItemId) -> ItemId {
         simplify_something(self_id, implicit_coerce)
     }
 
     /// Recursive visit (Java `visitRecursively`).
-    fn visit_recursively(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-        visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
-    ) {
+    fn visit_recursively(&self, _self_id: ItemId, visitor: &mut dyn GraphTargetVisitorInterface) {
         helpers::visit_recursively(self, visitor);
     }
 
     /// Recursive visit without blocks (Java `visitRecursivelyNoBlock`).
     fn visit_recursively_no_block(
         &self,
-        self_id: crate::graph::item_arena::ItemId,
-        visitor: &mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
+        self_id: ItemId,
+        visitor: &mut dyn GraphTargetRecursiveVisitorInterface,
     ) {
         helpers::visit_recursively_no_block(self_id, visitor);
     }
 
     /// All direct sub items (Java `getAllSubItems`).
-    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
+    fn get_all_sub_items(&self) -> Vec<ItemId> {
         helpers::get_all_sub_items(self)
     }
 
     /// All sub items recursively, identity-deduplicated.
-    fn get_all_sub_items_recursively(&self) -> Vec<crate::graph::item_arena::ItemId> {
+    fn get_all_sub_items_recursively(&self) -> Vec<ItemId> {
         helpers::get_all_sub_items_recursively(self)
     }
 
@@ -361,26 +313,22 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         &self,
         _local_data: &mut SourceGeneratorLocalData,
         _generator: &mut dyn SourceGenerator,
-    ) -> Result<Vec<crate::graph::item_arena::SourceId>, CompilationException> {
+    ) -> Result<Vec<SourceId>, CompilationException> {
         Ok(Vec::new())
     }
 
     /// `toSourceIgnoreReturnValue` (body in `defaults`).
     fn to_source_ignore_return_value(
         &self,
-        self_id: crate::graph::item_arena::ItemId,
+        self_id: ItemId,
         local_data: &mut SourceGeneratorLocalData,
         generator: &mut dyn SourceGenerator,
-    ) -> Result<Vec<crate::graph::item_arena::SourceId>, CompilationException> {
+    ) -> Result<Vec<SourceId>, CompilationException> {
         defaults::to_source_ignore_return_value(self_id, local_data, generator)
     }
 
     /// Binary-op source conversion (Java `toSourceBinary`, empty).
-    fn to_source_binary(
-        &self,
-        _op: &dyn BinaryOp,
-        _action: crate::graph::item_arena::SourceId,
-    ) -> Vec<crate::graph::item_arena::SourceId> {
+    fn to_source_binary(&self, _op: &dyn BinaryOp, _action: SourceId) -> Vec<SourceId> {
         Vec::new()
     }
 }
@@ -390,6 +338,15 @@ pub mod helpers;
 mod needed_sources;
 pub mod simplify;
 
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface;
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_tokens::ItemTokens;
+use crate::graph::unit_arena::must_source_rc;
 pub use helpers::objects_value_equals;
 pub use needed_sources::default_needed_sources;
 pub use simplify::simplify_something;

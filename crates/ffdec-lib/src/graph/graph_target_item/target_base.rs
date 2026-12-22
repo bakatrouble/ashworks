@@ -11,6 +11,9 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::NOPRECEDENCE;
+use crate::graph::item_arena::ARENA_COPY_BUDGET;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 use crate::ir::ExprRef;
 
 /// Shared state every target item carries (Java base-class fields).
@@ -18,9 +21,9 @@ pub struct TargetBase {
     /// Dialect (Java `dialect`).
     pub dialect: Option<Rc<dyn GraphTargetDialect>>,
     /// Source instruction (Java `src`, via constructor).
-    pub src: Option<crate::graph::item_arena::SourceId>,
+    pub src: Option<SourceId>,
     /// Line start instruction (Java `lineStartItem`).
-    pub line_start_item: Option<crate::graph::item_arena::SourceId>,
+    pub line_start_item: Option<SourceId>,
     /// Precedence (Java `precedence`).
     pub precedence: i32,
     /// Wrapped value (Java `value`; used e.g. by `PushItem`).
@@ -30,7 +33,7 @@ pub struct TargetBase {
     /// here keeps `dup <binop>` chains linear instead of
     /// deep-cloning the subtree per level. Mutations go through
     /// [`Self::value_mut`] (copy-on-write).
-    pub value: Option<crate::graph::item_arena::ItemId>,
+    pub value: Option<ItemId>,
     /// Recorded IR counterpart. Item clones
     /// share this immutable expression through its `Rc`.
     pub recorded_ir: Option<ExprRef>,
@@ -228,7 +231,7 @@ pub(crate) fn check_print_budget() {
         return;
     }
     assert!(
-        cloned_items() <= crate::graph::item_arena::ARENA_COPY_BUDGET
+        cloned_items() <= ARENA_COPY_BUDGET
             && path_steps() <= PATH_BUDGET_LIMIT.with(std::cell::Cell::get),
         "printGraph work budget exceeded."
     );
@@ -242,7 +245,7 @@ impl Clone for TargetBase {
         let over = CLONED_ITEMS.with(|c| {
             let v = c.get() + 1;
             c.set(v);
-            v > crate::graph::item_arena::ARENA_COPY_BUDGET
+            v > ARENA_COPY_BUDGET
         });
         if over {
             // A single deep-clone burst (one `clone_box`
@@ -322,10 +325,10 @@ impl TargetBase {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<crate::graph::item_arena::SourceId>,
-        line_start_item: Option<crate::graph::item_arena::SourceId>,
+        src: Option<SourceId>,
+        line_start_item: Option<SourceId>,
         precedence: i32,
-        value: Option<crate::graph::item_arena::ItemId>,
+        value: Option<ItemId>,
     ) -> Self {
         Self {
             dialect,
@@ -347,7 +350,7 @@ impl TargetBase {
     /// The wrapped value id (Java field read). Mutation goes
     /// through the arena (`get_mut`, copy-on-write on shared
     /// slots), mirroring the old `Rc` COW semantics.
-    pub fn value_mut(&mut self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn value_mut(&mut self) -> Option<ItemId> {
         self.value
     }
 
@@ -372,8 +375,8 @@ impl TargetBase {
     #[must_use]
     pub fn noprec(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<crate::graph::item_arena::SourceId>,
-        line_start_item: Option<crate::graph::item_arena::SourceId>,
+        src: Option<SourceId>,
+        line_start_item: Option<SourceId>,
     ) -> Self {
         Self::new(dialect, src, line_start_item, NOPRECEDENCE, None)
     }

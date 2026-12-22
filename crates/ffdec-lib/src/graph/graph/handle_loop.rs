@@ -15,6 +15,10 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_state::PrintCx;
 use crate::ir::print_arena::{StmtList, sl_is_empty, sl_take_items};
+use crate::ir::process_ifs::check_continue_at_the_end;
+use crate::ir::process_ifs::process_ifs;
+use crate::ir::process_switches::process_switches_with_loop;
+use crate::ir::query::invert;
 use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 
 pub(crate) fn single_break_id(items: &[Stmt]) -> Option<i64> {
@@ -51,7 +55,7 @@ pub(crate) fn invert_cond(expr: &ExprRef) -> ExprRef {
     if let ExprKind::Lit(Lit::Bool(value)) = &expr.kind {
         return Expr::at(ExprKind::Lit(Lit::Bool(!value)), expr.line);
     }
-    crate::ir::query::invert(expr)
+    invert(expr)
 }
 
 /// Whether the expression is a logical-op item (Java
@@ -180,14 +184,14 @@ impl Graph {
         let mut loop_type_found = data.loop_type_found;
         let mut commands_consumed = false;
 
-        crate::ir::process_ifs::process_ifs(&mut commands, self.do_not_process_ifs);
-        crate::ir::process_switches::process_switches_with_loop(
+        process_ifs(&mut commands, self.do_not_process_ifs);
+        process_switches_with_loop(
             &mut commands,
             current_id,
             self.supports_labeled_breaks_and_continues(),
         );
         self.process_other(&mut commands, current_id);
-        crate::ir::process_ifs::check_continue_at_the_end(&mut commands, current_id);
+        check_continue_at_the_end(&mut commands, current_id);
 
         // DoWhile based on precontinue.
         if !loop_type_found && !commands.is_empty() {
@@ -270,7 +274,7 @@ impl Graph {
         }
 
         if !loop_type_found {
-            crate::ir::process_ifs::check_continue_at_the_end(&mut commands, current_id);
+            check_continue_at_the_end(&mut commands, current_id);
         }
         current_loop.borrow_mut().phase = 2;
 

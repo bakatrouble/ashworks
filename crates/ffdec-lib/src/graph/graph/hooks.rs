@@ -11,10 +11,13 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::Graph;
+use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::item_arena::ItemId;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::print_arena::StmtList;
 
 impl Graph {
     /// Whether a part can be a break candidate (Java
@@ -224,11 +227,7 @@ impl Graph {
 
     /// Moves all commands (Java `makeAllCommands`
     /// hook).
-    pub fn make_all_commands(
-        &self,
-        commands: &mut Vec<crate::graph::item_arena::ItemId>,
-        stack: &mut TranslateStack,
-    ) {
+    pub fn make_all_commands(&self, commands: &mut Vec<ItemId>, stack: &mut TranslateStack) {
         match &self.hooks {
             Some(hooks) => hooks.make_all_commands(self, commands, stack),
             None => self.base_make_all_commands(commands, stack),
@@ -239,7 +238,7 @@ impl Graph {
     /// `makeAllCommands` hook, step-7 flip).
     pub fn make_all_commands_stmt(
         &self,
-        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        cx: &mut PrintCx<'_>,
         commands: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
     ) {
@@ -254,8 +253,8 @@ impl Graph {
     /// `makeAllCommands`).
     pub fn make_all_branch_commands_cmd(
         &self,
-        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
-        list: &crate::ir::print_arena::StmtList,
+        cx: &mut PrintCx<'_>,
+        list: &StmtList,
         stack: &mut TranslateStack,
         branches_leave_values: bool,
     ) {

@@ -5,23 +5,21 @@
 
 use super::binary_op::BinaryOp;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 
 /// Compoundable binary operation (Java `CompoundableBinaryOp`).
 pub trait CompoundableBinaryOp: BinaryOp {}
 
 /// Left side, right side, and operator of a binary-op item.
-pub type BinaryOpSides = (
-    crate::graph::item_arena::ItemId,
-    crate::graph::item_arena::ItemId,
-    String,
-);
+pub type BinaryOpSides = (ItemId, ItemId, String);
 
 /// Left side, right side, and operator of a binary-op
 /// item (Java `BinaryOp` getters); concrete types
 /// enumerated as in [`is_compoundable_binary_op`].
 #[must_use]
-pub fn binary_op_sides(item_id: crate::graph::item_arena::ItemId) -> Option<BinaryOpSides> {
-    crate::graph::item_arena::with_item(item_id, |item| binary_op_sides_inner(item)).flatten()
+pub fn binary_op_sides(item_id: ItemId) -> Option<BinaryOpSides> {
+    with_item(item_id, |item| binary_op_sides_inner(item)).flatten()
 }
 
 #[expect(
@@ -143,9 +141,8 @@ fn binary_op_sides_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<Binary
 /// types enumerated (the port has no trait-object
 /// downcast to `CompoundableBinaryOp`).
 #[must_use]
-pub fn is_compoundable_binary_op(item_id: crate::graph::item_arena::ItemId) -> bool {
-    crate::graph::item_arena::with_item(item_id, |item| is_compoundable_binary_op_inner(item))
-        .unwrap_or_default()
+pub fn is_compoundable_binary_op(item_id: ItemId) -> bool {
+    with_item(item_id, |item| is_compoundable_binary_op_inner(item)).unwrap_or_default()
 }
 
 fn is_compoundable_binary_op_inner<T: GraphTargetItem + ?Sized>(item: &T) -> bool {

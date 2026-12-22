@@ -5,11 +5,21 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::clone_id;
+use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
+use crate::graph::item_tokens::shared_is_as3;
 use crate::graph::model::has_temp_index::HasTempIndex;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
 
 /// DuplicateItem (Java `DuplicateItem`).
 #[derive(Debug)]
@@ -24,7 +34,7 @@ impl DuplicateItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             base: self.base.clone(),
             temp_index: self.temp_index,
@@ -50,9 +60,9 @@ impl DuplicateItem {
     #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
-        src: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        value: crate::graph::item_arena::ItemId,
+        src: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        value: ItemId,
         temp_index: i32,
     ) -> Self {
         Self {
@@ -60,7 +70,7 @@ impl DuplicateItem {
                 dialect,
                 src,
                 line_start_ins,
-                crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
+                PRECEDENCE_PRIMARY,
                 Some(value),
             ),
             temp_index,
@@ -69,7 +79,7 @@ impl DuplicateItem {
 
     /// The wrapped value (Java `value` field).
     #[must_use]
-    pub fn value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn value(&self) -> Option<ItemId> {
         self.base.value
     }
 }
@@ -84,10 +94,7 @@ impl SimpleValue for DuplicateItem {
     fn is_simple_value(&self) -> bool {
         // Java: value is SimpleValue && value.isSimpleValue()
         self.value().is_some_and(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |item| {
-                super::super::simple_value::SimpleValue::is_simple_value(item)
-            })
-            .unwrap_or(false)
+            with_item(__value_id, |item| SimpleValue::is_simple_value(item)).unwrap_or(false)
         })
     }
 }
@@ -96,7 +103,7 @@ impl DuplicateItem {
     fn tokens_text(&self, local_data: &LocalData) -> String {
         if self.temp_index == 0 {
             let value_toks: String = self.value().map_or_default(|__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |value| {
+                with_item(__value_id, |value| {
                     value
                         .tokens_try_with(__value_id, local_data, "", false)
                         .into_as3()
@@ -111,7 +118,7 @@ impl DuplicateItem {
 }
 
 impl GraphTargetItem for DuplicateItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
 
@@ -119,10 +126,7 @@ impl GraphTargetItem for DuplicateItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -135,32 +139,25 @@ impl GraphTargetItem for DuplicateItem {
     }
 
     // Java visit() is empty for DuplicateItem.
-    fn visit_children(
-        &self,
-        _visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
-    ) {
-    }
+    fn visit_children(&self, _visitor: &mut dyn GraphTargetVisitorInterface) {}
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        crate::graph::item_tokens::ItemTokens::shared(
+        ItemTokens::shared(
             self.tokens_text(local_data),
-            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            shared_is_as3(self.base().dialect.as_deref(), local_data),
         )
     }
 
     fn is_compile_time(&self) -> bool {
         self.value().is_some_and(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |item| {
-                super::super::graph_target_item::GraphTargetItem::is_compile_time(item)
-            })
-            .unwrap_or(false)
+            with_item(__value_id, |item| GraphTargetItem::is_compile_time(item)).unwrap_or(false)
         })
     }
 
     fn is_variable_computed(&self) -> bool {
         self.value().is_some_and(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |item| {
-                super::super::graph_target_item::GraphTargetItem::is_variable_computed(item)
+            with_item(__value_id, |item| {
+                GraphTargetItem::is_variable_computed(item)
             })
             .unwrap_or(false)
         })
@@ -168,96 +165,60 @@ impl GraphTargetItem for DuplicateItem {
 
     fn has_side_effect(&self) -> bool {
         self.value().is_some_and(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |item| {
-                super::super::graph_target_item::GraphTargetItem::has_side_effect(item)
-            })
-            .unwrap_or(false)
+            with_item(__value_id, |item| GraphTargetItem::has_side_effect(item)).unwrap_or(false)
         })
     }
 
     fn get_result(&self) -> Option<crate::flash::EcmaValue> {
         self.value().and_then(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |item| {
-                super::super::graph_target_item::GraphTargetItem::get_result(item)
-            })
-            .unwrap_or_default()
+            with_item(__value_id, |item| GraphTargetItem::get_result(item)).unwrap_or_default()
         })
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        self.value().map_or_else(
-            crate::graph::type_item::TypeItem::unbounded_boxed,
-            |__value_id| {
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                    crate::graph::item_arena::with_item(__value_id, |value| {
-                        value.return_type(__value_id)
-                    })
-                    .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed),
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        self.value()
+            .map_or_else(TypeItem::unbounded_boxed, |__value_id| {
+                alloc_current(clone_id(
+                    with_item(__value_id, |value| value.return_type(__value_id))
+                        .unwrap_or_else(TypeItem::unbounded_boxed),
                 ))
-            },
-        )
+            })
     }
 
-    fn get_not_coerced(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |value| {
-                    value.get_not_coerced(__value_id)
-                })
-                .unwrap_or(self_id)
+                with_item(__value_id, |value| value.get_not_coerced(__value_id)).unwrap_or(self_id)
             },
         )
     }
 
-    fn get_not_coerced_no_dup(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         self_id
     }
 
-    fn get_through_register(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_through_register(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |value| {
-                    value.get_through_register(__value_id)
-                })
-                .unwrap_or(self_id)
+                with_item(__value_id, |value| value.get_through_register(__value_id))
+                    .unwrap_or(self_id)
             },
         )
     }
 
-    fn get_through_duplicate(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |value| {
-                    value.get_through_duplicate(__value_id)
-                })
-                .unwrap_or(self_id)
+                with_item(__value_id, |value| value.get_through_duplicate(__value_id))
+                    .unwrap_or(self_id)
             },
         )
     }
 
-    fn simplify(
-        &self,
-        _implicit_coerce: &str,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn simplify(&self, _implicit_coerce: &str, self_id: ItemId) -> ItemId {
         // Java simplify() returns this.
         self_id
     }
@@ -266,18 +227,12 @@ impl GraphTargetItem for DuplicateItem {
         true
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -13,6 +13,7 @@ use crate::flash::action::swf7::try_action::ActionTry;
 use crate::graph::graph_source_item_container::GraphSourceItemContainer;
 use crate::graph::graph_source_item_container::header_size_of;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 use crate::graph::translate_stack::TranslateStack;
 
 impl GraphSourceItemContainer for ActionTry {
@@ -111,7 +112,7 @@ impl GraphSourceItemContainer for ActionTry {
     fn translate_container(
         &self,
         contents: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<crate::graph::item_arena::SourceId>,
+        line_start_item: Option<SourceId>,
         stack: &mut TranslateStack,
         output: &mut Vec<ItemId>,
         reg_names: &SharedRegNames,

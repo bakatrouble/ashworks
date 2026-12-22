@@ -9,13 +9,10 @@
 
 /// Recursive graph target visitor interface (Java
 /// `GraphTargetRecursiveVisitorInterface`).
+use crate::graph::item_arena::ItemId;
 pub trait GraphTargetRecursiveVisitorInterface {
     /// Visits an item with its parent stack (Java `visit`).
-    fn visit(
-        &mut self,
-        item: crate::graph::item_arena::ItemId,
-        parent_stack: &[crate::graph::item_arena::ItemId],
-    );
+    fn visit(&mut self, item: ItemId, parent_stack: &[ItemId]);
 
     /// Whether [`Self::visit`] reads the parent stack. When false the
     /// traversal adapter does not clone ancestor items onto a stack
@@ -27,11 +24,7 @@ pub trait GraphTargetRecursiveVisitorInterface {
     /// Visits all items (Java
     /// `AbstractGraphTargetRecursiveVisitor.visitAll`, final
     /// there).
-    fn visit_all(
-        &mut self,
-        items: &[crate::graph::item_arena::ItemId],
-        parent_stack: &[crate::graph::item_arena::ItemId],
-    ) {
+    fn visit_all(&mut self, items: &[ItemId], parent_stack: &[ItemId]) {
         for item in items {
             self.visit(*item, parent_stack);
         }

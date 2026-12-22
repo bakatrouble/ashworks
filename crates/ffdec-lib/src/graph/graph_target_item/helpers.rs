@@ -4,32 +4,39 @@
 //! `simplifySomething`, `objectsValueEquals`, `appendCommands` /
 //! `appendBlock`, `toStringSemicoloned`.
 
+use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
+use crate::graph::compilation_exception::CompilationException;
+use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::fast_hasher::fast_hash_set;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface;
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::source_generator::SourceGenerator;
+use crate::graph::translate_stack::TranslateStack;
+use crate::graph::unit_arena::must_rc;
 
 /// Java `GraphTargetItem.objectsValueEquals` for two items
 /// (null handling at call sites via `Option`).
 /// Rc-pair form of [`objects_value_equals`] for callers
 /// holding slot handles without ids.
 #[must_use]
-pub fn objects_value_equals_rc(
-    a: &crate::graph::item_arena::ItemRc,
-    b: &crate::graph::item_arena::ItemRc,
-) -> bool {
+pub fn objects_value_equals_rc(a: &ItemRc, b: &ItemRc) -> bool {
     (**a).value_equals(b)
 }
 
 #[must_use]
 pub fn objects_value_equals(a: ItemId, b: ItemId) -> bool {
-    crate::graph::item_arena::with_item(a, |item| {
-        item.value_equals(&crate::graph::unit_arena::must_rc(b))
-    })
-    .unwrap_or_default()
+    with_item(a, |item| item.value_equals(&must_rc(b))).unwrap_or_default()
 }
 
 /// Java `GraphTargetItem.checkDup`.
 pub fn check_dup(
-    stack: &mut crate::graph::translate_stack::TranslateStack,
+    stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
     dup_source: ItemId,
     dup: ItemId,
@@ -41,7 +48,7 @@ pub fn check_dup(
     if output.is_empty() {
         return;
     }
-    let Some(arena) = crate::graph::item_arena::current_arena() else {
+    let Some(arena) = current_arena() else {
         return;
     };
     let last_is_set_temp = output.last().is_some_and(|id| {
@@ -56,12 +63,12 @@ pub fn check_dup(
         return;
     }
     let dup_source = not_coerced_no_dup_id(dup_source);
-    let dup_source_rc = crate::graph::unit_arena::must_rc(dup_source);
+    let dup_source_rc = must_rc(dup_source);
     let Some(ds) = dup_source_rc.as_any().downcast_ref::<DuplicateSourceItem>() else {
         return;
     };
     let dup = not_coerced_no_dup_id(dup);
-    let dup_rc = crate::graph::unit_arena::must_rc(dup);
+    let dup_rc = must_rc(dup);
     let Some(d) = dup_rc.as_any().downcast_ref::<DuplicateItem>() else {
         return;
     };
@@ -86,7 +93,7 @@ pub fn check_dup2(
     item1: ItemId,
     item2: ItemId,
     output: &mut Vec<ItemId>,
-    stack: &mut crate::graph::translate_stack::TranslateStack,
+    stack: &mut TranslateStack,
 ) -> i32 {
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
@@ -96,8 +103,8 @@ pub fn check_dup2(
     if item1 == item2 {
         return -1;
     }
-    let item1_rc = crate::graph::unit_arena::must_rc(item1);
-    let item2_rc = crate::graph::unit_arena::must_rc(item2);
+    let item1_rc = must_rc(item1);
+    let item2_rc = must_rc(item2);
     let pair = (
         item1_rc
             .as_any()
@@ -120,7 +127,7 @@ pub fn check_dup2(
         return -2;
     }
     let st_matches = output.last().is_some_and(|id| {
-        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+        current_arena().is_some_and(|arena| {
             arena
                 .borrow()
                 .get(*id)
@@ -139,17 +146,15 @@ pub fn check_dup2(
 /// Visitor adapter for `visit_recursively` (Java anonymous
 /// `AbstractGraphTargetVisitor` in `visitRecursively`).
 struct RecursiveRec<'a> {
-    visitor: &'a mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
-    visited: std::collections::HashSet<usize, crate::graph::fast_hasher::FastBuildHasher>,
+    visitor: &'a mut dyn GraphTargetVisitorInterface,
+    visited: std::collections::HashSet<usize, FastBuildHasher>,
 }
 
-impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface
-    for RecursiveRec<'_>
-{
-    fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool {
+impl GraphTargetVisitorInterface for RecursiveRec<'_> {
+    fn visit(&mut self, item: ItemId) -> bool {
         let key = item.0 as usize;
         if self.visited.insert(key) && self.visitor.visit(item) {
-            crate::graph::unit_arena::must_rc(item).visit_children(self);
+            must_rc(item).visit_children(self);
         }
         true
     }
@@ -160,11 +165,11 @@ impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface
 /// recursed into only when the visitor returns true.
 pub fn visit_recursively<T: GraphTargetItem + ?Sized>(
     item: &T,
-    visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+    visitor: &mut dyn GraphTargetVisitorInterface,
 ) {
     let mut rec = RecursiveRec {
         visitor,
-        visited: crate::graph::fast_hasher::fast_hash_set(),
+        visited: fast_hash_set(),
     };
     item.visit_children(&mut rec);
 }
@@ -172,24 +177,24 @@ pub fn visit_recursively<T: GraphTargetItem + ?Sized>(
 /// Visitor adapter for `visit_recursively_no_block` (Java
 /// anonymous visitor maintaining the parent stack there).
 struct NoBlockRec<'a> {
-    visitor: &'a mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
-    visited: std::collections::HashSet<usize, crate::graph::fast_hasher::FastBuildHasher>,
-    stack: Vec<crate::graph::item_arena::ItemId>,
+    visitor: &'a mut dyn GraphTargetRecursiveVisitorInterface,
+    visited: std::collections::HashSet<usize, FastBuildHasher>,
+    stack: Vec<ItemId>,
     uses_parent_stack: bool,
 }
 
-impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for NoBlockRec<'_> {
-    fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool {
+impl GraphTargetVisitorInterface for NoBlockRec<'_> {
+    fn visit(&mut self, item: ItemId) -> bool {
         let key = item.0 as usize;
         if self.visited.insert(key) {
             if self.uses_parent_stack {
                 self.visitor.visit(item, &self.stack);
                 self.stack.push(item);
-                crate::graph::unit_arena::must_rc(item).visit_children_no_block(self);
+                must_rc(item).visit_children_no_block(self);
                 self.stack.pop();
             } else {
                 self.visitor.visit(item, &[]);
-                crate::graph::unit_arena::must_rc(item).visit_children_no_block(self);
+                must_rc(item).visit_children_no_block(self);
             }
         }
         true
@@ -200,13 +205,13 @@ impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface f
 /// `[this]` (here a clone of it; Java holds the live item) and
 /// tracks the current ancestor chain.
 pub fn visit_recursively_no_block(
-    item: crate::graph::item_arena::ItemId,
-    visitor: &mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
+    item: ItemId,
+    visitor: &mut dyn GraphTargetRecursiveVisitorInterface,
 ) {
     let uses_parent_stack = visitor.uses_parent_stack();
     let mut rec = NoBlockRec {
         visitor,
-        visited: crate::graph::fast_hasher::fast_hash_set(),
+        visited: fast_hash_set(),
         stack: if uses_parent_stack {
             vec![item]
         } else {
@@ -214,17 +219,15 @@ pub fn visit_recursively_no_block(
         },
         uses_parent_stack,
     };
-    crate::graph::unit_arena::must_rc(item).visit_children_no_block(&mut rec);
+    must_rc(item).visit_children_no_block(&mut rec);
 }
 
 /// Java `getAllSubItems`: every item `visit` reaches, clones
 /// collected in visit order (duplicates kept, as Java's list).
-pub fn get_all_sub_items<T: GraphTargetItem + ?Sized>(
-    item: &T,
-) -> Vec<crate::graph::item_arena::ItemId> {
-    struct Collect(Vec<crate::graph::item_arena::ItemId>);
-    impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Collect {
-        fn visit(&mut self, visited: crate::graph::item_arena::ItemId) -> bool {
+pub fn get_all_sub_items<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<ItemId> {
+    struct Collect(Vec<ItemId>);
+    impl GraphTargetVisitorInterface for Collect {
+        fn visit(&mut self, visited: ItemId) -> bool {
             self.0.push(visited);
             true
         }
@@ -236,12 +239,10 @@ pub fn get_all_sub_items<T: GraphTargetItem + ?Sized>(
 
 /// Java `getAllSubItemsRecursively`: identity-deduplicated
 /// descendants in first-visit order (Java `Set`).
-pub fn get_all_sub_items_recursively<T: GraphTargetItem + ?Sized>(
-    item: &T,
-) -> Vec<crate::graph::item_arena::ItemId> {
-    struct Collect(Vec<crate::graph::item_arena::ItemId>);
-    impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Collect {
-        fn visit(&mut self, visited: crate::graph::item_arena::ItemId) -> bool {
+pub fn get_all_sub_items_recursively<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<ItemId> {
+    struct Collect(Vec<ItemId>);
+    impl GraphTargetVisitorInterface for Collect {
+        fn visit(&mut self, visited: ItemId) -> bool {
             self.0.push(visited);
             true
         }
@@ -257,29 +258,26 @@ pub fn get_all_sub_items_recursively<T: GraphTargetItem + ?Sized>(
 /// call site).
 pub enum ToSourceInput<'a> {
     /// Single target item.
-    Item(crate::graph::item_arena::ItemId),
+    Item(ItemId),
     /// Single source item.
-    Source(crate::graph::item_arena::SourceId),
+    Source(SourceId),
     /// List of target items.
-    Items(&'a [crate::graph::item_arena::ItemId]),
+    Items(&'a [ItemId]),
     /// List of source items.
-    Sources(&'a [crate::graph::item_arena::SourceId]),
+    Sources(&'a [SourceId]),
 }
 
 /// Java static `GraphTargetItem.toSourceMerge`.
 pub fn to_source_merge(
-    local_data: &mut crate::flash::source_generator_local_data::SourceGeneratorLocalData,
-    generator: &mut dyn crate::graph::source_generator::SourceGenerator,
+    local_data: &mut SourceGeneratorLocalData,
+    generator: &mut dyn SourceGenerator,
     inputs: &[ToSourceInput<'_>],
-) -> Result<
-    Vec<crate::graph::item_arena::SourceId>,
-    crate::graph::compilation_exception::CompilationException,
-> {
-    let mut ret: Vec<crate::graph::item_arena::SourceId> = Vec::new();
+) -> Result<Vec<SourceId>, CompilationException> {
+    let mut ret: Vec<SourceId> = Vec::new();
     for input in inputs {
         match input {
             ToSourceInput::Item(item_id) => {
-                let item_rc = crate::graph::unit_arena::must_rc(*item_id);
+                let item_rc = must_rc(*item_id);
                 ret.extend(item_rc.to_source(local_data, generator)?);
             }
             ToSourceInput::Source(source) => {
@@ -287,7 +285,7 @@ pub fn to_source_merge(
             }
             ToSourceInput::Items(items) => {
                 for item_id in *items {
-                    let item_rc = crate::graph::unit_arena::must_rc(*item_id);
+                    let item_rc = must_rc(*item_id);
                     ret.extend(item_rc.to_source(local_data, generator)?);
                 }
             }
@@ -302,12 +300,10 @@ pub fn to_source_merge(
 /// Id form of the not-coerced-no-dup read view (PushItem
 /// unwraps to its value id, recursively; no clone).
 #[must_use]
-pub fn not_coerced_no_dup_id(
-    item: crate::graph::item_arena::ItemId,
-) -> crate::graph::item_arena::ItemId {
+pub fn not_coerced_no_dup_id(item: ItemId) -> ItemId {
     use crate::graph::model::push_item::PushItem;
 
-    let rc = crate::graph::unit_arena::must_rc(item);
+    let rc = must_rc(item);
     if let Some(push) = rc.as_any().downcast_ref::<PushItem>()
         && let Some(value) = push.value()
     {

@@ -15,11 +15,13 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph::cmd_list::CmdList;
+use crate::graph::graph::cmd_list::cmd_take_nodes;
 use crate::graph::graph::handle_loop::stmt_cond_expr;
 use crate::graph::graph::print_state::{
     PrintCx, dialect_of, is_block_stmt, temp_index_of_expr, through_duplicate,
 };
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_part::contains_part;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::loop_::LoopRef;
 use crate::graph::stop_part_kind::StopPartKind;
@@ -168,7 +170,7 @@ impl Graph {
             return false;
         }
         for ts in throw_states {
-            if ts.state != 1 && crate::graph::graph_part::contains_part(&ts.throwing_parts, part) {
+            if ts.state != 1 && contains_part(&ts.throwing_parts, part) {
                 return false;
             }
         }
@@ -295,11 +297,7 @@ impl Graph {
         {
             self.stack_restore_connected(stack, list);
         }
-        stack.set_connected_output(
-            prev_size,
-            crate::graph::graph::cmd_list::cmd_take_nodes(list),
-            Some(local_data.clone()),
-        );
+        stack.set_connected_output(prev_size, cmd_take_nodes(list), Some(local_data.clone()));
         stack.connected_origin = Some((*list).clone());
     }
 
@@ -340,7 +338,7 @@ impl Graph {
         _stop_part_kind: &[StopPartKind],
         _output: &StmtList,
         _current_loop: Option<&LoopRef>,
-    ) -> Option<Vec<crate::ir::Stmt>> {
+    ) -> Option<Vec<Stmt>> {
         None
     }
 

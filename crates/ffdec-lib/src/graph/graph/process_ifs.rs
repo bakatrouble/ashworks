@@ -11,6 +11,9 @@
 
 use crate::graph::block::{is_block_item, with_block_subs_mut};
 use crate::graph::graph::Graph;
+use crate::graph::item_arena::ensure_unit;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::with_item_mut;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::loop_::LoopRef;
 use crate::graph::mark_item::MarkItem;
@@ -21,32 +24,32 @@ use crate::graph::model::if_item::IfItem;
 use crate::graph::model::loop_item::loop_ref_of;
 use crate::graph::model::push_item::PushItem;
 
-pub(super) fn continue_loop_id(item: crate::graph::item_arena::ItemId) -> Option<i64> {
-    crate::graph::item_arena::with_item(item, |item| {
+pub(super) fn continue_loop_id(item: ItemId) -> Option<i64> {
+    with_item(item, |item| {
         item.as_any()
             .downcast_ref::<ContinueItem>()
             .map(|cont| cont.loop_id)
     })
     .flatten()
 }
-pub(super) fn break_loop_id(item: crate::graph::item_arena::ItemId) -> Option<i64> {
-    crate::graph::item_arena::with_item(item, |item| {
+pub(super) fn break_loop_id(item: ItemId) -> Option<i64> {
+    with_item(item, |item| {
         item.as_any()
             .downcast_ref::<BreakItem>()
             .map(|br| br.loop_id)
     })
     .flatten()
 }
-pub(super) fn is_break_or_exit(item: crate::graph::item_arena::ItemId) -> bool {
-    crate::graph::item_arena::with_item(item, |item| {
+pub(super) fn is_break_or_exit(item: ItemId) -> bool {
+    with_item(item, |item| {
         item.as_any().downcast_ref::<BreakItem>().is_some()
     })
     .unwrap_or_default()
         || is_exit_item(item)
 }
-pub(super) fn is_exit_or_continue_or_break(item: crate::graph::item_arena::ItemId) -> bool {
+pub(super) fn is_exit_or_continue_or_break(item: ItemId) -> bool {
     is_break_or_exit(item)
-        || crate::graph::item_arena::with_item(item, |item| {
+        || with_item(item, |item| {
             item.as_any().downcast_ref::<ContinueItem>().is_some()
         })
         .unwrap_or_default()
@@ -60,7 +63,7 @@ impl Graph {
         if self.do_not_process_ifs {
             return;
         }
-        let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
+        let (_unit, _unit_guard) = ensure_unit();
         Self::process_ifs_ids(list);
     }
 
@@ -163,7 +166,7 @@ impl Graph {
     /// Checks continue at the end of a block and removes it
     /// when from the nearest loop (Java `checkContinueAtTheEnd`).
     pub fn check_continue_at_the_end(&self, commands: &mut Vec<ItemId>, loop_ref: &LoopRef) {
-        let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
+        let (_unit, _unit_guard) = ensure_unit();
         Self::check_continue_at_the_end_ids(commands, loop_ref);
     }
 
@@ -175,7 +178,7 @@ impl Graph {
             return true;
         }
         list.len() == 1
-            && crate::graph::item_arena::with_item(list[0], |item| {
+            && with_item(list[0], |item| {
                 item.as_any().downcast_ref::<MarkItem>().is_some()
             })
             .unwrap_or_default()
@@ -188,7 +191,7 @@ impl Graph {
     /// least one push was seen.
     #[must_use]
     pub fn process_sub_blk(block_id: ItemId, replacement_id: Option<ItemId>) -> bool {
-        let (_arena, _unit_guard) = crate::graph::item_arena::ensure_unit();
+        let (_arena, _unit_guard) = ensure_unit();
         Self::process_sub_blk_ids(block_id, replacement_id)
     }
 
@@ -245,10 +248,10 @@ impl Graph {
                             .get(sub[last_pos])
                             .as_any()
                             .downcast_ref::<PushItem>()
-                            .and_then(crate::graph::model::push_item::PushItem::value)
+                            .and_then(PushItem::value)
                     };
                     let new_id = arena.borrow_mut().copy_subtree(rid);
-                    crate::graph::item_arena::with_item_mut(new_id, |item| {
+                    with_item_mut(new_id, |item| {
                         item.base_mut().value = push_value;
                     });
                     sub[last_pos] = new_id;

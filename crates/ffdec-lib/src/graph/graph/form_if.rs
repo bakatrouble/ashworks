@@ -10,6 +10,7 @@ use crate::graph::graph::print_state::{
     PrintCx, PrintState, is_block_stmt, is_exit_stmt, through_duplicate,
 };
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::item_arena::alloc_current;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{
@@ -272,9 +273,11 @@ impl Graph {
             let sub_blk = sub_blk_block(&if_stmt);
             sl_push(current_ret, if_stmt);
             if sub_blk {
-                stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    PopItem::new(self.dialect.clone(), None, line_start),
-                )));
+                stack.push(alloc_current(Box::new(PopItem::new(
+                    self.dialect.clone(),
+                    None,
+                    line_start,
+                ))));
             }
         }
     }

@@ -20,6 +20,7 @@ use crate::graph::loop_::LoopRef;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::process_switches::fix_switch_end;
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt, SwitchCase};
 
 pub(crate) fn unique_parts(parts: &[GraphPartRef]) -> Vec<GraphPartRef> {
@@ -311,7 +312,7 @@ impl Graph {
                 SwitchCase { values, body }
             })
             .collect();
-        crate::ir::process_switches::fix_switch_end(&mut cases, loop_id);
+        fix_switch_end(&mut cases, loop_id);
         let ret = Stmt::Switch {
             scrutinee: switched_object,
             cases,

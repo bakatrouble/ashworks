@@ -8,12 +8,15 @@ pub trait HasTempIndex {
 }
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Temp index of an item implementing `HasTempIndex`, if any
 /// (Java `instanceof HasTempIndex` checks in the temp items).
 #[must_use]
-pub fn temp_index_of(item_id: crate::graph::item_arena::ItemId) -> Option<i32> {
-    crate::graph::item_arena::with_item(item_id, |item| temp_index_of_inner(item)).flatten()
+pub fn temp_index_of(item_id: ItemId) -> Option<i32> {
+    with_item(item_id, |item| temp_index_of_inner(item)).flatten()
 }
 
 fn temp_index_of_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<i32> {
@@ -40,13 +43,10 @@ fn temp_index_of_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<i32> {
 /// (Java `while ((val instanceof HasTempIndex) &&
 // HasTempIndex.getTempIndex() == tempIndex) val = val.value;`).
 #[must_use]
-pub fn unwrap_temp_chain(
-    item_id: crate::graph::item_arena::ItemId,
-    temp_index: i32,
-) -> crate::graph::item_arena::ItemId {
+pub fn unwrap_temp_chain(item_id: ItemId, temp_index: i32) -> ItemId {
     let mut current_id = item_id;
     while temp_index_of(current_id) == Some(temp_index) {
-        match crate::graph::unit_arena::must_rc(current_id).base().value {
+        match must_rc(current_id).base().value {
             Some(next_id) => {
                 current_id = next_id;
             }

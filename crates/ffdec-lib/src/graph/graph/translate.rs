@@ -19,6 +19,8 @@ use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::contains_part;
 use crate::graph::graph_part::reachability::leads_to;
+use crate::graph::graph_part_edge::GraphPartEdge;
+use crate::graph::graph_target_item::target_base::BudgetSessionGuard;
 use crate::graph::loop_::LoopRef;
 use crate::graph::loop_detector::LoopDetector;
 use crate::graph::second_pass_data::SecondPassData;
@@ -80,10 +82,7 @@ impl Graph {
             // Nested prints (newfunction renders) budget
             // against this graph's own size; see
             // `BudgetSessionGuard`.
-            let _budget_session =
-                crate::graph::graph_target_item::target_base::BudgetSessionGuard::enter(
-                    all_parts.len(),
-                );
+            let _budget_session = BudgetSessionGuard::enter(all_parts.len());
             let mut cx = PrintCx {
                 has_empty_stack_pops: &has_empty_stack_pops,
                 found_gotos: &mut gotos,
@@ -250,7 +249,7 @@ impl Graph {
     /// Formats a list as `[a, b]` (Java `pathToString`).
     #[must_use]
     pub fn path_to_string<T: std::fmt::Display>(list: &[T]) -> String {
-        let strs: Vec<String> = list.iter().map(std::string::ToString::to_string).collect();
+        let strs: Vec<String> = list.iter().map(ToString::to_string).collect();
         format!("[{}]", strs.join(", "))
     }
 
@@ -271,11 +270,11 @@ impl Graph {
     #[must_use]
     pub fn get_unique_refs_no_throw(
         part: &GraphPartRef,
-        throw_edges: &[crate::graph::graph_part_edge::GraphPartEdge],
+        throw_edges: &[GraphPartEdge],
     ) -> Vec<GraphPartRef> {
         let mut result: Vec<GraphPartRef> = Vec::new();
         for r in part.borrow().refs.clone() {
-            let edge = crate::graph::graph_part_edge::GraphPartEdge::new(r.clone(), part.clone());
+            let edge = GraphPartEdge::new(r.clone(), part.clone());
             if !throw_edges.iter().any(|known| known.edge_eq(&edge)) && !contains_part(&result, &r)
             {
                 result.push(r);

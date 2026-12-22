@@ -3,6 +3,8 @@
 //! `Graph.java`; step-7 flip onto `StmtList`).
 
 use crate::graph::graph::Graph;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 use crate::ir::Stmt;
 use crate::ir::print_arena::StmtList;
 
@@ -34,7 +36,7 @@ impl Graph {
 /// LogicalOpItem`; concrete implementors enumerated).
 /// Legacy-item version retained for not-yet-flipped
 /// consumers (deleted in S4).
-pub(crate) fn is_logical_op_item(item_id: crate::graph::item_arena::ItemId) -> bool {
+pub(crate) fn is_logical_op_item(item_id: ItemId) -> bool {
     use std::any::TypeId;
 
     use crate::graph::model::and_or_items::AndItem;
@@ -43,7 +45,7 @@ pub(crate) fn is_logical_op_item(item_id: crate::graph::item_arena::ItemId) -> b
     use crate::graph::model::not_item::NotItem;
     use crate::graph::model::true_item::TrueItem;
 
-    crate::graph::item_arena::with_item(item_id, |item| {
+    with_item(item_id, |item| {
         let type_id = item.as_any().type_id();
         type_id == TypeId::of::<TrueItem>()
             || type_id == TypeId::of::<FalseItem>()

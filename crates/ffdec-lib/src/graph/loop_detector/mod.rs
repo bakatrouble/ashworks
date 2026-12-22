@@ -23,9 +23,11 @@ pub mod select_break;
 
 use std::collections::VecDeque;
 
+use crate::graph::graph_part::part_key;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::{Loop, LoopRef};
+use crate::graph::precontinues::graph_precontinue_detector::GraphPrecontinueDetector;
 use crate::graph::prev_next_walker::PrevNextWalker;
 use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 use crate::graph::throw_state::ThrowState;
@@ -89,21 +91,16 @@ impl LoopDetector {
             let header = edge.to.clone();
             let tail = edge.from.clone();
             let body = Self::build_natural_loop(&tail, &header, &pnw);
-            if let Some(&existing_index) =
-                header_index.get(&crate::graph::graph_part::part_key(&header))
-            {
+            if let Some(&existing_index) = header_index.get(&part_key(&header)) {
                 let existing_ref = loop_by_header[existing_index].1.clone();
                 let mut existing = existing_ref.borrow_mut();
                 if !contains_part(&existing.back_edges, &tail) {
                     existing.back_edges.push(tail);
                 }
-                let mut body_keys: std::collections::HashSet<(i32, i32)> = existing
-                    .loop_body
-                    .iter()
-                    .map(crate::graph::graph_part::part_key)
-                    .collect();
+                let mut body_keys: std::collections::HashSet<(i32, i32)> =
+                    existing.loop_body.iter().map(part_key).collect();
                 for part in &body {
-                    if body_keys.insert(crate::graph::graph_part::part_key(part)) {
+                    if body_keys.insert(part_key(part)) {
                         existing.loop_body.push(part.clone());
                     }
                 }
@@ -119,10 +116,7 @@ impl LoopDetector {
                     new_loop_borrow.loop_body.clone_from(&body);
                     new_loop_borrow.back_edges.push(tail);
                 }
-                header_index.insert(
-                    crate::graph::graph_part::part_key(&header),
-                    loop_by_header.len(),
-                );
+                header_index.insert(part_key(&header), loop_by_header.len());
                 loop_by_header.push((header, new_loop.clone()));
                 loops.push(new_loop);
             }
@@ -142,8 +136,7 @@ impl LoopDetector {
         let ignored_edges =
             Self::compute_ignored_edges(loops, all_parts, switch_parts, &back_edges, &pnw);
 
-        let detector =
-            crate::graph::precontinues::graph_precontinue_detector::GraphPrecontinueDetector::new();
+        let detector = GraphPrecontinueDetector::new();
         detector.detect_precontinues(heads, all_parts, loops, throw_states);
 
         self.find_breaks(
@@ -234,14 +227,7 @@ impl LoopDetector {
         // the Vec lengths, as before.
         let body_keys: Vec<std::collections::HashSet<(i32, i32)>> = loops
             .iter()
-            .map(|loop_ref| {
-                loop_ref
-                    .borrow()
-                    .loop_body
-                    .iter()
-                    .map(crate::graph::graph_part::part_key)
-                    .collect()
-            })
+            .map(|loop_ref| loop_ref.borrow().loop_body.iter().map(part_key).collect())
             .collect();
         // Candidates in ascending body size (index order
         // for ties): the first strict superset found is
@@ -310,7 +296,7 @@ impl LoopDetector {
         for head in heads {
             opened_nodes.push_back(head.clone());
             'opened: while let Some(part) = opened_nodes.pop_front() {
-                if closed_nodes.contains(&crate::graph::graph_part::part_key(&part)) {
+                if closed_nodes.contains(&part_key(&part)) {
                     continue;
                 }
                 let refs = part.borrow().refs.clone();
@@ -324,7 +310,7 @@ impl LoopDetector {
                     opened_nodes.push_back(next.clone());
                     visited_edges.insert(edge_key(&part, next));
                 }
-                closed_nodes.insert(crate::graph::graph_part::part_key(&part));
+                closed_nodes.insert(part_key(&part));
                 part.borrow_mut().closed_time = closed_time;
                 closed_time += 1;
             }

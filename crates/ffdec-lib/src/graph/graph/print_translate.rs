@@ -19,7 +19,9 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::node::Node;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_len, sl_snapshot};
 
 impl Graph {
@@ -47,7 +49,7 @@ impl Graph {
             // of instruction translation (handlers append
             // legacy items and pop with the legacy
             // fallbacks); converted to statements below.
-            let mut out_vec: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut out_vec: Vec<ItemId> = Vec::new();
             stack.set_connected_output(
                 sl_len(current_ret),
                 Vec::new(),
@@ -64,11 +66,11 @@ impl Graph {
                 cx.static_operation,
                 cx.path,
             );
-            let connected_boxes: Vec<crate::graph::item_arena::ItemId> = stack
+            let connected_boxes: Vec<ItemId> = stack
                 .take_connected_output()
                 .unwrap_or_default()
                 .into_iter()
-                .map(crate::ir::node::Node::into_id)
+                .map(Node::into_id)
                 .collect();
             if stack.empty_pop_count > 0 {
                 cx.has_empty_stack_pops.set_val(true);

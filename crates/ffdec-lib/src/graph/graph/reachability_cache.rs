@@ -184,7 +184,7 @@ pub struct ReachabilityContext {
     throw_state_objects: Vec<*const ()>,
     throw_state_values: Vec<i32>,
     throw_targets: Vec<Option<GraphPartRef>>,
-    throwing_key_sets: Vec<std::collections::HashSet<(i32, i32), FastBuildHasher>>,
+    throwing_key_sets: Vec<HashSet<(i32, i32), FastBuildHasher>>,
 }
 
 fn opt_part_ptr_eq(a: Option<&GraphPartRef>, b: Option<&GraphPartRef>) -> bool {
@@ -201,7 +201,7 @@ fn opt_part_ptr_eq(a: Option<&GraphPartRef>, b: Option<&GraphPartRef>) -> bool {
 /// allocating comparison sets per `matches` call.
 fn throwing_keys_match(
     current: &[GraphPartRef],
-    snapshot: &std::collections::HashSet<(i32, i32), FastBuildHasher>,
+    snapshot: &HashSet<(i32, i32), FastBuildHasher>,
 ) -> bool {
     current.len() == snapshot.len()
         && current

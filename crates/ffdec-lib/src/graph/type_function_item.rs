@@ -5,7 +5,11 @@
 //! Java statics (`BOOLEAN`/`STRING`/`ARRAY`) become associated
 //! functions; `UNBOUNDED` aliases `TypeItem.UNBOUNDED`.
 
+use crate::graph::dotted_chain::java_string_hash;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -22,7 +26,7 @@ impl TypeFunctionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             base: self.base.clone(),
             full_type_name: self.full_type_name.clone(),
@@ -72,7 +76,7 @@ impl TypeFunctionItem {
     /// Java `hashCode()` shape (`83`-based over the name).
     #[must_use]
     pub fn hash_code(&self) -> i32 {
-        83 * 7 + crate::graph::dotted_chain::java_string_hash(&self.full_type_name)
+        83 * 7 + java_string_hash(&self.full_type_name)
     }
 
     /// Java `equals`: by full type name (same class in Java).
@@ -99,10 +103,7 @@ impl GraphTargetItem for TypeFunctionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -118,32 +119,23 @@ impl GraphTargetItem for TypeFunctionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, self_id: ItemId) -> ItemId {
         self_id
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<TypeFunctionItem>() {
             Some(other_type) => self.type_eq(other_type),
             None => false,
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -157,6 +149,6 @@ impl std::fmt::Display for TypeFunctionItem {
 
 /// Java `TypeFunctionItem.UNBOUNDED` alias of `TypeItem.UNBOUNDED`.
 #[must_use]
-pub fn unbounded_boxed() -> crate::graph::item_arena::ItemId {
+pub fn unbounded_boxed() -> ItemId {
     TypeItem::unbounded_boxed()
 }

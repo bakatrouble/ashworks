@@ -4,9 +4,11 @@
 //! (`propagateBreaks`/`changeBreakToBreak` moved to
 //! the IR in step 5a, `ir::propagate_*`.)
 
+use crate::graph::block::is_block_item;
 use crate::graph::block::with_block_subs_mut;
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -21,7 +23,7 @@ impl Graph {
         break_loop_id: i64,
         graph: &mut Graph,
     ) {
-        let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
+        let (_unit, _unit_guard) = ensure_unit();
         Self::change_continue_to_break_block_ids(blk, continue_loop_id, break_loop_id, graph);
     }
 
@@ -66,7 +68,7 @@ impl Graph {
         break_loop_id: i64,
         graph: &mut Graph,
     ) {
-        let (_unit, _unit_guard) = crate::graph::item_arena::ensure_unit();
+        let (_unit, _unit_guard) = ensure_unit();
         Self::change_continue_to_break_ids(items, continue_loop_id, break_loop_id, graph);
     }
 
@@ -82,7 +84,7 @@ impl Graph {
         };
         for idx in 0..items.len() {
             let id = items[idx];
-            if crate::graph::block::is_block_item(id) {
+            if is_block_item(id) {
                 Self::change_continue_to_break_block_ids(
                     id,
                     continue_loop_id,

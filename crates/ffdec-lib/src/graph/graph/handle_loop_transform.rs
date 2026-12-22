@@ -11,6 +11,7 @@ use crate::graph::graph::handle_loop::{
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::loop_::LoopRef;
 use crate::ir::print_arena::{sl_is_empty, sl_take_items};
+use crate::ir::process_ifs::check_continue_at_the_end;
 use crate::ir::{Expr, ExprKind, Stmt, UnOp};
 
 /// Exit-item predicate over IR statements (mirrors
@@ -147,7 +148,7 @@ impl Graph {
                 }
                 branch_commands.append(commands);
                 commands.clear();
-                crate::ir::process_ifs::check_continue_at_the_end(&mut branch_commands, current_id);
+                check_continue_at_the_end(&mut branch_commands, current_id);
                 let mut final_commands: Vec<Stmt> = Vec::new();
                 if !sl_is_empty(&data.precontinue_commands) {
                     let continue_count =
@@ -269,16 +270,13 @@ impl Graph {
                         std::mem::take(els)
                     }
                 };
-                crate::ir::process_ifs::check_continue_at_the_end(&mut branch_commands, current_id);
+                check_continue_at_the_end(&mut branch_commands, current_id);
                 let expr_line = expr.line;
                 if branch_commands.is_empty() {
                     commands.pop();
                     let mut new_commands = std::mem::take(commands);
                     new_commands.extend(branch_commands);
-                    crate::ir::process_ifs::check_continue_at_the_end(
-                        &mut new_commands,
-                        current_id,
-                    );
+                    check_continue_at_the_end(&mut new_commands, current_id);
                     let do_while_stmt = Stmt::DoWhile {
                         body: new_commands,
                         cond: vec![expr],

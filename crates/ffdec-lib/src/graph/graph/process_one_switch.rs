@@ -11,6 +11,7 @@ use crate::graph::model::loop_item::LoopItem;
 use crate::graph::model::switch_item::SwitchItem;
 
 use super::process_switches::is_continue_or_exit;
+use crate::graph::unit_arena::must_rc;
 
 impl Graph {
     #[expect(
@@ -39,9 +40,7 @@ impl Graph {
         let all_items = arena.borrow().get(sw_id).get_all_sub_items_recursively();
         let mut break_count = 0;
         for item in &all_items {
-            if let Some(br) = crate::graph::unit_arena::must_rc(*item)
-                .as_any()
-                .downcast_ref::<BreakItem>()
+            if let Some(br) = must_rc(*item).as_any().downcast_ref::<BreakItem>()
                 && br.loop_id == loop_id
             {
                 break_count += 1;

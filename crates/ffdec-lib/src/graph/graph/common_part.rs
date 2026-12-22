@@ -6,7 +6,11 @@
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph::Graph;
+use crate::graph::graph::reachability_cache::PartBitSet;
+use crate::graph::graph_part::part_key;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::loop_::LoopRef;
@@ -70,17 +74,11 @@ impl Graph {
         // equality: vec keeps insertion order, index map makes
         // bumps O(1) instead of linear scans.
         let mut reach_counts: Vec<PartCommon> = Vec::new();
-        let mut reach_index: std::collections::HashMap<
-            (i32, i32),
-            usize,
-            crate::graph::fast_hasher::FastBuildHasher,
-        > = crate::graph::fast_hasher::fast_hash_map();
+        let mut reach_index: std::collections::HashMap<(i32, i32), usize, FastBuildHasher> =
+            fast_hash_map();
         let mut independent_counts: Vec<(GraphPartRef, i32)> = Vec::new();
-        let mut independent_index: std::collections::HashMap<
-            (i32, i32),
-            usize,
-            crate::graph::fast_hasher::FastBuildHasher,
-        > = crate::graph::fast_hasher::fast_hash_map();
+        let mut independent_index: std::collections::HashMap<(i32, i32), usize, FastBuildHasher> =
+            fast_hash_map();
         for p in &parts {
             let mut r1: Vec<GraphPartRef> = Vec::new();
             self.get_reachable_parts(local_data, p, &mut r1, loops, throw_states);
@@ -98,7 +96,7 @@ impl Graph {
                     independent.push(p.clone());
                 }
                 for reached in &independent {
-                    let key = crate::graph::graph_part::part_key(reached);
+                    let key = part_key(reached);
                     if let Some(&at) = independent_index.get(&key) {
                         independent_counts[at].1 += 1;
                     } else {
@@ -125,7 +123,7 @@ impl Graph {
             if !case_entries.is_empty()
                 && !contains_part(case_entries, r)
                 && independent_index
-                    .get(&crate::graph::graph_part::part_key(r))
+                    .get(&part_key(r))
                     .and_then(|&at| independent_counts.get(at))
                     .map_or(0, |(_, count)| *count)
                     < 2
@@ -195,16 +193,10 @@ impl Graph {
         // up front (exact for this context); comparator and
         // dedup questions then answer by bit test instead
         // of one context prepare per pair.
-        let mut bits_map: std::collections::HashMap<
-            usize,
-            Option<crate::graph::graph::reachability_cache::PartBitSet>,
-            crate::graph::fast_hasher::FastBuildHasher,
-        > = crate::graph::fast_hasher::fast_hash_map();
-        let mut index_map: std::collections::HashMap<
-            usize,
-            usize,
-            crate::graph::fast_hasher::FastBuildHasher,
-        > = crate::graph::fast_hasher::fast_hash_map();
+        let mut bits_map: std::collections::HashMap<usize, Option<PartBitSet>, FastBuildHasher> =
+            fast_hash_map();
+        let mut index_map: std::collections::HashMap<usize, usize, FastBuildHasher> =
+            fast_hash_map();
         for candidate in &common_set {
             let ptr = Rc::as_ptr(&candidate.part).cast::<u8>() as usize;
             bits_map.entry(ptr).or_insert_with(|| {
@@ -301,14 +293,10 @@ impl Graph {
 
 fn bump(
     counts: &mut Vec<PartCommon>,
-    index: &mut std::collections::HashMap<
-        (i32, i32),
-        usize,
-        crate::graph::fast_hasher::FastBuildHasher,
-    >,
+    index: &mut std::collections::HashMap<(i32, i32), usize, FastBuildHasher>,
     part: &GraphPartRef,
 ) {
-    let key = crate::graph::graph_part::part_key(part);
+    let key = part_key(part);
     if let Some(&at) = index.get(&key) {
         counts[at].level += 1;
     } else {

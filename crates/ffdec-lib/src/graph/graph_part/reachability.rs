@@ -14,12 +14,16 @@
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph::Graph;
 use crate::graph::graph::reachability_cache::PartBitSet;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_part::part_key;
 use crate::graph::graph_part::visited::VisitedGraphParts;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_target_item::target_base::add_path_steps;
+use crate::graph::graph_target_item::target_base::check_print_budget;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
@@ -33,11 +37,7 @@ pub(crate) struct WalkContext {
     /// Blocked continue/precontinue pointers, sorted.
     pub blocked: Vec<usize>,
     /// Throw targets by throwing-part key.
-    pub throw_targets: std::collections::HashMap<
-        (i32, i32),
-        Vec<GraphPartRef>,
-        crate::graph::fast_hasher::FastBuildHasher,
-    >,
+    pub throw_targets: std::collections::HashMap<(i32, i32), Vec<GraphPartRef>, FastBuildHasher>,
 }
 
 /// Builds the [`WalkContext`] for one walk/closure.
@@ -59,8 +59,8 @@ pub(crate) fn walk_context(loops: &[LoopRef], throw_states: &[ThrowState]) -> Wa
     let mut throw_targets: std::collections::HashMap<
         (i32, i32),
         Vec<GraphPartRef>,
-        crate::graph::fast_hasher::FastBuildHasher,
-    > = crate::graph::fast_hasher::fast_hash_map();
+        FastBuildHasher,
+    > = fast_hash_map();
     for ts in throw_states {
         if ts.state == 1 {
             continue;
@@ -70,7 +70,7 @@ pub(crate) fn walk_context(loops: &[LoopRef], throw_states: &[ThrowState]) -> Wa
         };
         for throwing in &ts.throwing_parts {
             throw_targets
-                .entry(crate::graph::graph_part::part_key(throwing))
+                .entry(part_key(throwing))
                 .or_default()
                 .push(target.clone());
         }
@@ -123,7 +123,7 @@ pub fn has_path_to(
         // Abort mid-walk once the print budget is spent
         //: one call can otherwise burn far past
         // the budget between `printGraph` loop-top checks.
-        crate::graph::graph_target_item::target_base::check_print_budget();
+        check_print_budget();
         let Some(tpart) = gr.check_part(local_data, prev, &this_part) else {
             continue;
         };
@@ -158,7 +158,7 @@ pub fn has_path_to(
             }
             todo.push(p);
         }
-        if let Some(targets) = throw_targets.get(&crate::graph::graph_part::part_key(&this_part)) {
+        if let Some(targets) = throw_targets.get(&part_key(&this_part)) {
             for p in targets {
                 if let Some(bits) = reachable_parts.as_deref_mut() {
                     let index = gr.get_reachability_part_index(p);

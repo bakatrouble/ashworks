@@ -17,6 +17,7 @@ use crate::graph::graph::Graph;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 use crate::graph::translate_stack::TranslateStack;
 
 /// Typed graph-source access failure (
@@ -48,13 +49,13 @@ pub trait GraphSource {
     /// invariant; see the inventory). Callers
     /// that take positions from untrusted/input paths
     /// should prefer [`GraphSource::try_get`].
-    fn get(&self, pos: i32) -> crate::graph::item_arena::SourceId;
+    fn get(&self, pos: i32) -> SourceId;
 
     /// Item at position `pos`, typed.
     /// The default bounds-checks against [`Self::size`]
     /// before delegating to [`Self::get`]; impls whose
     /// storage bounds differ from `size` override it.
-    fn try_get(&self, pos: i32) -> Result<crate::graph::item_arena::SourceId, GraphSourceError> {
+    fn try_get(&self, pos: i32) -> Result<SourceId, GraphSourceError> {
         if pos < 0 || pos >= self.size() {
             return Err(GraphSourceError::PositionOutOfRange { pos });
         }
