@@ -55,6 +55,85 @@ pub(super) struct FinallyCtx {
     pub(super) ex_after_part: Option<GraphPartRef>,
 }
 
+struct FinallySetup {
+    finally_index: i32,
+    finally_exception: Option<ash_abc_core::structured::Exception>,
+    finally_commands: Vec<Stmt>,
+    finally_target_items: Vec<Stmt>,
+    inlined_finally: bool,
+    finally_as_unnamed: bool,
+    default_part: Option<GraphPartRef>,
+    after_part: Option<GraphPartRef>,
+    ex_after_part: Option<GraphPartRef>,
+    switch_part: Option<GraphPartRef>,
+    finally_try_target_part: Option<GraphPartRef>,
+    finally_part: Option<GraphPartRef>,
+}
+
+fn phase_finally_setup(cx: &PrintCx<'_>, ctx: &mut FinallyCtx) -> FinallySetup {
+    let finally_index = ctx.finally_index;
+    let finally_exception = ctx.finally_exception.clone();
+    let finally_commands = std::mem::take(&mut ctx.finally_commands);
+    let finally_target_items = std::mem::take(&mut ctx.finally_target_items);
+    let inlined_finally = ctx.inlined_finally;
+    let finally_as_unnamed = ctx.finally_as_unnamed;
+    let mut default_part = ctx.default_part.take();
+    let after_part = ctx.after_part.take();
+    let ex_after_part = ctx.ex_after_part.take();
+    let switch_part = {
+        let borrowed = cx.local_data.borrow();
+        borrowed
+            .as_any()
+            .downcast_ref::<Avm2LocalData>()
+            .and_then(|data| data.ignored_switches.get(&finally_index).cloned())
+    };
+    if switch_part.is_some() {
+        let borrowed = cx.local_data.borrow();
+        if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
+            default_part = data.default_parts.get(&finally_index).cloned();
+        }
+    }
+    {
+        let mut borrowed = cx.local_data.borrow_mut();
+        if let Some(data) = borrowed.as_any_mut().downcast_mut::<Avm2LocalData>() {
+            data.finally_index_to_default_graph_part
+                .insert(finally_index, default_part.clone());
+        }
+    }
+    let finally_try_target_part = {
+        let borrowed = cx.local_data.borrow();
+        borrowed
+            .as_any()
+            .downcast_ref::<Avm2LocalData>()
+            .and_then(|data| data.finally_target_parts.get(&finally_index).cloned())
+    };
+    let finally_part: Option<GraphPartRef> = if switch_part.is_some() {
+        let borrowed = cx.local_data.borrow();
+        borrowed
+            .as_any()
+            .downcast_ref::<Avm2LocalData>()
+            .and_then(|data| data.finally_body_parts.get(&finally_index).cloned())
+    } else {
+        finally_try_target_part
+            .as_ref()
+            .and_then(|target| target.borrow().next_parts.first().cloned())
+    };
+    FinallySetup {
+        finally_index,
+        finally_exception,
+        finally_commands,
+        finally_target_items,
+        inlined_finally,
+        finally_as_unnamed,
+        default_part,
+        after_part,
+        ex_after_part,
+        switch_part,
+        finally_try_target_part,
+        finally_part,
+    }
+}
+
 impl Avm2Graph {
     /// Java `checkTry` finally branch.
     #[expect(
@@ -73,56 +152,21 @@ impl Avm2Graph {
         stop_part_kind: &[StopPartKind],
         ctx: &mut FinallyCtx,
     ) {
-        let finally_index = ctx.finally_index;
-        let finally_exception = ctx.finally_exception.clone();
         let mut try_commands: Vec<Stmt>;
-        let mut finally_commands = std::mem::take(&mut ctx.finally_commands);
-        let mut finally_target_items = std::mem::take(&mut ctx.finally_target_items);
-        let mut inlined_finally = ctx.inlined_finally;
-        let mut finally_as_unnamed = ctx.finally_as_unnamed;
-        let mut default_part = ctx.default_part.take();
-
-        let mut after_part = ctx.after_part.take();
-        let mut ex_after_part = ctx.ex_after_part.take();
-        let switch_part = {
-            let borrowed = cx.local_data.borrow();
-            borrowed
-                .as_any()
-                .downcast_ref::<Avm2LocalData>()
-                .and_then(|data| data.ignored_switches.get(&finally_index).cloned())
-        };
-        if switch_part.is_some() {
-            let borrowed = cx.local_data.borrow();
-            if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
-                default_part = data.default_parts.get(&finally_index).cloned();
-            }
-        }
-        {
-            let mut borrowed = cx.local_data.borrow_mut();
-            if let Some(data) = borrowed.as_any_mut().downcast_mut::<Avm2LocalData>() {
-                data.finally_index_to_default_graph_part
-                    .insert(finally_index, default_part.clone());
-            }
-        }
-        let finally_try_target_part = {
-            let borrowed = cx.local_data.borrow();
-            borrowed
-                .as_any()
-                .downcast_ref::<Avm2LocalData>()
-                .and_then(|data| data.finally_target_parts.get(&finally_index).cloned())
-        };
-        let finally_part: Option<GraphPartRef> = if switch_part.is_some() {
-            let borrowed = cx.local_data.borrow();
-            borrowed
-                .as_any()
-                .downcast_ref::<Avm2LocalData>()
-                .and_then(|data| data.finally_body_parts.get(&finally_index).cloned())
-        } else {
-            finally_try_target_part
-                .as_ref()
-                .and_then(|target| target.borrow().next_parts.first().cloned())
-        };
-
+        let FinallySetup {
+            finally_index,
+            finally_exception,
+            mut finally_commands,
+            mut finally_target_items,
+            mut inlined_finally,
+            mut finally_as_unnamed,
+            default_part,
+            mut after_part,
+            mut ex_after_part,
+            switch_part,
+            finally_try_target_part,
+            finally_part,
+        } = phase_finally_setup(cx, ctx);
         if let Some(finally_target) = &finally_try_target_part {
             let mut st2 = stack.clone();
             st2.clear();
@@ -193,7 +237,6 @@ impl Avm2Graph {
                 inlined_finally = true;
             }
         }
-
         let mut try_stop_part: Vec<GraphPartRef> = stop_part.to_vec();
         let mut try_stop_part_kind: Vec<StopPartKind> = stop_part_kind.to_vec();
         if let Some(part_ref) = &finally_part {
@@ -247,7 +290,6 @@ impl Avm2Graph {
                 try_stop_part_kind.push(StopPartKind::Other);
             }
         }
-
         let ret_cell = print_graph_inner(
             graph,
             cx,
@@ -267,7 +309,6 @@ impl Avm2Graph {
         }) {
             try_commands.pop();
         }
-
         let mut finally_stop_part: Vec<GraphPartRef> = stop_part.to_vec();
         let mut finally_stop_part_kind: Vec<StopPartKind> = stop_part_kind.to_vec();
         if let Some(switch_ref) = &switch_part {
