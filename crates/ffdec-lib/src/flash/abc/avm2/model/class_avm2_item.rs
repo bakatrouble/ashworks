@@ -14,6 +14,12 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
 
 /// Class item (Java `ClassAVM2Item`).
 #[derive(Debug)]
@@ -23,7 +29,7 @@ pub struct ClassAvm2Item {
     /// `Multiname` field, held as its pool index).
     pub class_name_index: Option<i32>,
     /// Class name chain (Java `classNameAsStr`).
-    pub class_name_as_str: Option<crate::graph::dotted_chain::DottedChain>,
+    pub class_name_as_str: Option<DottedChain>,
 }
 
 impl ClassAvm2Item {
@@ -31,7 +37,7 @@ impl ClassAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             class_name_index: self.class_name_index,
@@ -59,11 +65,7 @@ impl ClassAvm2Item {
     #[must_use]
     pub fn new_with_multiname_index(class_name_index: i32) -> Self {
         Self {
-            avm2: Avm2ItemBase::new(
-                None,
-                None,
-                crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
-            ),
+            avm2: Avm2ItemBase::new(None, None, PRECEDENCE_PRIMARY),
             class_name_index: Some(class_name_index),
             class_name_as_str: None,
         }
@@ -72,13 +74,9 @@ impl ClassAvm2Item {
     /// Constructs the item from a name chain (Java
     /// `ClassAVM2Item(DottedChain)` constructor).
     #[must_use]
-    pub fn new_with_name(class_name_as_str: crate::graph::dotted_chain::DottedChain) -> Self {
+    pub fn new_with_name(class_name_as_str: DottedChain) -> Self {
         Self {
-            avm2: Avm2ItemBase::new(
-                None,
-                None,
-                crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
-            ),
+            avm2: Avm2ItemBase::new(None, None, PRECEDENCE_PRIMARY),
             class_name_index: None,
             class_name_as_str: Some(class_name_as_str),
         }
@@ -94,10 +92,7 @@ impl GraphTargetItem for ClassAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -118,13 +113,7 @@ impl GraphTargetItem for ClassAvm2Item {
             let printed = if local_data.fully_qualified_names.contains(chain) {
                 chain.to_printable_string(&mut used, None, true)
             } else {
-                crate::flash::identifiers_deobfuscation::print::print_identifier(
-                    None,
-                    &mut used,
-                    true,
-                    chain.get_last(),
-                    &[],
-                )
+                print_identifier(None, &mut used, true, chain.get_last(), &[])
             };
             return ItemTokens::literal_as3(&printed);
         }
@@ -155,14 +144,11 @@ impl GraphTargetItem for ClassAvm2Item {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<ClassAvm2Item>()
@@ -172,18 +158,12 @@ impl GraphTargetItem for ClassAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

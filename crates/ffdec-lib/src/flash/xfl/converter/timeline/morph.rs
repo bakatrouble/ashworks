@@ -12,7 +12,23 @@ use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 
 use super::morph_records::morph_records;
 use super::shape_element;
+use crate::flash::tags::define_morph_shape_tag::DefineMorphShapeTag;
+use crate::flash::tags::define_morph_shape2_tag::DefineMorphShape2Tag;
+use crate::flash::types::focal_gradient::FocalGradient;
+use crate::flash::types::grad_record::GradRecord;
+use crate::flash::types::gradient::Gradient;
+use crate::flash::types::line_style::LineStyle;
+use crate::flash::types::line_style2::LineStyle2;
+use crate::flash::types::morph_fill_style::MorphFillGradient;
+use crate::flash::types::morph_fill_style::MorphFillStyle;
+use crate::flash::types::morph_line_style_array::MorphLineStyleArray;
+use crate::flash::types::morph_line_style2::MorphLineStyle2;
+use crate::flash::types::rgba::Rgba;
+use crate::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord;
+use crate::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
 use crate::flash::xfl::converter::context::Converter;
+use crate::flash::xfl::converter::shape::convert_shape_planes;
+use crate::flash::xfl::converter::shape::matrix_abcd;
 
 pub(crate) fn morph_pose(
     tag: &ResolvedTag,
@@ -60,12 +76,8 @@ pub(super) fn lerp_i32(start: i32, end: i32, ratio: i32) -> i32 {
     start + ((f64::from(end - start) * f64::from(ratio) / 65535.0).round() as i32)
 }
 
-fn lerp_color(
-    start: &crate::flash::types::rgba::Rgba,
-    end: &crate::flash::types::rgba::Rgba,
-    ratio: i32,
-) -> crate::flash::types::rgba::Rgba {
-    crate::flash::types::rgba::Rgba {
+fn lerp_color(start: &Rgba, end: &Rgba, ratio: i32) -> Rgba {
+    Rgba {
         red: lerp_i32(start.red, end.red, ratio),
         green: lerp_i32(start.green, end.green, ratio),
         blue: lerp_i32(start.blue, end.blue, ratio),
@@ -78,8 +90,8 @@ fn lerp_color(
     reason = "Java float matrix lerp stored in the SWF float model"
 )]
 fn lerp_matrix(start: &Matrix, end: &Matrix, ratio: i32) -> Matrix {
-    let (a1, b1, c1, d1) = crate::flash::xfl::converter::shape::matrix_abcd(start);
-    let (a2, b2, c2, d2) = crate::flash::xfl::converter::shape::matrix_abcd(end);
+    let (a1, b1, c1, d1) = matrix_abcd(start);
+    let (a2, b2, c2, d2) = matrix_abcd(end);
     let lerp_f = |s: f64, e: f64| -> f32 {
         (s + (e - s) * f64::from(ratio.clamp(0, 65535)) / 65535.0) as f32
     };
@@ -96,46 +108,39 @@ fn lerp_matrix(start: &Matrix, end: &Matrix, ratio: i32) -> Matrix {
     }
 }
 
-fn morph_fill_at(
-    f: &crate::flash::types::morph_fill_style::MorphFillStyle,
-    ratio: i32,
-) -> FillStyle {
+fn morph_fill_at(f: &MorphFillStyle, ratio: i32) -> FillStyle {
     use crate::flash::types::fill_style::FillGradient;
     let gradient = f.gradient.as_ref().map(|g| match g {
-        crate::flash::types::morph_fill_style::MorphFillGradient::Gradient(mg) => {
-            FillGradient::Gradient(crate::flash::types::gradient::Gradient {
-                spread_mode: mg.spread_mode,
-                interpolation_mode: mg.interpolation_mode,
-                gradient_records: mg
-                    .gradient_records
-                    .iter()
-                    .map(|r| crate::flash::types::grad_record::GradRecord {
-                        ratio: lerp_i32(r.start_ratio, r.end_ratio, ratio),
-                        in_shape3: true,
-                        color: lerp_color(&r.start_color, &r.end_color, ratio),
-                    })
-                    .collect(),
-            })
-        }
-        crate::flash::types::morph_fill_style::MorphFillGradient::Focal(mg) => {
-            FillGradient::Focal(crate::flash::types::focal_gradient::FocalGradient {
-                spread_mode: mg.spread_mode,
-                interpolation_mode: mg.interpolation_mode,
-                gradient_records: mg
-                    .gradient_records
-                    .iter()
-                    .map(|r| crate::flash::types::grad_record::GradRecord {
-                        ratio: lerp_i32(r.start_ratio, r.end_ratio, ratio),
-                        in_shape3: true,
-                        color: lerp_color(&r.start_color, &r.end_color, ratio),
-                    })
-                    .collect(),
-                focal_point: mg.start_focal_point
-                    + (mg.end_focal_point - mg.start_focal_point)
-                        * f32::from(u16::try_from(ratio.clamp(0, 65535)).unwrap_or(0))
-                        / 65535.0,
-            })
-        }
+        MorphFillGradient::Gradient(mg) => FillGradient::Gradient(Gradient {
+            spread_mode: mg.spread_mode,
+            interpolation_mode: mg.interpolation_mode,
+            gradient_records: mg
+                .gradient_records
+                .iter()
+                .map(|r| GradRecord {
+                    ratio: lerp_i32(r.start_ratio, r.end_ratio, ratio),
+                    in_shape3: true,
+                    color: lerp_color(&r.start_color, &r.end_color, ratio),
+                })
+                .collect(),
+        }),
+        MorphFillGradient::Focal(mg) => FillGradient::Focal(FocalGradient {
+            spread_mode: mg.spread_mode,
+            interpolation_mode: mg.interpolation_mode,
+            gradient_records: mg
+                .gradient_records
+                .iter()
+                .map(|r| GradRecord {
+                    ratio: lerp_i32(r.start_ratio, r.end_ratio, ratio),
+                    in_shape3: true,
+                    color: lerp_color(&r.start_color, &r.end_color, ratio),
+                })
+                .collect(),
+            focal_point: mg.start_focal_point
+                + (mg.end_focal_point - mg.start_focal_point)
+                    * f32::from(u16::try_from(ratio.clamp(0, 65535)).unwrap_or(0))
+                    / 65535.0,
+        }),
     });
     FillStyle {
         fill_style_type: f.fill_style_type,
@@ -163,76 +168,61 @@ fn morph_fill_at(
     }
 }
 
-fn morph_lines_v1(
-    t: &crate::flash::tags::define_morph_shape_tag::DefineMorphShapeTag,
-    ratio: i32,
-) -> LineStyleArray {
+fn morph_lines_v1(t: &DefineMorphShapeTag, ratio: i32) -> LineStyleArray {
     match &t.morph_line_styles {
-        crate::flash::types::morph_line_style_array::MorphLineStyleArray::V1(list) => {
-            LineStyleArray::V1(
-                list.iter()
-                    .map(|l| crate::flash::types::line_style::LineStyle {
-                        width: lerp_i32(l.start_width, l.end_width, ratio),
-                        color: Some(lerp_color(&l.start_color, &l.end_color, ratio)),
-                    })
-                    .collect(),
-            )
-        }
-        crate::flash::types::morph_line_style_array::MorphLineStyleArray::V2(list) => {
-            LineStyleArray::V1(
-                list.iter()
-                    .map(|l| crate::flash::types::line_style::LineStyle {
-                        width: lerp_i32(l.start_width, l.end_width, ratio),
-                        color: l
-                            .start_color
-                            .as_ref()
-                            .zip(l.end_color.as_ref())
-                            .map(|(s, e)| lerp_color(s, e, ratio))
-                            .or(l.start_color),
-                    })
-                    .collect(),
-            )
-        }
+        MorphLineStyleArray::V1(list) => LineStyleArray::V1(
+            list.iter()
+                .map(|l| LineStyle {
+                    width: lerp_i32(l.start_width, l.end_width, ratio),
+                    color: Some(lerp_color(&l.start_color, &l.end_color, ratio)),
+                })
+                .collect(),
+        ),
+        MorphLineStyleArray::V2(list) => LineStyleArray::V1(
+            list.iter()
+                .map(|l| LineStyle {
+                    width: lerp_i32(l.start_width, l.end_width, ratio),
+                    color: l
+                        .start_color
+                        .as_ref()
+                        .zip(l.end_color.as_ref())
+                        .map(|(s, e)| lerp_color(s, e, ratio))
+                        .or(l.start_color),
+                })
+                .collect(),
+        ),
     }
 }
 
-fn morph_lines_v2(
-    t: &crate::flash::tags::define_morph_shape2_tag::DefineMorphShape2Tag,
-    ratio: i32,
-) -> LineStyleArray {
+fn morph_lines_v2(t: &DefineMorphShape2Tag, ratio: i32) -> LineStyleArray {
     match &t.morph_line_styles {
-        crate::flash::types::morph_line_style_array::MorphLineStyleArray::V2(list) => {
+        MorphLineStyleArray::V2(list) => {
             LineStyleArray::V2(list.iter().map(|l| morph_line2_at(l, ratio)).collect())
         }
-        crate::flash::types::morph_line_style_array::MorphLineStyleArray::V1(list) => {
-            LineStyleArray::V2(
-                list.iter()
-                    .map(|l| crate::flash::types::line_style2::LineStyle2 {
-                        width: lerp_i32(l.start_width, l.end_width, ratio),
-                        start_cap_style: 0,
-                        join_style: 0,
-                        has_fill_flag: false,
-                        no_h_scale_flag: false,
-                        no_v_scale_flag: false,
-                        pixel_hinting_flag: false,
-                        reserved: 0,
-                        no_close: false,
-                        end_cap_style: 0,
-                        miter_limit_factor: 3.0,
-                        color: Some(lerp_color(&l.start_color, &l.end_color, ratio)),
-                        fill_type: None,
-                    })
-                    .collect(),
-            )
-        }
+        MorphLineStyleArray::V1(list) => LineStyleArray::V2(
+            list.iter()
+                .map(|l| LineStyle2 {
+                    width: lerp_i32(l.start_width, l.end_width, ratio),
+                    start_cap_style: 0,
+                    join_style: 0,
+                    has_fill_flag: false,
+                    no_h_scale_flag: false,
+                    no_v_scale_flag: false,
+                    pixel_hinting_flag: false,
+                    reserved: 0,
+                    no_close: false,
+                    end_cap_style: 0,
+                    miter_limit_factor: 3.0,
+                    color: Some(lerp_color(&l.start_color, &l.end_color, ratio)),
+                    fill_type: None,
+                })
+                .collect(),
+        ),
     }
 }
 
-fn morph_line2_at(
-    l: &crate::flash::types::morph_line_style2::MorphLineStyle2,
-    ratio: i32,
-) -> crate::flash::types::line_style2::LineStyle2 {
-    crate::flash::types::line_style2::LineStyle2 {
+fn morph_line2_at(l: &MorphLineStyle2, ratio: i32) -> LineStyle2 {
+    LineStyle2 {
         width: lerp_i32(l.start_width, l.end_width, ratio),
         start_cap_style: l.start_cap_style,
         join_style: l.join_style,
@@ -254,9 +244,7 @@ fn morph_line2_at(
     }
 }
 
-pub(super) fn straight_to_curve(
-    sr: &crate::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord,
-) -> crate::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord {
+pub(super) fn straight_to_curve(sr: &StraightEdgeRecord) -> CurvedEdgeRecord {
     // SHAPERECORD.straightToCurve (Java): control
     // delta is half (integer division), anchor
     // delta is the remainder; deltas are the
@@ -267,7 +255,7 @@ pub(super) fn straight_to_curve(
     } else {
         0
     };
-    crate::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord {
+    CurvedEdgeRecord {
         num_bits: 0,
         control_delta_x: dx / 2,
         control_delta_y: dy / 2,
@@ -288,7 +276,7 @@ pub(super) fn morph_elements(
     let Some((records, fills, strokes, shape_num)) = morph_pose(&tag, ratio) else {
         return Vec::new();
     };
-    let planes = crate::flash::xfl::converter::shape::convert_shape_planes(
+    let planes = convert_shape_planes(
         converter, mat, shape_num, &records, &fills, &strokes, true, false,
     );
     planes

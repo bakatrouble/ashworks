@@ -11,6 +11,9 @@ use ash_abc_core::structured::Abc;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
 use super::{AbcIndexing, ClassIndexRec, PropertyDef, TypeRef};
+use crate::flash::exporters::script::dependency_parser::abc_helpers::find_script_private_namespace;
+use crate::flash::helpers::utf8_helper::utf8_decode;
+use crate::graph::dotted_chain::DottedChain;
 
 impl AbcIndexing {
     /// Class record by `(abc_pos, index)`
@@ -29,7 +32,7 @@ impl AbcIndexing {
     #[must_use]
     pub fn find_property_type(
         &self,
-        cls_chain: &crate::graph::dotted_chain::DottedChain,
+        cls_chain: &DottedChain,
         prop_name: &str,
         ns_index: i32,
     ) -> TypeRef {
@@ -49,7 +52,7 @@ impl AbcIndexing {
     #[must_use]
     pub fn find_property_call_type(
         &self,
-        cls_chain: &crate::graph::dotted_chain::DottedChain,
+        cls_chain: &DottedChain,
         prop_name: &str,
         ns_index: i32,
     ) -> TypeRef {
@@ -77,7 +80,7 @@ impl AbcIndexing {
     )]
     pub fn find_property_type_or_call_type(
         &self,
-        cls_chain: &crate::graph::dotted_chain::DottedChain,
+        cls_chain: &DottedChain,
         prop_name: &str,
         ns_index: i32,
         abc_pos: Option<usize>,
@@ -111,7 +114,7 @@ impl AbcIndexing {
         abc: &Rc<Abc>,
         script_index: i32,
         multiname_index: i32,
-    ) -> Option<crate::graph::dotted_chain::DottedChain> {
+    ) -> Option<DottedChain> {
         use ash_abc_core::constant_pool::Multiname as PoolMultiname;
 
         let pool = Avm2ConstantPool::new(abc.clone());
@@ -138,12 +141,7 @@ impl AbcIndexing {
         } else {
             let pkg_name = pkg.to_raw_string();
             if !qname_id_exists(abc, &member, 22, &pkg_name)
-                || crate::flash::exporters::script::dependency_parser::abc_helpers::find_script_private_namespace(
-                    abc,
-                    &pkg_name,
-                    script_index,
-                )
-                .is_some()
+                || find_script_private_namespace(abc, &pkg_name, script_index).is_some()
             {
                 return None;
             }
@@ -162,7 +160,7 @@ fn qname_id_exists(abc: &Abc, name: &str, kind: i32, pkg: &str) -> bool {
 
     let mut name_id = 0_u32;
     for (index, entry) in abc.pool.strings.iter().enumerate() {
-        if crate::flash::helpers::utf8_helper::utf8_decode(entry) == name {
+        if utf8_decode(entry) == name {
             name_id = u32::try_from(index).unwrap_or(u32::MAX);
             break;
         }
@@ -172,7 +170,7 @@ fn qname_id_exists(abc: &Abc, name: &str, kind: i32, pkg: &str) -> bool {
     }
     let mut pkg_id = 0_u32;
     for (index, entry) in abc.pool.strings.iter().enumerate() {
-        if crate::flash::helpers::utf8_helper::utf8_decode(entry) == pkg {
+        if utf8_decode(entry) == pkg {
             pkg_id = u32::try_from(index).unwrap_or(u32::MAX);
             break;
         }

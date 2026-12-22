@@ -21,15 +21,20 @@ use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_code::to_source_output::ToSourceParams;
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::dotted_chain::DottedChain;
+use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::graph::Graph;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source::GraphSource;
+use crate::graph::graph_source::GraphSourceError;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 use crate::graph::translate_stack::TranslateStack;
+use crate::graph::unit_arena::alloc_source_current;
 
 /// AVM2 graph source (Java `AVM2GraphSource`).
 pub struct Avm2GraphSource {
@@ -42,8 +47,7 @@ pub struct Avm2GraphSource {
     /// Script index (Java `scriptIndex`).
     pub script_index: i32,
     /// Local registers, shared (Java `localRegs`).
-    pub local_regs:
-        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>>,
+    pub local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
     /// ABC (Java `abc`).
     pub abc: Rc<Abc>,
     /// Method body (Java `body`).
@@ -55,7 +59,7 @@ pub struct Avm2GraphSource {
     pub fully_qualified_names: Vec<DottedChain>,
     /// Local register assignment ips, shared (Java
     /// `localRegAssignmentIps`).
-    pub local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
+    pub local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
     /// Graph start IP (Java `GraphSource.startIp`).
     start_ip: Cell<i32>,
     /// Immutable snapshot handed to `InsTranslateCtx.code`
@@ -80,14 +84,12 @@ impl Avm2GraphSource {
         is_static: bool,
         script_index: i32,
         class_index: i32,
-        local_regs: Rc<
-            RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>,
-        >,
+        local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
         abc: Rc<Abc>,
         body: Option<Rc<MethodBody>>,
         local_reg_names: HashMap<i32, String>,
         fully_qualified_names: Vec<DottedChain>,
-        local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
+        local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
     ) -> Self {
         code.borrow_mut().calculate_debug_file_line(&abc);
         let code_snapshot = Rc::new(code.borrow().dup());
@@ -127,30 +129,23 @@ impl GraphSource for Avm2GraphSource {
         i32::try_from(self.code.borrow().code.len()).unwrap_or(i32::MAX)
     }
 
-    fn get(&self, pos: i32) -> crate::graph::item_arena::SourceId {
+    fn get(&self, pos: i32) -> SourceId {
         let borrowed = self.code.borrow();
         let index = usize::try_from(pos).unwrap_or(0);
         match borrowed.code.get(index) {
-            Some(ins) => crate::graph::unit_arena::alloc_source_current(Rc::new(ins.dup())),
+            Some(ins) => alloc_source_current(Rc::new(ins.dup())),
             // Java throws IndexOutOfBoundsException here.
             None => panic!("graph source position {pos} out of range"),
         }
     }
 
-    fn try_get(
-        &self,
-        pos: i32,
-    ) -> Result<crate::graph::item_arena::SourceId, crate::graph::graph_source::GraphSourceError>
-    {
+    fn try_get(&self, pos: i32) -> Result<SourceId, GraphSourceError> {
         let borrowed = self.code.borrow();
-        let index = usize::try_from(pos).map_err(|_| {
-            crate::graph::graph_source::GraphSourceError::PositionOutOfRange { pos }
-        })?;
+        let index =
+            usize::try_from(pos).map_err(|_| GraphSourceError::PositionOutOfRange { pos })?;
         match borrowed.code.get(index) {
-            Some(ins) => Ok(crate::graph::unit_arena::alloc_source_current(Rc::new(
-                ins.dup(),
-            ))),
-            None => Err(crate::graph::graph_source::GraphSourceError::PositionOutOfRange { pos }),
+            Some(ins) => Ok(alloc_source_current(Rc::new(ins.dup()))),
+            None => Err(GraphSourceError::PositionOutOfRange { pos }),
         }
     }
 
@@ -169,9 +164,7 @@ impl GraphSource for Avm2GraphSource {
         let index = usize::try_from(pos).unwrap_or(usize::MAX);
         match borrowed.code.get(index) {
             Some(ins) => {
-                let constants = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(
-                    self.abc.clone(),
-                );
+                let constants = Avm2ConstantPool::new(self.abc.clone());
                 ins.to_string_no_address(&constants, &self.fully_qualified_names)
             }
             None => String::new(),

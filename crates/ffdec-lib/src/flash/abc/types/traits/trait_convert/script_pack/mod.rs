@@ -39,6 +39,10 @@ pub mod batch_settings_seq;
 pub mod method_prefetch;
 pub mod source;
 
+use crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER;
+use crate::flash::abc::types::traits::trait_convert::TRAIT_UNKNOWN;
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::flash::search::MethodId;
 pub use batch::{
     BatchPackError, BatchPackOutcome, to_source_packs_parallel, to_source_packs_sequential,
 };
@@ -109,7 +113,7 @@ impl ScriptPack {
     /// `ScriptPack.getMethodInfos`, ScriptPack.java:1100-1109):
     /// the script initializer first, then each pack
     /// trait with `TRAIT_UNKNOWN` at class index -1.
-    pub fn get_method_infos(&self, method_infos: &mut Vec<crate::flash::search::MethodId>) {
+    pub fn get_method_infos(&self, method_infos: &mut Vec<MethodId>) {
         let Some(script) = self
             .abc
             .scripts
@@ -117,8 +121,8 @@ impl ScriptPack {
         else {
             return;
         };
-        method_infos.push(crate::flash::search::MethodId::new(
-            crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER,
+        method_infos.push(MethodId::new(
+            TRAIT_SCRIPT_INITIALIZER,
             -1,
             i32::try_from(script.init_method).unwrap_or(i32::MAX),
         ));
@@ -129,7 +133,7 @@ impl ScriptPack {
             super::method_infos::trait_get_method_infos(
                 &self.abc,
                 trait_,
-                crate::flash::abc::types::traits::trait_convert::TRAIT_UNKNOWN,
+                TRAIT_UNKNOWN,
                 -1,
                 method_infos,
             );
@@ -156,13 +160,7 @@ impl ScriptPack {
         // `makeFileName` percent-escapes file-invalid
         // characters (Helper.java:1004-1038).
         let mut used: HashSet<String> = HashSet::new();
-        let printed_name = crate::flash::identifiers_deobfuscation::print::print_identifier(
-            swf,
-            &mut used,
-            true,
-            &self.script_name,
-            &[],
-        );
+        let printed_name = print_identifier(swf, &mut used, true, &self.script_name, &[]);
         let file_name = format!("{}{extension}", make_file_name(&printed_name));
         if package_path.is_empty() {
             file_name

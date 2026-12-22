@@ -47,6 +47,7 @@ use super::super::flasm_lexer::FlasmLexer;
 use super::complex_ctors;
 use super::field_ctors;
 use super::swf_profile::SwfProfile;
+use crate::flash::action::swf4::ActionSetTarget2;
 
 /// Parses one action by instruction name (Java
 /// `ASMParser.parseAction`, private static).
@@ -105,7 +106,7 @@ pub(super) fn parse_action(
         "randomnumber" => Box::new(ActionRandomNumber::new()),
         "removesprite" => Box::new(ActionRemoveSprite::new()),
         "setproperty" => Box::new(ActionSetProperty::new()),
-        "settarget2" => Box::new(crate::flash::action::swf4::ActionSetTarget2::new(charset)),
+        "settarget2" => Box::new(ActionSetTarget2::new(charset)),
         "setvariable" => Box::new(ActionSetVariable::new()),
         "startdrag" => Box::new(ActionStartDrag::new()),
         "stringadd" => Box::new(ActionStringAdd::new()),

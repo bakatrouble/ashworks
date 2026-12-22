@@ -24,6 +24,8 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
 string_command!(
     GotoLabelActionItem,
     label,
@@ -49,8 +51,8 @@ impl GotoFrameActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         frame: i32,
     ) -> Self {
         Self {
@@ -73,10 +75,7 @@ impl GraphTargetItem for GotoFrameActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -101,21 +100,18 @@ impl GraphTargetItem for GotoFrameActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<GotoFrameActionItem>()
             .is_some_and(|other_item| self.frame == other_item.frame)
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         self.item_equals(other)
     }
 
@@ -124,10 +120,7 @@ impl GraphTargetItem for GotoFrameActionItem {
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -163,8 +156,8 @@ impl GetURLActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         url_string: String,
         target_string: String,
     ) -> Self {
@@ -189,10 +182,7 @@ impl GraphTargetItem for GetURLActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -224,14 +214,11 @@ impl GraphTargetItem for GetURLActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<GetURLActionItem>() {
             Some(other_item) => {
                 self.url_string == other_item.url_string
@@ -241,7 +228,7 @@ impl GraphTargetItem for GetURLActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         self.item_equals(other)
     }
 
@@ -250,10 +237,7 @@ impl GraphTargetItem for GetURLActionItem {
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

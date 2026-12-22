@@ -15,12 +15,13 @@ use write_fonts::tables::loca::{Loca, LocaFormat};
 use super::FontTagRef;
 use super::outlines::{clamp_u16, mapped_codes, points_bbox, raw_contours, transform_point};
 use crate::flash::swf::Swf;
+use write_fonts::tables::glyf::Glyf;
 
 /// Built glyph tables + aggregate metrics,
 /// ready for `super` table assembly.
 pub(super) struct BuiltGlyphs {
     /// Compiled `glyf` table.
-    pub(super) glyf: write_fonts::tables::glyf::Glyf,
+    pub(super) glyf: Glyf,
     /// Compiled `loca` table.
     pub(super) loca: Loca,
     /// Loca format for the `head` table.

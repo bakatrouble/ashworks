@@ -9,12 +9,14 @@ use crate::graph::type_item::TypeItem;
 use crate::flash::abc::avm2::model::avm2_item::{Avm2Item, Avm2ItemBase};
 
 use super::declaration_avm2_item::DeclarationAvm2Item;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 
 /// Whether a declared type is bounded (Java
 /// `type != null && !type.equals(TypeItem.UNBOUNDED) &&
 /// !type.equals(TypeItem.UNKNOWN)`).
-pub(super) fn type_is_bounded(item: crate::graph::item_arena::ItemId) -> bool {
-    crate::graph::item_arena::with_item(item, |item| {
+pub(super) fn type_is_bounded(item: ItemId) -> bool {
+    with_item(item, |item| {
         match item.as_any().downcast_ref::<TypeItem>() {
             None => true,
             Some(type_item) => {
@@ -29,10 +31,10 @@ pub(super) fn type_is_bounded(item: crate::graph::item_arena::ItemId) -> bool {
 /// Declared type for src-data (Java
 /// `(type instanceof TypeItem) ? ((TypeItem) type)
 /// .fullTypeName: DottedChain.ALL`).
-pub(super) fn declared_type_of(type_item: Option<crate::graph::item_arena::ItemId>) -> DottedChain {
+pub(super) fn declared_type_of(type_item: Option<ItemId>) -> DottedChain {
     let found = type_item
         .and_then(|id| {
-            crate::graph::item_arena::with_item(id, |item| {
+            with_item(id, |item| {
                 item.as_any()
                     .downcast_ref::<TypeItem>()
                     .map(|t| t.full_type_name.clone())

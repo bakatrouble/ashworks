@@ -20,6 +20,14 @@ use crate::ir::Stmt;
 use super::super::namespaces::GeneratedNamespaces;
 use super::class::trait_decl_stmt;
 use super::class_setup::initializer_body;
+use crate::flash::abc::types::convert_data::TraitKey;
+use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
+use crate::flash::abc::types::method_cache::CachedMethod;
+use crate::flash::abc::types::method_cache::MethodCacheKey;
+use crate::flash::abc::types::method_cache::cached_or_convert;
+use crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER;
+use crate::flash::abc::types::traits::trait_convert::write_imports::ImportBlock;
+use crate::ir::names::PrintCtx;
 
 #[allow(
     clippy::too_many_arguments,
@@ -123,9 +131,7 @@ fn include_stmts(
 }
 
 /// Top-level import/use directive statements.
-fn directive_stmts(
-    block: &crate::flash::abc::types::traits::trait_convert::write_imports::ImportBlock,
-) -> Vec<Stmt> {
+fn directive_stmts(block: &ImportBlock) -> Vec<Stmt> {
     let mut out = Vec::new();
     for name in &block.import_names {
         out.push(Stmt::As3Import(Rc::from(name.as_str())));
@@ -241,9 +247,7 @@ pub fn script_pack_stmts(
         ));
     }
     for trait_ in &remaining {
-        if convert_data.has_assigned_value(&crate::flash::abc::types::convert_data::TraitKey::of(
-            trait_,
-        )) {
+        if convert_data.has_assigned_value(&TraitKey::of(trait_)) {
             continue;
         }
         if is_package_kind(simple_kind(&pool, trait_)) {
@@ -306,41 +310,39 @@ fn sinit_stmt(
     used_deobfuscations: &HashSet<String>,
 ) -> Option<Stmt> {
     let body_rc = find_body_rc(abc, script.init_method)?;
-    let key = crate::flash::abc::types::method_cache::MethodCacheKey {
+    let key = MethodCacheKey {
         method: script.init_method,
         class_index: -1,
         script_index: pack.script_index,
         is_static: true,
-        initializer: crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER,
+        initializer: TRAIT_SCRIPT_INITIALIZER,
     };
-    let cached =
-        crate::flash::abc::types::method_cache::cached_or_convert(convert_data, key, |cd| {
-            let mut seen: HashSet<i32> = HashSet::new();
-            let (items, local_reg_names) =
-                crate::flash::abc::types::method_body::convert_method_body_items_with_names(
-                    abc,
-                    abc_index,
-                    &body_rc,
-                    swf_version,
-                    pack.script_index,
-                    -1,
-                    cd,
-                    vec![body_rc.clone()],
-                    "",
-                    &[],
-                    true,
-                    crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER,
-                    Some(script.traits.clone()),
-                    &mut seen,
-                    used_deobfuscations,
-                );
-            crate::flash::abc::types::method_cache::CachedMethod {
-                body: items,
-                seen_methods: seen,
-                used_deobfuscations: used_deobfuscations.clone(),
-                local_reg_names,
-            }
-        });
+    let cached = cached_or_convert(convert_data, key, |cd| {
+        let mut seen: HashSet<i32> = HashSet::new();
+        let (items, local_reg_names) = convert_method_body_items_with_names(
+            abc,
+            abc_index,
+            &body_rc,
+            swf_version,
+            pack.script_index,
+            -1,
+            cd,
+            vec![body_rc.clone()],
+            "",
+            &[],
+            true,
+            TRAIT_SCRIPT_INITIALIZER,
+            Some(script.traits.clone()),
+            &mut seen,
+            used_deobfuscations,
+        );
+        CachedMethod {
+            body: items,
+            seen_methods: seen,
+            used_deobfuscations: used_deobfuscations.clone(),
+            local_reg_names,
+        }
+    });
     Some(Stmt::As3InlineBody(Box::new(initializer_body(
         abc,
         &body_rc,
@@ -354,8 +356,8 @@ pub(crate) fn pack_print_ctx(
     pack: &ScriptPack,
     abc_index: &AbcIndexing,
     swf_version: i32,
-) -> crate::ir::names::PrintCtx {
-    crate::ir::names::PrintCtx {
+) -> PrintCtx {
+    PrintCtx {
         reg_names: std::collections::HashMap::new(),
         has_abc: true,
         dialect: crate::ir::Dialect::As3,

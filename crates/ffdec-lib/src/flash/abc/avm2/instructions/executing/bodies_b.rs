@@ -21,7 +21,12 @@ pub mod call_prop_void_ins {
         InsBehavior, InsTranslateCtx, resolve_multiname_lda, resolve_multiname_translate,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CallPropVoid;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
     use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// CallPropVoid instruction behavior (Java
     /// `CallPropVoidIns`).
@@ -29,15 +34,9 @@ pub mod call_prop_void_ins {
 
     impl InsBehavior for CallPropVoidIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CallPropVoid,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CallPropVoid,
-                )
-            })
+            instruction_set_at(CallPropVoid)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CallPropVoid))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
@@ -47,7 +46,7 @@ pub mod call_prop_void_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
                 args.insert(0, item);
@@ -56,26 +55,20 @@ pub mod call_prop_void_ins {
             let (obj, _obj_ir) = ctx.pop_entry_required();
             let obj = unwrap_temporary_find_property(ctx, obj);
 
-            let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
-                    ctx,
-                    obj,
-                    &multiname,
-                );
+            let resolution = resolve_property_type(ctx, obj, &multiname);
             let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));
 
             ctx.stack
-                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                    CallPropertyAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        true,
-                        obj,
-                        crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                        args,
-                        call_type,
-                        is_static,
-                    ),
-                )));
+                .add_to_output(alloc_current(Box::new(CallPropertyAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    true,
+                    obj,
+                    alloc_current(Box::new(multiname)),
+                    args,
+                    call_type,
+                    is_static,
+                ))));
         }
 
         fn execute(
@@ -127,7 +120,13 @@ pub mod call_property_ins {
         InsBehavior, InsTranslateCtx, resolve_multiname_lda, resolve_multiname_translate,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CallProperty;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
     use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
+    use crate::flash::ecma::not_compile_time::NotCompileTime;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// CallProperty instruction behavior (Java
     /// `CallPropertyIns`).
@@ -135,15 +134,9 @@ pub mod call_property_ins {
 
     impl InsBehavior for CallPropertyIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CallProperty,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CallProperty,
-                )
-            })
+            instruction_set_at(CallProperty)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CallProperty))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
@@ -153,7 +146,7 @@ pub mod call_property_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
                 args.insert(0, item);
@@ -162,20 +155,16 @@ pub mod call_property_ins {
             let (obj, _obj_ir) = ctx.pop_entry_required();
             let obj = unwrap_temporary_find_property(ctx, obj);
 
-            let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
-                    ctx,
-                    obj,
-                    &multiname,
-                );
+            let resolution = resolve_property_type(ctx, obj, &multiname);
             let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));
 
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(CallPropertyAvm2Item::new(
+                alloc_current(Box::new(CallPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     false,
                     obj,
-                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    alloc_current(Box::new(multiname)),
                     args,
                     call_type,
                     is_static,
@@ -200,8 +189,7 @@ pub mod call_property_ins {
             }
             resolve_multiname_lda(lda, constants, multiname_index);
             lda.operand_stack.pop();
-            lda.operand_stack
-                .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
+            lda.operand_stack.push(NotCompileTime::value());
             Ok(true)
         }
 
@@ -241,23 +229,22 @@ pub mod call_static_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::method_name_of;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CallStatic;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::call_static_avm2_item::CallStaticAvm2Item;
+    use crate::flash::ecma::not_compile_time::NotCompileTime;
     use crate::graph::graph_target_item::GraphTargetItem;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// CallStatic instruction behavior (Java `CallStaticIns`).
     pub struct CallStaticIns;
 
     impl InsBehavior for CallStaticIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CallStatic,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CallStatic,
-                )
-            })
+            instruction_set_at(CallStatic)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CallStatic))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
@@ -267,7 +254,7 @@ pub mod call_static_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let method_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             let mut args_ir: Vec<crate::ir::ExprRef> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, item_ir) = ctx.pop_entry_required();
@@ -285,7 +272,7 @@ pub mod call_static_ins {
             );
             let line = old_item.get_line();
             ctx.stack.push_ir(
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
                 crate::ir::Expr::at(
                     crate::ir::ExprKind::CallMethod {
                         receiver: receiver_ir,
@@ -310,8 +297,7 @@ pub mod call_static_ins {
                 lda.operand_stack.pop();
             }
             lda.operand_stack.pop();
-            lda.operand_stack
-                .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
+            lda.operand_stack.push(NotCompileTime::value());
             Ok(true)
         }
 

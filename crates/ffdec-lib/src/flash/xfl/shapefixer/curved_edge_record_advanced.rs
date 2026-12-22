@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.xfl.shapefixer.CurvedEdgeRecordAdvanced`.
 
 use crate::flash::math::point2d::java_round;
+use crate::flash::math::point2d::java_round_i32;
 use crate::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord;
 
 /// Advanced curved edge (Java
@@ -66,10 +67,10 @@ impl CurvedEdgeRecordAdvanced {
     #[must_use]
     pub fn to_basic_record(&self) -> CurvedEdgeRecord {
         let mut ret = CurvedEdgeRecord {
-            control_delta_x: crate::flash::math::point2d::java_round_i32(self.control_delta_x),
-            control_delta_y: crate::flash::math::point2d::java_round_i32(self.control_delta_y),
-            anchor_delta_x: crate::flash::math::point2d::java_round_i32(self.anchor_delta_x),
-            anchor_delta_y: crate::flash::math::point2d::java_round_i32(self.anchor_delta_y),
+            control_delta_x: java_round_i32(self.control_delta_x),
+            control_delta_y: java_round_i32(self.control_delta_y),
+            anchor_delta_x: java_round_i32(self.anchor_delta_x),
+            anchor_delta_y: java_round_i32(self.anchor_delta_y),
             ..CurvedEdgeRecord::default()
         };
         ret.calculate_bits();

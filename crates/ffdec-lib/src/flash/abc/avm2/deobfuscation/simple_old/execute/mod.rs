@@ -35,6 +35,17 @@ const EXECUTION_LIMIT: i32 = 30000;
 
 mod helpers;
 
+use crate::flash::abc::avm2::instructions::if_type_ins::is_if_type;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::ids_from_nodes;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
+use crate::graph::unit_arena::must_source_rc;
+use crate::ir::counters::add_cloned;
+use crate::ir::counters::add_path_step;
+use crate::ir::node::Node;
+use crate::ir::simplify::simplify;
 use helpers::contains_inline;
 pub(super) use helpers::pop_instruction;
 
@@ -49,7 +60,7 @@ pub(super) use helpers::pop_instruction;
 pub fn execute_instructions(
     replacements: &mut InstructionReplacements<'_>,
     important_offsets: &mut Option<HashSet<i64>>,
-    static_regs: &mut FastHashMap<i32, crate::graph::item_arena::ItemId>,
+    static_regs: &mut FastHashMap<i32, ItemId>,
     static_reg_ir: &mut HashMap<i32, ExprRef>,
     body: &mut MethodBody,
     abc: &Rc<Abc>,
@@ -64,9 +75,9 @@ pub fn execute_instructions(
     class_index: i32,
 ) -> (bool, i32) {
     let _ = script_index;
-    let mut output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+    let mut output: Vec<ItemId> = Vec::new();
     let mut stack = TranslateStack::new(Some(String::new()));
-    let mut local_reg_types: FastHashMap<i32, crate::graph::item_arena::ItemId> = fast_hash_map();
+    let mut local_reg_types: FastHashMap<i32, ItemId> = fast_hash_map();
     let mut local_reg_assignment_ips: FastHashMap<i32, i32> = fast_hash_map();
     let mut scope_stack = ScopeStack::new(true);
     let mut local_scope_stack = ScopeStack::new(true);
@@ -98,7 +109,7 @@ pub fn execute_instructions(
     let mut min_changed_ip = i32::MAX;
 
     loop {
-        crate::ir::counters::add_path_step();
+        add_path_step();
         let code_len = i32::try_from(replacements.code_ref().code.len()).unwrap_or(i32::MAX);
         if idx > code_len - 1 || idx < 0 {
             break;
@@ -113,9 +124,7 @@ pub fn execute_instructions(
         execution_path.push(idx);
         let mut ins = replacements.get(idx_usize);
         let def_code = ins.definition.code;
-        let is_if_or_switch =
-            crate::flash::abc::avm2::instructions::if_type_ins::is_if_type(def_code)
-                || def_code == op::LookupSwitch;
+        let is_if_or_switch = is_if_type(def_code) || def_code == op::LookupSwitch;
         if !replacements.batch_branches() && is_if_or_switch {
             replacements.flush(body);
             body_rc = Rc::new(body.clone());
@@ -125,13 +134,13 @@ pub fn execute_instructions(
         if def_code == op::Dup
             && let Some((top, top_ir)) = stack.pop_entry_impl()
         {
-            let top_rc = crate::graph::unit_arena::must_rc(top);
+            let top_rc = must_rc(top);
             let simplified = top_rc.simplify("", top);
             // IR twin: simplify the recorded IR (shared,
             // no tree clone), converting on demand only
             // when the entry carried none.
             let simplified_ir = match top_ir {
-                Some(ir) => crate::ir::simplify::simplify(&ir, "", &mut stack.ir_eval),
+                Some(ir) => simplify(&ir, "", &mut stack.ir_eval),
                 None => convert_stack_item(&mut stack, local_data, simplified),
             };
             stack.push_ir(simplified, simplified_ir);
@@ -150,7 +159,7 @@ pub fn execute_instructions(
                     .peek_rc()
                     .as_ref()
                     .and_then(|item| item.get_src())
-                    .map(|src| crate::graph::unit_arena::must_source_rc(src).get_address());
+                    .map(|src| must_source_rc(src).get_address());
                 let mut fidx_removed: Option<usize> = None;
                 if let Some(address) = fins_address
                     && let Some(fidx) = replacements.code_ref().code.iter().position(|candidate| {
@@ -197,12 +206,9 @@ pub fn execute_instructions(
         }
         {
             let taken = stack.take_connected_output().unwrap_or_default();
-            let mut combined = crate::graph::item_arena::ids_from_nodes(taken);
+            let mut combined = ids_from_nodes(taken);
             combined.append(&mut output);
-            let combined = combined
-                .into_iter()
-                .map(crate::ir::node::Node::from_id)
-                .collect();
+            let combined = combined.into_iter().map(Node::from_id).collect();
             stack.set_connected_output(0, combined, None);
         }
         {
@@ -232,7 +238,7 @@ pub fn execute_instructions(
             }
         }
         if let Some(restored) = stack.take_connected_output() {
-            let mut restored = crate::graph::item_arena::ids_from_nodes(restored);
+            let mut restored = ids_from_nodes(restored);
             restored.append(&mut output);
             output = restored;
         }
@@ -247,10 +253,8 @@ pub fn execute_instructions(
             if dup_ok || plain_ok {
                 let reg_id = register_id(&ins);
                 if let Some(value) = registers.get_id(reg_id) {
-                    let not_coerced = crate::graph::item_arena::with_item(value, |item| {
-                        item.get_not_coerced(value)
-                    })
-                    .expect("unit arena installed");
+                    let not_coerced = with_item(value, |item| item.get_not_coerced(value))
+                        .expect("unit arena installed");
                     // Record conversion once here; every
                     // later substitution shares this IR.
                     let ir = convert_stack_item(&mut stack, local_data, not_coerced);
@@ -282,7 +286,7 @@ pub fn execute_instructions(
                 min_changed_ip = min_changed_ip.min(idx);
                 let ir =
                     static_ir_cached(&mut stack, local_data, reg_id, *static_value, static_reg_ir);
-                crate::ir::counters::add_cloned(1);
+                add_cloned(1);
                 stack.push_ir(*static_value, ir);
                 ins = pushins;
                 if !replacements.batch_branches() {
@@ -299,15 +303,13 @@ pub fn execute_instructions(
                 .peek_rc()
                 .as_ref()
                 .and_then(|item| item.as_any().downcast_ref::<GetPropertyAvm2Item>())
-                && let Some(array) = crate::graph::unit_arena::must_rc(avi.object)
+                && let Some(array) = must_rc(avi.object)
                     .as_any()
                     .downcast_ref::<NewArrayAvm2Item>()
                 && array.values.is_empty()
             {
                 stack.pop();
-                stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    UndefinedAvm2Item::new(None, None),
-                )));
+                stack.push(alloc_current(Box::new(UndefinedAvm2Item::new(None, None))));
                 ok = true;
             }
         }
@@ -325,7 +327,7 @@ pub fn execute_instructions(
                 let _ = stack.pop_entry_impl();
                 let ir =
                     static_ir_cached(&mut stack, local_data, reg_id, *static_value, static_reg_ir);
-                crate::ir::counters::add_cloned(1);
+                add_cloned(1);
                 stack.push_ir(*static_value, ir);
             } else if reg_id > 0 {
                 break;

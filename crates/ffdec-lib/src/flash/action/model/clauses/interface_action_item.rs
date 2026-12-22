@@ -18,13 +18,15 @@ use crate::graph::type_item::TypeItem;
 
 use super::super::action_item::{ActionItem, ActionItemBase, append_no_quotes_tokens};
 use super::without_global;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::unit_arena::must_rc;
 
 /// Interface clause (Java `InterfaceActionItem`).
 #[derive(Debug)]
 pub struct InterfaceActionItem {
     action_item: ActionItemBase,
     /// Interface name item (Java `name`).
-    pub name: crate::graph::item_arena::ItemId,
+    pub name: ItemId,
     /// Super-interface items (Java `superInterfaces`).
     pub super_interfaces: Vec<ItemId>,
 }
@@ -34,7 +36,7 @@ impl InterfaceActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             name: arena.copy_subtree(self.name),
@@ -63,7 +65,7 @@ impl InterfaceActionItem {
 impl InterfaceActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
-    pub fn new(name: crate::graph::item_arena::ItemId, super_interfaces: Vec<ItemId>) -> Self {
+    pub fn new(name: ItemId, super_interfaces: Vec<ItemId>) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(None, None, NOPRECEDENCE),
             name,
@@ -81,10 +83,7 @@ impl GraphTargetItem for InterfaceActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -107,9 +106,7 @@ impl GraphTargetItem for InterfaceActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let name_toks =
-            append_no_quotes_tokens(&**crate::graph::unit_arena::must_rc(self.name), local_data)
-                .render_as2();
+        let name_toks = append_no_quotes_tokens(&**must_rc(self.name), local_data).render_as2();
         let extends_toks: String = if self.super_interfaces.is_empty() {
             String::new()
         } else {
@@ -122,11 +119,7 @@ impl GraphTargetItem for InterfaceActionItem {
                     };
                     let copy = arena.borrow_mut().copy_subtree(*id);
                     let stripped = without_global(copy);
-                    append_no_quotes_tokens(
-                        &**crate::graph::unit_arena::must_rc(stripped),
-                        local_data,
-                    )
-                    .render_as2()
+                    append_no_quotes_tokens(&**must_rc(stripped), local_data).render_as2()
                 })
                 .collect();
             format!(" extends {}", items_toks.join(", "))
@@ -142,25 +135,16 @@ impl GraphTargetItem for InterfaceActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

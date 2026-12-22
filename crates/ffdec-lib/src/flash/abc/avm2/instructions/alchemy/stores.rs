@@ -7,10 +7,17 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
 use crate::flash::abc::avm2::exceptions::avm2_range_error_exception::Avm2RangeErrorException;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::flash::abc::avm2::instructions::avm2_instructions::Sf32;
+use crate::flash::abc::avm2::instructions::avm2_instructions::Sf64;
+use crate::flash::abc::avm2::instructions::avm2_instructions::Si8;
+use crate::flash::abc::avm2::instructions::avm2_instructions::Si16;
+use crate::flash::abc::avm2::instructions::avm2_instructions::Si32;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, pop_operand};
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::flash::abc::avm2::model::alchemy_store_avm2_item::AlchemyStoreAvm2Item;
+use crate::graph::item_arena::alloc_current;
 
 /// `Si8` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Si8Ins.java`).
 /// Si8Ins instruction behavior (Java `Si8Ins`).
@@ -18,16 +25,14 @@ pub(super) fn stores_si8_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack
-        .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            AlchemyStoreAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                ofs,
-                "i".to_string(),
-                8,
-            ),
-        )));
+        .add_to_output(alloc_current(Box::new(AlchemyStoreAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            value,
+            ofs,
+            "i".to_string(),
+            8,
+        ))));
 }
 
 pub(super) fn stores_si8_execute(
@@ -55,15 +60,9 @@ pub(super) fn stores_si8_stack_pop_count(
 
 /// Definition for `Si8` (Java constructor super call).
 pub(super) fn stores_si8_definition() -> InstructionDefinition {
-    crate::flash::abc::avm2::instructions::instruction_set_at(
-        crate::flash::abc::avm2::instructions::avm2_instructions::Si8,
-    )
-    .cloned()
-    .unwrap_or_else(|| {
-        InstructionDefinition::unknown(
-            crate::flash::abc::avm2::instructions::avm2_instructions::Si8,
-        )
-    })
+    instruction_set_at(Si8)
+        .cloned()
+        .unwrap_or_else(|| InstructionDefinition::unknown(Si8))
 }
 
 /// `Si16` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Si16Ins.java`).
@@ -72,16 +71,14 @@ pub(super) fn stores_si16_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack
-        .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            AlchemyStoreAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                ofs,
-                "i".to_string(),
-                16,
-            ),
-        )));
+        .add_to_output(alloc_current(Box::new(AlchemyStoreAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            value,
+            ofs,
+            "i".to_string(),
+            16,
+        ))));
 }
 
 pub(super) fn stores_si16_execute(
@@ -109,15 +106,9 @@ pub(super) fn stores_si16_stack_pop_count(
 
 /// Definition for `Si16` (Java constructor super call).
 pub(super) fn stores_si16_definition() -> InstructionDefinition {
-    crate::flash::abc::avm2::instructions::instruction_set_at(
-        crate::flash::abc::avm2::instructions::avm2_instructions::Si16,
-    )
-    .cloned()
-    .unwrap_or_else(|| {
-        InstructionDefinition::unknown(
-            crate::flash::abc::avm2::instructions::avm2_instructions::Si16,
-        )
-    })
+    instruction_set_at(Si16)
+        .cloned()
+        .unwrap_or_else(|| InstructionDefinition::unknown(Si16))
 }
 
 /// `Si32` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Si32Ins.java`).
@@ -126,16 +117,14 @@ pub(super) fn stores_si32_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack
-        .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            AlchemyStoreAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                ofs,
-                "i".to_string(),
-                32,
-            ),
-        )));
+        .add_to_output(alloc_current(Box::new(AlchemyStoreAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            value,
+            ofs,
+            "i".to_string(),
+            32,
+        ))));
 }
 
 pub(super) fn stores_si32_execute(
@@ -163,15 +152,9 @@ pub(super) fn stores_si32_stack_pop_count(
 
 /// Definition for `Si32` (Java constructor super call).
 pub(super) fn stores_si32_definition() -> InstructionDefinition {
-    crate::flash::abc::avm2::instructions::instruction_set_at(
-        crate::flash::abc::avm2::instructions::avm2_instructions::Si32,
-    )
-    .cloned()
-    .unwrap_or_else(|| {
-        InstructionDefinition::unknown(
-            crate::flash::abc::avm2::instructions::avm2_instructions::Si32,
-        )
-    })
+    instruction_set_at(Si32)
+        .cloned()
+        .unwrap_or_else(|| InstructionDefinition::unknown(Si32))
 }
 
 /// `Sf32` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Sf32Ins.java`).
@@ -180,16 +163,14 @@ pub(super) fn stores_sf32_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack
-        .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            AlchemyStoreAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                ofs,
-                "f".to_string(),
-                32,
-            ),
-        )));
+        .add_to_output(alloc_current(Box::new(AlchemyStoreAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            value,
+            ofs,
+            "f".to_string(),
+            32,
+        ))));
 }
 
 pub(super) fn stores_sf32_execute(
@@ -217,15 +198,9 @@ pub(super) fn stores_sf32_stack_pop_count(
 
 /// Definition for `Sf32` (Java constructor super call).
 pub(super) fn stores_sf32_definition() -> InstructionDefinition {
-    crate::flash::abc::avm2::instructions::instruction_set_at(
-        crate::flash::abc::avm2::instructions::avm2_instructions::Sf32,
-    )
-    .cloned()
-    .unwrap_or_else(|| {
-        InstructionDefinition::unknown(
-            crate::flash::abc::avm2::instructions::avm2_instructions::Sf32,
-        )
-    })
+    instruction_set_at(Sf32)
+        .cloned()
+        .unwrap_or_else(|| InstructionDefinition::unknown(Sf32))
 }
 
 /// `Sf64` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Sf64Ins.java`).
@@ -234,16 +209,14 @@ pub(super) fn stores_sf64_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack
-        .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            AlchemyStoreAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                value,
-                ofs,
-                "f".to_string(),
-                64,
-            ),
-        )));
+        .add_to_output(alloc_current(Box::new(AlchemyStoreAvm2Item::new(
+            Some(ctx.ins_rc()),
+            ctx.line_start_instruction.clone(),
+            value,
+            ofs,
+            "f".to_string(),
+            64,
+        ))));
 }
 
 pub(super) fn stores_sf64_execute(
@@ -271,13 +244,7 @@ pub(super) fn stores_sf64_stack_pop_count(
 
 /// Definition for `Sf64` (Java constructor super call).
 pub(super) fn stores_sf64_definition() -> InstructionDefinition {
-    crate::flash::abc::avm2::instructions::instruction_set_at(
-        crate::flash::abc::avm2::instructions::avm2_instructions::Sf64,
-    )
-    .cloned()
-    .unwrap_or_else(|| {
-        InstructionDefinition::unknown(
-            crate::flash::abc::avm2::instructions::avm2_instructions::Sf64,
-        )
-    })
+    instruction_set_at(Sf64)
+        .cloned()
+        .unwrap_or_else(|| InstructionDefinition::unknown(Sf64))
 }

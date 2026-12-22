@@ -10,6 +10,8 @@ use crate::flash::tags::define_shape_tag::DefineShapeTag;
 use crate::flash::tags::define_shape2_tag::DefineShape2Tag;
 use crate::flash::tags::define_shape3_tag::DefineShape3Tag;
 use crate::flash::tags::define_shape4_tag::DefineShape4Tag;
+use crate::flash::types::rect::Rect;
+use crate::flash::types::shape_with_style::ShapeWithStyle;
 
 /// DefineShapeTag.getData (:77, shapeNum 1).
 pub fn write_define_shape(tag: &DefineShapeTag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
@@ -49,8 +51,8 @@ pub fn write_define_shape4(
 
 fn write_shape_tag(
     shape_id: i32,
-    shape_bounds: &crate::flash::types::rect::Rect,
-    shapes: &crate::flash::types::shape_with_style::ShapeWithStyle,
+    shape_bounds: &Rect,
+    shapes: &ShapeWithStyle,
     shape_num: i32,
     sos: &mut SwfOutputStream,
 ) -> SwfOutputResult<()> {

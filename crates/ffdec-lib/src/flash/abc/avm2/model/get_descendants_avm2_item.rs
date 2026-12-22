@@ -22,15 +22,19 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::with_item;
 
 /// Get-descendants item (Java `GetDescendantsAVM2Item`).
 #[derive(Debug)]
 pub struct GetDescendantsAvm2Item {
     avm2: Avm2ItemBase,
     /// Object (Java `object`).
-    pub object: crate::graph::item_arena::ItemId,
+    pub object: ItemId,
     /// Multiname (Java `multiname`).
-    pub multiname: Option<crate::graph::item_arena::ItemId>,
+    pub multiname: Option<ItemId>,
     /// Opened namespaces (Java `openedNamespaces`;
     /// compiler-constructed items).
     pub opened_namespaces: Vec<NamespaceItem>,
@@ -44,7 +48,7 @@ impl GetDescendantsAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             object: arena.copy_subtree(self.object),
@@ -76,8 +80,8 @@ impl GetDescendantsAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: crate::graph::item_arena::ItemId,
-        multiname: Option<crate::graph::item_arena::ItemId>,
+        object: ItemId,
+        multiname: Option<ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -92,7 +96,7 @@ impl GetDescendantsAvm2Item {
     /// compiler constructor).
     #[must_use]
     pub fn new_for_compiler(
-        object: crate::graph::item_arena::ItemId,
+        object: ItemId,
         name_str: Option<String>,
         opened_namespaces: Vec<NamespaceItem>,
     ) -> Self {
@@ -126,10 +130,7 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -149,22 +150,19 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
-            item.tokens(local_data).render_as3()
-        })
-        .unwrap_or_default();
-        let object_toks: String =
-            if crate::graph::item_arena::with_item(self.object, |item| item.get_precedence())
-                .unwrap_or_default()
-                > PRECEDENCE_PRIMARY
-            {
-                format!("({object_toks})")
-            } else {
-                object_toks
-            };
+        let object_toks =
+            with_item(self.object, |item| item.tokens(local_data).render_as3()).unwrap_or_default();
+        let object_toks: String = if with_item(self.object, |item| item.get_precedence())
+            .unwrap_or_default()
+            > PRECEDENCE_PRIMARY
+        {
+            format!("({object_toks})")
+        } else {
+            object_toks
+        };
         let suffix: String = (match &self.multiname {
             Some(multiname) => Some(
-                crate::graph::item_arena::with_item(*multiname, |item| item.tokens(local_data))
+                with_item(*multiname, |item| item.tokens(local_data))
                     .unwrap_or_default()
                     .render_as3(),
             ),
@@ -181,10 +179,7 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
@@ -192,7 +187,7 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<GetDescendantsAvm2Item>()
@@ -206,18 +201,12 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

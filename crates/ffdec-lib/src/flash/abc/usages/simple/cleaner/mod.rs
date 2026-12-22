@@ -41,12 +41,14 @@ use super::detector::{
     AbcSimpleUsageDetector, FLAG_HAS_OPTIONAL, FLAG_HAS_PARAMNAMES, ItemKind, has_decimal_support,
     has_float_support,
 };
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::fast_hash_map;
 use pool::rebuild_pool;
 use traits_walk::{handle_replace_value_kind, remap_field, walk_traits};
 
 /// Old-index to new-index replacements per kind
 /// (Java `replaceMap`, ABCCleaner.java:71).
-pub type ReplaceMap = HashMap<ItemKind, crate::graph::fast_hasher::FastHashMap<i32, i32>>;
+pub type ReplaceMap = HashMap<ItemKind, FastHashMap<i32, i32>>;
 
 /// Unreferenced indices per kind (Java
 /// `notReferencedIndices`, ABCCleaner.java:70).
@@ -74,8 +76,7 @@ impl AbcCleaner {
         let mut not_referenced: NotReferencedMap = HashMap::new();
         let mut replace: ReplaceMap = HashMap::new();
         for (kind, lists) in usages {
-            let mut replaced: crate::graph::fast_hasher::FastHashMap<i32, i32> =
-                crate::graph::fast_hasher::fast_hash_map();
+            let mut replaced: FastHashMap<i32, i32> = fast_hash_map();
             let mut unreferenced: HashSet<i32> = HashSet::new();
             let start = usize::from(kind.has_reserved_zero_index());
             if kind.has_reserved_zero_index() {

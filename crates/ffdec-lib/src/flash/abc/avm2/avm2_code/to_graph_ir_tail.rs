@@ -7,6 +7,9 @@
 use ash_abc_core::structured::Trait;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE_INTERNAL;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_PRIVATE;
 use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::is_slot_const_trait;
 use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_INSTANCE_INITIALIZER, TRAIT_SCRIPT_INITIALIZER,
@@ -30,8 +33,7 @@ pub(super) fn group_script_packages(
         if let Some(trait_) = trait_stmt {
             let trait_name_index = i32::try_from(trait_.name).unwrap_or(0);
             let ns_kind = constants.multiname_simple_namespace_kind(trait_name_index);
-            let is_package = ns_kind == crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE
-                || ns_kind == crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE_INTERNAL;
+            let is_package = ns_kind == KIND_PACKAGE || ns_kind == KIND_PACKAGE_INTERNAL;
             if is_package {
                 let new_pkg_name: std::rc::Rc<str> = std::rc::Rc::from(
                     constants
@@ -122,10 +124,8 @@ fn references_other_package_trait(
                     let raw_ns_name = constants
                         .multiname_simple_namespace_name(name_index)
                         .map_or_else(String::new, |chain| chain.to_raw_string());
-                    if (ns_kind
-                        == crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE_INTERNAL
-                        && raw_ns_name != current_pkg_name)
-                        || ns_kind == crate::flash::abc::avm2::avm2_constant_pool::KIND_PRIVATE
+                    if (ns_kind == KIND_PACKAGE_INTERNAL && raw_ns_name != current_pkg_name)
+                        || ns_kind == KIND_PRIVATE
                     {
                         *found = true;
                         return;

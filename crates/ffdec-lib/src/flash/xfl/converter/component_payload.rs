@@ -12,6 +12,12 @@ use ash_xfl::{Frame, Layer, RawAttrs, SymbolItem, SymbolType, Timeline, Timeline
 use crate::flash::swf::Swf;
 
 use super::context::Converter;
+use crate::flash::xfl::component_converter::append_icon;
+use crate::flash::xfl::component_converter::attach_payload;
+use crate::flash::xfl::component_converter::parameter_xml;
+use crate::flash::xfl::component_definition::ComponentDefinition;
+use crate::flash::xfl::component_library::ComponentLibrary;
+use crate::flash::xfl::initializer_analysis::Initializer;
 
 /// Attach component payload to a sprite symbol
 /// (Java `ComponentConverter.convert` AS3/AS2
@@ -45,27 +51,19 @@ pub(super) fn attach_component_payload(
                 "requiredMinimumPlayerVersion".to_string(),
                 definition.minimum_player_version.clone(),
             );
-            crate::flash::xfl::component_converter::attach_payload(symbol, &definition);
-            crate::flash::xfl::component_converter::append_icon(
-                symbol,
-                &definition,
-                &mut converter.dat_files,
-            );
+            attach_payload(symbol, &definition);
+            append_icon(symbol, &definition, &mut converter.dat_files);
         }
     } else if let Some(definition) = converter.as2_components.definition(character_id).cloned() {
         symbol.symbol_type = SymbolType::Component;
-        crate::flash::xfl::component_converter::attach_payload(symbol, &definition);
+        attach_payload(symbol, &definition);
         if let Some(class_properties) = converter
             .as2_components
             .class_properties_xml(&definition.name)
         {
             symbol.class_properties_xml = Some(class_properties.to_string());
         }
-        crate::flash::xfl::component_converter::append_icon(
-            symbol,
-            &definition,
-            &mut converter.dat_files,
-        );
+        append_icon(symbol, &definition, &mut converter.dat_files);
     }
 }
 
@@ -82,10 +80,7 @@ pub(super) fn apply_component_names(converter: &mut Converter<'_>, swf: &Swf) {
     // component roots overwrite with the same
     // final paths modulo collision suffixes).
     if converter.is_as3 && !converter.components.components.is_empty() {
-        let defs: std::collections::BTreeMap<
-            i32,
-            crate::flash::xfl::component_definition::ComponentDefinition,
-        > = converter
+        let defs: BTreeMap<i32, ComponentDefinition> = converter
             .components
             .components
             .iter()
@@ -100,8 +95,13 @@ pub(super) fn apply_component_names(converter: &mut Converter<'_>, swf: &Swf) {
         let chars: std::collections::HashSet<i32> = converter.character_ids().into_iter().collect();
         let classes: std::collections::HashSet<String> =
             converter.components.definitions.keys().cloned().collect();
-        let folders = crate::flash::xfl::component_library::ComponentLibrary::new()
-            .initialize_names(swf, &chars, &defs, &classes, &mut converter.names);
+        let folders = ComponentLibrary::new().initialize_names(
+            swf,
+            &chars,
+            &defs,
+            &classes,
+            &mut converter.names,
+        );
         for folder in folders {
             converter.folders.insert(folder);
         }
@@ -147,15 +147,12 @@ pub(super) fn mark_component_instance(
         raw_attrs.insert("uniqueID".to_string(), unique_id);
         raw_attrs.insert(
             "parametersAsXML".to_string(),
-            crate::flash::xfl::component_converter::parameter_xml(
-                definition,
-                &std::collections::BTreeMap::new(),
-            ),
+            parameter_xml(definition, &BTreeMap::new()),
         );
     }
 }
 
-type InitializerChanges = BTreeMap<i32, crate::flash::xfl::initializer_analysis::Initializer>;
+type InitializerChanges = BTreeMap<i32, Initializer>;
 
 fn is_component_instance(el: &TimelineElement) -> bool {
     el.raw_attrs
@@ -250,7 +247,7 @@ fn apply_values(
             let values: BTreeMap<String, String> = values.into_iter().collect();
             el.raw_attrs.insert(
                 "parametersAsXML".to_string(),
-                crate::flash::xfl::component_converter::parameter_xml(definition, &values),
+                parameter_xml(definition, &values),
             );
         }
     }

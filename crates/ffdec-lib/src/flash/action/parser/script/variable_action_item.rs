@@ -20,6 +20,10 @@ use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::target_base::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -28,9 +32,9 @@ use crate::graph::type_item::TypeItem;
 /// Variable action item (Java `VariableActionItem`).
 pub struct VariableActionItem {
     action_item: ActionItemBase,
-    boxed_value: Option<crate::graph::item_arena::ItemId>,
+    boxed_value: Option<ItemId>,
     variable_name: String,
-    store_value: Option<crate::graph::item_arena::ItemId>,
+    store_value: Option<ItemId>,
     definition: bool,
     resolved_member: Option<Box<GetMemberActionItem>>,
     position: i32,
@@ -41,7 +45,7 @@ impl VariableActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             boxed_value: self.boxed_value.map(|id| arena.copy_subtree(id)),
@@ -92,11 +96,7 @@ impl std::fmt::Debug for VariableActionItem {
 impl VariableActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
-    pub fn new(
-        variable_name: &str,
-        store_value: Option<crate::graph::item_arena::ItemId>,
-        definition: bool,
-    ) -> Self {
+    pub fn new(variable_name: &str, store_value: Option<ItemId>, definition: bool) -> Self {
         Self {
             action_item: ActionItemBase::new(),
             boxed_value: None,
@@ -121,20 +121,16 @@ impl VariableActionItem {
         };
         match &self.store_value {
             None => {
-                self.set_boxed_value(Some(crate::graph::item_arena::alloc_current(Box::new(
-                    resolved,
-                ))));
+                self.set_boxed_value(Some(alloc_current(Box::new(resolved))));
             }
             Some(store) => {
-                self.set_boxed_value(Some(crate::graph::item_arena::alloc_current(Box::new(
-                    SetMemberActionItem::new(
-                        None,
-                        None,
-                        resolved.object,
-                        resolved.member_name,
-                        *store,
-                    ),
-                ))));
+                self.set_boxed_value(Some(alloc_current(Box::new(SetMemberActionItem::new(
+                    None,
+                    None,
+                    resolved.object,
+                    resolved.member_name,
+                    *store,
+                )))));
             }
         }
         true
@@ -146,7 +142,7 @@ impl VariableActionItem {
     }
 
     /// Sets the store value (Java `setStoreValue`).
-    pub fn set_store_value(&mut self, store_value: Option<crate::graph::item_arena::ItemId>) {
+    pub fn set_store_value(&mut self, store_value: Option<ItemId>) {
         self.store_value = store_value;
     }
 
@@ -175,10 +171,10 @@ impl VariableActionItem {
 
     /// Sets the boxed value, syncing precedence (Java
     /// `setBoxedValue`).
-    pub fn set_boxed_value(&mut self, boxed: Option<crate::graph::item_arena::ItemId>) {
-        if let Some(precedence) = boxed.and_then(|item_id| {
-            crate::graph::item_arena::with_item(item_id, |item| item.base().precedence)
-        }) {
+    pub fn set_boxed_value(&mut self, boxed: Option<ItemId>) {
+        if let Some(precedence) =
+            boxed.and_then(|item_id| with_item(item_id, |item| item.base().precedence))
+        {
             self.action_item.base.precedence = precedence;
         }
         self.boxed_value = boxed;
@@ -186,13 +182,13 @@ impl VariableActionItem {
 
     /// Boxed value (Java `getBoxedValue`).
     #[must_use]
-    pub fn get_boxed_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn get_boxed_value(&self) -> Option<ItemId> {
         self.boxed_value
     }
 
     /// Store value (Java `getStoreValue`).
     #[must_use]
-    pub fn get_store_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn get_store_value(&self) -> Option<ItemId> {
         self.store_value
     }
 }
@@ -222,10 +218,7 @@ impl GraphTargetItem for VariableActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -250,7 +243,7 @@ impl GraphTargetItem for VariableActionItem {
         let mut out = String::new();
         if let Some(boxed) = &self.boxed_value {
             out.push_str(
-                &crate::graph::item_arena::with_item(*boxed, |item| {
+                &with_item(*boxed, |item| {
                     item.tokens_try_with(*boxed, local_data, "", false)
                 })
                 .map_or_default(|tokens| tokens.render_as2()),
@@ -267,25 +260,16 @@ impl GraphTargetItem for VariableActionItem {
         self.definition
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

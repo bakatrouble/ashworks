@@ -11,8 +11,10 @@ use std::collections::HashSet;
 use ash_abc_core::structured::MethodBody;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::helpers::reference::Reference;
 
 fn is_simple_push(code: i32) -> bool {
     matches!(
@@ -34,7 +36,7 @@ fn is_simple_push(code: i32) -> bool {
 pub(super) fn remove_zero_jumps_with_ref(
     code: &mut Avm2Code,
     body: &mut MethodBody,
-    min_changed_ip_ref: &crate::helpers::reference::Reference<i32>,
+    min_changed_ip_ref: &Reference<i32>,
 ) -> bool {
     let mut min_changed_ip = -1_i32;
     let removed: Vec<_> = code
@@ -63,7 +65,7 @@ pub(super) fn remove_zero_jumps(code: &mut Avm2Code, body: &mut MethodBody) -> b
         .code
         .iter()
         .filter(|ins| ins.definition.code == op::Jump && ins.operands.first().copied() == Some(0))
-        .map(super::super::instructions::avm2_instruction::Avm2Instruction::dup)
+        .map(Avm2Instruction::dup)
         .collect();
     if !removed.is_empty() {
         code.remove_instructions(&removed, Some(body));
@@ -100,17 +102,11 @@ pub(super) fn remove_null_pushes(code: &mut Avm2Code, body: &mut MethodBody) -> 
         return remove_null_pushes_individually(code, body);
     }
 
-    let mut kept: Vec<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction> =
-        Vec::new();
+    let mut kept: Vec<Avm2Instruction> = Vec::new();
     let mut important: Vec<bool> = Vec::new();
-    let mut removed: Vec<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction> =
-        Vec::new();
+    let mut removed: Vec<Avm2Instruction> = Vec::new();
     let mut pending_boundary = false;
-    for ins in code
-        .code
-        .iter()
-        .map(super::super::instructions::avm2_instruction::Avm2Instruction::dup)
-    {
+    for ins in code.code.iter().map(Avm2Instruction::dup) {
         let boundary = pending_boundary || offsets.contains(&ins.get_address());
         pending_boundary = false;
         let count = kept.len();

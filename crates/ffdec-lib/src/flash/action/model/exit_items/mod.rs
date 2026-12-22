@@ -23,10 +23,16 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::item_rc;
+use crate::graph::unit_arena::must_rc;
 
 fn base_needed_sources<T: GraphTargetItem + ?Sized>(
     item: &T,
-    extra: &[crate::graph::item_arena::ItemRc],
+    extra: &[ItemRc],
 ) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
     if let Some(src) = &item.base().src {
@@ -55,9 +61,9 @@ impl ReturnActionItem {
     /// constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        value: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        value: ItemId,
     ) -> Self {
         Self::with_optional_value(instruction, line_start_ins, Some(value))
     }
@@ -66,9 +72,9 @@ impl ReturnActionItem {
     /// (Java null-value form).
     #[must_use]
     pub fn with_optional_value(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        value: Option<crate::graph::item_arena::ItemId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        value: Option<ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
@@ -83,11 +89,8 @@ impl ReturnActionItem {
     /// The returned value, when present (Java
     /// `value` field, nullable).
     #[must_use]
-    pub fn value(&self) -> Option<crate::graph::item_arena::ItemRc> {
-        self.action_item
-            .base
-            .value
-            .and_then(crate::graph::item_arena::item_rc)
+    pub fn value(&self) -> Option<ItemRc> {
+        self.action_item.base.value.and_then(item_rc)
     }
 }
 
@@ -100,10 +103,7 @@ impl GraphTargetItem for ReturnActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -150,14 +150,11 @@ impl GraphTargetItem for ReturnActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<ReturnActionItem>() {
             Some(other_item) => match (self.value(), other_item.value()) {
                 (Some(left), Some(right)) => left.item_equals(&right),
@@ -168,7 +165,7 @@ impl GraphTargetItem for ReturnActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<ReturnActionItem>() {
             Some(other_item) => match (
                 self.action_item.base.value,
@@ -182,18 +179,12 @@ impl GraphTargetItem for ReturnActionItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -226,9 +217,9 @@ impl ThrowActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        value: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        value: ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
@@ -247,8 +238,8 @@ impl ThrowActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
-        crate::graph::unit_arena::must_rc(
+    pub fn value(&self) -> ItemRc {
+        must_rc(
             self.action_item
                 .base
                 .value
@@ -266,10 +257,7 @@ impl GraphTargetItem for ThrowActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -306,21 +294,18 @@ impl GraphTargetItem for ThrowActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<ThrowActionItem>() {
             Some(other_item) => self.value().item_equals(&other_item.value()),
             None => false,
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<ThrowActionItem>() {
             Some(other_item) => match (
                 self.action_item.base.value,
@@ -334,18 +319,12 @@ impl GraphTargetItem for ThrowActionItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

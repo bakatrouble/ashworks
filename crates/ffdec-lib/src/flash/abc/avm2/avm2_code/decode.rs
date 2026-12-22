@@ -19,6 +19,7 @@ use crate::flash::abc::avm2::instructions::generated::definition_table::{
 use crate::flash::abc::avm2::instructions::instruction_set_at;
 
 use super::Avm2Code;
+use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::graph::fast_hasher::{FastBuildHasher, fast_hash_map};
 
 /// Byte reader over method code (Java `ABCInputStream`
@@ -92,11 +93,7 @@ impl Avm2Code {
         let nop_definition = || {
             instruction_set_at(avm2_instructions::Nop)
                 .cloned()
-                .unwrap_or_else(|| {
-                    crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition::unknown(
-                        avm2_instructions::Nop,
-                    )
-                })
+                .unwrap_or_else(|| InstructionDefinition::unknown(avm2_instructions::Nop))
         };
         // Decoded instructions only: positions not present are the
         // Java prefill's per-byte Nop (materialised at the final

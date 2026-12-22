@@ -24,6 +24,20 @@ use crate::graph::type_item::TypeItem;
 
 use super::if_condition::IfCondition;
 use super::strict_eq_avm2_item::StrictEqAvm2Item;
+use crate::flash::abc::avm2::instructions::avm2_instructions::IfStrictEq;
+use crate::flash::abc::avm2::instructions::avm2_instructions::IfStrictNe;
+use crate::flash::abc::avm2::instructions::avm2_instructions::Not;
+use crate::flash::abc::avm2::instructions::avm2_instructions::StrictEquals;
+use crate::flash::abc::avm2::model::avm2_item::ins;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::alloc_source_box_current;
+use crate::graph::unit_arena::alloc_source_current;
 
 /// StrictNeqAvm2Item (Java `StrictNeqAVM2Item`).
 #[derive(Debug)]
@@ -36,7 +50,7 @@ impl StrictNeqAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             bin: self.bin.arena_copy_mapped(arena),
         }
@@ -60,14 +74,14 @@ impl StrictNeqAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        left_side: crate::graph::item_arena::ItemId,
-        right_side: crate::graph::item_arena::ItemId,
+        left_side: ItemId,
+        right_side: ItemId,
     ) -> Self {
         Self {
             bin: BinaryOpItemBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
-                line_start_ins.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+                instruction.map(|ins| alloc_source_current(ins)),
+                line_start_ins.map(|ins| alloc_source_current(ins)),
                 PRECEDENCE_EQUALITY,
                 left_side,
                 right_side,
@@ -106,10 +120,7 @@ impl GraphTargetItem for StrictNeqAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -125,7 +136,7 @@ impl GraphTargetItem for StrictNeqAvm2Item {
         <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
     }
 
-    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         self.binary_base().needed_sources(self)
     }
 
@@ -142,12 +153,8 @@ impl GraphTargetItem for StrictNeqAvm2Item {
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        let left =
-            crate::graph::item_arena::with_item(self.bin.left_side, |item| item.get_result())
-                .unwrap_or_default()?;
-        let right =
-            crate::graph::item_arena::with_item(self.bin.right_side, |item| item.get_result())
-                .unwrap_or_default()?;
+        let left = with_item(self.bin.left_side, |item| item.get_result()).unwrap_or_default()?;
+        let right = with_item(self.bin.right_side, |item| item.get_result()).unwrap_or_default()?;
         let same_type = std::mem::discriminant(&left) == std::mem::discriminant(&right);
         Some(EcmaValue::Bool(!same_type || !ecma_equals(&left, &right)))
     }
@@ -160,69 +167,56 @@ impl GraphTargetItem for StrictNeqAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::boolean()))
     }
 
     fn needs_semicolon(&self) -> bool {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<StrictNeqAvm2Item>()
             .is_some_and(|other_item| self.bin.base_equals(&other_item.bin))
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<StrictNeqAvm2Item>()
             .is_some_and(|other_item| self.bin.base_value_equals(&other_item.bin))
     }
 
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, self_id: ItemId) -> ItemId {
         <Self as LogicalOpItem>::invert(self, None, self_id)
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
 
 impl BinaryOp for StrictNeqAvm2Item {
-    fn get_left_side(&self) -> crate::graph::item_arena::ItemId {
+    fn get_left_side(&self) -> ItemId {
         self.bin.get_left_side()
     }
 
-    fn get_right_side(&self) -> crate::graph::item_arena::ItemId {
+    fn get_right_side(&self) -> ItemId {
         self.bin.get_right_side()
     }
 
-    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_left_side(&mut self, value: ItemId) {
         self.bin.set_left_side(value);
     }
 
-    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_right_side(&mut self, value: ItemId) {
         self.bin.set_right_side(value);
     }
 
@@ -230,7 +224,7 @@ impl BinaryOp for StrictNeqAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_precedence(&self.bin)
     }
 
-    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
+    fn get_all_sub_items(&self) -> Vec<ItemId> {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
     }
 
@@ -238,40 +232,26 @@ impl BinaryOp for StrictNeqAvm2Item {
         self.bin.get_operator()
     }
 
-    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
+    fn get_operator_instruction(&self) -> Vec<SourceId> {
         vec![
-            crate::graph::unit_arena::alloc_source_box_current(Box::new(
-                crate::flash::abc::avm2::model::avm2_item::ins(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::StrictEquals,
-                    &[],
-                ),
-            )),
-            crate::graph::unit_arena::alloc_source_box_current(Box::new(
-                crate::flash::abc::avm2::model::avm2_item::ins(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Not,
-                    &[],
-                ),
-            )),
+            alloc_source_box_current(Box::new(ins(StrictEquals, &[]))),
+            alloc_source_box_current(Box::new(ins(Not, &[]))),
         ]
     }
 }
 
 impl IfCondition for StrictNeqAvm2Item {
     fn get_if_definition(&self) -> i32 {
-        crate::flash::abc::avm2::instructions::avm2_instructions::IfStrictNe
+        IfStrictNe
     }
 
     fn get_if_not_definition(&self) -> i32 {
-        crate::flash::abc::avm2::instructions::avm2_instructions::IfStrictEq
+        IfStrictEq
     }
 }
 
 impl LogicalOpItem for StrictNeqAvm2Item {
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         let other_bin = BinaryOpItemBase::new(
             Some(Avm2GraphTargetDialect::instance()),
             self.bin.base().src,
@@ -283,9 +263,7 @@ impl LogicalOpItem for StrictNeqAvm2Item {
             None,
             None,
         );
-        crate::graph::item_arena::alloc_current(Box::new(StrictEqAvm2Item::with_binary_base(
-            other_bin,
-        )))
+        alloc_current(Box::new(StrictEqAvm2Item::with_binary_base(other_bin)))
     }
 }
 impl NotEqualsTypeItem for StrictNeqAvm2Item {}

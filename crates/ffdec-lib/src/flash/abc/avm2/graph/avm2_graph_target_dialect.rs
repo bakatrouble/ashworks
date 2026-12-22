@@ -15,7 +15,10 @@
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::flash::abc::avm2::model::decimal_value_avm2_item::DecimalValueAvm2Item;
 use crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
+use crate::flash::abc::avm2::model::float4_value_avm2_item::Float4ValueAvm2Item;
 use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
 use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
@@ -24,9 +27,14 @@ use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::true_item::TrueItem;
+use crate::graph::not_compile_time_item::NotCompileTimeItem;
 
 /// AVM2 dialect (Java `AVM2GraphTargetDialect`, singleton
 /// `INSTANCE`).
@@ -54,8 +62,8 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
         clippy::cast_possible_truncation,
         reason = "range-checked against i32 bounds above"
     )]
-    fn val_to_item(&self, value: &EcmaValue) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(match value {
+    fn val_to_item(&self, value: &EcmaValue) -> ItemId {
+        alloc_current(match value {
             EcmaValue::Bool(true) => Box::new(TrueItem::new(Some(Self::dialect_ref()), None, None)),
             EcmaValue::Bool(false) => {
                 Box::new(FalseItem::new(Some(Self::dialect_ref()), None, None))
@@ -83,33 +91,23 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
             // Java valToItem has no Decimal128/Float4 arms
             // (returns null); the item forms are the port
             // stand-ins.
-            EcmaValue::Decimal(decimal) => Box::new(
-                crate::flash::abc::avm2::model::decimal_value_avm2_item::DecimalValueAvm2Item::new(
-                    None,
-                    None,
-                    decimal.clone(),
-                ),
-            ),
-            EcmaValue::Float4(float4) => Box::new(
-                crate::flash::abc::avm2::model::float4_value_avm2_item::Float4ValueAvm2Item::new(
-                    None,
-                    None,
-                    float4.values,
-                ),
-            ),
+            EcmaValue::Decimal(decimal) => {
+                Box::new(DecimalValueAvm2Item::new(None, None, decimal.clone()))
+            }
+            EcmaValue::Float4(float4) => {
+                Box::new(Float4ValueAvm2Item::new(None, None, float4.values))
+            }
             // Java valToItem returns null for NotCompileTime
             // (no instanceof arm matches); the item form is
             // the port stand-in (NCT unification).
-            EcmaValue::NotCompileTime(_) => Box::new(
-                crate::graph::not_compile_time_item::NotCompileTimeItem::new(None, None, None),
-            ),
+            EcmaValue::NotCompileTime(_) => Box::new(NotCompileTimeItem::new(None, None, None)),
             EcmaValue::Object(object) => Box::new(NewObjectAvm2Item::new(
                 None,
                 None,
                 object
                     .get_attribute_names()
                     .map(|name| {
-                        crate::graph::item_arena::alloc_current(Box::new(NameValuePair::new(
+                        alloc_current(Box::new(NameValuePair::new(
                             self.val_to_item(&EcmaValue::Str(name.clone())),
                             Some(self.val_to_item(&object.get_attribute(name))),
                         )))
@@ -128,16 +126,14 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
         local_data: &LocalData,
         suffix: &str,
         temp_index: i32,
-        value: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_tokens::ItemTokens {
-        let value_toks = crate::graph::item_arena::with_item(value, |item| {
+        value: ItemId,
+    ) -> ItemTokens {
+        let value_toks = with_item(value, |item| {
             item.tokens_try_with(value, local_data, "", false)
                 .render_as3()
         })
         .unwrap_or_default();
-        crate::graph::item_tokens::ItemTokens::literal_as3(&format!(
-            "var _temp{suffix}_{temp_index}:* = {value_toks}"
-        ))
+        ItemTokens::literal_as3(&format!("var _temp{suffix}_{temp_index}:* = {value_toks}"))
     }
 
     /// Copy coerce (Java `copyCoerce`,
@@ -145,44 +141,24 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
     /// new value in the original item's convert/coerce
     /// kind with its src/line-start/type; identity
     /// otherwise (base `GraphTargetDialect.copyCoerce`).
-    fn copy_coerce(
-        &self,
-        coerced_original: crate::graph::item_arena::ItemId,
-        new_value: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn copy_coerce(&self, coerced_original: ItemId, new_value: ItemId) -> ItemId {
         use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
         use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
         use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 
         enum Rewrap {
             Convert(
-                Option<
-                    std::rc::Rc<
-                        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-                    >,
-                >,
-                Option<
-                    std::rc::Rc<
-                        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-                    >,
-                >,
-                crate::graph::item_arena::ItemId,
+                Option<Rc<Avm2Instruction>>,
+                Option<Rc<Avm2Instruction>>,
+                ItemId,
             ),
             Coerce(
-                Option<
-                    std::rc::Rc<
-                        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-                    >,
-                >,
-                Option<
-                    std::rc::Rc<
-                        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-                    >,
-                >,
-                crate::graph::item_arena::ItemId,
+                Option<Rc<Avm2Instruction>>,
+                Option<Rc<Avm2Instruction>>,
+                ItemId,
             ),
         }
-        let rewrap = crate::graph::item_arena::with_item(coerced_original, |item| {
+        let rewrap = with_item(coerced_original, |item| {
             if let Some(convert) = item.as_any().downcast_ref::<ConvertAvm2Item>() {
                 Some(Rewrap::Convert(
                     convert.typed_instruction(),
@@ -203,22 +179,12 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
         })
         .flatten();
         match rewrap {
-            Some(Rewrap::Convert(instruction, line_start, type_item)) => {
-                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
-                    instruction,
-                    line_start,
-                    new_value,
-                    type_item,
-                )))
-            }
-            Some(Rewrap::Coerce(instruction, line_start, type_obj)) => {
-                crate::graph::item_arena::alloc_current(Box::new(CoerceAvm2Item::new(
-                    instruction,
-                    line_start,
-                    new_value,
-                    type_obj,
-                )))
-            }
+            Some(Rewrap::Convert(instruction, line_start, type_item)) => alloc_current(Box::new(
+                ConvertAvm2Item::new(instruction, line_start, new_value, type_item),
+            )),
+            Some(Rewrap::Coerce(instruction, line_start, type_obj)) => alloc_current(Box::new(
+                CoerceAvm2Item::new(instruction, line_start, new_value, type_obj),
+            )),
             None => new_value,
         }
     }

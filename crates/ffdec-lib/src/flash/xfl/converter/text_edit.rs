@@ -13,6 +13,7 @@ use super::filter_convert::convert_filters;
 use super::shape::compose_matrices;
 use super::text::{base_element, csm_settings, twip_to_pixel};
 use super::text_layout::{FontInfo, font_info};
+use crate::flash::types::filters::filter::Filter;
 
 #[expect(
     clippy::too_many_lines,
@@ -23,7 +24,7 @@ pub fn convert_edit_text(
     converter: &mut Converter<'_>,
     character_id: i32,
     matrix: &Matrix,
-    filters: &[Option<crate::flash::types::filters::filter::Filter>],
+    filters: &[Option<Filter>],
     instance_name: Option<&str>,
 ) -> Option<TimelineElement> {
     let tag = converter.swf.get_character(character_id)?;

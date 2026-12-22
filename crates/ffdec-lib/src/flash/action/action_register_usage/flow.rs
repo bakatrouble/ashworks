@@ -15,6 +15,8 @@ use super::super::swf5::field_with::ActionWith;
 use super::super::swf5::register::ActionStoreRegister;
 use super::super::swf7::field::ActionDefineFunction2;
 use super::super::swf7::{ActionThrow, ActionTry};
+use crate::graph::item_arena::SourceId;
+use crate::graph::unit_arena::must_source_rc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum SectionKind {
@@ -32,7 +34,7 @@ pub(super) struct Section {
 #[derive(Debug)]
 pub(super) struct Node {
     pub(super) ip: i32,
-    pub(super) action: Option<crate::graph::item_arena::SourceId>,
+    pub(super) action: Option<SourceId>,
     pub(super) written_register: i32,
     pub(super) barrier: bool,
     pub(super) sections: Vec<Section>,
@@ -161,7 +163,7 @@ impl Flow {
                 } else {
                     self.node(next_ip)
                 };
-                let action_rc = crate::graph::unit_arena::must_source_rc(action);
+                let action_rc = must_source_rc(action);
                 let any = action_rc.source_as_any();
                 if any.downcast_ref::<ActionWith>().is_some() {
                     let normal = self.block(code, boundaries[0], next_ip, sections, after);
@@ -191,7 +193,7 @@ impl Flow {
                 };
                 self.nodes[index].normal_next = Some(normal);
                 if !ignored
-                    && let Some(store) = crate::graph::unit_arena::must_source_rc(action)
+                    && let Some(store) = must_source_rc(action)
                         .source_as_any()
                         .downcast_ref::<ActionStoreRegister>()
                 {
@@ -351,7 +353,7 @@ impl Flow {
                 self.nodes[index].barrier = true;
                 continue;
             };
-            let action_rc = crate::graph::unit_arena::must_source_rc(action);
+            let action_rc = must_source_rc(action);
             let any = action_rc.source_as_any();
             if action.is_ignored() {
                 if let Some(normal) = self.nodes[index].normal_next {

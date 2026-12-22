@@ -44,6 +44,11 @@ use super::clauses::filter_avm2_item::FilterAvm2Item;
 use super::this_avm2_item::ThisAvm2Item;
 use super::undefined_avm2_item::UndefinedAvm2Item;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Local register item (Java `LocalRegAVM2Item`).
 #[derive(Debug)]
@@ -53,12 +58,12 @@ pub struct LocalRegAvm2Item {
     pub reg_index: i32,
     /// Computed value (Java `computedValue`), held by
     /// reference as in Java (see the module aliasing note).
-    pub computed_value: Option<crate::graph::item_arena::ItemId>,
+    pub computed_value: Option<ItemId>,
     /// Recorded IR for the assigned operand, when it came
     /// from a SetLocal-translated value.
     pub computed_ir: Option<ExprRef>,
     /// Declared type (Java `type`).
-    pub type_item: Option<crate::graph::item_arena::ItemId>,
+    pub type_item: Option<ItemId>,
 }
 
 impl LocalRegAvm2Item {
@@ -66,7 +71,7 @@ impl LocalRegAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             reg_index: self.reg_index,
@@ -99,8 +104,8 @@ impl LocalRegAvm2Item {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         reg_index: i32,
-        computed_value: Option<crate::graph::item_arena::ItemId>,
-        type_item: Option<crate::graph::item_arena::ItemId>,
+        computed_value: Option<ItemId>,
+        type_item: Option<ItemId>,
     ) -> Self {
         Self::new_rc(
             instruction,
@@ -117,8 +122,8 @@ impl LocalRegAvm2Item {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         reg_index: i32,
-        computed_value: Option<crate::graph::item_arena::ItemId>,
-        type_item: Option<crate::graph::item_arena::ItemId>,
+        computed_value: Option<ItemId>,
+        type_item: Option<ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -150,10 +155,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -172,12 +174,12 @@ impl GraphTargetItem for LocalRegAvm2Item {
         // (LocalRegAVM2Item.java:89-97; src-data landed
         // 6e-103, filter delegation).
         if let Some(computed) = &self.computed_value
-            && crate::graph::unit_arena::must_rc(*computed)
+            && must_rc(*computed)
                 .as_any()
                 .downcast_ref::<FilterAvm2Item>()
                 .is_some()
         {
-            return crate::graph::item_arena::with_item(*computed, |item| {
+            return with_item(*computed, |item| {
                 item.tokens_try_with(*computed, local_data, "", false)
             })
             .unwrap_or_default();
@@ -192,29 +194,23 @@ impl GraphTargetItem for LocalRegAvm2Item {
     }
 
     #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
-    fn get_through_register(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_through_register(&self, self_id: ItemId) -> ItemId {
         match &self.computed_value {
             None => self_id,
-            Some(computed) => crate::graph::item_arena::with_item(*computed, |item| {
-                item.get_through_register(*computed)
-            })
-            .expect("unit arena installed"),
+            Some(computed) => with_item(*computed, |item| item.get_through_register(*computed))
+                .expect("unit arena installed"),
         }
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        self.computed_value.as_ref().and_then(|computed| {
-            crate::graph::item_arena::with_item(*computed, |item| item.get_result())
-                .unwrap_or_default()
-        })
+        self.computed_value
+            .as_ref()
+            .and_then(|computed| with_item(*computed, |item| item.get_result()).unwrap_or_default())
     }
 
     fn is_compile_time(&self) -> bool {
         self.computed_value.as_ref().is_some_and(|computed| {
-            crate::graph::unit_arena::must_rc(*computed)
+            must_rc(*computed)
                 .as_any()
                 .downcast_ref::<UndefinedAvm2Item>()
                 .is_some()
@@ -223,14 +219,11 @@ impl GraphTargetItem for LocalRegAvm2Item {
 
     fn is_converted_compile_time(&self) -> bool {
         self.computed_value.as_ref().is_some_and(|computed| {
-            crate::graph::unit_arena::must_rc(*computed)
+            must_rc(*computed)
                 .as_any()
                 .downcast_ref::<ThisAvm2Item>()
                 .is_some()
-                && crate::graph::item_arena::with_item(*computed, |item| {
-                    item.is_converted_compile_time()
-                })
-                .unwrap_or_default()
+                && with_item(*computed, |item| item.is_converted_compile_time()).unwrap_or_default()
         })
     }
 
@@ -238,10 +231,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         match &self.type_item {
             Some(type_item) => *type_item,
             None => TypeItem::unbounded_boxed(),
@@ -252,25 +242,19 @@ impl GraphTargetItem for LocalRegAvm2Item {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<LocalRegAvm2Item>()
             .is_some_and(|other_item| other_item.reg_index == self.reg_index)
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -8,14 +8,25 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::abc::avm2::instructions::avm2_instructions::In;
+use crate::flash::abc::avm2::model::avm2_item::ins;
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_RELATIONAL, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::alloc_source_box_current;
+use crate::graph::unit_arena::alloc_source_current;
 
 /// InAvm2Item (Java `InAVM2Item`).
 #[derive(Debug)]
@@ -28,7 +39,7 @@ impl InAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             bin: self.bin.arena_copy_mapped(arena),
         }
@@ -52,14 +63,14 @@ impl InAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        left_side: crate::graph::item_arena::ItemId,
-        right_side: crate::graph::item_arena::ItemId,
+        left_side: ItemId,
+        right_side: ItemId,
     ) -> Self {
         Self {
             bin: BinaryOpItemBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
-                line_start_ins.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+                instruction.map(|ins| alloc_source_current(ins)),
+                line_start_ins.map(|ins| alloc_source_current(ins)),
                 PRECEDENCE_RELATIONAL,
                 left_side,
                 right_side,
@@ -91,10 +102,7 @@ impl GraphTargetItem for InAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -110,7 +118,7 @@ impl GraphTargetItem for InAvm2Item {
         <BinaryOpItemBase as GraphTargetItem>::visit_children(self.binary_base(), visitor);
     }
 
-    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         self.binary_base().needed_sources(self)
     }
 
@@ -130,7 +138,7 @@ impl GraphTargetItem for InAvm2Item {
         self.binary_base().has_side_effect()
     }
 
-    fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
+    fn get_first_part(&self) -> Option<GraphPartRef> {
         self.binary_base().get_first_part()
     }
 
@@ -138,25 +146,22 @@ impl GraphTargetItem for InAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::boolean()))
     }
 
     fn needs_semicolon(&self) -> bool {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<InAvm2Item>()
             .is_some_and(|other_item| self.binary_base().base_equals(other_item.binary_base()))
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<InAvm2Item>()
@@ -166,36 +171,30 @@ impl GraphTargetItem for InAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
 
 impl BinaryOp for InAvm2Item {
-    fn get_left_side(&self) -> crate::graph::item_arena::ItemId {
+    fn get_left_side(&self) -> ItemId {
         self.binary_base().get_left_side()
     }
 
-    fn get_right_side(&self) -> crate::graph::item_arena::ItemId {
+    fn get_right_side(&self) -> ItemId {
         self.binary_base().get_right_side()
     }
 
-    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_left_side(&mut self, value: ItemId) {
         self.binary_base_mut().set_left_side(value);
     }
 
-    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_right_side(&mut self, value: ItemId) {
         self.binary_base_mut().set_right_side(value);
     }
 
@@ -203,7 +202,7 @@ impl BinaryOp for InAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_precedence(self.binary_base())
     }
 
-    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
+    fn get_all_sub_items(&self) -> Vec<ItemId> {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
     }
 
@@ -211,13 +210,8 @@ impl BinaryOp for InAvm2Item {
         self.binary_base().get_operator()
     }
 
-    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
-        vec![crate::graph::unit_arena::alloc_source_box_current(
-            Box::new(crate::flash::abc::avm2::model::avm2_item::ins(
-                crate::flash::abc::avm2::instructions::avm2_instructions::In,
-                &[],
-            )),
-        )]
+    fn get_operator_instruction(&self) -> Vec<SourceId> {
+        vec![alloc_source_box_current(Box::new(ins(In, &[])))]
     }
 }
 

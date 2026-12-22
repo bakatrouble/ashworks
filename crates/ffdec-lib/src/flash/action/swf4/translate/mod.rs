@@ -21,8 +21,12 @@ pub mod url2;
 pub mod vars;
 
 use crate::flash::action::action::Action;
+use crate::flash::action::model::GetTimeActionItem;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -65,13 +69,13 @@ pub enum SimpleKind {
 
 /// Source instruction for built items (Java `this`).
 #[must_use]
-pub fn src_of(action: &dyn Action) -> Option<crate::graph::item_arena::SourceId> {
+pub fn src_of(action: &dyn Action) -> Option<SourceId> {
     Some(action.clone_rc())
 }
 
 /// Line-start instruction (Java `lineStartAction`).
 #[must_use]
-pub fn line_of(local_data: &dyn BaseLocalData) -> Option<crate::graph::item_arena::SourceId> {
+pub fn line_of(local_data: &dyn BaseLocalData) -> Option<SourceId> {
     local_data.line_start_instruction()
 }
 
@@ -79,10 +83,10 @@ pub fn line_of(local_data: &dyn BaseLocalData) -> Option<crate::graph::item_aren
 /// yield the fallback pop item, as Java's
 /// `TranslateStack` does when a path is set).
 #[must_use]
-pub fn pop_required(stack: &mut TranslateStack) -> crate::graph::item_arena::ItemId {
-    stack.pop().unwrap_or_else(|| {
-        crate::graph::item_arena::alloc_current(Box::new(PopItem::fresh_for_stack()))
-    })
+pub fn pop_required(stack: &mut TranslateStack) -> ItemId {
+    stack
+        .pop()
+        .unwrap_or_else(|| alloc_current(Box::new(PopItem::fresh_for_stack())))
 }
 
 /// Dispatches a no-field SWF4 action translation.
@@ -106,15 +110,12 @@ pub fn translate_simple(
         SimpleKind::Not => {
             let operand = pop_required(stack);
             stack.push(
-                crate::graph::item_arena::with_item(operand, |item| item.invert(src, operand))
-                    .expect("unit arena installed"),
+                with_item(operand, |item| item.invert(src, operand)).expect("unit arena installed"),
             );
         }
         SimpleKind::Extract3 => simple::extract3(src, line, action, stack),
         SimpleKind::GetTime => {
-            stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                crate::flash::action::model::GetTimeActionItem::new(src, line),
-            )));
+            stack.push(alloc_current(Box::new(GetTimeActionItem::new(src, line))));
         }
         SimpleKind::Pop => simple::pop(stack, output),
         SimpleKind::Output1 => simple::output1(src, line, action, stack, output),

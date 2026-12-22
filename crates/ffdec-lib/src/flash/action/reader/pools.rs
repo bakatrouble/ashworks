@@ -18,6 +18,7 @@ use crate::flash::action::swf4::push::ActionPush;
 use crate::flash::action::swf5::field::ActionConstantPool;
 
 use super::list::{container_sizes, is_jump_action, is_try, jump_offset_of};
+use crate::flash::action::swf4::jump_if::ActionIf;
 
 type ActionBox = Box<dyn Action>;
 
@@ -107,11 +108,7 @@ fn walk(
                     action.as_any().downcast_ref::<ActionConstantPool>()
                 {
                     Act::Pool(pool_action.constant_pool.clone())
-                } else if action
-                    .as_any()
-                    .downcast_ref::<crate::flash::action::swf4::jump_if::ActionIf>()
-                    .is_some()
-                {
+                } else if action.as_any().downcast_ref::<ActionIf>().is_some() {
                     Act::If(ip + action_len + jump_offset_of(action))
                 } else if is_jump_action(action) {
                     Act::Jump(ip + action_len + jump_offset_of(action))

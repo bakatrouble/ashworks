@@ -24,6 +24,13 @@ use super::super::action_register_usage::ActionRegisterUsage;
 use super::super::action_second_pass::{ActionSecondPassContext, ActionSecondPassData};
 use super::ActionGraph;
 use super::registers_up::make_define_registers_up;
+use crate::flash::final_process_local_data::FinalProcessLocalData;
+use crate::graph::graph::Graph;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::clone_id;
+use crate::graph::second_pass_exception::SecondPassException;
+use crate::ir::resolve_pops::promote_unpopped_pushes;
 
 /// Second-pass failure (Java `SecondPassException`
 /// with an `ActionSecondPassData` payload).
@@ -115,10 +122,7 @@ impl TranslateViaGraphParams {
 /// Translation result: IR statements plus the
 /// captured final-process data when the in-translate
 /// legacy `finalProcessAll` was skipped (seam).
-pub type TranslateResult = (
-    Vec<crate::ir::Stmt>,
-    Option<crate::flash::final_process_local_data::FinalProcessLocalData>,
-);
+pub type TranslateResult = (Vec<crate::ir::Stmt>, Option<FinalProcessLocalData>);
 
 /// Translates via graph (Java `translateViaGraph`).
 #[expect(
@@ -145,31 +149,17 @@ pub fn translate_via_graph(
         }
         let mut collected = ctx.get(&key);
         if collected.is_none() {
-            let variables_backup_items: Vec<(String, crate::graph::item_arena::ItemId)> = params
+            let variables_backup_items: Vec<(String, ItemId)> = params
                 .variables
                 .borrow()
                 .iter()
-                .map(|(k, v)| {
-                    (
-                        k.clone(),
-                        crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(*v),
-                        ),
-                    )
-                })
+                .map(|(k, v)| (k.clone(), alloc_current(clone_id(*v))))
                 .collect();
-            let functions_backup_items: Vec<(String, crate::graph::item_arena::ItemId)> = params
+            let functions_backup_items: Vec<(String, ItemId)> = params
                 .functions
                 .borrow()
                 .iter()
-                .map(|(k, v)| {
-                    (
-                        k.clone(),
-                        crate::graph::item_arena::alloc_current(
-                            crate::graph::item_arena::clone_id(*v),
-                        ),
-                    )
-                })
+                .map(|(k, v)| (k.clone(), alloc_current(clone_id(*v))))
                 .collect();
             ctx.start_collecting();
             let _ = translate_via_graph(&params.with_second_pass_data(None));
@@ -183,10 +173,7 @@ pub fn translate_via_graph(
     translate_via_graph_once(params)
 }
 
-fn restore_items(
-    cell: &SharedActionItems,
-    backup: Vec<(String, crate::graph::item_arena::ItemId)>,
-) {
+fn restore_items(cell: &SharedActionItems, backup: Vec<(String, ItemId)>) {
     let mut guard = cell.borrow_mut();
     guard.clear();
     guard.extend(backup);
@@ -273,12 +260,12 @@ fn translate_via_graph_once(
 /// detector + re-promotion inside DoInitAction, then
 /// define-registers-up.
 pub fn action_translate(
-    graph: &mut crate::graph::graph::Graph,
+    graph: &mut Graph,
     state: &Rc<ActionGraph>,
     local_data: &Rc<RefCell<dyn BaseLocalData>>,
     static_operation: i32,
     path: Option<&str>,
-) -> Result<Vec<crate::ir::Stmt>, crate::graph::second_pass_exception::SecondPassException> {
+) -> Result<Vec<crate::ir::Stmt>, SecondPassException> {
     let mut ret = graph.translate(local_data, static_operation, path)?;
     if state.inside_do_init_action && !state.inside_function {
         // Java ActionGraph.translate: detector.checkClass,
@@ -289,10 +276,7 @@ pub fn action_translate(
         // legacy item tree; its IR port is pending and
         // the detection is skipped until then. The
         // re-promotion below runs on the IR tree.
-        crate::ir::resolve_pops::promote_unpopped_pushes(
-            &mut ret,
-            graph.has_shared_operand_stack(),
-        );
+        promote_unpopped_pushes(&mut ret, graph.has_shared_operand_stack());
         // Configuration.skipDetectionOfUninitializedClassFields
         // defaults false upstream (no comment item).
     }

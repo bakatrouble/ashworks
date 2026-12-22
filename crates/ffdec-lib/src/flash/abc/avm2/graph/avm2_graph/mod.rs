@@ -41,15 +41,18 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::avm2::code_stats::CodeStats;
 use crate::flash::abc::avm2::graph::avm2_graph_source::Avm2GraphSource;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::dotted_chain::DottedChain;
+use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::graph::Graph;
 use crate::graph::graph_exception::GraphException;
 use crate::graph::graph_source::GraphSource;
+use crate::graph::item_arena::ItemId;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::second_pass_exception::SecondPassException;
@@ -129,14 +132,12 @@ impl Avm2Graph {
         is_static: bool,
         script_index: i32,
         class_index: i32,
-        local_regs: Rc<
-            RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>,
-        >,
+        local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
         _scope_stack: Rc<RefCell<ScopeStack>>,
         _local_scope_stack: Rc<RefCell<ScopeStack>>,
         local_reg_names: HashMap<i32, String>,
         fully_qualified_names: Vec<DottedChain>,
-        local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
+        local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
     ) -> Graph {
         let source = Avm2GraphSource::new(
             code.clone(),
@@ -201,17 +202,13 @@ pub fn translate_via_graph(
     is_static: bool,
     script_index: i32,
     class_index: i32,
-    local_regs: Rc<
-        RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>,
-    >,
+    local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
     scope_stack: Rc<RefCell<ScopeStack>>,
     local_reg_names: HashMap<i32, String>,
-    local_reg_types: Rc<
-        RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>,
-    >,
+    local_reg_types: Rc<RefCell<FastHashMap<i32, ItemId>>>,
     fully_qualified_names: Vec<DottedChain>,
     static_operation: i32,
-    local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
+    local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
     this_has_default_to_primitive: bool,
     seen_methods: HashSet<i32>,
 ) -> TranslateViaGraphResult {
@@ -259,9 +256,7 @@ pub fn translate_via_graph(
     local_data.code = Some(code);
     local_data.base.set_swf_version(swf_version);
     *local_data.base.used_deobfuscations_mut() = used_deobfuscations;
-    local_data.code_stats = Some(Rc::new(RefCell::new(
-        crate::flash::abc::avm2::code_stats::CodeStats::new(),
-    )));
+    local_data.code_stats = Some(Rc::new(RefCell::new(CodeStats::new())));
 
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data));
     graph.init(&*cell.borrow());

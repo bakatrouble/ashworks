@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_header::{SwfHeader, decode_header};
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::flash::swf_open_exception::SwfOpenException;
@@ -43,9 +44,7 @@ pub fn parse_tag_list(data: &Arc<[u8]>) -> Result<SwfTagList, SwfOpenException> 
     let header = decode_header(data)?;
     let mut stream = SwfInputStream::new(data);
     stream.seek(8);
-    let map_end = |end: crate::flash::end_of_stream_exception::EndOfStreamException| {
-        SwfOpenException::new(&end.message)
-    };
+    let map_end = |end: EndOfStreamException| SwfOpenException::new(&end.message);
     let display_rect = stream.read_rect().map_err(map_end)?;
     let frame_rate = stream.read_ufixed8().map_err(map_end)?;
     let frame_count = stream.read_ui16().map_err(map_end)?;

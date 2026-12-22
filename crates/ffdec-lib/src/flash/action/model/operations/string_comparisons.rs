@@ -30,6 +30,12 @@ use crate::graph::type_item::TypeItem;
 
 use super::comparison_macro2::comparison_item_plain;
 use super::inverted::Inverted;
+use crate::flash::action::swf4::ActionNot;
+use crate::flash::action::swf4::ActionStringEquals;
+use crate::flash::action::swf4::ActionStringLess;
+use crate::flash::action::swf6::ActionInstanceOf;
+use crate::flash::action::swf6::ActionStringGreater;
+use crate::graph::unit_arena::alloc_source_box_current;
 
 fn string_compare(left: &EcmaValue, right: &EcmaValue) -> std::cmp::Ordering {
     let left_text = EcmaValue::Str(left.to_string_value());
@@ -51,8 +57,8 @@ comparison_item_plain!(
         left.to_string_value() == right.to_string_value()
     )),
     |_bin: &BinaryOpItemBase| false,
-    vec![crate::graph::unit_arena::alloc_source_box_current(
-        Box::new(crate::flash::action::swf4::ActionStringEquals::new())
+    vec![alloc_source_box_current(
+        Box::new(ActionStringEquals::new())
     )],
     plain,
     "String equals (Java `StringEqActionItem`)."
@@ -66,12 +72,8 @@ comparison_item_plain!(
     |_left: &EcmaValue, _right: &EcmaValue, _v2: bool| None,
     |_bin: &BinaryOpItemBase| false,
     vec![
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf4::ActionStringEquals::new()
-        )),
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf4::ActionNot::new()
-        )),
+        alloc_source_box_current(Box::new(ActionStringEquals::new())),
+        alloc_source_box_current(Box::new(ActionNot::new())),
     ],
     plain,
     "String not equals (Java `StringNeActionItem`)."
@@ -86,9 +88,7 @@ comparison_item_plain!(
         string_compare(left, right) == std::cmp::Ordering::Less
     )),
     |_bin: &BinaryOpItemBase| false,
-    vec![crate::graph::unit_arena::alloc_source_box_current(
-        Box::new(crate::flash::action::swf4::ActionStringLess::new())
-    )],
+    vec![alloc_source_box_current(Box::new(ActionStringLess::new()))],
     plain,
     "String less (Java `StringLtActionItem`)."
 );
@@ -103,12 +103,8 @@ comparison_item_plain!(
     )),
     |_bin: &BinaryOpItemBase| false,
     vec![
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf6::ActionStringGreater::new()
-        )),
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf4::ActionNot::new()
-        )),
+        alloc_source_box_current(Box::new(ActionStringGreater::new())),
+        alloc_source_box_current(Box::new(ActionNot::new())),
     ],
     plain,
     "String less or equals (Java `StringLeActionItem`)."
@@ -123,9 +119,9 @@ comparison_item_plain!(
         string_compare(left, right) == std::cmp::Ordering::Greater
     )),
     |_bin: &BinaryOpItemBase| false,
-    vec![crate::graph::unit_arena::alloc_source_box_current(
-        Box::new(crate::flash::action::swf6::ActionStringGreater::new())
-    )],
+    vec![alloc_source_box_current(Box::new(
+        ActionStringGreater::new()
+    ))],
     plain,
     "String greater (Java `StringGtActionItem`)."
 );
@@ -140,12 +136,8 @@ comparison_item_plain!(
     )),
     |_bin: &BinaryOpItemBase| false,
     vec![
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf4::ActionStringLess::new()
-        )),
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf4::ActionNot::new()
-        )),
+        alloc_source_box_current(Box::new(ActionStringLess::new())),
+        alloc_source_box_current(Box::new(ActionNot::new())),
     ],
     plain,
     "String greater or equals (Java `StringGeActionItem`)."
@@ -170,9 +162,7 @@ comparison_item_plain!(
     None,
     |_left: &EcmaValue, _right: &EcmaValue, _v2: bool| None,
     |_bin: &BinaryOpItemBase| false,
-    vec![crate::graph::unit_arena::alloc_source_box_current(
-        Box::new(crate::flash::action::swf6::ActionInstanceOf::new())
-    )],
+    vec![alloc_source_box_current(Box::new(ActionInstanceOf::new()))],
     plain,
     "Instance of (Java `InstanceOfActionItem`)."
 );

@@ -23,6 +23,8 @@ use crate::flash::types::shape_with_style::ShapeWithStyle;
 use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 
 use super::switched_fill_sides_fixer::{Polygon, build_containment, iedge_to_bezier};
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::fast_hash_map;
 
 fn list_put(map: &mut Vec<(BezierEdge, Vec<i32>)>, key: BezierEdge, value: i32) {
     if let Some((_, list)) = map.iter_mut().find(|(k, _)| k == &key) {
@@ -65,7 +67,7 @@ fn fix_sides_in_layer(
     layer_in: i32,
     start_index: usize,
     end_index: usize,
-    global_to_local: &crate::graph::fast_hasher::FastHashMap<i32, i32>,
+    global_to_local: &FastHashMap<i32, i32>,
 ) {
     let layer = layer_in + 1;
     if layer < 0 || usize::try_from(layer).unwrap_or(usize::MAX) >= fill_list.len() {
@@ -211,9 +213,8 @@ fn fix_sides_in_layer(
 fn global_to_local_map(
     records: &[ShapeRecord],
     fill_styles: &FillStyleArray,
-) -> crate::graph::fast_hasher::FastHashMap<i32, i32> {
-    let mut map: crate::graph::fast_hasher::FastHashMap<i32, i32> =
-        crate::graph::fast_hasher::fast_hash_map();
+) -> FastHashMap<i32, i32> {
+    let mut map: FastHashMap<i32, i32> = fast_hash_map();
     let mut last_fs: i32 = 0;
     map.insert(0, 0);
     for i in 0..fill_styles.fill_styles.len() {

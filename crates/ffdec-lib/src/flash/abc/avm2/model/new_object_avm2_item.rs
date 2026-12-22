@@ -22,13 +22,20 @@ use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use super::name_value_pair::NameValuePair;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// New-object item (Java `NewObjectAVM2Item`).
 #[derive(Debug)]
 pub struct NewObjectAvm2Item {
     avm2: Avm2ItemBase,
     /// Name-value pairs (Java `pairs`).
-    pub pairs: Vec<crate::graph::item_arena::ItemId>,
+    pub pairs: Vec<ItemId>,
 }
 
 impl NewObjectAvm2Item {
@@ -36,7 +43,7 @@ impl NewObjectAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             pairs: self
@@ -66,7 +73,7 @@ impl NewObjectAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        pairs: Vec<crate::graph::item_arena::ItemId>,
+        pairs: Vec<ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -81,10 +88,10 @@ impl NewObjectAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let pairs_hash: i32 = self.pairs.iter().fold(1, |acc, pair| {
             31 * acc
-                + crate::graph::item_arena::with_item(*pair, |item| {
+                + with_item(*pair, |item| {
                     item.as_any()
                         .downcast_ref::<NameValuePair>()
-                        .map_or(0, super::name_value_pair::NameValuePair::java_hash_code)
+                        .map_or(0, NameValuePair::java_hash_code)
                 })
                 .unwrap_or_default()
         });
@@ -101,10 +108,7 @@ impl GraphTargetItem for NewObjectAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -130,7 +134,7 @@ impl GraphTargetItem for NewObjectAvm2Item {
             .pairs
             .iter()
             .map(|pair| {
-                crate::graph::item_arena::with_item(*pair, |item| item.tokens(local_data))
+                with_item(*pair, |item| item.tokens(local_data))
                     .unwrap_or_default()
                     .render_as3()
             })
@@ -144,26 +148,22 @@ impl GraphTargetItem for NewObjectAvm2Item {
 
     fn is_compile_time(&self) -> bool {
         self.pairs.iter().all(|pair| {
-            let pair_rc = crate::graph::unit_arena::must_rc(*pair);
+            let pair_rc = must_rc(*pair);
             let Some(pair) = pair_rc.as_any().downcast_ref::<NameValuePair>() else {
                 return false;
             };
-            crate::graph::item_arena::with_item(pair.name, |item| item.is_compile_time())
-                .unwrap_or_default()
+            with_item(pair.name, |item| item.is_compile_time()).unwrap_or_default()
                 && pair.get_value().is_some_and(|__value_id| {
-                    crate::graph::item_arena::with_item(__value_id, |item| {
-                        crate::graph::graph_target_item::GraphTargetItem::is_compile_time(item)
-                    })
-                    .unwrap_or(false)
+                    with_item(__value_id, |item| GraphTargetItem::is_compile_time(item))
+                        .unwrap_or(false)
                 })
         })
     }
 
     fn has_side_effect(&self) -> bool {
-        self.pairs.iter().any(|pair| {
-            crate::graph::item_arena::with_item(*pair, |item| item.has_side_effect())
-                .unwrap_or_default()
-        })
+        self.pairs
+            .iter()
+            .any(|pair| with_item(*pair, |item| item.has_side_effect()).unwrap_or_default())
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
@@ -173,20 +173,18 @@ impl GraphTargetItem for NewObjectAvm2Item {
         // result stores Null (Java HashMap null value).
         let mut attributes = std::collections::HashMap::new();
         for pair in &self.pairs {
-            let pair_rc = crate::graph::unit_arena::must_rc(*pair);
+            let pair_rc = must_rc(*pair);
             let Some(pair) = pair_rc.as_any().downcast_ref::<NameValuePair>() else {
                 continue;
             };
-            let key = crate::graph::item_arena::with_item(pair.name, |item| item.get_result())
+            let key = with_item(pair.name, |item| item.get_result())
                 .unwrap_or_default()
                 .map_or_else(|| "null".to_string(), |value| value.to_string_value());
             let value = pair
                 .get_value()
                 .and_then(|__value_id| {
-                    crate::graph::item_arena::with_item(__value_id, |item| {
-                        crate::graph::graph_target_item::GraphTargetItem::get_result(item)
-                    })
-                    .unwrap_or_default()
+                    with_item(__value_id, |item| GraphTargetItem::get_result(item))
+                        .unwrap_or_default()
                 })
                 .unwrap_or(EcmaValue::Null);
             attributes.insert(key, value);
@@ -198,31 +196,22 @@ impl GraphTargetItem for NewObjectAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_chain(
-            crate::graph::dotted_chain::DottedChain::object(),
-        )))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::from_chain(DottedChain::object())))
     }
 
     fn needs_semicolon(&self) -> bool {
         true
     }
 
-    fn simplify(
-        &self,
-        implicit_coerce: &str,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn simplify(&self, implicit_coerce: &str, self_id: ItemId) -> ItemId {
         if implicit_coerce.is_empty() {
             return self_id;
         }
         GraphTargetItem::simplify(self, implicit_coerce, self_id)
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<NewObjectAvm2Item>()
@@ -236,18 +225,12 @@ impl GraphTargetItem for NewObjectAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

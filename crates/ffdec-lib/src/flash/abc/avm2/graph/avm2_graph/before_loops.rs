@@ -18,6 +18,9 @@ use crate::graph::throw_state::ThrowState;
 use super::Avm2Graph;
 use super::ignored_switches::is_finally_exception;
 use super::local_regs_usage::calculate_local_regs_usage;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::FastHashSet;
+use crate::graph::fast_hasher::fast_hash_map;
 
 impl Avm2Graph {
     /// Java `beforeGetLoops`.
@@ -84,10 +87,7 @@ impl Avm2Graph {
                 all_parts,
             )
         };
-        let mut converted: crate::graph::fast_hasher::FastHashMap<
-            i32,
-            crate::graph::fast_hasher::FastHashSet<i32>,
-        > = crate::graph::fast_hasher::fast_hash_map();
+        let mut converted: FastHashMap<i32, FastHashSet<i32>> = fast_hash_map();
         for (key, values) in usage_map {
             converted.insert(key, values.into_iter().collect());
         }

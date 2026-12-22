@@ -24,6 +24,8 @@ use crate::flash::tags::import_assets2_tag::ImportAssets2Tag;
 use crate::flash::tags::symbol_class_tag::SymbolClassTag;
 
 use super::simple::hex_to_bytes;
+use crate::flash::helpers::byte_array_range::ByteArrayRange;
+use crate::flash::swf_output_stream::SwfOutputException;
 
 /// DefineSpriteTag.getData (:144) over sub-tags
 /// written through `write_tag` (position-aware,
@@ -66,13 +68,12 @@ pub fn write_do_abc(tag: &DoAbcTag, sos: &mut SwfOutputStream) -> SwfOutputResul
 /// (`abc.saveToStream`, same fallback).
 fn write_abc_payload(
     abc: Option<&ash_abc_core::structured::Abc>,
-    raw: &crate::flash::helpers::byte_array_range::ByteArrayRange,
+    raw: &ByteArrayRange,
     sos: &mut SwfOutputStream,
 ) -> SwfOutputResult<()> {
     if let Some(model) = abc {
-        let encoded = ash_abc_core::structured::encode_abc(model).map_err(|ex| {
-            crate::flash::swf_output_stream::SwfOutputException::Message(ex.to_string())
-        })?;
+        let encoded = ash_abc_core::structured::encode_abc(model)
+            .map_err(|ex| SwfOutputException::Message(ex.to_string()))?;
         sos.write_bytes(&encoded);
     } else {
         sos.write_range(raw);

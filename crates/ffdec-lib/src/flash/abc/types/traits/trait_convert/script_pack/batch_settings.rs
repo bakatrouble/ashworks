@@ -25,6 +25,10 @@ use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::panic_message;
 
 use super::batch::{BatchPackError, BatchPackOutcome};
+use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
+use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
+use crate::flash::abc::types::method_cache::MethodRenderSeed;
+use crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
 
 /// Exporter settings carried into batch renders
 /// (mirrors the `ConvertData` seeding in the AS3
@@ -63,7 +67,7 @@ pub struct BatchPackSettings {
     /// = Java `autoDeobfuscate=false`).
     /// Seeds `ConvertData.deobfuscation_mode`
     /// (`DeobfuscationLevel.level()`).
-    pub deobfuscation_level: Option<crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel>,
+    pub deobfuscation_level: Option<DeobfuscationLevel>,
 }
 
 /// Settings-carrying pack snapshot: the pack's own
@@ -147,7 +151,7 @@ pub(super) fn render_one_with(
     pack_index: usize,
     swf_version: i32,
     settings: &BatchPackSettings,
-    render_seed: Option<std::sync::Arc<crate::flash::abc::types::method_cache::MethodRenderSeed>>,
+    render_seed: Option<std::sync::Arc<MethodRenderSeed>>,
 ) -> BatchPackOutcome {
     let result = catch_unwind(AssertUnwindSafe(|| {
         let abc_rc = Rc::new(shared[snap.abc_index].clone());
@@ -177,8 +181,7 @@ pub(super) fn render_one_with(
         }
         let used: HashSet<String> = HashSet::new();
         let empty = pack.convert_pack(indexing, &mut convert_data, swf_version, &used);
-        let mut generated =
-            crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces::new();
+        let mut generated = GeneratedNamespaces::new();
         let mut text = pack.to_source_pack_source(
             indexing,
             &mut convert_data,
@@ -200,8 +203,7 @@ pub(super) fn render_one_with(
             .map(|(uri, chain)| (uri.clone(), chain.get_last().to_string()))
             .collect();
         for (uri, last) in generated {
-            let escaped =
-                crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string(&uri);
+            let escaped = escape_action_script_string(&uri);
             let _ = writeln!(text, "namespace {last} = \"{escaped}\";");
         }
         // Replacements tail is a no-op in the exporter
@@ -241,7 +243,7 @@ pub fn to_source_packs_parallel_with_settings(
     let (snaps, shared_vec) = snapshot_settings(packs);
     let shared = std::sync::Arc::new(shared_vec);
     let batch_id = BATCH_CALL_SEQ.fetch_add(1, Ordering::Relaxed);
-    let seed = std::sync::Arc::new(crate::flash::abc::types::method_cache::MethodRenderSeed {
+    let seed = std::sync::Arc::new(MethodRenderSeed {
         batch_id,
         abcs: std::sync::Arc::clone(&shared),
     });
@@ -331,7 +333,7 @@ pub fn to_source_packs_parallel_indexed(
     let (snaps, shared_vec) = snapshot_settings_indexed(packs, index_abcs);
     let shared = std::sync::Arc::new(shared_vec);
     let batch_id = BATCH_CALL_SEQ.fetch_add(1, Ordering::Relaxed);
-    let seed = std::sync::Arc::new(crate::flash::abc::types::method_cache::MethodRenderSeed {
+    let seed = std::sync::Arc::new(MethodRenderSeed {
         batch_id,
         abcs: std::sync::Arc::clone(&shared),
     });

@@ -15,15 +15,22 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::graph::graph_target_item::NOPRECEDENCE;
+use crate::graph::graph_target_item::objects_value_equals;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 
 /// Has-next item (Java `HasNextAVM2Item`).
 #[derive(Debug)]
 pub struct HasNextAvm2Item {
     avm2: Avm2ItemBase,
     /// Index (Java `index`; nullable in Java).
-    pub index: Option<crate::graph::item_arena::ItemId>,
+    pub index: Option<ItemId>,
     /// Object (Java `obj`; nullable in Java).
-    pub obj: Option<crate::graph::item_arena::ItemId>,
+    pub obj: Option<ItemId>,
 }
 
 impl HasNextAvm2Item {
@@ -31,7 +38,7 @@ impl HasNextAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             index: self.index.map(|id| arena.copy_subtree(id)),
@@ -59,15 +66,11 @@ impl HasNextAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        index: Option<crate::graph::item_arena::ItemId>,
-        obj: Option<crate::graph::item_arena::ItemId>,
+        index: Option<ItemId>,
+        obj: Option<ItemId>,
     ) -> Self {
         Self {
-            avm2: Avm2ItemBase::new(
-                instruction,
-                line_start_ins,
-                crate::graph::graph_target_item::NOPRECEDENCE,
-            ),
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, NOPRECEDENCE),
             index,
             obj,
         }
@@ -91,10 +94,7 @@ impl GraphTargetItem for HasNextAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -117,7 +117,7 @@ impl GraphTargetItem for HasNextAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let obj_toks: String = if let Some(obj) = &self.obj {
-            crate::graph::item_arena::with_item(*obj, |item| {
+            with_item(*obj, |item| {
                 item.tokens_try_with(*obj, local_data, "", false)
             })
             .unwrap_or_default()
@@ -126,7 +126,7 @@ impl GraphTargetItem for HasNextAvm2Item {
             "null".to_string()
         };
         let index_toks: String = if let Some(index) = &self.index {
-            crate::graph::item_arena::with_item(*index, |item| {
+            with_item(*index, |item| {
                 item.tokens_try_with(*index, local_data, "", false)
             })
             .unwrap_or_default()
@@ -141,27 +141,19 @@ impl GraphTargetItem for HasNextAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::boolean()))
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<HasNextAvm2Item>()
             .is_some_and(|other_item| {
-                fn opt_eq(
-                    a: Option<crate::graph::item_arena::ItemId>,
-                    b: Option<crate::graph::item_arena::ItemId>,
-                ) -> bool {
+                fn opt_eq(a: Option<ItemId>, b: Option<ItemId>) -> bool {
                     match (a, b) {
                         (None, None) => true,
-                        (Some(x), Some(y)) => {
-                            crate::graph::graph_target_item::objects_value_equals(x, y)
-                        }
+                        (Some(x), Some(y)) => objects_value_equals(x, y),
                         _ => false,
                     }
                 }
@@ -169,18 +161,12 @@ impl GraphTargetItem for HasNextAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

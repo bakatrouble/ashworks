@@ -21,6 +21,8 @@ use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
 use super::check_hook_helpers::{opt_part_eq, register_sides, strict_sides};
+use crate::graph::graph_part::reachability::leads_to;
+use crate::graph::loop_::LoopRef;
 
 impl Avm2Graph {
     /// Opcode of the last instruction of a part
@@ -76,7 +78,7 @@ impl Avm2Graph {
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
         output: &StmtList,
-        _current_loop: Option<&crate::graph::loop_::LoopRef>,
+        _current_loop: Option<&LoopRef>,
     ) -> Option<Vec<Stmt>> {
         let next_len = part.borrow().next_parts.len();
         if next_len != 2 || stack.is_empty() {
@@ -199,7 +201,7 @@ impl Avm2Graph {
             for reference in part.borrow().refs.clone() {
                 if !part_eq(&reference, &orig_part) {
                     let borrowed = cx.local_data.borrow();
-                    if !crate::graph::graph_part::reachability::leads_to(
+                    if !leads_to(
                         &*borrowed,
                         graph,
                         code.as_ref(),
@@ -218,7 +220,7 @@ impl Avm2Graph {
                 for reference in case_body_parts[1].borrow().refs.clone() {
                     if !part_eq(&reference, &orig_part) {
                         let borrowed = cx.local_data.borrow();
-                        if !crate::graph::graph_part::reachability::leads_to(
+                        if !leads_to(
                             &*borrowed,
                             graph,
                             code.as_ref(),

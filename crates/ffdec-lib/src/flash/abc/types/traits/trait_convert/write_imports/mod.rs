@@ -18,6 +18,7 @@ use crate::graph::dotted_chain::DottedChain;
 pub mod helpers;
 
 use super::dependencies::{trait_get_dependencies, trait_package};
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use helpers::{
     abc_pos_of, apply_method_index_filter, get_all_class_trait_names, pool_string_id,
     trait_plain_name,
@@ -321,13 +322,7 @@ pub fn build_imports(
                 format!("{path}.*")
             } else {
                 let mut last_scratch: HashSet<String> = HashSet::new();
-                let last = crate::flash::identifiers_deobfuscation::print::print_identifier(
-                    None,
-                    &mut last_scratch,
-                    true,
-                    imp.get_last(),
-                    &[],
-                );
+                let last = print_identifier(None, &mut last_scratch, true, imp.get_last(), &[]);
                 format!("{path}.{last}")
             }
         })

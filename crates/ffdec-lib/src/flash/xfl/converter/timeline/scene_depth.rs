@@ -14,6 +14,7 @@ use crate::flash::xfl::converter::context::Converter;
 
 use super::depth::collapse_depth_frames;
 use super::scene::empty_frame;
+use crate::flash::xfl::converter::symbols_par::rewrite_frames;
 
 /// Depth/mask/ordinary layer assembly (Java
 /// `maxDepth..0` loop body of `convertTimelines`).
@@ -254,11 +255,7 @@ pub(super) fn convert_depth_layers(
         }
         converter.files.extend(work.files_diff);
         converter.dat_files.extend(work.dat_diff);
-        crate::flash::xfl::converter::symbols_par::rewrite_frames(
-            &mut work.frames,
-            &uid_map,
-            &imp_map,
-        );
+        rewrite_frames(&mut work.frames, &uid_map, &imp_map);
         match item {
             DepthItem::Mask { depth, .. } => {
                 let color = converter.next_outline_color();

@@ -23,6 +23,9 @@ pub mod field;
 pub mod try_action;
 pub mod try_catch_parse;
 
+use crate::flash::action::swf5::translate::Kind;
+use crate::flash::action::swf5::translate::calls::implements_op;
+use crate::flash::action::swf5::translate::translate_simple;
 pub use field::ActionDefineFunction2;
 pub use try_action::ActionTry;
 
@@ -97,13 +100,7 @@ impl Action for ActionCastOp {
         _static_operation: i32,
         _path: &str,
     ) {
-        crate::flash::action::swf5::translate::translate_simple(
-            crate::flash::action::swf5::translate::Kind::CastOp,
-            self,
-            local_data,
-            stack,
-            output,
-        );
+        translate_simple(Kind::CastOp, self, local_data, stack, output);
     }
 }
 
@@ -175,13 +172,7 @@ impl Action for ActionThrow {
         _static_operation: i32,
         _path: &str,
     ) {
-        crate::flash::action::swf5::translate::translate_simple(
-            crate::flash::action::swf5::translate::Kind::Throw,
-            self,
-            local_data,
-            stack,
-            output,
-        );
+        translate_simple(Kind::Throw, self, local_data, stack, output);
     }
 }
 
@@ -243,13 +234,7 @@ impl Action for ActionExtends {
         _static_operation: i32,
         _path: &str,
     ) {
-        crate::flash::action::swf5::translate::translate_simple(
-            crate::flash::action::swf5::translate::Kind::Extends,
-            self,
-            local_data,
-            stack,
-            output,
-        );
+        translate_simple(Kind::Extends, self, local_data, stack, output);
     }
 }
 
@@ -320,8 +305,6 @@ impl Action for ActionImplementsOp {
         _static_operation: i32,
         _path: &str,
     ) {
-        crate::flash::action::swf5::translate::calls::implements_op(
-            self, local_data, stack, output,
-        );
+        implements_op(self, local_data, stack, output);
     }
 }

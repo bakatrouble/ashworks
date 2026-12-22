@@ -11,10 +11,13 @@ use ash_abc_core::structured::Abc;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::{AbcIndexing, ClassIndexRec};
 use crate::graph::dotted_chain::DottedChain;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 use crate::graph::model::and_or_items::AndItem;
 use crate::graph::model::and_or_items::OrItem;
 use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::must_rc;
 
 /// Whether coercing `value` to `type_item` is a
 /// downcast (Java `isDowncast`, CoerceAVM2Item.java:154-182).
@@ -25,15 +28,15 @@ use crate::graph::type_item::TypeItem;
 #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 pub(crate) fn is_downcast(
     abc_index: Option<&AbcIndexing>,
-    value: crate::graph::item_arena::ItemId,
-    value_type: crate::graph::item_arena::ItemId,
-    type_item: crate::graph::item_arena::ItemId,
+    value: ItemId,
+    value_type: ItemId,
+    type_item: ItemId,
     abc: Option<&Rc<Abc>>,
 ) -> bool {
     let Some(abc_index) = abc_index else {
         return false;
     };
-    let Some(value_type_name_owned) = crate::graph::item_arena::with_item(value_type, |item| {
+    let Some(value_type_name_owned) = with_item(value_type, |item| {
         item.as_any()
             .downcast_ref::<TypeItem>()
             .map(|t| t.full_type_name.clone())
@@ -41,7 +44,7 @@ pub(crate) fn is_downcast(
     .flatten() else {
         return false;
     };
-    let Some(type_name_owned) = crate::graph::item_arena::with_item(type_item, |item| {
+    let Some(type_name_owned) = with_item(type_item, |item| {
         item.as_any()
             .downcast_ref::<TypeItem>()
             .map(|t| t.full_type_name.clone())
@@ -50,17 +53,16 @@ pub(crate) fn is_downcast(
         return false;
     };
     let not_coerced =
-        crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
-            .expect("unit arena installed");
-    if crate::graph::unit_arena::must_rc(not_coerced)
+        with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
+    if must_rc(not_coerced)
         .as_any()
         .downcast_ref::<OrItem>()
         .is_some()
-        || crate::graph::unit_arena::must_rc(not_coerced)
+        || must_rc(not_coerced)
             .as_any()
             .downcast_ref::<AndItem>()
             .is_some()
-        || crate::graph::unit_arena::must_rc(not_coerced)
+        || must_rc(not_coerced)
             .as_any()
             .downcast_ref::<TernarOpItem>()
             .is_some()

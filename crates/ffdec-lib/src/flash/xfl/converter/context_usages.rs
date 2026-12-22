@@ -78,17 +78,15 @@ pub fn non_library_shapes(swf: &Swf) -> IndexSet<i32> {
 
 fn shape_has_multi_layers(tag: &ResolvedTag) -> bool {
     let records = shape_records_of(tag);
-    records.iter().any(|record| {
-        matches!(record, crate::flash::types::shaperecords::shape_record::ShapeRecord::StyleChange(scr) if scr.state_new_styles)
-    })
+    records
+        .iter()
+        .any(|record| matches!(record, ShapeRecord::StyleChange(scr) if scr.state_new_styles))
 }
 
 /// Shape records of a shape tag (Java
 /// `ShapeTag.getShapes().shapeRecords`).
 #[must_use]
-pub fn shape_records_of(
-    tag: &ResolvedTag,
-) -> Vec<crate::flash::types::shaperecords::shape_record::ShapeRecord> {
+pub fn shape_records_of(tag: &ResolvedTag) -> Vec<ShapeRecord> {
     match tag {
         ResolvedTag::DefineShape(t) => t.shapes.shape_records.clone(),
         ResolvedTag::DefineShape2(t) => t.shapes.shape_records.clone(),
@@ -348,6 +346,7 @@ pub fn collect_placed_characters(tags: &[ResolvedTag]) -> HashSet<i32> {
 }
 
 pub use super::context_morph_usages::{multi_usage_morph_shapes, tag_character_id};
+use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 
 impl Converter<'_> {
     /// Linkage attributes for a character

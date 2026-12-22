@@ -17,6 +17,12 @@ use crate::graph::type_item::TypeItem;
 use crate::flash::action::model::action_item::{ActionItem, ActionItemBase};
 
 use super::needed;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Clone sprite (Java `CloneSpriteActionItem`): prints
 /// `duplicateMovieClip(target, source, depth)`.
@@ -24,11 +30,11 @@ use super::needed;
 pub struct CloneSpriteActionItem {
     action_item: ActionItemBase,
     /// Source operand (Java `source`).
-    pub source: crate::graph::item_arena::ItemId,
+    pub source: ItemId,
     /// Target operand (Java `target`).
-    pub target: crate::graph::item_arena::ItemId,
+    pub target: ItemId,
     /// Depth operand (Java `depth`).
-    pub depth: crate::graph::item_arena::ItemId,
+    pub depth: ItemId,
 }
 
 impl CloneSpriteActionItem {
@@ -36,7 +42,7 @@ impl CloneSpriteActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             source: arena.copy_subtree(self.source),
@@ -64,11 +70,11 @@ impl CloneSpriteActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        source: crate::graph::item_arena::ItemId,
-        target: crate::graph::item_arena::ItemId,
-        depth: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        source: ItemId,
+        target: ItemId,
+        depth: ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -92,10 +98,7 @@ impl GraphTargetItem for CloneSpriteActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -117,9 +120,9 @@ impl GraphTargetItem for CloneSpriteActionItem {
         needed(
             self,
             &[
-                crate::graph::unit_arena::must_rc(self.source),
-                crate::graph::unit_arena::must_rc(self.target),
-                crate::graph::unit_arena::must_rc(self.depth),
+                must_rc(self.source),
+                must_rc(self.target),
+                must_rc(self.depth),
             ],
         )
     }
@@ -127,18 +130,9 @@ impl GraphTargetItem for CloneSpriteActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         ItemTokens::literal_as2(&format!(
             "duplicateMovieClip({},{},{})",
-            crate::graph::item_arena::with_item(self.target, |item| item
-                .tokens(local_data)
-                .render_as2())
-            .unwrap_or_default(),
-            crate::graph::item_arena::with_item(self.source, |item| item
-                .tokens(local_data)
-                .render_as2())
-            .unwrap_or_default(),
-            crate::graph::item_arena::with_item(self.depth, |item| item
-                .tokens(local_data)
-                .render_as2())
-            .unwrap_or_default()
+            with_item(self.target, |item| item.tokens(local_data).render_as2()).unwrap_or_default(),
+            with_item(self.source, |item| item.tokens(local_data).render_as2()).unwrap_or_default(),
+            with_item(self.depth, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
         ))
     }
 
@@ -150,26 +144,23 @@ impl GraphTargetItem for CloneSpriteActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<CloneSpriteActionItem>() {
             Some(other_item) => {
-                crate::graph::item_arena::with_item(self.source, |item| {
-                    item.item_equals(&crate::graph::unit_arena::must_rc(other_item.source))
+                with_item(self.source, |item| {
+                    item.item_equals(&must_rc(other_item.source))
                 })
                 .unwrap_or_default()
-                    && crate::graph::item_arena::with_item(self.target, |item| {
-                        item.item_equals(&crate::graph::unit_arena::must_rc(other_item.target))
+                    && with_item(self.target, |item| {
+                        item.item_equals(&must_rc(other_item.target))
                     })
                     .unwrap_or_default()
-                    && crate::graph::item_arena::with_item(self.depth, |item| {
-                        item.item_equals(&crate::graph::unit_arena::must_rc(other_item.depth))
+                    && with_item(self.depth, |item| {
+                        item.item_equals(&must_rc(other_item.depth))
                     })
                     .unwrap_or_default()
             }
@@ -177,7 +168,7 @@ impl GraphTargetItem for CloneSpriteActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<CloneSpriteActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.source, other_item.source)
@@ -188,18 +179,12 @@ impl GraphTargetItem for CloneSpriteActionItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -14,6 +14,9 @@ use super::incdec_local::{
 };
 
 use super::incdec_dup_probe::dup_chain_probe;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 pub(super) fn seg4_with_result(
     ctx: &mut InsTranslateCtx,
@@ -24,17 +27,19 @@ pub(super) fn seg4_with_result(
         return false;
     };
     // st.value must be Convert(GetProperty(...)).
-    let temp_rc = crate::graph::unit_arena::must_rc(temp_value);
+    let temp_rc = must_rc(temp_value);
     let Some(convert) = temp_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
     let Some(inner) = convert.base().value else {
         return false;
     };
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
-    let Some(get_prop) = inner_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
-        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
-    ) else {
+    let inner_rc = must_rc(inner);
+    let Some(get_prop) = inner_rc
+        .as_any()
+        .downcast_ref::<GetPropertyAvm2Item>()
+        .map(GetPropertyAvm2Item::arena_copy)
+    else {
         return false;
     };
     finish_dup_chain_segment(
@@ -65,39 +70,37 @@ pub(super) fn seg4_no_result_air(
         return false;
     };
     // IncDec(Convert(GetProperty(...))).
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let inner_rc = must_rc(inner);
     let Some(convert) = inner_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
     let Some(inner2) = convert.base().value else {
         return false;
     };
-    let inner2_rc = crate::graph::unit_arena::must_rc(inner2);
+    let inner2_rc = must_rc(inner2);
     let Some(get_prop) = inner2_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
-        .map(
-            crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
-        )
+        .map(GetPropertyAvm2Item::arena_copy)
     else {
         return false;
     };
-    let Some(set_loc_obj) = crate::graph::unit_arena::must_rc(get_prop.object)
+    let Some(set_loc_obj) = must_rc(get_prop.object)
         .as_any()
         .downcast_ref::<SetLocalAvm2Item>()
-        .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+        .map(SetLocalAvm2Item::arena_copy)
     else {
         return false;
     };
-    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let fm_rc = must_rc(get_prop.property_name);
     let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
     let Some(set_loc_name) = fm.name.and_then(|name_id| {
-        crate::graph::item_arena::with_item(name_id, |name| {
-            name.as_any().downcast_ref::<SetLocalAvm2Item>().map(
-                crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy,
-            )
+        with_item(name_id, |name| {
+            name.as_any()
+                .downcast_ref::<SetLocalAvm2Item>()
+                .map(SetLocalAvm2Item::arena_copy)
         })
         .unwrap_or_default()
     }) else {
@@ -136,27 +139,27 @@ fn finish_dup_chain_segment(
     regs: &LocalIncDec,
     name_reg: Option<i32>,
     get_prop: &GetPropertyAvm2Item,
-    inc_item: crate::graph::item_arena::ItemId,
+    inc_item: ItemId,
     is_increment: bool,
     use_name_reg: bool,
     multiname: Option<&FullMultinameAvm2Item>,
 ) -> bool {
     let saved_reg = output_set_local(ctx, 0).map(|saved| saved.reg_index);
-    let Some(set_loc_obj) = crate::graph::unit_arena::must_rc(get_prop.object)
+    let Some(set_loc_obj) = must_rc(get_prop.object)
         .as_any()
         .downcast_ref::<SetLocalAvm2Item>()
-        .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+        .map(SetLocalAvm2Item::arena_copy)
     else {
         return false;
     };
-    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let fm_rc = must_rc(get_prop.property_name);
     let fm = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>();
     let set_loc_name = fm.and_then(|fm| {
         fm.name.and_then(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |name| {
+            with_item(__value_id, |name| {
                 name.as_any()
                     .downcast_ref::<SetLocalAvm2Item>()
-                    .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+                    .map(SetLocalAvm2Item::arena_copy)
             })
             .unwrap_or_default()
         })
@@ -201,17 +204,19 @@ pub(super) fn seg6_with_result(
     let Some((is_increment, inc_item, temp_value)) = dup_chain_probe(ctx) else {
         return false;
     };
-    let temp_rc = crate::graph::unit_arena::must_rc(temp_value);
+    let temp_rc = must_rc(temp_value);
     let Some(convert) = temp_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
     let Some(inner) = convert.base().value else {
         return false;
     };
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
-    let Some(get_prop) = inner_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
-        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
-    ) else {
+    let inner_rc = must_rc(inner);
+    let Some(get_prop) = inner_rc
+        .as_any()
+        .downcast_ref::<GetPropertyAvm2Item>()
+        .map(GetPropertyAvm2Item::arena_copy)
+    else {
         return false;
     };
     finish_dup_chain_segment(
@@ -234,10 +239,12 @@ pub(super) fn seg10_with_result(
     let Some((is_increment, inc_item, temp_value)) = dup_chain_probe(ctx) else {
         return false;
     };
-    let temp_rc = crate::graph::unit_arena::must_rc(temp_value);
-    let Some(get_prop) = temp_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
-        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
-    ) else {
+    let temp_rc = must_rc(temp_value);
+    let Some(get_prop) = temp_rc
+        .as_any()
+        .downcast_ref::<GetPropertyAvm2Item>()
+        .map(GetPropertyAvm2Item::arena_copy)
+    else {
         return false;
     };
     finish_dup_chain_segment(
@@ -260,27 +267,29 @@ pub(super) fn seg5_with_result(
     let Some(saved) = ctx.stack.peek_rc().as_ref().and_then(|peek| {
         peek.as_any()
             .downcast_ref::<SetLocalAvm2Item>()
-            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+            .map(SetLocalAvm2Item::arena_copy)
     }) else {
         return false;
     };
     let Some((is_increment, inner)) = unpack_set_local_incdec(&saved) else {
         return false;
     };
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
-    let Some(get_prop) = inner_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
-        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
-    ) else {
-        return false;
-    };
-    let Some(set_loc_obj) = crate::graph::unit_arena::must_rc(get_prop.object)
+    let inner_rc = must_rc(inner);
+    let Some(get_prop) = inner_rc
         .as_any()
-        .downcast_ref::<SetLocalAvm2Item>()
-        .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+        .downcast_ref::<GetPropertyAvm2Item>()
+        .map(GetPropertyAvm2Item::arena_copy)
     else {
         return false;
     };
-    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let Some(set_loc_obj) = must_rc(get_prop.object)
+        .as_any()
+        .downcast_ref::<SetLocalAvm2Item>()
+        .map(SetLocalAvm2Item::arena_copy)
+    else {
+        return false;
+    };
+    let fm_rc = must_rc(get_prop.property_name);
     let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
@@ -310,20 +319,22 @@ pub(super) fn seg5_no_result(
     let Some((is_increment, inner)) = unpack_set_local_incdec(&saved) else {
         return false;
     };
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
-    let Some(get_prop) = inner_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
-        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
-    ) else {
-        return false;
-    };
-    let Some(set_loc_obj) = crate::graph::unit_arena::must_rc(get_prop.object)
+    let inner_rc = must_rc(inner);
+    let Some(get_prop) = inner_rc
         .as_any()
-        .downcast_ref::<SetLocalAvm2Item>()
-        .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+        .downcast_ref::<GetPropertyAvm2Item>()
+        .map(GetPropertyAvm2Item::arena_copy)
     else {
         return false;
     };
-    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let Some(set_loc_obj) = must_rc(get_prop.object)
+        .as_any()
+        .downcast_ref::<SetLocalAvm2Item>()
+        .map(SetLocalAvm2Item::arena_copy)
+    else {
+        return false;
+    };
+    let fm_rc = must_rc(get_prop.property_name);
     let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };

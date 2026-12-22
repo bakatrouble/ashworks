@@ -17,6 +17,7 @@
 
 /// Windows reserved filename stems prepended with `_` when the
 /// whole name matches (Java `invalidFilenamesParts`).
+use crate::graph::dotted_chain::DottedChain;
 const INVALID_FILENAME_PARTS: &[&str] = &[
     "CON", "PRN", "AUX", "CLOCK$", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7",
     "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
@@ -99,7 +100,7 @@ pub fn character_export_file_name(
         // is always the printable form
         // (`DottedChain.parseNoSuffix(...).toPrintableString`),
         // so embed stems match the printed class name.
-        let chain = crate::graph::dotted_chain::DottedChain::parse_no_suffix(Some(&class_names[0]));
+        let chain = DottedChain::parse_no_suffix(Some(&class_names[0]));
         let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
         result.push_str(&chain.to_printable_string(&mut used, None, true));
     }

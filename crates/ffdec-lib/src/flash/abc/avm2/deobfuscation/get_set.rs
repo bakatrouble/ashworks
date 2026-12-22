@@ -25,13 +25,22 @@ use ash_abc_core::structured::{Abc, MethodBody};
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
+use crate::flash::abc::avm2::instructions::if_type_ins::is_if_type;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behavior_for};
+use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::FastHashSet;
+use crate::graph::fast_hasher::fast_hash_map;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::not_compile_time_item::NotCompileTimeItem;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::counters::add_path_step;
+use crate::ir::node::Node;
 
 const EXECUTION_LIMIT: i32 = 30000;
 
@@ -60,7 +69,7 @@ fn is_get_local(code: i32) -> bool {
 }
 
 fn is_if_type_code(code: i32) -> bool {
-    crate::flash::abc::avm2::instructions::if_type_ins::is_if_type(code) && code != op::Jump
+    is_if_type(code) && code != op::Jump
 }
 
 /// Local reserved count (Java
@@ -112,49 +121,32 @@ fn execute_instructions(
     );
     let reserved = local_reserved_count(abc, body);
     let max_regs = i32::try_from(body.max_locals).unwrap_or(0);
-    let mut local_regs: crate::graph::fast_hasher::FastHashMap<
-        i32,
-        crate::graph::item_arena::ItemId,
-    > = crate::graph::fast_hasher::fast_hash_map();
+    let mut local_regs: FastHashMap<i32, ItemId> = fast_hash_map();
     for reg in 0..reserved {
         local_regs.insert(
             reg,
-            crate::graph::item_arena::alloc_current(Box::new(NotCompileTimeItem::new(
+            alloc_current(Box::new(NotCompileTimeItem::new(
                 None,
                 None,
-                Some(crate::graph::item_arena::alloc_current(Box::new(
-                    UndefinedAvm2Item::new(None, None),
-                ))),
+                Some(alloc_current(Box::new(UndefinedAvm2Item::new(None, None)))),
             ))),
         );
     }
     for reg in reserved..max_regs {
         local_regs.insert(
             reg,
-            crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(None, None))),
+            alloc_current(Box::new(UndefinedAvm2Item::new(None, None))),
         );
     }
-    let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<
-        i32,
-        crate::graph::item_arena::ItemId,
-    > = crate::graph::fast_hasher::fast_hash_map();
-    let mut local_reg_assignment_ips: crate::graph::fast_hasher::FastHashMap<i32, i32> =
-        crate::graph::fast_hasher::fast_hash_map();
+    let mut local_reg_types: FastHashMap<i32, ItemId> = fast_hash_map();
+    let mut local_reg_assignment_ips: FastHashMap<i32, i32> = fast_hash_map();
     let mut scope_stack = ScopeStack::new(true);
     let mut local_scope_stack = ScopeStack::new(true);
     let mut stack = TranslateStack::new(None);
-    let mut output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+    let mut output: Vec<ItemId> = Vec::new();
     let mut max_temp_index: i32 = 0;
-    let set_local_pos_to_get_local_pos: Rc<
-        std::cell::RefCell<
-            crate::graph::fast_hasher::FastHashMap<
-                i32,
-                crate::graph::fast_hasher::FastHashSet<i32>,
-            >,
-        >,
-    > = Rc::new(std::cell::RefCell::new(
-        crate::graph::fast_hasher::fast_hash_map(),
-    ));
+    let set_local_pos_to_get_local_pos: Rc<std::cell::RefCell<FastHashMap<i32, FastHashSet<i32>>>> =
+        Rc::new(std::cell::RefCell::new(fast_hash_map()));
     let bottom_set_locals: Rc<std::cell::RefCell<Vec<usize>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
 
@@ -165,16 +157,12 @@ fn execute_instructions(
     let mut idx = i32::try_from(start).unwrap_or(i32::MAX);
     let mut processed = 0_i32;
     while idx >= 0 && idx <= i32::try_from(end_idx).unwrap_or(i32::MAX) {
-        crate::ir::counters::add_path_step();
+        add_path_step();
         if processed > EXECUTION_LIMIT {
             break;
         }
         let index = usize::try_from(idx).unwrap_or(usize::MAX);
-        let Some(ins) = code
-            .code
-            .get(index)
-            .map(super::super::instructions::avm2_instruction::Avm2Instruction::dup)
-        else {
+        let Some(ins) = code.code.get(index).map(Avm2Instruction::dup) else {
             break;
         };
         let ins_code = ins.definition.code;
@@ -188,9 +176,7 @@ fn execute_instructions(
                 .is_some_and(|local| local.reg_index == reg_id);
             if !stack.is_empty() && top_is_same_reg {
                 stack.pop();
-                if let Some(pop_def) =
-                    crate::flash::abc::avm2::instructions::instruction_set_at(op::Pop)
-                {
+                if let Some(pop_def) = instruction_set_at(op::Pop) {
                     let replacement = pop_def.clone();
                     if let Some(slot) = code.code.get_mut(index) {
                         slot.definition = replacement;
@@ -229,15 +215,9 @@ fn execute_instructions(
                 return;
             }
             let taken = stack.take_connected_output().unwrap_or_default();
-            let mut combined: Vec<crate::graph::item_arena::ItemId> = taken
-                .into_iter()
-                .map(crate::ir::node::Node::into_id)
-                .collect();
+            let mut combined: Vec<ItemId> = taken.into_iter().map(Node::into_id).collect();
             combined.append(&mut output);
-            let combined = combined
-                .into_iter()
-                .map(crate::ir::node::Node::from_id)
-                .collect();
+            let combined = combined.into_iter().map(Node::from_id).collect();
             stack.set_connected_output(0, combined, None);
             let mut ctx = InsTranslateCtx {
                 local_data: &mut local_data,
@@ -265,10 +245,7 @@ fn execute_instructions(
             }
             let _ = ctx;
             if let Some(restored) = stack.take_connected_output() {
-                let mut restored: Vec<crate::graph::item_arena::ItemId> = restored
-                    .into_iter()
-                    .map(crate::ir::node::Node::into_id)
-                    .collect();
+                let mut restored: Vec<ItemId> = restored.into_iter().map(Node::into_id).collect();
                 restored.append(&mut output);
                 output = restored;
             }

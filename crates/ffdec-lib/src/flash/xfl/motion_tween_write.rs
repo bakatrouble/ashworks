@@ -9,6 +9,7 @@
 use ash_xfl::{MotionKeyframe, MotionObject, MotionProperty, MotionSettings, RawAttrs, TimeMap};
 
 use crate::flash::xfl::classic_tween_detector::Sample;
+use crate::flash::xfl::motion_tween_filter_write::filter_properties;
 use crate::flash::xfl::motion_tween_segments::Segment;
 use crate::flash::xfl::native_time_map::{NativeTimeMap, TimeMapType};
 
@@ -290,9 +291,7 @@ pub fn alpha_motion_object(
         ],
         raw_attrs: base_attrs(),
     });
-    properties.extend(
-        crate::flash::xfl::motion_tween_filter_write::filter_properties(samples, start, end),
-    );
+    properties.extend(filter_properties(samples, start, end));
     let _ = NativeTimeMap::new(TimeMapType::DualQuadratic, alpha_strength);
     MotionObject {
         time_scale: (frame_rate * 1000.0).round(),

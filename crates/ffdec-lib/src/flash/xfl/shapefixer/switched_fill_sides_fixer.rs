@@ -18,6 +18,7 @@ use crate::flash::exporters::shape::i_edge::IEdge;
 use crate::flash::math::area::{BezierArea, WindingRule};
 use crate::flash::math::bezier_edge::BezierEdge;
 use crate::flash::math::point2d::{Point2d, Rect2d};
+use crate::flash::xfl::shapefixer::path_area::PathSegment;
 use crate::flash::xfl::shapefixer::path_area::{Orientation, orientation_single_closed};
 
 /// Shoelace area of an edge loop (Java static
@@ -118,9 +119,7 @@ impl Polygon {
         }
     }
 
-    fn to_path_segments(
-        list: &[IEdge],
-    ) -> Vec<crate::flash::xfl::shapefixer::path_area::PathSegment> {
+    fn to_path_segments(list: &[IEdge]) -> Vec<PathSegment> {
         use crate::flash::xfl::shapefixer::path_area::PathSegment;
         let mut segments: Vec<PathSegment> = Vec::new();
         let (mut last_x, mut last_y) = (i32::MAX, i32::MAX);

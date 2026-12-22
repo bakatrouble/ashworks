@@ -22,6 +22,9 @@ use crate::flash::types::zone_data::ZoneData;
 use crate::flash::types::zone_record::ZoneRecord;
 
 use super::{SwfOutputException, SwfOutputResult, SwfOutputStream};
+use crate::flash::types::pix15::Pix15;
+use crate::flash::types::pix24::Pix24;
+use crate::flash::types::text::format::text_format_record::TextFormatRecord;
 
 impl SwfOutputStream {
     /// Writes SOUNDINFO (Java `writeSOUNDINFO`,
@@ -187,10 +190,7 @@ impl SwfOutputStream {
 
     /// Writes PIX24 struct (Java
     /// `writePIX24(PIX24)`, SWFOutputStream.java:2172-2177).
-    pub fn write_pix24(
-        &mut self,
-        value: &crate::flash::types::pix24::Pix24,
-    ) -> SwfOutputResult<()> {
+    pub fn write_pix24(&mut self, value: &Pix24) -> SwfOutputResult<()> {
         self.write_ui8(value.reserved)?;
         self.write_ui8(value.red)?;
         self.write_ui8(value.green)?;
@@ -208,10 +208,7 @@ impl SwfOutputStream {
 
     /// Writes PIX15 struct (Java
     /// `writePIX15(PIX15)`, SWFOutputStream.java:2198-2203).
-    pub fn write_pix15(
-        &mut self,
-        value: &crate::flash::types::pix15::Pix15,
-    ) -> SwfOutputResult<()> {
+    pub fn write_pix15(&mut self, value: &Pix15) -> SwfOutputResult<()> {
         self.write_ub(1, i64::from(value.reserved))?;
         self.write_ub(5, i64::from(value.red))?;
         self.write_ub(5, i64::from(value.green))?;
@@ -283,7 +280,7 @@ impl SwfOutputStream {
     /// line 2250).
     pub fn write_text_format_records(
         &mut self,
-        records: &[crate::flash::types::text::format::text_format_record::TextFormatRecord],
+        records: &[TextFormatRecord],
     ) -> SwfOutputResult<()> {
         for record in records {
             self.write_text_format_record(record)?;
@@ -294,10 +291,7 @@ impl SwfOutputStream {
     /// Writes one TextFormatRecord (Java
     /// `writeTextFormatRecord`, line 2263; the
     /// End marker writes nothing upstream).
-    pub fn write_text_format_record(
-        &mut self,
-        value: &crate::flash::types::text::format::text_format_record::TextFormatRecord,
-    ) -> SwfOutputResult<()> {
+    pub fn write_text_format_record(&mut self, value: &TextFormatRecord) -> SwfOutputResult<()> {
         use crate::flash::types::text::format::control_text_format_record::ControlTextFormatRecord;
         use crate::flash::types::text::format::text_format_record::TextFormatRecord;
         match value {

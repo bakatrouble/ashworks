@@ -22,25 +22,25 @@ pub mod set_super_ins {
     use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
     use crate::flash::abc::avm2::instructions::set_type_ins::handle_result;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::SetSuper;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::get_super_avm2_item::GetSuperAvm2Item;
     use crate::flash::abc::avm2::model::set_super_avm2_item::SetSuperAvm2Item;
+    use crate::graph::graph_target_item::helpers::not_coerced_no_dup_id;
     use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::item_arena::with_item;
     use crate::graph::model::compoundable_binary_op::binary_op_sides;
+    use crate::graph::unit_arena::must_rc;
 
     /// SetSuper instruction behavior (Java `SetSuperIns`).
     pub struct SetSuperIns;
 
     impl InsBehavior for SetSuperIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::SetSuper,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::SetSuper,
-                )
-            })
+            instruction_set_at(SetSuper)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(SetSuper))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -56,37 +56,32 @@ pub mod set_super_ins {
                 ctx.line_start_instruction.clone(),
                 Some(value),
                 obj,
-                crate::graph::item_arena::alloc_current(Box::new(multiname.arena_copy())),
+                alloc_current(Box::new(multiname.arena_copy())),
                 Some(resolution.type_item),
                 Some(resolution.call_type),
                 resolution.is_static,
             );
 
-            let not_coerced_id =
-                crate::graph::graph_target_item::helpers::not_coerced_no_dup_id(value);
-            if !crate::graph::item_arena::with_item(obj, |item| item.has_side_effect())
-                .unwrap_or_default()
+            let not_coerced_id = not_coerced_no_dup_id(value);
+            if !with_item(obj, |item| item.has_side_effect()).unwrap_or_default()
                 && !multiname.has_side_effect()
                 && let Some((left, right, operator)) = binary_op_sides(not_coerced_id)
             {
-                let left_not_coerced =
-                    crate::graph::item_arena::with_item(left, |item| item.get_not_coerced(left))
-                        .expect("unit arena installed");
-                if let Some(get_super) = crate::graph::unit_arena::must_rc(left_not_coerced)
+                let left_not_coerced = with_item(left, |item| item.get_not_coerced(left))
+                    .expect("unit arena installed");
+                if let Some(get_super) = must_rc(left_not_coerced)
                     .as_any()
                     .downcast_ref::<GetSuperAvm2Item>()
                     && objects_value_equals(
-                        crate::graph::item_arena::with_item(obj, |item| {
-                            item.get_through_duplicate(obj)
-                        })
-                        .expect("unit arena installed"),
-                        crate::graph::item_arena::with_item(get_super.object, |item| {
+                        with_item(obj, |item| item.get_through_duplicate(obj))
+                            .expect("unit arena installed"),
+                        with_item(get_super.object, |item| {
                             item.get_through_duplicate(get_super.object)
                         })
                         .unwrap_or(get_super.object),
                     )
                     && objects_value_equals(
-                        crate::graph::item_arena::alloc_current(Box::new(multiname.arena_copy())),
+                        alloc_current(Box::new(multiname.arena_copy())),
                         get_super.property_name,
                     )
                 {
@@ -101,7 +96,7 @@ pub mod set_super_ins {
                 ctx.output,
                 ctx.local_reg_types,
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(Box::new(result)),
+                alloc_current(Box::new(result)),
                 -1,
                 resolution.type_item,
             );
@@ -133,22 +128,19 @@ pub mod throw_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Throw;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Throw instruction behavior (Java `ThrowIns`).
     pub struct ThrowIns;
 
     impl InsBehavior for ThrowIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Throw,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Throw,
-                )
-            })
+            instruction_set_at(Throw)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Throw))
         }
 
         fn execute(
@@ -164,13 +156,11 @@ pub mod throw_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let value = ctx.pop_required();
             ctx.stack
-                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                    ThrowAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        Some(value),
-                    ),
-                )));
+                .add_to_output(alloc_current(Box::new(ThrowAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Some(value),
+                ))));
         }
 
         fn stack_pop_count(
@@ -198,22 +188,18 @@ pub mod timestamp_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Timestamp;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// TimestampIns instruction behavior (Java `TimestampIns`).
     pub struct TimestampIns;
 
     impl InsBehavior for TimestampIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Timestamp,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Timestamp,
-                )
-            })
+            instruction_set_at(Timestamp)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Timestamp))
         }
 
         fn execute(

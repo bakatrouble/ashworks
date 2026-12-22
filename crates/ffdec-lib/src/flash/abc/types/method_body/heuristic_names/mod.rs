@@ -67,6 +67,7 @@ pub mod name_table;
 
 pub use name_table::{TYPE_BASE_NAMES, counter_name, type_base_name};
 
+use crate::flash::helpers::utf8_helper::utf8_decode;
 use name_table::RESERVED_WORDS;
 
 /// Resolved local-register operand of a
@@ -158,7 +159,7 @@ fn multiname_name(abc: &Abc, index: u32) -> Option<String> {
     usize::try_from(name_index)
         .ok()
         .and_then(|idx| abc.pool.strings.get(idx))
-        .map(|bytes| crate::flash::helpers::utf8_helper::utf8_decode(bytes))
+        .map(|bytes| utf8_decode(bytes))
 }
 
 /// Register stored to immediately after

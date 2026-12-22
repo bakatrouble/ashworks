@@ -26,6 +26,8 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::bitwise_binary_op_action_item::{BitwiseBinaryOpActionItemBase, binary_bitwise_tokens};
+use crate::flash::action::swf5::ActionBitAnd;
+use crate::flash::action::swf5::ActionBitOr;
 
 pub(crate) fn bit_and_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(f64::from(left.to_int32() & right.to_int32()))
@@ -267,7 +269,7 @@ bitwise_op_item!(
     PRECEDENCE_BITWISEAND,
     "&",
     bit_and_result,
-    crate::flash::action::swf5::ActionBitAnd,
+    ActionBitAnd,
     "Bitwise AND (Java `BitAndActionItem`)."
 );
 bitwise_op_item!(
@@ -275,6 +277,6 @@ bitwise_op_item!(
     PRECEDENCE_BITWISEOR,
     "|",
     bit_or_result,
-    crate::flash::action::swf5::ActionBitOr,
+    ActionBitOr,
     "Bitwise OR (Java `BitOrActionItem`)."
 );

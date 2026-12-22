@@ -19,6 +19,7 @@ use super::WindingRule;
 use super::area_op::{AreaOp, AreaOpKind};
 use super::bezier_area_path::{flatten_segments, path_to_curves};
 use super::curve::Curve;
+use crate::flash::math::point2d::Point2d;
 use crate::flash::math::point2d::Rect2d;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
 
@@ -91,9 +92,9 @@ impl AffineTransform {
     }
 
     fn transform_segment(&self, seg: &PathSegment) -> PathSegment {
-        let tp = |pt: crate::flash::math::point2d::Point2d| {
+        let tp = |pt: Point2d| {
             let (x, y) = self.transform_point(pt.x, pt.y);
-            crate::flash::math::point2d::Point2d::new(x, y)
+            Point2d::new(x, y)
         };
         match *seg {
             PathSegment::MoveTo(pt) => PathSegment::MoveTo(tp(pt)),
@@ -261,10 +262,9 @@ impl BezierArea {
                 match &thiscurve {
                     None => PathSegment::Close,
                     Some(curve) if curve.get_order() == 0 => PathSegment::Close,
-                    Some(curve) => PathSegment::LineTo(crate::flash::math::point2d::Point2d::new(
-                        curve.get_x0(),
-                        curve.get_y0(),
-                    )),
+                    Some(curve) => {
+                        PathSegment::LineTo(Point2d::new(curve.get_x0(), curve.get_y0()))
+                    }
                 }
             } else if let Some(curve) = &thiscurve {
                 curve.get_segment()

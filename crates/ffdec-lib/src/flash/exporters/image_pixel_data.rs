@@ -19,6 +19,7 @@
 
 use std::io::Read;
 
+use crate::flash::helpers::jpeg_fixer::fix_jpeg;
 use image::{DynamicImage, GenericImageView, RgbaImage};
 
 /// Failure modes of pixel extraction.
@@ -101,7 +102,7 @@ pub fn decode_jpeg(jpeg: &[u8], jpeg_tables: Option<&[u8]>) -> Result<RgbaImage,
     // Java decodes via getOriginalImageData()
     // (DefineBitsJPEG*Tag), which runs JpegFixer
     // over the stream first.
-    let fixed = crate::flash::helpers::jpeg_fixer::fix_jpeg(bytes);
+    let fixed = fix_jpeg(bytes);
     let img = image::load_from_memory_with_format(&fixed, image::ImageFormat::Jpeg)
         .map_err(|e| ImagePixelError::Jpeg(e.to_string()))?;
     Ok(img.to_rgba8())

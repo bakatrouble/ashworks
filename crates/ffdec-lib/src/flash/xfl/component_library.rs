@@ -19,9 +19,16 @@
 use std::collections::{BTreeMap, HashSet, VecDeque};
 
 use crate::flash::swf::Swf;
+use crate::flash::tags::define_sprite_tag::DefineSpriteTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::timeline::build_timeline;
+use crate::flash::types::line_style_array::LineStyleArray;
+use crate::flash::types::shape_with_style::ShapeWithStyle;
 use crate::flash::xfl::component_definition::ComponentDefinition;
+use crate::flash::xfl::converter::character::character_id;
+use crate::flash::xfl::converter::character::is_image;
+use crate::flash::xfl::converter::character::is_morph_shape;
+use crate::flash::xfl::converter::character::is_shape;
 
 const ASSETS: &str = "Component Assets";
 const ASSETS_XML: &str = include_str!("resources/component_assets.xml");
@@ -190,15 +197,14 @@ fn folder(path: &str) -> Option<String> {
 }
 
 fn is_image_id(swf: &Swf, character_id: i32) -> bool {
-    swf.get_character(character_id)
-        .is_some_and(crate::flash::xfl::converter::character::is_image)
+    swf.get_character(character_id).is_some_and(is_image)
 }
 
 fn is_queueable(tag: &ResolvedTag) -> bool {
     // Java: skip FontTag; keep Timelined/Image/Shape/Morph only.
-    crate::flash::xfl::converter::character::is_image(tag)
-        || crate::flash::xfl::converter::character::is_shape(tag)
-        || crate::flash::xfl::converter::character::is_morph_shape(tag)
+    is_image(tag)
+        || is_shape(tag)
+        || is_morph_shape(tag)
         || matches!(tag, ResolvedTag::DefineSprite(_))
 }
 
@@ -208,17 +214,14 @@ fn is_queueable(tag: &ResolvedTag) -> bool {
 /// by sound class / VideoFrame references,
 /// which the timeline builder does not
 /// surface).
-fn sprite_sound_video_ids(
-    swf: &Swf,
-    sprite: &crate::flash::tags::define_sprite_tag::DefineSpriteTag,
-) -> Vec<i32> {
+fn sprite_sound_video_ids(swf: &Swf, sprite: &DefineSpriteTag) -> Vec<i32> {
     let mut ids: Vec<i32> = Vec::new();
     for sub_tag in &sprite.sub_tags {
         match sub_tag {
             ResolvedTag::StartSound(sound) => ids.push(sound.sound_id),
             ResolvedTag::StartSound2(sound) => {
                 if let Some(dep) = swf.get_character_by_class(&sound.sound_class_name)
-                    && let Some(id) = crate::flash::xfl::converter::character::character_id(dep)
+                    && let Some(id) = character_id(dep)
                 {
                     ids.push(id);
                 }
@@ -251,7 +254,7 @@ pub fn needed_ids(swf: &Swf, tag: &ResolvedTag) -> Vec<i32> {
                     }
                     if let Some(class) = &state.class_name
                         && let Some(dep) = swf.get_character_by_class(class)
-                        && let Some(id) = crate::flash::xfl::converter::character::character_id(dep)
+                        && let Some(id) = character_id(dep)
                     {
                         push(id);
                     }
@@ -307,16 +310,13 @@ pub fn needed_ids(swf: &Swf, tag: &ResolvedTag) -> Vec<i32> {
     needed
 }
 
-fn shape_fills_needed(
-    shapes: &crate::flash::types::shape_with_style::ShapeWithStyle,
-    push: &mut impl FnMut(i32),
-) {
+fn shape_fills_needed(shapes: &ShapeWithStyle, push: &mut impl FnMut(i32)) {
     for fill in &shapes.fill_styles.fill_styles {
         if fill.bitmap_id > 0 {
             push(fill.bitmap_id);
         }
     }
-    if let crate::flash::types::line_style_array::LineStyleArray::V2(lines) = &shapes.line_styles {
+    if let LineStyleArray::V2(lines) = &shapes.line_styles {
         for line in lines {
             if let Some(fill_type) = &line.fill_type
                 && fill_type.bitmap_id > 0

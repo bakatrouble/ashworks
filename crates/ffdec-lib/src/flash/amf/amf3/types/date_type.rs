@@ -13,6 +13,7 @@ use std::rc::Rc;
 use crate::flash::amf::amf3::Amf3Value;
 
 use super::Amf3ValueType;
+use crate::flash::exporters::amf::amf3::amf_to_string;
 
 /// AMF3 date type (Java `DateType`).
 #[derive(Debug, Clone, PartialEq)]
@@ -54,10 +55,6 @@ impl Amf3ValueType for DateType {}
 impl fmt::Display for DateType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let value = Amf3Value::Date(Rc::new(RefCell::new(self.clone())));
-        write!(
-            f,
-            "{}",
-            crate::flash::exporters::amf::amf3::amf_to_string(&value)
-        )
+        write!(f, "{}", amf_to_string(&value))
     }
 }

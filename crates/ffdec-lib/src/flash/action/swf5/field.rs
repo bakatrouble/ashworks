@@ -26,6 +26,12 @@ use crate::flash::swf_input_stream::SwfInputStream;
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
 use super::super::model::function_action_item::FunctionActionItem;
+use crate::flash::action::execute::execute_action;
+use crate::flash::action::local_data_area::LocalDataArea;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::translate_stack::TranslateStack;
+use crate::graph::unit_arena::must_source_rc;
 
 /// Constant pool declaration (Java
 /// `ActionConstantPool`).
@@ -97,11 +103,8 @@ impl Action for ActionConstantPool {
         Box::new(self.clone())
     }
 
-    fn action_execute(
-        &self,
-        lda: &mut crate::flash::action::local_data_area::LocalDataArea,
-    ) -> bool {
-        crate::flash::action::execute::execute_action(self, lda)
+    fn action_execute(&self, lda: &mut LocalDataArea) -> bool {
+        execute_action(self, lda)
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -256,8 +259,8 @@ impl Action for ActionDefineFunction {
     fn action_translate_container(
         &self,
         content: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<crate::graph::item_arena::SourceId>,
-        stack: &mut crate::graph::translate_stack::TranslateStack,
+        line_start_item: Option<SourceId>,
+        stack: &mut TranslateStack,
         _output: &mut Vec<ItemId>,
         _reg_names: &SharedRegNames,
         _variables: &SharedActionItems,
@@ -285,14 +288,14 @@ impl Action for ActionDefineFunction {
             Vec::new(),
             None,
         );
-        let line = line_start_item.as_ref().map_or(0, |item| {
-            crate::graph::unit_arena::must_source_rc(*item).get_line()
-        });
+        let line = line_start_item
+            .as_ref()
+            .map_or(0, |item| must_source_rc(*item).get_line());
         let expr = fti.as2_function_expr(body, line);
         functions.borrow_mut().insert(
             self.function_name.clone(),
-            crate::graph::item_arena::alloc_current(Box::new(fti.arena_copy())),
+            alloc_current(Box::new(fti.arena_copy())),
         );
-        stack.push_ir(crate::graph::item_arena::alloc_current(Box::new(fti)), expr);
+        stack.push_ir(alloc_current(Box::new(fti)), expr);
     }
 }

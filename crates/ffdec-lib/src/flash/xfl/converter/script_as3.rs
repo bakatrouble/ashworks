@@ -26,6 +26,9 @@ use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 
 use super::context::Converter;
+use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
+use crate::flash::xfl::initializer_analysis::instance_name;
+use crate::ir::query::call_parts;
 
 /// ABC index over the SWF's decoded ABC tags
 /// (Java `AbcIndexing(SWF, parent)` construction;
@@ -52,12 +55,12 @@ thread_local! {
     /// `AbcIndexing` is `Rc`-based and the converter must
     /// stay `Send` for the parallel symbol pool.
     static ABC_INDEX_CACHE: std::cell::RefCell<
-        Option<(String, std::rc::Rc<AbcIndexing>)>,
+        Option<(String, Rc<AbcIndexing>)>,
     > = const { std::cell::RefCell::new(None) };
 }
 
 /// Cached ABC index for `swf` (see `ABC_INDEX_CACHE`).
-fn abc_indexing_cached(swf: &Swf) -> std::rc::Rc<AbcIndexing> {
+fn abc_indexing_cached(swf: &Swf) -> Rc<AbcIndexing> {
     ABC_INDEX_CACHE.with(|cache| {
         let mut slot = cache.borrow_mut();
         if let Some((hash, indexing)) = slot.as_ref()
@@ -65,7 +68,7 @@ fn abc_indexing_cached(swf: &Swf) -> std::rc::Rc<AbcIndexing> {
         {
             return indexing.clone();
         }
-        let indexing = std::rc::Rc::new(abc_indexing(swf));
+        let indexing = Rc::new(abc_indexing(swf));
         *slot = Some((swf.hash_sha256.clone(), indexing.clone()));
         indexing
     })
@@ -155,7 +158,7 @@ fn add_frame_script_calls(
         let crate::ir::Stmt::Expr(e) = item else {
             continue;
         };
-        let Some((_receiver, call_name, arguments)) = crate::ir::query::call_parts(e) else {
+        let Some((_receiver, call_name, arguments)) = call_parts(e) else {
             continue;
         };
         if call_name.as_deref() != Some("addFrameScript") {
@@ -168,9 +171,7 @@ fn add_frame_script_calls(
                 let arg = &arguments[i + 1];
                 let trait_name = match &arg.kind {
                     crate::ir::ExprKind::GetLex { raw, .. } => Some(raw.to_string()),
-                    crate::ir::ExprKind::Member { .. } => {
-                        crate::flash::xfl::initializer_analysis::instance_name(arg)
-                    }
+                    crate::ir::ExprKind::Member { .. } => instance_name(arg),
                     _ => None,
                 };
                 if let Some(trait_name) = trait_name {
@@ -190,7 +191,7 @@ pub(super) fn is_set_tab_call(item: &crate::ir::Stmt) -> bool {
     let crate::ir::Stmt::Expr(e) = item else {
         return false;
     };
-    let Some((_receiver, name, _arguments)) = crate::ir::query::call_parts(e) else {
+    let Some((_receiver, name, _arguments)) = call_parts(e) else {
         return false;
     };
     name.is_some_and(|name| name.starts_with("__setTab_") || name.starts_with("__setAcc_"))
@@ -210,7 +211,7 @@ pub fn frame_scripts_from_pack(
     class_name: &str,
     threads: usize,
     heuristic_local_names: bool,
-    deobfuscation_level: Option<crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel>,
+    deobfuscation_level: Option<DeobfuscationLevel>,
 ) -> BTreeMap<i32, String> {
     let mut ret: BTreeMap<i32, String> = BTreeMap::new();
     let Some((pack, class_index)) = find_pack(indexing, class_name) else {

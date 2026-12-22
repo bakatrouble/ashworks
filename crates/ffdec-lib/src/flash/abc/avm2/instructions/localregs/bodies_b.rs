@@ -14,26 +14,23 @@ pub mod get_local_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GetLocal;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::GetLocalTypeIns;
+    use crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::translate::translate_get_local;
 
     /// GetLocalIns instruction behavior (Java `GetLocalIns`).
     pub struct GetLocalIns;
 
     impl InsBehavior for GetLocalIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetLocal,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetLocal,
-                )
-            })
+            instruction_set_at(GetLocal)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GetLocal))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::translate::translate_get_local(ctx, self.register_id(&ctx.ins));
+            translate_get_local(ctx, self.register_id(&ctx.ins));
         }
     }
 
@@ -59,27 +56,26 @@ pub mod inc_local_i_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IncLocalI;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::inc_local_avm2_item::IncLocalAvm2Item;
     use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
     use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::model::shared_item::SharedItem;
     use crate::graph::type_item::TypeItem;
+    use crate::graph::unit_arena::must_rc;
 
     /// IncLocalI instruction behavior (Java `IncLocalIIns`).
     pub struct IncLocalIIns;
 
     impl InsBehavior for IncLocalIIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IncLocalI,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IncLocalI,
-                )
-            })
+            instruction_set_at(IncLocalI)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IncLocalI))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -96,13 +92,11 @@ pub mod inc_local_i_ins {
             {
                 let (top, _top_ir) = ctx.pop_entry_required();
                 ctx.stack.push_auto(
-                    crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
+                    alloc_current(Box::new(PostIncrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         top,
-                        Some(crate::graph::item_arena::alloc_current(Box::new(
-                            TypeItem::int(),
-                        ))),
+                        Some(alloc_current(Box::new(TypeItem::int()))),
                     ))),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
@@ -111,34 +105,25 @@ pub mod inc_local_i_ins {
             }
             if !is_post {
                 ctx.stack
-                    .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                        IncLocalAvm2Item::new(
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                            reg_id,
-                            Some(crate::graph::item_arena::alloc_current(Box::new(
-                                TypeItem::int(),
-                            ))),
-                        ),
-                    )));
+                    .add_to_output(alloc_current(Box::new(IncLocalAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        reg_id,
+                        Some(alloc_current(Box::new(TypeItem::int()))),
+                    ))));
             }
             if let Some(current) = ctx.local_regs.get(&reg_id).copied() {
                 let updated = Box::new(AddAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(Box::new(
-                        crate::graph::model::shared_item::SharedItem::new(
-                            crate::graph::unit_arena::must_rc(current),
-                        ),
-                    )),
-                    crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
+                    alloc_current(Box::new(SharedItem::new(must_rc(current)))),
+                    alloc_current(Box::new(IntegerValueAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         1,
                     ))),
                 ));
-                ctx.local_regs
-                    .insert(reg_id, crate::graph::item_arena::alloc_current(updated));
+                ctx.local_regs.insert(reg_id, alloc_current(updated));
             }
             *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;
         }
@@ -179,27 +164,26 @@ pub mod inc_local_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IncLocal;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::inc_local_avm2_item::IncLocalAvm2Item;
     use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
     use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::model::shared_item::SharedItem;
     use crate::graph::type_item::TypeItem;
+    use crate::graph::unit_arena::must_rc;
 
     /// IncLocal instruction behavior (Java `IncLocalIns`).
     pub struct IncLocalIns;
 
     impl InsBehavior for IncLocalIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IncLocal,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IncLocal,
-                )
-            })
+            instruction_set_at(IncLocal)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IncLocal))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -216,13 +200,11 @@ pub mod inc_local_ins {
             {
                 let (top, _top_ir) = ctx.pop_entry_required();
                 ctx.stack.push_auto(
-                    crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
+                    alloc_current(Box::new(PostIncrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         top,
-                        Some(crate::graph::item_arena::alloc_current(Box::new(
-                            TypeItem::number(),
-                        ))),
+                        Some(alloc_current(Box::new(TypeItem::number()))),
                     ))),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
@@ -231,34 +213,25 @@ pub mod inc_local_ins {
             }
             if !is_post {
                 ctx.stack
-                    .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                        IncLocalAvm2Item::new(
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                            reg_id,
-                            Some(crate::graph::item_arena::alloc_current(Box::new(
-                                TypeItem::number(),
-                            ))),
-                        ),
-                    )));
+                    .add_to_output(alloc_current(Box::new(IncLocalAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        reg_id,
+                        Some(alloc_current(Box::new(TypeItem::number()))),
+                    ))));
             }
             if let Some(current) = ctx.local_regs.get(&reg_id).copied() {
                 let updated = Box::new(AddAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(Box::new(
-                        crate::graph::model::shared_item::SharedItem::new(
-                            crate::graph::unit_arena::must_rc(current),
-                        ),
-                    )),
-                    crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
+                    alloc_current(Box::new(SharedItem::new(must_rc(current)))),
+                    alloc_current(Box::new(IntegerValueAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         1,
                     ))),
                 ));
-                ctx.local_regs
-                    .insert(reg_id, crate::graph::item_arena::alloc_current(updated));
+                ctx.local_regs.insert(reg_id, alloc_current(updated));
             }
             *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;
         }
@@ -295,26 +268,23 @@ pub mod set_local0_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal0;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::SetLocalTypeIns;
+    use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::translate::translate_set_local;
 
     /// SetLocal0Ins instruction behavior (Java `SetLocal0Ins`).
     pub struct SetLocal0Ins;
 
     impl InsBehavior for SetLocal0Ins {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal0,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal0,
-                )
-            })
+            instruction_set_at(SetLocal0)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(SetLocal0))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::translate::translate_set_local(ctx, self.register_id(&ctx.ins));
+            translate_set_local(ctx, self.register_id(&ctx.ins));
         }
     }
 
@@ -337,26 +307,23 @@ pub mod set_local1_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal1;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::SetLocalTypeIns;
+    use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::translate::translate_set_local;
 
     /// SetLocal1Ins instruction behavior (Java `SetLocal1Ins`).
     pub struct SetLocal1Ins;
 
     impl InsBehavior for SetLocal1Ins {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal1,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal1,
-                )
-            })
+            instruction_set_at(SetLocal1)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(SetLocal1))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::translate::translate_set_local(ctx, self.register_id(&ctx.ins));
+            translate_set_local(ctx, self.register_id(&ctx.ins));
         }
     }
 

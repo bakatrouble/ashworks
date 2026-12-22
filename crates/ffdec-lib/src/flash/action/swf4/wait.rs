@@ -18,6 +18,9 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::super::special::ActionStore;
+use crate::flash::action::action_graph::wait_body::translate_wait_body;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::model::ir_only_item::IrOnlyItem;
 
 /// Wait for frame level 2 (Java `ActionWaitForFrame2`):
 /// stores the following `skip_count` actions (filled by
@@ -134,7 +137,7 @@ impl Action for ActionWaitForFrame2 {
         let frame = stack
             .pop_ir(&ld, crate::ir::Dialect::As2)
             .unwrap_or_else(|| crate::ir::Expr::new(crate::ir::ExprKind::Pop(None, 0)));
-        let body = crate::flash::action::action_graph::wait_body::translate_wait_body(
+        let body = translate_wait_body(
             local_data,
             &self.skipped,
             self.swf_version,
@@ -142,15 +145,13 @@ impl Action for ActionWaitForFrame2 {
             static_operation,
             path,
         );
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            crate::graph::model::ir_only_item::IrOnlyItem::new_stmts(vec![
-                crate::ir::Stmt::As2IfFrameLoaded {
-                    frame,
-                    body,
-                    store_size: Some(self.skip_count),
-                },
-            ]),
-        )));
+        stack.add_to_output(alloc_current(Box::new(IrOnlyItem::new_stmts(vec![
+            crate::ir::Stmt::As2IfFrameLoaded {
+                frame,
+                body,
+                store_size: Some(self.skip_count),
+            },
+        ]))));
     }
 
     fn java_to_string(&self) -> String {

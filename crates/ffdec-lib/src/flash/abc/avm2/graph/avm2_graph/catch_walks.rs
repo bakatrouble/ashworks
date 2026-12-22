@@ -11,13 +11,14 @@ use super::finally_switch_helpers::{
     get_local_register_id, is_get_local_ins, is_opcode, is_set_local_ins, set_local_register_id,
 };
 use super::throw_states::scope_pos_after;
+use crate::flash::abc::avm2::avm2_code::Avm2Code;
 /// Java `walkCatchPartsReg`.
 #[expect(
     clippy::needless_pass_by_value,
     reason = "mirrors the Java walkCatchPartsReg signature; the part is consumed by the recursion"
 )]
 pub(super) fn walk_catch_parts_reg(
-    code: &crate::flash::abc::avm2::avm2_code::Avm2Code,
+    code: &Avm2Code,
     register_id: i32,
     part: GraphPartRef,
     start_ip: i32,

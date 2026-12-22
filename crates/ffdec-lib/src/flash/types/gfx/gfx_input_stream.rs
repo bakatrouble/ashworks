@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
+use crate::flash::helpers::utf8_helper::utf8_decode;
 
 /// Seekable GFx byte reader (Java
 /// `GFxInputStream`).
@@ -204,6 +205,6 @@ impl GFxInputStream {
             }
             bytes.push(byte);
         }
-        Ok(crate::flash::helpers::utf8_helper::utf8_decode(&bytes))
+        Ok(utf8_decode(&bytes))
     }
 }

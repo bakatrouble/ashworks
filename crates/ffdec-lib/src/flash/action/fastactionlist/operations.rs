@@ -15,6 +15,10 @@ use crate::flash::action::swf4::jump_if::{ActionIf, ActionJump};
 use crate::flash::action::swf4::push::{ActionPush, PushValue};
 
 use super::fast_action_list::FastActionList;
+use crate::flash::action::action::ActionBase;
+use crate::flash::action::special::ActionStore;
+use crate::flash::action::swf3::ActionWaitForFrame;
+use crate::flash::action::swf4::wait::ActionWaitForFrame2;
 
 impl FastActionList {
     fn circular_from_first(&self) -> Vec<usize> {
@@ -50,11 +54,7 @@ impl FastActionList {
                 for value in values.iter().skip(1) {
                     let content_len = value.content_bytes_length();
                     let new_push = ActionPush {
-                        base: crate::flash::action::action::ActionBase::new(
-                            0x96,
-                            content_len,
-                            &charset,
-                        ),
+                        base: ActionBase::new(0x96, content_len, &charset),
                         values: std::rc::Rc::from(vec![value.clone()]),
                         replacement: None,
                         constant_pool: constant_pool.clone(),
@@ -329,21 +329,19 @@ pub(super) fn is_action_store(action: &dyn Action) -> bool {
 
 pub(super) fn store_size_of(action: &dyn Action) -> Option<i32> {
     let any = action.as_any();
-    any.downcast_ref::<crate::flash::action::swf3::ActionWaitForFrame>()
-        .map(crate::flash::action::special::ActionStore::get_store_size)
+    any.downcast_ref::<ActionWaitForFrame>()
+        .map(ActionStore::get_store_size)
         .or_else(|| {
-            any.downcast_ref::<crate::flash::action::swf4::wait::ActionWaitForFrame2>()
-                .map(crate::flash::action::special::ActionStore::get_store_size)
+            any.downcast_ref::<ActionWaitForFrame2>()
+                .map(ActionStore::get_store_size)
         })
 }
 
 fn set_action_store(action: &mut dyn Action, store: Vec<Box<dyn Action>>) {
     let any = action.as_any_mut();
-    if let Some(wait) = any.downcast_mut::<crate::flash::action::swf3::ActionWaitForFrame>() {
-        crate::flash::action::special::ActionStore::set_store(wait, store);
-    } else if let Some(wait2) =
-        any.downcast_mut::<crate::flash::action::swf4::wait::ActionWaitForFrame2>()
-    {
-        crate::flash::action::special::ActionStore::set_store(wait2, store);
+    if let Some(wait) = any.downcast_mut::<ActionWaitForFrame>() {
+        ActionStore::set_store(wait, store);
+    } else if let Some(wait2) = any.downcast_mut::<ActionWaitForFrame2>() {
+        ActionStore::set_store(wait2, store);
     }
 }

@@ -20,6 +20,10 @@ use super::Avm2Graph;
 use super::FINALLY_KIND_STACK_BASED;
 use super::FINALLY_KIND_UNKNOWN;
 use super::selector_saves::remove_finally_selector_saves;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::scope_stack::ScopeStack;
+use crate::ir::process_ifs::process_ifs;
 
 /// Shared state between `check_try_detect` and the
 /// extracted finally-printing branch.
@@ -120,9 +124,9 @@ impl Avm2Graph {
         if let Some(finally_target) = &finally_try_target_part {
             let mut st2 = stack.clone();
             st2.clear();
-            st2.push(crate::graph::item_arena::alloc_current(Box::new(
-                ExceptionAvm2Item::new(finally_exception.clone().expect("finally present")),
-            )));
+            st2.push(alloc_current(Box::new(ExceptionAvm2Item::new(
+                finally_exception.clone().expect("finally present"),
+            ))));
             let cell2: Rc<RefCell<dyn BaseLocalData>> = {
                 let borrowed = cx.local_data.borrow();
                 let data = borrowed
@@ -130,12 +134,10 @@ impl Avm2Graph {
                     .downcast_ref::<Avm2LocalData>()
                     .expect("avm2 local data");
                 let mut copy = Avm2LocalData::from_other(data);
-                copy.local_scope_stack = Rc::new(RefCell::new(
-                    crate::graph::scope_stack::ScopeStack::allowing_empty(),
-                ));
+                copy.local_scope_stack = Rc::new(RefCell::new(ScopeStack::allowing_empty()));
                 Rc::new(RefCell::new(copy))
             };
-            let mut target_boxes: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut target_boxes: Vec<ItemId> = Vec::new();
             let translated = graph.translate_part(
                 &mut target_boxes,
                 &cell2,
@@ -255,7 +257,7 @@ impl Avm2Graph {
         );
         try_commands = sl_take_items(&ret_cell);
         graph.make_all_commands_stmt(cx, &mut try_commands, stack);
-        crate::ir::process_ifs::process_ifs(&mut try_commands, graph.do_not_process_ifs);
+        process_ifs(&mut try_commands, graph.do_not_process_ifs);
         if try_commands.last().is_some_and(|item| {
             matches!(item, Stmt::Push { value: Some(value), .. } if matches!(value.kind, ExprKind::Lit(Lit::Int(..))))
         }) {
@@ -304,7 +306,7 @@ impl Avm2Graph {
                     );
                 }
             }
-            let mut switch_boxes: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut switch_boxes: Vec<ItemId> = Vec::new();
             let translated = graph.translate_part(
                 &mut switch_boxes,
                 cx.local_data,

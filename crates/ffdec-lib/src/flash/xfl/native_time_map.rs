@@ -4,6 +4,7 @@
 //! `NativeTimeMap.java:19-128`).
 
 /// TimeMap kind (Java `NativeTimeMap.Type`).
+use std::f64::consts::PI;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TimeMapType {
     /// Quadratic easing.
@@ -146,10 +147,10 @@ impl NativeTimeMap {
             TimeMapType::Spring => {
                 let first = 0.4 / strength;
                 if t <= first {
-                    return (std::f64::consts::PI * t / (2.0 * first)).sin();
+                    return (PI * t / (2.0 * first)).sin();
                 }
                 let u = 2.0 * strength * (t - first) / (1.0 - first);
-                0.7 + 0.3 * (-u / 2.0).exp() * (std::f64::consts::PI * u).cos()
+                0.7 + 0.3 * (-u / 2.0).exp() * (PI * u).cos()
             }
             TimeMapType::Bounce | TimeMapType::BounceIn => {
                 let intervals = f64::from(self.intervals);

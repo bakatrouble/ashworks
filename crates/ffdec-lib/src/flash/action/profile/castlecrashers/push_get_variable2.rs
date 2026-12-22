@@ -24,6 +24,9 @@ use super::{
     direct_value, execute_push_then, name_to_string, read_name, read_value,
     translate_get_variable_named, value_content_length, value_to_string,
 };
+use crate::flash::action::swf4::translate::line_of;
+use crate::flash::action::swf4::translate::src_of;
+use crate::graph::item_arena::alloc_current;
 
 /// PushGetVariable2 action (Java
 /// `ActionPushGetVariable2`).
@@ -161,17 +164,15 @@ impl Action for ActionPushGetVariable2 {
         _static_operation: i32,
         _path: &str,
     ) {
-        let src = crate::flash::action::swf4::translate::src_of(self);
-        let line = crate::flash::action::swf4::translate::line_of(local_data);
+        let src = src_of(self);
+        let line = line_of(local_data);
         let value_item = direct_value(
             src.as_ref(),
             line.as_ref(),
             self.pushed_value.as_ref(),
             self.constant_pool.as_deref(),
         );
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            value_item,
-        )));
+        stack.push(alloc_current(Box::new(value_item)));
         let name_item = direct_value(
             src.as_ref(),
             line.as_ref(),

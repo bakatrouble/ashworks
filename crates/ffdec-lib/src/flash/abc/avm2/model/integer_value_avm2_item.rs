@@ -24,6 +24,10 @@ use crate::graph::type_item::TypeItem;
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use super::number_value_avm2_item::NumberValueAvm2Item;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
 
 /// Smart number formatting assumed enabled (see module doc).
 const SMART_NUMBER_FORMATTING: bool = true;
@@ -42,7 +46,7 @@ impl IntegerValueAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             value: self.value,
@@ -143,10 +147,7 @@ impl IntegerValueAvm2Item {
                         1000,
                         usize::try_from(thousand_count).unwrap_or_default(),
                     ));
-                    let parts: Vec<String> = factors
-                        .iter()
-                        .map(std::string::ToString::to_string)
-                        .collect();
+                    let parts: Vec<String> = factors.iter().map(ToString::to_string).collect();
                     self.avm2.base.precedence = PRECEDENCE_MULTIPLICATIVE;
                     self.formatted = parts.join(" * ");
                     return;
@@ -178,10 +179,7 @@ impl GraphTargetItem for IntegerValueAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -209,36 +207,27 @@ impl GraphTargetItem for IntegerValueAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::int()))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::int()))
     }
 
     fn needs_semicolon(&self) -> bool {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<IntegerValueAvm2Item>()
             .is_some_and(|other_item| other_item.value == self.value)
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

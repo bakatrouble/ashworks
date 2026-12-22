@@ -26,17 +26,23 @@ use super::action_item::{
 };
 use super::as2_class_member_scope::As2ClassMemberScope;
 use super::direct_value_action_item::DirectValueActionItem;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// New method (Java `NewMethodActionItem`).
 #[derive(Debug)]
 pub struct NewMethodActionItem {
     action_item: ActionItemBase,
     /// Method name item (Java `methodName`).
-    pub method_name: crate::graph::item_arena::ItemId,
+    pub method_name: ItemId,
     /// Script object item (Java `scriptObject`).
-    pub script_object: crate::graph::item_arena::ItemId,
+    pub script_object: ItemId,
     /// Arguments (Java `arguments`).
-    pub arguments: Vec<crate::graph::item_arena::ItemId>,
+    pub arguments: Vec<ItemId>,
     /// Getter-call form (Java `isGetter`).
     pub is_getter: bool,
 }
@@ -46,7 +52,7 @@ impl NewMethodActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             method_name: arena.copy_subtree(self.method_name),
@@ -80,11 +86,11 @@ impl NewMethodActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        script_object: crate::graph::item_arena::ItemId,
-        method_name: crate::graph::item_arena::ItemId,
-        arguments: Vec<crate::graph::item_arena::ItemId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        script_object: ItemId,
+        method_name: ItemId,
+        arguments: Vec<ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -109,10 +115,7 @@ impl GraphTargetItem for NewMethodActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -142,26 +145,19 @@ impl GraphTargetItem for NewMethodActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         ret.extend(
-            crate::graph::item_arena::with_item(self.method_name, |item| item.get_needed_sources())
-                .unwrap_or_default(),
+            with_item(self.method_name, |item| item.get_needed_sources()).unwrap_or_default(),
         );
         ret.extend(
-            crate::graph::item_arena::with_item(self.script_object, |item| {
-                item.get_needed_sources()
-            })
-            .unwrap_or_default(),
+            with_item(self.script_object, |item| item.get_needed_sources()).unwrap_or_default(),
         );
         for arg in &self.arguments {
-            ret.extend(
-                crate::graph::item_arena::with_item(*arg, |item| item.get_needed_sources())
-                    .unwrap_or_default(),
-            );
+            ret.extend(with_item(*arg, |item| item.get_needed_sources()).unwrap_or_default());
         }
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let method_rc = crate::graph::unit_arena::must_rc(self.method_name);
+        let method_rc = must_rc(self.method_name);
         let direct = method_rc.as_any().downcast_ref::<DirectValueActionItem>();
         let blank_method = direct.is_some_and(|item| {
             matches!(item.value, PushValue::Undefined)
@@ -169,13 +165,9 @@ impl GraphTargetItem for NewMethodActionItem {
         });
         let head: String =
             if As2ClassMemberScope::can_shorten(self.script_object, self.method_name, local_data) {
-                append_no_quotes_tokens(
-                    &**crate::graph::unit_arena::must_rc(self.method_name),
-                    local_data,
-                )
-                .render_as2()
+                append_no_quotes_tokens(&**must_rc(self.method_name), local_data).render_as2()
             } else {
-                let object_toks = crate::graph::item_arena::with_item(self.script_object, |item| {
+                let object_toks = with_item(self.script_object, |item| {
                     item.tokens(local_data).render_as2()
                 })
                 .unwrap_or_default();
@@ -188,23 +180,21 @@ impl GraphTargetItem for NewMethodActionItem {
                             if matches!(&item.value, PushValue::Str(_))
                                 && super::action_item::is_valid_name(
                                     &to_string_no_quotes_text(
-                                        &**crate::graph::unit_arena::must_rc(self.method_name),
+                                        &**must_rc(self.method_name),
                                         local_data,
                                     ),
                                     &[],
                                 ) =>
                         {
-                            let name_toks = append_no_quotes_tokens(
-                                &**crate::graph::unit_arena::must_rc(self.method_name),
-                                local_data,
-                            )
-                            .render_as2();
+                            let name_toks =
+                                append_no_quotes_tokens(&**must_rc(self.method_name), local_data)
+                                    .render_as2();
                             format!(".{name_toks}")
                         }
                         _ => {
                             format!(
                                 "[{}]",
-                                crate::graph::item_arena::with_item(self.method_name, |item| item
+                                with_item(self.method_name, |item| item
                                     .tokens(local_data)
                                     .render_as2())
                                 .unwrap_or_default()
@@ -218,10 +208,7 @@ impl GraphTargetItem for NewMethodActionItem {
             .arguments
             .iter()
             .map(|arg| {
-                crate::graph::item_arena::with_item(*arg, |item| {
-                    item.tokens(local_data).render_as2()
-                })
-                .unwrap_or_default()
+                with_item(*arg, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
             })
             .collect();
         ItemTokens::literal_as2(&format!("new {head}({})", args_toks.join(",")))
@@ -235,24 +222,19 @@ impl GraphTargetItem for NewMethodActionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<NewMethodActionItem>() {
             Some(other_item) => {
-                crate::graph::item_arena::with_item(self.method_name, |item| {
-                    item.item_equals(&crate::graph::unit_arena::must_rc(other_item.method_name))
+                with_item(self.method_name, |item| {
+                    item.item_equals(&must_rc(other_item.method_name))
                 })
                 .unwrap_or_default()
-                    && crate::graph::item_arena::with_item(self.script_object, |item| {
-                        item.item_equals(&crate::graph::unit_arena::must_rc(
-                            other_item.script_object,
-                        ))
+                    && with_item(self.script_object, |item| {
+                        item.item_equals(&must_rc(other_item.script_object))
                     })
                     .unwrap_or_default()
                     && items_list_equals(&self.arguments, &other_item.arguments)
@@ -261,7 +243,7 @@ impl GraphTargetItem for NewMethodActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<NewMethodActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.method_name, other_item.method_name)
@@ -272,18 +254,12 @@ impl GraphTargetItem for NewMethodActionItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

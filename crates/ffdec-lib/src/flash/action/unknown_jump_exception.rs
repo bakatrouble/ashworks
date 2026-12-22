@@ -8,26 +8,23 @@
 //! raw Java Stack).
 
 /// Unknown jump (Java `UnknownJumpException`).
+use crate::graph::item_arena::ItemId;
 #[derive(Debug, thiserror::Error)]
 #[error("Unknown jump to {}", .addr)]
 pub struct UnknownJumpException {
     /// Stack snapshot at failure (Java `stack`).
-    pub stack: Vec<crate::graph::item_arena::ItemId>,
+    pub stack: Vec<ItemId>,
     /// Address jumped to (Java `addr`).
     pub addr: i64,
     /// Output produced before the failure (Java
     /// `output`).
-    pub output: Vec<crate::graph::item_arena::ItemId>,
+    pub output: Vec<ItemId>,
 }
 
 impl UnknownJumpException {
     /// Constructs the exception (Java constructor).
     #[must_use]
-    pub fn new(
-        stack: Vec<crate::graph::item_arena::ItemId>,
-        addr: i64,
-        output: Vec<crate::graph::item_arena::ItemId>,
-    ) -> Self {
+    pub fn new(stack: Vec<ItemId>, addr: i64, output: Vec<ItemId>) -> Self {
         Self {
             stack,
             addr,

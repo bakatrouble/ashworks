@@ -14,12 +14,13 @@ use crate::flash::action::action::Action;
 use crate::flash::action::action_graph_source::SharedActionItems;
 use crate::flash::action::action_local_data::ActionLocalData;
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::item_arena::ItemId;
 
-fn snapshot(cell: &SharedActionItems) -> HashMap<String, crate::graph::item_arena::ItemId> {
+fn snapshot(cell: &SharedActionItems) -> HashMap<String, ItemId> {
     cell.borrow().clone()
 }
 
-fn restore(cell: &SharedActionItems, snapshot: &HashMap<String, crate::graph::item_arena::ItemId>) {
+fn restore(cell: &SharedActionItems, snapshot: &HashMap<String, ItemId>) {
     cell.borrow_mut().clone_from(snapshot);
 }
 

@@ -15,6 +15,11 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::flash::action::model::StrictModeActionItem;
+use crate::flash::action::swf5::translate::calls::fscommand2;
+use crate::flash::action::swf5::translate::line_of;
+use crate::flash::action::swf5::translate::src_of;
+use crate::graph::item_arena::alloc_current;
 
 /// FSCommand2 (Java `ActionFSCommand2`): argument count
 /// is read off the top of stack at count time.
@@ -91,7 +96,7 @@ impl Action for ActionFSCommand2 {
         _static_operation: i32,
         _path: &str,
     ) {
-        crate::flash::action::swf5::translate::calls::fscommand2(self, local_data, stack, output);
+        fscommand2(self, local_data, stack, output);
     }
 }
 
@@ -165,13 +170,11 @@ impl Action for ActionStrictMode {
         _path: &str,
     ) {
         if self.mode == 1 {
-            output.push(crate::graph::item_arena::alloc_current(Box::new(
-                crate::flash::action::model::StrictModeActionItem::new(
-                    crate::flash::action::swf5::translate::src_of(self),
-                    crate::flash::action::swf5::translate::line_of(local_data),
-                    self.mode,
-                ),
-            )));
+            output.push(alloc_current(Box::new(StrictModeActionItem::new(
+                src_of(self),
+                line_of(local_data),
+                self.mode,
+            ))));
         }
     }
 }

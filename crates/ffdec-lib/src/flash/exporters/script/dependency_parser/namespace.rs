@@ -16,6 +16,8 @@ use crate::flash::exporters::script::namespace_uses::NamespaceUses;
 use crate::graph::dotted_chain::DottedChain;
 
 use super::abc_helpers::{builtin_ns_chain, find_class_namespace, find_script_private_namespace};
+use crate::flash::abc::avm2::model::init_vector_avm2_item::InitVectorAvm2Item;
+use crate::flash::helpers::utf8_helper::utf8_decode;
 
 const KIND_NAMESPACE: i32 = 8;
 const KIND_PACKAGE: i32 = 22;
@@ -144,7 +146,7 @@ fn get_qname_id(abc: &Abc, name: &str, kind: i32, pkg: &str) -> i32 {
 
 fn pool_string_id(abc: &Abc, value: &str) -> i32 {
     for (index, entry) in abc.pool.strings.iter().enumerate() {
-        if crate::flash::helpers::utf8_helper::utf8_decode(entry) == value {
+        if utf8_decode(entry) == value {
             return i32::try_from(index).unwrap_or(i32::MAX);
         }
     }
@@ -231,9 +233,7 @@ pub(super) fn parse_dependencies_from_ns(
         .add(false, name, namespace_suffix);
     let dep = Dependency::new(new_import.clone(), dependency_type);
     if !dependencies.contains(&dep) {
-        if new_import.get_without_last()
-            == crate::flash::abc::avm2::model::init_vector_avm2_item::InitVectorAvm2Item::vector_package()
-        {
+        if new_import.get_without_last() == InitVectorAvm2Item::vector_package() {
             return;
         }
         dependencies.push(dep);

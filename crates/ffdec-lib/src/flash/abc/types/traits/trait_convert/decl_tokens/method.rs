@@ -16,6 +16,9 @@ use crate::ir::{As3MethodBody, As3MethodKind, Stmt};
 
 use super::super::namespaces::GeneratedNamespaces;
 use super::common::{adjusted_fqn, metadata_entries, modifiers_string, owned_parameters};
+use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
+use crate::flash::abc::types::method_cache::CachedMethod;
+use crate::flash::abc::types::method_cache::MethodCacheKey;
 
 const CLASS_INTERFACE: u8 = 0x04;
 const FLAG_NATIVE: u8 = 0x20;
@@ -67,7 +70,7 @@ pub fn method_trait_body(
     script_index: i32,
     fully_qualified_names: &[DottedChain],
 ) -> Option<As3MethodBody> {
-    let key = crate::flash::abc::types::method_cache::MethodCacheKey {
+    let key = MethodCacheKey {
         method: trait_.method_info(),
         class_index,
         script_index,
@@ -81,27 +84,26 @@ pub fn method_trait_body(
         let body = (*body_rc).clone();
         let mut seen_methods: HashSet<i32> = HashSet::new();
         let used_deobfuscations: HashSet<String> = HashSet::new();
-        let (items, local_reg_names) =
-            crate::flash::abc::types::method_body::convert_method_body_items_with_names(
-                abc,
-                abc_index,
-                &body,
-                swf_version,
-                script_index,
-                class_index,
-                convert_data,
-                vec![body_rc.clone()],
-                "",
-                fully_qualified_names,
-                is_static,
-                0,
-                Some(Vec::new()),
-                &mut seen_methods,
-                &used_deobfuscations,
-            );
+        let (items, local_reg_names) = convert_method_body_items_with_names(
+            abc,
+            abc_index,
+            &body,
+            swf_version,
+            script_index,
+            class_index,
+            convert_data,
+            vec![body_rc.clone()],
+            "",
+            fully_qualified_names,
+            is_static,
+            0,
+            Some(Vec::new()),
+            &mut seen_methods,
+            &used_deobfuscations,
+        );
         convert_data.store_method(
             key,
-            crate::flash::abc::types::method_cache::CachedMethod {
+            CachedMethod {
                 body: items,
                 seen_methods,
                 used_deobfuscations,

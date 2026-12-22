@@ -46,8 +46,8 @@ impl ActionItemBase {
     /// constructor).
     #[must_use]
     pub fn with_precedence(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         precedence: i32,
     ) -> Self {
         Self::with_value(instruction, line_start_ins, precedence, None)
@@ -58,10 +58,10 @@ impl ActionItemBase {
     /// constructor).
     #[must_use]
     pub fn with_value(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         precedence: i32,
-        value: Option<crate::graph::item_arena::ItemId>,
+        value: Option<ItemId>,
     ) -> Self {
         Self {
             base: TargetBase::new(
@@ -106,6 +106,13 @@ pub fn is_empty_string<T: GraphTargetItem + ?Sized>(target: &T) -> bool {
 /// stay allowed here). Table lives in the
 /// IdentifiersDeobfuscation port (6e-93).
 pub use crate::flash::identifiers_deobfuscation::RESERVED_WORDS_AS2;
+use crate::flash::identifiers_deobfuscation::print::print_identifier as print_print_identifier;
+use crate::flash::identifiers_deobfuscation::valid::is_valid_name as valid_is_valid_name;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_tokens::ItemTokens;
+use crate::graph::unit_arena::must_rc;
 
 /// Identifier printing (Java
 /// `IdentifiersDeobfuscation.printIdentifier` with
@@ -118,13 +125,7 @@ pub use crate::flash::identifiers_deobfuscation::RESERVED_WORDS_AS2;
 #[must_use]
 pub fn print_identifier(name: &str) -> String {
     let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
-    crate::flash::identifiers_deobfuscation::print::print_identifier(
-        None,
-        &mut used,
-        false,
-        name,
-        &[],
-    )
+    print_print_identifier(None, &mut used, false, name, &[])
 }
 
 /// Name validity (Java
@@ -133,7 +134,7 @@ pub fn print_identifier(name: &str) -> String {
 /// to the ported check (6e-93).
 #[must_use]
 pub fn is_valid_name(name: &str, exceptions: &[&str]) -> bool {
-    crate::flash::identifiers_deobfuscation::valid::is_valid_name(false, name, exceptions)
+    valid_is_valid_name(false, name, exceptions)
 }
 
 /// Appends the target without string quotes where Java
@@ -146,7 +147,7 @@ pub fn is_valid_name(name: &str, exceptions: &[&str]) -> bool {
 pub fn append_no_quotes_tokens<T: GraphTargetItem + ?Sized>(
     target: &T,
     local_data: &LocalData,
-) -> crate::graph::item_tokens::ItemTokens {
+) -> ItemTokens {
     match target.as_any().downcast_ref::<DirectValueActionItem>() {
         Some(item) => item.tokens_no_quotes(local_data),
         None => target.tokens(local_data),
@@ -165,54 +166,36 @@ pub fn to_string_no_quotes_text<T: GraphTargetItem + ?Sized>(
 /// Appends with a trailing newline when the item
 /// needs one (Java `toStringNL`).
 #[must_use]
-pub fn append_nl_tokens(
-    target_id: crate::graph::item_arena::ItemId,
-    local_data: &LocalData,
-) -> crate::graph::item_tokens::ItemTokens {
-    let tokens = crate::graph::item_arena::with_item(target_id, |target| {
+pub fn append_nl_tokens(target_id: ItemId, local_data: &LocalData) -> ItemTokens {
+    let tokens = with_item(target_id, |target| {
         target.tokens_try_with(target_id, local_data, "", false)
     })
     .unwrap_or_default();
-    let needs_new_line =
-        crate::graph::item_arena::with_item(target_id, |target| target.needs_new_line())
-            .unwrap_or_default();
+    let needs_new_line = with_item(target_id, |target| target.needs_new_line()).unwrap_or_default();
     if !needs_new_line {
         return tokens;
     }
     // Trailing newline is dynamic (needs_new_line gate).
     match tokens {
-        crate::graph::item_tokens::ItemTokens::As3(text) => {
-            crate::graph::item_tokens::ItemTokens::As3(format!("{text}\n"))
-        }
-        crate::graph::item_tokens::ItemTokens::As2(text) => {
-            crate::graph::item_tokens::ItemTokens::As2(format!("{text}\n"))
-        }
+        ItemTokens::As3(text) => ItemTokens::As3(format!("{text}\n")),
+        ItemTokens::As2(text) => ItemTokens::As2(format!("{text}\n")),
     }
 }
 
 /// Pairwise list equality (Java `List.equals` over
 /// item `equals`).
 #[must_use]
-pub fn items_list_equals(
-    a: &[crate::graph::item_arena::ItemId],
-    b: &[crate::graph::item_arena::ItemId],
-) -> bool {
+pub fn items_list_equals(a: &[ItemId], b: &[ItemId]) -> bool {
     a.len() == b.len()
         && a.iter().zip(b.iter()).all(|(left, right)| {
-            crate::graph::item_arena::with_item(*left, |l| {
-                l.item_equals(&crate::graph::unit_arena::must_rc(*right))
-            })
-            .unwrap_or_default()
+            with_item(*left, |l| l.item_equals(&must_rc(*right))).unwrap_or_default()
         })
 }
 
 /// Pairwise list value equality (Java
 /// `objectsValueEquals` over lists).
 #[must_use]
-pub fn items_list_value_equals(
-    a: &[crate::graph::item_arena::ItemId],
-    b: &[crate::graph::item_arena::ItemId],
-) -> bool {
+pub fn items_list_value_equals(a: &[ItemId], b: &[ItemId]) -> bool {
     a.len() == b.len()
         && a.iter()
             .zip(b.iter())
@@ -222,13 +205,11 @@ pub fn items_list_value_equals(
 pub fn strip_quotes_tokens<T: GraphTargetItem + ?Sized>(
     target: &T,
     local_data: &LocalData,
-) -> crate::graph::item_tokens::ItemTokens {
+) -> ItemTokens {
     if let Some(item) = target.as_any().downcast_ref::<DirectValueActionItem>()
         && item.is_string()
     {
-        return crate::graph::item_tokens::ItemTokens::literal_as2(
-            &item.get_as_string().unwrap_or_default(),
-        );
+        return ItemTokens::literal_as2(&item.get_as_string().unwrap_or_default());
     }
     target.tokens(local_data)
 }

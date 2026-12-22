@@ -30,10 +30,26 @@ use crate::ir::{Body, Dialect};
 
 use super::Avm2Code;
 
-type LocalRegsMap = crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>;
+type LocalRegsMap = FastHashMap<i32, ItemId>;
 use super::to_graph_ir_finish::finish_trait_list_ir;
 use super::to_graph_ir_promote_loop::promote_trait_initializers_ir;
 use super::to_graph_ir_tail::apply_trailing_trims_ir;
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
+use crate::graph::fast_hasher::{FastHashMap, fast_hash_map};
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::ir::cond_tails::structure_shared_conditional_tails;
+use crate::ir::convert::BODY_CONVERSION_BUDGET;
+use crate::ir::convert::size::COMPUTED_LIMIT;
+use crate::ir::final_process::base_final_process_all;
+use crate::ir::final_process_avm2::final_process_all_avm2;
+use crate::ir::final_process_avm2_comma::lift_and_simplify_all;
+use crate::ir::resolve_pops::promote_unpopped_pushes;
+use crate::ir::resolve_pops::resolve_pops_after_exit_ifs;
+use crate::ir::resolve_pops_tree::resolve_pops_tree;
+use crate::ir::stack_finish::finish_boundary;
+use crate::ir::temp_reads::collect_temp_reads_list_visible;
 
 impl Avm2Code {
     /// Java `toGraphTargetItems`, returning the
@@ -68,31 +84,23 @@ impl Avm2Code {
         fully_qualified_names: Vec<DottedChain>,
         init_traits: Option<Vec<Trait>>,
         static_operation: i32,
-        local_reg_assignment_ips: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, i32>>>,
+        local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
         init_trait_classes: Vec<i32>,
         seen_methods: &mut HashSet<i32>,
     ) -> Body {
         self.init_to_source();
-        let constants =
-            crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(abc.clone());
+        let constants = Avm2ConstantPool::new(abc.clone());
         let reg_count = self.get_register_count();
-        let mut local_regs: LocalRegsMap = crate::graph::fast_hasher::fast_hash_map();
+        let mut local_regs: LocalRegsMap = fast_hash_map();
         // Upstream bug preserved: the Java loop always puts
         // key 0, so one fresh undefined item at key 0 when
         // reg_count > 0 (collapsed to a single insert; the
         // literal loop hangs on garbage register counts).
         if reg_count > 0 {
-            let undefined = crate::graph::item_arena::alloc_current(Box::new(
-                crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item::new(
-                    None, None,
-                ),
-            ));
+            let undefined = alloc_current(Box::new(UndefinedAvm2Item::new(None, None)));
             local_regs.insert(0, undefined);
         }
-        let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<
-            i32,
-            crate::graph::item_arena::ItemId,
-        > = crate::graph::fast_hasher::fast_hash_map();
+        let mut local_reg_types: FastHashMap<i32, ItemId> = fast_hash_map();
         if let Some(method) = abc
             .methods
             .get(usize::try_from(method_index).unwrap_or(usize::MAX))
@@ -175,10 +183,10 @@ impl Avm2Code {
         local_data.heuristic_local_names = convert_data.heuristic_local_names;
         local_data.deobfuscation_mode = convert_data.deobfuscation_mode;
         let mut ctx = crate::ir::convert::ConvertCtx::new(&local_data, Dialect::As3);
-        ctx.budget = Some(crate::ir::convert::BODY_CONVERSION_BUDGET);
-        ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
+        ctx.budget = Some(BODY_CONVERSION_BUDGET);
+        ctx.computed_limit = Some(COMPUTED_LIMIT);
         let mut stmts = items;
-        crate::ir::stack_finish::finish_boundary(&mut ctx, &mut stmts, &mut final_data);
+        finish_boundary(&mut ctx, &mut stmts, &mut final_data);
         let mut conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
         let mut conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
         if let Some(data) = &mut final_data {
@@ -186,9 +194,9 @@ impl Avm2Code {
             conversion_expr_addrs.extend(std::mem::take(&mut data.conversion_expr_addrs));
         }
         drop(ctx);
-        crate::ir::resolve_pops::resolve_pops_after_exit_ifs(&mut stmts);
-        crate::ir::resolve_pops_tree::resolve_pops_tree(&mut stmts);
-        crate::ir::resolve_pops::promote_unpopped_pushes(&mut stmts, false);
+        resolve_pops_after_exit_ifs(&mut stmts);
+        resolve_pops_tree(&mut stmts);
+        promote_unpopped_pushes(&mut stmts, false);
         // `finalProcessAll` (AVM2 override) on the IR
         // here, in legacy order; first-pass bodies
         // (`do_not_process_ifs`) skip it, as legacy did.
@@ -204,10 +212,10 @@ impl Avm2Code {
                         abc: abc.clone(),
                         expr_addrs: &conversion_expr_addrs,
                     };
-                    crate::ir::final_process_avm2::final_process_all_avm2(&mut stmts, &mut ctx);
+                    final_process_all_avm2(&mut stmts, &mut ctx);
                 }
                 None => {
-                    crate::ir::final_process::base_final_process_all(&mut stmts, Dialect::As3);
+                    base_final_process_all(&mut stmts, Dialect::As3);
                 }
             }
         }
@@ -217,19 +225,15 @@ impl Avm2Code {
         // the IR tree here, before the final passes, exactly
         // as in the legacy order.
         let root_snapshot = stmts.clone();
-        crate::ir::cond_tails::structure_shared_conditional_tails(
-            &mut stmts,
-            &root_snapshot,
-            Dialect::As3,
-        );
+        structure_shared_conditional_tails(&mut stmts, &root_snapshot, Dialect::As3);
         drop(root_snapshot);
-        let pre_visible_reads = crate::ir::temp_reads::collect_temp_reads_list_visible(&stmts);
+        let pre_visible_reads = collect_temp_reads_list_visible(&stmts);
         final_passes::drop_trailing_script_ends(&mut stmts);
         final_passes::remove_unreachable_commands(&mut stmts, Dialect::As3);
         final_passes::remove_unread_set_temporaries(&mut stmts);
         let temp_declarations =
             final_passes::handle_set_temporary_declarations(&mut stmts, Dialect::As3);
-        crate::ir::final_process_avm2_comma::lift_and_simplify_all(&mut stmts);
+        lift_and_simplify_all(&mut stmts);
         final_passes::drop_trailing_void_returns(&mut stmts);
         let mut script_local_initializers: Vec<crate::ir::Stmt> = Vec::new();
         if let Some(init_traits_vec) = &init_traits {
@@ -325,7 +329,7 @@ fn inject_ir_declarations(
     abc: &Rc<Abc>,
     body: &MethodBody,
     method_index: i32,
-    constants: &crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool,
+    constants: &Avm2ConstantPool,
     used_deobfuscations: &HashSet<String>,
     local_reg_names: &HashMap<i32, String>,
     reg_count: i32,
@@ -333,7 +337,7 @@ fn inject_ir_declarations(
     // Sparse registry: Java's map allocates
     // nothing per index; reg_limit only gates seeded
     // parameter slots, never an allocation size.
-    let mut declared: DeclaredRegisters = crate::graph::fast_hasher::fast_hash_map();
+    let mut declared: DeclaredRegisters = fast_hash_map();
     let reg_limit = usize::try_from(reg_count).unwrap_or(0);
     let param_types = &abc
         .methods
@@ -352,9 +356,7 @@ fn inject_ir_declarations(
                 used_deobfuscations,
                 true,
             );
-            convert_ty_opt(Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::from_chain(chain),
-            ))))
+            convert_ty_opt(Some(alloc_current(Box::new(TypeItem::from_chain(chain)))))
         }
     };
     // Seed parameter/arguments/rest slots (bounded by
@@ -382,9 +384,7 @@ fn inject_ir_declarations(
         if flags & flag == flag {
             seed(
                 r,
-                convert_ty_opt(Some(crate::graph::item_arena::alloc_current(Box::new(
-                    TypeItem::array(),
-                )))),
+                convert_ty_opt(Some(alloc_current(Box::new(TypeItem::array())))),
                 &mut declared,
             );
             r += 1;

@@ -23,18 +23,25 @@ use super::action_item::{
     items_list_equals, items_list_value_equals, to_string_no_quotes_text,
 };
 use super::direct_value_action_item::DirectValueActionItem;
+use crate::graph::graph_target_item::objects_value_equals;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Call function (Java `CallFunctionActionItem`).
 #[derive(Debug)]
 pub struct CallFunctionActionItem {
     action_item: ActionItemBase,
     /// Function name item (Java `functionName`).
-    pub function_name: crate::graph::item_arena::ItemId,
+    pub function_name: ItemId,
     /// Arguments (Java `arguments`).
-    pub arguments: Vec<crate::graph::item_arena::ItemId>,
+    pub arguments: Vec<ItemId>,
     /// Resolved function item (Java
     /// `calculatedFunction`).
-    pub calculated_function: Option<crate::graph::item_arena::ItemId>,
+    pub calculated_function: Option<ItemId>,
 }
 
 impl CallFunctionActionItem {
@@ -42,7 +49,7 @@ impl CallFunctionActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             function_name: arena.copy_subtree(self.function_name),
@@ -74,10 +81,10 @@ impl CallFunctionActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        function_name: crate::graph::item_arena::ItemId,
-        arguments: Vec<crate::graph::item_arena::ItemId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        function_name: ItemId,
+        arguments: Vec<ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -101,10 +108,7 @@ impl GraphTargetItem for CallFunctionActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -133,52 +137,38 @@ impl GraphTargetItem for CallFunctionActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         ret.extend(
-            crate::graph::item_arena::with_item(self.function_name, |item| {
-                item.get_needed_sources()
-            })
-            .unwrap_or_default(),
+            with_item(self.function_name, |item| item.get_needed_sources()).unwrap_or_default(),
         );
         for arg in &self.arguments {
-            ret.extend(
-                crate::graph::item_arena::with_item(*arg, |item| item.get_needed_sources())
-                    .unwrap_or_default(),
-            );
+            ret.extend(with_item(*arg, |item| item.get_needed_sources()).unwrap_or_default());
         }
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let callee: String = if crate::graph::unit_arena::must_rc(self.function_name)
+        let callee: String = if must_rc(self.function_name)
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
             .is_some()
         {
             if is_valid_name(
-                &to_string_no_quotes_text(
-                    &**crate::graph::unit_arena::must_rc(self.function_name),
-                    local_data,
-                ),
+                &to_string_no_quotes_text(&**must_rc(self.function_name), local_data),
                 &[],
             ) {
-                append_no_quotes_tokens(
-                    &**crate::graph::unit_arena::must_rc(self.function_name),
-                    local_data,
-                )
-                .render_as2()
+                append_no_quotes_tokens(&**must_rc(self.function_name), local_data).render_as2()
             } else {
-                crate::graph::item_arena::with_item(self.function_name, |item| {
+                with_item(self.function_name, |item| {
                     item.tokens(local_data).render_as2()
                 })
                 .unwrap_or_default()
             }
         } else {
-            let name_toks = crate::graph::item_arena::with_item(self.function_name, |item| {
+            let name_toks = with_item(self.function_name, |item| {
                 item.tokens_try_with(self.function_name, local_data, "", false)
                     .render_as2()
             })
             .unwrap_or_default();
-            if crate::graph::item_arena::with_item(self.function_name, |item| item.get_precedence())
-                .unwrap_or_default()
+            if with_item(self.function_name, |item| item.get_precedence()).unwrap_or_default()
                 > self.get_precedence()
             {
                 format!("({name_toks})")
@@ -199,15 +189,13 @@ impl GraphTargetItem for CallFunctionActionItem {
         // status (dependency-cycle guard dropped; port
         // box trees cannot cycle).
         self.calculated_function.is_some_and(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |item| item.is_compile_time())
-                .unwrap_or(false)
+            with_item(__value_id, |item| item.is_compile_time()).unwrap_or(false)
         })
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
         self.calculated_function.and_then(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |item| item.get_result())
-                .unwrap_or_default()
+            with_item(__value_id, |item| item.get_result()).unwrap_or_default()
         })
     }
 
@@ -219,18 +207,15 @@ impl GraphTargetItem for CallFunctionActionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<CallFunctionActionItem>() {
             Some(other_item) => {
-                crate::graph::item_arena::with_item(self.function_name, |item| {
-                    item.item_equals(&crate::graph::unit_arena::must_rc(other_item.function_name))
+                with_item(self.function_name, |item| {
+                    item.item_equals(&must_rc(other_item.function_name))
                 })
                 .unwrap_or_default()
                     && items_list_equals(&self.arguments, &other_item.arguments)
@@ -239,30 +224,22 @@ impl GraphTargetItem for CallFunctionActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<CallFunctionActionItem>() {
             Some(other_item) => {
-                crate::graph::graph_target_item::objects_value_equals(
-                    self.function_name,
-                    other_item.function_name,
-                ) && items_list_value_equals(&self.arguments, &other_item.arguments)
+                objects_value_equals(self.function_name, other_item.function_name)
+                    && items_list_value_equals(&self.arguments, &other_item.arguments)
             }
             None => false,
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

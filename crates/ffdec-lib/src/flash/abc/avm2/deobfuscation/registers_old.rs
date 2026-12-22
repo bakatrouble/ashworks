@@ -34,6 +34,16 @@ use crate::graph::translate_stack::TranslateStack;
 use super::simple_old::{
     is_get_local, is_set_local, local_reserved_count, register_id, required_pops,
 };
+use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_LOCAL_REG_INDEX;
+use crate::flash::abc::avm2::instructions::if_type_ins::is_if_type;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::FastHashSet;
+use crate::graph::fast_hasher::fast_hash_map;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::ids_from_nodes;
+use crate::ir::counters::add_path_step;
+use crate::ir::node::Node;
 
 fn is_branch(ins: &Avm2Instruction) -> bool {
     ins.definition.if_type || ins.definition.code == op::LookupSwitch
@@ -68,7 +78,7 @@ pub(crate) fn branch_targets(code: &Avm2Code, ins: &Avm2Instruction) -> Vec<i32>
             ret.push(pos);
         }
     };
-    if crate::flash::abc::avm2::instructions::if_type_ins::is_if_type(ins.definition.code) {
+    if is_if_type(ins.definition.code) {
         push_target(ins.get_target_address(), &mut ret);
         if ins.definition.code != op::Jump {
             push_target(
@@ -120,52 +130,32 @@ fn visit_code(
 
     let reserved = local_reserved_count(abc, body);
     let max_regs = i32::try_from(body.max_locals).unwrap_or(0);
-    let mut local_regs: crate::graph::fast_hasher::FastHashMap<
-        i32,
-        crate::graph::item_arena::ItemId,
-    > = crate::graph::fast_hasher::fast_hash_map();
+    let mut local_regs: FastHashMap<i32, ItemId> = fast_hash_map();
     for reg in 0..reserved {
         local_regs.insert(
             reg,
-            crate::graph::item_arena::alloc_current(Box::new(NotCompileTimeItem::new(
+            alloc_current(Box::new(NotCompileTimeItem::new(
                 None,
                 None,
-                Some(crate::graph::item_arena::alloc_current(Box::new(
-                    UndefinedAvm2Item::new(None, None),
-                ))),
+                Some(alloc_current(Box::new(UndefinedAvm2Item::new(None, None)))),
             ))),
         );
     }
     for reg in reserved..max_regs {
         local_regs.insert(
             reg,
-            crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(None, None))),
+            alloc_current(Box::new(UndefinedAvm2Item::new(None, None))),
         );
     }
-    local_regs.insert(
-        0,
-        crate::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(None, None))),
-    );
-    let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<
-        i32,
-        crate::graph::item_arena::ItemId,
-    > = crate::graph::fast_hasher::fast_hash_map();
-    let mut local_reg_assignment_ips: crate::graph::fast_hasher::FastHashMap<i32, i32> =
-        crate::graph::fast_hasher::fast_hash_map();
+    local_regs.insert(0, alloc_current(Box::new(NullAvm2Item::new(None, None))));
+    let mut local_reg_types: FastHashMap<i32, ItemId> = fast_hash_map();
+    let mut local_reg_assignment_ips: FastHashMap<i32, i32> = fast_hash_map();
     let mut scope_stack = ScopeStack::new(true);
     let mut local_scope_stack = ScopeStack::new(true);
-    let mut output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+    let mut output: Vec<ItemId> = Vec::new();
     let mut max_temp_index: i32 = 0;
-    let set_local_pos_to_get_local_pos: Rc<
-        std::cell::RefCell<
-            crate::graph::fast_hasher::FastHashMap<
-                i32,
-                crate::graph::fast_hasher::FastHashSet<i32>,
-            >,
-        >,
-    > = Rc::new(std::cell::RefCell::new(
-        crate::graph::fast_hasher::fast_hash_map(),
-    ));
+    let set_local_pos_to_get_local_pos: Rc<std::cell::RefCell<FastHashMap<i32, FastHashSet<i32>>>> =
+        Rc::new(std::cell::RefCell::new(fast_hash_map()));
     let bottom_set_locals: Rc<std::cell::RefCell<Vec<usize>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
 
@@ -180,7 +170,7 @@ fn visit_code(
 
     while let Some((mut idx, mut stack)) = queue.pop_front() {
         loop {
-            crate::ir::counters::add_path_step();
+            add_path_step();
             if idx > end_idx || idx < 0 {
                 break;
             }
@@ -193,9 +183,7 @@ fn visit_code(
             if let Some(pairs) = exception_targets.get(&idx).cloned() {
                 for (exception, target_ip) in pairs {
                     let mut target_stack = stack.clone();
-                    target_stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                        ExceptionAvm2Item::new(exception),
-                    )));
+                    target_stack.push(alloc_current(Box::new(ExceptionAvm2Item::new(exception))));
                     queue.push_back((target_ip, target_stack));
                 }
             }
@@ -211,12 +199,9 @@ fn visit_code(
             }
             {
                 let taken = stack.take_connected_output().unwrap_or_default();
-                let mut combined = crate::graph::item_arena::ids_from_nodes(taken);
+                let mut combined = ids_from_nodes(taken);
                 combined.append(&mut output);
-                let combined = combined
-                    .into_iter()
-                    .map(crate::ir::node::Node::from_id)
-                    .collect();
+                let combined = combined.into_iter().map(Node::from_id).collect();
                 stack.set_connected_output(0, combined, None);
             }
             {
@@ -246,7 +231,7 @@ fn visit_code(
                 }
             }
             if let Some(restored) = stack.take_connected_output() {
-                let mut restored = crate::graph::item_arena::ids_from_nodes(restored);
+                let mut restored = ids_from_nodes(restored);
                 restored.append(&mut output);
                 output = restored;
             }
@@ -265,9 +250,7 @@ fn visit_code(
                 for (operand_pos, operand_kind) in ins.definition.operands.iter().enumerate() {
                     // DAT_LOCAL_REG_INDEX value
                     // (definition_table constant).
-                    if *operand_kind
-                        == crate::flash::abc::avm2::instructions::generated::definition_table::DAT_LOCAL_REG_INDEX
-                    {
+                    if *operand_kind == DAT_LOCAL_REG_INDEX {
                         let reg_id = ins.operands.get(operand_pos).copied().unwrap_or(0);
                         if !ignored.contains(&reg_id) {
                             return Some((reg_id, ins));

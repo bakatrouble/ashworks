@@ -13,16 +13,20 @@
 //! `Option` views for the compound accessors.
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::with_item_mut;
 
 /// Set-type assignment interface (Java
 /// `SetTypeActionItem`).
 pub trait SetTypeActionItem: GraphTargetItem {
     /// Gets object (Java `getObject`: the get-form of
     /// this assignment target).
-    fn get_object(&self) -> crate::graph::item_arena::ItemId;
+    fn get_object(&self) -> ItemId;
 
     /// Gets value (Java `getValue`).
-    fn get_value(&self) -> crate::graph::item_arena::ItemId;
+    fn get_value(&self) -> ItemId;
 
     /// Sets temp register (Java `setTempRegister`).
     fn set_temp_register(&mut self, reg_index: i32);
@@ -33,13 +37,13 @@ pub trait SetTypeActionItem: GraphTargetItem {
     /// Sets value (Java `setValue`; the post-increment
     /// items throw `UnsupportedOperationException`
     /// upstream, ported as a panic there).
-    fn set_value(&mut self, value: crate::graph::item_arena::ItemId);
+    fn set_value(&mut self, value: ItemId);
 
     /// Gets compound value (Java `getCompoundValue`).
-    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc>;
+    fn get_compound_value(&self) -> Option<ItemRc>;
 
     /// Sets compound value (Java `setCompoundValue`).
-    fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>);
+    fn set_compound_value(&mut self, value: Option<ItemId>);
 
     /// Sets compound operator (Java
     /// `setCompoundOperator`).
@@ -54,15 +58,11 @@ pub trait SetTypeActionItem: GraphTargetItem {
 /// items (Java interface call; the port matches
 /// concrete types as elsewhere).
 #[must_use]
-pub fn set_type_get_value(
-    item_id: crate::graph::item_arena::ItemId,
-) -> Option<crate::graph::item_arena::ItemId> {
-    crate::graph::item_arena::with_item(item_id, |item| set_type_get_value_inner(item)).flatten()
+pub fn set_type_get_value(item_id: ItemId) -> Option<ItemId> {
+    with_item(item_id, |item| set_type_get_value_inner(item)).flatten()
 }
 
-fn set_type_get_value_inner<T: GraphTargetItem + ?Sized>(
-    item: &T,
-) -> Option<crate::graph::item_arena::ItemId> {
+fn set_type_get_value_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<ItemId> {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -90,15 +90,11 @@ fn set_type_get_value_inner<T: GraphTargetItem + ?Sized>(
 /// `getObject` dispatch over the concrete set-type
 /// items (Java interface call).
 #[must_use]
-pub fn set_type_get_object(
-    item_id: crate::graph::item_arena::ItemId,
-) -> Option<crate::graph::item_arena::ItemId> {
-    crate::graph::item_arena::with_item(item_id, |item| set_type_get_object_inner(item)).flatten()
+pub fn set_type_get_object(item_id: ItemId) -> Option<ItemId> {
+    with_item(item_id, |item| set_type_get_object_inner(item)).flatten()
 }
 
-fn set_type_get_object_inner<T: GraphTargetItem + ?Sized>(
-    item: &T,
-) -> Option<crate::graph::item_arena::ItemId> {
+fn set_type_get_object_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<ItemId> {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -126,9 +122,8 @@ fn set_type_get_object_inner<T: GraphTargetItem + ?Sized>(
 /// `getCompoundOperator` dispatch (owned, Java
 /// `getCompoundOperator`).
 #[must_use]
-pub fn set_type_compound_operator(item_id: crate::graph::item_arena::ItemId) -> Option<String> {
-    crate::graph::item_arena::with_item(item_id, |item| set_type_compound_operator_inner(item))
-        .flatten()
+pub fn set_type_compound_operator(item_id: ItemId) -> Option<String> {
+    with_item(item_id, |item| set_type_compound_operator_inner(item)).flatten()
 }
 
 fn set_type_compound_operator_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<String> {
@@ -161,18 +156,11 @@ fn set_type_compound_operator_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Op
 /// (Java interface call; post-increment forms
 /// panic upstream, preserved there).
 #[must_use]
-pub fn set_type_set_value(
-    item_id: crate::graph::item_arena::ItemId,
-    value: crate::graph::item_arena::ItemId,
-) -> bool {
-    crate::graph::item_arena::with_item_mut(item_id, |item| set_type_set_value_inner(item, value))
-        .unwrap_or_default()
+pub fn set_type_set_value(item_id: ItemId, value: ItemId) -> bool {
+    with_item_mut(item_id, |item| set_type_set_value_inner(item, value)).unwrap_or_default()
 }
 
-fn set_type_set_value_inner<T: GraphTargetItem + ?Sized>(
-    item: &mut T,
-    value: crate::graph::item_arena::ItemId,
-) -> bool {
+fn set_type_set_value_inner<T: GraphTargetItem + ?Sized>(item: &mut T, value: ItemId) -> bool {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;

@@ -21,6 +21,8 @@ use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::flash::action::execute::execute_action;
+use crate::flash::action::local_data_area::LocalDataArea;
 
 /// Unconditional jump (Java `ActionJump`).
 #[derive(Debug, Clone)]
@@ -99,11 +101,8 @@ impl Action for ActionJump {
         Box::new(self.clone())
     }
 
-    fn action_execute(
-        &self,
-        lda: &mut crate::flash::action::local_data_area::LocalDataArea,
-    ) -> bool {
-        crate::flash::action::execute::execute_action(self, lda)
+    fn action_execute(&self, lda: &mut LocalDataArea) -> bool {
+        execute_action(self, lda)
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -220,11 +219,8 @@ impl Action for ActionIf {
         Box::new(self.clone())
     }
 
-    fn action_execute(
-        &self,
-        lda: &mut crate::flash::action::local_data_area::LocalDataArea,
-    ) -> bool {
-        crate::flash::action::execute::execute_action(self, lda)
+    fn action_execute(&self, lda: &mut LocalDataArea) -> bool {
+        execute_action(self, lda)
     }
 
     fn as_any(&self) -> &dyn Any {

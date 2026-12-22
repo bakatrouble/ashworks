@@ -19,6 +19,8 @@ use ash_abc_core::constant_pool::Multiname;
 use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::usages::get_colliding_multiname_usages;
+use crate::flash::abc::usages::multinames::MultinameUsage;
+use crate::flash::helpers::utf8_helper::utf8_decode;
 
 /// Multiname string at an index (`Utf8Helper.decode`, as
 /// elsewhere in the port's pool adapters).
@@ -26,9 +28,7 @@ fn pool_string(abc: &Abc, index: u32) -> String {
     abc.pool
         .strings
         .get(usize::try_from(index).unwrap_or(usize::MAX))
-        .map_or_else(String::new, |bytes| {
-            crate::flash::helpers::utf8_helper::utf8_decode(bytes)
-        })
+        .map_or_else(String::new, |bytes| utf8_decode(bytes))
 }
 
 /// String id, creating the entry when absent (Java
@@ -99,7 +99,7 @@ pub fn fix_collisions_abc(abc: &mut Abc) -> i32 {
     let colliding_usages = get_colliding_multiname_usages(abc);
     let colliding_indices: BTreeSet<usize> = colliding_usages
         .iter()
-        .map(crate::flash::abc::usages::multinames::MultinameUsage::multiname_index)
+        .map(MultinameUsage::multiname_index)
         .collect();
     let mut new_names: HashSet<String> = HashSet::new();
     let mut ret: i32 = 0;

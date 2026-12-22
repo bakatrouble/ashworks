@@ -27,6 +27,7 @@ use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 use super::converter::context::Converter;
 use super::converter::shape::matrix_abcd;
 use super::morph_contour::contour;
+use crate::flash::xfl::converter::timeline::morph_pose;
 
 /// One contour curve (Java `MorphShapeTween.Curve`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,8 +110,7 @@ pub fn sample(
     }
     let tag = converter.swf.get_character(character_id)?;
     let pose_at = |r: i32| -> Option<(Vec<ShapeRecord>, usize)> {
-        let (records, _fills, lines, _num) =
-            crate::flash::xfl::converter::timeline::morph_pose(tag, r)?;
+        let (records, _fills, lines, _num) = morph_pose(tag, r)?;
         let line_count = match &lines {
             LineStyleArray::V1(v) => v.len(),
             LineStyleArray::V2(v) => v.len(),

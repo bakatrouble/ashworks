@@ -62,16 +62,16 @@ pub enum EcmaValue {
     /// String value.
     Str(String),
     /// ECMA object (`ObjectType`).
-    Object(Rc<crate::flash::ecma::object_type::ObjectType>),
+    Object(Rc<ecma::object_type::ObjectType>),
     /// ECMA array (`ArrayType`).
-    Array(Rc<crate::flash::ecma::array_type::ArrayType>),
+    Array(Rc<ecma::array_type::ArrayType>),
     /// Not statically computable sentinel
     /// (`NotCompileTime.INSTANCE`; unified).
-    NotCompileTime(Rc<crate::flash::ecma::not_compile_time::NotCompileTime>),
+    NotCompileTime(Rc<ecma::not_compile_time::NotCompileTime>),
     /// Decimal128 value (`macromedia.asc.util.Decimal128`).
-    Decimal(crate::flash::abc::types::decimal128::Decimal128),
+    Decimal(abc::types::decimal128::Decimal128),
     /// Float4 value (`Float4`;).
-    Float4(crate::flash::abc::types::float4::Float4),
+    Float4(abc::types::float4::Float4),
 }
 
 impl EcmaValue {
@@ -114,7 +114,7 @@ impl EcmaValue {
                 if s.is_empty() {
                     0.0
                 } else {
-                    crate::flash::ecma::ecma_script::java_parse_double(s)
+                    ecma::ecma_script::java_parse_double(s)
                 }
             }
             // Java ObjectType.valueOf/ArrayType: toNumber(toString()).
@@ -130,7 +130,7 @@ impl EcmaValue {
     /// |value| >= 2^63).
     #[must_use]
     pub fn to_int32(&self) -> i32 {
-        crate::flash::ecma::ecma_script::to_int32(self)
+        ecma::ecma_script::to_int32(self)
     }
 
     /// ECMAScript string conversion (`EcmaPrimitive.toString` semantics
@@ -142,7 +142,7 @@ impl EcmaValue {
             Self::Null => "null".to_string(),
             Self::Bool(true) => "true".to_string(),
             Self::Bool(false) => "false".to_string(),
-            Self::Number(n) => crate::flash::ecma::number_to_string(*n),
+            Self::Number(n) => ecma::number_to_string(*n),
             Self::Str(s) => s.clone(),
             Self::Object(object) => object.display_string().to_string(),
             Self::Array(array) => array.display_string(),
@@ -154,10 +154,10 @@ impl EcmaValue {
             // renders the components (documented deviation).
             Self::Float4(float4) => format!(
                 "float4({},{},{},{})",
-                crate::flash::ecma::number_to_string(f64::from(float4.values[0])),
-                crate::flash::ecma::number_to_string(f64::from(float4.values[1])),
-                crate::flash::ecma::number_to_string(f64::from(float4.values[2])),
-                crate::flash::ecma::number_to_string(f64::from(float4.values[3]))
+                ecma::number_to_string(f64::from(float4.values[0])),
+                ecma::number_to_string(f64::from(float4.values[1])),
+                ecma::number_to_string(f64::from(float4.values[2])),
+                ecma::number_to_string(f64::from(float4.values[3]))
             ),
         }
     }

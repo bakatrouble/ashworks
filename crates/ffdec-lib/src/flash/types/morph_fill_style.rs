@@ -9,6 +9,7 @@ use crate::flash::types::rgba::Rgba;
 use super::fill_style::{FillGradient, FillStyle};
 use super::morph_focal_gradient::MorphFocalGradient;
 use super::morph_gradient::MorphGradient;
+use crate::flash::math::point2d::java_round_i32;
 
 /// Morph fill gradient payload (Java `MORPHGRADIENT`
 /// / `MORPHFOCALGRADIENT` union).
@@ -71,7 +72,7 @@ impl MorphFillStyle {
     fn morph_matrix(a: &Matrix, b: &Matrix, ratio: i32) -> Matrix {
         let ratio_d = f64::from(ratio) / 65535.0;
         let lerp_fixed = |start: i32, end: i32| -> f32 {
-            Matrix::to_float(crate::flash::math::point2d::java_round_i32(
+            Matrix::to_float(java_round_i32(
                 f64::from(start) + f64::from(end - start) * ratio_d,
             ))
         };
@@ -80,10 +81,10 @@ impl MorphFillStyle {
             scale_y: lerp_fixed(a.get_scale_y_integer(), b.get_scale_y_integer()),
             rotate_skew0: lerp_fixed(a.get_rotate_skew0_integer(), b.get_rotate_skew0_integer()),
             rotate_skew1: lerp_fixed(a.get_rotate_skew1_integer(), b.get_rotate_skew1_integer()),
-            translate_x: crate::flash::math::point2d::java_round_i32(
+            translate_x: java_round_i32(
                 f64::from(a.translate_x) + f64::from(b.translate_x - a.translate_x) * ratio_d,
             ),
-            translate_y: crate::flash::math::point2d::java_round_i32(
+            translate_y: java_round_i32(
                 f64::from(a.translate_y) + f64::from(b.translate_y - a.translate_y) * ratio_d,
             ),
             has_rotate: true,

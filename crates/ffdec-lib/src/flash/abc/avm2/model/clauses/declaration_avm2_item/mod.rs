@@ -31,6 +31,11 @@ use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::graph_target_item::objects_value_equals;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Declaration item (Java `DeclarationAVM2Item`).
 #[derive(Debug)]
@@ -41,9 +46,9 @@ use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
 pub struct DeclarationAvm2Item {
     pub(super) avm2: Avm2ItemBase,
     /// Assignment (Java `assignment`).
-    pub assignment: crate::graph::item_arena::ItemId,
+    pub assignment: ItemId,
     /// Declared type (Java `type`; nullable in Java).
-    pub type_item: Option<crate::graph::item_arena::ItemId>,
+    pub type_item: Option<ItemId>,
     /// Type-is-null flag (Java `typeIsNull`).
     pub type_is_null: bool,
     /// Type-is-undefined flag (Java `typeIsUndefined`).
@@ -64,10 +69,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -91,7 +93,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
         reason = "single Java method port (DeclarationAVM2Item.appendTo branches)"
     )]
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let assignment_rc = crate::graph::unit_arena::must_rc(self.assignment);
+        let assignment_rc = must_rc(self.assignment);
         let assignment_any = assignment_rc.as_any();
         if let Some(local_reg) = assignment_any.downcast_ref::<LocalRegAvm2Item>() {
             let local_name = local_reg_name(
@@ -112,7 +114,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 self.base().src_data_mut().declared_type = Some(declared_type_of(Some(*type_item)));
                 Some(format!(
                     ":{}",
-                    crate::graph::item_arena::with_item(*type_item, |item| item
+                    with_item(*type_item, |item| item
                         .tokens_try_with(*type_item, local_data, "", false))
                     .unwrap_or_default()
                     .render_as3()
@@ -137,7 +139,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 self.base().src_data_mut().declared_type = Some(declared_type_of(Some(*type_item)));
                 Some(format!(
                     ":{}",
-                    crate::graph::item_arena::with_item(*type_item, |item| item
+                    with_item(*type_item, |item| item
                         .tokens_try_with(*type_item, local_data, "", false))
                     .unwrap_or_default()
                     .render_as3()
@@ -168,7 +170,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
             }
             let set_item = set_local;
             let type_toks: String = self.type_item.as_ref().map_or_default(|type_item| {
-                crate::graph::item_arena::with_item(*type_item, |item| {
+                with_item(*type_item, |item| {
                     item.tokens_try_with(*type_item, local_data, "", false)
                 })
                 .unwrap_or_default()
@@ -177,18 +179,16 @@ impl GraphTargetItem for DeclarationAvm2Item {
             let value_toks: String = (if self.show_value {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
-                    let value_toks_inner = crate::graph::item_arena::with_item(
-                        handle_set_coerce(value, self.type_item),
-                        |item| {
+                    let value_toks_inner =
+                        with_item(handle_set_coerce(value, self.type_item), |item| {
                             item.tokens_try_with(
                                 handle_set_coerce(value, self.type_item),
                                 local_data,
                                 "",
                                 false,
                             )
-                        },
-                    )
-                    .map_or_default(|tokens| tokens.render_as3());
+                        })
+                        .map_or_default(|tokens| tokens.render_as3());
                     format!(" = {value_toks_inner}")
                 })
             } else {
@@ -207,7 +207,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
             }
             let set_item = set_slot;
             let type_toks: String = self.type_item.as_ref().map_or_default(|type_item| {
-                crate::graph::item_arena::with_item(*type_item, |item| {
+                with_item(*type_item, |item| {
                     item.tokens_try_with(*type_item, local_data, "", false)
                 })
                 .unwrap_or_default()
@@ -216,18 +216,16 @@ impl GraphTargetItem for DeclarationAvm2Item {
             let value_toks: String = (if self.show_value {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
-                    let value_toks_inner = crate::graph::item_arena::with_item(
-                        handle_set_coerce(value, self.type_item),
-                        |item| {
+                    let value_toks_inner =
+                        with_item(handle_set_coerce(value, self.type_item), |item| {
                             item.tokens_try_with(
                                 handle_set_coerce(value, self.type_item),
                                 local_data,
                                 "",
                                 false,
                             )
-                        },
-                    )
-                    .map_or_default(|tokens| tokens.render_as3());
+                        })
+                        .map_or_default(|tokens| tokens.render_as3());
                     format!(" = {value_toks_inner}")
                 })
             } else {
@@ -240,7 +238,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
             ));
         }
         if let Some(set_property) = assignment_any.downcast_ref::<SetPropertyAvm2Item>() {
-            let resolved_name = crate::graph::unit_arena::must_rc(set_property.property_name)
+            let resolved_name = must_rc(set_property.property_name)
                 .as_any()
                 .downcast_ref::<FullMultinameAvm2Item>()
                 .and_then(|item| item.resolved_multiname_name.clone());
@@ -254,7 +252,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.declared_type = Some(declared_type_of(self.type_item));
             }
             let mut used = local_data.used_deobfuscations.clone();
-            let printed = crate::flash::identifiers_deobfuscation::print::print_identifier(
+            let printed = print_identifier(
                 None,
                 &mut used,
                 true,
@@ -263,7 +261,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
             );
             let set_item = set_property;
             let type_toks: String = self.type_item.as_ref().map_or_default(|type_item| {
-                crate::graph::item_arena::with_item(*type_item, |item| {
+                with_item(*type_item, |item| {
                     item.tokens_try_with(*type_item, local_data, "", false)
                 })
                 .unwrap_or_default()
@@ -272,18 +270,16 @@ impl GraphTargetItem for DeclarationAvm2Item {
             let value_toks: String = (if self.show_value {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
-                    let value_toks_inner = crate::graph::item_arena::with_item(
-                        handle_set_coerce(value, self.type_item),
-                        |item| {
+                    let value_toks_inner =
+                        with_item(handle_set_coerce(value, self.type_item), |item| {
                             item.tokens_try_with(
                                 handle_set_coerce(value, self.type_item),
                                 local_data,
                                 "",
                                 false,
                             )
-                        },
-                    )
-                    .map_or_default(|tokens| tokens.render_as3());
+                        })
+                        .map_or_default(|tokens| tokens.render_as3());
                     format!(" = {value_toks_inner}")
                 })
             } else {
@@ -292,13 +288,13 @@ impl GraphTargetItem for DeclarationAvm2Item {
             .unwrap_or_default();
             return ItemTokens::literal_as3(&format!("var {printed}:{type_toks}{value_toks}"));
         }
-        let assignment_toks = crate::graph::item_arena::with_item(self.assignment, |item| {
+        let assignment_toks = with_item(self.assignment, |item| {
             item.tokens_try_with(self.assignment, local_data, "", false)
                 .render_as3()
         })
         .unwrap_or_default();
         let type_toks: String = self.type_item.as_ref().map_or_default(|type_item| {
-            crate::graph::item_arena::with_item(*type_item, |item| {
+            with_item(*type_item, |item| {
                 item.tokens_try_with(*type_item, local_data, "", false)
             })
             .unwrap_or_default()
@@ -311,31 +307,24 @@ impl GraphTargetItem for DeclarationAvm2Item {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         match &self.type_item {
             Some(type_item) => *type_item,
             None => TypeItem::unbounded_boxed(),
         }
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<DeclarationAvm2Item>()
             .is_some_and(|other_item| {
-                crate::graph::graph_target_item::objects_value_equals(
-                    self.assignment,
-                    other_item.assignment,
-                ) && match (&self.type_item, &other_item.type_item) {
-                    (None, None) => true,
-                    (Some(a), Some(b)) => {
-                        crate::graph::graph_target_item::objects_value_equals(*a, *b)
+                objects_value_equals(self.assignment, other_item.assignment)
+                    && match (&self.type_item, &other_item.type_item) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => objects_value_equals(*a, *b),
+                        _ => false,
                     }
-                    _ => false,
-                }
             })
     }
 
@@ -344,10 +333,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

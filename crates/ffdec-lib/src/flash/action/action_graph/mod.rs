@@ -51,6 +51,7 @@ use super::action_register_usage::ActionRegisterUsage;
 use super::action_second_pass::ActionSecondPassData;
 use super::swf5::field::ActionDefineFunction;
 use super::swf7::field::ActionDefineFunction2;
+use crate::graph::graph::hooks_trait::GraphHooks;
 
 /// AS1/2 graph hooks/state (Java `ActionGraph extends
 /// Graph`; the port's `Graph` carries this as its
@@ -141,7 +142,7 @@ impl ActionGraph {
             recursive_function_entries: RefCell::new(Vec::new()),
             prepared_second_pass: RefCell::new(None),
         });
-        let hooks: Rc<dyn crate::graph::graph::hooks_trait::GraphHooks> = state.clone();
+        let hooks: Rc<dyn GraphHooks> = state.clone();
         let graph = Graph::new_with_hooks(
             Some(ActionGraphTargetDialect::instance()),
             Some(source as Rc<dyn GraphSource>),
@@ -305,7 +306,7 @@ impl ActionGraph {
                     // subgraph code and its complete-actions
                     // (start_ip rebased to the segment list;
                     // addresses stay absolute on the clones).
-                    let shared: SharedActions = std::rc::Rc::new(RefCell::new(
+                    let shared: SharedActions = Rc::new(RefCell::new(
                         borrowed_complete[start_index..end_index]
                             .iter()
                             .map(|item| item.clone_action())
@@ -318,9 +319,9 @@ impl ActionGraph {
                         false,
                         false,
                         shared.clone(),
-                        std::rc::Rc::new(RefCell::new(std::collections::HashMap::new())),
-                        std::rc::Rc::new(RefCell::new(std::collections::HashMap::new())),
-                        std::rc::Rc::new(RefCell::new(std::collections::HashMap::new())),
+                        Rc::new(RefCell::new(std::collections::HashMap::new())),
+                        Rc::new(RefCell::new(std::collections::HashMap::new())),
+                        Rc::new(RefCell::new(std::collections::HashMap::new())),
                         version,
                         &charset,
                         0,

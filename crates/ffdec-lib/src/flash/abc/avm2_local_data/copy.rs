@@ -11,6 +11,8 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::base_local_data::BaseLocalDataBase;
 
 use super::Avm2LocalData;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::item_arena::ItemId;
 
 impl Avm2LocalData {
     /// Constructs from another local data (Java copy
@@ -66,9 +68,7 @@ impl Avm2LocalData {
     #[must_use]
     pub fn from_other_shared(
         other: &Avm2LocalData,
-        local_regs: Rc<
-            RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>,
-        >,
+        local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
         code: Option<Rc<RefCell<Avm2Code>>>,
     ) -> Self {
         let mut copied = Self::from_other(other);

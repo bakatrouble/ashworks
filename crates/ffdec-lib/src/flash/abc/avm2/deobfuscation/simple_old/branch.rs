@@ -19,6 +19,13 @@ use crate::graph::translate_stack::TranslateStack;
 use super::execute::pop_instruction;
 use super::is_get_local;
 use super::replacements::InstructionReplacements;
+use crate::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes::remove_zero_jumps_with_ref;
+use crate::flash::abc::avm2::instructions::if_type_ins::is_if_type;
+use crate::helpers::reference::Reference;
+use crate::ir::eval::eval_const;
+use crate::ir::eval::is_compile_time;
+use crate::ir::eval::result_as_boolean;
+use crate::ir::query::has_side_effect;
 
 #[expect(
     dead_code,
@@ -103,13 +110,10 @@ pub(super) fn handle_branch(
     let top_ir =
         top_ir.unwrap_or_else(|| super::ir_walk::convert_stack_item(stack, local_data, top));
     let (res, address) = if ins.definition.code == op::LookupSwitch {
-        if !crate::ir::eval::is_compile_time(&top_ir) || crate::ir::query::has_side_effect(&top_ir)
-        {
+        if !is_compile_time(&top_ir) || has_side_effect(&top_ir) {
             return BranchOutcome::FoldedReturn;
         }
-        let Some(EcmaValue::Number(number)) =
-            crate::ir::eval::eval_const(&top_ir, &mut stack.ir_eval)
-        else {
+        let Some(EcmaValue::Number(number)) = eval_const(&top_ir, &mut stack.ir_eval) else {
             return BranchOutcome::FoldedReturn;
         };
         let index = number as i32;
@@ -128,7 +132,7 @@ pub(super) fn handle_branch(
         (true, ins.get_address() + i64::from(offset))
     } else {
         (
-            crate::ir::eval::result_as_boolean(&top_ir, &mut stack.ir_eval),
+            result_as_boolean(&top_ir, &mut stack.ir_eval),
             ins.get_target_address(),
         )
     };
@@ -192,7 +196,7 @@ fn eager_cleanup(
     body: &mut MethodBody,
     min_changed_ip: &mut i32,
 ) {
-    let reference = crate::helpers::reference::Reference::new(-1);
+    let reference = Reference::new(-1);
     replacements
         .code_ref_mut()
         .remove_dead_code_ref(body, &reference);
@@ -200,11 +204,7 @@ fn eager_cleanup(
         *min_changed_ip = reference.get_val();
     }
     reference.set_val(-1);
-    crate::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes::remove_zero_jumps_with_ref(
-        replacements.code_ref_mut(),
-        body,
-        &reference,
-    );
+    remove_zero_jumps_with_ref(replacements.code_ref_mut(), body, &reference);
     if reference.get_val() != -1 && reference.get_val() < *min_changed_ip {
         *min_changed_ip = reference.get_val();
     }
@@ -279,5 +279,5 @@ pub(super) fn is_ok_code(code: i32) -> bool {
             | op::Debug
             | op::Nop
     ) || is_get_local(code)
-        || crate::flash::abc::avm2::instructions::if_type_ins::is_if_type(code)
+        || is_if_type(code)
 }

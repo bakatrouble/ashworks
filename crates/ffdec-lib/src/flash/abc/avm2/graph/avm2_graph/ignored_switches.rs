@@ -25,6 +25,10 @@ use super::{
     Avm2Graph, FINALLY_KIND_INLINED, FINALLY_KIND_REGISTER_BASED, FINALLY_KIND_STACK_BASED,
     FINALLY_KIND_UNKNOWN,
 };
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
 
 impl Avm2Graph {
     /// Java `getIgnoredSwitches`.
@@ -57,7 +61,7 @@ impl Avm2Graph {
             local_data2.local_scope_stack = Rc::new(RefCell::new(ScopeStack::allowing_empty()));
             let cell2: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data2));
 
-            let mut target_output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut target_output: Vec<ItemId> = Vec::new();
             let mut switched_reg: i32 = -1;
             let mut finally_kind = FINALLY_KIND_UNKNOWN;
             let mut finally_throw_push_byte: Option<i32> = None;
@@ -94,19 +98,19 @@ impl Avm2Graph {
                 if can_enter_finally
                     && target_output.len() >= 2
                     && let Some(last) = target_output.last().and_then(|id| {
-                        crate::graph::item_arena::current_arena().and_then(|arena| {
+                        current_arena().and_then(|arena| {
                             arena
                                 .borrow()
                                 .get(*id)
                                 .as_any()
                                 .downcast_ref::<SetLocalAvm2Item>()
-                                .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+                                .map(SetLocalAvm2Item::arena_copy)
                         })
                     })
                     && target_output
                         .get(target_output.len() - 2)
                         .is_some_and(|id| {
-                            crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                            current_arena().is_some_and(|arena| {
                                 arena
                                     .borrow()
                                     .get(*id)
@@ -116,7 +120,7 @@ impl Avm2Graph {
                             })
                         })
                     && last.get_value().is_some_and(|__value_id| {
-                        crate::graph::item_arena::with_item(__value_id, |value| {
+                        with_item(__value_id, |value| {
                             value
                                 .as_any()
                                 .downcast_ref::<IntegerValueAvm2Item>()
@@ -126,7 +130,7 @@ impl Avm2Graph {
                     })
                 {
                     let int_value = last.get_value().map_or(0, |__value_id| {
-                        crate::graph::item_arena::with_item(__value_id, |value| {
+                        with_item(__value_id, |value| {
                             value
                                 .as_any()
                                 .downcast_ref::<IntegerValueAvm2Item>()
@@ -141,7 +145,7 @@ impl Avm2Graph {
                 }
                 if part_eq(&handler_part, &handler_start)
                     && target_output.last().is_some_and(|id| {
-                        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                        current_arena().is_some_and(|arena| {
                             arena
                                 .borrow()
                                 .get(*id)
@@ -199,14 +203,12 @@ impl Avm2Graph {
                         &mut Vec::new(),
                     );
                 }
-                let code_snapshot_for_scan: Vec<
-                    crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-                > = self
+                let code_snapshot_for_scan: Vec<Avm2Instruction> = self
                     .code
                     .borrow()
                     .code
                     .iter()
-                    .map(crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction::dup)
+                    .map(Avm2Instruction::dup)
                     .collect();
                 switch_part = super::stack_switch_scan::scan_stack_based_switch(
                     graph,
@@ -367,14 +369,12 @@ impl Avm2Graph {
                 }
             }
             {
-                let code_snapshot: Vec<
-                    crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-                > = self
+                let code_snapshot: Vec<Avm2Instruction> = self
                     .code
                     .borrow()
                     .code
                     .iter()
-                    .map(crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction::dup)
+                    .map(Avm2Instruction::dup)
                     .collect();
                 super::finally_apply::apply_finally_switch(
                     graph,

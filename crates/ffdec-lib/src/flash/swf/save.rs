@@ -38,6 +38,9 @@ use crate::flash::tags::tag_stub::TagStub;
 
 use super::Swf;
 use super::decompress::{decompress, get_header_bytes};
+use crate::flash::harman::harman_swf_encrypt::encrypt;
+use crate::flash::tags::define_sprite_tag::DefineSpriteTag;
+use crate::flash::tags::write::write_tags;
 
 /// Default SHA-256 hex (64 zeros; Java field
 /// initializer, SWF.java:708).
@@ -79,7 +82,7 @@ impl Swf {
         sos.write_rect(&self.display_rect)?;
         sos.write_ufixed8(self.frame_rate)?;
         sos.write_ui16(self.frame_count)?;
-        crate::flash::tags::write::write_tags(&self.tags, &mut sos)?;
+        write_tags(&self.tags, &mut sos)?;
         if self.has_end_tag {
             sos.write_ui16(0)?;
         }
@@ -109,7 +112,7 @@ impl Swf {
             self.lzma_properties.as_deref(),
         )?;
         if self.encrypted {
-            crate::flash::harman::harman_swf_encrypt::encrypt(&compressed).ok_or_else(|| {
+            encrypt(&compressed).ok_or_else(|| {
                 SwfOutputException::Message(app_resources::translate("error.swf.decryptionProblem"))
             })
         } else {
@@ -217,10 +220,7 @@ pub(crate) fn check_invalid_sprites_in(tags: &mut [ResolvedTag]) {
 
 /// Java `isSpriteValid` (SWF.java:1803): a sprite
 /// is invalid when its id recurs on the path.
-fn is_sprite_valid(
-    sprite: &crate::flash::tags::define_sprite_tag::DefineSpriteTag,
-    path: &mut Vec<i32>,
-) -> bool {
+fn is_sprite_valid(sprite: &DefineSpriteTag, path: &mut Vec<i32>) -> bool {
     if path.contains(&sprite.sprite_id) {
         return false;
     }

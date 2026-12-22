@@ -9,6 +9,9 @@ use std::collections::{HashMap, HashSet};
 use ash_xfl::{Frame as XflFrame, Matrix2d};
 
 use super::classic_tween_detector::{DetectedKind, DetectedTween, detect_tweens};
+use crate::flash::xfl::converter::timeline::KEY_MODE_CLASSIC_TWEEN;
+use crate::flash::xfl::converter::timeline::KEY_MODE_MOTION_TWEEN;
+use crate::flash::xfl::converter::timeline::KEY_MODE_NORMAL;
 
 /// Apply tween detection to collapsed depth
 /// frames (Java XML rewrite, lines 198-250):
@@ -87,10 +90,9 @@ pub fn apply_classic_tweens<S: std::hash::BuildHasher, T: std::hash::BuildHasher
                 frame.duration =
                     u32::try_from(frames[tween.end].index - frames[i].index).unwrap_or(u32::MAX);
                 frame.tween_type = Some("motion".to_string());
-                frame.raw_attrs.insert(
-                    "keyMode".to_string(),
-                    crate::flash::xfl::converter::timeline::KEY_MODE_CLASSIC_TWEEN.to_string(),
-                );
+                frame
+                    .raw_attrs
+                    .insert("keyMode".to_string(), KEY_MODE_CLASSIC_TWEEN.to_string());
                 frame
                     .raw_attrs
                     .insert("acceleration".to_string(), acceleration.to_string());
@@ -123,10 +125,9 @@ pub fn apply_classic_tweens<S: std::hash::BuildHasher, T: std::hash::BuildHasher
                 let mut frame = frames[i].clone();
                 frame.duration = duration;
                 frame.tween_type = Some("motion object".to_string());
-                frame.raw_attrs.insert(
-                    "keyMode".to_string(),
-                    crate::flash::xfl::converter::timeline::KEY_MODE_MOTION_TWEEN.to_string(),
-                );
+                frame
+                    .raw_attrs
+                    .insert("keyMode".to_string(), KEY_MODE_MOTION_TWEEN.to_string());
                 frame
                     .raw_attrs
                     .insert("isMotionObject".to_string(), "true".to_string());
@@ -151,10 +152,8 @@ pub fn apply_classic_tweens<S: std::hash::BuildHasher, T: std::hash::BuildHasher
                     hold.index = frames[i].index + duration as usize;
                     hold.duration = u32::try_from(remaining_hold).unwrap_or(u32::MAX);
                     hold.tween_type = None;
-                    hold.raw_attrs.insert(
-                        "keyMode".to_string(),
-                        crate::flash::xfl::converter::timeline::KEY_MODE_NORMAL.to_string(),
-                    );
+                    hold.raw_attrs
+                        .insert("keyMode".to_string(), KEY_MODE_NORMAL.to_string());
                     hold.motion_object = None;
                     out.push(hold);
                 }

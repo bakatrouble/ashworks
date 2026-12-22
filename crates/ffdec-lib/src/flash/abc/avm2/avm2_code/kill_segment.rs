@@ -26,6 +26,12 @@ use crate::graph::model::push_item::PushItem;
 
 use super::Avm2Code;
 use super::to_source_output::ToSourceParams;
+use crate::graph::fast_hasher::FastHashSet;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::clone_id;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Outcome of the Kill segment (Java `continue` sites).
 pub(super) enum KillAction {
@@ -55,7 +61,7 @@ pub(super) fn kill_action(
     // getlocal R, getglobalscope, swap, setslot N, kill R
     let output_len = params.output.len();
     let saved = if output_len >= 2 {
-        crate::graph::item_arena::current_arena().map(|arena| {
+        current_arena().map(|arena| {
             arena
                 .borrow_mut()
                 .take_or_clone(params.output[output_len - 2])
@@ -67,33 +73,33 @@ pub(super) fn kill_action(
         saved
             .as_any()
             .downcast_ref::<PushItem>()
-            .and_then(|push| push.base().value.map(crate::graph::item_arena::clone_id))
+            .and_then(|push| push.base().value.map(clone_id))
             .and_then(|value| {
                 value
                     .as_any()
                     .downcast_ref::<SetLocalAvm2Item>()
-                    .map(super::super::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+                    .map(SetLocalAvm2Item::arena_copy)
             })
     });
     let result_on_stack = saved_set_local_value.is_some();
     let saved_set_local = saved
         .as_ref()
         .and_then(|saved| saved.as_any().downcast_ref::<SetLocalAvm2Item>())
-        .map(super::super::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+        .map(SetLocalAvm2Item::arena_copy)
         .or_else(|| {
             saved_set_local_value
                 .as_ref()
-                .map(super::super::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+                .map(SetLocalAvm2Item::arena_copy)
         });
 
     if output_len >= 2
-        && let Some(set_slot) = crate::graph::item_arena::current_arena().and_then(|arena| {
+        && let Some(set_slot) = current_arena().and_then(|arena| {
             arena
                 .borrow()
                 .get(params.output[output_len - 1])
                 .as_any()
                 .downcast_ref::<SetSlotAvm2Item>()
-                .map(super::super::model::set_slot_avm2_item::SetSlotAvm2Item::arena_copy)
+                .map(SetSlotAvm2Item::arena_copy)
         })
         && let Some(set_loc) = &saved_set_local
         && (saved
@@ -101,7 +107,7 @@ pub(super) fn kill_action(
             .is_some_and(|s| s.as_any().downcast_ref::<SetLocalAvm2Item>().is_some())
             || result_on_stack)
     {
-        let usages: Option<crate::graph::fast_hasher::FastHashSet<i32>> = {
+        let usages: Option<FastHashSet<i32>> = {
             let src = set_loc.typed_instruction();
             match src {
                 Some(src) => {
@@ -116,7 +122,7 @@ pub(super) fn kill_action(
             }
         };
         let value_is_killed_reg = set_slot.base().value.is_some_and(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |value| {
+            with_item(__value_id, |value| {
                 value
                     .as_any()
                     .downcast_ref::<LocalRegAvm2Item>()
@@ -132,42 +138,34 @@ pub(super) fn kill_action(
             && let Some(value) = set_loc.base().value
         {
             let not_coerced =
-                crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
-                    .expect("unit arena installed");
-            let increment = crate::graph::unit_arena::must_rc(not_coerced)
+                with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
+            let increment = must_rc(not_coerced)
                 .as_any()
                 .downcast_ref::<IncrementAvm2Item>()
                 .is_some();
-            let decrement = crate::graph::unit_arena::must_rc(not_coerced)
+            let decrement = must_rc(not_coerced)
                 .as_any()
                 .downcast_ref::<DecrementAvm2Item>()
                 .is_some();
             let inside = if increment || decrement {
-                crate::graph::item_arena::with_item(not_coerced, |item| item.base().value)
+                with_item(not_coerced, |item| item.base().value)
                     .unwrap_or_default()
                     .and_then(|__value_id| {
-                        crate::graph::item_arena::with_item(__value_id, |item| {
-                            item.get_not_coerced(__value_id)
-                        })
+                        with_item(__value_id, |item| item.get_not_coerced(__value_id))
                     })
             } else {
                 None
             };
             if let Some(inside) = inside
-                && let Some(get_slot) = crate::graph::unit_arena::must_rc(inside)
-                    .as_any()
-                    .downcast_ref::<GetSlotAvm2Item>()
+                && let Some(get_slot) = must_rc(inside).as_any().downcast_ref::<GetSlotAvm2Item>()
                 && get_slot.slot_index == set_slot.slot_index
-                && !crate::graph::item_arena::with_item(set_slot.scope, |item| {
-                    item.has_side_effect()
-                })
-                .unwrap_or_default()
+                && !with_item(set_slot.scope, |item| item.has_side_effect()).unwrap_or_default()
                 && objects_value_equals(
-                    crate::graph::item_arena::with_item(get_slot.scope, |item| {
+                    with_item(get_slot.scope, |item| {
                         item.get_through_register(get_slot.scope)
                     })
                     .unwrap_or(get_slot.scope),
-                    crate::graph::item_arena::with_item(set_slot.scope, |item| {
+                    with_item(set_slot.scope, |item| {
                         item.get_through_register(set_slot.scope)
                     })
                     .unwrap_or(set_slot.scope),
@@ -184,31 +182,43 @@ pub(super) fn kill_action(
                     if increment {
                         params
                             .stack
-                            .push(crate::graph::item_arena::alloc_current(Box::new(
-                                PreIncrementAvm2Item::new(src, line, inside, Some(type_item)),
-                            )));
+                            .push(alloc_current(Box::new(PreIncrementAvm2Item::new(
+                                src,
+                                line,
+                                inside,
+                                Some(type_item),
+                            ))));
                     } else {
                         params
                             .stack
-                            .push(crate::graph::item_arena::alloc_current(Box::new(
-                                PreDecrementAvm2Item::new(src, line, inside, Some(type_item)),
-                            )));
+                            .push(alloc_current(Box::new(PreDecrementAvm2Item::new(
+                                src,
+                                line,
+                                inside,
+                                Some(type_item),
+                            ))));
                     }
                 } else if increment {
                     {
                         params
                             .output
-                            .push(crate::graph::item_arena::alloc_current(Box::new(
-                                PostIncrementAvm2Item::new(src, line, inside, Some(type_item)),
-                            )));
+                            .push(alloc_current(Box::new(PostIncrementAvm2Item::new(
+                                src,
+                                line,
+                                inside,
+                                Some(type_item),
+                            ))));
                     };
                 } else {
                     {
                         params
                             .output
-                            .push(crate::graph::item_arena::alloc_current(Box::new(
-                                PostDecrementAvm2Item::new(src, line, inside, Some(type_item)),
-                            )));
+                            .push(alloc_current(Box::new(PostDecrementAvm2Item::new(
+                                src,
+                                line,
+                                inside,
+                                Some(type_item),
+                            ))));
                     };
                 }
                 return Ok(KillAction::HandledSkip1);
@@ -218,7 +228,7 @@ pub(super) fn kill_action(
 
     // SetProperty result-through-temporary rewrite.
     let tail_is_set_prop = output_len >= 2
-        && crate::graph::item_arena::current_arena().is_some_and(|arena| {
+        && current_arena().is_some_and(|arena| {
             arena
                 .borrow()
                 .get(params.output[output_len - 1])
@@ -227,7 +237,7 @@ pub(super) fn kill_action(
                 .is_some()
         });
     let tail2_is_set_local_killed = output_len >= 2
-        && crate::graph::item_arena::current_arena().is_some_and(|arena| {
+        && current_arena().is_some_and(|arena| {
             arena
                 .borrow()
                 .get(params.output[output_len - 2])
@@ -246,7 +256,7 @@ pub(super) fn kill_action(
         && tail_is_set_prop
         && tail2_is_set_local_killed
     {
-        let Some(arena) = crate::graph::item_arena::current_arena() else {
+        let Some(arena) = current_arena() else {
             return Ok(KillAction::None);
         };
         let set_loc_opt = {
@@ -255,7 +265,7 @@ pub(super) fn kill_action(
                 .get(params.output[output_len - 2])
                 .as_any()
                 .downcast_ref::<SetLocalAvm2Item>()
-                .map(super::super::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+                .map(SetLocalAvm2Item::arena_copy)
         };
         let Some(set_loc) = set_loc_opt else {
             return Ok(KillAction::None);
@@ -269,7 +279,7 @@ pub(super) fn kill_action(
                 .downcast_mut::<SetPropertyAvm2Item>()
                 .is_some_and(|set_prop| {
                     set_prop.base().value.is_some_and(|__value_id| {
-                        crate::graph::item_arena::with_item(__value_id, |value| {
+                        with_item(__value_id, |value| {
                             value
                                 .as_any()
                                 .downcast_ref::<LocalRegAvm2Item>()

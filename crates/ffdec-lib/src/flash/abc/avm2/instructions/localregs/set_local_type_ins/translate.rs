@@ -24,7 +24,15 @@ use crate::graph::model::compoundable_binary_op::is_compoundable_binary_op;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::pop_item::PopItem;
 
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::set_type_ins::{get_number_type, handle_result};
+use crate::graph::graph_target_item::helpers::check_dup;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::with_item_mut;
+use crate::graph::model::compoundable_binary_op::binary_op_sides;
+use crate::graph::unit_arena::must_rc;
 
 /// Fold outcome for the inc/dec branches.
 #[derive(PartialEq, Eq)]
@@ -41,42 +49,37 @@ enum Fold {
     reason = "unit arena installed by translate entry points"
 )]
 pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
-    let ins_rc: Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction> =
-        ctx.ins_rc();
+    let ins_rc: Rc<Avm2Instruction> = ctx.ins_rc();
     let (value, value_ir) = ctx.pop_entry_required();
     // Java shares the operand reference between the
     // register map, the SetLocal item, and handleResult
     // (`localRegs.put(reg, value)`).
-    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let value_rc = must_rc(value);
 
     if let Some(comma) = value_rc.as_any().downcast_ref::<CommaExpressionItem>() {
         if let Some(last) = comma.commands.last() {
             ctx.local_regs.insert(reg_id, *last);
         }
     } else if value_rc.as_any().downcast_ref::<PopItem>().is_none() {
-        crate::graph::item_arena::with_item_mut(value, |item| {
+        with_item_mut(value, |item| {
             item.base_mut().recorded_ir = Some(value_ir.clone());
         });
         ctx.local_regs.insert(reg_id, value);
     }
     *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;
 
-    if crate::graph::item_arena::with_item(value, |item| item.get_through_duplicate(value))
-        .is_some_and(|through| {
-            crate::graph::unit_arena::must_rc(through)
-                .as_any()
-                .downcast_ref::<NewActivationAvm2Item>()
-                .is_some()
-        })
-    {
+    if with_item(value, |item| item.get_through_duplicate(value)).is_some_and(|through| {
+        must_rc(through)
+            .as_any()
+            .downcast_ref::<NewActivationAvm2Item>()
+            .is_some()
+    }) {
         ctx.stack
-            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                StoreNewActivationAvm2Item::new(
-                    Some(ins_rc),
-                    ctx.line_start_instruction.clone(),
-                    reg_id,
-                ),
-            )));
+            .add_to_output(alloc_current(Box::new(StoreNewActivationAvm2Item::new(
+                Some(ins_rc),
+                ctx.line_start_instruction.clone(),
+                reg_id,
+            ))));
         return;
     }
     if value_rc
@@ -103,16 +106,13 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         Some(return_type),
     );
     let not_coerced =
-        crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
-            .expect("unit arena installed");
+        with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
     if is_compoundable_binary_op(not_coerced)
-        && let Some((left, right, operator)) =
-            crate::graph::model::compoundable_binary_op::binary_op_sides(not_coerced)
+        && let Some((left, right, operator)) = binary_op_sides(not_coerced)
     {
         let left_not_coerced =
-            crate::graph::item_arena::with_item(left, |item| item.get_not_coerced(left))
-                .expect("unit arena installed");
-        if let Some(loc) = crate::graph::unit_arena::must_rc(left_not_coerced)
+            with_item(left, |item| item.get_not_coerced(left)).expect("unit arena installed");
+        if let Some(loc) = must_rc(left_not_coerced)
             .as_any()
             .downcast_ref::<LocalRegAvm2Item>()
             && loc.reg_index == reg_id
@@ -131,7 +131,7 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         ctx.output,
         ctx.local_reg_types,
         ctx.line_start_instruction.clone(),
-        crate::graph::item_arena::alloc_current(Box::new(result)),
+        alloc_current(Box::new(result)),
         reg_id,
         return_type,
     );
@@ -142,22 +142,16 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     clippy::expect_used,
     reason = "unit arena installed by translate entry points"
 )]
-fn fold_inc_dec(
-    ctx: &mut InsTranslateCtx,
-    value: crate::graph::item_arena::ItemId,
-    reg_id: i32,
-    increment: bool,
-) -> Fold {
+fn fold_inc_dec(ctx: &mut InsTranslateCtx, value: ItemId, reg_id: i32, increment: bool) -> Fold {
     let not_coerced =
-        crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
-            .expect("unit arena installed");
+        with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
     let is_target = if increment {
-        crate::graph::unit_arena::must_rc(not_coerced)
+        must_rc(not_coerced)
             .as_any()
             .downcast_ref::<IncrementAvm2Item>()
             .is_some()
     } else {
-        crate::graph::unit_arena::must_rc(not_coerced)
+        must_rc(not_coerced)
             .as_any()
             .downcast_ref::<DecrementAvm2Item>()
             .is_some()
@@ -165,22 +159,15 @@ fn fold_inc_dec(
     if !is_target {
         return Fold::None;
     }
-    let Some(inner_value) =
-        crate::graph::item_arena::with_item(not_coerced, |item| item.base().value)
-            .unwrap_or_default()
-            .and_then(|__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |item| {
-                    item.get_not_coerced(__value_id)
-                })
-            })
+    let Some(inner_value) = with_item(not_coerced, |item| item.base().value)
+        .unwrap_or_default()
+        .and_then(|__value_id| with_item(__value_id, |item| item.get_not_coerced(__value_id)))
     else {
         return Fold::None;
     };
-    let inside = crate::graph::item_arena::with_item(inner_value, |item| {
-        item.get_through_duplicate(inner_value)
-    })
-    .expect("unit arena installed");
-    let inside_rc = crate::graph::unit_arena::must_rc(inside);
+    let inside = with_item(inner_value, |item| item.get_through_duplicate(inner_value))
+        .expect("unit arena installed");
+    let inside_rc = must_rc(inside);
     let Some(local_reg) = inside_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
         return Fold::None;
     };
@@ -190,45 +177,38 @@ fn fold_inc_dec(
     let number_type = get_number_type(value);
     if !ctx.stack.is_empty() {
         let peek_box = ctx.stack.with_peek(|peek_id| {
-            crate::graph::item_arena::with_item(peek_id, |peek| {
+            with_item(peek_id, |peek| {
                 let nc = peek.get_not_coerced(peek_id);
-                crate::graph::item_arena::with_item(nc, |item| item.get_through_duplicate(nc))
-                    .expect("unit arena installed")
+                with_item(nc, |item| item.get_through_duplicate(nc)).expect("unit arena installed")
             })
             .expect("unit arena installed")
         });
         if let Some(top) = &peek_box {
             if objects_value_equals(*top, inside) {
                 let popped = ctx.stack.pop().unwrap_or(*top);
-                let dup_arg =
-                    crate::graph::item_arena::with_item(not_coerced, |item| item.base().value)
-                        .flatten()
-                        .unwrap_or(value);
-                crate::graph::graph_target_item::helpers::check_dup(
-                    ctx.stack, ctx.output, popped, dup_arg,
-                );
+                let dup_arg = with_item(not_coerced, |item| item.base().value)
+                    .flatten()
+                    .unwrap_or(value);
+                check_dup(ctx.stack, ctx.output, popped, dup_arg);
                 push_post(ctx, inside, number_type, increment);
                 return Fold::Handled;
             }
             let top_is_inc_dec = if increment {
-                crate::graph::unit_arena::must_rc(*top)
+                must_rc(*top)
                     .as_any()
                     .downcast_ref::<IncrementAvm2Item>()
                     .is_some()
             } else {
-                crate::graph::unit_arena::must_rc(*top)
+                must_rc(*top)
                     .as_any()
                     .downcast_ref::<DecrementAvm2Item>()
                     .is_some()
             };
-            let top_inner = crate::graph::item_arena::with_item(*top, |item| item.base().value)
-                .unwrap_or_default();
+            let top_inner = with_item(*top, |item| item.base().value).unwrap_or_default();
             if top_is_inc_dec && top_inner.is_some_and(|inner| objects_value_equals(inner, inside))
             {
                 let popped = ctx.stack.pop().unwrap_or(*top);
-                crate::graph::graph_target_item::helpers::check_dup(
-                    ctx.stack, ctx.output, popped, value,
-                );
+                check_dup(ctx.stack, ctx.output, popped, value);
                 push_pre(ctx, inside, number_type, increment);
                 return Fold::Handled;
             }
@@ -240,15 +220,10 @@ fn fold_inc_dec(
     Fold::Handled
 }
 
-fn push_post(
-    ctx: &mut InsTranslateCtx,
-    object: crate::graph::item_arena::ItemId,
-    type_item: crate::graph::item_arena::ItemId,
-    increment: bool,
-) {
+fn push_post(ctx: &mut InsTranslateCtx, object: ItemId, type_item: ItemId, increment: bool) {
     if increment {
         ctx.stack.push_auto(
-            crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
+            alloc_current(Box::new(PostIncrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 object,
@@ -259,7 +234,7 @@ fn push_post(
         );
     } else {
         ctx.stack.push_auto(
-            crate::graph::item_arena::alloc_current(Box::new(PostDecrementAvm2Item::new(
+            alloc_current(Box::new(PostDecrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 object,
@@ -271,15 +246,10 @@ fn push_post(
     }
 }
 
-fn push_pre(
-    ctx: &mut InsTranslateCtx,
-    object: crate::graph::item_arena::ItemId,
-    type_item: crate::graph::item_arena::ItemId,
-    increment: bool,
-) {
+fn push_pre(ctx: &mut InsTranslateCtx, object: ItemId, type_item: ItemId, increment: bool) {
     if increment {
         ctx.stack.push_auto(
-            crate::graph::item_arena::alloc_current(Box::new(PreIncrementAvm2Item::new(
+            alloc_current(Box::new(PreIncrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 object,
@@ -290,7 +260,7 @@ fn push_pre(
         );
     } else {
         ctx.stack.push_auto(
-            crate::graph::item_arena::alloc_current(Box::new(PreDecrementAvm2Item::new(
+            alloc_current(Box::new(PreDecrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 object,
@@ -304,29 +274,25 @@ fn push_pre(
 
 fn add_post_to_output(
     ctx: &mut InsTranslateCtx,
-    object: crate::graph::item_arena::ItemId,
-    type_item: crate::graph::item_arena::ItemId,
+    object: ItemId,
+    type_item: ItemId,
     increment: bool,
 ) {
     if increment {
         ctx.stack
-            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                PostIncrementAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    object,
-                    Some(type_item),
-                ),
-            )));
+            .add_to_output(alloc_current(Box::new(PostIncrementAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                object,
+                Some(type_item),
+            ))));
     } else {
         ctx.stack
-            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                PostDecrementAvm2Item::new(
-                    Some(ctx.ins_rc()),
-                    ctx.line_start_instruction.clone(),
-                    object,
-                    Some(type_item),
-                ),
-            )));
+            .add_to_output(alloc_current(Box::new(PostDecrementAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                object,
+                Some(type_item),
+            ))));
     }
 }

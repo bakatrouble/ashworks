@@ -10,7 +10,17 @@ use crate::flash::timeline::builder::Timeline;
 
 use super::KEY_MODE_NORMAL;
 use super::depth::{character_bounds, depth_elements};
+use crate::flash::timeline::depth_state::DepthState;
+use crate::flash::types::clip_actions::ClipActions;
+use crate::flash::types::color_transform::ColorTransform;
+use crate::flash::types::matrix::Matrix;
+use crate::flash::xfl::classic_tween_detector::apply_classic_tweens;
+use crate::flash::xfl::converter::character::character_id;
+use crate::flash::xfl::converter::character::is_morph_shape;
 use crate::flash::xfl::converter::context::Converter;
+use crate::flash::xfl::morph_shape_tween::MorphSample;
+use crate::flash::xfl::morph_shape_tween::sample;
+use crate::flash::xfl::morph_shape_tween_apply::apply_shape_tweens;
 
 fn is_instance_start(timeline: &Timeline, frame_index: usize, depth: i32) -> bool {
     if frame_index == 0 {
@@ -48,28 +58,25 @@ fn is_instance_start(timeline: &Timeline, frame_index: usize, depth: i32) -> boo
 #[derive(PartialEq)]
 struct FrameKey {
     character_id: i32,
-    matrix: Option<crate::flash::types::matrix::Matrix>,
+    matrix: Option<Matrix>,
     ratio: i32,
     instance_name: Option<String>,
     class_name: Option<String>,
-    color_trans_form: Option<crate::flash::types::color_transform::ColorTransform>,
+    color_trans_form: Option<ColorTransform>,
     cache_as_bitmap_flag: bool,
     blend_mode: i32,
     filters_debug: String,
     is_visible: bool,
-    clip_actions: Option<crate::flash::types::clip_actions::ClipActions>,
+    clip_actions: Option<ClipActions>,
 }
 
-fn frame_key(
-    converter: &Converter<'_>,
-    state: &crate::flash::timeline::depth_state::DepthState,
-) -> FrameKey {
+fn frame_key(converter: &Converter<'_>, state: &DepthState) -> FrameKey {
     let character_id = if state.character_id == -1 {
         match &state.class_name {
             Some(class) => converter
                 .swf
                 .get_character_by_class(class)
-                .and_then(crate::flash::xfl::converter::character::character_id)
+                .and_then(character_id)
                 .unwrap_or(-1),
             None => -1,
         }
@@ -106,10 +113,8 @@ pub(super) fn collapse_depth_frames(
     let mut instance_starts: std::collections::HashSet<i32> = std::collections::HashSet::new();
     let mut registration_points: std::collections::HashMap<String, (f64, f64)> =
         std::collections::HashMap::new();
-    let mut morph_samples: std::collections::BTreeMap<
-        usize,
-        crate::flash::xfl::morph_shape_tween::MorphSample,
-    > = std::collections::BTreeMap::new();
+    let mut morph_samples: std::collections::BTreeMap<usize, MorphSample> =
+        std::collections::BTreeMap::new();
     let mut last_tween_instance: Option<i64> = None;
     let mut last_elements: Vec<TimelineElement> = Vec::new();
     let mut last_key: Option<FrameKey> = None;
@@ -162,8 +167,8 @@ pub(super) fn collapse_depth_frames(
             && converter
                 .swf
                 .get_character(state.character_id)
-                .is_some_and(crate::flash::xfl::converter::character::is_morph_shape)
-            && let Some(sample) = crate::flash::xfl::morph_shape_tween::sample(
+                .is_some_and(is_morph_shape)
+            && let Some(sample) = sample(
                 converter,
                 state.character_id,
                 state.ratio,
@@ -246,13 +251,9 @@ pub(super) fn collapse_depth_frames(
     // Shape-tween recovery runs before classic/motion
     // detection on the same frames (Java order,
     // XFLConverter.java:3283-3288).
-    let frames = crate::flash::xfl::morph_shape_tween_apply::apply_shape_tweens(
-        frames,
-        &morph_samples,
-        &instance_starts,
-    );
+    let frames = apply_shape_tweens(frames, &morph_samples, &instance_starts);
     // Classic/motion recovery over the collapsed samples.
-    crate::flash::xfl::classic_tween_detector::apply_classic_tweens(
+    apply_classic_tweens(
         frames,
         &instance_starts,
         converter.settings.tween_detection_quality,

@@ -18,6 +18,7 @@ use super::timeline::{
     KEY_MODE_NORMAL, button_color, image_instance_element, symbol_instance_element,
     video_instance_element,
 };
+use crate::flash::types::filters::filter::Filter;
 
 fn record_state(record: &ButtonRecord, state: usize) -> bool {
     match state {
@@ -34,7 +35,7 @@ fn record_elements(
     matrix: &Matrix,
     color: Option<ash_xfl::InstanceColor>,
     blend_mode: i32,
-    swf_filters: &[Option<crate::flash::types::filters::filter::Filter>],
+    swf_filters: &[Option<Filter>],
 ) -> Vec<TimelineElement> {
     let filters = convert_filters(swf_filters);
     let Some(tag) = converter.swf.get_character(character_id).cloned() else {
@@ -166,12 +167,11 @@ pub fn convert_button_timeline(
                 } else {
                     0
                 };
-                let swf_filters: &[Option<crate::flash::types::filters::filter::Filter>] =
-                    if record.button_has_filter_list {
-                        record.filter_list.as_deref().unwrap_or(&[])
-                    } else {
-                        &[]
-                    };
+                let swf_filters: &[Option<Filter>] = if record.button_has_filter_list {
+                    record.filter_list.as_deref().unwrap_or(&[])
+                } else {
+                    &[]
+                };
                 let elements = record_elements(
                     converter,
                     record.character_id,

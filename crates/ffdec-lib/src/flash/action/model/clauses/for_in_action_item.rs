@@ -34,14 +34,19 @@ use super::super::set_type_action_item::SetTypeActionItem;
 use super::super::set_variable_action_item::SetVariableActionItem;
 use super::super::store_register_action_item::StoreRegisterActionItem;
 use super::loop_action_item::LoopActionItemBase;
+use crate::graph::graph_target_item::semicoloned_tokens;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::with_item_mut;
+use crate::graph::item_tokens::braced_text;
+use crate::graph::unit_arena::must_rc;
 
 /// Object form of a set-type item (Java
 /// `((SetTypeActionItem) variableName).getObject()` over
 /// the ported set-type items).
-fn set_type_object(
-    item_id: crate::graph::item_arena::ItemId,
-) -> Option<crate::graph::item_arena::ItemId> {
-    crate::graph::item_arena::with_item(item_id, |item| {
+fn set_type_object(item_id: ItemId) -> Option<ItemId> {
+    with_item(item_id, |item| {
         let any = item.as_any();
         if let Some(value) = any.downcast_ref::<StoreRegisterActionItem>() {
             return Some(value.get_object());
@@ -74,9 +79,9 @@ fn set_type_object(
 pub struct ForInActionItem {
     loop_base: LoopActionItemBase,
     /// Loop variable item (Java `variableName`).
-    pub variable_name: crate::graph::item_arena::ItemId,
+    pub variable_name: ItemId,
     /// Enumerated object (Java `enumVariable`).
-    pub enum_variable: crate::graph::item_arena::ItemId,
+    pub enum_variable: ItemId,
     /// Body commands (Java `commands`).
     pub commands: Vec<ItemId>,
     label_used: Cell<bool>,
@@ -87,7 +92,7 @@ impl ForInActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             loop_base: self.loop_base.clone(),
             variable_name: arena.copy_subtree(self.variable_name),
@@ -121,11 +126,11 @@ impl ForInActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         loop_ref: LoopRef,
-        variable_name: crate::graph::item_arena::ItemId,
-        enum_variable: crate::graph::item_arena::ItemId,
+        variable_name: ItemId,
+        enum_variable: ItemId,
         commands: Vec<ItemId>,
     ) -> Self {
         Self {
@@ -160,10 +165,7 @@ impl GraphTargetItem for ForInActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -195,36 +197,31 @@ impl GraphTargetItem for ForInActionItem {
         };
         let var_toks: String =
             set_type_object(self.variable_name).map_or_else(String::new, |object_item| {
-                let is_define_register = crate::graph::unit_arena::must_rc(self.variable_name)
+                let is_define_register = must_rc(self.variable_name)
                     .as_any()
                     .downcast_ref::<StoreRegisterActionItem>()
                     .is_some_and(|item| item.define);
-                crate::graph::item_arena::with_item_mut(object_item, |item| {
+                with_item_mut(object_item, |item| {
                     if let Some(variable) =
                         item.as_any_mut().downcast_mut::<GetVariableActionItem>()
                     {
                         variable.print_obfuscated_name = true;
                     }
                 });
-                let object_toks = strip_quotes_tokens(
-                    &**crate::graph::unit_arena::must_rc(object_item),
-                    local_data,
-                )
-                .render_as2();
+                let object_toks =
+                    strip_quotes_tokens(&**must_rc(object_item), local_data).render_as2();
                 if is_define_register {
                     format!("var {object_toks}")
                 } else {
                     object_toks
                 }
             });
-        let enum_toks = crate::graph::item_arena::with_item(self.enum_variable, |item| {
+        let enum_toks = with_item(self.enum_variable, |item| {
             item.tokens(local_data).render_as2()
         })
         .unwrap_or_default();
-        let enum_toks: String = if crate::graph::item_arena::with_item(self.enum_variable, |item| {
-            item.get_precedence()
-        })
-        .unwrap_or_default()
+        let enum_toks: String = if with_item(self.enum_variable, |item| item.get_precedence())
+            .unwrap_or_default()
             > PRECEDENCE_PRIMARY
         {
             format!("({enum_toks})")
@@ -235,14 +232,11 @@ impl GraphTargetItem for ForInActionItem {
             Some(_arena) => self
                 .commands
                 .iter()
-                .map(|id| {
-                    crate::graph::graph_target_item::semicoloned_tokens(*id, local_data)
-                        .render_as2()
-                })
+                .map(|id| semicoloned_tokens(*id, local_data).render_as2())
                 .collect(),
             None => Vec::new(),
         };
-        let body_text = crate::graph::item_tokens::braced_text(&commands_toks.join("\n"));
+        let body_text = braced_text(&commands_toks.join("\n"));
         let for_text = format!("for({var_toks} in {enum_toks}) {body_text}");
         if label_toks.is_empty() {
             ItemTokens::literal_as2(&for_text)
@@ -259,25 +253,16 @@ impl GraphTargetItem for ForInActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

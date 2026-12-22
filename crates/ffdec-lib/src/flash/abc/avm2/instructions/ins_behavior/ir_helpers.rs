@@ -36,11 +36,16 @@ use crate::ir::convert::{ConvertCtx, convert_expr};
 use crate::ir::{BinOp, Dialect, Expr, ExprKind, ExprRef, TypeExpr, UnOp};
 
 use super::InsTranslateCtx;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::must_rc;
+use crate::ir::convert::PROD_CONVERSION_BUDGET;
 
 /// Operand coerces of a concrete binary-op item, read
 /// from its `BinaryOpItemBase` (`None` off-family).
-fn coerces_of(old_id: crate::graph::item_arena::ItemId) -> (Option<String>, Option<String>) {
-    crate::graph::item_arena::with_item(old_id, |old| coerces_of_inner(old)).unwrap_or_default()
+fn coerces_of(old_id: ItemId) -> (Option<String>, Option<String>) {
+    with_item(old_id, |old| coerces_of_inner(old)).unwrap_or_default()
 }
 
 fn coerces_of_inner<T: GraphTargetItem + ?Sized>(old: &T) -> (Option<String>, Option<String>) {
@@ -146,13 +151,7 @@ fn coerces_of_inner<T: GraphTargetItem + ?Sized>(old: &T) -> (Option<String>, Op
 impl InsTranslateCtx<'_> {
     /// `push_binary_ir` with coerces read from the old
     /// item (compact call sites in instruction bodies).
-    pub fn push_binary_auto(
-        &mut self,
-        op: BinOp,
-        left: ExprRef,
-        right: ExprRef,
-        old: crate::graph::item_arena::ItemId,
-    ) {
+    pub fn push_binary_auto(&mut self, op: BinOp, left: ExprRef, right: ExprRef, old: ItemId) {
         let (coerce_left, coerce_right) = coerces_of(old);
         self.push_binary_ir(op, left, right, coerce_left, coerce_right, old);
     }
@@ -163,7 +162,7 @@ impl InsTranslateCtx<'_> {
         clippy::expect_used,
         reason = "Java stack.pop() assumes a non-empty operand stack"
     )]
-    pub fn pop_required(&mut self) -> crate::graph::item_arena::ItemId {
+    pub fn pop_required(&mut self) -> ItemId {
         // Java `pop()` recovery over the aliased output list:
         // `finishBlock(output)` drains stack values into the
         // instruction output list, and a later pop recovers
@@ -197,7 +196,7 @@ impl InsTranslateCtx<'_> {
         clippy::expect_used,
         reason = "Java stack.pop() assumes a non-empty operand stack"
     )]
-    pub fn pop_entry_required(&mut self) -> (crate::graph::item_arena::ItemId, ExprRef) {
+    pub fn pop_entry_required(&mut self) -> (ItemId, ExprRef) {
         // Java `pop()` recovery over the aliased output list
         // (see `pop_required`): retry the instruction output
         // list `finishBlock` drained into when the connected
@@ -225,7 +224,7 @@ impl InsTranslateCtx<'_> {
         cctx.gen_ns.clone_from(&self.stack.ir_gen_ns);
         cctx.memo = Some(&mut self.stack.ir_memo);
         cctx.computed_limit = Some(COMPUTED_LIMIT);
-        cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+        cctx.budget = Some(PROD_CONVERSION_BUDGET);
         let converted = convert_expr(&mut cctx, old);
         self.stack.ir_gen_ns.clone_from(&cctx.gen_ns);
         (old, converted)
@@ -241,9 +240,9 @@ impl InsTranslateCtx<'_> {
         right: ExprRef,
         coerce_left: Option<String>,
         coerce_right: Option<String>,
-        old: crate::graph::item_arena::ItemId,
+        old: ItemId,
     ) {
-        let line = crate::graph::item_arena::with_item(old, |i| i.get_line()).unwrap_or_default();
+        let line = with_item(old, |i| i.get_line()).unwrap_or_default();
         let ir = Expr::at(
             ExprKind::Binary {
                 op,
@@ -266,9 +265,9 @@ impl InsTranslateCtx<'_> {
         operand: ExprRef,
         integer: bool,
         value_is_int: bool,
-        old: crate::graph::item_arena::ItemId,
+        old: ItemId,
     ) {
-        let line = crate::graph::item_arena::with_item(old, |i| i.get_line()).unwrap_or_default();
+        let line = with_item(old, |i| i.get_line()).unwrap_or_default();
         let ir = Expr::at(
             ExprKind::IncAmt {
                 value: operand,
@@ -283,27 +282,16 @@ impl InsTranslateCtx<'_> {
 
     /// Pushes a flipped unary operation (see
     /// [`Self::push_binary_ir`]).
-    pub fn push_unary_ir(
-        &mut self,
-        op: UnOp,
-        operand: ExprRef,
-        ty: Option<TypeExpr>,
-        old: crate::graph::item_arena::ItemId,
-    ) {
-        let line = crate::graph::item_arena::with_item(old, |i| i.get_line()).unwrap_or_default();
+    pub fn push_unary_ir(&mut self, op: UnOp, operand: ExprRef, ty: Option<TypeExpr>, old: ItemId) {
+        let line = with_item(old, |i| i.get_line()).unwrap_or_default();
         let ir = Expr::at(ExprKind::Unary { op, operand, ty }, line);
         self.stack.push_ir(old, ir);
     }
 
     /// `push_inc_amt_ir` with `integer`/`value_is_int`
     /// read from the old Increment/Decrement item.
-    pub fn push_inc_amt_auto(
-        &mut self,
-        increment: bool,
-        operand: ExprRef,
-        old: crate::graph::item_arena::ItemId,
-    ) {
-        let (integer, value_is_int) = crate::graph::item_arena::with_item(old, |i| {
+    pub fn push_inc_amt_auto(&mut self, increment: bool, operand: ExprRef, old: ItemId) {
+        let (integer, value_is_int) = with_item(old, |i| {
             let any = i.as_any();
             if let Some(item) = any.downcast_ref::<IncrementAvm2Item>() {
                 (item.is_integer(), inc_value_is_int(item.get_value()))
@@ -320,14 +308,14 @@ impl InsTranslateCtx<'_> {
 
 /// Whether an increment amount's base value return
 /// type is `int` (IncrementAvm2Item print rule).
-fn inc_value_is_int(value: Option<crate::graph::item_arena::ItemId>) -> bool {
+fn inc_value_is_int(value: Option<ItemId>) -> bool {
     value.is_some_and(|__value_id| {
-        crate::graph::item_arena::with_item(__value_id, |x| {
+        with_item(__value_id, |x| {
             let ret = x.return_type(__value_id);
-            crate::graph::unit_arena::must_rc(ret)
+            must_rc(ret)
                 .as_any()
-                .downcast_ref::<crate::graph::type_item::TypeItem>()
-                .is_some_and(|t| t.type_eq(&crate::graph::type_item::TypeItem::int()))
+                .downcast_ref::<TypeItem>()
+                .is_some_and(|t| t.type_eq(&TypeItem::int()))
         })
         .unwrap_or(false)
     })

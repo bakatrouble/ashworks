@@ -14,9 +14,13 @@ use super::super::model::store_register_action_item::StoreRegisterActionItem;
 use super::super::model::temporary_register::TemporaryRegister;
 use super::super::model::temporary_register_mark::TemporaryRegisterMark;
 use super::ActionGraph;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item_mut;
+use crate::graph::unit_arena::must_rc;
 
-fn store_matches_register(value: crate::graph::item_arena::ItemId, reg_id: i32) -> bool {
-    crate::graph::item_arena::with_item_mut(value, |item| {
+fn store_matches_register(value: ItemId, reg_id: i32) -> bool {
+    with_item_mut(value, |item| {
         item.as_any_mut()
             .downcast_mut::<StoreRegisterActionItem>()
             .is_some_and(|store| {
@@ -33,11 +37,11 @@ fn store_matches_register(value: crate::graph::item_arena::ItemId, reg_id: i32) 
 pub(super) fn make_all_commands_impl(
     state: &ActionGraph,
     graph: &Graph,
-    commands: &mut Vec<crate::graph::item_arena::ItemId>,
+    commands: &mut Vec<ItemId>,
     stack: &mut TranslateStack,
 ) {
     let enumerate = if commands.last().is_some_and(|last| {
-        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+        current_arena().is_some_and(|arena| {
             arena
                 .borrow()
                 .get(*last)
@@ -63,7 +67,7 @@ pub(super) fn make_all_commands_impl(
         let reg_id = {
             let vars = state.source.variables.borrow();
             vars.get(&var_name).and_then(|value| {
-                let value_rc = crate::graph::unit_arena::must_rc(*value);
+                let value_rc = must_rc(*value);
                 let temp = value_rc.as_any().downcast_ref::<TemporaryRegister>()?;
                 if temp.used {
                     return None;
@@ -81,13 +85,13 @@ pub(super) fn make_all_commands_impl(
             continue;
         };
         for (index, command_id) in commands.iter().enumerate() {
-            let Some(mark) = crate::graph::item_arena::current_arena().and_then(|arena| {
+            let Some(mark) = current_arena().and_then(|arena| {
                 arena
                     .borrow()
                     .get(*command_id)
                     .as_any()
                     .downcast_ref::<TemporaryRegisterMark>()
-                    .map(super::super::model::temporary_register_mark::TemporaryRegisterMark::arena_copy)
+                    .map(TemporaryRegisterMark::arena_copy)
             }) else {
                 continue;
             };
@@ -98,14 +102,12 @@ pub(super) fn make_all_commands_impl(
             // entry, then move its set item into commands.
             let replacement = {
                 let mut vars = state.source.variables.borrow_mut();
-                let mut replacement: Option<crate::graph::item_arena::ItemId> = None;
+                let mut replacement: Option<ItemId> = None;
                 if let Some(entry_id) = vars.get(&var_name).copied() {
-                    let st_box = crate::graph::item_arena::with_item_mut(entry_id, |item| {
+                    let st_box = with_item_mut(entry_id, |item| {
                         item.as_any_mut()
                             .downcast_mut::<TemporaryRegister>()
-                            .and_then(
-                            super::super::model::temporary_register::TemporaryRegister::value_mut,
-                        )
+                            .and_then(TemporaryRegister::value_mut)
                     })
                     .flatten();
                     if let Some(st_box) = st_box {
@@ -173,7 +175,7 @@ pub(super) fn make_all_commands_stmt_impl(
         let reg_id = {
             let vars = state.source.variables.borrow();
             vars.get(&var_name).and_then(|value| {
-                let value_rc = crate::graph::unit_arena::must_rc(*value);
+                let value_rc = must_rc(*value);
                 let temp = value_rc.as_any().downcast_ref::<TemporaryRegister>()?;
                 if temp.used {
                     return None;
@@ -198,14 +200,12 @@ pub(super) fn make_all_commands_stmt_impl(
             // entry, then move its set item into commands.
             let replacement = {
                 let mut vars = state.source.variables.borrow_mut();
-                let mut replacement: Option<crate::graph::item_arena::ItemId> = None;
+                let mut replacement: Option<ItemId> = None;
                 if let Some(entry_id) = vars.get(&var_name).copied() {
-                    let st_box = crate::graph::item_arena::with_item_mut(entry_id, |item| {
+                    let st_box = with_item_mut(entry_id, |item| {
                         item.as_any_mut()
                             .downcast_mut::<TemporaryRegister>()
-                            .and_then(
-                            super::super::model::temporary_register::TemporaryRegister::value_mut,
-                        )
+                            .and_then(TemporaryRegister::value_mut)
                     })
                     .flatten();
                     if let Some(st_box) = st_box {

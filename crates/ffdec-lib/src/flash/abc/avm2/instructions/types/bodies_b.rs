@@ -19,31 +19,33 @@ pub mod coerce_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::exceptions::avm2_type_error_exception::Avm2TypeErrorException;
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Coerce;
+    use crate::flash::abc::avm2::instructions::ins_behavior::multiname_to_type;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
     use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::type_item::TypeItem;
 
     /// Coerce instruction behavior (Java `CoerceIns`).
     pub struct CoerceIns;
 
     impl InsBehavior for CoerceIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Coerce,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Coerce,
-                )
-            })
+            instruction_set_at(Coerce)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Coerce))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
-                .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
+                .unwrap_or_else(TypeItem::unbounded_boxed);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(CoerceAvm2Item::new(
+                alloc_current(Box::new(CoerceAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -64,7 +66,7 @@ pub mod coerce_ins {
                 .get_multiname(ins.operands.first().copied().unwrap_or(0))
                 .is_none()
             {
-                return Err(crate::flash::abc::avm2::exceptions::avm2_type_error_exception::Avm2TypeErrorException::new(1034, lda.is_debug()).base);
+                return Err(Avm2TypeErrorException::new(1034, lda.is_debug()).base);
             }
             let mut value = pop_operand(lda);
             if matches!(value, EcmaValue::Undefined) {
@@ -89,7 +91,7 @@ pub mod coerce_ins {
                     lda.operand_stack.push(value);
                 }
                 EcmaValue::Undefined | EcmaValue::Float4(_) => {
-                    return Err(crate::flash::abc::avm2::exceptions::avm2_type_error_exception::Avm2TypeErrorException::new(1034, lda.is_debug()).base);
+                    return Err(Avm2TypeErrorException::new(1034, lda.is_debug()).base);
                 }
             }
             Ok(true)
@@ -111,9 +113,9 @@ pub mod coerce_ins {
             1
         }
 
-        fn target_type(&self, ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+        fn target_type(&self, ctx: &InsTranslateCtx) -> Option<ItemId> {
             let constants = ctx.local_data.constants_avm2.as_deref()?;
-            crate::flash::abc::avm2::instructions::ins_behavior::multiname_to_type(
+            multiname_to_type(
                 constants,
                 &ctx.local_data.used_deobfuscations,
                 ctx.operand(0),
@@ -121,7 +123,7 @@ pub mod coerce_ins {
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns for CoerceIns {}
+    impl CoerceOrConvertTypeIns for CoerceIns {}
 }
 
 pub mod coerce_o_ins {
@@ -138,24 +140,24 @@ pub mod coerce_o_ins {
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
     use crate::graph::type_item::TypeItem;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CoerceO;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
+    use crate::graph::dotted_chain::DottedChain;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// CoerceO instruction behavior (no translate override in Java) (Java `CoerceOIns`).
     pub struct CoerceOIns;
 
     impl InsBehavior for CoerceOIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CoerceO,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CoerceO,
-                )
-            })
+            instruction_set_at(CoerceO)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CoerceO))
         }
 
         fn translate(&self, _ctx: &mut InsTranslateCtx) {
@@ -193,14 +195,14 @@ pub mod coerce_o_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::from_chain(crate::graph::dotted_chain::DottedChain::object()),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::from_chain(
+                DottedChain::object(),
+            ))))
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns for CoerceOIns {}
+    impl CoerceOrConvertTypeIns for CoerceOIns {}
 }
 
 pub mod coerce_s_ins {
@@ -221,31 +223,30 @@ pub mod coerce_s_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CoerceS;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
     use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// CoerceS instruction behavior (Java `CoerceSIns`).
     pub struct CoerceSIns;
 
     impl InsBehavior for CoerceSIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CoerceS,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CoerceS,
-                )
-            })
+            instruction_set_at(CoerceS)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CoerceS))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
-                .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
+                .unwrap_or_else(TypeItem::unbounded_boxed);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(CoerceAvm2Item::new(
+                alloc_current(Box::new(CoerceAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -291,12 +292,10 @@ pub mod coerce_s_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::string(),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::string())))
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns for CoerceSIns {}
+    impl CoerceOrConvertTypeIns for CoerceSIns {}
 }

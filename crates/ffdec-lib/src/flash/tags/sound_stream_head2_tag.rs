@@ -14,6 +14,8 @@ use super::base::character_id_tag::CharacterIdTag;
 use super::base::sound_stream_head_type_tag::SoundStreamHeadTypeTag;
 use super::sound_stream_head_tag::{SoundStreamHeadFields, read_head_fields};
 use super::tag::Tag;
+use crate::flash::exporters::sound_exporter::SoundExportFormat;
+use crate::flash::types::sound::sound_format::SoundFormat;
 
 /// SoundStreamHead2 tag (Java `SoundStreamHead2Tag`).
 #[derive(Debug, Clone)]
@@ -60,7 +62,7 @@ impl SoundStreamHead2Tag {
     /// Export format (Java `getExportFormat`,
     /// SoundStreamHead2Tag.java:157-177).
     #[must_use]
-    pub fn get_export_format(&self) -> crate::flash::exporters::sound_exporter::SoundExportFormat {
+    pub fn get_export_format(&self) -> SoundExportFormat {
         // MP3 bitrate probe deferred here: `get_export_format`
         // has no `Swf` (the trait probe needs timeline ranges
         // via `&Swf`); `false` takes the Java
@@ -71,7 +73,7 @@ impl SoundStreamHead2Tag {
     /// Sound format (Java `getSoundFormat`,
     /// SoundStreamHead2Tag.java:246-249).
     #[must_use]
-    pub fn get_sound_format(&self) -> crate::flash::types::sound::sound_format::SoundFormat {
+    pub fn get_sound_format(&self) -> SoundFormat {
         self.fields.sound_format()
     }
 

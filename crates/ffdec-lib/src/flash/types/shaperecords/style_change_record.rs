@@ -6,6 +6,8 @@ use std::fmt;
 
 use crate::flash::types::fill_style_array::FillStyleArray;
 use crate::flash::types::line_style_array::LineStyleArray;
+use crate::flash::types::rect::fits_in_ub;
+use crate::flash::types::rect::get_needed_bits_s;
 
 /// Style change record (Java `StyleChangeRecord`).
 #[expect(
@@ -82,8 +84,7 @@ impl StyleChangeRecord {
     /// `calculateBits`, StyleChangeRecord.java:146-148:
     /// `getNeededBitsS(moveDeltaX, moveDeltaY)`).
     pub fn calculate_bits(&mut self) {
-        self.move_bits =
-            crate::flash::types::rect::get_needed_bits_s(&[self.move_delta_x, self.move_delta_y]);
+        self.move_bits = get_needed_bits_s(&[self.move_delta_x, self.move_delta_y]);
     }
 
     /// Whether the move needs more than UB[5]
@@ -94,7 +95,7 @@ impl StyleChangeRecord {
             return false;
         }
         self.calculate_bits();
-        !crate::flash::types::rect::fits_in_ub(5, i64::from(self.move_bits))
+        !fits_in_ub(5, i64::from(self.move_bits))
     }
 }
 

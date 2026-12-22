@@ -4,6 +4,7 @@
 
 use super::ExtendsActionItem;
 use super::ImplementsOpActionItem;
+use crate::graph::item_arena::ItemArena;
 
 impl ImplementsOpActionItem {
     /// Field-wise copy (explicit arena copy primitive;
@@ -23,7 +24,7 @@ impl ImplementsOpActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             subclass: arena.copy_subtree(self.subclass),
@@ -54,7 +55,7 @@ impl ExtendsActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             subclass: arena.copy_subtree(self.subclass),

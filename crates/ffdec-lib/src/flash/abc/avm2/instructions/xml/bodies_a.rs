@@ -16,7 +16,10 @@ pub mod check_filter_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CheckFilter;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::filtered_check_avm2_item::FilteredCheckAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// CheckFilter instruction behavior (Java
     /// `CheckFilterIns`).
@@ -24,15 +27,9 @@ pub mod check_filter_ins {
 
     impl InsBehavior for CheckFilterIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CheckFilter,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CheckFilter,
-                )
-            })
+            instruction_set_at(CheckFilter)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CheckFilter))
         }
 
         fn execute(
@@ -50,7 +47,7 @@ pub mod check_filter_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(FilteredCheckAvm2Item::new(
+                alloc_current(Box::new(FilteredCheckAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     obj,
@@ -92,23 +89,20 @@ pub mod dxns_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::DXNS;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::default_xml_namespace::DefaultXmlNamespace;
     use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// DXNS instruction behavior (Java `DXNSIns`).
     pub struct DxnsIns;
 
     impl InsBehavior for DxnsIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::DXNS,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::DXNS,
-                )
-            })
+            instruction_set_at(DXNS)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DXNS))
         }
 
         fn execute(
@@ -137,17 +131,15 @@ pub mod dxns_ins {
                     constants.get_string(ctx.operand(0))
                 });
             ctx.stack
-                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                    DefaultXmlNamespace::new(
+                .add_to_output(alloc_current(Box::new(DefaultXmlNamespace::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    alloc_current(Box::new(StringAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        crate::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                            value,
-                        ))),
-                    ),
-                )));
+                        value,
+                    ))),
+                ))));
         }
     }
 }
@@ -168,22 +160,19 @@ pub mod dxns_late_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::DXNSLate;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::default_xml_namespace::DefaultXmlNamespace;
+    use crate::graph::item_arena::alloc_current;
 
     /// DXNSLate instruction behavior (Java `DXNSLateIns`).
     pub struct DxnsLateIns;
 
     impl InsBehavior for DxnsLateIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::DXNSLate,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::DXNSLate,
-                )
-            })
+            instruction_set_at(DXNSLate)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DXNSLate))
         }
 
         fn execute(
@@ -201,13 +190,11 @@ pub mod dxns_late_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (xmlns, _xmlns_ir) = ctx.pop_entry_required();
             ctx.stack
-                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                    DefaultXmlNamespace::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        xmlns,
-                    ),
-                )));
+                .add_to_output(alloc_current(Box::new(DefaultXmlNamespace::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    xmlns,
+                ))));
         }
 
         fn stack_pop_count(
@@ -237,22 +224,19 @@ pub mod esc_x_attr_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
 
     use crate::flash::EcmaValue;
+    use crate::flash::abc::avm2::instructions::avm2_instructions::EscXAttr;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::escape_x_attr_avm2_item::EscapeXAttrAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// EscXAttrIns instruction behavior (Java `EscXAttrIns`).
     pub struct EscXAttrIns;
 
     impl InsBehavior for EscXAttrIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::EscXAttr,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::EscXAttr,
-                )
-            })
+            instruction_set_at(EscXAttr)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(EscXAttr))
         }
 
         fn execute(
@@ -272,7 +256,7 @@ pub mod esc_x_attr_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(EscapeXAttrAvm2Item::new(
+                alloc_current(Box::new(EscapeXAttrAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -317,22 +301,19 @@ pub mod esc_x_elem_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
 
     use crate::flash::EcmaValue;
+    use crate::flash::abc::avm2::instructions::avm2_instructions::EscXElem;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::escape_x_elem_avm2_item::EscapeXElemAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// EscXElemIns instruction behavior (Java `EscXElemIns`).
     pub struct EscXElemIns;
 
     impl InsBehavior for EscXElemIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::EscXElem,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::EscXElem,
-                )
-            })
+            instruction_set_at(EscXElem)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(EscXElem))
         }
 
         fn execute(
@@ -352,7 +333,7 @@ pub mod esc_x_elem_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(EscapeXElemAvm2Item::new(
+                alloc_current(Box::new(EscapeXElemAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,

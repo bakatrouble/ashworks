@@ -19,11 +19,9 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
+use crate::graph::item_arena::ItemRc;
 
-fn needed<T: GraphTargetItem + ?Sized>(
-    item: &T,
-    children: &[crate::graph::item_arena::ItemRc],
-) -> Vec<GraphSourceItemPos> {
+fn needed<T: GraphTargetItem + ?Sized>(item: &T, children: &[ItemRc]) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
     if let Some(src) = &item.base().src {
         ret.push(GraphSourceItemPos::new(*src, item.get_pos()));

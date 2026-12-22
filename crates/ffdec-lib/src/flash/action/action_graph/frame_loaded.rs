@@ -8,6 +8,8 @@
 use crate::ir::{ExprKind, ExprRef, Lit, Stmt};
 
 use super::ActionGraph;
+use crate::flash::final_process_local_data::FinalProcessLocalData;
+use crate::ir::query::children;
 
 /// Collects direct string constants under a statement
 /// tree (Java allocateFrameLoadedFlag visitor).
@@ -19,7 +21,7 @@ pub(super) fn collect_direct_strings_stmt(
         if let ExprKind::Lit(Lit::Str(text)) = &expr.kind {
             reserved.insert(text.to_string());
         }
-        for child in crate::ir::query::children(expr) {
+        for child in children(expr) {
             collect_expr(&child, reserved);
         }
     }
@@ -43,10 +45,7 @@ impl ActionGraph {
     /// index, frame-loaded reserved names, register
     /// reads) into captured final-process data for the
     /// IR boundary (AS2 seam).
-    pub fn capture_final_extras(
-        &self,
-        data: &mut crate::flash::final_process_local_data::FinalProcessLocalData,
-    ) {
+    pub fn capture_final_extras(&self, data: &mut FinalProcessLocalData) {
         data.as2_max_temp_index = *self.max_temp_index.borrow();
         if let Some(scope) = self.frame_loaded_scope.borrow().as_ref() {
             let mut reserved = std::collections::HashSet::new();

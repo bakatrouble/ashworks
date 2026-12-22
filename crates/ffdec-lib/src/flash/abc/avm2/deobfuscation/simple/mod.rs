@@ -40,6 +40,9 @@ use crate::flash::abc::avm2::instructions::avm2_instructions as op;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
 use super::simple_old::local_reserved_count;
+use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+use crate::flash::abc::avm2::instructions::instruction_set_at;
+use crate::flash::ecma::not_compile_time::NotCompileTime;
 
 /// Maximum instructions per execute pass (Java
 /// `executionLimit`, AVM2DeobfuscatorSimple.java:97).
@@ -48,7 +51,7 @@ pub(crate) const EXECUTION_LIMIT: i32 = 30000;
 /// The not-compile-time sentinel value (Java
 /// `NotCompileTime.INSTANCE`; see module doc).
 pub(crate) fn not_compile_time_value() -> EcmaValue {
-    EcmaValue::NotCompileTime(crate::flash::ecma::not_compile_time::NotCompileTime::instance())
+    EcmaValue::NotCompileTime(NotCompileTime::instance())
 }
 
 /// Whether a value is the not-compile-time sentinel.
@@ -75,11 +78,9 @@ pub struct ExecutionResult {
 /// `DeobfuscatePopIns.getInstance()`; Pop definition
 /// renamed, DeobfuscatePopIns.java:37-55).
 pub(crate) fn deobfuscate_pop_instruction(address: i64) -> Avm2Instruction {
-    let mut definition = crate::flash::abc::avm2::instructions::instruction_set_at(op::Pop)
+    let mut definition = instruction_set_at(op::Pop)
         .cloned()
-        .unwrap_or_else(|| {
-            crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition::unknown(op::Pop)
-        });
+        .unwrap_or_else(|| InstructionDefinition::unknown(op::Pop));
     definition.name = "ffdec_deobfuscatepop";
     Avm2Instruction::new(address, definition, Vec::new())
 }

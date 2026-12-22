@@ -20,31 +20,30 @@ pub mod convert_s_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConvertS;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// ConvertS instruction behavior (Java `ConvertSIns`).
     pub struct ConvertSIns;
 
     impl InsBehavior for ConvertSIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConvertS,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConvertS,
-                )
-            })
+            instruction_set_at(ConvertS)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConvertS))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
-                .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
+                .unwrap_or_else(TypeItem::unbounded_boxed);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
+                alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -83,14 +82,12 @@ pub mod convert_s_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::string(),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::string())))
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns for ConvertSIns {}
+    impl CoerceOrConvertTypeIns for ConvertSIns {}
 }
 
 pub mod convert_u_ins {
@@ -111,31 +108,30 @@ pub mod convert_u_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConvertU;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// ConvertU instruction behavior (Java `ConvertUIns`).
     pub struct ConvertUIns;
 
     impl InsBehavior for ConvertUIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConvertU,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConvertU,
-                )
-            })
+            instruction_set_at(ConvertU)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConvertU))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
-                .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
+                .unwrap_or_else(TypeItem::unbounded_boxed);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
+                alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -175,14 +171,12 @@ pub mod convert_u_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::uint(),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::uint())))
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns for ConvertUIns {}
+    impl CoerceOrConvertTypeIns for ConvertUIns {}
 }
 
 pub mod instance_of_ins {
@@ -196,29 +190,26 @@ pub mod instance_of_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::InstanceOf;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::instance_of_avm2_item::InstanceOfAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// InstanceOf instruction behavior (Java `InstanceOfIns`).
     pub struct InstanceOfIns;
 
     impl InsBehavior for InstanceOfIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::InstanceOf,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::InstanceOf,
-                )
-            })
+            instruction_set_at(InstanceOf)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(InstanceOf))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (type_item, _type_item_ir) = ctx.pop_entry_required();
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(InstanceOfAvm2Item::new(
+                alloc_current(Box::new(InstanceOfAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -258,52 +249,47 @@ pub mod is_type_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IsType;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
     use crate::flash::abc::avm2::model::operations::is_type_avm2_item::IsTypeAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// IsType instruction behavior (Java `IsTypeIns`).
     pub struct IsTypeIns;
 
     impl InsBehavior for IsTypeIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IsType,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IsType,
-                )
-            })
+            instruction_set_at(IsType)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IsType))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(IsTypeAvm2Item::new(
+                alloc_current(Box::new(IsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
-                    crate::graph::item_arena::alloc_current(Box::new(
-                        FullMultinameAvm2Item::new_no_name(
-                            false,
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                            ctx.operand(0),
-                            Some(ctx.local_data.constants_avm2.as_deref().map_or_else(
-                                String::new,
-                                |c| {
-                                    c.multiname_get_name(
-                                        ctx.operand(0),
-                                        &ctx.local_data.used_deobfuscations,
-                                        &[],
-                                        true,
-                                        true,
-                                    )
-                                },
-                            )),
-                        ),
-                    )),
+                    alloc_current(Box::new(FullMultinameAvm2Item::new_no_name(
+                        false,
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        ctx.operand(0),
+                        Some(ctx.local_data.constants_avm2.as_deref().map_or_else(
+                            String::new,
+                            |c| {
+                                c.multiname_get_name(
+                                    ctx.operand(0),
+                                    &ctx.local_data.used_deobfuscations,
+                                    &[],
+                                    true,
+                                    true,
+                                )
+                            },
+                        )),
+                    ))),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

@@ -49,7 +49,7 @@ pub fn number_to_string(value: f64) -> String {
     if dn.is_nan() {
         return "NaN".to_string();
     }
-    self::number_to_string::string_for(dn)
+    number_to_string::string_for(dn)
 }
 
 /// JavaScript truthiness (Java `EcmaScript.toBoolean`).

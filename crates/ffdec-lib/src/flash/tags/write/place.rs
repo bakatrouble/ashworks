@@ -11,6 +11,7 @@ use crate::flash::tags::place_object_tag::PlaceObjectTag;
 use crate::flash::tags::place_object2_tag::PlaceObject2Tag;
 use crate::flash::tags::place_object3_tag::PlaceObject3Tag;
 use crate::flash::tags::place_object4_tag::PlaceObject4Tag;
+use crate::flash::types::filters::filter::Filter;
 
 /// PlaceObjectTag.getData (:98).
 pub fn write_place_object(tag: &PlaceObjectTag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
@@ -143,7 +144,7 @@ fn write_place34_flags(
         sos.write_ui16(tag.clip_depth)?;
     }
     if tag.place_flag_has_filter_list {
-        let empty: &[Option<crate::flash::types::filters::filter::Filter>] = &[];
+        let empty: &[Option<Filter>] = &[];
         let list = tag.surface_filter_list.as_deref().unwrap_or(empty);
         sos.write_filter_list(list)?;
     }

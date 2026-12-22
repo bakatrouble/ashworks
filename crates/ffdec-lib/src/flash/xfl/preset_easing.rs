@@ -5,6 +5,7 @@
 
 /// Easing curve family (Java
 /// `PresetEasing.Family`).
+use std::f64::consts::PI;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Family {
     /// Quadratic.
@@ -70,7 +71,7 @@ fn ease_in(family: Family, t: f64, dual: bool) -> f64 {
         Family::Cubic => t * t * t,
         Family::Quart => t * t * t * t,
         Family::Quint => t * t * t * t * t,
-        Family::Sine => 1.0 - (std::f64::consts::PI * t / 2.0).cos(),
+        Family::Sine => 1.0 - (PI * t / 2.0).cos(),
         Family::Circ => 1.0 - (1.0 - t * t).max(0.0).sqrt(),
         Family::Expo => {
             if t == 0.0 {
@@ -89,8 +90,7 @@ fn ease_in(family: Family, t: f64, dual: bool) -> f64 {
                 return t;
             }
             let period = if dual { 0.45 } else { 0.3 };
-            -(10.0 * (t - 1.0)).exp2()
-                * ((t - 1.0 - period / 4.0) * 2.0 * std::f64::consts::PI / period).sin()
+            -(10.0 * (t - 1.0)).exp2() * ((t - 1.0 - period / 4.0) * 2.0 * PI / period).sin()
         }
     }
 }

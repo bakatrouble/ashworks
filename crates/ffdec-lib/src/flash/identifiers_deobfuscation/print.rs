@@ -23,6 +23,9 @@ use super::{
     FOO_CHARACTERS, FOO_JOIN_CHARACTERS, SAFE_CLASS_PREFIX, SAFE_PACKAGE_PREFIX,
     SAFE_STRING_PREFIX, auto_deobfuscate_identifiers,
 };
+use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::item_tokens::ItemTokens;
 
 thread_local! {
     /// AS2 printable-name memo (Java `as2NameCache`, :101).
@@ -246,14 +249,13 @@ pub fn print_type_text(
     used: &mut HashSet<String>,
     swf: Option<&Swf>,
     as3: bool,
-    full: &crate::graph::dotted_chain::DottedChain,
-    fully_qualified_names: &[crate::graph::dotted_chain::DottedChain],
+    full: &DottedChain,
+    fully_qualified_names: &[DottedChain],
 ) -> String {
     if full.len() == 1 && full.get_last() == "*" {
         return "*".to_string();
     }
-    let last_chain =
-        crate::graph::dotted_chain::DottedChain::parse_with_suffix(Some(full.get_last()));
+    let last_chain = DottedChain::parse_with_suffix(Some(full.get_last()));
     if fully_qualified_names.contains(&last_chain) {
         full.to_printable_string(used, swf, as3)
     } else {
@@ -263,7 +265,7 @@ pub fn print_type_text(
 
 /// Appends one raw literal fragment to an erased tree
 /// in its own dialect (whole-fragment template).
-fn append_literal(out: &mut crate::graph::item_tokens::ItemTokens, text: &str) {
+fn append_literal(out: &mut ItemTokens, text: &str) {
     use crate::graph::item_tokens::ItemTokens;
     match out {
         ItemTokens::As3(tokens) | ItemTokens::As2(tokens) => tokens.push_str(text),
@@ -280,7 +282,7 @@ pub fn append_obfuscated_identifier(
     swf: Option<&Swf>,
     used: &mut HashSet<String>,
     text: &str,
-    out: &mut crate::graph::item_tokens::ItemTokens,
+    out: &mut ItemTokens,
 ) {
     // ASC/Flex embed stem$md5-int: illegal hyphen,
     // not obfuscation — always use stem.
@@ -332,7 +334,7 @@ pub fn append_obfuscated_identifier(
     reason = "Java Set<String> used-deobfuscations use the default hasher in the port"
 )]
 pub fn write_current_script_replacements(
-    out: &mut crate::graph::item_tokens::ItemTokens,
+    out: &mut ItemTokens,
     used_deobfuscations: &HashSet<String>,
     swf: &Swf,
 ) {
@@ -345,8 +347,7 @@ pub fn write_current_script_replacements(
     {
         // Line terminator in the sequential writer (no parent template rows).
         match out {
-            crate::graph::item_tokens::ItemTokens::As3(tokens)
-            | crate::graph::item_tokens::ItemTokens::As2(tokens) => {
+            ItemTokens::As3(tokens) | ItemTokens::As2(tokens) => {
                 tokens.push('\n');
             }
         }
@@ -360,7 +361,7 @@ pub fn write_current_script_replacements(
             }
             comment_lines.push(format!(
                 "@identifier {deobfuscated} = \"{}\"",
-                crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string(obfuscated)
+                escape_pcode_string(obfuscated)
             ));
         }
         if comment_lines.is_empty() {
@@ -378,10 +379,10 @@ pub fn write_current_script_replacements(
         let lines: Vec<Option<String>> = comment_lines.into_iter().map(Some).collect();
         let doc = DocCommentItem::from_lines(lines).tokens(&LocalData::empty());
         match out {
-            crate::graph::item_tokens::ItemTokens::As3(tokens) => {
+            ItemTokens::As3(tokens) => {
                 tokens.push_str(&doc.into_as3());
             }
-            crate::graph::item_tokens::ItemTokens::As2(tokens) => {
+            ItemTokens::As2(tokens) => {
                 tokens.push_str(&doc.into_as2());
             }
         }

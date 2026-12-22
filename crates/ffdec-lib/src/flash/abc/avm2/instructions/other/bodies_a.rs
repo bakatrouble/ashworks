@@ -13,22 +13,18 @@ pub mod bkpt_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Bkpt;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// BkptIns instruction behavior (Java `BkptIns`).
     pub struct BkptIns;
 
     impl InsBehavior for BkptIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Bkpt,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Bkpt,
-                )
-            })
+            instruction_set_at(Bkpt)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Bkpt))
         }
 
         fn execute(
@@ -54,22 +50,18 @@ pub mod bkpt_line_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::BkptLine;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// BkptLineIns instruction behavior (Java `BkptLineIns`).
     pub struct BkptLineIns;
 
     impl InsBehavior for BkptLineIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::BkptLine,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::BkptLine,
-                )
-            })
+            instruction_set_at(BkptLine)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(BkptLine))
         }
 
         fn execute(
@@ -99,7 +91,10 @@ pub mod delete_property_ins {
 
     use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::DeleteProperty;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::delete_property_avm2_item::DeletePropertyAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// DeleteProperty instruction behavior (Java
     /// `DeletePropertyIns`).
@@ -107,15 +102,9 @@ pub mod delete_property_ins {
 
     impl InsBehavior for DeletePropertyIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::DeleteProperty,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::DeleteProperty,
-                )
-            })
+            instruction_set_at(DeleteProperty)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DeleteProperty))
         }
 
         // Java execute body is commented out and returns
@@ -128,11 +117,11 @@ pub mod delete_property_ins {
             let resolution = resolve_property_type(ctx, obj, &multiname);
             // Java: stack.add(...) == Stack.add == push.
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(DeletePropertyAvm2Item::new(
+                alloc_current(Box::new(DeletePropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     obj,
-                    Some(crate::graph::item_arena::alloc_current(Box::new(multiname))),
+                    Some(alloc_current(Box::new(multiname))),
                     resolution.is_static,
                 ))),
                 ctx.local_data,
@@ -169,22 +158,19 @@ pub mod find_def_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::FindDef;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::find_def_avm2_item::FindDefAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// FindDef instruction behavior (Java `FindDefIns`).
     pub struct FindDefIns;
 
     impl InsBehavior for FindDefIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::FindDef,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::FindDef,
-                )
-            })
+            instruction_set_at(FindDef)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(FindDef))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -192,7 +178,7 @@ pub mod find_def_ins {
             // Java passes the Multiname object; the port
             // item stores the index (documented mapping).
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(FindDefAvm2Item::new(
+                alloc_current(Box::new(FindDefAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     multiname_index,
@@ -231,22 +217,20 @@ pub mod find_property_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_lda;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::FindProperty;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
+    use crate::flash::ecma::not_compile_time::NotCompileTime;
+    use crate::graph::item_arena::alloc_current;
 
     /// FindPropertyIns instruction behavior (Java `FindPropertyIns`).
     pub struct FindPropertyIns;
 
     impl InsBehavior for FindPropertyIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::FindProperty,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::FindProperty,
-                )
-            })
+            instruction_set_at(FindProperty)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(FindProperty))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
@@ -264,8 +248,7 @@ pub mod find_property_ins {
             // return false.
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             resolve_multiname_lda(lda, constants, multiname_index);
-            lda.operand_stack
-                .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
+            lda.operand_stack.push(NotCompileTime::value());
             Ok(false)
         }
 
@@ -273,10 +256,10 @@ pub mod find_property_ins {
             let multiname_index = ctx.operand(0);
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(FindPropertyAvm2Item::new(
+                alloc_current(Box::new(FindPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    alloc_current(Box::new(multiname)),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -320,22 +303,20 @@ pub mod find_property_strict_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_lda;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::FindPropertyStrict;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
+    use crate::flash::ecma::not_compile_time::NotCompileTime;
+    use crate::graph::item_arena::alloc_current;
 
     /// FindPropertyStrictIns instruction behavior (Java `FindPropertyStrictIns`).
     pub struct FindPropertyStrictIns;
 
     impl InsBehavior for FindPropertyStrictIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::FindPropertyStrict,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::FindPropertyStrict,
-                )
-            })
+            instruction_set_at(FindPropertyStrict)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(FindPropertyStrict))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
@@ -353,8 +334,7 @@ pub mod find_property_strict_ins {
             // NotCompileTime.INSTANCE, return true.
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             resolve_multiname_lda(lda, constants, multiname_index);
-            lda.operand_stack
-                .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
+            lda.operand_stack.push(NotCompileTime::value());
             Ok(true)
         }
 
@@ -362,10 +342,10 @@ pub mod find_property_strict_ins {
             let multiname_index = ctx.operand(0);
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(FindPropertyAvm2Item::new(
+                alloc_current(Box::new(FindPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    alloc_current(Box::new(multiname)),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

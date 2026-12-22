@@ -19,9 +19,11 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody};
 
+use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::graph::dotted_chain::DottedChain;
+use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::scope_stack::ScopeStack;
 
 /// Converts a method body to graph items (Java
@@ -101,9 +103,7 @@ pub fn convert_method_body_items_with_names(
     // removers consume no trait, only the
     // plugin fire does). Mode 0 (default)
     // keeps the PushFalseIfFalse-only path.
-    let level = crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel::by_level(
-        convert_data.deobfuscation_mode,
-    );
+    let level = DeobfuscationLevel::by_level(convert_data.deobfuscation_mode);
     let (converted_body, mut code, warnings) = super::convert_method_body(
         abc,
         body,
@@ -140,7 +140,7 @@ pub fn convert_method_body_items_with_names(
         fully_qualified_names.to_vec(),
         init_traits,
         0,
-        Rc::new(RefCell::new(crate::graph::fast_hasher::fast_hash_map())),
+        Rc::new(RefCell::new(fast_hash_map())),
         Vec::new(),
         seen_methods,
     );

@@ -15,6 +15,7 @@ use crate::flash::ecma::number_to_string;
 use crate::graph::dotted_chain::DottedChain;
 
 use crate::flash::abc::avm2::instructions::multiname_render::multiname_to_string;
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
 
 /// Java `ValueKind.toASMString` over an in-tree
 /// optional pair (value index, kind byte).
@@ -138,14 +139,8 @@ pub fn method_header_item(
 
 /// Printable parameter name (Java `MethodInfo.getParamStr`).
 fn printable_param_name(name: &str) -> String {
-    let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
-    crate::flash::identifiers_deobfuscation::print::print_identifier(
-        None,
-        &mut used,
-        true,
-        name,
-        &[],
-    )
+    let mut used: HashSet<String> = HashSet::new();
+    print_identifier(None, &mut used, true, name, &[])
 }
 
 /// Method flag bits (Java `MethodInfo`).

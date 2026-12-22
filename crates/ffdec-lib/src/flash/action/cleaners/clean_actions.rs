@@ -31,6 +31,11 @@ use crate::flash::action::swf5::ActionDelete;
 use crate::flash::action::swf5::field::ActionDefineFunction;
 
 use super::{ActionDebugResolveCleaner, ActionDefineFunctionPushRegistersCleaner};
+use crate::flash::action::action_graph::translate::TranslateResult;
+use crate::flash::action::action_graph_source::SharedActions;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::clone_id;
 
 /// Shipped default of
 /// `Configuration.deobfuscateAs12RemoveGlobalDebugResolve`
@@ -121,8 +126,7 @@ impl Drop for SecondPassGuard {
 )]
 pub fn actions_to_tree(
     params: &TranslateViaGraphParams,
-) -> Result<crate::flash::action::action_graph::translate::TranslateResult, ActionSecondPassFailure>
-{
+) -> Result<TranslateResult, ActionSecondPassFailure> {
     let cleaned = {
         let code = params.code.borrow();
         cripple_actions_class_header(clean_actions_for_decompilation(
@@ -133,8 +137,7 @@ pub fn actions_to_tree(
         ))
     };
     let mut cleaned_params = params.clone();
-    let cleaned_cell: crate::flash::action::action_graph_source::SharedActions =
-        Rc::new(RefCell::new(cleaned));
+    let cleaned_cell: SharedActions = Rc::new(RefCell::new(cleaned));
     if let Some(complete) = &params.complete_code
         && Rc::ptr_eq(complete, &params.code)
     {
@@ -143,8 +146,8 @@ pub fn actions_to_tree(
             .iter()
             .map(|action| action.clone_action())
             .collect();
-        cleaned_params.complete_code = Some(Rc::new(RefCell::new(complete_cleaned))
-            as crate::flash::action::action_graph_source::SharedActions);
+        cleaned_params.complete_code =
+            Some(Rc::new(RefCell::new(complete_cleaned)) as SharedActions);
     }
     cleaned_params.code = cleaned_cell;
     // Java passes `crippleActionsClassHeader(actions)`
@@ -168,22 +171,14 @@ pub fn actions_to_tree(
     ret
 }
 
-fn snapshot_items(cell: &SharedActionItems) -> Vec<(String, crate::graph::item_arena::ItemId)> {
+fn snapshot_items(cell: &SharedActionItems) -> Vec<(String, ItemId)> {
     cell.borrow()
         .iter()
-        .map(|(key, value)| {
-            (
-                key.clone(),
-                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(*value)),
-            )
-        })
+        .map(|(key, value)| (key.clone(), alloc_current(clone_id(*value))))
         .collect()
 }
 
-fn restore_items(
-    cell: &SharedActionItems,
-    backup: Vec<(String, crate::graph::item_arena::ItemId)>,
-) {
+fn restore_items(cell: &SharedActionItems, backup: Vec<(String, ItemId)>) {
     let mut guard = cell.borrow_mut();
     guard.clear();
     guard.extend(backup);

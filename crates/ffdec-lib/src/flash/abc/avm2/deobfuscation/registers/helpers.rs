@@ -20,6 +20,9 @@ use crate::graph::graph_source_item::GraphSourceItem;
 
 use super::super::simple::deobfuscate_pop_instruction;
 use super::super::simple_old::{is_get_local, is_set_local, register_id};
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 
 /// Registers used in the code (Java `getRegisters`).
 #[must_use]
@@ -49,20 +52,13 @@ pub fn replace_single_use_registers(
     code: &mut Avm2Code,
     body: &mut MethodBody,
     abc: &Abc,
-    single_registers: &crate::graph::fast_hasher::FastHashMap<
-        i32,
-        crate::graph::item_arena::ItemId,
-    >,
+    single_registers: &FastHashMap<i32, ItemId>,
     set_inss: Option<&[Avm2Instruction]>,
 ) {
     let mut i: i32 = 0;
     while i < i32::try_from(code.code.len()).unwrap_or(i32::MAX) {
         let index = usize::try_from(i).unwrap_or(usize::MAX);
-        let Some(ins) = code
-            .code
-            .get(index)
-            .map(crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction::dup)
-        else {
+        let Some(ins) = code.code.get(index).map(Avm2Instruction::dup) else {
             break;
         };
         let def_code = ins.definition.code;
@@ -82,9 +78,7 @@ pub fn replace_single_use_registers(
         if is_get_local(def_code) {
             let reg_id = register_id(&ins);
             if let Some(item) = single_registers.get(&reg_id)
-                && let Some(result) =
-                    crate::graph::item_arena::with_item(*item, |item| item.get_result())
-                        .unwrap_or_default()
+                && let Some(result) = with_item(*item, |item| item.get_result()).unwrap_or_default()
                 && let Some(pushins) = super::super::simple::make_push_ecma(abc, &result)
             {
                 code.replace_instruction(i, pushins, Some(body));

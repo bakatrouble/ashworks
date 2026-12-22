@@ -27,6 +27,13 @@ use crate::graph::model::true_item::TrueItem;
 use super::model::direct_value_action_item::DirectValueActionItem;
 use super::model::init_array_action_item::InitArrayActionItem;
 use super::model::init_object_action_item::InitObjectActionItem;
+use crate::flash::abc::avm2::model::decimal_value_avm2_item::DecimalValueAvm2Item;
+use crate::flash::abc::avm2::model::float4_value_avm2_item::Float4ValueAvm2Item;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_tokens::ItemTokens;
+use crate::graph::not_compile_time_item::NotCompileTimeItem;
 
 /// AS2 dialect (Java `ActionGraphTargetDialect`).
 #[derive(Debug)]
@@ -49,8 +56,8 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
         "Action".to_string()
     }
 
-    fn val_to_item(&self, value: &EcmaValue) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(match value {
+    fn val_to_item(&self, value: &EcmaValue) -> ItemId {
+        alloc_current(match value {
             EcmaValue::Bool(true) => Box::new(TrueItem::new(Some(Self::dialect_ref()), None, None)),
             EcmaValue::Bool(false) => {
                 Box::new(FalseItem::new(Some(Self::dialect_ref()), None, None))
@@ -78,26 +85,16 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
             )),
             // Java valToItem has no Decimal128/Float4 arms
             // (returns null); item forms are stand-ins.
-            EcmaValue::Decimal(decimal) => Box::new(
-                crate::flash::abc::avm2::model::decimal_value_avm2_item::DecimalValueAvm2Item::new(
-                    None,
-                    None,
-                    decimal.clone(),
-                ),
-            ),
-            EcmaValue::Float4(float4) => Box::new(
-                crate::flash::abc::avm2::model::float4_value_avm2_item::Float4ValueAvm2Item::new(
-                    None,
-                    None,
-                    float4.values,
-                ),
-            ),
+            EcmaValue::Decimal(decimal) => {
+                Box::new(DecimalValueAvm2Item::new(None, None, decimal.clone()))
+            }
+            EcmaValue::Float4(float4) => {
+                Box::new(Float4ValueAvm2Item::new(None, None, float4.values))
+            }
             // Java valToItem returns null for NotCompileTime
             // (no instanceof arm matches); the item form is
             // the port stand-in (NCT unification).
-            EcmaValue::NotCompileTime(_) => Box::new(
-                crate::graph::not_compile_time_item::NotCompileTimeItem::new(None, None, None),
-            ),
+            EcmaValue::NotCompileTime(_) => Box::new(NotCompileTimeItem::new(None, None, None)),
             EcmaValue::Object(object) => {
                 let mut names = Vec::new();
                 let mut values = Vec::new();
@@ -119,15 +116,13 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
         local_data: &LocalData,
         suffix: &str,
         temp_index: i32,
-        value: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_tokens::ItemTokens {
-        let value_toks = crate::graph::item_arena::with_item(value, |item| {
+        value: ItemId,
+    ) -> ItemTokens {
+        let value_toks = with_item(value, |item| {
             item.tokens_try_with(value, local_data, "", false)
                 .render_as2()
         })
         .unwrap_or_default();
-        crate::graph::item_tokens::ItemTokens::literal_as2(&format!(
-            "var _temp{suffix}_{temp_index} = {value_toks}"
-        ))
+        ItemTokens::literal_as2(&format!("var _temp{suffix}_{temp_index} = {value_toks}"))
     }
 }

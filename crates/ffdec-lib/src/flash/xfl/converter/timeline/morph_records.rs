@@ -5,9 +5,9 @@
 use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 
 use super::morph::{lerp_i32, straight_to_curve};
+use crate::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord;
 
 #[expect(
-    clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "mirrors the Java SHAPERECORD morph record walk"
 )]
@@ -79,14 +79,13 @@ pub(super) fn morph_records(
         };
         if let (Some(c1), Some(c2)) = (curved1, curved2) {
             if matches!(r1, ShapeRecord::Curved(_)) || matches!(r2, ShapeRecord::Curved(_)) {
-                let mut cer =
-                    crate::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord {
-                        num_bits: 0,
-                        control_delta_x: lerp_i32(c1.control_delta_x, c2.control_delta_x, ratio),
-                        control_delta_y: lerp_i32(c1.control_delta_y, c2.control_delta_y, ratio),
-                        anchor_delta_x: lerp_i32(c1.anchor_delta_x, c2.anchor_delta_x, ratio),
-                        anchor_delta_y: lerp_i32(c1.anchor_delta_y, c2.anchor_delta_y, ratio),
-                    };
+                let mut cer = CurvedEdgeRecord {
+                    num_bits: 0,
+                    control_delta_x: lerp_i32(c1.control_delta_x, c2.control_delta_x, ratio),
+                    control_delta_y: lerp_i32(c1.control_delta_y, c2.control_delta_y, ratio),
+                    anchor_delta_x: lerp_i32(c1.anchor_delta_x, c2.anchor_delta_x, ratio),
+                    anchor_delta_y: lerp_i32(c1.anchor_delta_y, c2.anchor_delta_y, ratio),
+                };
                 cer.calculate_bits();
                 start_pos.0 += c1.control_delta_x + c1.anchor_delta_x;
                 start_pos.1 += c1.control_delta_y + c1.anchor_delta_y;

@@ -24,6 +24,7 @@ use super::{
     EXECUTION_LIMIT, ExecutionResult, deobfuscate_pop_instruction, is_not_compile_time, is_ok_code,
     make_push_ecma,
 };
+use crate::ir::counters::add_path_step;
 
 /// Whether `ins` is the inline instruction
 /// (structural address + opcode match; module doc).
@@ -58,7 +59,7 @@ pub fn execute_instructions(
     let mut instructions_processed: i32 = 0;
     let mut idx = start_idx;
     loop {
-        crate::ir::counters::add_path_step();
+        add_path_step();
         if idx > end_idx {
             break;
         }
@@ -66,11 +67,7 @@ pub fn execute_instructions(
             break;
         }
         let idx_usize = usize::try_from(idx).unwrap_or(usize::MAX);
-        let Some(current) = code
-            .code
-            .get(idx_usize)
-            .map(crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction::dup)
-        else {
+        let Some(current) = code.code.get(idx_usize).map(Avm2Instruction::dup) else {
             break;
         };
         if instructions_processed > 0 && refs.contains(&current.get_address()) {
@@ -199,9 +196,8 @@ pub fn execute_instructions(
                 }
                 let jump_pos = idx + stack_count;
                 let jump_pos_usize = usize::try_from(jump_pos).unwrap_or(usize::MAX);
-                let Some(stored_jump) = code.code.get(jump_pos_usize).map(
-                    crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction::dup,
-                ) else {
+                let Some(stored_jump) = code.code.get(jump_pos_usize).map(Avm2Instruction::dup)
+                else {
                     break;
                 };
                 match code.adr2pos(stored_jump.get_target_address()) {

@@ -35,6 +35,7 @@ use super::context::Converter;
 use super::shape_styles::{fill_entries, stroke_entries};
 
 pub use super::shape_styles::fill_style_to_kind;
+use crate::flash::types::line_style_array::LineStyleArray;
 
 /// Twips per pixel (Java `SWF.unitDivisor`).
 pub const UNIT_DIVISOR: f64 = 20.0;
@@ -150,7 +151,7 @@ pub fn convert_shape_planes(
     shape_num: i32,
     records: &[ShapeRecord],
     fills: &[FillStyle],
-    strokes: &crate::flash::types::line_style_array::LineStyleArray,
+    strokes: &LineStyleArray,
     morphshape: bool,
     small: bool,
 ) -> Vec<ShapePlane> {
@@ -354,11 +355,7 @@ pub fn convert_shape_planes(
 #[must_use]
 pub fn shape_parts(
     tag: &ResolvedTag,
-) -> Option<(
-    Vec<ShapeRecord>,
-    Vec<FillStyle>,
-    crate::flash::types::line_style_array::LineStyleArray,
-)> {
+) -> Option<(Vec<ShapeRecord>, Vec<FillStyle>, LineStyleArray)> {
     match tag {
         ResolvedTag::DefineShape(t) => Some((
             t.shapes.shape_records.clone(),

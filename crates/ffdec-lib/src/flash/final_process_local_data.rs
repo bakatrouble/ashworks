@@ -4,7 +4,11 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::FastHashSet;
+use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::loop_::LoopRef;
+use crate::graph::translate_stack::StackSnapshot;
 
 /// Final decompilation processing local data (Java
 /// `FinalProcessLocalData`).
@@ -17,8 +21,7 @@ pub struct FinalProcessLocalData {
     pub loops: Vec<LoopRef>,
     /// Register usage: map of setLocal ip to set of getLocal ips
     /// (Java `registerUsage`).
-    pub register_usage:
-        crate::graph::fast_hasher::FastHashMap<i32, crate::graph::fast_hasher::FastHashSet<i32>>,
+    pub register_usage: FastHashMap<i32, FastHashSet<i32>>,
     /// AVM2 bottom-stack set locals by source-address key
     /// (Java `AVM2FinalProcessLocalData.bottomSetLocals`; the
     /// port holds the base data as one struct, so AVM2 fields
@@ -54,7 +57,7 @@ pub struct FinalProcessLocalData {
     /// step 5: Java `makeAllCommands` =
     /// `stack.finishBlock` inputs; drained on the IR
     /// at the conversion boundary).
-    pub stack_snapshot: Option<crate::graph::translate_stack::StackSnapshot>,
+    pub stack_snapshot: Option<StackSnapshot>,
     /// Print-phase goto labels in discovery order
     /// (Java `gotos` records; the boundary runs
     /// `processIfGotos` merges over them, then
@@ -80,7 +83,7 @@ impl FinalProcessLocalData {
         Self {
             temporary_registers: HashSet::new(),
             loops,
-            register_usage: crate::graph::fast_hasher::fast_hash_map(),
+            register_usage: fast_hash_map(),
             avm2_bottom_set_locals: Vec::new(),
             avm2_local_reg_names: HashMap::new(),
             do_not_process_ifs: false,
@@ -102,10 +105,7 @@ impl FinalProcessLocalData {
     /// live set; here a clone is returned (documented deviation —
     /// callers that accumulate write through `register_usage`).
     #[must_use]
-    pub fn get_register_usage(
-        &self,
-        set_local_ip: i32,
-    ) -> crate::graph::fast_hasher::FastHashSet<i32> {
+    pub fn get_register_usage(&self, set_local_ip: i32) -> FastHashSet<i32> {
         self.register_usage
             .get(&set_local_ip)
             .cloned()

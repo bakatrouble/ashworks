@@ -25,15 +25,21 @@ use super::action_item::{
 };
 use super::as2_class_member_scope::As2ClassMemberScope;
 use super::direct_value_action_item::DirectValueActionItem;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Delete (Java `DeleteActionItem`).
 #[derive(Debug)]
 pub struct DeleteActionItem {
     action_item: ActionItemBase,
     /// Object operand, when present (Java `object`).
-    pub object: Option<crate::graph::item_arena::ItemId>,
+    pub object: Option<ItemId>,
     /// Property name item (Java `propertyName`).
-    pub property_name: crate::graph::item_arena::ItemId,
+    pub property_name: ItemId,
     /// Getter-call form (Java `isGetter`).
     pub is_getter: bool,
 }
@@ -43,7 +49,7 @@ impl DeleteActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             object: self.object.map(|id| arena.copy_subtree(id)),
@@ -71,10 +77,10 @@ impl DeleteActionItem {
     /// Constructs with an object (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        object: crate::graph::item_arena::ItemId,
-        property_name: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        object: ItemId,
+        property_name: ItemId,
     ) -> Self {
         Self::with_optional_object(instruction, line_start_ins, Some(object), property_name)
     }
@@ -83,10 +89,10 @@ impl DeleteActionItem {
     /// object form).
     #[must_use]
     pub fn with_optional_object(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        object: Option<crate::graph::item_arena::ItemId>,
-        property_name: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        object: Option<ItemId>,
+        property_name: ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -110,10 +116,7 @@ impl GraphTargetItem for DeleteActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -144,16 +147,10 @@ impl GraphTargetItem for DeleteActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         if let Some(object) = &self.object {
-            ret.extend(
-                crate::graph::item_arena::with_item(*object, |item| item.get_needed_sources())
-                    .unwrap_or_default(),
-            );
+            ret.extend(with_item(*object, |item| item.get_needed_sources()).unwrap_or_default());
         }
         ret.extend(
-            crate::graph::item_arena::with_item(self.property_name, |item| {
-                item.get_needed_sources()
-            })
-            .unwrap_or_default(),
+            with_item(self.property_name, |item| item.get_needed_sources()).unwrap_or_default(),
         );
         ret
     }
@@ -162,36 +159,27 @@ impl GraphTargetItem for DeleteActionItem {
         if let Some(object) = &self.object
             && As2ClassMemberScope::can_shorten(*object, self.property_name, local_data)
         {
-            let name_toks = append_no_quotes_tokens(
-                &**crate::graph::unit_arena::must_rc(self.property_name),
-                local_data,
-            )
-            .render_as2();
+            let name_toks =
+                append_no_quotes_tokens(&**must_rc(self.property_name), local_data).render_as2();
             return ItemTokens::literal_as2(&format!("delete {name_toks}"));
         }
         if let Some(object) = &self.object {
-            let direct_string = crate::graph::unit_arena::must_rc(self.property_name)
+            let direct_string = must_rc(self.property_name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
-                .is_some_and(super::direct_value_action_item::DirectValueActionItem::is_string);
+                .is_some_and(DirectValueActionItem::is_string);
             let tail: String = if direct_string
                 && is_valid_name(
-                    &to_string_no_quotes_text(
-                        &**crate::graph::unit_arena::must_rc(self.property_name),
-                        local_data,
-                    ),
+                    &to_string_no_quotes_text(&**must_rc(self.property_name), local_data),
                     &[],
                 ) {
-                let name_toks = append_no_quotes_tokens(
-                    &**crate::graph::unit_arena::must_rc(self.property_name),
-                    local_data,
-                )
-                .render_as2();
+                let name_toks = append_no_quotes_tokens(&**must_rc(self.property_name), local_data)
+                    .render_as2();
                 format!(".{name_toks}")
             } else {
                 format!(
                     "[{}]",
-                    crate::graph::item_arena::with_item(self.property_name, |item| item
+                    with_item(self.property_name, |item| item
                         .tokens(local_data)
                         .render_as2())
                     .unwrap_or_default()
@@ -199,32 +187,22 @@ impl GraphTargetItem for DeleteActionItem {
             };
             return ItemTokens::literal_as2(&format!(
                 "delete {}{tail}",
-                append_no_quotes_tokens(&**crate::graph::unit_arena::must_rc(*object), local_data,)
-                    .render_as2()
+                append_no_quotes_tokens(&**must_rc(*object), local_data,).render_as2()
             ));
         }
         let inner: String = if is_valid_name(
-            &to_string_no_quotes_text(
-                &**crate::graph::unit_arena::must_rc(self.property_name),
-                local_data,
-            ),
+            &to_string_no_quotes_text(&**must_rc(self.property_name), local_data),
             &[],
         ) {
-            append_no_quotes_tokens(
-                &**crate::graph::unit_arena::must_rc(self.property_name),
-                local_data,
-            )
-            .render_as2()
+            append_no_quotes_tokens(&**must_rc(self.property_name), local_data).render_as2()
         } else {
-            crate::graph::item_arena::with_item(self.property_name, |item| {
+            with_item(self.property_name, |item| {
                 item.tokens(local_data).render_as2()
             })
             .unwrap_or_default()
         };
-        let inner: String = if crate::graph::item_arena::with_item(self.property_name, |item| {
-            item.get_precedence()
-        })
-        .unwrap_or_default()
+        let inner: String = if with_item(self.property_name, |item| item.get_precedence())
+            .unwrap_or_default()
             > self.get_precedence()
         {
             format!("({inner})")
@@ -242,26 +220,21 @@ impl GraphTargetItem for DeleteActionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<DeleteActionItem>() {
             Some(other_item) => {
-                crate::graph::item_arena::with_item(self.property_name, |item| {
-                    item.item_equals(&crate::graph::unit_arena::must_rc(other_item.property_name))
+                with_item(self.property_name, |item| {
+                    item.item_equals(&must_rc(other_item.property_name))
                 })
                 .unwrap_or_default()
                     && match (&self.object, &other_item.object) {
                         (Some(left), Some(right)) => {
-                            crate::graph::item_arena::with_item(*left, |item| {
-                                item.item_equals(&crate::graph::unit_arena::must_rc(*right))
-                            })
-                            .unwrap_or_default()
+                            with_item(*left, |item| item.item_equals(&must_rc(*right)))
+                                .unwrap_or_default()
                         }
                         (None, None) => true,
                         _ => false,
@@ -271,7 +244,7 @@ impl GraphTargetItem for DeleteActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<DeleteActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.property_name, other_item.property_name)
@@ -285,18 +258,12 @@ impl GraphTargetItem for DeleteActionItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

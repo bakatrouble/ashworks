@@ -17,6 +17,11 @@ use crate::flash::types::has_character_id::HasCharacterId;
 
 use super::depth_state::DepthState;
 use super::frame::Frame;
+use crate::flash::amf::amf3::amf3_value::Amf3Value;
+use crate::flash::types::clip_actions::ClipActions;
+use crate::flash::types::filters::Filter;
+use crate::flash::types::matrix::Matrix;
+use crate::flash::types::rgba::Rgba;
 
 /// CXFORM to color transform (Java PO tag
 /// read conversion; port getters are stubs,
@@ -202,10 +207,7 @@ pub(super) fn place_object(
 /// PlaceObject4 value re-encodes through
 /// `write_amf3_object`; an unencodable externalized
 /// value yields no bytes (state byte field unset).
-fn amf_data_bytes(
-    amf_data: Option<&crate::flash::amf::amf3::amf3_value::Amf3Value>,
-    version: i32,
-) -> Option<Vec<u8>> {
+fn amf_data_bytes(amf_data: Option<&Amf3Value>, version: i32) -> Option<Vec<u8>> {
     let amf_data = amf_data?;
     let mut sos = SwfOutputStream::new(version, "UTF-8");
     sos.write_amf3_object(amf_data).ok()?;
@@ -223,16 +225,16 @@ fn extract_place(
     i32,
     i32,
     Option<String>,
-    Option<crate::flash::types::matrix::Matrix>,
+    Option<Matrix>,
     Option<String>,
     Option<ColorTransform>,
-    Option<crate::flash::types::clip_actions::ClipActions>,
+    Option<ClipActions>,
     bool,
     i32,
-    Option<Vec<Option<crate::flash::types::filters::Filter>>>,
+    Option<Vec<Option<Filter>>>,
     i32,
     i32,
-    Option<crate::flash::types::rgba::Rgba>,
+    Option<Rgba>,
     bool,
     bool,
     bool,

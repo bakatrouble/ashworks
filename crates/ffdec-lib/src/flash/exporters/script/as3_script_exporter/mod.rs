@@ -52,8 +52,12 @@ pub mod mxml;
 use std::collections::HashSet;
 use std::fmt::Write as _;
 
+use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
+use crate::flash::abc::types::traits::trait_convert::script_pack::BatchPackSettings;
+use crate::flash::abc::types::traits::trait_convert::script_pack::to_source_packs_parallel_indexed;
 use crate::flash::abc::types::traits::trait_convert::{
     ScriptPack, embed_lines_by_class, swf_metadata_line_by_class,
 };
@@ -201,30 +205,28 @@ pub fn export_action_script3(
     // index-ordered; assembly below stays in job
     // order. A failed outcome falls back to the
     // sequential render (identical panic behavior).
-    let batch_settings =
-        crate::flash::abc::types::traits::trait_convert::script_pack::BatchPackSettings {
-            ignore_frame_scripts: effective_settings.ignore_frame_scripts,
-            ignore_accessibility: effective_settings.ignore_accessibility,
-            export_embed: effective_settings.export_embed,
-            export_embed_fla_mode: effective_settings.export_embed_fla_mode,
-            assets_dir: effective_settings.assets_dir.clone(),
-            include_all_classes: effective_settings.include_all_classes,
-            document_class: document_class.clone(),
-            embed_lines: embed_lines.clone(),
-            heuristic_local_names: effective_settings.heuristic_local_names,
-            deobfuscation_level: effective_settings.deobfuscation_level,
-        };
+    let batch_settings = BatchPackSettings {
+        ignore_frame_scripts: effective_settings.ignore_frame_scripts,
+        ignore_accessibility: effective_settings.ignore_accessibility,
+        export_embed: effective_settings.export_embed,
+        export_embed_fla_mode: effective_settings.export_embed_fla_mode,
+        assets_dir: effective_settings.assets_dir.clone(),
+        include_all_classes: effective_settings.include_all_classes,
+        document_class: document_class.clone(),
+        embed_lines: embed_lines.clone(),
+        heuristic_local_names: effective_settings.heuristic_local_names,
+        deobfuscation_level: effective_settings.deobfuscation_level,
+    };
     // Indexed entry: SWF-wide index (same
     // construction as `indexing` above).
     let index_abcs = swf.abc_list();
-    let outcomes =
-        crate::flash::abc::types::traits::trait_convert::script_pack::to_source_packs_parallel_indexed(
-            &render_packs,
-            swf.version,
-            pack_threads(&effective_settings),
-            &batch_settings,
-            &index_abcs,
-        );
+    let outcomes = to_source_packs_parallel_indexed(
+        &render_packs,
+        swf.version,
+        pack_threads(&effective_settings),
+        &batch_settings,
+        &index_abcs,
+    );
 
     // Pass 3: assemble outputs in job order.
     for job in jobs {
@@ -334,7 +336,7 @@ fn render_pack(
     }
     let used: HashSet<String> = HashSet::new();
     let sinit_empty = pack.convert_pack(indexing, &mut convert_data, swf.version, &used);
-    let mut generated = crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces::new();
+    let mut generated = GeneratedNamespaces::new();
     let mut text = pack.to_source_pack_source(
         indexing,
         &mut convert_data,
@@ -362,7 +364,7 @@ fn render_pack(
             text,
             "namespace {} = \"{}\";",
             chain.get_last(),
-            crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string(&uri)
+            escape_action_script_string(&uri)
         );
         text.push('\n');
     }

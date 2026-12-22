@@ -15,19 +15,25 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::graph::graph_target_item::NOPRECEDENCE;
+use crate::graph::graph_target_item::objects_value_equals;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::with_item;
 
 /// With-statement item (Java `WithAVM2Item`).
 #[derive(Debug)]
 pub struct WithAvm2Item {
     avm2: Avm2ItemBase,
     /// Scope (Java `scope`).
-    pub scope: crate::graph::item_arena::ItemId,
+    pub scope: ItemId,
     /// Body items (Java `items`).
-    pub items: Vec<crate::graph::item_arena::ItemId>,
+    pub items: Vec<ItemId>,
     /// Subvariables (Java `subvariables`; held as
     /// generic items until the parser/script
     /// `AssignableAVM2Item` port).
-    pub subvariables: Vec<crate::graph::item_arena::ItemId>,
+    pub subvariables: Vec<ItemId>,
 }
 
 impl WithAvm2Item {
@@ -35,7 +41,7 @@ impl WithAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             scope: arena.copy_subtree(self.scope),
@@ -74,15 +80,11 @@ impl WithAvm2Item {
     pub fn new_with_items(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        scope: crate::graph::item_arena::ItemId,
-        items: Vec<crate::graph::item_arena::ItemId>,
+        scope: ItemId,
+        items: Vec<ItemId>,
     ) -> Self {
         Self {
-            avm2: Avm2ItemBase::new(
-                instruction,
-                line_start_ins,
-                crate::graph::graph_target_item::NOPRECEDENCE,
-            ),
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, NOPRECEDENCE),
             scope,
             items,
             subvariables: Vec::new(),
@@ -95,7 +97,7 @@ impl WithAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        scope: crate::graph::item_arena::ItemId,
+        scope: ItemId,
     ) -> Self {
         Self::new_with_items(instruction, line_start_ins, scope, Vec::new())
     }
@@ -123,10 +125,7 @@ impl GraphTargetItem for WithAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -155,7 +154,7 @@ impl GraphTargetItem for WithAvm2Item {
         // false (CodeFormatting), no plain-core hook.
         ItemTokens::literal_as3(&format!(
             "with({}) {{",
-            crate::graph::item_arena::with_item(self.scope, |item| item.tokens(local_data))
+            with_item(self.scope, |item| item.tokens(local_data))
                 .unwrap_or_default()
                 .render_as3()
         ))
@@ -173,10 +172,7 @@ impl GraphTargetItem for WithAvm2Item {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
@@ -184,33 +180,27 @@ impl GraphTargetItem for WithAvm2Item {
         false
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<WithAvm2Item>()
             .is_some_and(|other_item| {
-                crate::graph::graph_target_item::objects_value_equals(self.scope, other_item.scope)
+                objects_value_equals(self.scope, other_item.scope)
                     && self.items.len() == other_item.items.len()
                     && self
                         .items
                         .iter()
                         .zip(other_item.items.iter())
-                        .all(|(a, b)| crate::graph::graph_target_item::objects_value_equals(*a, *b))
+                        .all(|(a, b)| objects_value_equals(*a, *b))
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

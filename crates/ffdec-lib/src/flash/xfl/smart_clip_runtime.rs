@@ -16,6 +16,7 @@ use sha2::{Digest, Sha256};
 use crate::flash::swf::Swf;
 use crate::flash::tags::define_sprite_tag::DefineSpriteTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::flash::types::clip_actions::ClipActions;
 
 /// Signature computer with per-sprite cache
 /// (Java `SmartClipRuntime`).
@@ -134,7 +135,7 @@ impl<'a> SmartClipRuntime<'a> {
         scripts: &mut String,
         frame: i32,
         depth: i32,
-        clip_actions: Option<&crate::flash::types::clip_actions::ClipActions>,
+        clip_actions: Option<&ClipActions>,
     ) {
         let Some(clip_actions) = clip_actions else {
             return;

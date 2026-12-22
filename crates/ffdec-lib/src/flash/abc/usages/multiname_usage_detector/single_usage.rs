@@ -13,6 +13,7 @@ use super::super::multinames::{
     MultinameUsage, TRAITS_TYPE_CLASS, TRAITS_TYPE_INSTANCE, TRAITS_TYPE_SCRIPT,
 };
 use super::{Ctx, find_body};
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
 /// Usages of one multiname (Java
 /// `findUsages` = `findMultinameUsage(.., true)`).
@@ -98,9 +99,7 @@ fn is_same_name(abc: &Abc, expected_index: usize, checked_index: usize, exact_ma
     if expected_index >= count || checked_index >= count {
         return false;
     }
-    let pool = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(
-        std::rc::Rc::new(abc.clone()),
-    );
+    let pool = Avm2ConstantPool::new(std::rc::Rc::new(abc.clone()));
     let expected_name = pool.multiname_name_index(i32::try_from(expected_index).unwrap_or(0));
     let checked_name = pool.multiname_name_index(i32::try_from(checked_index).unwrap_or(0));
     if expected_name != checked_name {

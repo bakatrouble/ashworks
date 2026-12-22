@@ -25,6 +25,13 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
+use crate::flash::ecma::to_number_as2;
+use crate::graph::graph_target_item::helpers::objects_value_equals_rc;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::unit_arena::must_rc;
 
 /// Type-of (Java `TypeOfActionItem`).
 #[derive(Debug)]
@@ -36,9 +43,9 @@ impl TypeOfActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        value: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        value: ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
@@ -57,8 +64,8 @@ impl TypeOfActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
-        crate::graph::unit_arena::must_rc(
+    pub fn value(&self) -> ItemRc {
+        must_rc(
             self.action_item
                 .base
                 .value
@@ -96,10 +103,7 @@ impl GraphTargetItem for TypeOfActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -140,44 +144,30 @@ impl GraphTargetItem for TypeOfActionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<TypeOfActionItem>()
             .is_some_and(|other_item| self.value().item_equals(&other_item.value()))
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<TypeOfActionItem>()
-            .is_some_and(|other_item| {
-                crate::graph::graph_target_item::helpers::objects_value_equals_rc(
-                    &self.value(),
-                    &other_item.value(),
-                )
-            })
+            .is_some_and(|other_item| objects_value_equals_rc(&self.value(), &other_item.value()))
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -208,9 +198,9 @@ impl MBStringLengthActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        value: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        value: ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
@@ -229,8 +219,8 @@ impl MBStringLengthActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
-        crate::graph::unit_arena::must_rc(
+    pub fn value(&self) -> ItemRc {
+        must_rc(
             self.action_item
                 .base
                 .value
@@ -248,10 +238,7 @@ impl GraphTargetItem for MBStringLengthActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -282,53 +269,39 @@ impl GraphTargetItem for MBStringLengthActionItem {
     fn get_result(&self) -> Option<EcmaValue> {
         let value = self.value().get_result()?;
         let length = value.to_string_value().encode_utf16().count();
-        Some(EcmaValue::Number(crate::flash::ecma::to_number_as2(
-            &EcmaValue::Number(f64::from(i32::try_from(length).unwrap_or(i32::MAX))),
-        )))
+        Some(EcmaValue::Number(to_number_as2(&EcmaValue::Number(
+            f64::from(i32::try_from(length).unwrap_or(i32::MAX)),
+        ))))
     }
 
     fn has_return_value(&self) -> bool {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<MBStringLengthActionItem>()
             .is_some_and(|other_item| self.value().item_equals(&other_item.value()))
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<MBStringLengthActionItem>()
-            .is_some_and(|other_item| {
-                crate::graph::graph_target_item::helpers::objects_value_equals_rc(
-                    &self.value(),
-                    &other_item.value(),
-                )
-            })
+            .is_some_and(|other_item| objects_value_equals_rc(&self.value(), &other_item.value()))
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

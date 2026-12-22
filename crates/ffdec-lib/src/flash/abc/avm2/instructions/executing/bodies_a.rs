@@ -21,42 +21,42 @@ pub mod call_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Call;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::call_avm2_item::CallAvm2Item;
     use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+    use crate::flash::ecma::not_compile_time::NotCompileTime;
     use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::item_arena::clone_id;
+    use crate::graph::item_arena::current_arena;
+    use crate::graph::item_arena::with_item;
+    use crate::graph::item_arena::with_item_mut;
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
     use crate::graph::model::set_temporary_item::SetTemporaryItem;
+    use crate::graph::unit_arena::must_rc;
 
     /// Call instruction behavior (Java `CallIns`).
     pub struct CallIns;
 
     impl InsBehavior for CallIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Call,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Call,
-                )
-            })
+            instruction_set_at(Call)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Call))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
             true
         }
 
-        #[expect(
-            clippy::too_many_lines,
-            reason = "Java translate body ported as written"
-        )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
                 args.insert(0, item);
@@ -68,39 +68,36 @@ pub mod call_ins {
             // Java identity (`==`) checks between shared
             // items port as structural value equality
             // (documented clone deviation, as in getlocal).
-            let gp_object = crate::graph::unit_arena::must_rc(function)
+            let gp_object = must_rc(function)
                 .as_any()
                 .downcast_ref::<GetPropertyAvm2Item>()
-                .map(|gp| crate::graph::item_arena::clone_id(gp.object));
+                .map(|gp| clone_id(gp.object));
             if let Some(gp_object) = gp_object {
                 if let Some(dup) = gp_object.as_any().downcast_ref::<DuplicateItem>() {
                     let dup_temp = dup.temp_index;
                     let dup_value = dup.base().value;
-                    let receiver_through = crate::graph::item_arena::with_item(receiver, |item| {
-                        item.get_through_duplicate(receiver)
-                    })
-                    .expect("unit arena installed");
+                    let receiver_through =
+                        with_item(receiver, |item| item.get_through_duplicate(receiver))
+                            .expect("unit arena installed");
                     let mut new_object = None;
                     if let Some(dup_value) = &dup_value
                         && objects_value_equals(*dup_value, receiver_through)
                     {
                         new_object = Some(receiver_through);
                     }
-                    if crate::graph::unit_arena::must_rc(receiver)
+                    if must_rc(receiver)
                         .as_any()
                         .downcast_ref::<DuplicateSourceItem>()
                         .is_some()
                     {
-                        receiver = crate::graph::item_arena::with_item(receiver, |item| {
-                            item.get_through_duplicate(receiver)
-                        })
-                        .expect("unit arena installed");
+                        receiver = with_item(receiver, |item| item.get_through_duplicate(receiver))
+                            .expect("unit arena installed");
                     }
                     let tail_is_set_temp = {
                         {
                             {
                                 ctx.output.last().is_some_and(|id| {
-                                    crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                                    current_arena().is_some_and(|arena| {
                                         arena
                                             .borrow()
                                             .get(*id)
@@ -118,7 +115,7 @@ pub mod call_ins {
                     }
                     if let Some(new_object) = new_object {
                         let new_object_id = new_object;
-                        crate::graph::item_arena::with_item_mut(function, |item| {
+                        with_item_mut(function, |item| {
                             if let Some(gp) =
                                 item.as_any_mut().downcast_mut::<GetPropertyAvm2Item>()
                             {
@@ -130,11 +127,8 @@ pub mod call_ins {
                     gp_object.as_any().downcast_ref::<SetLocalAvm2Item>()
                 {
                     let set_local_reg = set_local.reg_index;
-                    let set_local_value = set_local
-                        .base()
-                        .value
-                        .map(crate::graph::item_arena::clone_id);
-                    let receiver_reg = crate::graph::unit_arena::must_rc(receiver)
+                    let set_local_value = set_local.base().value.map(clone_id);
+                    let receiver_reg = must_rc(receiver)
                         .as_any()
                         .downcast_ref::<LocalRegAvm2Item>()
                         .map(|item| item.reg_index);
@@ -144,8 +138,8 @@ pub mod call_ins {
                         // Java: getProperty.object =
                         // object.value (null when unset --
                         // the port keeps the object then).
-                        let value_id = crate::graph::item_arena::alloc_current(value);
-                        crate::graph::item_arena::with_item_mut(function, |item| {
+                        let value_id = alloc_current(value);
+                        with_item_mut(function, |item| {
                             if let Some(gp) =
                                 item.as_any_mut().downcast_mut::<GetPropertyAvm2Item>()
                             {
@@ -158,7 +152,7 @@ pub mod call_ins {
             }
 
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(CallAvm2Item::new(
+                alloc_current(Box::new(CallAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     receiver,
@@ -185,8 +179,7 @@ pub mod call_ins {
             }
             lda.operand_stack.pop();
             lda.operand_stack.pop();
-            lda.operand_stack
-                .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
+            lda.operand_stack.push(NotCompileTime::value());
             Ok(true)
         }
 
@@ -223,23 +216,22 @@ pub mod call_method_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::method_name_of;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CallMethod;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::call_method_avm2_item::CallMethodAvm2Item;
+    use crate::flash::ecma::not_compile_time::NotCompileTime;
     use crate::graph::graph_target_item::GraphTargetItem;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// CallMethod instruction behavior (Java `CallMethodIns`).
     pub struct CallMethodIns;
 
     impl InsBehavior for CallMethodIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CallMethod,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CallMethod,
-                )
-            })
+            instruction_set_at(CallMethod)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CallMethod))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
@@ -249,7 +241,7 @@ pub mod call_method_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let method_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             let mut args_ir: Vec<crate::ir::ExprRef> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, item_ir) = ctx.pop_entry_required();
@@ -267,7 +259,7 @@ pub mod call_method_ins {
             );
             let line = old_item.get_line();
             ctx.stack.push_ir(
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
                 crate::ir::Expr::at(
                     crate::ir::ExprKind::CallMethod {
                         receiver: receiver_ir,
@@ -292,8 +284,7 @@ pub mod call_method_ins {
                 lda.operand_stack.pop();
             }
             lda.operand_stack.pop();
-            lda.operand_stack
-                .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
+            lda.operand_stack.push(NotCompileTime::value());
             Ok(true)
         }
 

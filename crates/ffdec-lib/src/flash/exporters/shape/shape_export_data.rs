@@ -18,6 +18,7 @@ use std::collections::HashMap;
 use super::edge_map::{EdgeMap, clean_edge_map, create_path_from_edge_map, process_sub_path};
 use super::export_line_style::ExportLineStyle;
 use super::i_edge::IEdge;
+use crate::flash::types::line_style_array::LineStyleArray;
 
 /// Grouped export paths (Java `ShapeExportData`).
 #[derive(Debug, Clone, Default)]
@@ -61,10 +62,10 @@ pub fn build_shape_export_data(_shape_num: i32, shape: ShapeInput<'_>) -> ShapeE
         ShapeInput::WithStyle(s) => {
             fill_styles.extend(s.fill_styles.fill_styles.iter().cloned());
             match &s.line_styles {
-                crate::flash::types::line_style_array::LineStyleArray::V1(v) => {
+                LineStyleArray::V1(v) => {
                     line_styles.extend(v.iter().map(ExportLineStyle::from));
                 }
-                crate::flash::types::line_style_array::LineStyleArray::V2(v) => {
+                LineStyleArray::V2(v) => {
                     line_styles.extend(v.iter().map(ExportLineStyle::from));
                 }
             }
@@ -107,10 +108,10 @@ pub fn build_shape_export_data(_shape_num: i32, shape: ShapeInput<'_>) -> ShapeE
                     }
                     if let Some(la) = &sc.line_styles {
                         match la {
-                            crate::flash::types::line_style_array::LineStyleArray::V1(v) => {
+                            LineStyleArray::V1(v) => {
                                 line_styles.extend(v.iter().map(ExportLineStyle::from));
                             }
-                            crate::flash::types::line_style_array::LineStyleArray::V2(v) => {
+                            LineStyleArray::V2(v) => {
                                 line_styles.extend(v.iter().map(ExportLineStyle::from));
                             }
                         }

@@ -56,6 +56,8 @@ use crate::flash::xfl::character_library_names::{CharacterLibraryNames, GroupKin
 use crate::flash::xfl::export_settings::XflExportSettings;
 use crate::flash::xfl::fla_version::FlaVersion;
 
+use crate::flash::xfl::morph_shape_endings::restore;
+use crate::flash::xfl::progress::XflProgressSink;
 pub use context::{ConvertError, Converter};
 
 /// Full loose-XFL export result.
@@ -132,7 +134,7 @@ pub fn convert_swf_with_progress(
     settings: XflExportSettings,
     fla_version: FlaVersion,
     base_name: &str,
-    progress: Option<std::sync::Arc<dyn crate::flash::xfl::progress::XflProgressSink>>,
+    progress: Option<std::sync::Arc<dyn XflProgressSink>>,
 ) -> Result<XflExport, ConvertError> {
     use crate::flash::xfl::progress::XflPhase;
     if let Some(sink) = &progress {
@@ -173,8 +175,7 @@ pub fn convert_swf_with_progress(
     // Java convertTimelines restores morph
     // endings over the timeline tags first
     // (XFLConverter.java:4866).
-    let main_tags =
-        crate::flash::xfl::morph_shape_endings::restore(swf, &swf.tags, &converter.morph_symbols);
+    let main_tags = restore(swf, &swf.tags, &converter.morph_symbols);
     let main_timeline = build_timeline(swf, &main_tags, 0);
     let mut timelines =
         timeline::convert_timeline_scenes(&mut converter, &main_timeline, true, 0, None);

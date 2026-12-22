@@ -10,7 +10,10 @@ use crate::flash::timeline::builder::Timeline;
 
 use super::KEY_MODE_NORMAL;
 use super::scene::{convert_scene, empty_frame};
+use crate::flash::timeline::sound_stream_range::SoundStreamFrameRange;
+use crate::flash::xfl::converter::character::character_id;
 use crate::flash::xfl::converter::context::Converter;
+use crate::flash::xfl::converter::media::sound_usage_attrs;
 
 #[expect(
     clippy::too_many_lines,
@@ -97,7 +100,7 @@ pub(super) fn convert_sound_layers(
                     Some(class) => converter
                         .swf
                         .get_character_by_class(class)
-                        .and_then(crate::flash::xfl::converter::character::character_id)
+                        .and_then(character_id)
                         .unwrap_or(-1),
                     None => -1,
                 }
@@ -110,11 +113,7 @@ pub(super) fn convert_sound_layers(
             let Some(info) = frame.sound_infos.get(i) else {
                 continue;
             };
-            let (attrs, envelope) = crate::flash::xfl::converter::media::sound_usage_attrs(
-                converter,
-                resolved_id,
-                info,
-            );
+            let (attrs, envelope) = sound_usage_attrs(converter, resolved_id, info);
             let sound_name = attrs.get("soundName").cloned().unwrap_or_default();
             if !converter.files.iter().any(|(name, _)| name == &sound_name) {
                 continue;
@@ -155,9 +154,7 @@ pub(super) fn convert_sound_layers(
     layers
 }
 
-fn stream_range_name(
-    range: &crate::flash::timeline::sound_stream_range::SoundStreamFrameRange,
-) -> String {
+fn stream_range_name(range: &SoundStreamFrameRange) -> String {
     // Java: head.getFlaExportName() + "_" +
     // (startFrame+1) + "-" + (endFrame+1) +
     // "." + exportFormat lowercase. The head

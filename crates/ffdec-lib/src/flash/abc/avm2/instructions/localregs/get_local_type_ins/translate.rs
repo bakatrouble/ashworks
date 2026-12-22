@@ -23,6 +23,14 @@ use crate::graph::type_item::TypeItem;
 
 use super::fold_unsigned::{fold_unsigned_local_post_update, usages_of};
 use super::typed_src_of;
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::flash::abc::avm2::model::dec_local_avm2_item::DecLocalAvm2Item;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::model::shared_item::SharedItem;
+use crate::ir::convert::convert_ty_opt;
 
 /// Java `GetLocalTypeIns.translate` for any register id
 /// (the caller supplies `register_id(ins)`).
@@ -32,13 +40,12 @@ use super::typed_src_of;
     reason = "Java translate kept whole; splice segments below; unit arena installed by translate entry points"
 )]
 pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
-    let ins_rc: Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction> =
-        ctx.ins_rc();
+    let ins_rc: Rc<Avm2Instruction> = ctx.ins_rc();
     if reg_id == 0 {
         let class_index = ctx.local_data.class_index;
         if class_index == -1 {
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ThisAvm2Item::new(
+                alloc_current(Box::new(ThisAvm2Item::new(
                     Some(ins_rc),
                     ctx.line_start_instruction.clone(),
                     Some(DottedChain::parse_no_suffix(Some("global"))),
@@ -58,7 +65,7 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         let Some(instance_name) = instance_name else {
             // Java: classIndex >= size -> OBJECT this.
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ThisAvm2Item::new(
+                alloc_current(Box::new(ThisAvm2Item::new(
                     Some(ins_rc),
                     ctx.line_start_instruction.clone(),
                     Some(DottedChain::object()),
@@ -71,10 +78,9 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
             return;
         };
         if ctx.is_static {
-            ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    ClassAvm2Item::new_with_multiname_index(instance_name.cast_signed()),
-                )));
+            ctx.stack.push(alloc_current(Box::new(
+                ClassAvm2Item::new_with_multiname_index(instance_name.cast_signed()),
+            )));
             return;
         }
         let class_name =
@@ -89,7 +95,7 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
                     )
                 });
         ctx.stack.push_auto(
-            crate::graph::item_arena::alloc_current(Box::new(ThisAvm2Item::new(
+            alloc_current(Box::new(ThisAvm2Item::new(
                 Some(ins_rc),
                 ctx.line_start_instruction.clone(),
                 Some(class_name),
@@ -105,18 +111,17 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     // Java aliases the stored register item
     // (`LocalRegAVM2Item.java:73-84`); share the `Rc`.
     let computed_value = ctx.local_regs.get(&reg_id).copied();
-    let computed_ir = ctx.local_regs.get(&reg_id).and_then(|item| {
-        crate::graph::item_arena::with_item(*item, |item| item.base().recorded_ir.clone()).flatten()
-    });
-    let type_item: crate::graph::item_arena::ItemId =
-        if let Some(registered) = ctx.local_reg_types.get(&reg_id) {
-            *registered
-        } else if let Some(computed) = &computed_value {
-            crate::graph::item_arena::with_item(*computed, |item| item.return_type(*computed))
-                .expect("unit arena installed")
-        } else {
-            TypeItem::unbounded_boxed()
-        };
+    let computed_ir = ctx
+        .local_regs
+        .get(&reg_id)
+        .and_then(|item| with_item(*item, |item| item.base().recorded_ir.clone()).flatten());
+    let type_item: ItemId = if let Some(registered) = ctx.local_reg_types.get(&reg_id) {
+        *registered
+    } else if let Some(computed) = &computed_value {
+        with_item(*computed, |item| item.return_type(*computed)).expect("unit arena installed")
+    } else {
+        TypeItem::unbounded_boxed()
+    };
     let mut result = LocalRegAvm2Item::new_rc(
         Some(ins_rc.clone()),
         ctx.line_start_instruction.clone(),
@@ -160,10 +165,10 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     // Share the SetLocal operand rather than unfolding the
     // computed-value DAG again for each register read.
     let line = result.get_line();
-    let ty = crate::ir::convert::convert_ty_opt(result.type_item);
+    let ty = convert_ty_opt(result.type_item);
     let computed_ir = result.computed_ir.clone();
     ctx.stack.push_ir(
-        crate::graph::item_arena::alloc_current(Box::new(result)),
+        alloc_current(Box::new(result)),
         crate::ir::Expr::at(
             crate::ir::ExprKind::Local {
                 reg: reg_id,
@@ -183,13 +188,13 @@ fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
         {
             {
                 ctx.output.last().and_then(|id| {
-                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                    current_arena().and_then(|arena| {
                         arena
                             .borrow()
                             .get(*id)
                             .as_any()
                             .downcast_ref::<SetLocalAvm2Item>()
-                            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+                            .map(SetLocalAvm2Item::arena_copy)
                     })
                 })
             }
@@ -217,7 +222,7 @@ fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
             {
                 {
                     ctx.output.get(ctx.output.len() - 2).is_some_and(|id| {
-                        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                        current_arena().is_some_and(|arena| {
                             arena
                                 .borrow()
                                 .get(*id)
@@ -236,15 +241,12 @@ fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
         return false;
     };
     ctx.stack.move_to_stack(ctx.output);
-    let value_id = crate::graph::item_arena::current_arena()
-        .and_then(|arena| arena.borrow().get(tail_id).base().value);
+    let value_id = current_arena().and_then(|arena| arena.borrow().get(tail_id).base().value);
     if let Some(value_id) = value_id {
         // Java pushes the setlocal value reference;
         // share the arena slot instead of deep-cloning it.
         ctx.stack
-            .push(crate::graph::item_arena::alloc_current(Box::new(
-                crate::graph::model::shared_item::SharedItem::new_id(value_id),
-            )));
+            .push(alloc_current(Box::new(SharedItem::new_id(value_id))));
     }
     true
 }
@@ -256,25 +258,15 @@ fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2I
         return false;
     };
     let (is_inc, reg_matches, type_item) = {
-        let Some(arena) = crate::graph::item_arena::current_arena() else {
+        let Some(arena) = current_arena() else {
             return false;
         };
         let arena = arena.borrow();
         let last_any = arena.get(last_id).as_any();
         if let Some(inc_item) = last_any.downcast_ref::<IncLocalAvm2Item>() {
-            (
-                true,
-                inc_item.reg_index == reg_id,
-                inc_item.type_item,
-            )
-        } else if let Some(dec_item) = last_any.downcast_ref::<
-            crate::flash::abc::avm2::model::dec_local_avm2_item::DecLocalAvm2Item,
-        >() {
-            (
-                false,
-                dec_item.reg_index == reg_id,
-                dec_item.type_item,
-            )
+            (true, inc_item.reg_index == reg_id, inc_item.type_item)
+        } else if let Some(dec_item) = last_any.downcast_ref::<DecLocalAvm2Item>() {
+            (false, dec_item.reg_index == reg_id, dec_item.type_item)
         } else {
             return false;
         }
@@ -285,16 +277,15 @@ fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2I
     let Some(tail_id) = ctx.output.pop() else {
         return false;
     };
-    let src = crate::graph::item_arena::current_arena()
-        .and_then(|arena| typed_src_of(arena.borrow().get(tail_id)));
+    let src = current_arena().and_then(|arena| typed_src_of(arena.borrow().get(tail_id)));
     ctx.stack.move_to_stack(ctx.output);
     let result_box = Box::new(result.arena_copy());
     if is_inc {
         ctx.stack.push_auto(
-            crate::graph::item_arena::alloc_current(Box::new(PreIncrementAvm2Item::new(
+            alloc_current(Box::new(PreIncrementAvm2Item::new(
                 src,
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(result_box),
+                alloc_current(result_box),
                 type_item,
             ))),
             ctx.local_data,
@@ -302,10 +293,10 @@ fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2I
         );
     } else {
         ctx.stack.push_auto(
-            crate::graph::item_arena::alloc_current(Box::new(PreDecrementAvm2Item::new(
+            alloc_current(Box::new(PreDecrementAvm2Item::new(
                 src,
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(result_box),
+                alloc_current(result_box),
                 type_item,
             ))),
             ctx.local_data,

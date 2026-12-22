@@ -13,6 +13,8 @@ use crate::flash::timeline::builder::Timeline;
 use super::KEY_MODE_NORMAL;
 use super::scene_layers::convert_sound_layers;
 use crate::flash::xfl::converter::context::Converter;
+use crate::flash::xfl::converter::script::action_script12;
+use crate::flash::xfl::converter::script_instance::initclip_script;
 
 #[expect(
     clippy::too_many_lines,
@@ -189,7 +191,7 @@ fn convert_script_layer(
     // per-frame DoAction scripts (:4225).
     let mut per_frame: BTreeMap<usize, String> = BTreeMap::new();
     let version = converter.swf.version;
-    let init_clip = crate::flash::xfl::converter::script_instance::initclip_script(
+    let init_clip = initclip_script(
         converter.swf,
         sprite_id,
         converter.settings.action_deobfuscation_mode(),
@@ -208,7 +210,7 @@ fn convert_script_layer(
         .take(scene_end + 1 - scene_start)
     {
         if !frame.actions.is_empty()
-            && let Some(script) = crate::flash::xfl::converter::script::action_script12(
+            && let Some(script) = action_script12(
                 &frame.actions,
                 version,
                 converter.settings.action_deobfuscation_mode(),

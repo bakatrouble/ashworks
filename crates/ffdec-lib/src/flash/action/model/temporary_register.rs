@@ -16,6 +16,11 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Temporary register wrapper (Java
 /// `TemporaryRegister`).
@@ -32,7 +37,7 @@ impl TemporaryRegister {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             reg_id: self.reg_id,
@@ -59,13 +64,11 @@ impl TemporaryRegister {
     /// constructor: src/line/precedence taken from the
     /// value).
     #[must_use]
-    pub fn new(reg_id: i32, value: crate::graph::item_arena::ItemId) -> Self {
+    pub fn new(reg_id: i32, value: ItemId) -> Self {
         let action_item = ActionItemBase::with_value(
-            crate::graph::item_arena::with_item(value, |item| item.get_src()).unwrap_or_default(),
-            crate::graph::item_arena::with_item(value, |item| item.get_line_start_item())
-                .unwrap_or_default(),
-            crate::graph::item_arena::with_item(value, |item| item.get_precedence())
-                .unwrap_or_default(),
+            with_item(value, |item| item.get_src()).unwrap_or_default(),
+            with_item(value, |item| item.get_line_start_item()).unwrap_or_default(),
+            with_item(value, |item| item.get_precedence()).unwrap_or_default(),
             Some(value),
         );
         Self {
@@ -87,8 +90,8 @@ impl TemporaryRegister {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
-        crate::graph::unit_arena::must_rc(
+    pub fn value(&self) -> ItemRc {
+        must_rc(
             self.action_item
                 .base
                 .value
@@ -102,7 +105,7 @@ impl TemporaryRegister {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value_id(&self) -> crate::graph::item_arena::ItemId {
+    pub fn value_id(&self) -> ItemId {
         self.action_item
             .base
             .value
@@ -110,7 +113,7 @@ impl TemporaryRegister {
     }
 
     /// Mutable wrapped value (Java field access).
-    pub fn value_mut(&mut self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn value_mut(&mut self) -> Option<ItemId> {
         self.action_item.base.value_mut()
     }
 
@@ -131,10 +134,7 @@ impl GraphTargetItem for TemporaryRegister {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -164,26 +164,17 @@ impl GraphTargetItem for TemporaryRegister {
         self.value().has_return_value()
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         // Java default (base class) return type.
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

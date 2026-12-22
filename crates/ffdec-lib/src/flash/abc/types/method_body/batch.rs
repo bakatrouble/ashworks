@@ -40,8 +40,11 @@ use ash_abc_core::structured::{Abc, MethodBody};
 use rayon::prelude::*;
 
 use crate::flash::abc::types::convert_data::ConvertData;
+use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
+use crate::ir::lower::body_source;
+use crate::ir::names::PrintCtx;
 
 /// Path label handed to `toGraphTargetItems`
 /// (the probe uses `"sdt-probe"`; Java uses a
@@ -155,8 +158,8 @@ impl BatchBodyOutcome {
 // Last panic message captured by the installed hook on
 // this thread (consumed by `panic_message`).
 thread_local! {
-    static LAST_PANIC_MESSAGE: std::cell::RefCell<Option<String>> =
-        const { std::cell::RefCell::new(None) };
+    static LAST_PANIC_MESSAGE: RefCell<Option<String>> =
+        const { RefCell::new(None) };
 }
 
 static PANIC_HOOK: std::sync::Once = std::sync::Once::new();
@@ -281,15 +284,14 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
         Vec::new(),
         None,
         0,
-        Rc::new(RefCell::new(crate::graph::fast_hasher::fast_hash_map())),
+        Rc::new(RefCell::new(fast_hash_map())),
         Vec::new(),
         &mut seen_methods,
     );
     let count = body_ir.stmts.len();
     let local_data = LocalData::new();
-    let print_ctx =
-        crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
-    let text = crate::ir::lower::body_source(&print_ctx, &body_ir);
+    let print_ctx = PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
+    let text = body_source(&print_ctx, &body_ir);
     (count, text)
 }
 

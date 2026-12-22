@@ -17,14 +17,18 @@ use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::Avm2Graph;
+use crate::flash::abc::avm2_local_data::Avm2LocalData;
+use crate::graph::graph_source::GraphSource;
+use crate::graph::item_arena::ItemId;
+use crate::ir::print_arena::StmtList;
 
 impl GraphHooksCheck for Avm2Graph {
     /// Java `checkPartOutput`.
     fn check_part_output(
         &self,
         graph: &mut Graph,
-        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
-        current_ret: &crate::ir::print_arena::StmtList,
+        cx: &mut PrintCx<'_>,
+        current_ret: &StmtList,
         stack: &mut TranslateStack,
         _parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
@@ -49,15 +53,15 @@ impl GraphHooksCheck for Avm2Graph {
     fn check(
         &self,
         graph: &mut Graph,
-        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
-        current_ret: &crate::ir::print_arena::StmtList,
-        code: &Rc<dyn crate::graph::graph_source::GraphSource>,
+        cx: &mut PrintCx<'_>,
+        current_ret: &StmtList,
+        code: &Rc<dyn GraphSource>,
         stack: &mut TranslateStack,
         parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        output: &crate::ir::print_arena::StmtList,
+        output: &StmtList,
         current_loop: Option<&LoopRef>,
     ) -> Option<Vec<crate::ir::Stmt>> {
         self.check_impl(
@@ -79,8 +83,8 @@ impl GraphHooksCheck for Avm2Graph {
     fn check_part_with_output(
         &self,
         _graph: &Graph,
-        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
-        output: &crate::ir::print_arena::StmtList,
+        cx: &mut PrintCx<'_>,
+        output: &StmtList,
         stack: &mut TranslateStack,
         local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,
@@ -92,7 +96,7 @@ impl GraphHooksCheck for Avm2Graph {
 }
 
 impl GraphHooks for Avm2Graph {
-    fn as_any(&self) -> &dyn std::any::Any {
+    fn as_any(&self) -> &dyn Any {
         self
     }
 
@@ -136,10 +140,7 @@ impl GraphHooks for Avm2Graph {
         all_parts: &[GraphPartRef],
     ) -> Vec<ThrowState> {
         let mut borrowed = local_data.borrow_mut();
-        let Some(avm2_data) = borrowed
-            .as_any_mut()
-            .downcast_mut::<crate::flash::abc::avm2_local_data::Avm2LocalData>()
-        else {
+        let Some(avm2_data) = borrowed.as_any_mut().downcast_mut::<Avm2LocalData>() else {
             return Vec::new();
         };
         self.get_throw_states_impl(graph, avm2_data, all_parts)
@@ -233,7 +234,7 @@ impl GraphHooks for Avm2Graph {
     fn make_all_commands(
         &self,
         graph: &Graph,
-        commands: &mut Vec<crate::graph::item_arena::ItemId>,
+        commands: &mut Vec<ItemId>,
         stack: &mut TranslateStack,
     ) {
         self.make_all_commands_impl(graph, commands, stack);
@@ -243,7 +244,7 @@ impl GraphHooks for Avm2Graph {
     fn make_all_commands_stmt(
         &self,
         graph: &Graph,
-        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        cx: &mut PrintCx<'_>,
         commands: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
     ) {
@@ -255,7 +256,7 @@ impl GraphHooks for Avm2Graph {
         &self,
         graph: &Graph,
         cx: &mut PrintCx<'_>,
-        list: &crate::ir::print_arena::StmtList,
+        list: &StmtList,
         stack: &mut TranslateStack,
         branches_leave_values: bool,
     ) {

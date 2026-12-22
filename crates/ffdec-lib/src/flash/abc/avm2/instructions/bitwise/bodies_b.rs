@@ -19,22 +19,19 @@ pub mod lshift_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::LShift;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::lshift_avm2_item::LShiftAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Left-shift instruction behavior (Java `LShiftIns`).
     pub struct LShiftIns;
 
     impl InsBehavior for LShiftIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::LShift,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::LShift,
-                )
-            })
+            instruction_set_at(LShift)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(LShift))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -56,7 +53,7 @@ pub mod lshift_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -109,22 +106,19 @@ pub mod rshift_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::RShift;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::rshift_avm2_item::RShiftAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Right-shift instruction behavior (Java `RShiftIns`).
     pub struct RShiftIns;
 
     impl InsBehavior for RShiftIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::RShift,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::RShift,
-                )
-            })
+            instruction_set_at(RShift)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(RShift))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -146,7 +140,7 @@ pub mod rshift_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -199,22 +193,19 @@ pub mod urshift_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::URShift;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Unsigned right-shift instruction behavior (Java `URShiftIns`).
     pub struct URShiftIns;
 
     impl InsBehavior for URShiftIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::URShift,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::URShift,
-                )
-            })
+            instruction_set_at(URShift)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(URShift))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -236,7 +227,7 @@ pub mod urshift_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 

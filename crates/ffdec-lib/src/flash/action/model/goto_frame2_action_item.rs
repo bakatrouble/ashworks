@@ -19,6 +19,12 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Goto frame by expression (Java
 /// `GotoFrame2ActionItem`).
@@ -26,7 +32,7 @@ use super::action_item::{ActionItem, ActionItemBase};
 pub struct GotoFrame2ActionItem {
     action_item: ActionItemBase,
     /// Frame operand (Java `frame`).
-    pub frame: crate::graph::item_arena::ItemId,
+    pub frame: ItemId,
     /// Scene-bias argument present (Java
     /// `sceneBiasFlag`).
     pub scene_bias_flag: bool,
@@ -41,7 +47,7 @@ impl GotoFrame2ActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             frame: arena.copy_subtree(self.frame),
@@ -71,9 +77,9 @@ impl GotoFrame2ActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        frame: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        frame: ItemId,
         scene_bias_flag: bool,
         play_flag: bool,
         scene_bias: i32,
@@ -101,10 +107,7 @@ impl GraphTargetItem for GotoFrame2ActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -131,10 +134,7 @@ impl GraphTargetItem for GotoFrame2ActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
-        ret.extend(
-            crate::graph::item_arena::with_item(self.frame, |item| item.get_needed_sources())
-                .unwrap_or_default(),
-        );
+        ret.extend(with_item(self.frame, |item| item.get_needed_sources()).unwrap_or_default());
         ret
     }
 
@@ -144,10 +144,8 @@ impl GraphTargetItem for GotoFrame2ActionItem {
         } else {
             "gotoAndStop"
         };
-        let frame_toks = crate::graph::item_arena::with_item(self.frame, |item| {
-            item.tokens(local_data).render_as2()
-        })
-        .unwrap_or_default();
+        let frame_toks =
+            with_item(self.frame, |item| item.tokens(local_data).render_as2()).unwrap_or_default();
         let body: String = if self.scene_bias_flag {
             format!("{}, {frame_toks}", self.scene_bias)
         } else {
@@ -164,18 +162,15 @@ impl GraphTargetItem for GotoFrame2ActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<GotoFrame2ActionItem>() {
             Some(other_item) => {
-                crate::graph::item_arena::with_item(self.frame, |item| {
-                    item.item_equals(&crate::graph::unit_arena::must_rc(other_item.frame))
+                with_item(self.frame, |item| {
+                    item.item_equals(&must_rc(other_item.frame))
                 })
                 .unwrap_or_default()
                     && self.scene_bias_flag == other_item.scene_bias_flag
@@ -186,7 +181,7 @@ impl GraphTargetItem for GotoFrame2ActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<GotoFrame2ActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.frame, other_item.frame)
@@ -198,18 +193,12 @@ impl GraphTargetItem for GotoFrame2ActionItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

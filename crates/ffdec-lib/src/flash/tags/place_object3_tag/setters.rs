@@ -18,6 +18,7 @@ use crate::flash::types::matrix::Matrix;
 use super::super::base::character_id_tag::CharacterIdTag;
 use super::super::base::depth_tag::DepthTag;
 use super::super::base::place_object_type_tag::PlaceObjectTypeTag;
+use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
 
 impl PlaceObject3Tag {
     /// Needed characters/classes (Java
@@ -48,10 +49,7 @@ impl PlaceObject3Tag {
             let name = self.name.clone().unwrap_or_default();
             ret.insert(
                 "nm".to_string(),
-                format!(
-                    "\"{}\"",
-                    crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string(&name)
-                ),
+                format!("\"{}\"", escape_pcode_string(&name)),
             );
         }
         ret

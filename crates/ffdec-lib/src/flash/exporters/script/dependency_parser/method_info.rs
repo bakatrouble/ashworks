@@ -25,6 +25,7 @@ use ash_abc_core::structured::Abc;
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::flash::abc::types::traits::trait_convert::traits_get_dependencies;
 use crate::flash::exporters::script::dependency::Dependency;
 use crate::flash::exporters::script::dependency_type::DependencyType;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
@@ -148,7 +149,7 @@ pub fn parse_dependencies_from_method_info(
     let Some(body) = find_body(abc, method_u32).cloned() else {
         return;
     };
-    crate::flash::abc::types::traits::trait_convert::traits_get_dependencies(
+    traits_get_dependencies(
         abc,
         abc_index,
         &body.traits,

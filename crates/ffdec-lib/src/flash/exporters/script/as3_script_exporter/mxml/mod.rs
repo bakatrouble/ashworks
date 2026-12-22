@@ -40,6 +40,10 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, find_body_rc};
+use crate::flash::ecma::number_to_string;
+use crate::flash::xfl::initializer_analysis::stmt_assign_parts;
+use crate::ir::query::call_parts;
+use crate::ir::query::const_ecma_value;
 use mxml_methods::{handle_mxml_arr_method, handle_mxml_method};
 use xml_pretty::pretty_format_xml;
 
@@ -99,7 +103,7 @@ pub(super) fn ecma_to_string(value: Option<EcmaValue>) -> String {
             } else if let Some(i) = java_int_value(d) {
                 i.to_string()
             } else {
-                crate::flash::ecma::number_to_string(d)
+                number_to_string(d)
             }
         }
         Some(EcmaValue::Object(object)) => object.display_string().to_string(),
@@ -109,10 +113,10 @@ pub(super) fn ecma_to_string(value: Option<EcmaValue>) -> String {
         Some(EcmaValue::Decimal(decimal)) => decimal.to_string(),
         Some(EcmaValue::Float4(float4)) => format!(
             "float4({},{},{},{})",
-            crate::flash::ecma::number_to_string(f64::from(float4.values[0])),
-            crate::flash::ecma::number_to_string(f64::from(float4.values[1])),
-            crate::flash::ecma::number_to_string(f64::from(float4.values[2])),
-            crate::flash::ecma::number_to_string(f64::from(float4.values[3]))
+            number_to_string(f64::from(float4.values[0])),
+            number_to_string(f64::from(float4.values[1])),
+            number_to_string(f64::from(float4.values[2])),
+            number_to_string(f64::from(float4.values[3]))
         ),
     }
 }
@@ -269,9 +273,7 @@ pub fn generate_mxml(
             deobfuscation_mode,
         );
         for item in &items.stmts {
-            let Some((target, value, init_property)) =
-                crate::flash::xfl::initializer_analysis::stmt_assign_parts(item)
-            else {
+            let Some((target, value, init_property)) = stmt_assign_parts(item) else {
                 continue;
             };
             if !init_property {
@@ -292,7 +294,7 @@ pub fn generate_mxml(
             let Some(val) = value.as_ref() else {
                 continue;
             };
-            if let Some((_receiver, Some(call_name), _args)) = crate::ir::query::call_parts(val) {
+            if let Some((_receiver, Some(call_name), _args)) = call_parts(val) {
                 let subtag = get_tag_name_named(pack, super_index, &prop_name, &mut namespaces);
                 let mut inner = String::new();
                 for matched in matching_method_traits_by_name(pack, class_index, &call_name) {
@@ -333,10 +335,7 @@ pub fn generate_mxml(
                     }
                 }
             } else {
-                tag_prop.push((
-                    prop_name.clone(),
-                    ecma_to_string(crate::ir::query::const_ecma_value(val)),
-                ));
+                tag_prop.push((prop_name.clone(), ecma_to_string(const_ecma_value(val))));
             }
         }
         let mut attrs: Vec<(String, String)> = namespaces

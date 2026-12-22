@@ -24,10 +24,10 @@ type Lasts = Vec<(usize, Vec<Option<usize>>)>;
 pub(crate) fn jump_target(action: &dyn Action) -> Option<i64> {
     let any = action.as_any();
     any.downcast_ref::<ActionIf>()
-        .map(super::super::swf4::jump_if::ActionIf::get_target_address)
+        .map(ActionIf::get_target_address)
         .or_else(|| {
             any.downcast_ref::<ActionJump>()
-                .map(super::super::swf4::jump_if::ActionJump::get_target_address)
+                .map(ActionJump::get_target_address)
         })
         .or_else(|| {
             any.downcast_ref::<ActionDeobfuscateJump>()
@@ -52,10 +52,10 @@ pub(crate) fn set_jump_offset(action: &mut dyn Action, offset: i64) {
 pub(crate) fn store_size(action: &dyn Action) -> Option<i32> {
     let any = action.as_any();
     any.downcast_ref::<ActionWaitForFrame>()
-        .map(super::super::special::ActionStore::get_store_size)
+        .map(ActionStore::get_store_size)
         .or_else(|| {
             any.downcast_ref::<ActionWaitForFrame2>()
-                .map(super::super::special::ActionStore::get_store_size)
+                .map(ActionStore::get_store_size)
         })
 }
 

@@ -31,6 +31,8 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes::remove_null_pushes;
+use crate::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes::remove_zero_jumps;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
 use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
@@ -39,7 +41,12 @@ use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Ite
 use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::true_item::TrueItem;
@@ -88,7 +95,7 @@ pub fn required_pops(ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
 pub struct ResettableLocalRegs {
     reserved: i32,
     count: i32,
-    map: crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
+    map: FastHashMap<i32, ItemId>,
     changed: HashSet<i32>,
 }
 
@@ -97,8 +104,7 @@ impl ResettableLocalRegs {
     #[must_use]
     pub fn new(reserved: i32, max_regs: i32) -> Self {
         let count = reserved.max(max_regs);
-        let mut map: crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId> =
-            crate::graph::fast_hasher::fast_hash_map();
+        let mut map: FastHashMap<i32, ItemId> = fast_hash_map();
         for reg in 0..count {
             map.insert(reg, Self::initial_value(reg, reserved));
         }
@@ -110,22 +116,20 @@ impl ResettableLocalRegs {
         }
     }
 
-    fn initial_value(reg: i32, reserved: i32) -> crate::graph::item_arena::ItemId {
+    fn initial_value(reg: i32, reserved: i32) -> ItemId {
         if reg < reserved {
-            crate::graph::item_arena::alloc_current(Box::new(NotCompileTimeItem::new(
+            alloc_current(Box::new(NotCompileTimeItem::new(
                 None,
                 None,
-                Some(crate::graph::item_arena::alloc_current(Box::new(
-                    UndefinedAvm2Item::new(None, None),
-                ))),
+                Some(alloc_current(Box::new(UndefinedAvm2Item::new(None, None)))),
             )))
         } else {
-            crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(None, None)))
+            alloc_current(Box::new(UndefinedAvm2Item::new(None, None)))
         }
     }
 
     /// Recorded put (Java `put` override).
-    pub fn put(&mut self, reg: i32, value: crate::graph::item_arena::ItemId) {
+    pub fn put(&mut self, reg: i32, value: ItemId) {
         self.changed.insert(reg);
         self.map.insert(reg, value);
     }
@@ -145,16 +149,14 @@ impl ResettableLocalRegs {
     }
 
     /// Register map (Java `localRegs` view).
-    pub fn map_mut(
-        &mut self,
-    ) -> &mut crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId> {
+    pub fn map_mut(&mut self) -> &mut FastHashMap<i32, ItemId> {
         &mut self.map
     }
 
     /// Register value id (Java map get; arena form
     /// shares the slot instead of cloning it).
     #[must_use]
-    pub fn get_id(&self, reg: i32) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn get_id(&self, reg: i32) -> Option<ItemId> {
         self.map.get(&reg).copied()
     }
 }
@@ -168,8 +170,8 @@ impl ResettableLocalRegs {
 /// AVM2ConstantPool.java `getDoubleId` :1114);
 ///  fixed a stray `+ 1` here.
 #[must_use]
-pub fn make_push(abc: &Abc, item_id: crate::graph::item_arena::ItemId) -> Option<Avm2Instruction> {
-    crate::graph::item_arena::with_item(item_id, |item| make_push_inner(abc, item)).flatten()
+pub fn make_push(abc: &Abc, item_id: ItemId) -> Option<Avm2Instruction> {
+    with_item(item_id, |item| make_push_inner(abc, item)).flatten()
 }
 
 fn make_push_inner<T: GraphTargetItem + ?Sized>(abc: &Abc, item: &T) -> Option<Avm2Instruction> {
@@ -302,6 +304,6 @@ pub fn avm2_code_remove_traps(
         is_static,
         &[],
     );
-    crate::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes::remove_zero_jumps(code, body);
-    crate::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes::remove_null_pushes(code, body);
+    remove_zero_jumps(code, body);
+    remove_null_pushes(code, body);
 }

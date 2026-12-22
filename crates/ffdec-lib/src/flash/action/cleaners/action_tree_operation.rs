@@ -10,7 +10,8 @@
 
 /// Operation on an action tree (Java
 /// `ActionTreeOperation`).
+use crate::graph::item_arena::ItemId;
 pub trait ActionTreeOperation {
     /// Runs the operation on the tree (Java `run`).
-    fn run(&self, tree: &mut Vec<crate::graph::item_arena::ItemId>);
+    fn run(&self, tree: &mut Vec<ItemId>);
 }

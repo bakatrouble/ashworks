@@ -13,6 +13,8 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::model::local_data::LocalData;
+use crate::ir::lower::body_source;
+use crate::ir::names::PrintCtx;
 
 /// Naming context for printing one converted body
 /// (fullyQualifiedNames minus the body's trait names, the
@@ -33,7 +35,7 @@ pub(super) fn method_print_ctx(
     seen_methods: &HashSet<i32>,
     used_deobfuscations: &HashSet<String>,
     local_reg_names: HashMap<i32, String>,
-) -> crate::ir::names::PrintCtx {
+) -> PrintCtx {
     let pool = Avm2ConstantPool::new(abc.clone());
     let mut fqn2: Vec<DottedChain> = fully_qualified_names.to_vec();
     for trait_ in &body.traits {
@@ -58,7 +60,7 @@ pub(super) fn method_print_ctx(
         class_index,
         script_index,
     );
-    crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3)
+    PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3)
 }
 
 /// The method body printed by lowering to the asc AST
@@ -137,5 +139,5 @@ pub fn method_body_source_full_with_names(
         used_deobfuscations,
         local_reg_names,
     );
-    crate::ir::lower::body_source(&print_ctx, converted)
+    body_source(&print_ctx, converted)
 }

@@ -25,15 +25,21 @@ use super::action_item::{
 };
 use super::as2_class_member_scope::As2ClassMemberScope;
 use super::direct_value_action_item::DirectValueActionItem;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Get member (Java `GetMemberActionItem`).
 #[derive(Debug)]
 pub struct GetMemberActionItem {
     action_item: ActionItemBase,
     /// Object expression (Java `object`).
-    pub object: crate::graph::item_arena::ItemId,
+    pub object: ItemId,
     /// Member name item (Java `memberName`).
-    pub member_name: crate::graph::item_arena::ItemId,
+    pub member_name: ItemId,
     /// Print the raw (obfuscated) member name (Java
     /// `printObfuscatedMemberName`).
     pub print_obfuscated_member_name: bool,
@@ -47,7 +53,7 @@ impl GetMemberActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             object: arena.copy_subtree(self.object),
@@ -77,10 +83,10 @@ impl GetMemberActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        object: crate::graph::item_arena::ItemId,
-        member_name: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        object: ItemId,
+        member_name: ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -105,10 +111,7 @@ impl GraphTargetItem for GetMemberActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -136,38 +139,25 @@ impl GraphTargetItem for GetMemberActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
+        ret.extend(with_item(self.object, |item| item.get_needed_sources()).unwrap_or_default());
         ret.extend(
-            crate::graph::item_arena::with_item(self.object, |item| item.get_needed_sources())
-                .unwrap_or_default(),
-        );
-        ret.extend(
-            crate::graph::item_arena::with_item(self.member_name, |item| item.get_needed_sources())
-                .unwrap_or_default(),
+            with_item(self.member_name, |item| item.get_needed_sources()).unwrap_or_default(),
         );
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if As2ClassMemberScope::can_shorten(self.object, self.member_name, local_data) {
-            let name_toks = strip_quotes_tokens(
-                &**crate::graph::unit_arena::must_rc(self.member_name),
-                local_data,
-            )
-            .render_as2();
+            let name_toks =
+                strip_quotes_tokens(&**must_rc(self.member_name), local_data).render_as2();
             return ItemTokens::literal_as2(&(name_toks));
         }
-        let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
-            item.tokens(local_data).render_as2()
-        })
-        .unwrap_or_default();
-        let member_rc = crate::graph::unit_arena::must_rc(self.member_name);
+        let object_toks =
+            with_item(self.object, |item| item.tokens(local_data).render_as2()).unwrap_or_default();
+        let member_rc = must_rc(self.member_name);
         let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
         if direct.is_some() && self.print_obfuscated_member_name {
-            let inner = strip_quotes_tokens(
-                &**crate::graph::unit_arena::must_rc(self.member_name),
-                local_data,
-            )
-            .render_as2();
+            let inner = strip_quotes_tokens(&**must_rc(self.member_name), local_data).render_as2();
             return ItemTokens::literal_as2(&format!("{object_toks}.{}", print_identifier(&inner)));
         }
         let bracket = match direct {
@@ -179,7 +169,7 @@ impl GraphTargetItem for GetMemberActionItem {
             }
         };
         if bracket {
-            let name_toks = crate::graph::item_arena::with_item(self.member_name, |item| {
+            let name_toks = with_item(self.member_name, |item| {
                 item.tokens(local_data).render_as2()
             })
             .unwrap_or_default();
@@ -187,11 +177,7 @@ impl GraphTargetItem for GetMemberActionItem {
         }
         ItemTokens::literal_as2(&format!(
             "{object_toks}.{}",
-            strip_quotes_tokens(
-                &**crate::graph::unit_arena::must_rc(self.member_name),
-                local_data
-            )
-            .render_as2()
+            strip_quotes_tokens(&**must_rc(self.member_name), local_data).render_as2()
         ))
     }
 
@@ -199,22 +185,19 @@ impl GraphTargetItem for GetMemberActionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<GetMemberActionItem>() {
             Some(other_item) => {
-                crate::graph::item_arena::with_item(self.object, |item| {
-                    item.item_equals(&crate::graph::unit_arena::must_rc(other_item.object))
+                with_item(self.object, |item| {
+                    item.item_equals(&must_rc(other_item.object))
                 })
                 .unwrap_or_default()
-                    && crate::graph::item_arena::with_item(self.member_name, |item| {
-                        item.item_equals(&crate::graph::unit_arena::must_rc(other_item.member_name))
+                    && with_item(self.member_name, |item| {
+                        item.item_equals(&must_rc(other_item.member_name))
                     })
                     .unwrap_or_default()
             }
@@ -222,7 +205,7 @@ impl GraphTargetItem for GetMemberActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<GetMemberActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.object, other_item.object)
@@ -232,18 +215,12 @@ impl GraphTargetItem for GetMemberActionItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

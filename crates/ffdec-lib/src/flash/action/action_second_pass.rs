@@ -22,6 +22,7 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::second_pass_data::SecondPassData;
 
 use super::action_graph_source::SharedActions;
+use crate::graph::item_arena::SourceId;
 
 /// AS1/2 second-pass payload (Java
 /// `ActionSecondPassData extends SecondPassData`).
@@ -184,7 +185,7 @@ impl ActionSecondPassContext {
     /// Registers (or returns) the external label for
     /// an action (Java `registerExternalLabel`).
     #[must_use]
-    pub fn register_external_label(&self, action: crate::graph::item_arena::SourceId) -> String {
+    pub fn register_external_label(&self, action: SourceId) -> String {
         let address = action.get_address();
         let mut labels = self.external_labels.borrow_mut();
         if let Some((_, label)) = labels.iter().find(|(addr, _)| *addr == address) {
@@ -198,7 +199,7 @@ impl ActionSecondPassContext {
     /// External label for an action (Java
     /// `getExternalLabel`).
     #[must_use]
-    pub fn get_external_label(&self, action: crate::graph::item_arena::SourceId) -> Option<String> {
+    pub fn get_external_label(&self, action: SourceId) -> Option<String> {
         let address = action.get_address();
         self.external_labels
             .borrow()

@@ -40,6 +40,13 @@ pub mod push_get_variable2;
 pub mod push_set_member;
 pub mod to_boolean;
 
+use crate::flash::action::action_base::ActionBase;
+use crate::flash::action::local_data_area::LocalDataArea;
+use crate::flash::action::swf4::push::ActionPush;
+use crate::flash::action::swf4::push::ConstantIndex;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
 pub use push_define_local::ActionPushDefineLocal;
 pub use push_get_member::ActionPushGetMember;
 pub use push_get_variable::ActionPushGetVariable;
@@ -56,12 +63,8 @@ pub(super) fn read_name(sis: &mut SwfInputStream<'_>) -> Result<PushValue, EndOf
     let value_type = sis.read_ui8()?;
     match value_type {
         0 => Ok(PushValue::Str(sis.read_string()?)),
-        8 => Ok(PushValue::Constant(
-            crate::flash::action::swf4::push::ConstantIndex::new(sis.read_ui8()?),
-        )),
-        9 => Ok(PushValue::Constant(
-            crate::flash::action::swf4::push::ConstantIndex::new(sis.read_ui16()?),
-        )),
+        8 => Ok(PushValue::Constant(ConstantIndex::new(sis.read_ui8()?))),
+        9 => Ok(PushValue::Constant(ConstantIndex::new(sis.read_ui16()?))),
         _ => Err(EndOfStreamException {
             message: format!("Unknown name type: {value_type}"),
         }),
@@ -74,7 +77,7 @@ pub(super) fn read_name(sis: &mut SwfInputStream<'_>) -> Result<PushValue, EndOf
 pub(super) fn read_value(
     sis: &mut SwfInputStream<'_>,
 ) -> Result<Option<PushValue>, EndOfStreamException> {
-    crate::flash::action::swf4::push::ActionPush::read_single_value(sis)
+    ActionPush::read_single_value(sis)
 }
 
 /// Content length of an optional value (Java
@@ -136,8 +139,8 @@ pub(super) fn value_to_string(value: Option<&PushValue>, pool: Option<&[String]>
 /// 0, value, constantPool)`; `None` becomes the
 /// undefined push value, documented above).
 pub(super) fn direct_value(
-    src: Option<&crate::graph::item_arena::SourceId>,
-    line: Option<&crate::graph::item_arena::SourceId>,
+    src: Option<&SourceId>,
+    line: Option<&SourceId>,
     value: Option<&PushValue>,
     pool: Option<&[String]>,
 ) -> DirectValueActionItem {
@@ -153,10 +156,7 @@ pub(super) fn direct_value(
 /// Looks up a computed variable value (Java
 /// `variables.get(nameStr)` over the `ActionLocalData`
 /// registry cell).
-pub(super) fn variables_get(
-    local_data: &mut dyn BaseLocalData,
-    name: &str,
-) -> Option<crate::graph::item_arena::ItemId> {
+pub(super) fn variables_get(local_data: &mut dyn BaseLocalData, name: &str) -> Option<ItemId> {
     let ld = local_data.as_any_mut().downcast_mut::<ActionLocalData>()?;
     ld.variables.borrow().get(name).copied()
 }
@@ -170,8 +170,8 @@ pub(super) fn variables_get(
 /// value cache (no simple-flag marking in the Java
 /// profile actions).
 pub(super) fn translate_get_variable_named(
-    src: Option<&crate::graph::item_arena::SourceId>,
-    line: Option<&crate::graph::item_arena::SourceId>,
+    src: Option<&SourceId>,
+    line: Option<&SourceId>,
     name_item: &DirectValueActionItem,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
@@ -179,17 +179,18 @@ pub(super) fn translate_get_variable_named(
     let name_str = name_item.to_string_no_quotes(&LocalData::empty());
     let computed = variables_get(local_data, &name_str);
     if matches!(&name_item.value, PushValue::Str(text) if text == "/:$version") {
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            GetVersionActionItem::new(src.copied(), line.copied()),
-        )));
+        stack.push(alloc_current(Box::new(GetVersionActionItem::new(
+            src.copied(),
+            line.copied(),
+        ))));
     } else {
         let mut item = GetVariableActionItem::new(
             src.copied(),
             line.copied(),
-            crate::graph::item_arena::alloc_current(Box::new(name_item.arena_copy())),
+            alloc_current(Box::new(name_item.arena_copy())),
         );
         item.set_computed_value(computed);
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(item)));
+        stack.push(alloc_current(Box::new(item)));
     }
 }
 
@@ -201,12 +202,12 @@ pub(super) fn execute_push_then(
     values: Vec<PushValue>,
     pool: Option<&[String]>,
     charset: &str,
-    lda: &mut crate::flash::action::local_data_area::LocalDataArea,
+    lda: &mut LocalDataArea,
     fused: &dyn Action,
 ) -> bool {
     let content_length = values.iter().map(PushValue::content_bytes_length).sum();
-    let push = crate::flash::action::swf4::push::ActionPush {
-        base: crate::flash::action::action_base::ActionBase::new(0x96, content_length, charset),
+    let push = ActionPush {
+        base: ActionBase::new(0x96, content_length, charset),
         values: std::rc::Rc::from(values),
         replacement: None,
         constant_pool: pool.map(|pool| std::rc::Rc::from(pool.to_vec())),

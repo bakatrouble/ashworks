@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use ash_abc_core::structured::{Abc, Instance, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_PRIVATE;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
 use crate::ir::Stmt;
 
@@ -28,7 +29,7 @@ fn multiname_qname_key(pool: &Avm2ConstantPool, multiname: u32) -> Option<(i32, 
         return None;
     }
     let kind = pool.namespace_kind(ns_index);
-    if kind == crate::flash::abc::avm2::avm2_constant_pool::KIND_PRIVATE {
+    if kind == KIND_PRIVATE {
         return None;
     }
     Some((

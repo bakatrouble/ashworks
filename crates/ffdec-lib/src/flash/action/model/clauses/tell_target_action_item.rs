@@ -20,6 +20,10 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::action_item::{ActionItem, ActionItemBase};
+use crate::graph::graph_target_item::semicoloned_tokens;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_tokens::braced_text;
 
 /// Tell target (Java `TellTargetActionItem`).
 #[derive(Debug)]
@@ -38,7 +42,7 @@ impl TellTargetActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             commands: self
@@ -70,8 +74,8 @@ impl TellTargetActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         target: ItemId,
         commands: Vec<ItemId>,
     ) -> Self {
@@ -97,10 +101,7 @@ impl GraphTargetItem for TellTargetActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -137,16 +138,13 @@ impl GraphTargetItem for TellTargetActionItem {
             Some(_arena) => self
                 .commands
                 .iter()
-                .map(|id| {
-                    crate::graph::graph_target_item::semicoloned_tokens(*id, local_data)
-                        .render_as2()
-                })
+                .map(|id| semicoloned_tokens(*id, local_data).render_as2())
                 .collect(),
             None => Vec::new(),
         };
         ItemTokens::literal_as2(&format!(
             "tellTarget({target_toks})\n{}",
-            crate::graph::item_tokens::braced_text(&commands_toks.join("\n"))
+            braced_text(&commands_toks.join("\n"))
         ))
     }
 
@@ -158,25 +156,16 @@ impl GraphTargetItem for TellTargetActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

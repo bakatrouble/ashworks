@@ -29,6 +29,7 @@ use super::{
     Initializer, InitializerAnalysis, body_key, character_id_of, convert_method, instance_name,
     multiname_display_name, name_of_trait, qualified_name,
 };
+use crate::flash::abc::avm2::avm2_code::Avm2Code;
 
 /// Caller-items accumulator preserving insertion
 /// order (Java `LinkedHashMap<Integer, List>`).
@@ -209,8 +210,7 @@ pub(super) fn analyze(
     let mut unsafe_methods: HashSet<String> = HashSet::new();
     let mut reference_counts: HashMap<String, i32> = HashMap::new();
     for body in &pack.abc.bodies {
-        let code =
-            crate::flash::abc::avm2::avm2_code::Avm2Code::from_code_bytes(&body.code, Some(body));
+        let code = Avm2Code::from_code_bytes(&body.code, Some(body));
         for instruction in &code.code {
             for (i, operand_kind) in instruction.definition.operands.iter().enumerate() {
                 if *operand_kind != DAT_MULTINAME_INDEX {

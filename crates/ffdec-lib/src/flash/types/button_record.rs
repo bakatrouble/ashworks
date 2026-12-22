@@ -12,6 +12,7 @@
 use std::collections::HashSet;
 use std::fmt;
 
+use crate::flash::tags::place_object3_tag::PlaceObject3Tag;
 use crate::flash::types::cxform_with_alpha::CxformWithAlpha;
 use crate::flash::types::filters::filter::Filter;
 use crate::flash::types::has_character_id::HasCharacterId;
@@ -87,10 +88,7 @@ impl ButtonRecord {
     /// color transform (flag off) imports as a
     /// default `CXFORMWITHALPHA`; a null matrix
     /// imports as the default matrix).
-    pub fn from_place_object(
-        &mut self,
-        place_object: &crate::flash::tags::place_object3_tag::PlaceObject3Tag,
-    ) {
+    pub fn from_place_object(&mut self, place_object: &PlaceObject3Tag) {
         self.place_depth = place_object.depth;
         self.character_id = place_object.character_id;
         self.color_transform = Some(
@@ -124,8 +122,8 @@ impl ButtonRecord {
     /// override needs `getTag()`/SWF back-refs
     /// and is skipped — documented).
     #[must_use]
-    pub fn to_place_object(&self) -> crate::flash::tags::place_object3_tag::PlaceObject3Tag {
-        let mut place_tag = crate::flash::tags::place_object3_tag::PlaceObject3Tag::new();
+    pub fn to_place_object(&self) -> PlaceObject3Tag {
+        let mut place_tag = PlaceObject3Tag::new();
         place_tag.depth = self.place_depth;
         place_tag.character_id = self.character_id;
         place_tag.place_flag_has_character = true;

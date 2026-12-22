@@ -11,6 +11,11 @@ use crate::graph::item_arena::ItemId;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::model::ir_only_item::IrOnlyItem;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::translate_stack::TranslateStack;
 
 /// With (Java `ActionWith`, a
 /// `GraphSourceItemContainer` whose body handling is
@@ -100,8 +105,8 @@ impl Action for ActionWith {
     fn action_translate_container(
         &self,
         content: Vec<Vec<crate::ir::Stmt>>,
-        _line_start_item: Option<crate::graph::item_arena::SourceId>,
-        stack: &mut crate::graph::translate_stack::TranslateStack,
+        _line_start_item: Option<SourceId>,
+        stack: &mut TranslateStack,
         _output: &mut Vec<ItemId>,
         _reg_names: &SharedRegNames,
         _variables: &SharedActionItems,
@@ -111,16 +116,16 @@ impl Action for ActionWith {
         // popped scope object goes to the output.
         // Step-7 flip: emitted as a recorded-IR carrier
         // statement (converted verbatim downstream).
-        let ld = crate::graph::model::local_data::LocalData::new();
+        let ld = LocalData::new();
         let scope = stack
             .pop_ir(&ld, crate::ir::Dialect::As2)
             .unwrap_or_else(|| crate::ir::Expr::new(crate::ir::ExprKind::Pop(None, 0)));
         let body = content.into_iter().next().unwrap_or_default();
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            crate::graph::model::ir_only_item::IrOnlyItem::new_stmts(vec![crate::ir::Stmt::With {
+        stack.add_to_output(alloc_current(Box::new(IrOnlyItem::new_stmts(vec![
+            crate::ir::Stmt::With {
                 target: scope,
                 body,
-            }]),
-        )));
+            },
+        ]))));
     }
 }

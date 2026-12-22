@@ -37,6 +37,11 @@ use super::script_value::{value_to_number_as2, value_to_string};
 /// Re-exported `Action.MAX_UNKNOWN_ARGUMENTS`
 /// (Java `Action.java:117`).
 pub use super::action::MAX_UNKNOWN_ARGUMENTS;
+use crate::flash::action::swf4::ActionSetVariable;
+use crate::flash::action::swf5::ActionCallFunction;
+use crate::flash::action::swf5::ActionInitArray;
+use crate::flash::action::swf5::ActionInitObject;
+use crate::flash::action::swf5::ActionPushDuplicate;
 
 /// Literal push value to ECMA primitive (Java
 /// pushes the raw boxed value).
@@ -297,40 +302,25 @@ pub fn execute_action(action: &dyn Action, lda: &mut LocalDataArea) -> bool {
     if any.downcast_ref::<ActionPop>().is_some() {
         return execute_pop(lda);
     }
-    if any
-        .downcast_ref::<crate::flash::action::swf5::ActionPushDuplicate>()
-        .is_some()
-    {
+    if any.downcast_ref::<ActionPushDuplicate>().is_some() {
         return execute_push_duplicate(lda);
     }
     if any.downcast_ref::<ActionGetVariable>().is_some() {
         return execute_get_variable(lda);
     }
-    if any
-        .downcast_ref::<crate::flash::action::swf4::ActionSetVariable>()
-        .is_some()
-    {
+    if any.downcast_ref::<ActionSetVariable>().is_some() {
         return execute_set_variable(lda);
     }
     if any.downcast_ref::<ActionDefineLocal>().is_some() {
         return execute_set_variable(lda);
     }
-    if any
-        .downcast_ref::<crate::flash::action::swf5::ActionInitArray>()
-        .is_some()
-    {
+    if any.downcast_ref::<ActionInitArray>().is_some() {
         return execute_init_array(lda);
     }
-    if any
-        .downcast_ref::<crate::flash::action::swf5::ActionInitObject>()
-        .is_some()
-    {
+    if any.downcast_ref::<ActionInitObject>().is_some() {
         return execute_init_object(lda);
     }
-    if any
-        .downcast_ref::<crate::flash::action::swf5::ActionCallFunction>()
-        .is_some()
-    {
+    if any.downcast_ref::<ActionCallFunction>().is_some() {
         return execute_call_function(lda);
     }
     ops::execute_op_action(action, lda)

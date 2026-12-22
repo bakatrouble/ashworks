@@ -29,11 +29,14 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::flash::xfl::as2_registration::As2RegistrationAnalysis;
+use crate::flash::xfl::as2_registration::registration::has_registration;
 use crate::flash::xfl::component_definition::{
     AS1_COMPONENT_DEFINITIONS_XML, AS2_COMPONENT_DEFINITIONS_XML, AS2_SWC_DEFINITIONS_XML,
     ComponentDefinition, SwcDeclaration, load_as1_definitions, load_as2_definitions,
     load_f5_definitions, parse_swc_declarations,
 };
+use crate::flash::xfl::component_library::needed_ids;
 use crate::flash::xfl::smart_clip_runtime::SmartClipRuntime;
 
 /// AS2 component match state (Java
@@ -59,7 +62,7 @@ pub struct As2State {
     /// Registration analysis outcome (Java
     /// `initializers` after the ctor-tail gate;
     /// empty when analysis declined).
-    pub registration: crate::flash::xfl::as2_registration::As2RegistrationAnalysis,
+    pub registration: As2RegistrationAnalysis,
 }
 
 impl As2State {
@@ -119,20 +122,12 @@ impl As2State {
             if definition.compiled {
                 let packages_name = format!("__Packages.{}", definition.class_name);
                 if !swf.export_name_to_character.contains_key(&packages_name)
-                    || !crate::flash::xfl::as2_registration::registration::has_registration(
-                        swf,
-                        character_id,
-                        &definition,
-                    )
+                    || !has_registration(swf, character_id, &definition)
                 {
                     continue;
                 }
             } else if definition.legacy {
-                if !crate::flash::xfl::as2_registration::registration::has_registration(
-                    swf,
-                    character_id,
-                    &definition,
-                ) {
+                if !has_registration(swf, character_id, &definition) {
                     continue;
                 }
             } else if sprite.sub_tags.len() < 2 {
@@ -172,11 +167,7 @@ impl As2State {
                     .map(|def| (*id, std::sync::Arc::new(def.clone())))
             })
             .collect();
-        let mut analysis = crate::flash::xfl::as2_registration::As2RegistrationAnalysis::new(
-            components,
-            HashSet::new(),
-            HashSet::new(),
-        );
+        let mut analysis = As2RegistrationAnalysis::new(components, HashSet::new(), HashSet::new());
         if analysis.analyze(swf) {
             self.registration = analysis;
         } else {
@@ -277,8 +268,8 @@ impl As2State {
     pub fn initialize_names(
         &self,
         swf: &Swf,
-        names: &mut std::collections::BTreeMap<i32, String>,
-    ) -> std::collections::HashSet<String> {
+        names: &mut BTreeMap<i32, String>,
+    ) -> HashSet<String> {
         let mut used: HashSet<String> = HashSet::new();
         for (id, def_name) in &self.components {
             let Some(definition) = self.definitions.get(def_name) else {
@@ -365,7 +356,7 @@ fn collect_deep(swf: &Swf, tag: &ResolvedTag, out: &mut HashSet<i32>) {
     let mut queue = vec![tag];
     let mut seen: HashSet<i32> = HashSet::new();
     while let Some(current) = queue.pop() {
-        for needed in crate::flash::xfl::component_library::needed_ids(swf, current) {
+        for needed in needed_ids(swf, current) {
             if !seen.insert(needed) {
                 continue;
             }

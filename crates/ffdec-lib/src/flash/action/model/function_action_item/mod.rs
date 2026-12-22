@@ -26,6 +26,12 @@ use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase, is_valid_name, print_identifier};
 use super::exit_items::ReturnActionItem;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::clone_id;
+use crate::graph::item_tokens::braced_text;
+use crate::graph::unit_arena::must_rc;
 
 /// Whether getter/setter forms are decompiled (Java
 /// `DECOMPILE_GET_SET`).
@@ -116,8 +122,8 @@ impl FunctionActionItem {
     )]
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         function_name: String,
         param_names: Vec<String>,
         reg_names: HashMap<i32, String>,
@@ -156,19 +162,15 @@ impl FunctionActionItem {
     /// Inner functions collected from a functions map
     /// (Java `translateContainer` funcList build).
     #[must_use]
-    pub fn inner_functions_from(
-        functions: &std::collections::HashMap<String, crate::graph::item_arena::ItemId>,
-    ) -> Vec<ItemId> {
+    pub fn inner_functions_from(functions: &HashMap<String, ItemId>) -> Vec<ItemId> {
         functions
             .values()
             .copied()
             .filter_map(|value| {
-                crate::graph::unit_arena::must_rc(value)
+                must_rc(value)
                     .as_any()
                     .downcast_ref::<FunctionActionItem>()
-                    .map(|inner| {
-                        crate::graph::item_arena::alloc_current(Box::new(inner.arena_copy()))
-                    })
+                    .map(|inner| alloc_current(Box::new(inner.arena_copy())))
             })
             .collect()
     }
@@ -176,9 +178,9 @@ impl FunctionActionItem {
     /// Adds a variable (Java `addVariable`): allocates
     /// into the unit arena (no-op without one; production
     /// callers always run inside a unit).
-    pub fn add_variable(&mut self, variable: crate::graph::item_arena::ItemId) {
+    pub fn add_variable(&mut self, variable: ItemId) {
         if let Some(arena) = current_arena() {
-            let variable_box = crate::graph::item_arena::clone_id(variable);
+            let variable_box = clone_id(variable);
             let id = arena.borrow_mut().alloc(variable_box);
             self.variables.push(id);
         }
@@ -206,10 +208,7 @@ impl GraphTargetItem for FunctionActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -307,7 +306,7 @@ impl GraphTargetItem for FunctionActionItem {
         ItemTokens::literal_as2(&format!(
             "function{kind_toks}{name_toks}({}) {}",
             params.join(", "),
-            crate::graph::item_tokens::braced_text(&body_toks)
+            braced_text(&body_toks)
         ))
     }
 
@@ -346,25 +345,16 @@ impl GraphTargetItem for FunctionActionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

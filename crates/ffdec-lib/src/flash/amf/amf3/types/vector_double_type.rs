@@ -11,6 +11,7 @@ use crate::flash::amf::amf3::with_sub_values::WithSubValues;
 
 use super::Amf3ValueType;
 use super::abstract_vector_type::AbstractVectorType;
+use crate::flash::exporters::amf::amf3::amf_to_string;
 
 /// AMF3 vector of double type (Java `VectorDoubleType extends
 /// AbstractVectorType<Double>`).
@@ -64,10 +65,6 @@ impl Amf3ValueType for VectorDoubleType {}
 impl fmt::Display for VectorDoubleType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let value = Amf3Value::VectorDouble(Rc::new(RefCell::new(self.clone())));
-        write!(
-            f,
-            "{}",
-            crate::flash::exporters::amf::amf3::amf_to_string(&value)
-        )
+        write!(f, "{}", amf_to_string(&value))
     }
 }

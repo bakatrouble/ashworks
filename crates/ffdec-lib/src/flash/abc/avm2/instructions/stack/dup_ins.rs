@@ -10,9 +10,23 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
+use crate::flash::abc::avm2::instructions::avm2_instructions::Dup;
 use crate::flash::abc::avm2::instructions::ins_behavior::{
     InsBehavior, InsTranslateCtx, pop_operand,
 };
+use crate::flash::abc::avm2::instructions::instruction_set_at;
+use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
+use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::model::duplicate_item::DuplicateItem;
+use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
+use crate::graph::model::has_temp_index::temp_index_of;
+use crate::graph::model::set_temporary_item::SetTemporaryItem;
+use crate::graph::unit_arena::alloc_source_current;
+use crate::graph::unit_arena::must_rc;
 
 /// Dup instruction behavior (Java pushes the same item object twice; the port clones, per the port-wide clone limitation) (Java `DupIns`).
 pub struct DupIns;
@@ -40,15 +54,9 @@ fn temp_ir(
 
 impl InsBehavior for DupIns {
     fn definition(&self) -> InstructionDefinition {
-        crate::flash::abc::avm2::instructions::instruction_set_at(
-            crate::flash::abc::avm2::instructions::avm2_instructions::Dup,
-        )
-        .cloned()
-        .unwrap_or_else(|| {
-            InstructionDefinition::unknown(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Dup,
-            )
-        })
+        instruction_set_at(Dup)
+            .cloned()
+            .unwrap_or_else(|| InstructionDefinition::unknown(Dup))
     }
 
     #[expect(
@@ -61,13 +69,12 @@ impl InsBehavior for DupIns {
         // (Java aliasing; clone_box only for the old
         // transitional items).
         let (value, value_ir) = ctx.pop_entry_required();
-        let dup_line =
-            crate::graph::item_arena::with_item(value, |item| item.get_line()).unwrap_or_default();
+        let dup_line = with_item(value, |item| item.get_line()).unwrap_or_default();
         let ins_rc: Rc<Avm2Instruction> = ctx.ins_rc();
         let line_start = ctx
             .line_start_instruction
             .clone()
-            .map(|ins| crate::graph::unit_arena::alloc_source_current(ins));
+            .map(|ins| alloc_source_current(ins));
         // Java `temp` variable: 0 for the activation/exception
         // branch, the newly allocated temp index otherwise; the
         // trailing DuplicateItem carries it (DupIns.java
@@ -75,101 +82,106 @@ impl InsBehavior for DupIns {
         // render `§§dup(<whole subtree>)` on every dup use
         // (exponential rendering).
         let mut temp_index = 0;
-        if crate::graph::item_arena::with_item(value, |item| item.is_simple_value())
-            .unwrap_or_default()
-        {
+        if with_item(value, |item| item.is_simple_value()).unwrap_or_default() {
             ctx.stack.push_ir(value, value_ir.clone());
             ctx.stack.push_ir(value, value_ir);
             return;
         }
-        if crate::graph::unit_arena::must_rc(value).as_any().downcast_ref::<crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item>().is_some()
-                || crate::graph::unit_arena::must_rc(value).as_any().downcast_ref::<crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item>().is_some()
-            {
-                ctx.stack.push_ir(value, value_ir.clone());
-            } else if let Some(temp) = crate::graph::model::has_temp_index::temp_index_of(value) {
-                // Alias-visible mutation (risk
-                // 1): the refcount bump through the old
-                // output list stays old-side until the
-                // output flip; S4 makes it pass-local.
-                for index in (0..ctx.output.len()).rev() {
-                    let matched = {
-                        let Some(arena) = crate::graph::item_arena::current_arena() else {
-                            break;
-                        };
-                        let mut arena = arena.borrow_mut();
-                        arena
-                            .get_mut(ctx.output[index])
-                            .as_any_mut()
-                            .downcast_mut::<crate::graph::model::set_temporary_item::SetTemporaryItem>()
-                            .is_some_and(|set_temp| {
-                                let found = set_temp.temp_index == temp;
-                                if found {
-                                    set_temp.ref_count += 1;
-                                }
-                                found
-                            })
-                    };
-                    if matched {
+        if must_rc(value)
+            .as_any()
+            .downcast_ref::<NewActivationAvm2Item>()
+            .is_some()
+            || must_rc(value)
+                .as_any()
+                .downcast_ref::<ExceptionAvm2Item>()
+                .is_some()
+        {
+            ctx.stack.push_ir(value, value_ir.clone());
+        } else if let Some(temp) = temp_index_of(value) {
+            // Alias-visible mutation (risk
+            // 1): the refcount bump through the old
+            // output list stays old-side until the
+            // output flip; S4 makes it pass-local.
+            for index in (0..ctx.output.len()).rev() {
+                let matched = {
+                    let Some(arena) = current_arena() else {
                         break;
-                    }
+                    };
+                    let mut arena = arena.borrow_mut();
+                    arena
+                        .get_mut(ctx.output[index])
+                        .as_any_mut()
+                        .downcast_mut::<SetTemporaryItem>()
+                        .is_some_and(|set_temp| {
+                            let found = set_temp.temp_index == temp;
+                            if found {
+                                set_temp.ref_count += 1;
+                            }
+                            found
+                        })
+                };
+                if matched {
+                    break;
                 }
-                ctx.stack.push_ir(value, value_ir.clone());
-                ctx.stack.push_ir(
-                    crate::graph::item_arena::alloc_current(Box::new(crate::graph::model::duplicate_item::DuplicateItem::new(
-                        Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                        Some(crate::graph::unit_arena::alloc_source_current(ins_rc.clone())),
-                        line_start,
-                        value,
-                        temp,
-                    ))),
-                    temp_ir(temp, value_ir, false, true, dup_line)
-                );
-                return;
-            } else {
-                *ctx.max_temp_index += 1;
-                temp_index = *ctx.max_temp_index;
-                let temp = temp_index;
-                ctx.stack.finish_block(ctx.output);
-                ctx.stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(crate::graph::model::set_temporary_item::SetTemporaryItem::new(
-                    Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                    Some(crate::graph::unit_arena::alloc_source_current(ins_rc.clone())),
+            }
+            ctx.stack.push_ir(value, value_ir.clone());
+            ctx.stack.push_ir(
+                alloc_current(Box::new(DuplicateItem::new(
+                    Some(Avm2GraphTargetDialect::instance()),
+                    Some(alloc_source_current(ins_rc.clone())),
+                    line_start,
+                    value,
+                    temp,
+                ))),
+                temp_ir(temp, value_ir, false, true, dup_line),
+            );
+            return;
+        } else {
+            *ctx.max_temp_index += 1;
+            temp_index = *ctx.max_temp_index;
+            let temp = temp_index;
+            ctx.stack.finish_block(ctx.output);
+            ctx.stack
+                .add_to_output(alloc_current(Box::new(SetTemporaryItem::new(
+                    Some(Avm2GraphTargetDialect::instance()),
+                    Some(alloc_source_current(ins_rc.clone())),
                     line_start,
                     value,
                     temp,
                     "dup",
                     2,
                 ))));
-                ctx.stack.finish_block(ctx.output);
-                ctx.stack.push_ir(
-                    crate::graph::item_arena::alloc_current(Box::new(crate::graph::model::duplicate_source_item::DuplicateSourceItem::new(
-                        Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                        Some(crate::graph::unit_arena::alloc_source_current(ins_rc.clone())),
-                        line_start,
-                        value,
-                        temp,
-                    ))),
-                    crate::ir::Expr::at(
-                        crate::ir::ExprKind::Temp {
-                            index: temp,
-                            value: Some(value_ir.clone()),
-                            dup_src: true,
-                            dup: false,
-                            set: false,
-                            declaration: false,
-                        },
-                        dup_line,
-                    ),
-                );
-            }
+            ctx.stack.finish_block(ctx.output);
+            ctx.stack.push_ir(
+                alloc_current(Box::new(DuplicateSourceItem::new(
+                    Some(Avm2GraphTargetDialect::instance()),
+                    Some(alloc_source_current(ins_rc.clone())),
+                    line_start,
+                    value,
+                    temp,
+                ))),
+                crate::ir::Expr::at(
+                    crate::ir::ExprKind::Temp {
+                        index: temp,
+                        value: Some(value_ir.clone()),
+                        dup_src: true,
+                        dup: false,
+                        set: false,
+                        declaration: false,
+                    },
+                    dup_line,
+                ),
+            );
+        }
         ctx.stack.push_ir(
-            crate::graph::item_arena::alloc_current(Box::new(crate::graph::model::duplicate_item::DuplicateItem::new(
-                Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                Some(crate::graph::unit_arena::alloc_source_current(ins_rc)),
+            alloc_current(Box::new(DuplicateItem::new(
+                Some(Avm2GraphTargetDialect::instance()),
+                Some(alloc_source_current(ins_rc)),
                 line_start,
                 value,
                 temp_index,
             ))),
-            temp_ir(temp_index, value_ir, false, true, dup_line)
+            temp_ir(temp_index, value_ir, false, true, dup_line),
         );
     }
 

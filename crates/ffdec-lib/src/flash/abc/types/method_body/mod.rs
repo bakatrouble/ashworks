@@ -52,6 +52,8 @@ use crate::flash::abc::avm2::deobfuscation::push_false_if_false;
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_MULTINAME_INDEX;
 use crate::graph::graph_source_item::GraphSourceItem;
 
+use crate::flash::abc::avm2::avm2_code::adr2pos_of;
+use crate::flash::abc::avm2::avm2_code::end_offset_of;
 pub use batch::{
     BatchBodyError, BatchBodyOutcome, BatchDecompileError, all_body_indices,
     decompile_abc_bodies_parallel, decompile_abc_bodies_sequential, decompile_bodies_parallel,
@@ -163,7 +165,7 @@ pub fn remove_invalid_exception_handlers(
     if body.exceptions.is_empty() {
         return warnings;
     }
-    let end = crate::flash::abc::avm2::avm2_code::end_offset_of(&code.code);
+    let end = end_offset_of(&code.code);
     let mut indices: Vec<i32> = vec![-1; body.exceptions.len()];
     let mut valid: Vec<ash_abc_core::structured::Exception> = Vec::new();
     for (index, entry) in body.exceptions.iter().enumerate() {
@@ -171,7 +173,7 @@ pub fn remove_invalid_exception_handlers(
         let range_end = i64::from(entry.to_offset);
         let target_addr = i64::from(entry.target_offset);
         let target = if target_addr >= 0 && target_addr < end {
-            crate::flash::abc::avm2::avm2_code::adr2pos_of(&code.code, target_addr)
+            adr2pos_of(&code.code, target_addr)
                 .unwrap_or(i32::try_from(code.code.len()).unwrap_or(i32::MAX))
         } else {
             i32::try_from(code.code.len()).unwrap_or(i32::MAX)

@@ -16,22 +16,19 @@ pub mod add_p_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::AddP;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// AddPIns instruction behavior (Java `AddPIns`).
     pub struct AddPIns;
 
     impl InsBehavior for AddPIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::AddP,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::AddP,
-                )
-            })
+            instruction_set_at(AddP)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(AddP))
         }
 
         fn verify(
@@ -47,7 +44,7 @@ pub mod add_p_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(AddAvm2Item::new(
+                alloc_current(Box::new(AddAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -78,6 +75,10 @@ pub mod convert_m_ins {
 
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConvertM;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::type_item::TypeItem;
 
     /// ConvertMIns instruction behavior (Java `ConvertMIns`).
@@ -88,15 +89,9 @@ pub mod convert_m_ins {
 
     impl InsBehavior for ConvertMIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConvertM,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConvertM,
-                )
-            })
+            instruction_set_at(ConvertM)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConvertM))
         }
 
         fn verify(
@@ -127,23 +122,21 @@ pub mod convert_m_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
+                alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
-                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
-                        "decimal",
-                    )))),
+                    alloc_current(Box::new(TypeItem::from_name(Some("decimal")))),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::from_name(Some("decimal")),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::from_name(Some(
+                "decimal",
+            )))))
         }
     }
 
@@ -168,6 +161,10 @@ pub mod convert_mp_ins {
 
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConvertMP;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::type_item::TypeItem;
 
     /// ConvertMPIns instruction behavior (Java `ConvertMPIns`).
@@ -178,15 +175,9 @@ pub mod convert_mp_ins {
 
     impl InsBehavior for ConvertMPIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConvertMP,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConvertMP,
-                )
-            })
+            instruction_set_at(ConvertMP)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConvertMP))
         }
 
         fn verify(
@@ -217,23 +208,21 @@ pub mod convert_mp_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
+                alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
-                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
-                        "decimal",
-                    )))),
+                    alloc_current(Box::new(TypeItem::from_name(Some("decimal")))),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::from_name(Some("decimal")),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::from_name(Some(
+                "decimal",
+            )))))
         }
     }
 
@@ -254,27 +243,26 @@ pub mod dec_local_p_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::DecLocalP;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::dec_local_avm2_item::DecLocalAvm2Item;
     use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
     use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::model::shared_item::SharedItem;
     use crate::graph::type_item::TypeItem;
+    use crate::graph::unit_arena::must_rc;
 
     /// DecLocalPIns instruction behavior (Java `DecLocalPIns`).
     pub struct DecLocalPIns;
 
     impl InsBehavior for DecLocalPIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::DecLocalP,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::DecLocalP,
-                )
-            })
+            instruction_set_at(DecLocalP)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DecLocalP))
         }
 
         fn verify(
@@ -320,11 +308,11 @@ pub mod dec_local_p_ins {
             {
                 let (top, _top_ir) = ctx.pop_entry_required();
                 ctx.stack.push_auto(
-                    crate::graph::item_arena::alloc_current(Box::new(PostDecrementAvm2Item::new(
+                    alloc_current(Box::new(PostDecrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         top,
-                        Some(crate::graph::item_arena::alloc_current(decimal_type())),
+                        Some(alloc_current(decimal_type())),
                     ))),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
@@ -333,32 +321,25 @@ pub mod dec_local_p_ins {
             }
             if !is_post {
                 ctx.stack
-                    .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                        DecLocalAvm2Item::new(
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                            reg_id,
-                            Some(crate::graph::item_arena::alloc_current(decimal_type())),
-                        ),
-                    )));
+                    .add_to_output(alloc_current(Box::new(DecLocalAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        reg_id,
+                        Some(alloc_current(decimal_type())),
+                    ))));
             }
             if let Some(current) = ctx.local_regs.get(&reg_id).copied() {
                 let updated = Box::new(SubtractAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(Box::new(
-                        crate::graph::model::shared_item::SharedItem::new(
-                            crate::graph::unit_arena::must_rc(current),
-                        ),
-                    )),
-                    crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
+                    alloc_current(Box::new(SharedItem::new(must_rc(current)))),
+                    alloc_current(Box::new(IntegerValueAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         1,
                     ))),
                 ));
-                ctx.local_regs
-                    .insert(reg_id, crate::graph::item_arena::alloc_current(updated));
+                ctx.local_regs.insert(reg_id, alloc_current(updated));
             }
             *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;
         }

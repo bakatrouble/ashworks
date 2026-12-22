@@ -20,6 +20,11 @@ use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::type_item::TypeItem;
 
 use super::handle::{inc_dec, output_tail_set_temp, typed_src_line};
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 fn lex_matches(ctx: &InsTranslateCtx, multiname_index: i32, get_lex: &GetLexAvm2Item) -> bool {
     // Java: constants.getMultiname(idx).equals(
@@ -32,11 +37,11 @@ fn lex_matches(ctx: &InsTranslateCtx, multiname_index: i32, get_lex: &GetLexAvm2
 /// TestIncDec9 with result AIR.
 pub(super) fn seg_9_with_result(
     ctx: &mut InsTranslateCtx,
-    value: crate::graph::item_arena::ItemId,
+    value: ItemId,
     multiname: &FullMultinameAvm2Item,
     multiname_index: i32,
 ) -> bool {
-    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let value_rc = must_rc(value);
     let Some(dup) = value_rc.as_any().downcast_ref::<DuplicateItem>() else {
         return false;
     };
@@ -62,11 +67,11 @@ pub(super) fn seg_9_with_result(
     let Some((is_increment, operand)) = inc_dec(set_value) else {
         return false;
     };
-    let operand_rc = crate::graph::unit_arena::must_rc(operand);
+    let operand_rc = must_rc(operand);
     let ok = if let Some(get_lex) = operand_rc.as_any().downcast_ref::<GetLexAvm2Item>() {
         lex_matches(ctx, multiname_index, get_lex)
     } else if let Some(get_prop) = operand_rc.as_any().downcast_ref::<GetPropertyAvm2Item>() {
-        crate::graph::unit_arena::must_rc(get_prop.property_name)
+        must_rc(get_prop.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .is_some_and(|fm| fm.compare_same(multiname))
@@ -82,28 +87,20 @@ pub(super) fn seg_9_with_result(
     let (src, line) = typed_src_line(set_value);
     if is_increment {
         ctx.stack
-            .push(crate::graph::item_arena::alloc_current(Box::new(
-                PreIncrementAvm2Item::new(
-                    src,
-                    line,
-                    operand,
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        TypeItem::number(),
-                    ))),
-                ),
-            )));
+            .push(alloc_current(Box::new(PreIncrementAvm2Item::new(
+                src,
+                line,
+                operand,
+                Some(alloc_current(Box::new(TypeItem::number()))),
+            ))));
     } else {
         ctx.stack
-            .push(crate::graph::item_arena::alloc_current(Box::new(
-                PreDecrementAvm2Item::new(
-                    src,
-                    line,
-                    operand,
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        TypeItem::number(),
-                    ))),
-                ),
-            )));
+            .push(alloc_current(Box::new(PreDecrementAvm2Item::new(
+                src,
+                line,
+                operand,
+                Some(alloc_current(Box::new(TypeItem::number()))),
+            ))));
     }
     true
 }
@@ -111,19 +108,21 @@ pub(super) fn seg_9_with_result(
 /// TestIncDec9 no result AIR.
 pub(super) fn seg_9_no_result(
     ctx: &mut InsTranslateCtx,
-    value: crate::graph::item_arena::ItemId,
+    value: ItemId,
     multiname: &FullMultinameAvm2Item,
 ) -> bool {
     let Some((is_increment, inner)) = inc_dec(value) else {
         return false;
     };
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
-    let Some(get_prop) = inner_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
-        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
-    ) else {
+    let inner_rc = must_rc(inner);
+    let Some(get_prop) = inner_rc
+        .as_any()
+        .downcast_ref::<GetPropertyAvm2Item>()
+        .map(GetPropertyAvm2Item::arena_copy)
+    else {
         return false;
     };
-    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let fm_rc = must_rc(get_prop.property_name);
     let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
@@ -133,28 +132,20 @@ pub(super) fn seg_9_no_result(
     let (src, line) = typed_src_line(value);
     if is_increment {
         ctx.stack
-            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                PreIncrementAvm2Item::new(
-                    src,
-                    line,
-                    crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        TypeItem::number(),
-                    ))),
-                ),
-            )));
+            .add_to_output(alloc_current(Box::new(PreIncrementAvm2Item::new(
+                src,
+                line,
+                alloc_current(Box::new(get_prop)),
+                Some(alloc_current(Box::new(TypeItem::number()))),
+            ))));
     } else {
         ctx.stack
-            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                PreDecrementAvm2Item::new(
-                    src,
-                    line,
-                    crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        TypeItem::number(),
-                    ))),
-                ),
-            )));
+            .add_to_output(alloc_current(Box::new(PreDecrementAvm2Item::new(
+                src,
+                line,
+                alloc_current(Box::new(get_prop)),
+                Some(alloc_current(Box::new(TypeItem::number()))),
+            ))));
     }
     true
 }
@@ -166,14 +157,14 @@ pub(super) fn seg_9_no_result(
 )]
 pub(super) fn seg_10_with_result_air(
     ctx: &mut InsTranslateCtx,
-    value: crate::graph::item_arena::ItemId,
+    value: ItemId,
     multiname: &FullMultinameAvm2Item,
     multiname_index: i32,
 ) -> bool {
     let Some((is_increment, inner)) = inc_dec(value) else {
         return false;
     };
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let inner_rc = must_rc(inner);
     let Some(dup) = inner_rc.as_any().downcast_ref::<DuplicateItem>() else {
         return false;
     };
@@ -185,7 +176,7 @@ pub(super) fn seg_10_with_result_air(
         .output
         .get(tail)
         .and_then(|id| {
-            crate::graph::item_arena::with_item(*id, |item| {
+            with_item(*id, |item| {
                 item.as_any()
                     .downcast_ref::<PushItem>()
                     .and_then(|push| push.base().value)
@@ -193,7 +184,7 @@ pub(super) fn seg_10_with_result_air(
             .flatten()
         })
         .and_then(|value_id| {
-            crate::graph::unit_arena::must_rc(value_id)
+            must_rc(value_id)
                 .as_any()
                 .downcast_ref::<DuplicateSourceItem>()
                 .map(|ds| ds.temp_index)
@@ -208,13 +199,13 @@ pub(super) fn seg_10_with_result_air(
         {
             {
                 ctx.output.get(tail - 1).and_then(|id| {
-                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                    current_arena().and_then(|arena| {
                         arena
                             .borrow()
                             .get(*id)
                             .as_any()
                             .downcast_ref::<SetTemporaryItem>()
-                            .map(crate::graph::model::set_temporary_item::SetTemporaryItem::arena_copy)
+                            .map(SetTemporaryItem::arena_copy)
                     })
                 })
             }
@@ -228,18 +219,18 @@ pub(super) fn seg_10_with_result_air(
     let Some(set_value) = set_temp.base().value else {
         return false;
     };
-    let set_value_rc = crate::graph::unit_arena::must_rc(set_value);
+    let set_value_rc = must_rc(set_value);
     let Some(convert) = set_value_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
     let Some(operand) = convert.base().value else {
         return false;
     };
-    let operand_rc = crate::graph::unit_arena::must_rc(operand);
+    let operand_rc = must_rc(operand);
     let ok = if let Some(get_lex) = operand_rc.as_any().downcast_ref::<GetLexAvm2Item>() {
         lex_matches(ctx, multiname_index, get_lex)
     } else if let Some(get_prop) = operand_rc.as_any().downcast_ref::<GetPropertyAvm2Item>() {
-        crate::graph::unit_arena::must_rc(get_prop.property_name)
+        must_rc(get_prop.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .is_some_and(|fm| fm.compare_same(multiname))
@@ -255,28 +246,20 @@ pub(super) fn seg_10_with_result_air(
     let (src, line) = typed_src_line(value);
     if is_increment {
         ctx.stack
-            .push(crate::graph::item_arena::alloc_current(Box::new(
-                PostIncrementAvm2Item::new(
-                    src,
-                    line,
-                    operand,
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        TypeItem::number(),
-                    ))),
-                ),
-            )));
+            .push(alloc_current(Box::new(PostIncrementAvm2Item::new(
+                src,
+                line,
+                operand,
+                Some(alloc_current(Box::new(TypeItem::number()))),
+            ))));
     } else {
         ctx.stack
-            .push(crate::graph::item_arena::alloc_current(Box::new(
-                PostDecrementAvm2Item::new(
-                    src,
-                    line,
-                    operand,
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        TypeItem::number(),
-                    ))),
-                ),
-            )));
+            .push(alloc_current(Box::new(PostDecrementAvm2Item::new(
+                src,
+                line,
+                operand,
+                Some(alloc_current(Box::new(TypeItem::number()))),
+            ))));
     }
     true
 }
@@ -288,30 +271,28 @@ pub(super) fn seg_10_with_result_air(
 )]
 pub(super) fn seg_10_no_result_air(
     ctx: &mut InsTranslateCtx,
-    value: crate::graph::item_arena::ItemId,
+    value: ItemId,
     multiname: &FullMultinameAvm2Item,
 ) -> bool {
     let Some((is_increment, inner)) = inc_dec(value) else {
         return false;
     };
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let inner_rc = must_rc(inner);
     let Some(convert) = inner_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
     let Some(inner2) = convert.base().value else {
         return false;
     };
-    let inner2_rc = crate::graph::unit_arena::must_rc(inner2);
+    let inner2_rc = must_rc(inner2);
     let Some(get_prop) = inner2_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
-        .map(
-            crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
-        )
+        .map(GetPropertyAvm2Item::arena_copy)
     else {
         return false;
     };
-    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let fm_rc = must_rc(get_prop.property_name);
     let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
@@ -321,28 +302,20 @@ pub(super) fn seg_10_no_result_air(
     let (src, line) = typed_src_line(value);
     if is_increment {
         ctx.stack
-            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                PostIncrementAvm2Item::new(
-                    src,
-                    line,
-                    crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        TypeItem::number(),
-                    ))),
-                ),
-            )));
+            .add_to_output(alloc_current(Box::new(PostIncrementAvm2Item::new(
+                src,
+                line,
+                alloc_current(Box::new(get_prop)),
+                Some(alloc_current(Box::new(TypeItem::number()))),
+            ))));
     } else {
         ctx.stack
-            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                PostDecrementAvm2Item::new(
-                    src,
-                    line,
-                    crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        TypeItem::number(),
-                    ))),
-                ),
-            )));
+            .add_to_output(alloc_current(Box::new(PostDecrementAvm2Item::new(
+                src,
+                line,
+                alloc_current(Box::new(get_prop)),
+                Some(alloc_current(Box::new(TypeItem::number()))),
+            ))));
     }
     true
 }

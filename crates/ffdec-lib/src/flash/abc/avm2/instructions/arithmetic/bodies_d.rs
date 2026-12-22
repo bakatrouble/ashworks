@@ -15,25 +15,22 @@ pub mod subtract_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Subtract;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Subtract instruction behavior (Java `SubtractIns`).
     pub struct SubtractIns;
 
     impl InsBehavior for SubtractIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Subtract,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Subtract,
-                )
-            })
+            instruction_set_at(Subtract)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Subtract))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -55,7 +52,7 @@ pub mod subtract_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 

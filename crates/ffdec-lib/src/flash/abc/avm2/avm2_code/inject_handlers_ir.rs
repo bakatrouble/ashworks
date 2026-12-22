@@ -17,6 +17,8 @@ use crate::ir::convert::convert_ty_opt;
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt, TypeExpr};
 
 use super::inject_declare_ir::{DeclAssign, DeclaredRegisters, handle_declare_reg_ir};
+use crate::flash::abc::avm2::avm2_code::inject_declare_ir::DeclWrapped;
+use crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty;
 
 /// Declared slot registry entry (Java `Slot`): scope plus
 /// slot name (legacy keys the multiname by pool index;
@@ -100,11 +102,7 @@ pub(super) fn handle_for_in_object_ir(
         declared_registers,
         reg,
     );
-    if declared_now
-        && let Some(crate::flash::abc::avm2::avm2_code::inject_declare_ir::DeclWrapped::Expr(
-            wrapped_expr,
-        )) = wrapped
-    {
+    if declared_now && let Some(DeclWrapped::Expr(wrapped_expr)) = wrapped {
         let new_left = wrapped_expr;
         let new_expr = Expr::at(
             ExprKind::Binary {
@@ -130,11 +128,7 @@ pub(super) enum ListCtx<'a> {
 
 impl ListCtx<'_> {
     /// Replaces the item at `index` with a wrapped form.
-    pub(super) fn replace_at(
-        &mut self,
-        index: usize,
-        wrapped: crate::flash::abc::avm2::avm2_code::inject_declare_ir::DeclWrapped,
-    ) {
+    pub(super) fn replace_at(&mut self, index: usize, wrapped: DeclWrapped) {
         use crate::flash::abc::avm2::avm2_code::inject_declare_ir::DeclWrapped;
         match self {
             Self::Stmts(items) => {
@@ -162,7 +156,7 @@ impl ListCtx<'_> {
     ) {
         match self {
             Self::Stmts(items) => {
-                let dtype = crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty(ty);
+                let dtype = declared_ty(ty);
                 items.insert(
                     index,
                     Stmt::Assign {
@@ -175,7 +169,7 @@ impl ListCtx<'_> {
                 );
             }
             Self::Exprs(items) => {
-                let dtype = crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty(ty);
+                let dtype = declared_ty(ty);
                 items.insert(
                     index,
                     Expr::new(ExprKind::Assign {
@@ -276,7 +270,7 @@ fn replace_declared(
             target,
             value,
             compound: compound_op.map(Rc::from),
-            ty: Some(crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty(ty)),
+            ty: Some(declared_ty(ty)),
             declared: true,
         }),
         ListCtx::Exprs(_) => DeclWrapped::Expr(Expr::new(ExprKind::Assign {
@@ -284,9 +278,7 @@ fn replace_declared(
             value,
             compound: compound_op.map(Rc::from),
             ty: None,
-            declared_ty: Some(
-                crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty(ty),
-            ),
+            declared_ty: Some(declared_ty(ty)),
             init_property: false,
         })),
     };

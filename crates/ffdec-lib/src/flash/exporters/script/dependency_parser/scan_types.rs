@@ -11,12 +11,18 @@ use ash_abc_core::constant_pool::Multiname as PoolMultiname;
 use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
+use crate::flash::abc::avm2::instructions::ins_behavior::multiname_to_type;
+use crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item;
+use crate::flash::abc::avm2::model::init_vector_avm2_item::InitVectorAvm2Item;
 use crate::flash::abc::avm2::parser::script::abc_indexing::{AbcIndexing, TypeRef};
 use crate::flash::exporters::script::dependency::Dependency;
 use crate::flash::exporters::script::dependency_type::DependencyType;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
 use crate::graph::dotted_chain::DottedChain;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 
 pub(super) fn parse_outer_scope(
     abc_index: &AbcIndexing,
@@ -85,8 +91,8 @@ pub(super) fn parse_call_property_return_type(
     dependencies: &mut Vec<Dependency>,
     ignore_package: Option<&DottedChain>,
     uses: &mut NamespaceUses,
-    prev_ins: &crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-    call_ins: &crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
+    prev_ins: &Avm2Instruction,
+    call_ins: &Avm2Instruction,
 ) {
     let _ = script_index;
     let pool = Avm2ConstantPool::new(abc.clone());
@@ -119,11 +125,7 @@ pub(super) fn parse_call_property_return_type(
         if matches!(found, TypeRef::Unbounded) {
             // getlex of a class itself (static
             // call): treat multiname as the type.
-            let item = crate::flash::abc::avm2::instructions::ins_behavior::multiname_to_type(
-                &pool,
-                &HashSet::new(),
-                operand,
-            );
+            let item = multiname_to_type(&pool, &HashSet::new(), operand);
             if let Some(chain) = item.and_then(type_item_chain) {
                 let item = chain;
                 add_type_chain_dependency(&item, dependencies, ignore_package);
@@ -197,10 +199,10 @@ fn type_ref_chain(
     }
 }
 
-fn type_item_chain(item_id: crate::graph::item_arena::ItemId) -> Option<DottedChain> {
+fn type_item_chain(item_id: ItemId) -> Option<DottedChain> {
     use crate::graph::type_item::TypeItem;
 
-    let direct = crate::graph::item_arena::with_item(item_id, |item| {
+    let direct = with_item(item_id, |item| {
         item.as_any()
             .downcast_ref::<TypeItem>()
             .map(|type_item| type_item.full_type_name.clone())
@@ -209,11 +211,9 @@ fn type_item_chain(item_id: crate::graph::item_arena::ItemId) -> Option<DottedCh
     if direct.is_some() {
         return direct;
     }
-    let object_id = crate::graph::item_arena::with_item(item_id, |item| {
+    let object_id = with_item(item_id, |item| {
         item.as_any()
-            .downcast_ref::<
-                crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item,
-            >()
+            .downcast_ref::<ApplyTypeAvm2Item>()
             .map(|apply| apply.object)
     })
     .flatten();
@@ -231,10 +231,7 @@ fn add_type_chain_dependency(
     if full.get_last() == "*" && full.len() <= 1 {
         return;
     }
-    if full.get_without_last()
-        == crate::flash::abc::avm2::model::init_vector_avm2_item::InitVectorAvm2Item::vector_package(
-        )
-    {
+    if full.get_without_last() == InitVectorAvm2Item::vector_package() {
         return;
     }
     let dep = Dependency::new(full.clone(), DependencyType::Expression);

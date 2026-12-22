@@ -5,6 +5,7 @@
 use std::collections::HashSet;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_PRIVATE;
 use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::{
     Avm2VerifyErrorException, CPOOL_INDEX_OUT_OF_RANGE,
 };
@@ -15,6 +16,10 @@ use crate::flash::abc::avm2::instructions::generated::definition_table::{
 };
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+use crate::flash::abc::avm2::parser::script::abc_indexing::is_cyclic_type_name;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
 
 /// Multiname as a type item (Java
 /// `AbcIndexing.multinameToType`,
@@ -30,7 +35,7 @@ pub fn multiname_to_type(
     constants: &Avm2ConstantPool,
     used_deobfuscations: &HashSet<String>,
     index: i32,
-) -> Option<crate::graph::item_arena::ItemId> {
+) -> Option<ItemId> {
     use ash_abc_core::constant_pool::Multiname;
 
     use crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item;
@@ -41,8 +46,7 @@ pub fn multiname_to_type(
         return Some(TypeItem::unbounded_boxed());
     }
     let multiname = constants.get_multiname(index)?;
-    if crate::flash::abc::avm2::parser::script::abc_indexing::is_cyclic_type_name(constants, index)
-    {
+    if is_cyclic_type_name(constants, index) {
         return None;
     }
     if let Multiname::TypeName { name, params } = multiname {
@@ -52,9 +56,7 @@ pub fn multiname_to_type(
         for param in params {
             let param_index = i32::try_from(*param).ok()?;
             if param_index == 0 {
-                param_items.push(crate::graph::item_arena::alloc_current(Box::new(
-                    NullAvm2Item::new(None, None),
-                )));
+                param_items.push(alloc_current(Box::new(NullAvm2Item::new(None, None))));
                 continue;
             }
             param_items.push(multiname_to_type(
@@ -63,25 +65,24 @@ pub fn multiname_to_type(
                 param_index,
             )?);
         }
-        Some(crate::graph::item_arena::alloc_current(Box::new(
-            ApplyTypeAvm2Item::new(None, None, obj, param_items),
-        )))
+        Some(alloc_current(Box::new(ApplyTypeAvm2Item::new(
+            None,
+            None,
+            obj,
+            param_items,
+        ))))
     } else {
         let name = constants.multiname_get_name(index, used_deobfuscations, &[], true, true);
-        let chain = crate::graph::dotted_chain::DottedChain::parse_with_suffix(Some(&name));
+        let chain = DottedChain::parse_with_suffix(Some(&name));
         let ns_index = constants.multiname_namespace_index(index);
-        if ns_index != 0
-            && constants.namespace_kind(ns_index)
-                == crate::flash::abc::avm2::avm2_constant_pool::KIND_PRIVATE
-        {
-            return Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::with_ns(chain, Some(format!("ns:{ns_index}"))),
-            )));
+        if ns_index != 0 && constants.namespace_kind(ns_index) == KIND_PRIVATE {
+            return Some(alloc_current(Box::new(TypeItem::with_ns(
+                chain,
+                Some(format!("ns:{ns_index}")),
+            ))));
         }
         let full = constants.multiname_get_name_with_namespace(index, used_deobfuscations, true);
-        Some(crate::graph::item_arena::alloc_current(Box::new(
-            TypeItem::from_chain(full),
-        )))
+        Some(alloc_current(Box::new(TypeItem::from_chain(full))))
     }
 }
 

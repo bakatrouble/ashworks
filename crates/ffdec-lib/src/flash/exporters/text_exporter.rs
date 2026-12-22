@@ -28,6 +28,8 @@ use crate::flash::types::text_record::TextRecord;
 
 use super::exported_file::{ExportedFile, make_file_name};
 use super::modes::text_export_mode::TextExportMode;
+use crate::flash::types::matrix::Matrix;
+use crate::flash::types::rect::Rect;
 
 /// Formatted single-file name (Java
 /// `TEXT_EXPORT_FILENAME_FORMATTED`).
@@ -74,7 +76,7 @@ impl StaticText<'_> {
 
     /// Text bounds (Java `StaticTextTag.textBounds`).
     #[must_use]
-    pub fn text_bounds(&self) -> &crate::flash::types::rect::Rect {
+    pub fn text_bounds(&self) -> &Rect {
         match self {
             Self::DefineText(t) => &t.text_bounds,
             Self::DefineText2(t) => &t.text_bounds,
@@ -83,7 +85,7 @@ impl StaticText<'_> {
 
     /// Text matrix (Java `StaticTextTag.textMatrix`).
     #[must_use]
-    pub fn text_matrix(&self) -> &crate::flash::types::matrix::Matrix {
+    pub fn text_matrix(&self) -> &Matrix {
         match self {
             Self::DefineText(t) => &t.text_matrix,
             Self::DefineText2(t) => &t.text_matrix,

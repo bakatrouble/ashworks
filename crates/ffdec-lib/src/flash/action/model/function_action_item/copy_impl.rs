@@ -3,6 +3,7 @@
 //! (split for the layout limit).
 
 use super::FunctionActionItem;
+use crate::graph::item_arena::ItemArena;
 
 impl FunctionActionItem {
     /// Field-wise copy (explicit arena copy primitive;
@@ -34,7 +35,7 @@ impl FunctionActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             is_getter: self.is_getter,

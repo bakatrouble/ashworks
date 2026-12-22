@@ -19,6 +19,8 @@ use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 use super::base::character_id_tag::CharacterIdTag;
 use super::base::character_tag::CharacterTag;
 use super::tag::Tag;
+use crate::flash::types::fill_style::FillStyle;
+use crate::flash::types::line_style_array::LineStyleArray;
 
 /// DefineShape tag (Java `DefineShapeTag`).
 #[derive(Debug, Clone)]
@@ -89,22 +91,16 @@ impl DefineShapeTag {
     /// scanned — documented core).
     pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
         for fill in &self.shapes.fill_styles.fill_styles {
-            if (fill.fill_style_type
-                == crate::flash::types::fill_style::FillStyle::REPEATING_BITMAP
-                || fill.fill_style_type
-                    == crate::flash::types::fill_style::FillStyle::CLIPPED_BITMAP
-                || fill.fill_style_type
-                    == crate::flash::types::fill_style::FillStyle::NON_SMOOTHED_REPEATING_BITMAP
-                || fill.fill_style_type
-                    == crate::flash::types::fill_style::FillStyle::NON_SMOOTHED_CLIPPED_BITMAP)
+            if (fill.fill_style_type == FillStyle::REPEATING_BITMAP
+                || fill.fill_style_type == FillStyle::CLIPPED_BITMAP
+                || fill.fill_style_type == FillStyle::NON_SMOOTHED_REPEATING_BITMAP
+                || fill.fill_style_type == FillStyle::NON_SMOOTHED_CLIPPED_BITMAP)
                 && fill.bitmap_id != 0
             {
                 needed.insert(fill.bitmap_id);
             }
         }
-        if let crate::flash::types::line_style_array::LineStyleArray::V2(styles) =
-            &self.shapes.line_styles
-        {
+        if let LineStyleArray::V2(styles) = &self.shapes.line_styles {
             for style in styles {
                 if let Some(fill) = &style.fill_type
                     && fill.bitmap_id != 0

@@ -11,6 +11,7 @@ use std::fmt;
 use std::rc::Rc;
 
 use crate::flash::amf::amf3::Amf3Value;
+use crate::flash::exporters::amf::amf3::amf_to_string;
 
 /// AMF3 byte array type (Java `ByteArrayType`).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -35,10 +36,6 @@ impl ByteArrayType {
 impl fmt::Display for ByteArrayType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let value = Amf3Value::ByteArray(Rc::new(RefCell::new(self.clone())));
-        write!(
-            f,
-            "{}",
-            crate::flash::exporters::amf::amf3::amf_to_string(&value)
-        )
+        write!(f, "{}", amf_to_string(&value))
     }
 }

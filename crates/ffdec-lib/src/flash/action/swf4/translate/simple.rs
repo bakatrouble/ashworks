@@ -22,14 +22,34 @@ use crate::graph::model::true_item::TrueItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::pop_required;
+use crate::flash::action::swf4::ActionAnd;
+use crate::flash::action::swf4::ActionAsciiToChar;
+use crate::flash::action::swf4::ActionCharToAscii;
+use crate::flash::action::swf4::ActionDivide;
+use crate::flash::action::swf4::ActionLess;
+use crate::flash::action::swf4::ActionMBAsciiToChar;
+use crate::flash::action::swf4::ActionMBCharToAscii;
+use crate::flash::action::swf4::ActionMBStringExtract;
+use crate::flash::action::swf4::ActionMBStringLength;
+use crate::flash::action::swf4::ActionMultiply;
+use crate::flash::action::swf4::ActionOr;
+use crate::flash::action::swf4::ActionRandomNumber;
+use crate::flash::action::swf4::ActionRemoveSprite;
+use crate::flash::action::swf4::ActionStringAdd;
+use crate::flash::action::swf4::ActionStringEquals;
+use crate::flash::action::swf4::ActionStringExtract;
+use crate::flash::action::swf4::ActionStringLength;
+use crate::flash::action::swf4::ActionStringLess;
+use crate::flash::action::swf4::ActionSubtract;
+use crate::flash::action::swf4::ActionToInteger;
+use crate::flash::action::swf4::ActionTrace;
 use crate::flash::ecma::to_number_as2;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
-fn pops2(
-    stack: &mut TranslateStack,
-) -> (
-    crate::graph::item_arena::ItemId,
-    crate::graph::item_arena::ItemId,
-) {
+fn pops2(stack: &mut TranslateStack) -> (ItemId, ItemId) {
     // Java: a = pop (right), b = pop (left); item(b, a).
     let a = pop_required(stack);
     let b = pop_required(stack);
@@ -39,35 +59,32 @@ fn pops2(
 /// Binary ops whose constructor takes `version2`
 /// (Add/Eq/Lt with `false` from SWF4 actions).
 pub fn binary_version2(
-    src: Option<crate::graph::item_arena::SourceId>,
-    line: Option<crate::graph::item_arena::SourceId>,
+    src: Option<SourceId>,
+    line: Option<SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
     let (left, right) = pops2(stack);
     let any = action.as_any();
     if any.downcast_ref::<ActionAdd>().is_some() {
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            AddActionItem::new(src, line, left, right, false),
-        )));
+        stack.push(alloc_current(Box::new(AddActionItem::new(
+            src, line, left, right, false,
+        ))));
     } else if any.downcast_ref::<ActionEquals>().is_some() {
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            EqActionItem::new(src, line, left, right, false),
-        )));
-    } else if any
-        .downcast_ref::<crate::flash::action::swf4::ActionLess>()
-        .is_some()
-    {
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            LtActionItem::new(src, line, left, right, false),
-        )));
+        stack.push(alloc_current(Box::new(EqActionItem::new(
+            src, line, left, right, false,
+        ))));
+    } else if any.downcast_ref::<ActionLess>().is_some() {
+        stack.push(alloc_current(Box::new(LtActionItem::new(
+            src, line, left, right, false,
+        ))));
     }
 }
 
 /// Plain binary ops (no version2 argument).
 pub fn binary_plain(
-    src: &Option<crate::graph::item_arena::SourceId>,
-    line: &Option<crate::graph::item_arena::SourceId>,
+    src: &Option<SourceId>,
+    line: &Option<SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
@@ -82,43 +99,28 @@ pub fn binary_plain(
             }
         };
     }
-    if any
-        .downcast_ref::<crate::flash::action::swf4::ActionSubtract>()
-        .is_some()
-    {
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            SubtractActionItem::new(*src, *line, left, right),
-        )));
+    if any.downcast_ref::<ActionSubtract>().is_some() {
+        stack.push(alloc_current(Box::new(SubtractActionItem::new(
+            *src, *line, left, right,
+        ))));
     }
-    plain!(
-        crate::flash::action::swf4::ActionMultiply,
-        MultiplyActionItem
-    );
-    plain!(crate::flash::action::swf4::ActionDivide, DivideActionItem);
-    plain!(crate::flash::action::swf4::ActionAnd, AndActionItem);
-    plain!(crate::flash::action::swf4::ActionOr, OrActionItem);
-    if any
-        .downcast_ref::<crate::flash::action::swf4::ActionStringAdd>()
-        .is_some()
-    {
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            StringAddActionItem::new(*src, *line, left, right),
-        )));
+    plain!(ActionMultiply, MultiplyActionItem);
+    plain!(ActionDivide, DivideActionItem);
+    plain!(ActionAnd, AndActionItem);
+    plain!(ActionOr, OrActionItem);
+    if any.downcast_ref::<ActionStringAdd>().is_some() {
+        stack.push(alloc_current(Box::new(StringAddActionItem::new(
+            *src, *line, left, right,
+        ))));
     }
-    plain!(
-        crate::flash::action::swf4::ActionStringEquals,
-        StringEqActionItem
-    );
-    plain!(
-        crate::flash::action::swf4::ActionStringLess,
-        StringLtActionItem
-    );
+    plain!(ActionStringEquals, StringEqActionItem);
+    plain!(ActionStringLess, StringLtActionItem);
 }
 
 /// Unary ops over one operand.
 pub fn unary(
-    src: &Option<crate::graph::item_arena::SourceId>,
-    line: &Option<crate::graph::item_arena::SourceId>,
+    src: &Option<SourceId>,
+    line: &Option<SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
@@ -133,52 +135,28 @@ pub fn unary(
             }
         };
     }
-    un!(
-        crate::flash::action::swf4::ActionStringLength,
-        StringLengthActionItem
-    );
-    if any
-        .downcast_ref::<crate::flash::action::swf4::ActionMBStringLength>()
-        .is_some()
-    {
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            MBStringLengthActionItem::new(*src, *line, operand),
-        )));
+    un!(ActionStringLength, StringLengthActionItem);
+    if any.downcast_ref::<ActionMBStringLength>().is_some() {
+        stack.push(alloc_current(Box::new(MBStringLengthActionItem::new(
+            *src, *line, operand,
+        ))));
     }
-    un!(
-        crate::flash::action::swf4::ActionAsciiToChar,
-        AsciiToCharActionItem
-    );
-    un!(
-        crate::flash::action::swf4::ActionCharToAscii,
-        CharToAsciiActionItem
-    );
-    un!(
-        crate::flash::action::swf4::ActionMBAsciiToChar,
-        MBAsciiToCharActionItem
-    );
-    un!(
-        crate::flash::action::swf4::ActionMBCharToAscii,
-        MBCharToAsciiActionItem
-    );
-    un!(
-        crate::flash::action::swf4::ActionToInteger,
-        ToIntegerActionItem
-    );
-    if any
-        .downcast_ref::<crate::flash::action::swf4::ActionRandomNumber>()
-        .is_some()
-    {
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            RandomNumberActionItem::new(*src, *line, operand),
-        )));
+    un!(ActionAsciiToChar, AsciiToCharActionItem);
+    un!(ActionCharToAscii, CharToAsciiActionItem);
+    un!(ActionMBAsciiToChar, MBAsciiToCharActionItem);
+    un!(ActionMBCharToAscii, MBCharToAsciiActionItem);
+    un!(ActionToInteger, ToIntegerActionItem);
+    if any.downcast_ref::<ActionRandomNumber>().is_some() {
+        stack.push(alloc_current(Box::new(RandomNumberActionItem::new(
+            *src, *line, operand,
+        ))));
     }
 }
 
 /// String extract (value, index, count pops).
 pub fn extract3(
-    src: Option<crate::graph::item_arena::SourceId>,
-    line: Option<crate::graph::item_arena::SourceId>,
+    src: Option<SourceId>,
+    line: Option<SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
@@ -187,39 +165,33 @@ pub fn extract3(
     let value = pop_required(stack);
     if action
         .as_any()
-        .downcast_ref::<crate::flash::action::swf4::ActionStringExtract>()
+        .downcast_ref::<ActionStringExtract>()
         .is_some()
     {
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            StringExtractActionItem::new(src, line, value, index, count),
-        )));
+        stack.push(alloc_current(Box::new(StringExtractActionItem::new(
+            src, line, value, index, count,
+        ))));
     } else if action
         .as_any()
-        .downcast_ref::<crate::flash::action::swf4::ActionMBStringExtract>()
+        .downcast_ref::<ActionMBStringExtract>()
         .is_some()
     {
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            MBStringExtractActionItem::new(src, line, value, index, count),
-        )));
+        stack.push(alloc_current(Box::new(MBStringExtractActionItem::new(
+            src, line, value, index, count,
+        ))));
     }
 }
 
 /// Pop with literal elision (Java `ActionPop`).
 pub fn pop(stack: &mut TranslateStack, _output: &mut Vec<ItemId>) {
     let value = pop_required(stack);
-    let literal = crate::graph::unit_arena::must_rc(value)
+    let literal = must_rc(value)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
         .is_some_and(|item| item.is_compile_time() && !item.is_variable_computed());
-    let elided = crate::graph::unit_arena::must_rc(value)
-        .as_any()
-        .downcast_ref::<AnyItem>()
-        .is_some()
-        || crate::graph::unit_arena::must_rc(value)
-            .as_any()
-            .downcast_ref::<TrueItem>()
-            .is_some()
-        || crate::graph::unit_arena::must_rc(value)
+    let elided = must_rc(value).as_any().downcast_ref::<AnyItem>().is_some()
+        || must_rc(value).as_any().downcast_ref::<TrueItem>().is_some()
+        || must_rc(value)
             .as_any()
             .downcast_ref::<FalseItem>()
             .is_some()
@@ -231,86 +203,80 @@ pub fn pop(stack: &mut TranslateStack, _output: &mut Vec<ItemId>) {
 
 /// Output one popped operand (Trace/RemoveSprite).
 pub fn output1(
-    src: Option<crate::graph::item_arena::SourceId>,
-    line: Option<crate::graph::item_arena::SourceId>,
+    src: Option<SourceId>,
+    line: Option<SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {
     let operand = pop_required(stack);
-    if action
-        .as_any()
-        .downcast_ref::<crate::flash::action::swf4::ActionTrace>()
-        .is_some()
-    {
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            TraceActionItem::new(src, line, operand),
-        )));
+    if action.as_any().downcast_ref::<ActionTrace>().is_some() {
+        stack.add_to_output(alloc_current(Box::new(TraceActionItem::new(
+            src, line, operand,
+        ))));
     } else if action
         .as_any()
-        .downcast_ref::<crate::flash::action::swf4::ActionRemoveSprite>()
+        .downcast_ref::<ActionRemoveSprite>()
         .is_some()
     {
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            RemoveSpriteActionItem::new(src, line, operand),
-        )));
+        stack.add_to_output(alloc_current(Box::new(RemoveSpriteActionItem::new(
+            src, line, operand,
+        ))));
     }
 }
 
 /// Output a constructed item with no pops (EndDrag).
 pub fn output0(
-    src: Option<crate::graph::item_arena::SourceId>,
-    line: Option<crate::graph::item_arena::SourceId>,
+    src: Option<SourceId>,
+    line: Option<SourceId>,
     action: &dyn Action,
     stack: &mut TranslateStack,
 ) {
     if action.as_any().downcast_ref::<ActionEndDrag>().is_some() {
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            StopDragActionItem::new(src, line),
-        )));
+        stack.add_to_output(alloc_current(Box::new(StopDragActionItem::new(src, line))));
     }
 }
 
 /// CloneSprite pops (depth, source, target).
 pub fn clone_sprite(
-    src: Option<crate::graph::item_arena::SourceId>,
-    line: Option<crate::graph::item_arena::SourceId>,
+    src: Option<SourceId>,
+    line: Option<SourceId>,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {
     let depth = pop_required(stack);
     let source = pop_required(stack);
     let target = pop_required(stack);
-    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-        CloneSpriteActionItem::new(src, line, source, target, depth),
-    )));
+    stack.add_to_output(alloc_current(Box::new(CloneSpriteActionItem::new(
+        src, line, source, target, depth,
+    ))));
 }
 
 /// StartDrag pops with the zero-constrain check.
 pub fn start_drag(
-    src: Option<crate::graph::item_arena::SourceId>,
-    line: Option<crate::graph::item_arena::SourceId>,
+    src: Option<SourceId>,
+    line: Option<SourceId>,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {
     let target = pop_required(stack);
     let lock_center = pop_required(stack);
     let constrain = pop_required(stack);
-    let literal_constrain = crate::graph::unit_arena::must_rc(constrain)
+    let literal_constrain = must_rc(constrain)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
         .is_some()
-        || crate::graph::unit_arena::must_rc(constrain)
+        || must_rc(constrain)
             .as_any()
             .downcast_ref::<TrueItem>()
             .is_some()
-        || crate::graph::unit_arena::must_rc(constrain)
+        || must_rc(constrain)
             .as_any()
             .downcast_ref::<FalseItem>()
             .is_some();
     // Java Double.compare(result, 0) == 0.
     let has_constrains = !(literal_constrain
-        && crate::graph::item_arena::with_item(constrain, |item| item.get_result())
+        && with_item(constrain, |item| item.get_result())
             .unwrap_or_default()
             .is_some_and(|result| to_number_as2(&result).to_bits() == 0.0f64.to_bits()));
     let (x1, y1, x2, y2) = if has_constrains {
@@ -322,7 +288,15 @@ pub fn start_drag(
     } else {
         (None, None, None, None)
     };
-    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-        StartDragActionItem::new(src, line, target, lock_center, constrain, x1, y1, x2, y2),
-    )));
+    stack.add_to_output(alloc_current(Box::new(StartDragActionItem::new(
+        src,
+        line,
+        target,
+        lock_center,
+        constrain,
+        x1,
+        y1,
+        x2,
+        y2,
+    ))));
 }

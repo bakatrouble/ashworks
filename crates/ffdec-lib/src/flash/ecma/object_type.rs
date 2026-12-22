@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
+use crate::flash::ecma::ecma_script::java_parse_double;
 use crate::graph::model::callable::Callable;
 
 /// ECMA object value (Java `ObjectType`).
@@ -179,7 +180,7 @@ impl ObjectType {
         let value = if self.display.is_empty() {
             0.0
         } else {
-            crate::flash::ecma::ecma_script::java_parse_double(&self.display)
+            java_parse_double(&self.display)
         };
         self.cached_number.set(Some(value));
         value

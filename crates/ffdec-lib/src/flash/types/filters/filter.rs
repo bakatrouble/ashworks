@@ -14,6 +14,7 @@ use super::drop_shadow_filter::DropShadowFilter;
 use super::glow_filter::GlowFilter;
 use super::gradient_bevel_filter::GradientBevelFilter;
 use super::gradient_glow_filter::GradientGlowFilter;
+use std::f64::consts::PI;
 
 /// Shared FILTER state (Java `FILTER.id` +
 /// `@Internal enabled`, default true).
@@ -37,7 +38,7 @@ impl FilterBase {
 /// Default angle (Java `45 * Math.PI / 180`).
 #[must_use]
 pub fn default_angle() -> f64 {
-    45.0 * std::f64::consts::PI / 180.0
+    45.0 * PI / 180.0
 }
 
 /// Filter (Java abstract `FILTER` → enum).

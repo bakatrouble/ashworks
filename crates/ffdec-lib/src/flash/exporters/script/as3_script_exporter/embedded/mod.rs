@@ -51,6 +51,8 @@ use super::{IGNORE_CLIKE_PACKAGES, is_font_tag, is_image_tag, is_sound_tag};
 
 mod assets_swf;
 
+use crate::flash::exporters::sound_exporter::sound_format::MP3;
+use crate::flash::tags::define_font4_tag::DefineFont4Tag;
 pub use assets_swf::synthesize_assets_swf;
 
 /// Assets directory prefix for returned file
@@ -154,7 +156,7 @@ pub fn export_embedded_assets(
             }
             if is_sound_tag(character)
                 && let ResolvedTag::DefineSound(tag) = character
-                && tag.sound_format == crate::flash::exporters::sound_exporter::sound_format::MP3
+                && tag.sound_format == MP3
             {
                 sound_tags.push(tag);
             }
@@ -203,7 +205,7 @@ pub fn export_embedded_assets(
     ret.extend(export_font_files(swf, &prefix, &ttf_fonts, &cff_fonts));
 
     if !asset_tags.is_empty()
-        && let Some(bytes) = assets_swf::synthesize_assets_swf(swf, &asset_tags)
+        && let Some(bytes) = synthesize_assets_swf(swf, &asset_tags)
     {
         ret.push(ExportedFile {
             file_name: format!("{prefix}assets.swf"),
@@ -234,7 +236,7 @@ fn export_font_files(
     swf: &Swf,
     prefix: &str,
     ttf_fonts: &[FontTagRef<'_>],
-    cff_fonts: &[&crate::flash::tags::define_font4_tag::DefineFont4Tag],
+    cff_fonts: &[&DefineFont4Tag],
 ) -> Vec<ExportedFile> {
     let mut ret: Vec<ExportedFile> = Vec::new();
     for font in ttf_fonts {
@@ -296,11 +298,7 @@ fn export_image_files(
 fn asset_tag(character: &ResolvedTag) -> Option<&ResolvedTag> {
     match character {
         ResolvedTag::DefineSprite(_) => Some(character),
-        ResolvedTag::DefineSound(tag)
-            if tag.sound_format != crate::flash::exporters::sound_exporter::sound_format::MP3 =>
-        {
-            Some(character)
-        }
+        ResolvedTag::DefineSound(tag) if tag.sound_format != MP3 => Some(character),
         _ => None,
     }
 }

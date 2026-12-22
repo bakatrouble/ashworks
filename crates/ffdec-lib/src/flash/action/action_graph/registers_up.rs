@@ -11,6 +11,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use crate::graph::graph::print_state::is_block_stmt;
+use crate::ir::query::children;
 use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 
 /// Makes define registers up (Java
@@ -232,7 +233,7 @@ fn visit_register_define_expr(
     if matches!(expr.kind, ExprKind::As2Function { .. }) {
         return;
     }
-    for child in crate::ir::query::children(expr) {
+    for child in children(expr) {
         visit_register_define_expr(&child, list, defined_registers, seen, ri);
     }
 }

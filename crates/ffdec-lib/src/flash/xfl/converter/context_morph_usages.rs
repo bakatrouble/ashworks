@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, HashSet};
 use crate::flash::tags::resolved_tag::ResolvedTag;
 
 use super::character::character_id;
+use crate::flash::types::matrix::Matrix;
 
 /// Multi-usage morph shapes (Java
 /// `getMultiUsageMorphShapes` +
@@ -117,7 +118,7 @@ pub(super) fn insert_placed(ret: &mut HashSet<i32>, has_character: bool, charact
     clippy::float_cmp,
     reason = "Java MATRIX.isEmpty scale/skew zero checks"
 )]
-pub(super) fn matrix_nonempty(matrix: &crate::flash::types::matrix::Matrix) -> bool {
+pub(super) fn matrix_nonempty(matrix: &Matrix) -> bool {
     matrix.translate_x != 0
         || matrix.translate_y != 0
         || (matrix.has_scale && (matrix.scale_x != 1.0 || matrix.scale_y != 1.0))

@@ -20,6 +20,9 @@ use crate::flash::abc::avm2::model::avm2_item::format_property::{
     get_lexical_package_property_name, is_valid_as3_name,
 };
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::item_arena::with_item;
+use crate::graph::type_item::TypeItem;
 
 impl FullMultinameAvm2Item {
     /// Appends the full multiname form (Java `appendTo`
@@ -35,7 +38,7 @@ impl FullMultinameAvm2Item {
         &self,
         local_data: &LocalData,
         after_dot: bool,
-        parent_type: Option<&crate::graph::type_item::TypeItem>,
+        parent_type: Option<&TypeItem>,
         _is_static: bool,
     ) -> ItemTokens {
         let constants = local_data.constants_avm2.as_deref();
@@ -48,7 +51,7 @@ impl FullMultinameAvm2Item {
         let ns_toks: String = self.namespace.as_ref().map_or_default(|namespace| {
             format!(
                 "{}::",
-                crate::graph::item_arena::with_item(*namespace, |item| item.tokens(local_data))
+                with_item(*namespace, |item| item.tokens(local_data))
                     .unwrap_or_default()
                     .render_as3()
             )
@@ -58,7 +61,7 @@ impl FullMultinameAvm2Item {
             // other branches with identical bodies.
             return ItemTokens::literal_as3(&format!(
                 "{at_toks}{ns_toks}[{}]",
-                crate::graph::item_arena::with_item(*name, |item| item.tokens(local_data))
+                with_item(*name, |item| item.tokens(local_data))
                     .unwrap_or_default()
                     .render_as3()
             ));
@@ -123,20 +126,13 @@ impl FullMultinameAvm2Item {
             let mut local_namespace = false;
             let global_namespace =
                 constants.find_custom_ns_of_multiname(self.multiname_index, -1, -1);
-            if custom_ns.is_none()
-                && global_namespace
-                    .as_ref()
-                    .is_none_or(crate::graph::dotted_chain::DottedChain::is_empty)
-            {
+            if custom_ns.is_none() && global_namespace.as_ref().is_none_or(DottedChain::is_empty) {
                 let mut resolved = constants.find_custom_ns_of_multiname(
                     self.multiname_index,
                     local_data.class_index,
                     -1,
                 );
-                if resolved
-                    .as_ref()
-                    .is_none_or(crate::graph::dotted_chain::DottedChain::is_empty)
-                {
+                if resolved.as_ref().is_none_or(DottedChain::is_empty) {
                     resolved = generated_namespace_for_multiname(
                         local_data,
                         constants,
@@ -175,14 +171,7 @@ impl FullMultinameAvm2Item {
                     // printIdentifier(swf, used, true, nsname);
                     // SWF None + cloned used set (FindDef doc).
                     let mut used = local_data.used_deobfuscations.clone();
-                    let identifier =
-                        crate::flash::identifiers_deobfuscation::print::print_identifier(
-                            None,
-                            &mut used,
-                            true,
-                            &ns_name,
-                            &[],
-                        );
+                    let identifier = print_identifier(None, &mut used, true, &ns_name, &[]);
                     prefix_toks = format!("{identifier}::");
                 } else if is_ambiguous.is_some()
                     && let Some((kind, _)) =

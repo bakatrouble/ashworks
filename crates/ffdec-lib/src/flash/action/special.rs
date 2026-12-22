@@ -30,6 +30,8 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::swf4::ActionJump;
+use crate::flash::action::execute::execute_action;
+use crate::flash::action::local_data_area::LocalDataArea;
 
 /// End action (Java `ActionEnd`): appended by the reader
 /// as the list terminator; ignored and an exit.
@@ -69,11 +71,8 @@ impl Action for ActionEnd {
         Box::new(self.clone())
     }
 
-    fn action_execute(
-        &self,
-        lda: &mut crate::flash::action::local_data_area::LocalDataArea,
-    ) -> bool {
-        crate::flash::action::execute::execute_action(self, lda)
+    fn action_execute(&self, lda: &mut LocalDataArea) -> bool {
+        execute_action(self, lda)
     }
 
     fn as_any(&self) -> &dyn Any {

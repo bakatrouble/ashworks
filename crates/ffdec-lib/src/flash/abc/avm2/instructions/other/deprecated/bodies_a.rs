@@ -20,6 +20,10 @@ pub mod coerce_b_ins {
 
     use crate::flash::EcmaValue;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CoerceB;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::type_item::TypeItem;
 
     /// CoerceBIns instruction behavior (Java `CoerceBIns`).
@@ -27,15 +31,9 @@ pub mod coerce_b_ins {
 
     impl InsBehavior for CoerceBIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CoerceB,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CoerceB,
-                )
-            })
+            instruction_set_at(CoerceB)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CoerceB))
         }
 
         fn execute(
@@ -65,10 +63,8 @@ pub mod coerce_b_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::boolean(),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::boolean())))
         }
     }
 
@@ -93,6 +89,10 @@ pub mod coerce_d_ins {
 
     use crate::flash::EcmaValue;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CoerceD;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::type_item::TypeItem;
 
     /// CoerceDIns instruction behavior (Java `CoerceDIns`).
@@ -100,15 +100,9 @@ pub mod coerce_d_ins {
 
     impl InsBehavior for CoerceDIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CoerceD,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CoerceD,
-                )
-            })
+            instruction_set_at(CoerceD)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CoerceD))
         }
 
         fn execute(
@@ -138,10 +132,8 @@ pub mod coerce_d_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::number(),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::number())))
         }
     }
 
@@ -166,6 +158,10 @@ pub mod coerce_i_ins {
 
     use crate::flash::EcmaValue;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CoerceI;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::type_item::TypeItem;
 
     /// CoerceIIns instruction behavior (Java `CoerceIIns`).
@@ -173,15 +169,9 @@ pub mod coerce_i_ins {
 
     impl InsBehavior for CoerceIIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CoerceI,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CoerceI,
-                )
-            })
+            instruction_set_at(CoerceI)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CoerceI))
         }
 
         fn execute(
@@ -211,10 +201,8 @@ pub mod coerce_i_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::int(),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::int())))
         }
     }
 
@@ -239,6 +227,10 @@ pub mod coerce_u_ins {
 
     use crate::flash::EcmaValue;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CoerceU;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::type_item::TypeItem;
 
     /// CoerceUIns instruction behavior (Java `CoerceUIns`).
@@ -246,15 +238,9 @@ pub mod coerce_u_ins {
 
     impl InsBehavior for CoerceUIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CoerceU,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CoerceU,
-                )
-            })
+            instruction_set_at(CoerceU)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CoerceU))
         }
 
         fn execute(
@@ -284,10 +270,8 @@ pub mod coerce_u_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::uint(),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::uint())))
         }
     }
 

@@ -13,23 +13,19 @@ pub mod decode_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Decode;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// DecodeIns instruction behavior (Java `DecodeIns`).
     pub struct DecodeIns;
 
     impl InsBehavior for DecodeIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Decode,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Decode,
-                )
-            })
+            instruction_set_at(Decode)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Decode))
         }
 
         fn verify(
@@ -74,23 +70,19 @@ pub mod del_descendants_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::DelDescendants;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// DelDescendantsIns instruction behavior (Java `DelDescendantsIns`).
     pub struct DelDescendantsIns;
 
     impl InsBehavior for DelDescendantsIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::DelDescendants,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::DelDescendants,
-                )
-            })
+            instruction_set_at(DelDescendants)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DelDescendants))
         }
 
         fn verify(
@@ -135,23 +127,19 @@ pub mod delete_property_late_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::DeletePropertyLate;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// DeletePropertyLateIns instruction behavior (Java `DeletePropertyLateIns`).
     pub struct DeletePropertyLateIns;
 
     impl InsBehavior for DeletePropertyLateIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::DeletePropertyLate,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::DeletePropertyLate,
-                )
-            })
+            instruction_set_at(DeletePropertyLate)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DeletePropertyLate))
         }
 
         fn verify(
@@ -196,23 +184,19 @@ pub mod double_to_atom_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::DoubleToAtom;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// DoubleToAtomIns instruction behavior (Java `DoubleToAtomIns`).
     pub struct DoubleToAtomIns;
 
     impl InsBehavior for DoubleToAtomIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::DoubleToAtom,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::DoubleToAtom,
-                )
-            })
+            instruction_set_at(DoubleToAtom)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DoubleToAtom))
         }
 
         fn verify(
@@ -257,23 +241,19 @@ pub mod find_prop_global_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::FindPropGlobal;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// FindPropGlobalIns instruction behavior (Java `FindPropGlobalIns`).
     pub struct FindPropGlobalIns;
 
     impl InsBehavior for FindPropGlobalIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::FindPropGlobal,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::FindPropGlobal,
-                )
-            })
+            instruction_set_at(FindPropGlobal)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(FindPropGlobal))
         }
 
         fn verify(
@@ -325,13 +305,14 @@ pub mod find_prop_global_strict_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// FindPropGlobalStrictIns instruction behavior (Java `FindPropGlobalStrictIns`).
     pub struct FindPropGlobalStrictIns;
 
     impl InsBehavior for FindPropGlobalStrictIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(0x5B)
+            instruction_set_at(0x5B)
                 .cloned()
                 .unwrap_or_else(|| InstructionDefinition::unknown(0x5B))
         }

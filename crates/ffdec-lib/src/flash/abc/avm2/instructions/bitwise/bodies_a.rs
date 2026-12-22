@@ -19,22 +19,19 @@ pub mod bit_and_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::BitAnd;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::bit_and_avm2_item::BitAndAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Bitwise AND instruction behavior (Java `BitAndIns`).
     pub struct BitAndIns;
 
     impl InsBehavior for BitAndIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::BitAnd,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::BitAnd,
-                )
-            })
+            instruction_set_at(BitAnd)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(BitAnd))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -56,7 +53,7 @@ pub mod bit_and_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -108,22 +105,19 @@ pub mod bit_not_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::BitNot;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::bit_not_avm2_item::BitNotAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Bitwise NOT instruction behavior (Java `BitNotIns`).
     pub struct BitNotIns;
 
     impl InsBehavior for BitNotIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::BitNot,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::BitNot,
-                )
-            })
+            instruction_set_at(BitNot)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(BitNot))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -137,7 +131,7 @@ pub mod bit_not_ins {
                 crate::ir::UnOp::BitNot,
                 operand_ir,
                 None,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -187,22 +181,19 @@ pub mod bit_or_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::BitOr;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::bit_or_avm2_item::BitOrAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Bitwise OR instruction behavior (Java `BitOrIns`).
     pub struct BitOrIns;
 
     impl InsBehavior for BitOrIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::BitOr,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::BitOr,
-                )
-            })
+            instruction_set_at(BitOr)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(BitOr))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -224,7 +215,7 @@ pub mod bit_or_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -276,22 +267,19 @@ pub mod bit_xor_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::BitXor;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::bit_xor_avm2_item::BitXorAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Bitwise XOR instruction behavior (Java `BitXorIns`).
     pub struct BitXorIns;
 
     impl InsBehavior for BitXorIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::BitXor,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::BitXor,
-                )
-            })
+            instruction_set_at(BitXor)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(BitXor))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -313,7 +301,7 @@ pub mod bit_xor_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 

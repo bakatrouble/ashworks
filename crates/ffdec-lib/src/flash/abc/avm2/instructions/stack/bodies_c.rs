@@ -17,27 +17,24 @@ pub mod push_null_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushNull;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Push-null instruction behavior (Java `PushNullIns`).
     pub struct PushNullIns;
 
     impl InsBehavior for PushNullIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushNull,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushNull,
-                )
-            })
+            instruction_set_at(PushNull)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushNull))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(
+                alloc_current(Box::new(NullAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                 ))),
@@ -87,40 +84,38 @@ pub mod push_scope_ins {
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
     use crate::graph::graph_target_item::GraphTargetItem;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushScope;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+    use crate::graph::unit_arena::must_rc;
 
     /// Push-scope instruction behavior (Java `PushScopeIns`).
     pub struct PushScopeIns;
 
     impl InsBehavior for PushScopeIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushScope,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushScope,
-                )
-            })
+            instruction_set_at(PushScope)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushScope))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let top = ctx.pop_required();
             // Hack for catch inside catch (Java): unregister this
             // getlocal's usages from setLocalPosToGetLocalPos.
-            if let Some(local_reg) = crate::graph::unit_arena::must_rc(top).as_any().downcast_ref::<crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item>()
-                    && let Some(src) = local_reg.get_src()
-                    && let Some(code) = &ctx.code
-                    && let Ok(get_local_ip) = code.adr2pos(src.get_address())
-                {
-                    let mut usages = ctx.set_local_pos_to_get_local_pos.borrow_mut();
-                    for set in usages.values_mut() {
-                        set.remove(&get_local_ip);
-                    }
+            if let Some(local_reg) = must_rc(top).as_any().downcast_ref::<LocalRegAvm2Item>()
+                && let Some(src) = local_reg.get_src()
+                && let Some(code) = &ctx.code
+                && let Ok(get_local_ip) = code.adr2pos(src.get_address())
+            {
+                let mut usages = ctx.set_local_pos_to_get_local_pos.borrow_mut();
+                for set in usages.values_mut() {
+                    set.remove(&get_local_ip);
                 }
+            }
             ctx.local_scope_stack.push(top);
         }
 
@@ -180,22 +175,20 @@ pub mod push_short_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushShort;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::stack::push_integer_type_ins::PushIntegerTypeIns;
     use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Push-short instruction behavior (Java `PushShortIns`).
     pub struct PushShortIns;
 
     impl InsBehavior for PushShortIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushShort,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushShort,
-                )
-            })
+            instruction_set_at(PushShort)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushShort))
         }
 
         #[expect(
@@ -204,7 +197,7 @@ pub mod push_short_ins {
         )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
+                alloc_current(Box::new(IntegerValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     i32::from(ctx.operand(0) as i16),
@@ -246,10 +239,7 @@ pub mod push_short_ins {
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::stack::push_integer_type_ins::PushIntegerTypeIns
-        for PushShortIns
-    {
-    }
+    impl PushIntegerTypeIns for PushShortIns {}
 }
 
 pub mod push_string_ins {
@@ -266,27 +256,24 @@ pub mod push_string_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushString;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Push-string instruction behavior (Java `PushStringIns`).
     pub struct PushStringIns;
 
     impl InsBehavior for PushStringIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushString,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushString,
-                )
-            })
+            instruction_set_at(PushString)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushString))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
+                alloc_current(Box::new(StringAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     ctx.local_data

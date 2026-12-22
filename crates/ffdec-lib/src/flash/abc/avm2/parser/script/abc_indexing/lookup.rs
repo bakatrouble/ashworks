@@ -18,6 +18,8 @@ use ash_abc_core::structured::Abc;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
 use super::{AbcIndexing, ClassDefKey, ClassIndexRec, PropertyDef, PropertyNsDef, TraitIndexRec};
+use crate::flash::exporters::script::dependency_parser::abc_ns_value_to_name;
+use crate::graph::dotted_chain::DottedChain;
 
 impl AbcIndexing {
     /// Finds a class by type name (Java
@@ -192,11 +194,9 @@ impl AbcIndexing {
     /// map, then the parent index; `None`
     /// when unmapped (Java `null`).
     #[must_use]
-    pub fn ns_value_to_name(&self, value: &str) -> Option<crate::graph::dotted_chain::DottedChain> {
+    pub fn ns_value_to_name(&self, value: &str) -> Option<DottedChain> {
         for abc in &self.abcs {
-            let ret = crate::flash::exporters::script::dependency_parser::abc_ns_value_to_name(
-                abc, value,
-            );
+            let ret = abc_ns_value_to_name(abc, value);
             if !ret.is_empty() {
                 return Some(ret);
             }

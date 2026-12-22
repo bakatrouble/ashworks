@@ -25,6 +25,8 @@ use super::swf7::field::ActionDefineFunction2;
 
 pub mod flow;
 
+use crate::graph::item_arena::SourceId;
+use crate::graph::unit_arena::must_source_rc;
 use flow::Flow;
 
 /// Register reads per write (Java `ActionRegisterUsage`).
@@ -40,7 +42,7 @@ impl ActionRegisterUsage {
         let mut ret = Self { reads: Vec::new() };
         if start_ip > 0 {
             let prev = code.get(start_ip - 1);
-            let prev_rc = crate::graph::unit_arena::must_source_rc(prev);
+            let prev_rc = must_source_rc(prev);
             let any = prev_rc.source_as_any();
             if any.downcast_ref::<ActionDefineFunction>().is_none()
                 && any.downcast_ref::<ActionDefineFunction2>().is_none()
@@ -81,7 +83,7 @@ impl ActionRegisterUsage {
                 }
                 if let Some(action) = &flow.nodes[node].action
                     && !action.is_ignored()
-                    && let Some(push) = crate::graph::unit_arena::must_source_rc(*action)
+                    && let Some(push) = must_source_rc(*action)
                         .source_as_any()
                         .downcast_ref::<ActionPush>()
                 {
@@ -128,10 +130,7 @@ impl ActionRegisterUsage {
     /// Matching is by action address (documented
     /// deviation: Java identity).
     #[must_use]
-    pub fn get_reads(
-        &self,
-        store: crate::graph::item_arena::SourceId,
-    ) -> Option<&[GraphSourceItemPos]> {
+    pub fn get_reads(&self, store: SourceId) -> Option<&[GraphSourceItemPos]> {
         let address = store.get_address();
         self.reads
             .iter()

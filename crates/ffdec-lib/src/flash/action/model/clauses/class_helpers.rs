@@ -7,23 +7,24 @@
 use super::super::get_member_action_item::GetMemberActionItem;
 use super::super::get_variable_action_item::GetVariableActionItem;
 use super::super::set_member_action_item::SetMemberActionItem;
+use crate::flash::action::parser::script::variable_action_item::VariableActionItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::with_item_mut;
 
 /// Java `isThis` check: a `VariableActionItem` named
 /// `this`.
-fn is_this(item: crate::graph::item_arena::ItemId) -> bool {
-    crate::graph::item_arena::with_item(item, |item| {
+fn is_this(item: ItemId) -> bool {
+    with_item(item, |item| {
         item.as_any()
-            .downcast_ref::<crate::flash::action::parser::script::variable_action_item::VariableActionItem>()
+            .downcast_ref::<VariableActionItem>()
             .is_some_and(|var| var.get_variable_name() == "this")
     })
     .unwrap_or_default()
 }
 
-pub(super) fn detect_uninitialized_vars(
-    item_id: crate::graph::item_arena::ItemId,
-    ret: &mut Vec<crate::graph::item_arena::ItemId>,
-) {
-    let subs = crate::graph::item_arena::with_item(item_id, |item| {
+pub(super) fn detect_uninitialized_vars(item_id: ItemId, ret: &mut Vec<ItemId>) {
+    let subs = with_item(item_id, |item| {
         if let Some(member) = item.as_any().downcast_ref::<GetMemberActionItem>()
             && is_this(member.object)
         {
@@ -42,10 +43,10 @@ pub(super) fn detect_uninitialized_vars(
     }
 }
 
-pub(super) fn make_print_obfuscated(root: crate::graph::item_arena::ItemId) {
+pub(super) fn make_print_obfuscated(root: ItemId) {
     let mut stack = vec![root];
     while let Some(id) = stack.pop() {
-        let object_id = crate::graph::item_arena::with_item_mut(id, |current| {
+        let object_id = with_item_mut(id, |current| {
             if let Some(member) = current.as_any_mut().downcast_mut::<GetMemberActionItem>() {
                 member.print_obfuscated_member_name = true;
                 Some(member.object)

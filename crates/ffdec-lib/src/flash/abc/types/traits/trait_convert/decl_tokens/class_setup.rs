@@ -20,6 +20,8 @@ use crate::ir::{As3MethodBody, As3MethodKind, Stmt};
 
 use super::common::{adjusted_fqn, owned_parameters};
 use super::shadow::{inherited_shadow_names, shadow_reinsert_stmts};
+use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
+use crate::flash::abc::types::method_cache::cached_or_convert;
 
 type InitializerCaches = (
     Option<Rc<ash_abc_core::structured::MethodBody>>,
@@ -60,27 +62,26 @@ pub(super) fn cached_initializers(
             is_static: true,
             initializer: TRAIT_CLASS_INITIALIZER,
         };
-        crate::flash::abc::types::method_cache::cached_or_convert(convert_data, key, |cd| {
+        cached_or_convert(convert_data, key, |cd| {
             let mut seen: HashSet<i32> = HashSet::new();
             let used = HashSet::new();
-            let (items, local_reg_names) =
-                crate::flash::abc::types::method_body::convert_method_body_items_with_names(
-                    abc,
-                    abc_index,
-                    body_rc,
-                    swf_version,
-                    script_index,
-                    class_index,
-                    cd,
-                    vec![body_rc.clone()],
-                    "",
-                    fully_qualified_names,
-                    true,
-                    TRAIT_CLASS_INITIALIZER,
-                    Some(class.traits.clone()),
-                    &mut seen,
-                    &used,
-                );
+            let (items, local_reg_names) = convert_method_body_items_with_names(
+                abc,
+                abc_index,
+                body_rc,
+                swf_version,
+                script_index,
+                class_index,
+                cd,
+                vec![body_rc.clone()],
+                "",
+                fully_qualified_names,
+                true,
+                TRAIT_CLASS_INITIALIZER,
+                Some(class.traits.clone()),
+                &mut seen,
+                &used,
+            );
             CachedMethod {
                 body: items,
                 seen_methods: seen,
@@ -108,27 +109,26 @@ pub(super) fn cached_initializers(
                 is_static: false,
                 initializer: TRAIT_INSTANCE_INITIALIZER,
             };
-            crate::flash::abc::types::method_cache::cached_or_convert(convert_data, key, |cd| {
+            cached_or_convert(convert_data, key, |cd| {
                 let mut seen: HashSet<i32> = HashSet::new();
                 let used = HashSet::new();
-                let (items, local_reg_names) =
-                    crate::flash::abc::types::method_body::convert_method_body_items_with_names(
-                        abc,
-                        abc_index,
-                        body_rc,
-                        swf_version,
-                        script_index,
-                        class_index,
-                        cd,
-                        vec![body_rc.clone()],
-                        "",
-                        fully_qualified_names,
-                        false,
-                        TRAIT_INSTANCE_INITIALIZER,
-                        Some(instance.traits.clone()),
-                        &mut seen,
-                        &used,
-                    );
+                let (items, local_reg_names) = convert_method_body_items_with_names(
+                    abc,
+                    abc_index,
+                    body_rc,
+                    swf_version,
+                    script_index,
+                    class_index,
+                    cd,
+                    vec![body_rc.clone()],
+                    "",
+                    fully_qualified_names,
+                    false,
+                    TRAIT_INSTANCE_INITIALIZER,
+                    Some(instance.traits.clone()),
+                    &mut seen,
+                    &used,
+                );
                 CachedMethod {
                     body: items,
                     seen_methods: seen,
@@ -197,7 +197,7 @@ pub(super) fn constructor_stmt(
             pool,
             abc,
             method,
-            iinit.map(std::rc::Rc::as_ref),
+            iinit.map(Rc::as_ref),
             fully_qualified_names,
         )
     });

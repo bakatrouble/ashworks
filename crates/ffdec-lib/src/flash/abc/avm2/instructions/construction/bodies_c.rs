@@ -18,25 +18,24 @@ pub mod new_array_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::NewArray;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
     use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
     use crate::graph::graph_target_item::GraphTargetItem;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::model::pop_item::PopItem;
+    use crate::graph::unit_arena::must_rc;
 
     /// NewArray instruction behavior (Java `NewArrayIns`).
     pub struct NewArrayIns;
 
     impl InsBehavior for NewArrayIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::NewArray,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::NewArray,
-                )
-            })
+            instruction_set_at(NewArray)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(NewArray))
         }
 
         fn execute(
@@ -58,23 +57,16 @@ pub mod new_array_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             let mut args_ir: Vec<crate::ir::ExprRef> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, item_ir) = ctx.pop_entry_required();
                 // No PopItems in this loop (upstream comment).
-                if crate::graph::unit_arena::must_rc(item)
-                    .as_any()
-                    .downcast_ref::<PopItem>()
-                    .is_some()
-                {
+                if must_rc(item).as_any().downcast_ref::<PopItem>().is_some() {
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
-                        crate::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(
-                            Some(ins_rc),
-                            line,
-                        ))),
+                        alloc_current(Box::new(NullAvm2Item::new(Some(ins_rc), line))),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
                     );
@@ -87,7 +79,7 @@ pub mod new_array_ins {
                 NewArrayAvm2Item::new(Some(ctx.ins_rc()), ctx.line_start_instruction.clone(), args);
             let line = old_item.get_line();
             ctx.stack.push_ir(
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
                 crate::ir::Expr::at(crate::ir::ExprKind::ArrayLit(args_ir), line),
             );
         }
@@ -121,22 +113,19 @@ pub mod new_catch_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::NewCatch;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// NewCatch instruction behavior (Java `NewCatchIns`).
     pub struct NewCatchIns;
 
     impl InsBehavior for NewCatchIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::NewCatch,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::NewCatch,
-                )
-            })
+            instruction_set_at(NewCatch)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(NewCatch))
         }
 
         #[expect(
@@ -154,9 +143,7 @@ pub mod new_catch_ins {
                 .and_then(|body| body.exceptions.get(ex_info).cloned())
                 .expect("newcatch exception index in method body");
             ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    ExceptionAvm2Item::new(exception),
-                )));
+                .push(alloc_current(Box::new(ExceptionAvm2Item::new(exception))));
         }
 
         fn stack_push_count(
@@ -180,24 +167,24 @@ pub mod new_class_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::NewClass;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::unparsed_avm2_item::UnparsedAvm2Item;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::item_arena::current_arena;
+    use crate::graph::item_arena::with_item;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
     use crate::graph::model::set_temporary_item::SetTemporaryItem;
+    use crate::graph::unit_arena::must_rc;
 
     /// NewClass instruction behavior (Java `NewClassIns`).
     pub struct NewClassIns;
 
     impl InsBehavior for NewClassIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::NewClass,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::NewClass,
-                )
-            })
+            instruction_set_at(NewClass)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(NewClass))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -208,7 +195,7 @@ pub mod new_class_ins {
                 {
                     {
                         ctx.output.last().and_then(|id| {
-                            crate::graph::item_arena::current_arena().and_then(|arena| {
+                            current_arena().and_then(|arena| {
                                 arena
                                     .borrow()
                                     .get(*id)
@@ -220,9 +207,7 @@ pub mod new_class_ins {
                     }
                 }
             };
-            if let Some(ds) = crate::graph::unit_arena::must_rc(obj)
-                .as_any()
-                .downcast_ref::<DuplicateSourceItem>()
+            if let Some(ds) = must_rc(obj).as_any().downcast_ref::<DuplicateSourceItem>()
                 && st_temp == Some(ds.temp_index)
             {
                 ctx.output.pop();
@@ -235,10 +220,9 @@ pub mod new_class_ins {
             // the printing local data with class_index set.
             let mut local_data = ctx.local_data.clone();
             local_data.class_index = cls_index;
-            let base_type =
-                crate::graph::item_arena::with_item(obj, |item| item.tokens(&local_data))
-                    .unwrap_or_default()
-                    .render_as3();
+            let base_type = with_item(obj, |item| item.tokens(&local_data))
+                .unwrap_or_default()
+                .render_as3();
 
             let class_name = ctx
                 .local_data
@@ -263,14 +247,11 @@ pub mod new_class_ins {
                 })
                 .unwrap_or_default();
 
-            ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    UnparsedAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        format!("\u{00a7}\u{00a7}newclass({class_name},{base_type})"),
-                    ),
-                )));
+            ctx.stack.push(alloc_current(Box::new(UnparsedAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                format!("\u{00a7}\u{00a7}newclass({class_name},{base_type})"),
+            ))));
         }
 
         fn stack_pop_count(
@@ -304,7 +285,10 @@ pub mod new_function_ins {
 
     use std::rc::Rc;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::NewFunction;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::scope_stack::ScopeStack;
 
     /// NewFunction instruction behavior (Java
@@ -313,15 +297,9 @@ pub mod new_function_ins {
 
     impl InsBehavior for NewFunctionIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::NewFunction,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::NewFunction,
-                )
-            })
+            instruction_set_at(NewFunction)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(NewFunction))
         }
 
         #[expect(
@@ -346,7 +324,7 @@ pub mod new_function_ins {
                 .clone()
                 .expect("newfunction requires abc in local data");
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(NewFunctionAvm2Item::new(
+                alloc_current(Box::new(NewFunctionAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     String::new(),

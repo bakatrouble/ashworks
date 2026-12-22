@@ -6,6 +6,7 @@
 use ash_xfl::{MotionKeyframe, MotionProperty, RawAttrs};
 
 use crate::flash::xfl::classic_tween_detector::Sample;
+use crate::flash::xfl::filter_tween_detector::FilterChannel;
 use crate::flash::xfl::filter_tween_detector::strength_percent;
 
 fn base_attrs() -> RawAttrs {
@@ -192,7 +193,7 @@ fn filter_key_property(
 }
 
 fn gradient_property(
-    filter: &crate::flash::xfl::filter_tween_detector::FilterChannel,
+    filter: &FilterChannel,
     samples: &[Sample],
     start: usize,
     end: usize,

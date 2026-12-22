@@ -24,6 +24,10 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::with_item;
 
 /// Get-slot item (Java `GetSlotAVM2Item`).
 #[derive(Debug)]
@@ -33,13 +37,13 @@ pub struct GetSlotAvm2Item {
     /// `None` for Java null).
     pub slot_name_index: Option<i32>,
     /// Scope (Java `scope`).
-    pub scope: crate::graph::item_arena::ItemId,
+    pub scope: ItemId,
     /// Slot object (Java `slotObject`).
-    pub slot_object: crate::graph::item_arena::ItemId,
+    pub slot_object: ItemId,
     /// Slot index (Java `slotIndex`).
     pub slot_index: i32,
     /// Slot type (Java `slotType`).
-    pub slot_type: Option<crate::graph::item_arena::ItemId>,
+    pub slot_type: Option<ItemId>,
 }
 
 impl GetSlotAvm2Item {
@@ -47,7 +51,7 @@ impl GetSlotAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             slot_name_index: self.slot_name_index,
@@ -81,11 +85,11 @@ impl GetSlotAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        scope: crate::graph::item_arena::ItemId,
-        slot_object: crate::graph::item_arena::ItemId,
+        scope: ItemId,
+        slot_object: ItemId,
         slot_index: i32,
         slot_name_index: Option<i32>,
-        slot_type: Option<crate::graph::item_arena::ItemId>,
+        slot_type: Option<ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -102,7 +106,7 @@ impl GetSlotAvm2Item {
     pub fn get_name_as_str(&self, local_data: &LocalData) -> String {
         match self.slot_name_index {
             None => {
-                let object = crate::graph::item_arena::with_item(self.slot_object, |item| {
+                let object = with_item(self.slot_object, |item| {
                     item.tokens(local_data).render_as3()
                 })
                 .unwrap_or_default();
@@ -123,8 +127,8 @@ impl GetSlotAvm2Item {
 
     /// Slot name tokens (Java `getName`).
     #[must_use]
-    pub fn name_tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
-        crate::graph::item_tokens::ItemTokens::literal_as3(&self.get_name_as_str(local_data))
+    pub fn name_tokens(&self, local_data: &LocalData) -> ItemTokens {
+        ItemTokens::literal_as3(&self.get_name_as_str(local_data))
     }
 
     /// Java `hashCode()` (`67`-based over scope and slot
@@ -148,10 +152,7 @@ impl GraphTargetItem for GetSlotAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -180,10 +181,7 @@ impl GraphTargetItem for GetSlotAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         match &self.slot_type {
             Some(slot_type) => *slot_type,
             None => TypeItem::unbounded_boxed(),
@@ -194,7 +192,7 @@ impl GraphTargetItem for GetSlotAvm2Item {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<GetSlotAvm2Item>()
@@ -204,18 +202,12 @@ impl GraphTargetItem for GetSlotAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

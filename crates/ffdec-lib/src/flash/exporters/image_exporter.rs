@@ -31,6 +31,7 @@ use super::exported_file::{ExportedFile, character_export_file_name, make_file_n
 use super::image_formats::{ImageFormat, encode_image, sniff_jpeg};
 use super::image_pixel_data::{self, ImagePixelError};
 use super::modes::image_export_mode::ImageExportMode;
+use crate::flash::helpers::jpeg_fixer::fix_jpeg;
 
 /// An exportable image tag (Java `ImageTag` implementors
 /// covered here; profile images are separate seams).
@@ -174,7 +175,7 @@ impl ImageTagRef<'_> {
                     Some(tables) if !tables.is_empty() => {
                         let mut joined = tables.to_vec();
                         joined.extend_from_slice(&data);
-                        Some(crate::flash::helpers::jpeg_fixer::fix_jpeg(&joined))
+                        Some(fix_jpeg(&joined))
                     }
                     _ => Some(data),
                 }

@@ -25,6 +25,8 @@ use super::super::action_item::{
     ActionItem, ActionItemBase, append_no_quotes_tokens, is_valid_name, print_identifier,
     strip_quotes_tokens, to_string_no_quotes_text,
 };
+use crate::graph::graph_target_item::block_tokens_ids;
+use crate::graph::item_arena::ItemArena;
 
 fn clone_list(list: &[ItemId]) -> Vec<ItemId> {
     list.to_vec()
@@ -53,7 +55,7 @@ impl TryActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             try_commands: self
@@ -133,10 +135,7 @@ impl GraphTargetItem for TryActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -189,39 +188,33 @@ impl GraphTargetItem for TryActionItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         use std::fmt::Write as _;
-        let try_toks: String =
-            self.try_commands
-                .as_ref()
-                .map_or_else(String::new, |try_commands| {
-                    crate::graph::graph_target_item::block_tokens_ids(
-                        local_data,
-                        try_commands,
-                        None,
-                    )
-                    .render_as2()
-                });
+        let try_toks: String = self
+            .try_commands
+            .as_ref()
+            .map_or_else(String::new, |try_commands| {
+                block_tokens_ids(local_data, try_commands, None).render_as2()
+            });
         let catch_toks: Vec<String> = (0..self.catch_exception_names.len())
             .map(|index| {
                 let name_item = &self.catch_exception_names[index];
-                let (name_text, name_toks): (String, String) =
-                    match crate::graph::item_arena::current_arena() {
-                        Some(arena) => {
-                            let arena = arena.borrow();
-                            let item = arena.get(*name_item);
-                            let text = to_string_no_quotes_text(item, local_data);
-                            let toks = if text.is_empty() {
-                                Self::DEFAULT_EXCEPTION_NAME.to_string()
-                            } else if !is_valid_name(&text, &[]) {
-                                print_identifier(&text)
-                            } else {
-                                strip_quotes_tokens(item, local_data).render_as2()
-                            };
-                            (text, toks)
-                        }
-                        None => (String::new(), Self::DEFAULT_EXCEPTION_NAME.to_string()),
-                    };
+                let (name_text, name_toks): (String, String) = match current_arena() {
+                    Some(arena) => {
+                        let arena = arena.borrow();
+                        let item = arena.get(*name_item);
+                        let text = to_string_no_quotes_text(item, local_data);
+                        let toks = if text.is_empty() {
+                            Self::DEFAULT_EXCEPTION_NAME.to_string()
+                        } else if !is_valid_name(&text, &[]) {
+                            print_identifier(&text)
+                        } else {
+                            strip_quotes_tokens(item, local_data).render_as2()
+                        };
+                        (text, toks)
+                    }
+                    None => (String::new(), Self::DEFAULT_EXCEPTION_NAME.to_string()),
+                };
                 let type_toks: String = match self.catch_exception_types.get(index) {
-                    Some(Some(exception_id)) => match crate::graph::item_arena::current_arena() {
+                    Some(Some(exception_id)) => match current_arena() {
                         Some(arena) => {
                             let type_toks_inner = append_no_quotes_tokens(
                                 arena.borrow().get(*exception_id),
@@ -239,8 +232,7 @@ impl GraphTargetItem for TryActionItem {
                     owned.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
                 }
                 let body_toks: String = if let Some(commands) = self.catch_commands.get(index) {
-                    crate::graph::graph_target_item::block_tokens_ids(&owned, commands, None)
-                        .render_as2()
+                    block_tokens_ids(&owned, commands, None).render_as2()
                 } else {
                     String::new()
                 };
@@ -261,12 +253,7 @@ impl GraphTargetItem for TryActionItem {
                 self.finally_commands
                     .as_ref()
                     .map_or_else(String::new, |finally_commands| {
-                        crate::graph::graph_target_item::block_tokens_ids(
-                            local_data,
-                            finally_commands,
-                            None,
-                        )
-                        .render_as2()
+                        block_tokens_ids(local_data, finally_commands, None).render_as2()
                     });
             let _ = write!(out, " finally {body_toks}");
         }
@@ -281,25 +268,16 @@ impl GraphTargetItem for TryActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

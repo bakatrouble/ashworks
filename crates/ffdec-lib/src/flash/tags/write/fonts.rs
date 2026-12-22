@@ -12,6 +12,8 @@ use crate::flash::tags::define_font_tag::DefineFontTag;
 use crate::flash::tags::define_font2_tag::DefineFont2Tag;
 use crate::flash::tags::define_font3_tag::DefineFont3Tag;
 use crate::flash::tags::define_font4_tag::DefineFont4Tag;
+use crate::flash::types::kerning_record::KerningRecord;
+use crate::flash::types::lang_code::LangCode;
 use crate::flash::types::rect::Rect;
 use crate::flash::types::shape::Shape;
 
@@ -95,7 +97,7 @@ fn write_font23_body(
     wide_codes_flag: bool,
     italic: bool,
     bold: bool,
-    language_code: crate::flash::types::lang_code::LangCode,
+    language_code: LangCode,
     font_name: &str,
     glyphs: &[Shape],
     codes: &[i32],
@@ -105,7 +107,7 @@ fn write_font23_body(
     leading: i32,
     advances: &[i32],
     bounds_table: &[Rect],
-    kerning: &[crate::flash::types::kerning_record::KerningRecord],
+    kerning: &[KerningRecord],
     sos: &mut SwfOutputStream,
 ) -> SwfOutputResult<()> {
     // DefineFont2Tag.getData (:281) /

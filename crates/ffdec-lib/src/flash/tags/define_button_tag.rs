@@ -17,6 +17,7 @@ use super::base::character_id_tag::CharacterIdTag;
 use super::base::character_tag::CharacterTag;
 use super::tag::Tag;
 use super::tag_stub::remaining_payload_range;
+use crate::flash::types::button_record::button_empty_frames;
 
 /// DefineButton tag (Java `DefineButtonTag`).
 #[derive(Debug, Clone)]
@@ -128,7 +129,7 @@ impl DefineButtonTag {
     /// `ButtonTag.getEmptyFrames`): states
     /// with no record.
     #[must_use]
-    pub fn get_empty_frames(&self) -> std::collections::HashSet<i32> {
-        crate::flash::types::button_record::button_empty_frames(&self.characters)
+    pub fn get_empty_frames(&self) -> HashSet<i32> {
+        button_empty_frames(&self.characters)
     }
 }

@@ -18,27 +18,25 @@ pub mod apply_type_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ApplyType;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// ApplyType instruction behavior (Java `ApplyTypeIns`).
     pub struct ApplyTypeIns;
 
     impl InsBehavior for ApplyTypeIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ApplyType,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ApplyType,
-                )
-            })
+            instruction_set_at(ApplyType)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ApplyType))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut params: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut params: Vec<ItemId> = Vec::new();
             for _ in 0..arg_count {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
@@ -48,7 +46,7 @@ pub mod apply_type_ins {
             params.reverse();
             let (object, _object_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ApplyTypeAvm2Item::new(
+                alloc_current(Box::new(ApplyTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     object,
@@ -106,52 +104,48 @@ pub mod as_type_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::AsType;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
     use crate::flash::abc::avm2::model::operations::as_type_avm2_item::AsTypeAvm2Item;
+    use crate::flash::ecma::not_compile_time::NotCompileTime;
+    use crate::graph::item_arena::alloc_current;
 
     /// AsType instruction behavior (Java `AsTypeIns`).
     pub struct AsTypeIns;
 
     impl InsBehavior for AsTypeIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::AsType,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::AsType,
-                )
-            })
+            instruction_set_at(AsType)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(AsType))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(AsTypeAvm2Item::new(
+                alloc_current(Box::new(AsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
-                    crate::graph::item_arena::alloc_current(Box::new(
-                        FullMultinameAvm2Item::new_no_name(
-                            false,
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                            ctx.operand(0),
-                            Some(ctx.local_data.constants_avm2.as_deref().map_or_else(
-                                String::new,
-                                |c| {
-                                    c.multiname_get_name(
-                                        ctx.operand(0),
-                                        &ctx.local_data.used_deobfuscations,
-                                        &[],
-                                        true,
-                                        true,
-                                    )
-                                },
-                            )),
-                        ),
-                    )),
+                    alloc_current(Box::new(FullMultinameAvm2Item::new_no_name(
+                        false,
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        ctx.operand(0),
+                        Some(ctx.local_data.constants_avm2.as_deref().map_or_else(
+                            String::new,
+                            |c| {
+                                c.multiname_get_name(
+                                    ctx.operand(0),
+                                    &ctx.local_data.used_deobfuscations,
+                                    &[],
+                                    true,
+                                    true,
+                                )
+                            },
+                        )),
+                    ))),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -167,8 +161,7 @@ pub mod as_type_ins {
             let _ = pop_operand(lda);
             // Java AsTypeIns.execute (:54-62) pushes
             // NotCompileTime.INSTANCE.
-            lda.operand_stack
-                .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
+            lda.operand_stack.push(NotCompileTime::value());
             Ok(true)
         }
 
@@ -210,29 +203,27 @@ pub mod as_type_late_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::AsTypeLate;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::as_type_avm2_item::AsTypeAvm2Item;
+    use crate::flash::ecma::not_compile_time::NotCompileTime;
+    use crate::graph::item_arena::alloc_current;
 
     /// AsTypeLate instruction behavior (Java `AsTypeLateIns`).
     pub struct AsTypeLateIns;
 
     impl InsBehavior for AsTypeLateIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::AsTypeLate,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::AsTypeLate,
-                )
-            })
+            instruction_set_at(AsTypeLate)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(AsTypeLate))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (cls, _cls_ir) = ctx.pop_entry_required();
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(AsTypeAvm2Item::new(
+                alloc_current(Box::new(AsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -252,8 +243,7 @@ pub mod as_type_late_ins {
             // Java AsTypeLateIns.execute (:51-59) pushes
             // NotCompileTime.INSTANCE.
             let _ = pop_operand(lda);
-            lda.operand_stack
-                .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
+            lda.operand_stack.push(NotCompileTime::value());
             Ok(true)
         }
 
@@ -294,31 +284,30 @@ pub mod coerce_a_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CoerceA;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
     use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// CoerceA instruction behavior (Java `CoerceAIns`).
     pub struct CoerceAIns;
 
     impl InsBehavior for CoerceAIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CoerceA,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CoerceA,
-                )
-            })
+            instruction_set_at(CoerceA)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CoerceA))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
-                .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
+                .unwrap_or_else(TypeItem::unbounded_boxed);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(CoerceAvm2Item::new(
+                alloc_current(Box::new(CoerceAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -355,10 +344,10 @@ pub mod coerce_a_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
             Some(TypeItem::unbounded_boxed())
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns for CoerceAIns {}
+    impl CoerceOrConvertTypeIns for CoerceAIns {}
 }

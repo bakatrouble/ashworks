@@ -19,6 +19,11 @@ use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::graph::dotted_chain::DottedChain;
 
 use super::Avm2Code;
+use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::BRANCH_TARGET_INVALID_INSTRUCTION;
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::fast_hash_map;
+use crate::graph::item_arena::ItemId;
 
 impl Avm2Code {
     /// Java `execute(arguments, constants)`.
@@ -81,7 +86,7 @@ impl Avm2Code {
                     Ok(next) => next,
                     Err(_) => {
                         return Err(Avm2VerifyErrorException::new(
-                            crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::BRANCH_TARGET_INVALID_INSTRUCTION,
+                            BRANCH_TARGET_INVALID_INSTRUCTION,
                             lda.is_debug(),
                         )
                         .base);
@@ -133,7 +138,7 @@ impl Avm2Code {
         abc: &Abc,
         constants: &Avm2ConstantPool,
         fully_qualified_names: &[DottedChain],
-    ) -> crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId> {
+    ) -> FastHashMap<i32, ItemId> {
         use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
         use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::is_set_local_type;
         use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::is_coerce_or_convert_type;
@@ -142,11 +147,8 @@ impl Avm2Code {
         use crate::graph::translate_stack::TranslateStack;
 
         let _ = constants;
-        let mut ret: crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId> =
-            crate::graph::fast_hasher::fast_hash_map();
-        let mut prev: Option<
-            &crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-        > = None;
+        let mut ret: FastHashMap<i32, ItemId> = fast_hash_map();
+        let mut prev: Option<&Avm2Instruction> = None;
         for ins in &self.code {
             if is_set_local_type(ins.definition.code)
                 && let Some(prev_ins) = prev
@@ -166,20 +168,13 @@ impl Avm2Code {
                     .clone_from(used_deobfuscations);
                 local_data.fully_qualified_names = fully_qualified_names.to_vec();
                 let mut stack = TranslateStack::new(None);
-                let mut output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
-                let mut local_regs: crate::graph::fast_hasher::FastHashMap<
-                    i32,
-                    crate::graph::item_arena::ItemId,
-                > = crate::graph::fast_hasher::fast_hash_map();
-                let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<
-                    i32,
-                    crate::graph::item_arena::ItemId,
-                > = crate::graph::fast_hasher::fast_hash_map();
+                let mut output: Vec<ItemId> = Vec::new();
+                let mut local_regs: FastHashMap<i32, ItemId> = fast_hash_map();
+                let mut local_reg_types: FastHashMap<i32, ItemId> = fast_hash_map();
                 let mut increasing = ScopeStack::allowing_empty();
                 let mut local_scope = ScopeStack::allowing_empty();
                 let mut max_temp = 0i32;
-                let mut assignment_ips: crate::graph::fast_hasher::FastHashMap<i32, i32> =
-                    crate::graph::fast_hasher::fast_hash_map();
+                let mut assignment_ips: FastHashMap<i32, i32> = fast_hash_map();
                 let ctx = InsTranslateCtx {
                     local_data: &mut local_data,
                     stack: &mut stack,
@@ -196,7 +191,7 @@ impl Avm2Code {
                     ip: 0,
                     max_temp_index: &mut max_temp,
                     set_local_pos_to_get_local_pos: Rc::new(std::cell::RefCell::new(
-                        crate::graph::fast_hasher::fast_hash_map(),
+                        fast_hash_map(),
                     )),
                     bottom_set_locals: Rc::new(std::cell::RefCell::new(Vec::new())),
                     this_has_default_to_primitive: false,
@@ -218,9 +213,7 @@ impl Avm2Code {
     }
 }
 
-fn set_local_register_id(
-    ins: &crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-) -> i32 {
+fn set_local_register_id(ins: &Avm2Instruction) -> i32 {
     // Concrete behaviors are unit structs; the register
     // id derives from the opcode family (the same
     // mapping the SetLocalTypeIns subclasses expose).
@@ -234,9 +227,7 @@ fn set_local_register_id(
     }
 }
 
-fn get_local_register_id(
-    ins: &crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-) -> i32 {
+fn get_local_register_id(ins: &Avm2Instruction) -> i32 {
     match ins.definition.code {
         avm2_instructions::GetLocal => ins.operands.first().copied().unwrap_or(0),
         avm2_instructions::GetLocal0 => 0,

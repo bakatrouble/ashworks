@@ -12,6 +12,7 @@ use super::FINALLY_KIND_UNKNOWN;
 use super::finally_switch_helpers::{
     get_real_refs, is_opcode, is_set_local_ins, set_local_register_id,
 };
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 
 /// Applies a detected finally switch (Java tail of
 /// the `getIgnoredSwitches` loop body).
@@ -24,7 +25,7 @@ use super::finally_switch_helpers::{
 pub(super) fn apply_finally_switch(
     graph: &mut Graph,
     local_data: &mut Avm2LocalData,
-    code: &[crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction],
+    code: &[Avm2Instruction],
     e: i32,
     finally_kind: i32,
     switched_reg: i32,

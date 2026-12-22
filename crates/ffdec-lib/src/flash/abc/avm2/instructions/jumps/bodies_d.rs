@@ -24,30 +24,28 @@ pub mod if_strict_ne_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IfStrictNe;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::strict_eq_avm2_item::StrictEqAvm2Item;
     use crate::flash::abc::avm2::model::operations::strict_neq_avm2_item::StrictNeqAvm2Item;
+    use crate::flash::ecma::ecma_strict_equals;
+    use crate::graph::item_arena::alloc_current;
 
     /// IfStrictNeIns instruction behavior (Java `IfStrictNeIns`).
     pub struct IfStrictNeIns;
 
     impl InsBehavior for IfStrictNeIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IfStrictNe,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IfStrictNe,
-                )
-            })
+            instruction_set_at(IfStrictNe)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfStrictNe))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(StrictNeqAvm2Item::new(
+                alloc_current(Box::new(StrictNeqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -66,7 +64,7 @@ pub mod if_strict_ne_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
-            if !crate::flash::ecma::ecma_strict_equals(&left, &right) {
+            if !ecma_strict_equals(&left, &right) {
                 lda.jump = Some(ins.get_param_as_long(constants, 0));
             }
             Ok(true)
@@ -86,7 +84,7 @@ pub mod if_strict_ne_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(StrictEqAvm2Item::new(
+                alloc_current(Box::new(StrictEqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -111,25 +109,22 @@ pub mod if_true_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IfTrue;
     use crate::flash::abc::avm2::instructions::if_type_ins::IfTypeIns;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::with_item;
 
     /// IfTrue instruction behavior (Java `IfTrueIns`).
     pub struct IfTrueIns;
 
     impl InsBehavior for IfTrueIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IfTrue,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IfTrue,
-                )
-            })
+            instruction_set_at(IfTrue)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfTrue))
         }
 
         // Java translate body is commented out upstream (no-op).
@@ -159,10 +154,8 @@ pub mod if_true_ins {
     impl IfTypeIns for IfTrueIns {
         fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
             let (v1, _v1_ir) = ctx.pop_entry_required();
-            ctx.stack.push(
-                crate::graph::item_arena::with_item(v1, |item| item.invert(None, v1))
-                    .expect("unit arena installed"),
-            );
+            ctx.stack
+                .push(with_item(v1, |item| item.invert(None, v1)).expect("unit arena installed"));
         }
     }
 }
@@ -179,23 +172,19 @@ pub mod jump_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Jump;
     use crate::flash::abc::avm2::instructions::if_type_ins::IfTypeIns;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// Jump instruction behavior (Java `JumpIns`).
     pub struct JumpIns;
 
     impl InsBehavior for JumpIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Jump,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Jump,
-                )
-            })
+            instruction_set_at(Jump)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Jump))
         }
 
         fn execute(
@@ -224,7 +213,9 @@ pub mod lookup_switch_ins {
     use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::LookupSwitch;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// LookupSwitch instruction behavior (Java
     /// `LookupSwitchIns`).
@@ -232,15 +223,9 @@ pub mod lookup_switch_ins {
 
     impl InsBehavior for LookupSwitchIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::LookupSwitch,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::LookupSwitch,
-                )
-            })
+            instruction_set_at(LookupSwitch)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(LookupSwitch))
         }
 
         // Java translate body is commented out upstream

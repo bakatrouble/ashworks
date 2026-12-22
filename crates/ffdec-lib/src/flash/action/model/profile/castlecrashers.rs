@@ -14,13 +14,22 @@ use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::action_item::{ActionItem, ActionItemBase};
 use crate::flash::ecma;
+use crate::graph::graph::handle_loop_tail::is_logical_op_item;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
+use crate::graph::graph_target_item::helpers::objects_value_equals_rc;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::not_item::NotItem;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::must_rc;
 
 /// To-boolean conversion (Java `ToBooleanActionItem`).
 #[derive(Debug)]
@@ -33,7 +42,7 @@ impl ToBooleanActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
         }
@@ -55,9 +64,9 @@ impl ToBooleanActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        value: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        value: ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
@@ -76,8 +85,8 @@ impl ToBooleanActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
-        crate::graph::unit_arena::must_rc(
+    pub fn value(&self) -> ItemRc {
+        must_rc(
             self.action_item
                 .base
                 .value
@@ -101,10 +110,7 @@ impl GraphTargetItem for ToBooleanActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -122,16 +128,17 @@ impl GraphTargetItem for ToBooleanActionItem {
         }
     }
 
-    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
-        let mut ret: Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> = Vec::new();
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
-            ret.push(
-                crate::graph::graph_source_item_pos::GraphSourceItemPos::new(*src, self.get_pos()),
-            );
+            ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
         }
-        ret.extend(self.base().more_src.iter().map(|pos| {
-            crate::graph::graph_source_item_pos::GraphSourceItemPos::new(pos.item, pos.pos)
-        }));
+        ret.extend(
+            self.base()
+                .more_src
+                .iter()
+                .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
+        );
         ret.extend(self.value().get_needed_sources());
         ret
     }
@@ -152,11 +159,8 @@ impl GraphTargetItem for ToBooleanActionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::boolean()))
     }
 
     #[expect(
@@ -167,22 +171,18 @@ impl GraphTargetItem for ToBooleanActionItem {
         clippy::similar_names,
         reason = "value id and its slot handle kept parallel"
     )]
-    fn invert(
-        &self,
-        src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         let value = self
             .action_item
             .base
             .value
             .expect("value set by constructor");
-        let value_rc = crate::graph::unit_arena::must_rc(value);
-        if crate::graph::graph::handle_loop_tail::is_logical_op_item(value) {
+        let value_rc = must_rc(value);
+        if is_logical_op_item(value) {
             let value_src = value_rc.base().src;
             value_rc.invert(value_src, value)
         } else {
-            crate::graph::item_arena::alloc_current(Box::new(NotItem::new(
+            alloc_current(Box::new(NotItem::new(
                 Some(ActionGraphTargetDialect::instance()),
                 src,
                 self.base().line_start_item,
@@ -191,37 +191,26 @@ impl GraphTargetItem for ToBooleanActionItem {
         }
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<ToBooleanActionItem>()
             .is_some_and(|other_item| self.value().item_equals(&other_item.value()))
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<ToBooleanActionItem>()
-            .is_some_and(|other_item| {
-                crate::graph::graph_target_item::helpers::objects_value_equals_rc(
-                    &self.value(),
-                    &other_item.value(),
-                )
-            })
+            .is_some_and(|other_item| objects_value_equals_rc(&self.value(), &other_item.value()))
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -19,11 +19,16 @@ use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code, render_item_empty};
 use super::integer_value_avm2_item::IntegerValueAvm2Item;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::with_item;
 
 /// Whether a return-type item equals the expected
 /// `TypeItem` (Java `TypeItem.equals`).
-fn return_type_is(item: crate::graph::item_arena::ItemId, expected: &TypeItem) -> bool {
-    crate::graph::item_arena::with_item(item, |item| {
+fn return_type_is(item: ItemId, expected: &TypeItem) -> bool {
+    with_item(item, |item| {
         item.as_any()
             .downcast_ref::<TypeItem>()
             .is_some_and(|type_item| type_item.type_eq(expected))
@@ -36,7 +41,7 @@ fn return_type_is(item: crate::graph::item_arena::ItemId, expected: &TypeItem) -
 pub struct ConvertAvm2Item {
     avm2: Avm2ItemBase,
     /// Type to convert to (Java `type`).
-    pub type_item: crate::graph::item_arena::ItemId,
+    pub type_item: ItemId,
 }
 
 impl ConvertAvm2Item {
@@ -44,7 +49,7 @@ impl ConvertAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             type_item: arena.copy_subtree(self.type_item),
@@ -71,11 +76,10 @@ impl ConvertAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        value: crate::graph::item_arena::ItemId,
-        type_item: crate::graph::item_arena::ItemId,
+        value: ItemId,
+        type_item: ItemId,
     ) -> Self {
-        let precedence = crate::graph::item_arena::with_item(value, |item| item.get_precedence())
-            .unwrap_or_default();
+        let precedence = with_item(value, |item| item.get_precedence()).unwrap_or_default();
         Self {
             avm2: Avm2ItemBase::new_with_value(
                 instruction,
@@ -89,7 +93,7 @@ impl ConvertAvm2Item {
 
     /// The converted value (Java base `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn get_value(&self) -> Option<ItemId> {
         self.avm2.base.value
     }
 
@@ -111,10 +115,7 @@ impl GraphTargetItem for ConvertAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -141,7 +142,7 @@ impl GraphTargetItem for ConvertAvm2Item {
         // Same for CoerceAVM2Item (upstream note).
         let mut display_convert = true;
         let value_id = self.get_value();
-        let Some(value) = value_id.and_then(crate::graph::item_arena::item_rc) else {
+        let Some(value) = value_id.and_then(item_rc) else {
             return ItemTokens::literal_as3("");
         };
         let value_return_type = value.return_type(value_id.expect("checked above"));
@@ -183,7 +184,7 @@ impl GraphTargetItem for ConvertAvm2Item {
         let body: String = if display_convert {
             format!(
                 "{}({value_toks})",
-                crate::graph::item_arena::with_item(self.type_item, |item| item.tokens(local_data))
+                with_item(self.type_item, |item| item.tokens(local_data))
                     .unwrap_or_default()
                     .render_as3()
             )
@@ -194,46 +195,35 @@ impl GraphTargetItem for ConvertAvm2Item {
     }
 
     #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
-    fn get_not_coerced(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
             Some(value) => {
-                crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
-                    .expect("unit arena installed")
+                with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed")
             }
             None => self_id,
         }
     }
 
     #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
-    fn get_not_coerced_no_dup(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
-            Some(value) => crate::graph::item_arena::with_item(value, |item| {
-                item.get_not_coerced_no_dup(value)
-            })
-            .expect("unit arena installed"),
+            Some(value) => with_item(value, |item| item.get_not_coerced_no_dup(value))
+                .expect("unit arena installed"),
             None => self_id,
         }
     }
 
     fn is_compile_time(&self) -> bool {
         self.get_value().is_some_and(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |item| {
-                crate::graph::graph_target_item::GraphTargetItem::is_converted_compile_time(item)
+            with_item(__value_id, |item| {
+                GraphTargetItem::is_converted_compile_time(item)
             })
             .unwrap_or(false)
         })
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        let value = self
-            .get_value()
-            .and_then(crate::graph::item_arena::item_rc)?;
+        let value = self.get_value().and_then(item_rc)?;
         let type_name = render_item_empty(self.type_item);
         match type_name.as_str() {
             "Boolean" => value
@@ -260,10 +250,7 @@ impl GraphTargetItem for ConvertAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         self.type_item
     }
 
@@ -271,7 +258,7 @@ impl GraphTargetItem for ConvertAvm2Item {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<ConvertAvm2Item>()
@@ -285,18 +272,12 @@ impl GraphTargetItem for ConvertAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

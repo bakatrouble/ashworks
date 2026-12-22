@@ -7,29 +7,26 @@ use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDe
 
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+use crate::flash::abc::avm2::instructions::avm2_instructions::IsTypeLate;
+use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::abc::avm2::model::operations::is_type_avm2_item::IsTypeAvm2Item;
+use crate::graph::item_arena::alloc_current;
 
 /// IsTypeLate instruction behavior (Java `IsTypeLateIns`).
 pub struct IsTypeLateIns;
 
 impl InsBehavior for IsTypeLateIns {
     fn definition(&self) -> InstructionDefinition {
-        crate::flash::abc::avm2::instructions::instruction_set_at(
-            crate::flash::abc::avm2::instructions::avm2_instructions::IsTypeLate,
-        )
-        .cloned()
-        .unwrap_or_else(|| {
-            InstructionDefinition::unknown(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IsTypeLate,
-            )
-        })
+        instruction_set_at(IsTypeLate)
+            .cloned()
+            .unwrap_or_else(|| InstructionDefinition::unknown(IsTypeLate))
     }
 
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         let (type_item, _type_item_ir) = ctx.pop_entry_required();
         let (value, _value_ir) = ctx.pop_entry_required();
         ctx.stack.push_auto(
-            crate::graph::item_arena::alloc_current(Box::new(IsTypeAvm2Item::new(
+            alloc_current(Box::new(IsTypeAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 value,

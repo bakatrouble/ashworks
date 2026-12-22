@@ -64,6 +64,7 @@ use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::ir::{ExprKind, ExprRef, Lit};
 
 use super::component_definition::ComponentDefinition;
+use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 
 /// Method-body identity key (Java `MethodBody`
 /// object identity): owning ABC pointer plus
@@ -215,7 +216,7 @@ pub fn instance_name(item: &ExprRef) -> Option<String> {
 #[must_use]
 pub fn convert_method(
     swf: &Swf,
-    abc_index: &crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing,
+    abc_index: &AbcIndexing,
     pack: &ScriptPack,
     class_index: i32,
     method_index: u32,

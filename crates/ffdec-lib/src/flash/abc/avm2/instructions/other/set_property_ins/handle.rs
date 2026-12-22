@@ -30,11 +30,15 @@ use super::folds::{fold_postfix_property_update, fold_prefix_property_update};
 use super::handle_compound;
 use super::handle_dup::{seg_dup_convert, seg_dup_direct};
 use super::incdec_local::{LocalIncDec, try_local_reg_incdec};
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
-pub(super) fn inc_dec(
-    item: crate::graph::item_arena::ItemId,
-) -> Option<(bool, crate::graph::item_arena::ItemId)> {
-    crate::graph::item_arena::with_item(item, |item| {
+pub(super) fn inc_dec(item: ItemId) -> Option<(bool, ItemId)> {
+    with_item(item, |item| {
         if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
             return inc.base().value.map(|value| (true, value));
         }
@@ -47,12 +51,12 @@ pub(super) fn inc_dec(
 }
 
 pub(super) fn typed_src_line(
-    item: crate::graph::item_arena::ItemId,
+    item: ItemId,
 ) -> (
-    Option<std::rc::Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>>,
-    Option<std::rc::Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>>,
+    Option<std::rc::Rc<Avm2Instruction>>,
+    Option<std::rc::Rc<Avm2Instruction>>,
 ) {
-    crate::graph::item_arena::with_item(item, |item| {
+    with_item(item, |item| {
         if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
             return (inc.typed_instruction(), inc.typed_line_start());
         }
@@ -69,13 +73,13 @@ pub(super) fn output_tail_set_temp(ctx: &InsTranslateCtx) -> Option<SetTemporary
         {
             {
                 ctx.output.last().and_then(|id| {
-                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                    current_arena().and_then(|arena| {
                         arena
                             .borrow()
                             .get(*id)
                             .as_any()
                             .downcast_ref::<SetTemporaryItem>()
-                            .map(crate::graph::model::set_temporary_item::SetTemporaryItem::arena_copy)
+                            .map(SetTemporaryItem::arena_copy)
                     })
                 })
             }
@@ -109,17 +113,13 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
     }
 
     if let (Some(value_local), Some(obj_local)) = (
-        crate::graph::unit_arena::must_rc(value)
-            .as_any()
-            .downcast_ref::<LocalRegAvm2Item>(),
-        crate::graph::unit_arena::must_rc(obj)
-            .as_any()
-            .downcast_ref::<LocalRegAvm2Item>(),
+        must_rc(value).as_any().downcast_ref::<LocalRegAvm2Item>(),
+        must_rc(obj).as_any().downcast_ref::<LocalRegAvm2Item>(),
     ) {
         let regs = LocalIncDec {
             value_reg: value_local.reg_index,
             name_reg: multiname.name.and_then(|name_id| {
-                crate::graph::item_arena::with_item(name_id, |name| {
+                with_item(name_id, |name| {
                     name.as_any()
                         .downcast_ref::<LocalRegAvm2Item>()
                         .map(|item| item.reg_index)
@@ -160,27 +160,27 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             obj,
-            crate::graph::item_arena::alloc_current(Box::new(multiname.arena_copy())),
+            alloc_current(Box::new(multiname.arena_copy())),
             Some(value),
             Some(resolution.type_item),
             Some(resolution.call_type),
             resolution.is_static,
         );
         handle_compound(ctx, obj, &mut multiname, value, &mut item);
-        crate::graph::item_arena::alloc_current(Box::new(item))
+        alloc_current(Box::new(item))
     } else {
         let mut item = SetPropertyAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             obj,
-            crate::graph::item_arena::alloc_current(Box::new(multiname.arena_copy())),
+            alloc_current(Box::new(multiname.arena_copy())),
             Some(value),
             Some(resolution.type_item),
             Some(resolution.call_type),
             resolution.is_static,
         );
         handle_compound(ctx, obj, &mut multiname, value, &mut item);
-        crate::graph::item_arena::alloc_current(Box::new(item))
+        alloc_current(Box::new(item))
     };
 
     handle_result(
@@ -198,10 +198,10 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
 /// Multiname-name Comma dedup (usage count 1).
 fn comma_name_dedup(ctx: &mut InsTranslateCtx, multiname: &mut FullMultinameAvm2Item) {
     let Some(comma) = multiname.name.and_then(|__value_id| {
-        crate::graph::item_arena::with_item(__value_id, |name| {
+        with_item(__value_id, |name| {
             name.as_any()
                 .downcast_ref::<CommaExpressionItem>()
-                .map(crate::graph::model::comma_expression_item::CommaExpressionItem::arena_copy)
+                .map(CommaExpressionItem::arena_copy)
         })
         .unwrap_or_default()
     }) else {
@@ -211,14 +211,14 @@ fn comma_name_dedup(ctx: &mut InsTranslateCtx, multiname: &mut FullMultinameAvm2
         return;
     }
     let (Some(set_local), Some(local_reg)) = (
-        crate::graph::unit_arena::must_rc(comma.commands[0])
+        must_rc(comma.commands[0])
             .as_any()
             .downcast_ref::<SetLocalAvm2Item>()
-            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy),
-        crate::graph::unit_arena::must_rc(comma.commands[1])
+            .map(SetLocalAvm2Item::arena_copy),
+        must_rc(comma.commands[1])
             .as_any()
             .downcast_ref::<LocalRegAvm2Item>()
-            .map(crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item::arena_copy),
+            .map(LocalRegAvm2Item::arena_copy),
     ) else {
         return;
     };

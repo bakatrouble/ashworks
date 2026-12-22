@@ -14,13 +14,18 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase, items_list_equals, items_list_value_equals};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
 
 /// Init array (Java `InitArrayActionItem`).
 #[derive(Debug)]
 pub struct InitArrayActionItem {
     action_item: ActionItemBase,
     /// Element items (Java `values`).
-    pub values: Vec<crate::graph::item_arena::ItemId>,
+    pub values: Vec<ItemId>,
 }
 
 impl InitArrayActionItem {
@@ -28,7 +33,7 @@ impl InitArrayActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             values: self
@@ -56,9 +61,9 @@ impl InitArrayActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        values: Vec<crate::graph::item_arena::ItemId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        values: Vec<ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -80,10 +85,7 @@ impl GraphTargetItem for InitArrayActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -111,10 +113,7 @@ impl GraphTargetItem for InitArrayActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         for value in &self.values {
-            ret.extend(
-                crate::graph::item_arena::with_item(*value, |item| item.get_needed_sources())
-                    .unwrap_or_default(),
-            );
+            ret.extend(with_item(*value, |item| item.get_needed_sources()).unwrap_or_default());
         }
         ret
     }
@@ -124,59 +123,46 @@ impl GraphTargetItem for InitArrayActionItem {
             .values
             .iter()
             .map(|value| {
-                crate::graph::item_arena::with_item(*value, |item| {
-                    item.tokens(local_data).render_as2()
-                })
-                .unwrap_or_default()
+                with_item(*value, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
             })
             .collect();
         ItemTokens::literal_as2(&format!("[{}]", values_toks.join(",")))
     }
 
     fn has_side_effect(&self) -> bool {
-        self.values.iter().any(|value| {
-            crate::graph::item_arena::with_item(*value, |item| item.has_side_effect())
-                .unwrap_or_default()
-        })
+        self.values
+            .iter()
+            .any(|value| with_item(*value, |item| item.has_side_effect()).unwrap_or_default())
     }
 
     fn has_return_value(&self) -> bool {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<InitArrayActionItem>() {
             Some(other_item) => items_list_equals(&self.values, &other_item.values),
             None => false,
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<InitArrayActionItem>() {
             Some(other_item) => items_list_value_equals(&self.values, &other_item.values),
             None => false,
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

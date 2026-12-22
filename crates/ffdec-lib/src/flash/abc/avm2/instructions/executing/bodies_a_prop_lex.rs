@@ -21,7 +21,13 @@ pub mod call_prop_lex_ins {
         InsBehavior, InsTranslateCtx, resolve_multiname_lda, resolve_multiname_translate,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CallPropLex;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
     use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
+    use crate::flash::ecma::not_compile_time::NotCompileTime;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// CallPropLex instruction behavior (Java
     /// `CallPropLexIns`).
@@ -29,15 +35,9 @@ pub mod call_prop_lex_ins {
 
     impl InsBehavior for CallPropLexIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CallPropLex,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CallPropLex,
-                )
-            })
+            instruction_set_at(CallPropLex)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CallPropLex))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
@@ -47,7 +47,7 @@ pub mod call_prop_lex_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
                 args.insert(0, item);
@@ -55,20 +55,16 @@ pub mod call_prop_lex_ins {
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
 
-            let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
-                ctx,
-                obj,
-                &multiname,
-            );
+            let resolution = resolve_property_type(ctx, obj, &multiname);
             let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));
 
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(CallPropertyAvm2Item::new(
+                alloc_current(Box::new(CallPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     false,
                     obj,
-                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    alloc_current(Box::new(multiname)),
                     args,
                     call_type,
                     is_static,
@@ -93,8 +89,7 @@ pub mod call_prop_lex_ins {
             }
             resolve_multiname_lda(lda, constants, multiname_index);
             lda.operand_stack.pop();
-            lda.operand_stack
-                .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
+            lda.operand_stack.push(NotCompileTime::value());
             Ok(true)
         }
 

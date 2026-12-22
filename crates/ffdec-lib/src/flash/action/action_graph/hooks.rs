@@ -32,20 +32,26 @@ use super::super::swf4::{ActionEquals, ActionIf, ActionJump, ActionNot};
 use super::super::swf5::ActionEquals2;
 use super::super::swf6::ActionStrictEquals;
 use super::ActionGraph;
+use crate::graph::item_arena::ItemId;
+use crate::graph::unit_arena::must_source_rc;
+use crate::ir::print_arena::StmtList;
+use crate::ir::print_arena::sl_extend_plain;
+use crate::ir::print_arena::sl_push;
+use crate::ir::print_arena::sl_take_items;
 
 impl GraphHooksCheck for ActionGraph {
     fn check(
         &self,
         graph: &mut Graph,
         cx: &mut PrintCx<'_>,
-        current_ret: &crate::ir::print_arena::StmtList,
+        current_ret: &StmtList,
         code: &Rc<dyn GraphSource>,
         stack: &mut TranslateStack,
         parent: Option<&GraphPartRef>,
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         stop_part_kind: &[StopPartKind],
-        output: &crate::ir::print_arena::StmtList,
+        output: &StmtList,
         current_loop: Option<&LoopRef>,
     ) -> Option<Vec<crate::ir::Stmt>> {
         super::check_hook::check_impl(
@@ -68,7 +74,7 @@ impl GraphHooksCheck for ActionGraph {
         &self,
         graph: &Graph,
         cx: &mut PrintCx<'_>,
-        output: &crate::ir::print_arena::StmtList,
+        output: &StmtList,
         stack: &mut TranslateStack,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,
@@ -81,10 +87,10 @@ impl GraphHooksCheck for ActionGraph {
                 Some(context) => context.register_external_label(target),
                 None => format!("addr{}", format_address(target.get_address())),
             };
-            let mut items = crate::ir::print_arena::sl_take_items(output);
+            let mut items = sl_take_items(output);
             graph.make_all_commands_stmt(cx, &mut items, stack);
-            crate::ir::print_arena::sl_extend_plain(output, items);
-            crate::ir::print_arena::sl_push(
+            sl_extend_plain(output, items);
+            sl_push(
                 output,
                 crate::ir::Stmt::Goto {
                     label: Some(Rc::from(label.as_str())),
@@ -130,11 +136,11 @@ impl GraphHooks for ActionGraph {
         for reference in &part.borrow().refs.clone() {
             let borrowed = reference.borrow();
             let end_item = code.get(borrowed.end);
-            let end_rc = crate::graph::unit_arena::must_source_rc(end_item);
+            let end_rc = must_source_rc(end_item);
             let end_any = end_rc.source_as_any();
             if end_any.downcast_ref::<ActionIf>().is_some() {
                 let prev_ok = borrowed.start < borrowed.end - 1
-                    && crate::graph::unit_arena::must_source_rc(code.get(borrowed.end - 1))
+                    && must_source_rc(code.get(borrowed.end - 1))
                         .source_as_any()
                         .downcast_ref::<ActionStrictEquals>()
                         .is_some();
@@ -172,7 +178,7 @@ impl GraphHooks for ActionGraph {
     fn make_all_commands(
         &self,
         graph: &Graph,
-        commands: &mut Vec<crate::graph::item_arena::ItemId>,
+        commands: &mut Vec<ItemId>,
         stack: &mut TranslateStack,
     ) {
         super::make_commands::make_all_commands_impl(self, graph, commands, stack);
@@ -258,7 +264,7 @@ fn check_ip_once(
     use crate::graph::graph_source::GraphSource as _;
     let code_size = code.size();
     let action = code.get(ip);
-    let action_rc = crate::graph::unit_arena::must_source_rc(action);
+    let action_rc = must_source_rc(action);
     let any = action_rc.source_as_any();
     let push = any.downcast_ref::<super::super::swf4::push::ActionPush>()?;
     if push.values.len() != 1 || !matches!(push.values[0], PushValue::Null) {
@@ -274,7 +280,7 @@ fn check_ip_once(
         return None;
     }
     let equals_item = code.get(nip);
-    let equals_rc = crate::graph::unit_arena::must_source_rc(equals_item);
+    let equals_rc = must_source_rc(equals_item);
     let equals_any = equals_rc.source_as_any();
     let is_equals = equals_any.downcast_ref::<ActionEquals>().is_some()
         || equals_any.downcast_ref::<ActionEquals2>().is_some();
@@ -286,7 +292,7 @@ fn check_ip_once(
     if nip >= code_size {
         return None;
     }
-    let _ = crate::graph::unit_arena::must_source_rc(code.get(nip))
+    let _ = must_source_rc(code.get(nip))
         .source_as_any()
         .downcast_ref::<ActionNot>()?;
     nip += 1;
@@ -294,7 +300,7 @@ fn check_ip_once(
     if nip >= code_size {
         return None;
     }
-    let if_target = crate::graph::unit_arena::must_source_rc(code.get(nip))
+    let if_target = must_source_rc(code.get(nip))
         .source_as_any()
         .downcast_ref::<ActionIf>()?
         .get_target_address();
@@ -309,7 +315,7 @@ fn ip_after_jumps(
 ) -> i32 {
     use crate::graph::graph_source::GraphSource as _;
     while nip < code.size() {
-        let Some(jump) = crate::graph::unit_arena::must_source_rc(code.get(nip))
+        let Some(jump) = must_source_rc(code.get(nip))
             .source_as_any()
             .downcast_ref::<ActionJump>()
             .cloned()

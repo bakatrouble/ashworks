@@ -14,6 +14,7 @@ use super::super::action_register_usage::ActionRegisterUsage;
 use super::super::swf5::field::ActionDefineFunction;
 use super::super::swf7::field::ActionDefineFunction2;
 use super::ActionGraph;
+use crate::graph::unit_arena::must_source_rc;
 
 pub(super) fn before_get_loops_impl(
     state: &ActionGraph,
@@ -31,7 +32,7 @@ pub(super) fn before_get_loops_impl(
         let mut ip = start_ip - 1;
         while ip >= 0 {
             let item = source.get(ip);
-            let item_rc = crate::graph::unit_arena::must_source_rc(item);
+            let item_rc = must_source_rc(item);
             let any = item_rc.source_as_any();
             let is_define_function = any.downcast_ref::<ActionDefineFunction>().is_some()
                 || any.downcast_ref::<ActionDefineFunction2>().is_some();

@@ -5,22 +5,18 @@
 
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
+use crate::flash::abc::avm2::instructions::avm2_instructions::Kill;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
+use crate::flash::abc::avm2::instructions::instruction_set_at;
 
 /// Kill instruction behavior (Java `KillIns`).
 pub struct KillIns;
 
 impl InsBehavior for KillIns {
     fn definition(&self) -> InstructionDefinition {
-        crate::flash::abc::avm2::instructions::instruction_set_at(
-            crate::flash::abc::avm2::instructions::avm2_instructions::Kill,
-        )
-        .cloned()
-        .unwrap_or_else(|| {
-            InstructionDefinition::unknown(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Kill,
-            )
-        })
+        instruction_set_at(Kill)
+            .cloned()
+            .unwrap_or_else(|| InstructionDefinition::unknown(Kill))
     }
 
     fn translate(&self, _ctx: &mut InsTranslateCtx) {

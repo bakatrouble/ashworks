@@ -38,6 +38,20 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::flash::abc::avm2::avm2_code::method_asm::param_str_text;
+use crate::flash::abc::avm2::avm2_code::method_asm::return_type_raw;
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::abc::types::method_body::convert_method_body_items;
+use crate::flash::abc::types::method_body::method_body_source_full;
+use crate::flash::abc::types::traits::trait_convert::script_pack::find_body_rc;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_tokens::braced_text;
 
 /// Nested-body conversion key (Java `NewFunctionAVM2Item.
 /// appendTo` re-converts the body at
@@ -141,13 +155,13 @@ impl NewFunctionAvm2Item {
     fn nested_items(
         &self,
         body: &Rc<ash_abc_core::structured::MethodBody>,
-        indexing: &crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing,
+        indexing: &AbcIndexing,
         local_data: &LocalData,
         seen: &mut HashSet<i32>,
         call_stack: &[Rc<ash_abc_core::structured::MethodBody>],
         path: &str,
     ) -> crate::ir::Body {
-        let mut inner_convert_data = crate::flash::abc::types::convert_data::ConvertData::new();
+        let mut inner_convert_data = ConvertData::new();
         inner_convert_data.heuristic_local_names = local_data.heuristic_local_names;
         inner_convert_data.deobfuscation_mode = local_data.deobfuscation_mode;
         let mut seen_sorted: Vec<i32> = seen.iter().copied().collect();
@@ -171,7 +185,7 @@ impl NewFunctionAvm2Item {
             fully_qualified_names: local_data
                 .fully_qualified_names
                 .iter()
-                .map(std::string::ToString::to_string)
+                .map(ToString::to_string)
                 .collect(),
             used_deobfuscations_sorted: deobf_sorted,
             abc_index_addr: local_data.abc_index.as_ref().map_or(0, |index| {
@@ -184,7 +198,7 @@ impl NewFunctionAvm2Item {
                 seen.insert(i32::try_from(body.method).unwrap_or(i32::MAX));
                 return cached.clone();
             }
-            let converted = crate::flash::abc::types::method_body::convert_method_body_items(
+            let converted = convert_method_body_items(
                 &self.abc,
                 indexing,
                 body,
@@ -220,10 +234,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -246,10 +257,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
         // Java NewFunctionAVM2Item.appendTo (:114-144):
         // header via MethodInfo.getParamStr /
         // getReturnTypeStr, body via convert + toString.
-        let body_rc = crate::flash::abc::types::traits::trait_convert::script_pack::find_body_rc(
-            &self.abc,
-            self.method_index.cast_unsigned(),
-        );
+        let body_rc = find_body_rc(&self.abc, self.method_index.cast_unsigned());
         let method = self
             .abc
             .methods
@@ -260,10 +268,9 @@ impl GraphTargetItem for NewFunctionAvm2Item {
         } else {
             format!(" {function_name}")
         };
-        let pool =
-            crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(self.abc.clone());
+        let pool = Avm2ConstantPool::new(self.abc.clone());
         let params_toks: String = if let (Some(method), Some(body)) = (method, body_rc.as_deref()) {
-            crate::flash::abc::avm2::avm2_code::method_asm::param_str_text(
+            param_str_text(
                 &pool,
                 &self.abc,
                 method,
@@ -274,11 +281,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             String::new()
         };
         let return_toks: String = method.map_or_else(String::new, |method| {
-            crate::flash::abc::avm2::avm2_code::method_asm::return_type_raw(
-                &pool,
-                method,
-                &local_data.fully_qualified_names,
-            )
+            return_type_raw(&pool, method, &local_data.fully_qualified_names)
         });
         let mut body_text = String::new();
         if let Some(body) = &body_rc {
@@ -286,8 +289,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             let indexing = if let Some(index) = &local_data.abc_index {
                 index.as_ref()
             } else {
-                empty_index =
-                    crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing::new();
+                empty_index = AbcIndexing::new();
                 &empty_index
             };
             let mut seen = local_data.seen_methods.clone();
@@ -298,7 +300,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 self.nested_items(body, indexing, local_data, &mut seen, &call_stack, &path);
             // Java toString classIndex is localData.classIndex
             // (:138), not the item field used by convert above.
-            body_text = crate::flash::abc::types::method_body::method_body_source_full(
+            body_text = method_body_source_full(
                 &self.abc,
                 body,
                 &items,
@@ -315,7 +317,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
         }
         ItemTokens::literal_as3(&format!(
             "function{name_toks}({params_toks}):{return_toks} {}",
-            crate::graph::item_tokens::braced_text(&body_text)
+            braced_text(&body_text)
         ))
     }
 
@@ -330,20 +332,15 @@ impl GraphTargetItem for NewFunctionAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_chain(
-            crate::graph::dotted_chain::DottedChain::function(),
-        )))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::from_chain(DottedChain::function())))
     }
 
     fn needs_semicolon(&self) -> bool {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<NewFunctionAvm2Item>()
@@ -353,18 +350,12 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

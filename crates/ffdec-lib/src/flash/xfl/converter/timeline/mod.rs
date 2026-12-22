@@ -43,6 +43,8 @@ use depth::sprite_rect_wh;
 
 pub(crate) use morph::morph_pose;
 
+use crate::flash::types::clip_actions::ClipActions;
+use crate::flash::xfl::fla_version::FlaVersion;
 pub use scene::convert_scene;
 pub use scene_layers::convert_timeline_scenes;
 
@@ -149,7 +151,7 @@ pub fn symbol_instance_element(
     filters: Vec<ash_xfl::FilterEntry>,
     is_visible: bool,
     small: bool,
-    clip_actions: Option<&crate::flash::types::clip_actions::ClipActions>,
+    clip_actions: Option<&ClipActions>,
 ) -> TimelineElement {
     let mut raw_attrs = RawAttrs::new();
     if let Some(blend) = BLEND_MODES
@@ -190,10 +192,7 @@ pub fn symbol_instance_element(
     if cache_as_bitmap {
         raw_attrs.insert("cacheAsBitmap".to_string(), "true".to_string());
     }
-    if !is_visible
-        && converter.fla_version.ordinal()
-            >= crate::flash::xfl::fla_version::FlaVersion::Cs55.ordinal()
-    {
+    if !is_visible && converter.fla_version.ordinal() >= FlaVersion::Cs55.ordinal() {
         raw_attrs.insert("isVisible".to_string(), "false".to_string());
     }
     let mut mat = matrix.cloned().unwrap_or_default();

@@ -3,7 +3,11 @@
 //! `Objects.hashCode` dispatch over hashCode-owning
 //! item types; see the doc comment on the function).
 
+use crate::flash::abc::avm2::model::null_avm2_item::java_hash_code;
+use crate::flash::abc::avm2::model::undefined_avm2_item::java_hash_code as undefined_avm2_item_java_hash_code;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 
 /// Java `Objects.hashCode(item)` for the ported item
 /// types that define `hashCode`: `None` hashes to 0 and
@@ -13,12 +17,11 @@ use crate::graph::graph_target_item::GraphTargetItem;
 /// only, not used for Rust hashing by callers that
 /// require Java-exact identity hashes).
 #[must_use]
-pub(crate) fn objects_hash_code(item: Option<crate::graph::item_arena::ItemId>) -> i32 {
+pub(crate) fn objects_hash_code(item: Option<ItemId>) -> i32 {
     let Some(item_id) = item else {
         return 0;
     };
-    crate::graph::item_arena::with_item(item_id, |item| objects_hash_code_inner(Some(item)))
-        .unwrap_or_default()
+    with_item(item_id, |item| objects_hash_code_inner(Some(item))).unwrap_or_default()
 }
 
 #[expect(
@@ -126,10 +129,10 @@ fn objects_hash_code_inner<T: GraphTargetItem + ?Sized>(item: Option<&T>) -> i32
         return value.java_hash_code();
     }
     if any.downcast_ref::<NullAvm2Item>().is_some() {
-        return crate::flash::abc::avm2::model::null_avm2_item::java_hash_code();
+        return java_hash_code();
     }
     if any.downcast_ref::<UndefinedAvm2Item>().is_some() {
-        return crate::flash::abc::avm2::model::undefined_avm2_item::java_hash_code();
+        return undefined_avm2_item_java_hash_code();
     }
     item.get_precedence()
 }

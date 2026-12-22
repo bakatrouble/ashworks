@@ -150,11 +150,7 @@ fn insert_entry_jump(list: &mut ActionList, entry_address: i64) {
     // Jumps over the temp list (originals + jump last).
     let temp_len = list.actions.len();
     let jumps: Vec<Option<usize>> = {
-        let mut refs: Vec<&dyn Action> = list
-            .actions
-            .iter()
-            .map(std::convert::AsRef::as_ref)
-            .collect();
+        let mut refs: Vec<&dyn Action> = list.actions.iter().map(AsRef::as_ref).collect();
         refs.push(&jump);
         let boxed_refs: Vec<ActionBox> = refs.iter().map(|a| (*a).clone_action()).collect();
         get_jumps(&boxed_refs)

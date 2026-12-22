@@ -19,6 +19,8 @@ use crate::flash::amf::amf3::traits::Traits;
 use crate::flash::amf::amf3::types::basic_type::BasicType;
 
 use super::{Amf3OutputStream, Amf3WriteError, Amf3WriteResult, count_i64};
+use crate::flash::amf::amf3::types::array_type::ArrayType;
+use crate::flash::amf::amf3::types::object_type::ObjectType;
 
 const NO_REFERENCE_FLAG: i64 = 1;
 const NO_TRAIT_REFERENCE_FLAG: i64 = 2;
@@ -43,7 +45,7 @@ fn write_byte_array(
 fn write_array(
     out: &mut Amf3OutputStream,
     value: &Amf3Value,
-    array: &std::rc::Rc<std::cell::RefCell<crate::flash::amf::amf3::types::array_type::ArrayType>>,
+    array: &std::rc::Rc<std::cell::RefCell<ArrayType>>,
     serializers: &Serializers,
     string_table: &mut Vec<String>,
     traits_table: &mut Vec<Traits>,
@@ -88,9 +90,7 @@ fn write_array(
 fn write_object(
     out: &mut Amf3OutputStream,
     value: &Amf3Value,
-    object: &std::rc::Rc<
-        std::cell::RefCell<crate::flash::amf::amf3::types::object_type::ObjectType>,
-    >,
+    object: &std::rc::Rc<std::cell::RefCell<ObjectType>>,
     serializers: &Serializers,
     string_table: &mut Vec<String>,
     traits_table: &mut Vec<Traits>,

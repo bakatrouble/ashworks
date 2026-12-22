@@ -23,6 +23,7 @@ use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 use super::base::character_id_tag::CharacterIdTag;
 use super::base::character_tag::CharacterTag;
 use super::tag::Tag;
+use crate::flash::types::shape_with_style::ShapeWithStyle;
 
 /// DefineMorphShape2 tag (Java `DefineMorphShape2Tag`).
 #[derive(Debug, Clone)]
@@ -140,10 +141,7 @@ impl DefineMorphShape2Tag {
     /// Shape at a ratio (Java `MorphShapeTag`
     /// `getShapeAtRatio`, MorphShapeTag.java:284).
     #[must_use]
-    pub fn get_shape_at_ratio(
-        &self,
-        ratio: i32,
-    ) -> crate::flash::types::shape_with_style::ShapeWithStyle {
+    pub fn get_shape_at_ratio(&self, ratio: i32) -> ShapeWithStyle {
         super::base::morph_shape_tag::get_shape_at_ratio(
             &self.morph_fill_styles,
             &self.morph_line_styles,

@@ -15,6 +15,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::math::bezier_edge::BezierEdge;
+use crate::flash::math::point2d::java_round;
 use crate::flash::math::point2d::{Point2d, Rect2d};
 
 #[derive(Debug)]
@@ -201,8 +202,8 @@ fn handle_layer(entry: &[Rc<Bew>], shapes: &mut [Vec<BezierEdge>], was_small: bo
 
 fn rounded_point(point: &Point2d, divisor: f64) -> Point2d {
     Point2d::new(
-        crate::flash::math::point2d::java_round(point.x * divisor) / divisor,
-        crate::flash::math::point2d::java_round(point.y * divisor) / divisor,
+        java_round(point.x * divisor) / divisor,
+        java_round(point.y * divisor) / divisor,
     )
 }
 

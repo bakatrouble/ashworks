@@ -10,14 +10,23 @@ use std::any::Any;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
+use crate::flash::action::swf4::ActionStringAdd;
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_ADDITIVE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::alloc_source_box_current;
 
 /// String add (Java `StringAddActionItem`).
 #[derive(Debug)]
@@ -30,7 +39,7 @@ impl StringAddActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             bin: self.bin.arena_copy_mapped(arena),
         }
@@ -52,10 +61,10 @@ impl StringAddActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        left_side: crate::graph::item_arena::ItemId,
-        right_side: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        left_side: ItemId,
+        right_side: ItemId,
     ) -> Self {
         Self {
             bin: BinaryOpItemBase::new(
@@ -93,10 +102,7 @@ impl GraphTargetItem for StringAddActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -112,7 +118,7 @@ impl GraphTargetItem for StringAddActionItem {
         <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
     }
 
-    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         self.binary_base().needed_sources(self)
     }
 
@@ -129,12 +135,8 @@ impl GraphTargetItem for StringAddActionItem {
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        let left =
-            crate::graph::item_arena::with_item(self.bin.left_side, |item| item.get_result())
-                .unwrap_or_default()?;
-        let right =
-            crate::graph::item_arena::with_item(self.bin.right_side, |item| item.get_result())
-                .unwrap_or_default()?;
+        let left = with_item(self.bin.left_side, |item| item.get_result()).unwrap_or_default()?;
+        let right = with_item(self.bin.right_side, |item| item.get_result()).unwrap_or_default()?;
         Some(EcmaValue::Str(format!(
             "{}{}",
             left.to_string_value(),
@@ -146,7 +148,7 @@ impl GraphTargetItem for StringAddActionItem {
         self.bin.has_side_effect()
     }
 
-    fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
+    fn get_first_part(&self) -> Option<GraphPartRef> {
         self.bin.get_first_part()
     }
 
@@ -154,57 +156,48 @@ impl GraphTargetItem for StringAddActionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<StringAddActionItem>()
             .is_some_and(|other_item| self.bin.base_equals(&other_item.bin))
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<StringAddActionItem>()
             .is_some_and(|other_item| self.bin.base_value_equals(&other_item.bin))
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
 
 impl BinaryOp for StringAddActionItem {
-    fn get_left_side(&self) -> crate::graph::item_arena::ItemId {
+    fn get_left_side(&self) -> ItemId {
         <BinaryOpItemBase as BinaryOp>::get_left_side(&self.bin)
     }
 
-    fn get_right_side(&self) -> crate::graph::item_arena::ItemId {
+    fn get_right_side(&self) -> ItemId {
         <BinaryOpItemBase as BinaryOp>::get_right_side(&self.bin)
     }
 
-    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_left_side(&mut self, value: ItemId) {
         <BinaryOpItemBase as BinaryOp>::set_left_side(&mut self.bin, value);
     }
 
-    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_right_side(&mut self, value: ItemId) {
         <BinaryOpItemBase as BinaryOp>::set_right_side(&mut self.bin, value);
     }
 
@@ -212,7 +205,7 @@ impl BinaryOp for StringAddActionItem {
         <BinaryOpItemBase as BinaryOp>::get_precedence(&self.bin)
     }
 
-    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
+    fn get_all_sub_items(&self) -> Vec<ItemId> {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
     }
 
@@ -220,10 +213,8 @@ impl BinaryOp for StringAddActionItem {
         <BinaryOpItemBase as BinaryOp>::get_operator(&self.bin)
     }
 
-    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
-        vec![crate::graph::unit_arena::alloc_source_box_current(
-            Box::new(crate::flash::action::swf4::ActionStringAdd::new()),
-        )]
+    fn get_operator_instruction(&self) -> Vec<SourceId> {
+        vec![alloc_source_box_current(Box::new(ActionStringAdd::new()))]
     }
 }
 

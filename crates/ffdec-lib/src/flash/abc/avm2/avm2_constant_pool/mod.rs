@@ -30,6 +30,8 @@ pub use name_resolution::{
 
 use std::rc::Rc;
 
+use crate::flash::abc::types::decimal128::Decimal128;
+use crate::flash::helpers::utf8_helper::utf8_decode;
 use ash_abc_core::constant_pool::Multiname;
 use ash_abc_core::structured::Abc;
 
@@ -156,7 +158,7 @@ impl Avm2ConstantPool {
     /// yields the zero value (Java throws; port stand-in
     /// consistent with `get_int`).
     #[must_use]
-    pub fn get_decimal128(&self, index: i32) -> crate::flash::abc::types::decimal128::Decimal128 {
+    pub fn get_decimal128(&self, index: i32) -> Decimal128 {
         use crate::flash::abc::types::decimal128::Decimal128;
         if index <= 0 {
             return Decimal128::zero();
@@ -249,7 +251,7 @@ impl Avm2ConstantPool {
         let Some(entry) = self.abc.pool.strings.get(position) else {
             return String::new();
         };
-        crate::flash::helpers::utf8_helper::utf8_decode(entry)
+        utf8_decode(entry)
     }
 
     /// Appends a string and returns its index (Java

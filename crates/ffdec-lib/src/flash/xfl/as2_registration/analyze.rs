@@ -22,6 +22,8 @@ use crate::flash::xfl::component_definition::ComponentDefinition;
 
 use super::literal::{empty_array_expr, literal_expr, literal_name_expr, parameter_value_expr};
 use super::{As2RegistrationAnalysis, InitializerKey, place_info, remove_depth, tree_for};
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::fast_hash_map;
 
 impl As2RegistrationAnalysis {
     /// Walks the SWF (and nested sprites) extracting
@@ -38,8 +40,7 @@ impl As2RegistrationAnalysis {
     }
 
     fn analyze_owner(&mut self, swf: &Swf, tags: &[ResolvedTag], owner_id: i32) -> bool {
-        let mut placed_characters: crate::graph::fast_hasher::FastHashMap<i32, i32> =
-            crate::graph::fast_hasher::fast_hash_map();
+        let mut placed_characters: FastHashMap<i32, i32> = fast_hash_map();
         for (tag_index, tag) in tags.iter().enumerate() {
             if let ResolvedTag::DefineSprite(sprite) = tag
                 && !self.bundled.contains(&sprite.sprite_id)

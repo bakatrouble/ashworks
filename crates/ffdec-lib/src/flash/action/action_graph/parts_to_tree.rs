@@ -42,8 +42,16 @@ use super::super::reader::fix::store_size;
 use super::super::special::ActionStore;
 use super::ActionGraph;
 use super::container::{ContainerOutcome, handle_container};
+use crate::flash::action::action_second_pass::ActionSecondPassData;
+use crate::flash::action::skip_next_action::is_skip_next_action;
+use crate::flash::action::swf3::ActionWaitForFrame;
+use crate::flash::configuration::simplify_expressions;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::unit_arena::must_source_rc;
 
-type ItemList = Vec<crate::graph::item_arena::ItemId>;
+type ItemList = Vec<ItemId>;
 
 /// Java `Action.actionsPartToTree` (called from
 /// `ActionGraphSource.translatePart`).
@@ -75,9 +83,9 @@ pub fn actions_part_to_tree(
         (
             borrowed.second_pass_data().cloned(),
             action_data.and_then(|data| {
-                data.action_second_pass_data.as_ref().map(
-                    crate::flash::action::action_second_pass::ActionSecondPassData::clone_payload,
-                )
+                data.action_second_pass_data
+                    .as_ref()
+                    .map(ActionSecondPassData::clone_payload)
             }),
             borrowed.used_deobfuscations().clone(),
             borrowed.line_start_instruction(),
@@ -114,18 +122,18 @@ pub fn actions_part_to_tree(
         }
         let actions_len = i32::try_from(source_actions.borrow().len()).unwrap_or(i32::MAX);
         if ip >= actions_len {
-            output.push(crate::graph::item_arena::alloc_current(Box::new(
-                ScriptEndItem::new(Some(ActionGraphTargetDialect::instance())),
-            )));
+            output.push(alloc_current(Box::new(ScriptEndItem::new(Some(
+                ActionGraphTargetDialect::instance(),
+            )))));
             break;
         }
         // Java Action.java:1379:
         // `if (Configuration.simplifyExpressions.get())
         // stack.simplify();` (default false).
-        if crate::flash::configuration::simplify_expressions() {
+        if simplify_expressions() {
             stack.simplify();
         }
-        let action_rc: crate::graph::item_arena::SourceId = {
+        let action_rc: SourceId = {
             let borrowed = source_actions.borrow();
             let index = usize::try_from(ip).unwrap_or(usize::MAX);
             match borrowed.get(index) {
@@ -138,22 +146,18 @@ pub fn actions_part_to_tree(
         {
             graph.make_all_commands(output, stack);
             let line_start = inner_cell.borrow().line_start_instruction();
-            output.push(crate::graph::item_arena::alloc_current(Box::new(
-                LabelItem::new(
-                    Some(ActionGraphTargetDialect::instance()),
-                    Some(action_rc),
-                    line_start,
-                    label,
-                ),
-            )));
+            output.push(alloc_current(Box::new(LabelItem::new(
+                Some(ActionGraphTargetDialect::instance()),
+                Some(action_rc),
+                line_start,
+                label,
+            ))));
         }
         if action_rc.is_ignored() {
             ip += 1;
             continue;
         }
-        if crate::flash::action::skip_next_action::is_skip_next_action(
-            crate::graph::unit_arena::must_source_rc(action_rc).source_as_any(),
-        ) {
+        if is_skip_next_action(must_source_rc(action_rc).source_as_any()) {
             skip_next = true;
         }
         let stack_all_functions = (0..stack.size()).all(|index| {
@@ -196,7 +200,7 @@ pub fn actions_part_to_tree(
             if ip > end {
                 break;
             }
-            let replaced_rc: crate::graph::item_arena::SourceId = {
+            let replaced_rc: SourceId = {
                 let borrowed = source_actions.borrow();
                 let index = usize::try_from(ip).unwrap_or(usize::MAX);
                 match borrowed.get(index) {
@@ -218,11 +222,11 @@ pub fn actions_part_to_tree(
                 action_box.translate(&mut *guard, stack, output, static_operation, path);
             }
         }
-        let is_set_target = crate::graph::unit_arena::must_source_rc(action_rc)
+        let is_set_target = must_source_rc(action_rc)
             .source_as_any()
             .downcast_ref::<SetTargetActionItem>()
             .is_some()
-            || crate::graph::unit_arena::must_source_rc(action_rc)
+            || must_source_rc(action_rc)
                 .source_as_any()
                 .downcast_ref::<SetTarget2ActionItem>()
                 .is_some();
@@ -271,7 +275,7 @@ fn fill_action_store(actions: &SharedActions, ip: i32) {
         return;
     };
     let any = action.as_any_mut();
-    if let Some(wait) = any.downcast_mut::<crate::flash::action::swf3::ActionWaitForFrame>() {
+    if let Some(wait) = any.downcast_mut::<ActionWaitForFrame>() {
         wait.set_store(slice);
     } else if let Some(wait2) = any.downcast_mut::<super::super::swf4::wait::ActionWaitForFrame2>()
     {

@@ -20,15 +20,21 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::avm2_item::{Avm2ItemBase, format_property_tokens, objects_hash_code};
+use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 
 /// Delete-property item (Java `DeletePropertyAVM2Item`).
 #[derive(Debug)]
 pub struct DeletePropertyAvm2Item {
     avm2: Avm2ItemBase,
     /// Object (Java `object`).
-    pub object: crate::graph::item_arena::ItemId,
+    pub object: ItemId,
     /// Property name (Java `propertyName`).
-    pub property_name: Option<crate::graph::item_arena::ItemId>,
+    pub property_name: Option<ItemId>,
     /// Source line (Java `line`, property constructor).
     line: i32,
     /// Static flag (Java `isStatic`).
@@ -40,7 +46,7 @@ impl DeletePropertyAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             object: arena.copy_subtree(self.object),
@@ -72,8 +78,8 @@ impl DeletePropertyAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: crate::graph::item_arena::ItemId,
-        property_name: Option<crate::graph::item_arena::ItemId>,
+        object: ItemId,
+        property_name: Option<ItemId>,
         is_static: bool,
     ) -> Self {
         Self {
@@ -88,7 +94,7 @@ impl DeletePropertyAvm2Item {
     /// Constructs from a property item alone (Java
     /// property constructor).
     #[must_use]
-    pub fn new_for_property(property: crate::graph::item_arena::ItemId, line: i32) -> Self {
+    pub fn new_for_property(property: ItemId, line: i32) -> Self {
         Self {
             avm2: Avm2ItemBase::new(None, None, PRECEDENCE_UNARY),
             object: property,
@@ -125,10 +131,7 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -158,10 +161,7 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
             )
             .render_as3()
         } else {
-            crate::graph::item_arena::with_item(self.object, |item| {
-                item.tokens(local_data).render_as3()
-            })
-            .unwrap_or_default()
+            with_item(self.object, |item| item.tokens(local_data).render_as3()).unwrap_or_default()
         };
         ItemTokens::literal_as3(&format!("delete {inner}"))
     }
@@ -170,18 +170,15 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::boolean()))
     }
 
     fn needs_semicolon(&self) -> bool {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<DeletePropertyAvm2Item>()
@@ -195,23 +192,17 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
 
-impl crate::flash::abc::avm2::model::avm2_item::Avm2Item for DeletePropertyAvm2Item {
+impl Avm2Item for DeletePropertyAvm2Item {
     fn avm2_base(&self) -> &Avm2ItemBase {
         &self.avm2
     }

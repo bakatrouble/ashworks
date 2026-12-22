@@ -11,6 +11,7 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 
 use super::to_source::convert_method_body_items;
+use crate::ir::lower::indent_lines;
 
 /// Decompiles one method body to AS3 source
 /// text (Java `MethodBody.toSource` with its
@@ -93,5 +94,5 @@ pub fn to_source_method_body_with_heuristic(
         heuristic_local_names,
         0,
     );
-    crate::ir::lower::indent_lines(&source, 3)
+    indent_lines(&source, 3)
 }

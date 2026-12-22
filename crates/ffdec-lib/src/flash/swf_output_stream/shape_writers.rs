@@ -15,6 +15,8 @@ use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 use crate::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
 
 use super::{SwfOutputResult, SwfOutputStream};
+use crate::flash::types::fill_style_array::FillStyleArray;
+use crate::flash::types::line_style_array::LineStyleArray;
 
 /// Java `calculateSHAPEFillLineBits` (line 1601)
 /// over a record list: returns (fillBits, lineBits).
@@ -124,10 +126,8 @@ impl SwfOutputStream {
                         self.write_ub(line_bits, i64::from(scr.line_style))?;
                     }
                     if scr.state_new_styles {
-                        let empty_fill =
-                            crate::flash::types::fill_style_array::FillStyleArray::default();
-                        let empty_line =
-                            crate::flash::types::line_style_array::LineStyleArray::V1(Vec::new());
+                        let empty_fill = FillStyleArray::default();
+                        let empty_line = LineStyleArray::V1(Vec::new());
                         let fill_styles = scr.fill_styles.as_ref().unwrap_or(&empty_fill);
                         let line_styles = scr.line_styles.as_ref().unwrap_or(&empty_line);
                         self.write_fill_style_array(fill_styles, shape_num)?;
@@ -136,14 +136,8 @@ impl SwfOutputStream {
                             i32::try_from(fill_styles.fill_styles.len()).unwrap_or(i32::MAX),
                         );
                         let line_count = match (shape_num <= 3, line_styles) {
-                            (
-                                true,
-                                crate::flash::types::line_style_array::LineStyleArray::V1(styles),
-                            ) => styles.len(),
-                            (
-                                false,
-                                crate::flash::types::line_style_array::LineStyleArray::V2(styles),
-                            ) => styles.len(),
+                            (true, LineStyleArray::V1(styles)) => styles.len(),
+                            (false, LineStyleArray::V2(styles)) => styles.len(),
                             _ => 0,
                         };
                         line_bits = Self::get_needed_bits_u_single(

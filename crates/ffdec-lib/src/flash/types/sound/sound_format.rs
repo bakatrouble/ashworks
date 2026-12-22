@@ -13,6 +13,8 @@
 //! lives in `exporters::sound_exporter`.
 
 /// Sound format ids (Java `SoundFormat.FORMAT_*`).
+use crate::flash::exporters::sound_exporter::SoundExportFormat;
+use crate::flash::exporters::sound_exporter::native_export_format;
 pub mod format {
     /// Uncompressed native endian (Java
     /// `FORMAT_UNCOMPRESSED_NATIVE_ENDIAN`).
@@ -118,10 +120,8 @@ impl SoundFormat {
     /// `getNativeExportFormat`, SoundFormat.java:73-89;
     /// delegates to the exporter-side mapping).
     #[must_use]
-    pub fn get_native_export_format(
-        &self,
-    ) -> crate::flash::exporters::sound_exporter::SoundExportFormat {
-        crate::flash::exporters::sound_exporter::native_export_format(self.format_id)
+    pub fn get_native_export_format(&self) -> SoundExportFormat {
+        native_export_format(self.format_id)
     }
 
     /// Format display name (Java `getFormatName`,

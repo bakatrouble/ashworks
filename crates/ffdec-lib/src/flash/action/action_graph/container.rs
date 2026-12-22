@@ -20,8 +20,12 @@ use super::super::swf7::field::ActionDefineFunction2;
 use super::super::swf7::try_action::ActionTry;
 use super::ActionGraph;
 use super::translate::{TranslateViaGraphParams, translate_via_graph};
+use crate::flash::action::action_graph_source::SharedRegNames;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::unit_arena::must_source_rc;
 
-type ItemList = Vec<crate::graph::item_arena::ItemId>;
+type ItemList = Vec<ItemId>;
 
 pub(super) enum ContainerOutcome {
     Continue(i32),
@@ -38,7 +42,7 @@ pub(super) enum ContainerOutcome {
 )]
 pub(super) fn handle_container(
     state: &ActionGraph,
-    action_rc: crate::graph::item_arena::SourceId,
+    action_rc: SourceId,
     header: i64,
     sizes: &[i64],
     output: &mut ItemList,
@@ -51,7 +55,7 @@ pub(super) fn handle_container(
 ) -> ContainerOutcome {
     let source = &state.source;
     let mut end_addr = action_rc.get_address() + header;
-    let action_handle = crate::graph::unit_arena::must_source_rc(action_rc);
+    let action_handle = must_source_rc(action_rc);
     let any = action_handle.source_as_any();
     let is_define_function = any.downcast_ref::<ActionDefineFunction>().is_some()
         || any.downcast_ref::<ActionDefineFunction2>().is_some();
@@ -176,7 +180,7 @@ fn container_reg_names(
     any: &dyn std::any::Any,
     source: &ActionGraphSource,
     merge_with_try: bool,
-) -> crate::flash::action::action_graph_source::SharedRegNames {
+) -> SharedRegNames {
     let mut map: HashMap<i32, String> = HashMap::new();
     if let Some(df2) = any.downcast_ref::<ActionDefineFunction2>() {
         map = df2.get_reg_names();
@@ -203,17 +207,15 @@ fn prepare_variables(is_define_function: bool, variables: &SharedActionItems) ->
 
 /// Java `GraphSource.cloneVariablesMap`: copy of the variables map,
 /// cloning each boxed item (`GraphTargetItem.clone()`).
-fn clone_items_map(
-    variables: &std::collections::HashMap<String, crate::graph::item_arena::ItemId>,
-) -> std::collections::HashMap<String, crate::graph::item_arena::ItemId> {
+fn clone_items_map(variables: &HashMap<String, ItemId>) -> HashMap<String, ItemId> {
     variables
         .iter()
         .map(|(key, value)| (key.clone(), *value))
         .collect()
 }
 
-fn find_action_box(action_rc: crate::graph::item_arena::SourceId) -> Option<Box<dyn Action>> {
-    let action_handle = crate::graph::unit_arena::must_source_rc(action_rc);
+fn find_action_box(action_rc: SourceId) -> Option<Box<dyn Action>> {
+    let action_handle = must_source_rc(action_rc);
     let any = action_handle.source_as_any();
     if let Some(df) = any.downcast_ref::<ActionDefineFunction>() {
         return Some(Box::new(df.clone()));
@@ -233,7 +235,7 @@ fn find_action_box(action_rc: crate::graph::item_arena::SourceId) -> Option<Box<
 fn error_comment_item(detail: &str) -> Vec<crate::ir::Stmt> {
     // Mirrors the legacy CommentItem rendering
     // (`/* ` + present lines joined by newlines + ` */`).
-    vec![crate::ir::Stmt::Comment(std::rc::Rc::from(
+    vec![crate::ir::Stmt::Comment(Rc::from(
         format!(
             "/* \n * Decompilation error\n * The script is possibly obfuscated.\n * {detail}\n */"
         )

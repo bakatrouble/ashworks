@@ -25,6 +25,8 @@ use super::svg_helpers::{
     UNIT_DIVISOR, WIND_NONZERO, base64_encode, java_double, java_f32, populate_gradient,
     svg_transformation_string,
 };
+use crate::flash::types::line_style2::LineStyle2;
+use crate::flash::types::rgb::Rgb;
 
 /// Bitmap pattern source (Java `getPattern` image fetch).
 pub struct PatternImage {
@@ -151,7 +153,7 @@ impl SvgShapeExporter {
         }
         self.set_attr("stroke", "none");
         if let Some(c) = color {
-            let rgb = crate::flash::types::rgb::Rgb {
+            let rgb = Rgb {
                 red: c.red,
                 green: c.green,
                 blue: c.blue,
@@ -328,7 +330,7 @@ impl SvgShapeExporter {
         let thickness = thickness * self.zoom / UNIT_DIVISOR;
         self.set_attr("fill", "none");
         if let Some(c) = color {
-            let rgb = crate::flash::types::rgb::Rgb {
+            let rgb = Rgb {
                 red: c.red,
                 green: c.green,
                 blue: c.blue,
@@ -341,16 +343,16 @@ impl SvgShapeExporter {
         }
         self.set_attr("stroke-width", &java_double(thickness));
         let cap = match start_caps {
-            crate::flash::types::line_style2::LineStyle2::NO_CAP => "butt",
-            crate::flash::types::line_style2::LineStyle2::SQUARE_CAP => "square",
+            LineStyle2::NO_CAP => "butt",
+            LineStyle2::SQUARE_CAP => "square",
             _ => "round",
         };
         self.set_attr("stroke-linecap", cap);
         match joints {
-            crate::flash::types::line_style2::LineStyle2::BEVEL_JOIN => {
+            LineStyle2::BEVEL_JOIN => {
                 self.set_attr("stroke-linejoin", "bevel");
             }
-            crate::flash::types::line_style2::LineStyle2::ROUND_JOIN => {
+            LineStyle2::ROUND_JOIN => {
                 self.set_attr("stroke-linejoin", "round");
             }
             _ => {

@@ -8,6 +8,7 @@
 //! (Java `Traits.equals`/`hashCode`, `Traits.java:84-122`).
 
 use std::collections::HashSet;
+use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
 /// AMF3 traits (Java `Traits`).
@@ -115,7 +116,7 @@ impl Hash for Traits {
         // `Set.hashCode` (sum of element hashes).
         let mut combined: u64 = 0;
         for name in &self.sealed_member_names {
-            let mut element_hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut element_hasher = DefaultHasher::new();
             name.hash(&mut element_hasher);
             combined = combined.wrapping_add(element_hasher.finish());
         }

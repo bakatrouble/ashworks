@@ -26,6 +26,7 @@ use super::base::character_id_tag::CharacterIdTag;
 use super::base::character_tag::CharacterTag;
 use super::tag::Tag;
 use super::tag_stub::remaining_payload_range;
+use crate::flash::swf::save::swf_is_modified;
 
 /// DefineBinaryData tag (Java `DefineBinaryDataTag`).
 #[derive(Debug)]
@@ -206,7 +207,7 @@ impl DefineBinaryDataTag {
             return true;
         }
         match &self.inner_swf {
-            Some(inner) => crate::flash::swf::save::swf_is_modified(inner),
+            Some(inner) => swf_is_modified(inner),
             None => false,
         }
     }

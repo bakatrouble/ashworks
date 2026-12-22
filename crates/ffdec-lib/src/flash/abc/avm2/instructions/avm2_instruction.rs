@@ -19,6 +19,7 @@ use super::generated::definition_table::{
     DAT_CASE_BASEOFFSET, DAT_OFFSET, OPT_CASE_OFFSETS, OPT_S8, OPT_S16, OPT_S24, OPT_U8, OPT_U30,
 };
 use super::instruction_definition::InstructionDefinition;
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
 /// AVM2 instruction (Java `AVM2Instruction`).
 #[derive(Debug)]
@@ -193,11 +194,7 @@ impl Avm2Instruction {
         clippy::cast_precision_loss,
         reason = "Java getParam returns the long offset widened to double"
     )]
-    pub fn get_param(
-        &self,
-        constants: &crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool,
-        idx: usize,
-    ) -> crate::flash::EcmaValue {
+    pub fn get_param(&self, constants: &Avm2ConstantPool, idx: usize) -> crate::flash::EcmaValue {
         use super::generated::definition_table::{
             DAT_CASE_BASEOFFSET, DAT_DECIMAL_INDEX, DAT_DOUBLE_INDEX, DAT_FLOAT_INDEX,
             DAT_FLOAT4_INDEX, DAT_INT_INDEX, DAT_MULTINAME_INDEX, DAT_STRING_INDEX, DAT_UINT_INDEX,
@@ -228,11 +225,7 @@ impl Avm2Instruction {
         clippy::cast_possible_truncation,
         reason = "Java (Long) cast of the double param value truncates the same way"
     )]
-    pub fn get_param_as_long(
-        &self,
-        constants: &crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool,
-        idx: usize,
-    ) -> i64 {
+    pub fn get_param_as_long(&self, constants: &Avm2ConstantPool, idx: usize) -> i64 {
         match self.get_param(constants, idx) {
             crate::flash::EcmaValue::Number(value) => value as i64,
             _ => 0,

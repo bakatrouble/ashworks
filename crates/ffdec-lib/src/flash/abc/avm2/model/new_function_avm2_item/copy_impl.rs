@@ -3,6 +3,7 @@
 //! (split for the layout limit).
 
 use super::NewFunctionAvm2Item;
+use crate::graph::item_arena::ItemArena;
 
 impl NewFunctionAvm2Item {
     /// Field-wise copy (explicit arena copy primitive;
@@ -28,7 +29,7 @@ impl NewFunctionAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             function_name: self.function_name.clone(),

@@ -28,8 +28,11 @@ use super::media_sound::first_mp3_frame_bitrate;
 pub use super::media_sound::{
     RATE_MAP, SoundMediaSource, convert_sound_media, define_sound_source,
 };
+use crate::flash::swf::Swf;
+use crate::flash::types::shaperecords::shape_record::ShapeRecord;
+use crate::flash::types::sound_envelope::SoundEnvelope;
 
-fn jpeg_tables(swf: &crate::flash::swf::Swf) -> Vec<u8> {
+fn jpeg_tables(swf: &Swf) -> Vec<u8> {
     swf.tags
         .iter()
         .find_map(|tag| match tag {
@@ -44,7 +47,7 @@ fn jpeg_tables(swf: &crate::flash::swf::Swf) -> Vec<u8> {
 /// `convertMedia` allowSmoothing scan,
 /// `XFLConverter.java:2518-2548`).
 #[must_use]
-pub fn bitmap_allow_smoothing(swf: &crate::flash::swf::Swf, bitmap_id: i32) -> bool {
+pub fn bitmap_allow_smoothing(swf: &Swf, bitmap_id: i32) -> bool {
     for tag in &swf.tags {
         let shapes = match tag {
             ResolvedTag::DefineShape(t) => Some(&t.shapes),
@@ -56,8 +59,7 @@ pub fn bitmap_allow_smoothing(swf: &crate::flash::swf::Swf, bitmap_id: i32) -> b
         let Some(shapes) = shapes else { continue };
         let mut fills: Vec<&FillStyle> = shapes.fill_styles.fill_styles.iter().collect();
         for record in &shapes.shape_records {
-            if let crate::flash::types::shaperecords::shape_record::ShapeRecord::StyleChange(scr) =
-                record
+            if let ShapeRecord::StyleChange(scr) = record
                 && scr.state_new_styles
                 && let Some(new_fills) = &scr.fill_styles
             {
@@ -312,10 +314,7 @@ fn point(pos44: i64, level0: i32, level1: i32) -> ash_xfl::SoundEnvelopePoint {
     }
 }
 
-fn sound_effect(
-    records: &[crate::flash::types::sound_envelope::SoundEnvelope],
-    sound_length44: i64,
-) -> String {
+fn sound_effect(records: &[SoundEnvelope], sound_length44: i64) -> String {
     let matches_one = |l0: i32, p0: i64, l1: i32| -> bool {
         records.len() == 1
             && records[0].left_level == l0

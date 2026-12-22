@@ -14,22 +14,18 @@ pub mod debug_file_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::DebugFile;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// DebugFileIns instruction behavior (Java `DebugFileIns`).
     pub struct DebugFileIns;
 
     impl InsBehavior for DebugFileIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::DebugFile,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::DebugFile,
-                )
-            })
+            instruction_set_at(DebugFile)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DebugFile))
         }
 
         fn execute(
@@ -55,22 +51,18 @@ pub mod debug_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Debug as Avm2InstructionsDebug;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// DebugIns instruction behavior (Java `DebugIns`).
     pub struct DebugIns;
 
     impl InsBehavior for DebugIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Debug,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Debug,
-                )
-            })
+            instruction_set_at(Avm2InstructionsDebug)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Avm2InstructionsDebug))
         }
 
         fn execute(
@@ -96,22 +88,18 @@ pub mod debug_line_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::DebugLine;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// DebugLineIns instruction behavior (Java `DebugLineIns`).
     pub struct DebugLineIns;
 
     impl InsBehavior for DebugLineIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::DebugLine,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::DebugLine,
-                )
-            })
+            instruction_set_at(DebugLine)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DebugLine))
         }
 
         fn execute(

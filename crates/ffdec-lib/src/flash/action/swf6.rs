@@ -16,6 +16,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::flash::action::swf5::translate::Kind;
 
 macro_rules! simple_action {
     ($name:ident, $code:expr, $label:expr, $pop:expr, $push:expr, $kind:expr, $doc:expr) => {
@@ -112,7 +113,7 @@ simple_action!(
     "Enumerate2",
     1,
     0,
-    crate::flash::action::swf5::translate::Kind::Enumerate2,
+    Kind::Enumerate2,
     "Enumerate2 (Java `ActionEnumerate2`)."
 );
 simple_action!(
@@ -121,7 +122,7 @@ simple_action!(
     "Greater",
     2,
     1,
-    crate::flash::action::swf5::translate::Kind::BinaryPlain,
+    Kind::BinaryPlain,
     "Greater (Java `ActionGreater`)."
 );
 simple_action!(
@@ -130,7 +131,7 @@ simple_action!(
     "InstanceOf",
     2,
     1,
-    crate::flash::action::swf5::translate::Kind::BinaryPlain,
+    Kind::BinaryPlain,
     "Instance of (Java `ActionInstanceOf`)."
 );
 simple_action!(
@@ -139,7 +140,7 @@ simple_action!(
     "StrictEquals",
     2,
     1,
-    crate::flash::action::swf5::translate::Kind::BinaryPlain,
+    Kind::BinaryPlain,
     "Strict equals (Java `ActionStrictEquals`)."
 );
 simple_action!(
@@ -148,6 +149,6 @@ simple_action!(
     "StringGreater",
     2,
     1,
-    crate::flash::action::swf5::translate::Kind::BinaryPlain,
+    Kind::BinaryPlain,
     "String greater (Java `ActionStringGreater`)."
 );

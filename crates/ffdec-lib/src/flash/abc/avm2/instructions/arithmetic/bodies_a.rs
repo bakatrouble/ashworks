@@ -15,25 +15,22 @@ pub mod add_i_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::AddI;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Add-int instruction behavior (Java `AddIIns`).
     pub struct AddIIns;
 
     impl InsBehavior for AddIIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::AddI,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::AddI,
-                )
-            })
+            instruction_set_at(AddI)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(AddI))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -55,7 +52,7 @@ pub mod add_i_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -103,25 +100,24 @@ pub mod add_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Add;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
+    use crate::flash::ecma::ecma_script::to_number;
+    use crate::flash::ecma::ecma_script::to_primitive;
+    use crate::graph::item_arena::alloc_current;
 
     /// Add instruction behavior (Java `AddIns`).
     pub struct AddIns;
 
     impl InsBehavior for AddIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Add,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Add,
-                )
-            })
+            instruction_set_at(Add)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Add))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -143,7 +139,7 @@ pub mod add_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -157,8 +153,8 @@ pub mod add_ins {
             // operands pass through EcmaScript.toPrimitive(x, "")
             // (objects become their toString form) before the
             // string/numeric branch.
-            let right = crate::flash::ecma::ecma_script::to_primitive(&pop_operand(lda), "");
-            let left = crate::flash::ecma::ecma_script::to_primitive(&pop_operand(lda), "");
+            let right = to_primitive(&pop_operand(lda), "");
+            let left = to_primitive(&pop_operand(lda), "");
             if matches!(left, EcmaValue::Str(_)) || matches!(right, EcmaValue::Str(_)) {
                 lda.operand_stack.push(EcmaValue::Str(format!(
                     "{}{}",
@@ -166,10 +162,8 @@ pub mod add_ins {
                     right.to_string_value()
                 )));
             } else {
-                lda.operand_stack.push(EcmaValue::Number(
-                    crate::flash::ecma::ecma_script::to_number(&left)
-                        + crate::flash::ecma::ecma_script::to_number(&right),
-                ));
+                lda.operand_stack
+                    .push(EcmaValue::Number(to_number(&left) + to_number(&right)));
             }
             Ok(true)
         }
@@ -205,25 +199,22 @@ pub mod decrement_i_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::DecrementI;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Decrement-int instruction behavior (Java `DecrementIIns`).
     pub struct DecrementIIns;
 
     impl InsBehavior for DecrementIIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::DecrementI,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::DecrementI,
-                )
-            })
+            instruction_set_at(DecrementI)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DecrementI))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -231,7 +222,7 @@ pub mod decrement_i_ins {
             ctx.push_inc_amt_auto(
                 false,
                 operand_ir,
-                crate::graph::item_arena::alloc_current(Box::new(DecrementAvm2Item::new(
+                alloc_current(Box::new(DecrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(object),
@@ -283,25 +274,22 @@ pub mod decrement_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Decrement;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Decrement instruction behavior (Java `DecrementIns`).
     pub struct DecrementIns;
 
     impl InsBehavior for DecrementIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Decrement,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Decrement,
-                )
-            })
+            instruction_set_at(Decrement)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Decrement))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -309,7 +297,7 @@ pub mod decrement_ins {
             ctx.push_inc_amt_auto(
                 false,
                 operand_ir,
-                crate::graph::item_arena::alloc_current(Box::new(DecrementAvm2Item::new(
+                alloc_current(Box::new(DecrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(object),

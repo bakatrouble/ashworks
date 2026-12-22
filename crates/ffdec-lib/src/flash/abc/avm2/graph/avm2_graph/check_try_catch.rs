@@ -23,6 +23,9 @@ use super::Avm2Graph;
 use super::FINALLY_KIND_STACK_BASED;
 use super::check_try::TryDetection;
 use super::check_try_assembly::AssemblyCtx;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::scope_stack::ScopeStack;
 
 impl Avm2Graph {
     /// Prints catch blocks and assembles the try
@@ -71,7 +74,7 @@ impl Avm2Graph {
             let mut ex_item = ExceptionAvm2Item::new(ex.clone());
             // a finally here is a catch of any value
             ex_item.catch_all = ex.variable_name == 0 && ex.type_name == 0;
-            st2.push(crate::graph::item_arena::alloc_current(Box::new(ex_item)));
+            st2.push(alloc_current(Box::new(ex_item)));
 
             let catch_part = {
                 let target_pos = {
@@ -90,9 +93,7 @@ impl Avm2Graph {
                     .downcast_ref::<Avm2LocalData>()
                     .expect("avm2 local data");
                 let mut copy = Avm2LocalData::from_other(data);
-                copy.local_scope_stack = Rc::new(RefCell::new(
-                    crate::graph::scope_stack::ScopeStack::allowing_empty(),
-                ));
+                copy.local_scope_stack = Rc::new(RefCell::new(ScopeStack::allowing_empty()));
                 Rc::new(RefCell::new(copy))
             };
 
@@ -220,14 +221,11 @@ impl Avm2Graph {
                                     item.as_any()
                                         .downcast_ref::<WithObjectAvm2Item>()
                                         .and_then(|with_object| {
-                                            crate::graph::item_arena::with_item(
-                                                with_object.scope,
-                                                |item| {
-                                                    item.as_any()
-                                                        .downcast_ref::<SetLocalAvm2Item>()
-                                                        .map(|sl| sl.reg_index)
-                                                },
-                                            )
+                                            with_item(with_object.scope, |item| {
+                                                item.as_any()
+                                                    .downcast_ref::<SetLocalAvm2Item>()
+                                                    .map(|sl| sl.reg_index)
+                                            })
                                             .unwrap_or_default()
                                         })
                                         .is_some_and(|reg_index| reg_index == reg_id)

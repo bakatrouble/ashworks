@@ -13,6 +13,10 @@ use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
 use super::Avm2Graph;
+use crate::graph::fast_hasher::FastBuildHasher;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::fast_hash_map;
+use crate::graph::fast_hasher::fast_hash_set;
 
 impl Avm2Graph {
     /// Java `isPartReturnOnly`.
@@ -20,10 +24,7 @@ impl Avm2Graph {
         let mut current = part.clone();
         // Visited by part key (Java `part_eq` membership):
         // a linear Vec scan is quadratic on long chains.
-        let mut visited: std::collections::HashSet<
-            (i32, i32),
-            crate::graph::fast_hasher::FastBuildHasher,
-        > = crate::graph::fast_hasher::fast_hash_set();
+        let mut visited: std::collections::HashSet<(i32, i32), FastBuildHasher> = fast_hash_set();
         while visited.insert(part_key(&current)) {
             let (start, end, next_parts) = {
                 let borrowed = current.borrow();
@@ -130,8 +131,7 @@ impl Avm2Graph {
         // Depths by part key (Java `HashMap<GraphPart,
         // Integer>` with start/end equality): a linear
         // Vec scan is quadratic over the walked region.
-        let mut scope_depths: crate::graph::fast_hasher::FastHashMap<(i32, i32), i32> =
-            crate::graph::fast_hasher::fast_hash_map();
+        let mut scope_depths: FastHashMap<(i32, i32), i32> = fast_hash_map();
         scope_depths.insert(part_key(&pre_continue), 0);
         let mut pending: Vec<GraphPartRef> = vec![pre_continue];
         while let Some(part) = pending.pop() {

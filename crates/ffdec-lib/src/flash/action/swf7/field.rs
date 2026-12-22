@@ -28,6 +28,10 @@ use crate::graph::item_arena::ItemId;
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
 use super::super::model::function_action_item::FunctionActionItem;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::translate_stack::TranslateStack;
+use crate::graph::unit_arena::must_source_rc;
 
 /// Define function 2 (Java `ActionDefineFunction2`).
 #[derive(Debug, Clone)]
@@ -298,8 +302,8 @@ impl Action for ActionDefineFunction2 {
     fn action_translate_container(
         &self,
         content: Vec<Vec<crate::ir::Stmt>>,
-        line_start_item: Option<crate::graph::item_arena::SourceId>,
-        stack: &mut crate::graph::translate_stack::TranslateStack,
+        line_start_item: Option<SourceId>,
+        stack: &mut TranslateStack,
         _output: &mut Vec<ItemId>,
         _reg_names: &SharedRegNames,
         _variables: &SharedActionItems,
@@ -322,15 +326,15 @@ impl Action for ActionDefineFunction2 {
             Vec::new(),
             Some(self.param_registers.clone()),
         );
-        let line = line_start_item.as_ref().map_or(0, |item| {
-            crate::graph::unit_arena::must_source_rc(*item).get_line()
-        });
+        let line = line_start_item
+            .as_ref()
+            .map_or(0, |item| must_source_rc(*item).get_line());
         let expr = fti.as2_function_expr(body, line);
         functions.borrow_mut().insert(
             self.function_name.clone(),
-            crate::graph::item_arena::alloc_current(Box::new(fti.arena_copy())),
+            alloc_current(Box::new(fti.arena_copy())),
         );
-        stack.push_ir(crate::graph::item_arena::alloc_current(Box::new(fti)), expr);
+        stack.push_ir(alloc_current(Box::new(fti)), expr);
     }
 
     fn java_to_string(&self) -> String {

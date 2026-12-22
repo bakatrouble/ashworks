@@ -47,6 +47,11 @@ pub use hash::push_value_to_ecma;
 
 mod clone_impl;
 
+use crate::graph::graph_target_item::TargetBase;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 use clone_impl::printed_register;
 use hash::{is_level_name, java_value_hash, push_value_to_number};
 
@@ -63,7 +68,7 @@ pub struct DirectValueActionItem {
     pub constants: std::rc::Rc<[String]>,
     /// Value computed through a register once resolved
     /// (Java `computedRegValue`).
-    pub computed_reg_value: Option<crate::graph::item_arena::ItemId>,
+    pub computed_reg_value: Option<ItemId>,
 }
 
 impl DirectValueActionItem {
@@ -86,8 +91,8 @@ impl DirectValueActionItem {
     /// `instructionPos` becomes the item position).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         instruction_pos: i32,
         value: PushValue,
         constants: std::rc::Rc<[String]>,
@@ -143,11 +148,8 @@ impl DirectValueActionItem {
     /// `appendToNoQuotes`).
     /// Unquoted token form (Java `appendToNoQuotes`).
     #[must_use]
-    pub fn tokens_no_quotes(
-        &self,
-        local_data: &LocalData,
-    ) -> crate::graph::item_tokens::ItemTokens {
-        crate::graph::item_tokens::ItemTokens::literal_as2(&self.to_string_no_quotes(local_data))
+    pub fn tokens_no_quotes(&self, local_data: &LocalData) -> ItemTokens {
+        ItemTokens::literal_as2(&self.to_string_no_quotes(local_data))
     }
 
     /// Unquoted string form (Java `toStringNoQuotes`).
@@ -224,18 +226,15 @@ impl GraphTargetItem for DirectValueActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
-    fn base(&self) -> &crate::graph::graph_target_item::TargetBase {
+    fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut crate::graph::graph_target_item::TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
@@ -296,8 +295,7 @@ impl GraphTargetItem for DirectValueActionItem {
 
     fn get_result(&self) -> Option<EcmaValue> {
         if let Some(computed) = &self.computed_reg_value {
-            return crate::graph::item_arena::with_item(*computed, |item| item.get_result())
-                .unwrap_or_default();
+            return with_item(*computed, |item| item.get_result()).unwrap_or_default();
         }
         Some(match &self.value {
             PushValue::Constant(index) => EcmaValue::Str(self.resolve_constant(index.index)),
@@ -325,14 +323,11 @@ impl GraphTargetItem for DirectValueActionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(Self::new_value(self.value.clone())))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(Self::new_value(self.value.clone())))
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<Self>() {
             Some(other_item) => {
                 self.value == other_item.value
@@ -343,7 +338,7 @@ impl GraphTargetItem for DirectValueActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<Self>() {
             Some(other_item) => {
                 self.value == other_item.value && self.constants == other_item.constants
@@ -357,10 +352,7 @@ impl GraphTargetItem for DirectValueActionItem {
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

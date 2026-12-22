@@ -9,18 +9,25 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::dotted_chain::DottedChain;
 
 use super::asm_render::escape_pcode_string;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_EXPLICIT;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_NAMESPACE;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE_INTERNAL;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_PRIVATE;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_PROTECTED;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_STATIC_PROTECTED;
 
 /// Namespace kind display name (Java
 /// `Namespace.getKindStr`).
 fn namespace_kind_str(kind: i32) -> &'static str {
     match kind {
-        crate::flash::abc::avm2::avm2_constant_pool::KIND_NAMESPACE => "Namespace",
-        crate::flash::abc::avm2::avm2_constant_pool::KIND_PRIVATE => "PrivateNamespace",
-        crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE => "PackageNamespace",
-        crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE_INTERNAL => "PackageInternalNs",
-        crate::flash::abc::avm2::avm2_constant_pool::KIND_PROTECTED => "ProtectedNamespace",
-        crate::flash::abc::avm2::avm2_constant_pool::KIND_EXPLICIT => "ExplicitNamespace",
-        crate::flash::abc::avm2::avm2_constant_pool::KIND_STATIC_PROTECTED => "StaticProtectedNs",
+        KIND_NAMESPACE => "Namespace",
+        KIND_PRIVATE => "PrivateNamespace",
+        KIND_PACKAGE => "PackageNamespace",
+        KIND_PACKAGE_INTERNAL => "PackageInternalNs",
+        KIND_PROTECTED => "ProtectedNamespace",
+        KIND_EXPLICIT => "ExplicitNamespace",
+        KIND_STATIC_PROTECTED => "StaticProtectedNs",
         _ => "?",
     }
 }

@@ -4,11 +4,12 @@
 
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
+use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::graph::graph_source_item::GraphSourceItem;
 
-pub(super) fn pop_definition()
--> Option<crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition> {
-    crate::flash::abc::avm2::instructions::instruction_set_at(op::Pop).cloned()
+pub(super) fn pop_definition() -> Option<InstructionDefinition> {
+    instruction_set_at(op::Pop).cloned()
 }
 
 pub(in crate::flash::abc::avm2::deobfuscation::simple_old) fn pop_instruction(

@@ -20,6 +20,8 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::flash::action::execute::execute_action;
+use crate::flash::action::local_data_area::LocalDataArea;
 
 /// Constant-pool index wrapper (Java `ConstantIndex`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -213,11 +215,8 @@ impl Action for ActionPush {
         Box::new(self.clone())
     }
 
-    fn action_execute(
-        &self,
-        lda: &mut crate::flash::action::local_data_area::LocalDataArea,
-    ) -> bool {
-        crate::flash::action::execute::execute_action(self, lda)
+    fn action_execute(&self, lda: &mut LocalDataArea) -> bool {
+        execute_action(self, lda)
     }
 
     fn as_any(&self) -> &dyn Any {

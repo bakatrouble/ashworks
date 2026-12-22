@@ -14,24 +14,24 @@ pub mod pop_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Pop;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
+    use crate::graph::mark_item::MarkItem;
+    use crate::graph::model::any_item::AnyItem;
+    use crate::graph::unit_arena::must_rc;
 
     /// Pop instruction behavior (Java `PopIns`).
     pub struct PopIns;
 
     impl InsBehavior for PopIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Pop,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Pop,
-                )
-            })
+            instruction_set_at(Pop)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Pop))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -39,14 +39,14 @@ pub mod pop_ins {
             // for the output flip; old item drives the
             // discard checks and output below).
             let (top, _top_ir) = ctx.pop_entry_required();
-            let top_rc = crate::graph::unit_arena::must_rc(top);
+            let top_rc = must_rc(top);
             let any = top_rc.as_any();
-            if any.downcast_ref::<crate::graph::model::any_item::AnyItem>().is_some()
-                    || any.downcast_ref::<crate::graph::mark_item::MarkItem>().is_some()
-                    || any.downcast_ref::<crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item>().is_some()
-                {
-                    return;
-                }
+            if any.downcast_ref::<AnyItem>().is_some()
+                || any.downcast_ref::<MarkItem>().is_some()
+                || any.downcast_ref::<FindPropertyAvm2Item>().is_some()
+            {
+                return;
+            }
             ctx.stack.add_to_output(top);
         }
 
@@ -92,42 +92,37 @@ pub mod pop_scope_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PopScope;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::with_end_avm2_item::WithEndAvm2Item;
     use crate::flash::abc::avm2::model::with_object_avm2_item::WithObjectAvm2Item;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::item_arena::clone_id;
+    use crate::graph::unit_arena::must_rc;
 
     /// Pop-scope instruction behavior (Java `PopScopeIns`).
     pub struct PopScopeIns;
 
     impl InsBehavior for PopScopeIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PopScope,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PopScope,
-                )
-            })
+            instruction_set_at(PopScope)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PopScope))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let Some(scope) = ctx.local_scope_stack.pop() else {
                 return;
             };
-            if let Some(with_object) = crate::graph::unit_arena::must_rc(scope)
-                .as_any()
-                .downcast_ref::<WithObjectAvm2Item>()
+            if let Some(with_object) = must_rc(scope).as_any().downcast_ref::<WithObjectAvm2Item>()
             {
-                let inner_scope = crate::graph::item_arena::clone_id(with_object.scope);
+                let inner_scope = clone_id(with_object.scope);
                 ctx.stack
-                    .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                        WithEndAvm2Item::new(
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                            crate::graph::item_arena::alloc_current(inner_scope),
-                        ),
-                    )));
+                    .add_to_output(alloc_current(Box::new(WithEndAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        alloc_current(inner_scope),
+                    ))));
             }
         }
 
@@ -182,22 +177,20 @@ pub mod push_byte_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushByte;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::stack::push_integer_type_ins::PushIntegerTypeIns;
     use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Push-byte instruction behavior (Java `PushByteIns`).
     pub struct PushByteIns;
 
     impl InsBehavior for PushByteIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushByte,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushByte,
-                )
-            })
+            instruction_set_at(PushByte)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushByte))
         }
 
         #[expect(
@@ -206,7 +199,7 @@ pub mod push_byte_ins {
         )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
+                alloc_current(Box::new(IntegerValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     i32::from(ctx.operand(0) as i8),
@@ -248,8 +241,5 @@ pub mod push_byte_ins {
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::stack::push_integer_type_ins::PushIntegerTypeIns
-        for PushByteIns
-    {
-    }
+    impl PushIntegerTypeIns for PushByteIns {}
 }

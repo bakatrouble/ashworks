@@ -21,6 +21,7 @@ use super::base::character_id_tag::CharacterIdTag;
 use super::base::depth_tag::DepthTag;
 use super::tag::Tag;
 use super::tag_stub::remaining_payload_range;
+use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
 
 /// PlaceObject2 tag (Java `PlaceObject2Tag`).
 #[expect(
@@ -253,10 +254,7 @@ impl PlaceObject2Tag {
             let name = self.name.clone().unwrap_or_default();
             ret.insert(
                 "nm".to_string(),
-                format!(
-                    "\"{}\"",
-                    crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string(&name)
-                ),
+                format!("\"{}\"", escape_pcode_string(&name)),
             );
         }
         ret

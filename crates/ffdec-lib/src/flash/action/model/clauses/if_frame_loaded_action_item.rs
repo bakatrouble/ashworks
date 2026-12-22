@@ -20,13 +20,20 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::action_item::{ActionItem, ActionItemBase};
+use crate::graph::graph::Graph;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_tokens::braced_text;
+use crate::graph::unit_arena::must_rc;
 
 /// If frame loaded (Java `IfFrameLoadedActionItem`).
 #[derive(Debug)]
 pub struct IfFrameLoadedActionItem {
     action_item: ActionItemBase,
     actions: Vec<ItemId>,
-    frame: crate::graph::item_arena::ItemId,
+    frame: ItemId,
 }
 
 impl IfFrameLoadedActionItem {
@@ -34,7 +41,7 @@ impl IfFrameLoadedActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             actions: self
@@ -64,10 +71,10 @@ impl IfFrameLoadedActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        frame: crate::graph::item_arena::ItemId,
+        frame: ItemId,
         actions: Vec<ItemId>,
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(instruction, line_start_ins, NOPRECEDENCE),
@@ -78,13 +85,13 @@ impl IfFrameLoadedActionItem {
 
     /// Frame operand (Java `getFrame`).
     #[must_use]
-    pub fn get_frame(&self) -> crate::graph::item_arena::ItemRc {
-        crate::graph::unit_arena::must_rc(self.frame)
+    pub fn get_frame(&self) -> ItemRc {
+        must_rc(self.frame)
     }
 
     /// Frame operand id (Java `getFrame` by arena handle).
     #[must_use]
-    pub fn frame_id(&self) -> crate::graph::item_arena::ItemId {
+    pub fn frame_id(&self) -> ItemId {
         self.frame
     }
 
@@ -104,10 +111,7 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -130,19 +134,15 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let frame_toks = crate::graph::item_arena::with_item(self.frame, |item| {
-            item.tokens(local_data).render_as2()
-        })
-        .unwrap_or_default();
+        let frame_toks =
+            with_item(self.frame, |item| item.tokens(local_data).render_as2()).unwrap_or_default();
         let actions_toks = match current_arena() {
-            Some(_arena) => {
-                crate::graph::graph::Graph::graph_to_tokens(&self.actions, local_data).render_as2()
-            }
+            Some(_arena) => Graph::graph_to_tokens(&self.actions, local_data).render_as2(),
             None => String::new(),
         };
         ItemTokens::literal_as2(&format!(
             "ifFrameLoaded({frame_toks}) {}",
-            crate::graph::item_tokens::braced_text(&actions_toks)
+            braced_text(&actions_toks)
         ))
     }
 
@@ -154,25 +154,16 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

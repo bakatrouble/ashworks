@@ -17,22 +17,19 @@ pub mod push_float_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushFloat;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::float_value_avm2_item::FloatValueAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// PushFloatIns instruction behavior (Java `PushFloatIns`).
     pub struct PushFloatIns;
 
     impl InsBehavior for PushFloatIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushFloat,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushFloat,
-                )
-            })
+            instruction_set_at(PushFloat)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushFloat))
         }
 
         fn verify(
@@ -86,13 +83,11 @@ pub mod push_float_ins {
                     constants.get_float(ctx.operand(0))
                 });
             ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    FloatValueAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        value,
-                    ),
-                )));
+                .push(alloc_current(Box::new(FloatValueAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                ))));
         }
     }
 
@@ -112,23 +107,19 @@ pub mod sf32x4_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Sf32x4;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// Sf32x4 instruction behavior (Java `Sf32x4Ins`).
     pub struct Sf32x4Ins;
 
     impl InsBehavior for Sf32x4Ins {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Sf32x4,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Sf32x4,
-                )
-            })
+            instruction_set_at(Sf32x4)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Sf32x4))
         }
         fn verify(
             &self,
@@ -152,22 +143,18 @@ pub mod un_plus_ins {
     use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::UnPlus;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// UnPlus instruction behavior (Java `UnPlusIns`).
     pub struct UnPlusIns;
 
     impl InsBehavior for UnPlusIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::UnPlus,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::UnPlus,
-                )
-            })
+            instruction_set_at(UnPlus)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(UnPlus))
         }
 
         fn stack_pop_count(

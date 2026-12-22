@@ -16,6 +16,9 @@ use ash_xfl::MotionObject;
 
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::motion_tween_alpha::fit_alpha;
+use crate::flash::xfl::motion_tween_build::build_motion_object;
+use crate::flash::xfl::motion_tween_build::native_strengths;
+use crate::flash::xfl::motion_tween_build::verify_channels;
 use crate::flash::xfl::motion_tween_build::{is_constant, is_linear};
 use crate::flash::xfl::motion_tween_fit::{
     channel_value, fit_dual_quadratic, fit_quadratic, matches_channel, tolerance,
@@ -111,7 +114,7 @@ fn fit_inner(
             return Ok(Some(full));
         }
     }
-    if !crate::flash::xfl::motion_tween_build::native_strengths(samples, start, end) {
+    if !native_strengths(samples, start, end) {
         return Ok(None);
     }
     let mut sampled_transform_flag = false;
@@ -355,7 +358,7 @@ fn fit_inner(
             || pieces[1].is_some()
             || !is_linear(&curves[0])
             || !is_linear(&curves[1]));
-    if !crate::flash::xfl::motion_tween_build::verify_channels(
+    if !verify_channels(
         samples,
         start,
         end,
@@ -367,19 +370,17 @@ fn fit_inner(
     )? {
         return Ok(None);
     }
-    Ok(Some(
-        crate::flash::xfl::motion_tween_build::build_motion_object(
-            samples,
-            start,
-            end,
-            frame_rate,
-            registration_point,
-            &mut curves,
-            &maps,
-            &mut pieces,
-            sampled_colors,
-            sampled_position,
-            sampled_transform_flag,
-        ),
-    ))
+    Ok(Some(build_motion_object(
+        samples,
+        start,
+        end,
+        frame_rate,
+        registration_point,
+        &mut curves,
+        &maps,
+        &mut pieces,
+        sampled_colors,
+        sampled_position,
+        sampled_transform_flag,
+    )))
 }

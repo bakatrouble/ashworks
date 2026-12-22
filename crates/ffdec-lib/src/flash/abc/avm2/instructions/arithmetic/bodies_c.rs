@@ -20,25 +20,22 @@ pub mod multiply_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Multiply;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::multiply_avm2_item::MultiplyAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Multiply instruction behavior (Java `MultiplyIns`).
     pub struct MultiplyIns;
 
     impl InsBehavior for MultiplyIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Multiply,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Multiply,
-                )
-            })
+            instruction_set_at(Multiply)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Multiply))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -60,7 +57,7 @@ pub mod multiply_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -107,25 +104,22 @@ pub mod negate_i_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::NegateI;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::neg_avm2_item::NegAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Negate-int instruction behavior (Java `NegateIIns`).
     pub struct NegateIIns;
 
     impl InsBehavior for NegateIIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::NegateI,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::NegateI,
-                )
-            })
+            instruction_set_at(NegateI)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(NegateI))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -139,7 +133,7 @@ pub mod negate_i_ins {
                 crate::ir::UnOp::Neg,
                 operand_ir,
                 None,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -187,25 +181,22 @@ pub mod negate_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Negate;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::neg_avm2_item::NegAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Negate instruction behavior (Java `NegateIns`).
     pub struct NegateIns;
 
     impl InsBehavior for NegateIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Negate,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Negate,
-                )
-            })
+            instruction_set_at(Negate)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Negate))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -219,7 +210,7 @@ pub mod negate_ins {
                 crate::ir::UnOp::Neg,
                 operand_ir,
                 None,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -266,36 +257,32 @@ pub mod not_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Not;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::with_item;
+    use crate::graph::unit_arena::alloc_source_current;
+    use crate::ir::query::invert;
 
     /// Not instruction behavior (Java `NotIns`).
     pub struct NotIns;
 
     impl InsBehavior for NotIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Not,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Not,
-                )
-            })
+            instruction_set_at(Not)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Not))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, value_ir) = ctx.pop_entry_required();
-            let inverted = crate::graph::item_arena::with_item(value, |item| {
-                item.invert(
-                    Some(crate::graph::unit_arena::alloc_source_current(ctx.ins_rc())),
-                    value,
-                )
+            let inverted = with_item(value, |item| {
+                item.invert(Some(alloc_source_current(ctx.ins_rc())), value)
             })
             .expect("unit arena installed");
-            let ir = crate::ir::query::invert(&value_ir);
+            let ir = invert(&value_ir);
             ctx.stack.push_ir(inverted, ir);
         }
 

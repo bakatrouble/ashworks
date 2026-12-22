@@ -21,11 +21,21 @@ use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::code_stats::CodeStats;
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use crate::graph::dotted_chain::DottedChain;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::FastHashSet;
+use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_part::part_eq;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::second_pass_data::SecondPassData;
+use crate::graph::unit_arena::alloc_source_current;
 use crate::helpers::reference::Reference;
 
 /// AVM2 local data (Java `AVM2LocalData`).
@@ -37,8 +47,7 @@ pub struct Avm2LocalData {
     /// Current class index (Java `classIndex`).
     pub class_index: i32,
     /// Local register values, shared (Java `localRegs`).
-    pub local_regs:
-        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>>,
+    pub local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
     /// Scope stack, shared (Java `scopeStack`).
     pub scope_stack: Rc<RefCell<ScopeStack>>,
     /// Local scope stack, shared (Java `localScopeStack`).
@@ -56,8 +65,7 @@ pub struct Avm2LocalData {
     pub local_reg_names: HashMap<i32, String>,
     /// Local register types, shared (Java
     /// `localRegTypes`).
-    pub local_reg_types:
-        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>>,
+    pub local_reg_types: Rc<RefCell<FastHashMap<i32, ItemId>>>,
     /// Fully qualified names (Java `fullyQualifiedNames`).
     pub fully_qualified_names: Vec<DottedChain>,
     /// Parsed exceptions (Java `parsedExceptions`).
@@ -78,12 +86,12 @@ pub struct Avm2LocalData {
     /// Default parts (Java `defaultParts`).
     pub default_parts: HashMap<i32, GraphPartRef>,
     /// Switched registers (Java `switchedRegs`).
-    pub switched_regs: crate::graph::fast_hasher::FastHashMap<i32, i32>,
+    pub switched_regs: FastHashMap<i32, i32>,
     /// Push default parts (Java `pushDefaultPart`).
     pub push_default_part: HashMap<i32, GraphPartRef>,
     /// Finally kinds (Java `finallyKinds`;
     /// `AVM2Graph.FINALLY_KIND_*`).
-    pub finally_kinds: crate::graph::fast_hasher::FastHashMap<i32, i32>,
+    pub finally_kinds: FastHashMap<i32, i32>,
     /// Finally throw parts (Java `finallyThrowParts`).
     pub finally_throw_parts: HashMap<i32, GraphPartRef>,
     /// Finally target parts (Java `finallyTargetParts`).
@@ -97,7 +105,7 @@ pub struct Avm2LocalData {
     pub script_index: i32,
     /// Local register assignment ips (Java
     /// `localRegAssignmentIps`).
-    pub local_reg_assignment_ips: crate::graph::fast_hasher::FastHashMap<i32, i32>,
+    pub local_reg_assignment_ips: FastHashMap<i32, i32>,
     /// Current instruction pointer (Java `ip`).
     pub ip: i32,
     /// AVM2 code (Java `code`).
@@ -107,16 +115,9 @@ pub struct Avm2LocalData {
     pub this_has_default_to_primitive: bool,
     /// Setlocal-to-getlocal usages, shared (Java
     /// `setLocalPosToGetLocalPos`).
-    pub set_local_pos_to_get_local_pos: Rc<
-        RefCell<
-            crate::graph::fast_hasher::FastHashMap<
-                i32,
-                crate::graph::fast_hasher::FastHashSet<i32>,
-            >,
-        >,
-    >,
+    pub set_local_pos_to_get_local_pos: Rc<RefCell<FastHashMap<i32, FastHashSet<i32>>>>,
     /// Code stats (Java `codeStats`).
-    pub code_stats: Option<Rc<RefCell<crate::flash::abc::avm2::code_stats::CodeStats>>>,
+    pub code_stats: Option<Rc<RefCell<CodeStats>>>,
     /// Finally indices with double push (Java
     /// `finallyIndicesWithDoublePush`).
     pub finally_indices_with_double_push: HashSet<i32>,
@@ -131,8 +132,7 @@ pub struct Avm2LocalData {
     /// `BaseLocalData.lineStartInstruction` narrowed
     /// to AVM2 instructions for `toSourceOutput`;
     /// the base dyn field mirrors it).
-    pub line_start_avm2:
-        Option<Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>>,
+    pub line_start_avm2: Option<Rc<Avm2Instruction>>,
 }
 
 impl Default for Avm2LocalData {
@@ -150,7 +150,7 @@ impl Avm2LocalData {
             base: BaseLocalDataBase::new(),
             is_static: false,
             class_index: -1,
-            local_regs: Rc::new(RefCell::new(crate::graph::fast_hasher::fast_hash_map())),
+            local_regs: Rc::new(RefCell::new(fast_hash_map())),
             scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
             local_scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
             method_body: None,
@@ -158,7 +158,7 @@ impl Avm2LocalData {
             abc: None,
             abc_index: None,
             local_reg_names: HashMap::new(),
-            local_reg_types: Rc::new(RefCell::new(crate::graph::fast_hasher::fast_hash_map())),
+            local_reg_types: Rc::new(RefCell::new(fast_hash_map())),
             fully_qualified_names: Vec::new(),
             parsed_exceptions: Vec::new(),
             parsed_exception_ids: Vec::new(),
@@ -167,21 +167,19 @@ impl Avm2LocalData {
             finally_index_to_default_graph_part: HashMap::new(),
             ignored_switches: HashMap::new(),
             default_parts: HashMap::new(),
-            switched_regs: crate::graph::fast_hasher::fast_hash_map(),
+            switched_regs: fast_hash_map(),
             push_default_part: HashMap::new(),
-            finally_kinds: crate::graph::fast_hasher::fast_hash_map(),
+            finally_kinds: fast_hash_map(),
             finally_throw_parts: HashMap::new(),
             finally_target_parts: HashMap::new(),
             finally_body_parts: HashMap::new(),
             default_ways: Vec::new(),
             script_index: -1,
-            local_reg_assignment_ips: crate::graph::fast_hasher::fast_hash_map(),
+            local_reg_assignment_ips: fast_hash_map(),
             ip: 0,
             code: None,
             this_has_default_to_primitive: false,
-            set_local_pos_to_get_local_pos: Rc::new(RefCell::new(
-                crate::graph::fast_hasher::fast_hash_map(),
-            )),
+            set_local_pos_to_get_local_pos: Rc::new(RefCell::new(fast_hash_map())),
             code_stats: None,
             finally_indices_with_double_push: HashSet::new(),
             in_get_loops: false,
@@ -193,33 +191,23 @@ impl Avm2LocalData {
 
     /// Typed line-start instruction (see field doc).
     #[must_use]
-    pub fn line_start_instruction_typed(
-        &self,
-    ) -> Option<Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>> {
+    pub fn line_start_instruction_typed(&self) -> Option<Rc<Avm2Instruction>> {
         self.line_start_avm2.clone()
     }
 
     /// Sets the typed line-start instruction, mirroring
     /// into the base dyn field (Java
     /// `lineStartInstruction` assignment).
-    pub fn set_line_start_instruction_typed(
-        &mut self,
-        item: Option<Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>>,
-    ) {
-        self.base.set_line_start_instruction(
-            item.clone()
-                .map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
-        );
+    pub fn set_line_start_instruction_typed(&mut self, item: Option<Rc<Avm2Instruction>>) {
+        self.base
+            .set_line_start_instruction(item.clone().map(|ins| alloc_source_current(ins)));
         self.line_start_avm2 = item;
     }
 
     /// Getlocal positions using a setlocal position
     /// (Java `getSetLocalUsages`).
     #[must_use]
-    pub fn get_set_local_usages(
-        &self,
-        set_local_pos: i32,
-    ) -> crate::graph::fast_hasher::FastHashSet<i32> {
+    pub fn get_set_local_usages(&self, set_local_pos: i32) -> FastHashSet<i32> {
         self.set_local_pos_to_get_local_pos
             .borrow()
             .get(&set_local_pos)
@@ -241,16 +229,18 @@ impl Avm2LocalData {
     pub fn finally_jump_target(&self, part: &GraphPartRef) -> Option<GraphPartRef> {
         self.finally_jumps
             .iter()
-            .find(|(source, _)| crate::graph::graph_part::part_eq(source, part))
+            .find(|(source, _)| part_eq(source, part))
             .map(|(_, target)| target.clone())
     }
 
     /// Records a finally jump (Java
     /// `finallyJumps.put`).
     pub fn put_finally_jump(&mut self, source: GraphPartRef, target: GraphPartRef) {
-        if let Some(existing) = self.finally_jumps.iter_mut().find(|(existing_source, _)| {
-            crate::graph::graph_part::part_eq(existing_source, &source)
-        }) {
+        if let Some(existing) = self
+            .finally_jumps
+            .iter_mut()
+            .find(|(existing_source, _)| part_eq(existing_source, &source))
+        {
             existing.1 = target;
         } else {
             self.finally_jumps.push((source, target));
@@ -259,11 +249,11 @@ impl Avm2LocalData {
 }
 
 impl BaseLocalData for Avm2LocalData {
-    fn line_start_instruction(&self) -> Option<crate::graph::item_arena::SourceId> {
+    fn line_start_instruction(&self) -> Option<SourceId> {
         self.base.line_start_instruction()
     }
 
-    fn set_line_start_instruction(&mut self, item: Option<crate::graph::item_arena::SourceId>) {
+    fn set_line_start_instruction(&mut self, item: Option<SourceId>) {
         self.base.set_line_start_instruction(item);
     }
 
@@ -283,9 +273,9 @@ impl BaseLocalData for Avm2LocalData {
         self.base.used_deobfuscations()
     }
 
-    fn ir_local_data(&self) -> crate::graph::model::local_data::LocalData {
+    fn ir_local_data(&self) -> LocalData {
         if let Some(abc) = &self.abc {
-            crate::graph::model::local_data::LocalData::create(
+            LocalData::create(
                 self.call_stack.clone(),
                 abc,
                 self.local_reg_names.clone(),
@@ -297,7 +287,7 @@ impl BaseLocalData for Avm2LocalData {
                 self.script_index,
             )
         } else {
-            let mut ld = crate::graph::model::local_data::LocalData::new();
+            let mut ld = LocalData::new();
             ld.used_deobfuscations
                 .clone_from(self.base.used_deobfuscations());
             ld.swf_version = self.base.swf_version();

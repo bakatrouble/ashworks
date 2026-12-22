@@ -15,7 +15,10 @@ pub mod get_descendants_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::multiname_stack_extra;
     use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_translate;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GetDescendants;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::get_descendants_avm2_item::GetDescendantsAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// GetDescendants instruction behavior (Java
     /// `GetDescendantsIns`).
@@ -23,15 +26,9 @@ pub mod get_descendants_ins {
 
     impl InsBehavior for GetDescendantsIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetDescendants,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetDescendants,
-                )
-            })
+            instruction_set_at(GetDescendants)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GetDescendants))
         }
 
         // Java execute body is commented out and returns
@@ -42,11 +39,11 @@ pub mod get_descendants_ins {
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GetDescendantsAvm2Item::new(
+                alloc_current(Box::new(GetDescendantsAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     obj,
-                    Some(crate::graph::item_arena::alloc_current(Box::new(multiname))),
+                    Some(alloc_current(Box::new(multiname))),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -85,7 +82,10 @@ pub mod get_global_scope_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GetGlobalScope;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::global_avm2_item::GlobalAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// GetGlobalScope instruction behavior (Java
     /// `GetGlobalScopeIns`).
@@ -93,15 +93,9 @@ pub mod get_global_scope_ins {
 
     impl InsBehavior for GetGlobalScopeIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetGlobalScope,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetGlobalScope,
-                )
-            })
+            instruction_set_at(GetGlobalScope)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GetGlobalScope))
         }
 
         fn execute(
@@ -115,7 +109,7 @@ pub mod get_global_scope_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GlobalAvm2Item::new(
+                alloc_current(Box::new(GlobalAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                 ))),
@@ -148,8 +142,11 @@ pub mod get_global_slot_ins {
         search_slot_name, slot_type_of,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GetGlobalSlot;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::get_slot_avm2_item::GetSlotAvm2Item;
     use crate::flash::abc::avm2::model::global_avm2_item::GlobalAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// GetGlobalSlot instruction behavior (Java
     /// `GetGlobalSlotIns`).
@@ -157,25 +154,19 @@ pub mod get_global_slot_ins {
 
     impl InsBehavior for GetGlobalSlotIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetGlobalSlot,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetGlobalSlot,
-                )
-            })
+            instruction_set_at(GetGlobalSlot)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GetGlobalSlot))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let slot_index = ctx.operand(0);
             let obj = GlobalAvm2Item::new(Some(ctx.ins_rc()), ctx.line_start_instruction.clone());
-            let obj_id = crate::graph::item_arena::alloc_current(Box::new(obj));
+            let obj_id = alloc_current(Box::new(obj));
             let (slot_name, _real_obj) = search_slot_name(ctx, slot_index, obj_id);
             let slot_type = slot_type_of(ctx, slot_index, obj_id);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GetSlotAvm2Item::new(
+                alloc_current(Box::new(GetSlotAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     obj_id,
@@ -214,7 +205,10 @@ pub mod get_lex_ins {
     };
     use crate::flash::abc::avm2::instructions::other::get_property_ins::PropertyTypeResolution;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GetLex;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::get_lex_avm2_item::GetLexAvm2Item;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::type_item::TypeItem;
 
     /// Java `GetLexIns.resolveLexType` (AbcIndexing
@@ -223,8 +217,8 @@ pub mod get_lex_ins {
     #[must_use]
     pub fn resolve_lex_type(ctx: &InsTranslateCtx, multiname_index: i32) -> PropertyTypeResolution {
         let mut resolution = PropertyTypeResolution {
-            type_item: crate::graph::item_arena::alloc_current(Box::new(TypeItem::unknown())),
-            call_type: crate::graph::item_arena::alloc_current(Box::new(TypeItem::unknown())),
+            type_item: alloc_current(Box::new(TypeItem::unknown())),
+            call_type: alloc_current(Box::new(TypeItem::unknown())),
             is_static: false,
         };
         let multiname_string = multiname_str(ctx, multiname_index);
@@ -240,15 +234,9 @@ pub mod get_lex_ins {
 
     impl InsBehavior for GetLexIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetLex,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetLex,
-                )
-            })
+            instruction_set_at(GetLex)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GetLex))
         }
 
         #[expect(
@@ -264,7 +252,7 @@ pub mod get_lex_ins {
                 .as_ref()
                 .expect("getlex requires constants in local data");
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GetLexAvm2Item::new(
+                alloc_current(Box::new(GetLexAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     multiname_index,
@@ -299,10 +287,14 @@ pub mod get_outer_scope_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GetOuterScope;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::global_avm2_item::GlobalAvm2Item;
     use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
     use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
     use crate::graph::dotted_chain::DottedChain;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::item_arena::with_item;
 
     /// GetOuterScope instruction behavior (Java
     /// `GetOuterScopeIns`).
@@ -310,15 +302,9 @@ pub mod get_outer_scope_ins {
 
     impl InsBehavior for GetOuterScopeIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetOuterScope,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetOuterScope,
-                )
-            })
+            instruction_set_at(GetOuterScope)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GetOuterScope))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -334,7 +320,7 @@ pub mod get_outer_scope_ins {
                 .copied()
             else {
                 ctx.stack.push_auto(
-                    crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(
+                    alloc_current(Box::new(UndefinedAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                     ))),
@@ -343,7 +329,7 @@ pub mod get_outer_scope_ins {
                 );
                 return;
             };
-            let is_global_this = crate::graph::item_arena::with_item(item, |i| {
+            let is_global_this = with_item(item, |i| {
                 i.as_any().downcast_ref::<ThisAvm2Item>().is_some_and(|t| {
                     t.class_name.as_ref() == Some(&DottedChain::from_parts(&["global"]))
                 })
@@ -351,9 +337,7 @@ pub mod get_outer_scope_ins {
             .unwrap_or_default();
             if is_global_this {
                 ctx.stack.push_auto(
-                    crate::graph::item_arena::alloc_current(Box::new(GlobalAvm2Item::new(
-                        None, None,
-                    ))),
+                    alloc_current(Box::new(GlobalAvm2Item::new(None, None))),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
                 );

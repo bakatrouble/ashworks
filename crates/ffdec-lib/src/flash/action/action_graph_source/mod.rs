@@ -34,6 +34,7 @@ mod graph_source_impl;
 
 use super::action::Action;
 use super::action_list::ActionList;
+use crate::graph::item_arena::ItemId;
 
 /// Shared action list cell (Java `List<Action>`).
 pub type SharedActions = Rc<RefCell<Vec<Box<dyn Action>>>>;
@@ -41,7 +42,7 @@ pub type SharedActions = Rc<RefCell<Vec<Box<dyn Action>>>>;
 pub type SharedRegNames = Rc<RefCell<HashMap<i32, String>>>;
 /// Shared variable/function map cell (Java
 /// `variables`/`functions`).
-pub type SharedActionItems = Rc<RefCell<HashMap<String, crate::graph::item_arena::ItemId>>>;
+pub type SharedActionItems = Rc<RefCell<HashMap<String, ItemId>>>;
 
 /// AS2 graph source (Java `ActionGraphSource`).
 pub struct ActionGraphSource {

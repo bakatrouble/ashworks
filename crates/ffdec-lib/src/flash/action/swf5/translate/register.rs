@@ -27,6 +27,15 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::line_of;
 use super::vars::variables_put;
+use crate::flash::action::model::EnumeratedValueActionItem;
+use crate::flash::action::swf4::push::PushValue;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::with_item_mut;
+use crate::graph::model::compoundable_binary_op::binary_op_sides;
+use crate::graph::model::compoundable_binary_op::is_compoundable_binary_op;
+use crate::graph::unit_arena::must_rc;
 
 /// Java `ActionStoreRegister.translate`.
 #[expect(
@@ -51,7 +60,7 @@ pub fn store_register(
             let name = ld.reg_names.borrow().get(&register_number).cloned();
             let key = format!("__register{register_number}");
             let had = ld.variables.borrow().get(&key).is_some_and(|item| {
-                crate::graph::unit_arena::must_rc(*item)
+                must_rc(*item)
                     .as_any()
                     .downcast_ref::<TemporaryRegister>()
                     .is_some()
@@ -64,7 +73,7 @@ pub fn store_register(
         register.name = Some(name);
     }
     if let Some(src_rc) = src {
-        crate::graph::item_arena::with_item_mut(value, |item| {
+        with_item_mut(value, |item| {
             item.get_more_src().push(GraphSourceItemPos::new(src_rc, 0));
         });
     }
@@ -80,26 +89,24 @@ pub fn store_register(
     if reg_name.is_some() {
         define = false;
     }
-    if let Some(temporary) = crate::graph::unit_arena::must_rc(value)
-        .as_any()
-        .downcast_ref::<TemporaryRegister>()
-    {
-        value = crate::graph::graph_target_item::GraphTargetItem::base(temporary)
+    if let Some(temporary) = must_rc(value).as_any().downcast_ref::<TemporaryRegister>() {
+        value = GraphTargetItem::base(temporary)
             .value
             .expect("value set by constructor");
     }
     variables_put(local_data, key.clone(), value);
     // Same-register shortcuts.
-    let same_direct_register = crate::graph::unit_arena::must_rc(value).as_any()
+    let same_direct_register = must_rc(value)
+        .as_any()
         .downcast_ref::<DirectValueActionItem>()
-        .is_some_and(|item| {
-            matches!(&item.value, crate::flash::action::swf4::push::PushValue::Register(reg) if reg.number == register_number)
-        });
+        .is_some_and(
+            |item| matches!(&item.value, PushValue::Register(reg) if reg.number == register_number),
+        );
     if same_direct_register {
         stack.push(value);
         return;
     }
-    let same_store_register = crate::graph::unit_arena::must_rc(value)
+    let same_store_register = must_rc(value)
         .as_any()
         .downcast_ref::<StoreRegisterActionItem>()
         .is_some_and(|item| item.register.number == register_number);
@@ -110,12 +117,12 @@ pub fn store_register(
     // Post-increment/decrement conversions.
     for increment in [true, false] {
         let operand = if increment {
-            crate::graph::unit_arena::must_rc(value)
+            must_rc(value)
                 .as_any()
                 .downcast_ref::<IncrementActionItem>()
                 .map(|item| item.object)
         } else {
-            crate::graph::unit_arena::must_rc(value)
+            must_rc(value)
                 .as_any()
                 .downcast_ref::<DecrementActionItem>()
                 .map(|item| item.object)
@@ -123,27 +130,25 @@ pub fn store_register(
         if let Some(operand) = operand
             && stack
                 .peek_ref_rc()
-                .is_some_and(|top| top.value_equals(&crate::graph::unit_arena::must_rc(operand)))
+                .is_some_and(|top| top.value_equals(&must_rc(operand)))
         {
             stack.pop();
             if increment {
-                stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    PostIncrementActionItem::new(src, line, operand),
-                )));
+                stack.push(alloc_current(Box::new(PostIncrementActionItem::new(
+                    src, line, operand,
+                ))));
             } else {
-                stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    PostDecrementActionItem::new(src, line, operand),
-                )));
+                stack.push(alloc_current(Box::new(PostDecrementActionItem::new(
+                    src, line, operand,
+                ))));
             }
-            stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                AnyItem::new(),
-            )));
+            stack.push(alloc_current(Box::new(AnyItem::new())));
             return;
         }
     }
-    if crate::graph::unit_arena::must_rc(value)
+    if must_rc(value)
         .as_any()
-        .downcast_ref::<crate::flash::action::model::EnumeratedValueActionItem>()
+        .downcast_ref::<EnumeratedValueActionItem>()
         .is_some()
         && let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>()
     {
@@ -152,16 +157,14 @@ pub fn store_register(
     let mut ret = StoreRegisterActionItem::new(src, line, register, value, define);
     // Compound detection (left side is this register).
     let inside =
-        crate::graph::item_arena::with_item(value, |item| item.get_not_coerced_no_dup(value))
-            .expect("unit arena installed");
-    if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(inside)
-        && let Some((left, right, operator)) =
-            crate::graph::model::compoundable_binary_op::binary_op_sides(inside)
-        && crate::graph::item_arena::with_item(left, |item| {
+        with_item(value, |item| item.get_not_coerced_no_dup(value)).expect("unit arena installed");
+    if is_compoundable_binary_op(inside)
+        && let Some((left, right, operator)) = binary_op_sides(inside)
+        && with_item(left, |item| {
             item.as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .is_some_and(|item| {
-                    matches!(&item.value, crate::flash::action::swf4::push::PushValue::Register(reg) if reg.number == register_number)
+                    matches!(&item.value, PushValue::Register(reg) if reg.number == register_number)
                 })
         })
         .unwrap_or_default()
@@ -169,7 +172,7 @@ pub fn store_register(
         ret.set_compound_value(Some(right));
         ret.set_compound_operator(Some(operator));
     }
-    stack.push(crate::graph::item_arena::alloc_current(Box::new(ret)));
+    stack.push(alloc_current(Box::new(ret)));
 }
 
 /// Java `ActionPushDuplicate.translate`.
@@ -182,8 +185,7 @@ pub fn push_duplicate(
     let src = super::src_of(action);
     let line = line_of(local_data);
     let value = pop_required(stack);
-    let simple = crate::graph::item_arena::with_item(value, |item| item.is_simple_value())
-        .unwrap_or_default();
+    let simple = with_item(value, |item| item.is_simple_value()).unwrap_or_default();
     if simple {
         stack.push(value);
         stack.push(value);
@@ -200,38 +202,32 @@ pub fn push_duplicate(
             next
         };
         stack.finish_block(output);
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            SetTemporaryItem::new(
-                Some(ActionGraphTargetDialect::instance()),
-                src,
-                line,
-                value,
-                temp,
-                "dup",
-                2,
-            ),
-        )));
-        stack.finish_block(output);
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            DuplicateSourceItem::new(
-                Some(ActionGraphTargetDialect::instance()),
-                src,
-                line,
-                value,
-                temp,
-            ),
-        )));
-        temp
-    };
-    stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        DuplicateItem::new(
+        stack.add_to_output(alloc_current(Box::new(SetTemporaryItem::new(
             Some(ActionGraphTargetDialect::instance()),
             src,
             line,
             value,
             temp,
-        ),
-    )));
+            "dup",
+            2,
+        ))));
+        stack.finish_block(output);
+        stack.push(alloc_current(Box::new(DuplicateSourceItem::new(
+            Some(ActionGraphTargetDialect::instance()),
+            src,
+            line,
+            value,
+            temp,
+        ))));
+        temp
+    };
+    stack.push(alloc_current(Box::new(DuplicateItem::new(
+        Some(ActionGraphTargetDialect::instance()),
+        src,
+        line,
+        value,
+        temp,
+    ))));
 }
 
 /// Java `ActionStackSwap.translate`.
@@ -245,34 +241,32 @@ pub fn stack_swap(
     let line = line_of(local_data);
     let mut o1 = pop_required(stack);
     let mut o2 = pop_required(stack);
-    let simple_branch = (crate::graph::item_arena::with_item(o1, |item| item.is_simple_value())
-        .unwrap_or_default()
-        && crate::graph::unit_arena::must_rc(o1)
+    let simple_branch = (with_item(o1, |item| item.is_simple_value()).unwrap_or_default()
+        && must_rc(o1)
             .as_any()
             .downcast_ref::<DuplicateItem>()
             .is_none())
-        || (crate::graph::item_arena::with_item(o2, |item| item.is_simple_value())
-            .unwrap_or_default()
-            && crate::graph::unit_arena::must_rc(o2)
+        || (with_item(o2, |item| item.is_simple_value()).unwrap_or_default()
+            && must_rc(o2)
                 .as_any()
                 .downcast_ref::<DuplicateItem>()
                 .is_none());
-    let temp_branch = crate::graph::unit_arena::must_rc(o2)
+    let temp_branch = must_rc(o2)
         .as_any()
         .downcast_ref::<TemporaryItem>()
         .is_some()
-        || crate::graph::unit_arena::must_rc(o2)
+        || must_rc(o2)
             .as_any()
             .downcast_ref::<DuplicateItem>()
             .is_some()
-        || crate::graph::unit_arena::must_rc(o2)
+        || must_rc(o2)
             .as_any()
             .downcast_ref::<DuplicateSourceItem>()
             .is_some();
     if simple_branch || temp_branch {
         if simple_branch && let Some(src_rc) = src {
             for item in [&mut o1, &mut o2] {
-                crate::graph::item_arena::with_item_mut(*item, |item| {
+                with_item_mut(*item, |item| {
                     item.get_more_src().push(GraphSourceItemPos::new(src_rc, 0));
                 });
             }
@@ -288,26 +282,22 @@ pub fn stack_swap(
         next
     };
     stack.finish_block(output);
-    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-        SetTemporaryItem::new(
-            Some(ActionGraphTargetDialect::instance()),
-            src,
-            line,
-            o2,
-            temp,
-            "swap",
-            1,
-        ),
-    )));
+    stack.add_to_output(alloc_current(Box::new(SetTemporaryItem::new(
+        Some(ActionGraphTargetDialect::instance()),
+        src,
+        line,
+        o2,
+        temp,
+        "swap",
+        1,
+    ))));
     stack.push(o1);
-    stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        TemporaryItem::new(
-            Some(ActionGraphTargetDialect::instance()),
-            src,
-            line,
-            o2,
-            temp,
-        ),
-    )));
+    stack.push(alloc_current(Box::new(TemporaryItem::new(
+        Some(ActionGraphTargetDialect::instance()),
+        src,
+        line,
+        o2,
+        temp,
+    ))));
     stack.finish_block(output);
 }

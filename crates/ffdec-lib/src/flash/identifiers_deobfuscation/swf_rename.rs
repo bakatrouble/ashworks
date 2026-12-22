@@ -31,6 +31,7 @@
 
 use crate::flash::abc::rename_type::RenameType;
 use crate::flash::identifiers_deobfuscation::valid::is_reserved_word2;
+use crate::flash::swf::Swf;
 
 /// Valid first characters (Java
 /// `VALID_FIRST_CHARACTERS`, `AVM2Deobfuscation.java:47`).
@@ -182,10 +183,7 @@ fn json_escape(text: &str) -> String {
 /// consistent map; returns the applied mapping.
 /// Opt-in: untouched unless called.
 #[must_use]
-pub fn rename_swf_identifiers(
-    swf: &mut crate::flash::swf::Swf,
-    mode: IdentifierRenameMode,
-) -> RenameReport {
+pub fn rename_swf_identifiers(swf: &mut Swf, mode: IdentifierRenameMode) -> RenameReport {
     super::rename_driver::rename(&mut Renamer::new(swf, mode), swf)
 }
 
@@ -210,7 +208,7 @@ pub(super) struct Renamer {
 impl Renamer {
     /// Fresh state over `swf` (hints only in
     /// heuristic mode).
-    pub(super) fn new(swf: &crate::flash::swf::Swf, mode: IdentifierRenameMode) -> Self {
+    pub(super) fn new(swf: &Swf, mode: IdentifierRenameMode) -> Self {
         Self {
             mode,
             names: std::collections::HashMap::new(),

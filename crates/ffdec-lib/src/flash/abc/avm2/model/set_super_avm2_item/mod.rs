@@ -31,27 +31,34 @@ use super::clauses::declaration_avm2_item::DeclarationAvm2Item;
 use super::find_property_avm2_item::FindPropertyAvm2Item;
 use super::get_super_avm2_item::GetSuperAvm2Item;
 use super::set_type_avm2_item::SetTypeAvm2Item;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::clone_id;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Set-super item (Java `SetSuperAVM2Item`).
 #[derive(Debug)]
 pub struct SetSuperAvm2Item {
     avm2: Avm2ItemBase,
     /// Object (Java `object`).
-    pub object: crate::graph::item_arena::ItemId,
+    pub object: ItemId,
     /// Property name (Java `propertyName`, typed
     /// `FullMultinameAVM2Item` in Java).
-    pub property_name: crate::graph::item_arena::ItemId,
+    pub property_name: ItemId,
     /// Declaration (Java `declaration`).
     pub declaration: Option<Box<DeclarationAvm2Item>>,
     /// Compound-assignment value (Java `compoundValue`).
-    pub compound_value: Option<crate::graph::item_arena::ItemId>,
+    pub compound_value: Option<ItemId>,
     /// Compound-assignment operator (Java
     /// `compoundOperator`).
     pub compound_operator: Option<String>,
     /// Declared type (Java `type`).
-    pub type_item: Option<crate::graph::item_arena::ItemId>,
+    pub type_item: Option<ItemId>,
     /// Call type (Java `callType`).
-    pub call_type: Option<crate::graph::item_arena::ItemId>,
+    pub call_type: Option<ItemId>,
     /// Static flag (Java `isStatic`).
     pub is_static: bool,
 }
@@ -64,11 +71,11 @@ impl SetSuperAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        value: Option<crate::graph::item_arena::ItemId>,
-        object: crate::graph::item_arena::ItemId,
-        property_name: crate::graph::item_arena::ItemId,
-        type_item: Option<crate::graph::item_arena::ItemId>,
-        call_type: Option<crate::graph::item_arena::ItemId>,
+        value: Option<ItemId>,
+        object: ItemId,
+        property_name: ItemId,
+        type_item: Option<ItemId>,
+        call_type: Option<ItemId>,
         is_static: bool,
     ) -> Self {
         Self {
@@ -92,25 +99,21 @@ impl SetSuperAvm2Item {
     /// The assigned value (Java `getValue` / base
     /// `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn get_value(&self) -> Option<ItemId> {
         self.avm2.base.value
     }
 
     /// The corresponding get-super item (Java
     /// `SetTypeAVM2Item.getObject`).
     #[must_use]
-    pub fn get_object(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(GetSuperAvm2Item::new(
+    pub fn get_object(&self) -> ItemId {
+        alloc_current(Box::new(GetSuperAvm2Item::new(
             self.avm2.instruction.clone(),
             self.avm2.line_start_ins.clone(),
             self.object,
             self.property_name,
-            self.type_item
-                .map(crate::graph::item_arena::clone_id)
-                .map(crate::graph::item_arena::alloc_current),
-            self.call_type
-                .map(crate::graph::item_arena::clone_id)
-                .map(crate::graph::item_arena::alloc_current),
+            self.type_item.map(clone_id).map(alloc_current),
+            self.call_type.map(clone_id).map(alloc_current),
             self.is_static,
         )))
     }
@@ -128,12 +131,12 @@ impl SetSuperAvm2Item {
 
     /// Compound value (Java `getCompoundValue`).
     #[must_use]
-    pub fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
-        self.compound_value.map(crate::graph::unit_arena::must_rc)
+    pub fn get_compound_value(&self) -> Option<ItemRc> {
+        self.compound_value.map(must_rc)
     }
 
     /// Sets the compound value (Java `setCompoundValue`).
-    pub fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>) {
+    pub fn set_compound_value(&mut self, value: Option<ItemId>) {
         self.compound_value = value;
     }
 
@@ -170,10 +173,7 @@ impl GraphTargetItem for SetSuperAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -197,19 +197,18 @@ impl GraphTargetItem for SetSuperAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let property_toks =
-            crate::graph::item_arena::with_item(self.property_name, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3();
-        let object_is_find_prop = crate::graph::item_arena::with_item(self.object, |item| {
-            crate::graph::unit_arena::must_rc(item.get_through_duplicate(self.object))
+        let property_toks = with_item(self.property_name, |item| item.tokens(local_data))
+            .unwrap_or_default()
+            .render_as3();
+        let object_is_find_prop = with_item(self.object, |item| {
+            must_rc(item.get_through_duplicate(self.object))
                 .as_any()
                 .downcast_ref::<FindPropertyAvm2Item>()
                 .is_some()
         })
         .unwrap_or_default();
         let head: String = if render_item_empty(self.object) != "this" && !object_is_find_prop {
-            let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
+            let object_toks = with_item(self.object, |item| {
                 item.tokens_try_with(self.object, local_data, "", false)
                     .render_as3()
             })
@@ -222,7 +221,7 @@ impl GraphTargetItem for SetSuperAvm2Item {
         // (2-arg funnel) for the plain value.
         let tail: String = if let Some(compound_operator) = &self.compound_operator {
             let value_toks: String = self.compound_value.map_or_default(|__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |value| {
+                with_item(__value_id, |value| {
                     value
                         .tokens_try_with(__value_id, local_data, "", false)
                         .render_as3()
@@ -232,10 +231,9 @@ impl GraphTargetItem for SetSuperAvm2Item {
             format!(" {compound_operator}= {value_toks}")
         } else {
             let value_toks: String = self.get_value().map_or_default(|value| {
-                crate::graph::item_arena::with_item(
-                    handle_set_coerce(value, self.type_item),
-                    |item| item.tokens(local_data),
-                )
+                with_item(handle_set_coerce(value, self.type_item), |item| {
+                    item.tokens(local_data)
+                })
                 .map_or_default(|tokens| tokens.render_as3())
             });
             format!(" = {value_toks}")
@@ -251,14 +249,10 @@ impl GraphTargetItem for SetSuperAvm2Item {
         false
     }
 
-    fn return_type(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
             Some(value_id) => {
-                crate::graph::item_arena::with_item(value_id, |item| item.return_type(value_id))
-                    .unwrap_or(self_id)
+                with_item(value_id, |item| item.return_type(value_id)).unwrap_or(self_id)
             }
             None => TypeItem::unbounded_boxed(),
         }
@@ -268,7 +262,7 @@ impl GraphTargetItem for SetSuperAvm2Item {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<SetSuperAvm2Item>()
@@ -283,18 +277,12 @@ impl GraphTargetItem for SetSuperAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -316,11 +304,11 @@ impl SimpleValue for SetSuperAvm2Item {
 }
 
 impl SetTypeAvm2Item for SetSuperAvm2Item {
-    fn get_object(&self) -> crate::graph::item_arena::ItemId {
+    fn get_object(&self) -> ItemId {
         self.get_object()
     }
 
-    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_value(&self) -> Option<ItemId> {
         self.get_value()
     }
 
@@ -332,11 +320,11 @@ impl SetTypeAvm2Item for SetSuperAvm2Item {
         self.set_declaration(declaration);
     }
 
-    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
+    fn get_compound_value(&self) -> Option<ItemRc> {
         self.get_compound_value()
     }
 
-    fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>) {
+    fn set_compound_value(&mut self, value: Option<ItemId>) {
         self.set_compound_value(value);
     }
 
@@ -350,7 +338,7 @@ impl SetTypeAvm2Item for SetSuperAvm2Item {
 }
 
 impl AssignmentAvm2Item for SetSuperAvm2Item {
-    fn get_object(&self) -> crate::graph::item_arena::ItemId {
+    fn get_object(&self) -> ItemId {
         self.get_object()
     }
 }

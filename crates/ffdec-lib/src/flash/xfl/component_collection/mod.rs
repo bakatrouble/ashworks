@@ -29,10 +29,7 @@ impl CollectionResult {
     /// Serialize against a Collection schema
     /// (Java `serialize`, lines 58-93).
     #[must_use]
-    pub fn serialize(
-        &self,
-        schema: &crate::flash::xfl::component_definition::ComponentParameter,
-    ) -> Option<String> {
+    pub fn serialize(&self, schema: &ComponentParameter) -> Option<String> {
         if schema.parameter_type != "Collection" {
             return None;
         }
@@ -81,4 +78,5 @@ impl CollectionResult {
     }
 }
 
+use crate::flash::xfl::component_definition::ComponentParameter;
 pub use read::ComponentCollectionResult;

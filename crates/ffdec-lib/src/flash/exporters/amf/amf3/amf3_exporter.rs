@@ -20,6 +20,7 @@ use crate::flash::amf::amf3::list_map::ListMap;
 use crate::flash::ecma::number_to_string;
 
 use super::render;
+use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string as string_avm2_item_escape_action_script_string;
 
 /// Populates all object instances and their references and
 /// generates aliases (Java `populateObjects`).
@@ -132,7 +133,7 @@ pub fn indent(level: i32) -> String {
 /// `Helper.escapeActionScriptString`).
 #[must_use]
 pub fn escape_action_script_string(value: &str) -> String {
-    crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string(value)
+    string_avm2_item_escape_action_script_string(value)
 }
 
 /// Lowercase hex, two digits per byte (Java

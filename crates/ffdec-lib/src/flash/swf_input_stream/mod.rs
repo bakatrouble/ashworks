@@ -29,6 +29,9 @@ pub mod text_reads;
 pub mod text_record_reads;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::flash::helpers::utf8_helper::utf8_decode;
+use crate::flash::swf_open_exception::SwfOpenException;
+use crate::flash::types::rgb::Rgb;
 
 /// SWF input stream (Java `SWFInputStream` core).
 #[derive(Debug, Clone)]
@@ -114,7 +117,7 @@ impl<'a> SwfInputStream<'a> {
             }
             bytes.push(byte);
         }
-        Ok(crate::flash::helpers::utf8_helper::utf8_decode(&bytes))
+        Ok(utf8_decode(&bytes))
     }
 
     /// Reads one netstring (Java `readNetString`;
@@ -272,8 +275,8 @@ impl<'a> SwfInputStream<'a> {
     }
 
     /// Reads one RGB value (Java `readRGB`).
-    pub fn read_rgb(&mut self) -> Result<crate::flash::types::rgb::Rgb, EndOfStreamException> {
-        Ok(crate::flash::types::rgb::Rgb::new(
+    pub fn read_rgb(&mut self) -> Result<Rgb, EndOfStreamException> {
+        Ok(Rgb::new(
             self.read_ui8()?,
             self.read_ui8()?,
             self.read_ui8()?,
@@ -366,16 +369,13 @@ impl<'a> SwfInputStream<'a> {
 
     /// Reads count bytes and zlib-inflates them
     /// (Java `readBytesZlib`).
-    pub fn read_bytes_zlib(
-        &mut self,
-        count: i64,
-    ) -> Result<Vec<u8>, crate::flash::swf_open_exception::SwfOpenException> {
+    pub fn read_bytes_zlib(&mut self, count: i64) -> Result<Vec<u8>, SwfOpenException> {
         if count == 0 {
             return Ok(Vec::new());
         }
         let data = self
             .read_bytes_internal_ex(count)
-            .map_err(|end| crate::flash::swf_open_exception::SwfOpenException::new(&end.message))?;
+            .map_err(|end| SwfOpenException::new(&end.message))?;
         Self::uncompress_byte_array(&data, 0, data.len())
     }
 
@@ -384,16 +384,16 @@ impl<'a> SwfInputStream<'a> {
         data: &[u8],
         offset: usize,
         length: usize,
-    ) -> Result<Vec<u8>, crate::flash::swf_open_exception::SwfOpenException> {
+    ) -> Result<Vec<u8>, SwfOpenException> {
         use std::io::Read as _;
         let slice = data
             .get(offset..offset.saturating_add(length))
             .unwrap_or(&[]);
         let mut decoder = flate2::read::ZlibDecoder::new(slice);
         let mut out: Vec<u8> = Vec::new();
-        decoder.read_to_end(&mut out).map_err(|_| {
-            crate::flash::swf_open_exception::SwfOpenException::new("Invalid compressed data")
-        })?;
+        decoder
+            .read_to_end(&mut out)
+            .map_err(|_| SwfOpenException::new("Invalid compressed data"))?;
         Ok(out)
     }
 }

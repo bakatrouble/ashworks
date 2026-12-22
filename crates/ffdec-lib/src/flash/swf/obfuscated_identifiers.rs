@@ -11,6 +11,7 @@
 //! pools).
 
 use super::Swf;
+use crate::flash::helpers::utf8_helper::utf8_decode;
 
 impl Swf {
     /// Replacement for an obfuscated identifier
@@ -80,7 +81,7 @@ impl Swf {
                 .strings
                 .iter()
                 .skip(1)
-                .any(|entry| crate::flash::helpers::utf8_helper::utf8_decode(entry) == value)
+                .any(|entry| utf8_decode(entry) == value)
         })
     }
 }

@@ -36,6 +36,9 @@ use super::super::as2_class_member_scope::As2ClassMemberScope;
 use super::super::function_action_item::FunctionActionItem;
 use super::class_helpers::{detect_uninitialized_vars, make_print_obfuscated};
 use super::without_global;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_tokens::braced_text;
+use crate::graph::unit_arena::must_rc;
 
 /// One class trait entry (Java
 /// `MyEntry<GraphTargetItem, GraphTargetItem>`).
@@ -65,7 +68,7 @@ impl ClassActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             extends_op: self.extends_op.map(|id| arena.copy_subtree(id)),
@@ -111,9 +114,9 @@ impl ClassActionItem {
         traits_static: Vec<bool>,
     ) -> Self {
         let empty = LocalData::empty();
-        let mut all_usages: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+        let mut all_usages: Vec<ItemId> = Vec::new();
         for (_, value) in &traits {
-            let action_ids: Vec<ItemId> = match (value, crate::graph::item_arena::current_arena()) {
+            let action_ids: Vec<ItemId> = match (value, current_arena()) {
                 (Some(value_id), Some(arena)) => {
                     let arena = arena.borrow();
                     arena
@@ -125,19 +128,17 @@ impl ClassActionItem {
                 _ => Vec::new(),
             };
             for id in action_ids {
-                if let Some(_arena) = crate::graph::item_arena::current_arena() {
+                if let Some(_arena) = current_arena() {
                     detect_uninitialized_vars(id, &mut all_usages);
                 }
             }
         }
         let mut uninitialized_vars: HashSet<String> = all_usages
             .iter()
-            .map(|item| {
-                to_string_no_quotes_text(&**crate::graph::unit_arena::must_rc(*item), &empty)
-            })
+            .map(|item| to_string_no_quotes_text(&**must_rc(*item), &empty))
             .collect();
         for (key, _) in &traits {
-            if let Some(arena) = crate::graph::item_arena::current_arena() {
+            if let Some(arena) = current_arena() {
                 let name = {
                     let arena = arena.borrow();
                     to_string_no_quotes_text(arena.get(*key), &empty)
@@ -157,22 +158,22 @@ impl ClassActionItem {
     }
 
     fn class_tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let name_toks = match crate::graph::item_arena::current_arena() {
+        let name_toks = match current_arena() {
             Some(arena) => append_no_quotes_tokens(arena.borrow().get(self.class_name), local_data)
                 .render_as2(),
             None => String::new(),
         };
-        let extends_toks: String = self.extends_op.map_or_else(String::new, |extends_id| {
-            match crate::graph::item_arena::current_arena() {
-                Some(arena) => {
-                    let extends_toks_inner =
-                        append_no_quotes_tokens(arena.borrow().get(extends_id), local_data)
-                            .render_as2();
-                    format!(" extends {extends_toks_inner}")
-                }
-                None => String::new(),
-            }
-        });
+        let extends_toks: String =
+            self.extends_op
+                .map_or_else(String::new, |extends_id| match current_arena() {
+                    Some(arena) => {
+                        let extends_toks_inner =
+                            append_no_quotes_tokens(arena.borrow().get(extends_id), local_data)
+                                .render_as2();
+                        format!(" extends {extends_toks_inner}")
+                    }
+                    None => String::new(),
+                });
         let implements_toks: String = if self.implements_op.is_empty() {
             String::new()
         } else {
@@ -180,15 +181,13 @@ impl ClassActionItem {
                 .implements_op
                 .iter()
                 .map(|id| {
-                    let Some(arena) = crate::graph::item_arena::current_arena() else {
+                    let Some(arena) = current_arena() else {
                         return String::new();
                     };
                     let copy = arena.borrow_mut().copy_subtree(*id);
                     make_print_obfuscated(copy);
                     let stripped = without_global(copy);
-                    crate::graph::unit_arena::must_rc(stripped)
-                        .tokens(local_data)
-                        .render_as2()
+                    must_rc(stripped).tokens(local_data).render_as2()
                 })
                 .collect();
             format!(" implements {}", items_toks.join(", "))
@@ -197,7 +196,7 @@ impl ClassActionItem {
         for pass in 1..=2 {
             for (index, (key, value)) in self.traits.iter().enumerate() {
                 let is_function = value.is_some_and(|id| {
-                    crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                    current_arena().is_some_and(|arena| {
                         arena
                             .borrow()
                             .get(id)
@@ -211,25 +210,24 @@ impl ClassActionItem {
                     continue;
                 }
                 let is_static = self.traits_static.get(index).copied().unwrap_or(false);
-                let member_toks_inner: String =
-                    match (value, crate::graph::item_arena::current_arena()) {
-                        (Some(value_id), Some(arena)) => arena
-                            .borrow()
-                            .get(*value_id)
-                            .tokens(local_data)
-                            .render_as2(),
-                        (Some(_), None) => String::new(),
-                        (None, _) => {
-                            let printed = match crate::graph::item_arena::current_arena() {
-                                Some(arena) => print_identifier(&to_string_no_quotes_text(
-                                    arena.borrow().get(*key),
-                                    local_data,
-                                )),
-                                None => String::new(),
-                            };
-                            format!("var {printed};")
-                        }
-                    };
+                let member_toks_inner: String = match (value, current_arena()) {
+                    (Some(value_id), Some(arena)) => arena
+                        .borrow()
+                        .get(*value_id)
+                        .tokens(local_data)
+                        .render_as2(),
+                    (Some(_), None) => String::new(),
+                    (None, _) => {
+                        let printed = match current_arena() {
+                            Some(arena) => print_identifier(&to_string_no_quotes_text(
+                                arena.borrow().get(*key),
+                                local_data,
+                            )),
+                            None => String::new(),
+                        };
+                        format!("var {printed};")
+                    }
+                };
                 let member_toks_inner: String = if is_static {
                     format!("static {member_toks_inner}")
                 } else {
@@ -243,7 +241,7 @@ impl ClassActionItem {
         }
         ItemTokens::literal_as2(&format!(
             "class {name_toks}{extends_toks}{implements_toks} {}",
-            crate::graph::item_tokens::braced_text(&member_toks.join("\n"))
+            braced_text(&member_toks.join("\n"))
         ))
     }
 }
@@ -257,10 +255,7 @@ impl GraphTargetItem for ClassActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -301,7 +296,7 @@ impl GraphTargetItem for ClassActionItem {
         let mut static_members: HashSet<String> = HashSet::new();
         for (index, (key, value)) in self.traits.iter().enumerate() {
             if self.traits_static.get(index).copied().unwrap_or(false) {
-                let Some(arena) = crate::graph::item_arena::current_arena() else {
+                let Some(arena) = current_arena() else {
                     continue;
                 };
                 let arena = arena.borrow();
@@ -317,8 +312,8 @@ impl GraphTargetItem for ClassActionItem {
             }
         }
         let mut owned = local_data.clone();
-        owned.as2_class_member_scope = crate::graph::item_arena::current_arena()
-            .map(|_arena| As2ClassMemberScope::new(self.class_name, static_members));
+        owned.as2_class_member_scope =
+            current_arena().map(|_arena| As2ClassMemberScope::new(self.class_name, static_members));
         self.class_tokens(&owned)
     }
 
@@ -330,25 +325,16 @@ impl GraphTargetItem for ClassActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

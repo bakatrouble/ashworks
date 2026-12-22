@@ -6,6 +6,9 @@
 //! `clip_actions`).
 
 /// Clip event flags (Java `CLIPEVENTFLAGS`).
+use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
+use crate::flash::exporters::exported_file::make_file_name;
+use crate::flash::types::clip_actions::key_to_string;
 #[expect(
     clippy::struct_excessive_bools,
     reason = "Java CLIPEVENTFLAGS fields are individual event booleans"
@@ -127,19 +130,14 @@ impl ClipEventFlags {
             }
         }
         if self.clip_event_key_press {
-            let key_text = crate::flash::types::clip_actions::key_to_string(key);
+            let key_text = key_to_string(key);
             if as_file_name {
                 let stripped = key_text.replace(['<', '>'], "");
-                on_list.push(format!(
-                    "keyPress {}",
-                    crate::flash::exporters::exported_file::make_file_name(&stripped)
-                ));
+                on_list.push(format!("keyPress {}", make_file_name(&stripped)));
             } else {
                 on_list.push(format!(
                     "keyPress \"{}\"",
-                    crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string(
-                        &key_text
-                    )
+                    escape_action_script_string(&key_text)
                 ));
             }
         }

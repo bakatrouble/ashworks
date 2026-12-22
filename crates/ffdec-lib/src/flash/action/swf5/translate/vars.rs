@@ -19,14 +19,19 @@ use super::vars_inner::handle_set_member_inner;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
 use crate::graph::model::any_item::AnyItem;
 use crate::graph::model::has_temp_index::temp_index_of;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::translate_stack::TranslateStack;
+use crate::graph::unit_arena::must_rc;
 
-fn name_string(item: crate::graph::item_arena::ItemId) -> Option<String> {
-    crate::graph::item_arena::with_item(item, |item| {
+fn name_string(item: ItemId) -> Option<String> {
+    with_item(item, |item| {
         if let Some(direct) = item.as_any().downcast_ref::<DirectValueActionItem>() {
             return Some(direct.to_string_no_quotes(&LocalData::empty()));
         }
@@ -38,11 +43,7 @@ fn name_string(item: crate::graph::item_arena::ItemId) -> Option<String> {
     .flatten()
 }
 
-pub(crate) fn variables_put(
-    local_data: &mut dyn BaseLocalData,
-    name: String,
-    value: crate::graph::item_arena::ItemId,
-) {
+pub(crate) fn variables_put(local_data: &mut dyn BaseLocalData, name: String, value: ItemId) {
     if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
         ld.variables.borrow_mut().insert(name, value);
     }
@@ -50,8 +51,8 @@ pub(crate) fn variables_put(
 
 /// Java `ActionDefineLocal.translate`.
 pub fn define_local(
-    src: Option<crate::graph::item_arena::SourceId>,
-    line: Option<crate::graph::item_arena::SourceId>,
+    src: Option<SourceId>,
+    line: Option<SourceId>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
@@ -62,22 +63,25 @@ pub fn define_local(
     if let Some(text) = name_string(name) {
         variables_put(local_data, text, value);
     }
-    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-        DefineLocalActionItem::new(src, line, name, Some(value)),
-    )));
+    stack.add_to_output(alloc_current(Box::new(DefineLocalActionItem::new(
+        src,
+        line,
+        name,
+        Some(value),
+    ))));
 }
 
 /// Java `ActionDefineLocal2.translate`.
 pub fn define_local2(
-    src: Option<crate::graph::item_arena::SourceId>,
-    line: Option<crate::graph::item_arena::SourceId>,
+    src: Option<SourceId>,
+    line: Option<SourceId>,
     stack: &mut TranslateStack,
     _output: &mut Vec<ItemId>,
 ) {
     let name = pop_required(stack);
-    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-        DefineLocalActionItem::new(src, line, name, None),
-    )));
+    stack.add_to_output(alloc_current(Box::new(DefineLocalActionItem::new(
+        src, line, name, None,
+    ))));
 }
 
 /// Java `ActionSetMember.cleanupTemp`.
@@ -95,7 +99,7 @@ pub(super) fn cleanup_temp(
     let index = if index1 < 0 { index2 } else { index1 };
     stack.finish_block(output);
     let sti_temp = output.last().and_then(|id| {
-        crate::graph::item_arena::current_arena().and_then(|arena| {
+        current_arena().and_then(|arena| {
             arena
                 .borrow()
                 .get(*id)
@@ -114,16 +118,16 @@ pub(super) fn cleanup_temp(
 #[expect(clippy::too_many_arguments, reason = "mirrors the Java statics")]
 pub fn handle_set_member(
     setter: bool,
-    value: crate::graph::item_arena::ItemId,
-    member_name: crate::graph::item_arena::ItemId,
-    object: crate::graph::item_arena::ItemId,
-    src: &Option<crate::graph::item_arena::SourceId>,
-    line: &Option<crate::graph::item_arena::SourceId>,
+    value: ItemId,
+    member_name: ItemId,
+    object: ItemId,
+    src: &Option<SourceId>,
+    line: &Option<SourceId>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
 ) {
-    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let value_rc = must_rc(value);
     // Pre-try increment/decrement stack-top branches.
     for increment in [true, false] {
         let operand = if increment {
@@ -140,22 +144,20 @@ pub fn handle_set_member(
         if let Some(operand) = operand
             && stack
                 .peek_ref_rc()
-                .is_some_and(|top| top.value_equals(&crate::graph::unit_arena::must_rc(operand)))
+                .is_some_and(|top| top.value_equals(&must_rc(operand)))
         {
             stack.pop();
             if increment {
-                stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    PostIncrementActionItem::new(*src, *line, operand),
-                )));
+                stack.push(alloc_current(Box::new(PostIncrementActionItem::new(
+                    *src, *line, operand,
+                ))));
             } else {
-                stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    PostDecrementActionItem::new(*src, *line, operand),
-                )));
+                stack.push(alloc_current(Box::new(PostDecrementActionItem::new(
+                    *src, *line, operand,
+                ))));
             }
             if setter {
-                stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    AnyItem::new(),
-                )));
+                stack.push(alloc_current(Box::new(AnyItem::new())));
             }
             return;
         }
@@ -184,8 +186,8 @@ pub fn handle_set_member(
 
 /// Java `ActionSetMember.translate`.
 pub fn set_member(
-    src: &Option<crate::graph::item_arena::SourceId>,
-    line: &Option<crate::graph::item_arena::SourceId>,
+    src: &Option<SourceId>,
+    line: &Option<SourceId>,
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
@@ -196,8 +198,7 @@ pub fn set_member(
     let value_box = pop_required(stack);
     let value_id = value_box;
     let value =
-        crate::graph::item_arena::with_item(value_id, |item| item.get_through_duplicate(value_id))
-            .unwrap_or(value_id);
+        with_item(value_id, |item| item.get_through_duplicate(value_id)).unwrap_or(value_id);
     let member_name = pop_required(stack);
     let object = pop_required(stack);
     handle_set_member(

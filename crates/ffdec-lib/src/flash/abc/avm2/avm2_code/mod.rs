@@ -38,6 +38,7 @@ pub mod offset_updater;
 pub mod reachable_ips;
 pub mod remove_instructions;
 pub mod remove_traps;
+pub mod reserved_loc;
 pub mod stats;
 pub mod to_graph_ir_finish;
 pub mod to_graph_ir_promote;
@@ -51,7 +52,7 @@ pub mod visit_code;
 
 /// Java `AVM2Code.toSourceLimit` (static; -1 = no
 /// limit, the upstream default).
-pub static TO_SOURCE_LIMIT: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
+pub static TO_SOURCE_LIMIT: AtomicI32 = AtomicI32::new(-1);
 
 use ash_abc_core::structured::Abc;
 
@@ -62,33 +63,7 @@ use super::avm2_constant_pool::Avm2ConstantPool;
 use super::convert_exception::ConvertException;
 use super::instructions::avm2_instruction::Avm2Instruction;
 use super::instructions::avm2_instructions;
-
-/// Reserved register-name check (Java
-/// `getLocalRegNamesFromDebug` reserved set,
-/// `AVM2Code.java:1796-1799`, at the shipped-default
-/// `registerNameFormat` `"_loc%d_"`): true iff `name` is
-/// the canonical `_loc<N>_` spelling with `0 <= N <
-/// max_regs`. Suffix-parse instead of materializing the
-/// set: `max_regs` is the raw body header
-/// `max_locals`, so a garbage body otherwise forced one
-/// `HashSet` entry per claimed local (~1e9 attempts).
-/// Canonical-form comparison preserves the set semantics
-/// exactly (`_loc007_` was never in the Java set).
-fn is_reserved_loc_name(name: &str, max_regs: i32) -> bool {
-    let Some(digits) = name
-        .strip_prefix("_loc")
-        .and_then(|rest| rest.strip_suffix('_'))
-    else {
-        return false;
-    };
-    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
-        return false;
-    }
-    let Ok(n) = digits.parse::<i64>() else {
-        return false;
-    };
-    n >= 0 && n < i64::from(max_regs) && digits == n.to_string()
-}
+use std::sync::atomic::AtomicI32;
 
 /// Instruction list with address bookkeeping (Java
 /// `AVM2Code` core).
@@ -336,7 +311,7 @@ impl Avm2Code {
                     continue;
                 };
                 let name = constants.get_string(*name_index);
-                if is_reserved_loc_name(&name, max_regs) {
+                if reserved_loc::is_reserved_loc_name(&name, max_regs) {
                     continue;
                 }
                 let Some(reg_slot) = ins.operands.get(2) else {

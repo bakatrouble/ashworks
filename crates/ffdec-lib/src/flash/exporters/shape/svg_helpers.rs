@@ -6,9 +6,12 @@
 //! gradient element population
 //! (`SVGShapeExporter.populateGradientElement`).
 
+use crate::flash::types::fill_style::FillGradient;
 use crate::flash::types::fill_style::FillStyle;
 use crate::flash::types::grad_record::GradRecord;
+use crate::flash::types::gradient::Gradient;
 use crate::flash::types::matrix::Matrix;
+use crate::flash::types::rgb::Rgb;
 
 /// Even-odd winding (Java `ShapeTag.WIND_EVEN_ODD`).
 pub const WIND_EVEN_ODD: i32 = 0;
@@ -126,17 +129,15 @@ pub fn populate_gradient(
         }
     }
     let spread = match spread_method {
-        crate::flash::types::gradient::Gradient::SPREAD_REFLECT_MODE => Some("reflect"),
-        crate::flash::types::gradient::Gradient::SPREAD_REPEAT_MODE => Some("repeat"),
-        crate::flash::types::gradient::Gradient::SPREAD_PAD_MODE => Some("pad"),
+        Gradient::SPREAD_REFLECT_MODE => Some("reflect"),
+        Gradient::SPREAD_REPEAT_MODE => Some("repeat"),
+        Gradient::SPREAD_PAD_MODE => Some("pad"),
         _ => None,
     };
     if let Some(s) = spread {
         attrs.push(("spreadMethod".to_string(), s.to_string()));
     }
-    if interpolation_method
-        == crate::flash::types::gradient::Gradient::INTERPOLATION_LINEAR_RGB_MODE
-    {
+    if interpolation_method == Gradient::INTERPOLATION_LINEAR_RGB_MODE {
         attrs.push(("color-interpolation".to_string(), "linearRGB".to_string()));
     }
     if let Some(m) = matrix {
@@ -149,7 +150,7 @@ pub fn populate_gradient(
         .collect();
     let mut stops = Vec::new();
     for rec in records {
-        let rgb = crate::flash::types::rgb::Rgb {
+        let rgb = Rgb {
             red: rec.color.red,
             green: rec.color.green,
             blue: rec.color.blue,
@@ -185,13 +186,13 @@ pub fn populate_gradient(
 #[must_use]
 pub fn gradient_parts(fs: &FillStyle) -> (Vec<GradRecord>, i32, i32, f32) {
     match &fs.gradient {
-        Some(crate::flash::types::fill_style::FillGradient::Gradient(g)) => (
+        Some(FillGradient::Gradient(g)) => (
             g.gradient_records.clone(),
             g.spread_mode,
             g.interpolation_mode,
             0.0,
         ),
-        Some(crate::flash::types::fill_style::FillGradient::Focal(g)) => (
+        Some(FillGradient::Focal(g)) => (
             g.gradient_records.clone(),
             g.spread_mode,
             g.interpolation_mode,

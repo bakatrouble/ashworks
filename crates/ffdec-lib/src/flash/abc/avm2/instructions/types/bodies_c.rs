@@ -20,31 +20,30 @@ pub mod convert_b_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConvertB;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// ConvertB instruction behavior (Java `ConvertBIns`).
     pub struct ConvertBIns;
 
     impl InsBehavior for ConvertBIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConvertB,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConvertB,
-                )
-            })
+            instruction_set_at(ConvertB)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConvertB))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
-                .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
+                .unwrap_or_else(TypeItem::unbounded_boxed);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
+                alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -82,14 +81,12 @@ pub mod convert_b_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::boolean(),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::boolean())))
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns for ConvertBIns {}
+    impl CoerceOrConvertTypeIns for ConvertBIns {}
 }
 
 pub mod convert_d_ins {
@@ -110,31 +107,30 @@ pub mod convert_d_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConvertD;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// ConvertD instruction behavior (Java `ConvertDIns`).
     pub struct ConvertDIns;
 
     impl InsBehavior for ConvertDIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConvertD,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConvertD,
-                )
-            })
+            instruction_set_at(ConvertD)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConvertD))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
-                .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
+                .unwrap_or_else(TypeItem::unbounded_boxed);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
+                alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -172,14 +168,12 @@ pub mod convert_d_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::number(),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::number())))
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns for ConvertDIns {}
+    impl CoerceOrConvertTypeIns for ConvertDIns {}
 }
 
 pub mod convert_i_ins {
@@ -200,31 +194,30 @@ pub mod convert_i_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConvertI;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// ConvertI instruction behavior (Java `ConvertIIns`).
     pub struct ConvertIIns;
 
     impl InsBehavior for ConvertIIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConvertI,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConvertI,
-                )
-            })
+            instruction_set_at(ConvertI)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConvertI))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
-                .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
+                .unwrap_or_else(TypeItem::unbounded_boxed);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
+                alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -263,14 +256,12 @@ pub mod convert_i_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::int(),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::int())))
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns for ConvertIIns {}
+    impl CoerceOrConvertTypeIns for ConvertIIns {}
 }
 
 pub mod convert_o_ins {
@@ -289,31 +280,32 @@ pub mod convert_o_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::exceptions::avm2_type_error_exception::Avm2TypeErrorException;
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConvertO;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
+    use crate::graph::dotted_chain::DottedChain;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// ConvertO instruction behavior (Java `ConvertOIns`).
     pub struct ConvertOIns;
 
     impl InsBehavior for ConvertOIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConvertO,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConvertO,
-                )
-            })
+            instruction_set_at(ConvertO)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConvertO))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             let target_type = self
                 .target_type(ctx)
-                .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
+                .unwrap_or_else(TypeItem::unbounded_boxed);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
+                alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,
@@ -336,10 +328,10 @@ pub mod convert_o_ins {
                 .cloned()
                 .unwrap_or(EcmaValue::Undefined);
             if matches!(obj, EcmaValue::Null) {
-                return Err(crate::flash::abc::avm2::exceptions::avm2_type_error_exception::Avm2TypeErrorException::new(1009, lda.is_debug()).base);
+                return Err(Avm2TypeErrorException::new(1009, lda.is_debug()).base);
             }
             if matches!(obj, EcmaValue::Undefined) {
-                return Err(crate::flash::abc::avm2::exceptions::avm2_type_error_exception::Avm2TypeErrorException::new(1010, lda.is_debug()).base);
+                return Err(Avm2TypeErrorException::new(1010, lda.is_debug()).base);
             }
             Ok(true)
         }
@@ -360,12 +352,12 @@ pub mod convert_o_ins {
             1
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::from_chain(crate::graph::dotted_chain::DottedChain::object()),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::from_chain(
+                DottedChain::object(),
+            ))))
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns for ConvertOIns {}
+    impl CoerceOrConvertTypeIns for ConvertOIns {}
 }

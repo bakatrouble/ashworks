@@ -20,6 +20,8 @@ use crate::flash::action::swf5::{
 
 use super::pools::is_literal_script_value;
 use super::{is_fake_name, push_value_to_string};
+use crate::flash::action::execute::literal_to_ecma;
+use crate::flash::action::swf4::ActionSetVariable;
 
 /// Push value at an item resolved through its
 /// known pool (Java `getSinglePushValue`).
@@ -45,9 +47,7 @@ pub(super) fn get_single_push_value(
             Some(ScriptValue::Ecma(EcmaValue::Str(pooled.clone())))
         }
         PushValue::Register(_) => None,
-        literal => Some(ScriptValue::Ecma(
-            crate::flash::action::execute::literal_to_ecma(literal),
-        )),
+        literal => Some(ScriptValue::Ecma(literal_to_ecma(literal))),
     }
 }
 
@@ -171,9 +171,7 @@ pub(super) fn add_unproductive_assignment_starts(
         if literal_suffix
             && remaining > 2
             && pos >= 2
-            && any
-                .downcast_ref::<crate::flash::action::swf4::ActionSetVariable>()
-                .is_some()
+            && any.downcast_ref::<ActionSetVariable>().is_some()
         {
             let prev_item = live[usize::try_from(pos - 1).unwrap_or(usize::MAX)];
             let prev_prev_item = live[usize::try_from(pos - 2).unwrap_or(usize::MAX)];

@@ -18,6 +18,7 @@ use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2Execution
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+use crate::graph::graph_target_item::GraphTargetItem;
 
 /// Get-local base (Java `GetLocalTypeIns`).
 pub trait GetLocalTypeIns: InsBehavior {
@@ -60,9 +61,7 @@ pub fn is_get_local_type(code: i32) -> bool {
 /// casts); only the concrete item types the getlocal
 /// rewrites inspect are recognized.
 #[must_use]
-pub fn typed_src_of<T: crate::graph::graph_target_item::GraphTargetItem + ?Sized>(
-    item: &T,
-) -> Option<Rc<Avm2Instruction>> {
+pub fn typed_src_of<T: GraphTargetItem + ?Sized>(item: &T) -> Option<Rc<Avm2Instruction>> {
     use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
     use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
     use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;

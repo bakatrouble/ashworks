@@ -12,8 +12,10 @@
 
 use std::rc::Rc;
 
+use crate::graph::fast_hasher::FastBuildHasher;
 use crate::ir::query;
 use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt, TypeExpr};
+use std::collections::hash_map::Entry;
 
 /// Master declared-register state (Java
 /// `DeclarationAVM2Item` registry entry).
@@ -34,8 +36,7 @@ pub struct DeclaredReg {
 /// registry is a map (`localRegs`), so a garbage setlocal
 /// operand near 2^30 must not size a dense table — entries
 /// exist only for registers actually declared.
-pub type DeclaredRegisters =
-    std::collections::HashMap<i32, DeclaredReg, crate::graph::fast_hasher::FastBuildHasher>;
+pub type DeclaredRegisters = std::collections::HashMap<i32, DeclaredReg, FastBuildHasher>;
 
 /// Assignment snapshot for declare-reg inference.
 #[derive(Debug, Clone)]
@@ -270,7 +271,7 @@ pub fn handle_declare_reg_ir(
     // First declaration vs refinement of an existing one
     // (sparse registry entry API; no dense slot resize).
     match declared_registers.entry(reg) {
-        std::collections::hash_map::Entry::Vacant(slot) => {
+        Entry::Vacant(slot) => {
             let master = DeclaredReg {
                 ty: vtype,
                 is_null,
@@ -281,7 +282,7 @@ pub fn handle_declare_reg_ir(
             slot.insert(master);
             (Some(wrapped), true)
         }
-        std::collections::hash_map::Entry::Occupied(slot) => {
+        Entry::Occupied(slot) => {
             // Existing declaration: refine its type/flags.
             let master = slot.into_mut();
             if master.is_numeric_default && !is_numeric_default {

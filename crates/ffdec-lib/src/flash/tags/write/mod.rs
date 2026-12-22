@@ -26,8 +26,11 @@ pub mod sound;
 pub mod sprite_action;
 pub mod text_font;
 
-use crate::flash::swf_output_stream::{SwfOutputResult, SwfOutputStream};
+use crate::flash::swf_output_stream::{SwfOutputException, SwfOutputResult, SwfOutputStream};
 use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::flash::tags::tag::Tag;
+use crate::flash::tags::tag_stub::{TagStub, read_tag_stub};
+use crate::flash::types::matrix::Matrix;
 
 impl ResolvedTag {
     /// Serializes the tag payload (Java abstract
@@ -287,7 +290,7 @@ impl ResolvedTag {
             data_stream.write_range(remaining);
         }
         let data = data_stream.finish();
-        let header = crate::flash::tags::tag::Tag::get_tag_header(
+        let header = Tag::get_tag_header(
             (self.tag().id << 6) | 63,
             i64::try_from(data.len()).unwrap_or(0),
             true,
@@ -307,7 +310,7 @@ impl ResolvedTag {
     pub fn write_tag_with_matrix(
         &mut self,
         sos: &mut SwfOutputStream,
-        matrix: &crate::flash::types::matrix::Matrix,
+        matrix: &Matrix,
     ) -> SwfOutputResult<()> {
         use crate::flash::swf_output_stream::SwfOutputException;
         // Java swaps the field in place, writes, and
@@ -343,10 +346,8 @@ impl ResolvedTag {
         bytes.extend_from_slice(&data);
         let backing: std::sync::Arc<[u8]> = std::sync::Arc::from(bytes);
         let mut stream = SwfInputStream::new(&backing);
-        let stub =
-            crate::flash::tags::tag_stub::read_tag_stub(&backing, &mut stream).map_err(|ex| {
-                crate::flash::swf_output_stream::SwfOutputException::Message(ex.to_string())
-            })?;
+        let stub = read_tag_stub(&backing, &mut stream)
+            .map_err(|ex| SwfOutputException::Message(ex.to_string()))?;
         let mut cloned = resolve_tag_with_version(&stub, Some(version));
         cloned.tag_mut().force_write_as_long = self.tag().force_write_as_long;
         Ok(cloned)
@@ -362,10 +363,9 @@ impl ResolvedTag {
         let range = base.original_range.clone()?;
         let data_length = usize::try_from(base.get_original_data_length().max(0)).unwrap_or(0);
         let data_offset = usize::try_from(base.get_data_pos().max(0)).unwrap_or(0);
-        let mut tag =
-            crate::flash::tags::tag::Tag::new(base.get_original_id(), "Unresolved", Some(range));
+        let mut tag = Tag::new(base.get_original_id(), "Unresolved", Some(range));
         tag.force_write_as_long = base.force_write_as_long;
-        let stub = crate::flash::tags::tag_stub::TagStub::new(tag, data_offset, data_length);
+        let stub = TagStub::new(tag, data_offset, data_length);
         Some(resolve_tag_with_version(&stub, Some(version)))
     }
 

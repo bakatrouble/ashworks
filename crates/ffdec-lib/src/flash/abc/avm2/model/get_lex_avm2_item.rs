@@ -32,6 +32,10 @@ use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::format_property::get_lexical_package_property_name;
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
 
 /// Get-lexical item (Java `GetLexAVM2Item`).
 #[derive(Debug)]
@@ -40,9 +44,9 @@ pub struct GetLexAvm2Item {
     /// Multiname pool index (Java `propertyName`).
     pub multiname_index: i32,
     /// Declared type (Java `type`).
-    pub type_item: Option<crate::graph::item_arena::ItemId>,
+    pub type_item: Option<ItemId>,
     /// Call type (Java `callType`).
-    pub call_type: Option<crate::graph::item_arena::ItemId>,
+    pub call_type: Option<ItemId>,
     /// Static flag (Java `isStatic`).
     pub is_static: bool,
     full_property_name: DottedChain,
@@ -53,7 +57,7 @@ impl GetLexAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             multiname_index: self.multiname_index,
@@ -91,8 +95,8 @@ impl GetLexAvm2Item {
         line_start_ins: Option<Rc<Avm2Instruction>>,
         multiname_index: i32,
         constants: &Avm2ConstantPool,
-        type_item: Option<crate::graph::item_arena::ItemId>,
-        call_type: Option<crate::graph::item_arena::ItemId>,
+        type_item: Option<ItemId>,
+        call_type: Option<ItemId>,
         is_static: bool,
         used_deobfuscations: &HashSet<String>,
     ) -> Self {
@@ -136,10 +140,7 @@ impl GraphTargetItem for GetLexAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -174,20 +175,13 @@ impl GraphTargetItem for GetLexAvm2Item {
         );
         let mut local_namespace = false;
         let global_namespace = constants.find_custom_ns_of_multiname(self.multiname_index, -1, -1);
-        if custom_ns.is_none()
-            && global_namespace
-                .as_ref()
-                .is_none_or(crate::graph::dotted_chain::DottedChain::is_empty)
-        {
+        if custom_ns.is_none() && global_namespace.as_ref().is_none_or(DottedChain::is_empty) {
             let mut resolved = constants.find_custom_ns_of_multiname(
                 self.multiname_index,
                 local_data.class_index,
                 -1,
             );
-            if resolved
-                .as_ref()
-                .is_none_or(crate::graph::dotted_chain::DottedChain::is_empty)
-            {
+            if resolved.as_ref().is_none_or(DottedChain::is_empty) {
                 resolved =
                     generated_namespace_for_multiname(local_data, constants, self.multiname_index);
             }
@@ -230,13 +224,7 @@ impl GraphTargetItem for GetLexAvm2Item {
                 // Java GetLexAVM2Item.java:119:
                 // `printIdentifier(swf, used, true, nsname)`.
                 let mut used = local_data.used_deobfuscations.clone();
-                let identifier = crate::flash::identifiers_deobfuscation::print::print_identifier(
-                    None,
-                    &mut used,
-                    true,
-                    &ns_name,
-                    &[],
-                );
+                let identifier = print_identifier(None, &mut used, true, &ns_name, &[]);
                 prefix = format!("{identifier}::");
             }
         }
@@ -247,10 +235,7 @@ impl GraphTargetItem for GetLexAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         match &self.type_item {
             Some(type_item) => *type_item,
             None => TypeItem::unbounded_boxed(),
@@ -261,25 +246,19 @@ impl GraphTargetItem for GetLexAvm2Item {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<GetLexAvm2Item>()
             .is_some_and(|other_item| other_item.multiname_index == self.multiname_index)
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

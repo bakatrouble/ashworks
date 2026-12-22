@@ -100,17 +100,19 @@ impl Action for ActionCall {
         _path: &str,
     ) {
         let operand = super::translate::pop_required(stack);
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            crate::flash::action::model::CallActionItem::new(
-                super::translate::src_of(self),
-                super::translate::line_of(local_data),
-                operand,
-            ),
-        )));
+        stack.add_to_output(alloc_current(Box::new(CallActionItem::new(
+            super::translate::src_of(self),
+            super::translate::line_of(local_data),
+            operand,
+        ))));
     }
 }
 
 pub use super::url::ActionGetURL2;
+use crate::flash::action::model::CallActionItem;
+use crate::flash::action::model::GotoFrame2ActionItem;
+use crate::flash::action::model::SetTarget2ActionItem;
+use crate::graph::item_arena::alloc_current;
 
 /// Goto frame level 2 (Java `ActionGotoFrame2`).
 #[derive(Debug, Clone)]
@@ -218,16 +220,14 @@ impl Action for ActionGotoFrame2 {
         _path: &str,
     ) {
         let frame = super::translate::pop_required(stack);
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            crate::flash::action::model::GotoFrame2ActionItem::new(
-                super::translate::src_of(self),
-                super::translate::line_of(local_data),
-                frame,
-                self.scene_bias_flag,
-                self.play_flag,
-                self.scene_bias,
-            ),
-        )));
+        stack.add_to_output(alloc_current(Box::new(GotoFrame2ActionItem::new(
+            super::translate::src_of(self),
+            super::translate::line_of(local_data),
+            frame,
+            self.scene_bias_flag,
+            self.play_flag,
+            self.scene_bias,
+        ))));
     }
 }
 
@@ -291,12 +291,10 @@ impl Action for ActionSetTarget2 {
         _path: &str,
     ) {
         let operand = super::translate::pop_required(stack);
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            crate::flash::action::model::SetTarget2ActionItem::new(
-                super::translate::src_of(self),
-                super::translate::line_of(local_data),
-                operand,
-            ),
-        )));
+        stack.add_to_output(alloc_current(Box::new(SetTarget2ActionItem::new(
+            super::translate::src_of(self),
+            super::translate::line_of(local_data),
+            operand,
+        ))));
     }
 }

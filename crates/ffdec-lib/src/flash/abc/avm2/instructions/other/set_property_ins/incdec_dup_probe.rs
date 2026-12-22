@@ -11,19 +11,19 @@ use crate::graph::model::push_item::PushItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 
 use super::incdec_local::{output_set_local, set_local_value, unpack_set_local_incdec};
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Shared dup-chain probe for TestIncDec4/6/10: output[-3]
 /// SetTemporary(same temp) hit as (is_increment, inc/dec item, value box).
-pub(super) type DupChainHit = (
-    bool,
-    crate::graph::item_arena::ItemId,
-    crate::graph::item_arena::ItemId,
-);
+pub(super) type DupChainHit = (bool, ItemId, ItemId);
 
 pub(super) fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
     let saved = output_set_local(ctx, 0)?;
     let (is_increment, inner) = unpack_set_local_incdec(&saved)?;
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let inner_rc = must_rc(inner);
     let dup = inner_rc.as_any().downcast_ref::<DuplicateItem>()?;
     let dup_temp = dup.temp_index;
     if ctx.output.len() < 2 {
@@ -33,7 +33,7 @@ pub(super) fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
         .output
         .get(ctx.output.len() - 2)
         .and_then(|id| {
-            crate::graph::item_arena::with_item(*id, |item| {
+            with_item(*id, |item| {
                 item.as_any()
                     .downcast_ref::<PushItem>()
                     .and_then(|push| push.base().value)
@@ -41,7 +41,7 @@ pub(super) fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
             .flatten()
         })
         .and_then(|vid| {
-            crate::graph::unit_arena::must_rc(vid)
+            must_rc(vid)
                 .as_any()
                 .downcast_ref::<DuplicateSourceItem>()
                 .map(|ds| ds.temp_index)
@@ -53,13 +53,13 @@ pub(super) fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
         {
             {
                 ctx.output.get(ctx.output.len() - 3).and_then(|id| {
-                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                    current_arena().and_then(|arena| {
                         arena
                             .borrow()
                             .get(*id)
                             .as_any()
                             .downcast_ref::<SetTemporaryItem>()
-                            .map(crate::graph::model::set_temporary_item::SetTemporaryItem::arena_copy)
+                            .map(SetTemporaryItem::arena_copy)
                     })
                 })
             }

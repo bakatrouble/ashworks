@@ -83,7 +83,7 @@ impl Avm2ItemBase {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         precedence: i32,
-        value: Option<crate::graph::item_arena::ItemId>,
+        value: Option<ItemId>,
     ) -> Self {
         Self::new_with_value_rc(instruction, line_start_ins, precedence, value)
     }
@@ -95,17 +95,13 @@ impl Avm2ItemBase {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         precedence: i32,
-        value: Option<crate::graph::item_arena::ItemId>,
+        value: Option<ItemId>,
     ) -> Self {
         Self {
             base: TargetBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
-                instruction
-                    .clone()
-                    .map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
-                line_start_ins
-                    .clone()
-                    .map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+                instruction.clone().map(|ins| alloc_source_current(ins)),
+                line_start_ins.clone().map(|ins| alloc_source_current(ins)),
                 precedence,
                 value,
             ),
@@ -161,11 +157,7 @@ pub trait Avm2Item: GraphTargetItem {
 
     /// Whether this item is identical to another after
     /// unwrapping local registers (Java `isIdentical`).
-    fn is_identical(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-        other: crate::graph::item_arena::ItemId,
-    ) -> bool
+    fn is_identical(&self, self_id: ItemId, other: ItemId) -> bool
     where
         Self: Sized,
     {
@@ -177,10 +169,9 @@ pub trait Avm2Item: GraphTargetItem {
 /// no-arg `GraphTargetItem.toString()` comparison form,
 /// used by the super items' `this` checks).
 #[must_use]
-pub(crate) fn render_item_empty(item_id: crate::graph::item_arena::ItemId) -> String {
+pub(crate) fn render_item_empty(item_id: ItemId) -> String {
     let local_data = LocalData::new();
-    crate::graph::item_arena::with_item(item_id, |item| item.tokens(&local_data).render_as3())
-        .unwrap_or_default()
+    with_item(item_id, |item| item.tokens(&local_data).render_as3()).unwrap_or_default()
 }
 
 /// Creates an instruction (Java static `ins`): operands
@@ -189,11 +180,7 @@ pub(crate) fn render_item_empty(item_id: crate::graph::item_arena::ItemId) -> St
 pub fn ins(instruction_code: i32, operands: &[Option<i32>]) -> Avm2Instruction {
     let definition = instruction_set_at(instruction_code)
         .cloned()
-        .unwrap_or_else(|| {
-            crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition::unknown(
-                instruction_code,
-            )
-        });
+        .unwrap_or_else(|| InstructionDefinition::unknown(instruction_code));
     let ops: Vec<i32> = operands.iter().filter_map(|op| *op).collect();
     Avm2Instruction::new(0, definition, ops)
 }
@@ -208,13 +195,7 @@ pub fn local_reg_name<S: std::hash::BuildHasher>(
 ) -> String {
     if let Some(name) = local_reg_names.get(&reg) {
         let mut used: HashSet<String> = used_deobfuscations.iter().cloned().collect();
-        return crate::flash::identifiers_deobfuscation::print::print_identifier(
-            None,
-            &mut used,
-            true,
-            name,
-            &[],
-        );
+        return print_identifier(None, &mut used, true, name, &[]);
     }
     if reg == 0 {
         return "this".to_string();
@@ -274,7 +255,7 @@ pub fn has_trait_named(abc: &Abc, traits: &[Trait], name: &str) -> bool {
             && usize::try_from(name_index)
                 .ok()
                 .and_then(|idx| abc.pool.strings.get(idx))
-                .is_some_and(|bytes| crate::flash::helpers::utf8_helper::utf8_decode(bytes) == name)
+                .is_some_and(|bytes| utf8_decode(bytes) == name)
     })
 }
 
@@ -305,4 +286,10 @@ pub fn method_needs_activation(abc: &Abc, method_info: u32) -> bool {
         .is_some_and(|method| method.flags & 0x10 != 0)
 }
 
+use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+use crate::flash::helpers::utf8_helper::utf8_decode;
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::alloc_source_current;
 pub(crate) use objects_hash_code_module::objects_hash_code;

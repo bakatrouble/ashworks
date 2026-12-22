@@ -19,13 +19,17 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::action_item::{ActionItem, ActionItemBase};
+use crate::graph::graph_target_item::block_tokens_ids;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
 
 /// With clause (Java `WithActionItem`).
 #[derive(Debug)]
 pub struct WithActionItem {
     action_item: ActionItemBase,
     /// Scope operand (Java `scope`).
-    pub scope: crate::graph::item_arena::ItemId,
+    pub scope: ItemId,
     /// Body items (Java `items`).
     pub items: Vec<ItemId>,
 }
@@ -35,7 +39,7 @@ impl WithActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             scope: arena.copy_subtree(self.scope),
@@ -65,9 +69,9 @@ impl WithActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        scope: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        scope: ItemId,
         items: Vec<ItemId>,
     ) -> Self {
         Self {
@@ -81,9 +85,9 @@ impl WithActionItem {
     /// concrete-scope constructor form).
     #[must_use]
     pub fn new_empty(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        scope: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        scope: ItemId,
     ) -> Self {
         Self::new(instruction, line_start_ins, scope, Vec::new())
     }
@@ -98,10 +102,7 @@ impl GraphTargetItem for WithActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -126,15 +127,10 @@ impl GraphTargetItem for WithActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let mut owned = local_data.clone();
         owned.as2_class_member_scope = None;
-        let body_toks =
-            crate::graph::graph_target_item::block_tokens_ids(&owned, &self.items, None)
-                .render_as2();
+        let body_toks = block_tokens_ids(&owned, &self.items, None).render_as2();
         ItemTokens::literal_as2(&format!(
             "with({}) {body_toks}",
-            crate::graph::item_arena::with_item(self.scope, |item| item
-                .tokens(local_data)
-                .render_as2())
-            .unwrap_or_default()
+            with_item(self.scope, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
         ))
     }
 
@@ -146,25 +142,16 @@ impl GraphTargetItem for WithActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -17,24 +17,21 @@ pub mod return_void_ins {
 
     use crate::flash::EcmaValue;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ReturnVoid;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item;
     use crate::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item;
     use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// ReturnVoid instruction behavior (Java `ReturnVoidIns`).
     pub struct ReturnVoidIns;
 
     impl InsBehavior for ReturnVoidIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ReturnVoid,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ReturnVoid,
-                )
-            })
+            instruction_set_at(ReturnVoid)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ReturnVoid))
         }
 
         fn execute(
@@ -52,24 +49,21 @@ pub mod return_void_ins {
                 // Haxe returns without a value from typed
                 // functions (upstream rationale).
                 ctx.stack
-                    .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                        ReturnValueAvm2Item::new(
+                    .add_to_output(alloc_current(Box::new(ReturnValueAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        Some(alloc_current(Box::new(UndefinedAvm2Item::new(
                             Some(ctx.ins_rc()),
                             ctx.line_start_instruction.clone(),
-                            Some(crate::graph::item_arena::alloc_current(Box::new(
-                                UndefinedAvm2Item::new(
-                                    Some(ctx.ins_rc()),
-                                    ctx.line_start_instruction.clone(),
-                                ),
-                            ))),
-                        ),
-                    )));
+                        )))),
+                    ))));
                 return;
             }
             ctx.stack
-                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                    ReturnVoidAvm2Item::new(Some(ctx.ins_rc()), ctx.line_start_instruction.clone()),
-                )));
+                .add_to_output(alloc_current(Box::new(ReturnVoidAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                ))));
         }
 
         fn is_exit_instruction(&self) -> bool {
@@ -115,7 +109,10 @@ pub mod set_global_slot_ins {
 
     use crate::flash::abc::avm2::instructions::other::set_slot_ins::handle_set_slot;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::SetGlobalSlot;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::global_avm2_item::GlobalAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// SetGlobalSlot instruction behavior (Java
     /// `SetGlobalSlotIns`, implements `SetTypeIns`).
@@ -123,15 +120,9 @@ pub mod set_global_slot_ins {
 
     impl InsBehavior for SetGlobalSlotIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::SetGlobalSlot,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::SetGlobalSlot,
-                )
-            })
+            instruction_set_at(SetGlobalSlot)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(SetGlobalSlot))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -142,12 +133,7 @@ pub mod set_global_slot_ins {
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
             ));
-            handle_set_slot(
-                ctx,
-                slot_index,
-                crate::graph::item_arena::alloc_current(obj),
-                value,
-            );
+            handle_set_slot(ctx, slot_index, alloc_current(obj), value);
         }
 
         fn stack_pop_count(

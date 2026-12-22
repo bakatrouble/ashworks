@@ -62,6 +62,8 @@ use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::panic_message;
 
 use super::ScriptPack;
+use crate::flash::abc::types::method_body::install_panic_message_hook;
+use crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
 
 /// One pack failure (typed batch seam).
 ///
@@ -202,8 +204,7 @@ fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> Batch
         let mut convert_data = ConvertData::new();
         let used: HashSet<String> = HashSet::new();
         let empty = pack.convert_pack(&indexing, &mut convert_data, swf_version, &used);
-        let mut generated =
-            crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces::new();
+        let mut generated = GeneratedNamespaces::new();
         pack.to_source_pack_source(
             &indexing,
             &mut convert_data,
@@ -241,7 +242,7 @@ fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> Batch
 ///  gate).
 #[must_use]
 pub fn to_source_packs_sequential(packs: &[ScriptPack], swf_version: i32) -> Vec<BatchPackOutcome> {
-    crate::flash::abc::types::method_body::install_panic_message_hook();
+    install_panic_message_hook();
     let snaps: Vec<PackSnapshot> = snapshots(packs);
     let pool = build_decompile_pool(1);
     pool.install(|| {
@@ -266,7 +267,7 @@ pub fn to_source_packs_parallel(
     swf_version: i32,
     threads: usize,
 ) -> Vec<BatchPackOutcome> {
-    crate::flash::abc::types::method_body::install_panic_message_hook();
+    install_panic_message_hook();
     let pool = build_decompile_pool(threads);
     let snaps: Vec<PackSnapshot> = snapshots(packs);
     pool.install(|| {

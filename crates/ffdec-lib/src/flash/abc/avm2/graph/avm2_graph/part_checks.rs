@@ -13,6 +13,10 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::Avm2Graph;
 use super::finally_switch_helpers::is_opcode;
+use crate::graph::graph::Graph;
+use crate::graph::graph::print_state::PrintCx;
+use crate::graph::item_arena::alloc_current;
+use crate::ir::print_arena::StmtList;
 
 impl Avm2Graph {
     /// Java `finallyThrowParts.containsValue(part)` scan;
@@ -33,7 +37,7 @@ impl Avm2Graph {
     /// Java `checkPart` body (null-output dispatch).
     pub(super) fn check_part_impl(
         &self,
-        _graph: &crate::graph::graph::Graph,
+        _graph: &Graph,
         local_data: &dyn BaseLocalData,
         prev: Option<&GraphPartRef>,
         part: &GraphPartRef,
@@ -68,12 +72,11 @@ impl Avm2Graph {
     /// `None` from `checkPart`).
     #[expect(
         clippy::unused_self,
-        clippy::too_many_lines,
         reason = "faithful port of the Java checkPartWithOutput body; Java instance method over the graph parts"
     )]
     pub(super) fn check_part_with_output_impl(
         &self,
-        output: Option<&crate::ir::print_arena::StmtList>,
+        output: Option<&StmtList>,
         stack: &mut TranslateStack,
         local_data: &Avm2LocalData,
         prev: Option<&GraphPartRef>,
@@ -145,15 +148,11 @@ impl Avm2Graph {
                         .flatten();
                     match default_part {
                         None => {
-                            stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                                AnyItem::new(),
-                            )));
+                            stack.push(alloc_current(Box::new(AnyItem::new())));
                         }
                         Some(part_ref) => {
                             if !part_eq(&part_ref, &jump_target) {
-                                stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                                    AnyItem::new(),
-                                )));
+                                stack.push(alloc_current(Box::new(AnyItem::new())));
                             }
                         }
                     }
@@ -217,11 +216,7 @@ impl Avm2Graph {
     /// Java `checkGraph` (body past the target search
     /// is commented out upstream; preserved as the
     /// search loop).
-    pub(super) fn check_graph_impl(
-        &self,
-        graph: &crate::graph::graph::Graph,
-        all_blocks: &[GraphPartRef],
-    ) {
+    pub(super) fn check_graph_impl(&self, graph: &Graph, all_blocks: &[GraphPartRef]) {
         let Some(body) = &self.body else {
             return;
         };
@@ -244,8 +239,8 @@ impl Avm2Graph {
     /// downcast, then the impl with live output).
     pub(super) fn check_part_with_output_hook(
         &self,
-        _cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
-        output: &crate::ir::print_arena::StmtList,
+        _cx: &mut PrintCx<'_>,
+        output: &StmtList,
         stack: &mut TranslateStack,
         local_data: &std::rc::Rc<std::cell::RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,

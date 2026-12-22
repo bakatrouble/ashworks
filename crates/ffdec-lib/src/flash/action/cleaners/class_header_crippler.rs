@@ -29,6 +29,7 @@ use crate::flash::action::swf5::{
 };
 use crate::flash::helpers::swf_decompiler_plugin::SWFDecompilerListener;
 use crate::flash::swf::container::Swf;
+use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 /// Attempt to remove the incorrect class header
@@ -49,7 +50,7 @@ impl ActionClassHeaderCrippler {
             Vec::new(),
         );
         let mut stack = TranslateStack::new(Some(String::new()));
-        let mut output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+        let mut output: Vec<ItemId> = Vec::new();
         {
             let mut iterator = list.iterator();
             while iterator.has_next() {

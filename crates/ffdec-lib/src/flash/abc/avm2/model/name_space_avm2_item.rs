@@ -16,6 +16,13 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::graph_target_item::NOPRECEDENCE;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
 
 /// Namespace item (Java `NameSpaceAVM2Item`).
 #[derive(Debug)]
@@ -30,7 +37,7 @@ impl NameSpaceAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             namespace_index: self.namespace_index,
@@ -59,11 +66,7 @@ impl NameSpaceAvm2Item {
         namespace_index: i32,
     ) -> Self {
         Self {
-            avm2: Avm2ItemBase::new(
-                instruction,
-                line_start_ins,
-                crate::graph::graph_target_item::NOPRECEDENCE,
-            ),
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, NOPRECEDENCE),
             namespace_index,
         }
     }
@@ -84,10 +87,7 @@ impl GraphTargetItem for NameSpaceAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -112,9 +112,7 @@ impl GraphTargetItem for NameSpaceAvm2Item {
         let raw_name = constants.namespace_raw_name(self.namespace_index);
         let mut chain =
             constants.find_custom_ns_of_namespace(self.namespace_index, local_data.script_index);
-        if chain
-            .as_ref()
-            .is_none_or(crate::graph::dotted_chain::DottedChain::is_empty)
+        if chain.as_ref().is_none_or(DottedChain::is_empty)
             && constants.namespace_kind(self.namespace_index) == KIND_NAMESPACE
         {
             chain = local_data.generated_namespace(&raw_name).cloned();
@@ -126,13 +124,7 @@ impl GraphTargetItem for NameSpaceAvm2Item {
                 // printIdentifier(swf, used, true, nsname);
                 // SWF None + cloned used set (FindDef doc).
                 let mut used = local_data.used_deobfuscations.clone();
-                let identifier = crate::flash::identifiers_deobfuscation::print::print_identifier(
-                    None,
-                    &mut used,
-                    true,
-                    &last,
-                    &[],
-                );
+                let identifier = print_identifier(None, &mut used, true, &last, &[]);
                 if !identifier.is_empty() {
                     return ItemTokens::literal_as3(&identifier);
                 }
@@ -149,32 +141,23 @@ impl GraphTargetItem for NameSpaceAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some("Namespace"))))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::from_name(Some("Namespace"))))
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<NameSpaceAvm2Item>()
             .is_some_and(|other_item| other_item.namespace_index == self.namespace_index)
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -22,6 +22,8 @@ use crate::ir::query;
 use crate::ir::{ExprKind, ExprRef, Stmt, UnOp};
 
 use super::to_graph_ir_tail::group_script_packages;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE;
+use crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE_INTERNAL;
 
 /// Reconstructs the trait from its key (metadata is not
 /// keyed; see `TraitKey`).
@@ -129,11 +131,7 @@ pub fn finish_trait_list_ir(
         if let Some((key, asv)) = matched {
             let trait_name_index = i32::try_from(key.name_index).unwrap_or(0);
             let ns_kind = constants.multiname_simple_namespace_kind(trait_name_index);
-            if class_index == -1
-                && (ns_kind == crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE
-                    || ns_kind
-                        == crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE_INTERNAL)
-            {
+            if class_index == -1 && (ns_kind == KIND_PACKAGE || ns_kind == KIND_PACKAGE_INTERNAL) {
                 list.remove(i);
                 continue;
             }

@@ -21,8 +21,11 @@ use ash_xfl::{ComponentParam, RawAttrs, SymbolItem};
 
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::flash::xfl::as2_component_converter::As2State;
+use crate::flash::xfl::component_definition::ComponentParameter;
 use crate::flash::xfl::component_definition::{ComponentDefinition, load_as3_definitions};
 use crate::flash::xfl::component_icons::icon_bytes;
+use crate::flash::xfl::initializer_analysis::InitializerAnalysis;
 
 /// Matched AS3 components (Java
 /// `definitions` + `components` maps).
@@ -98,10 +101,7 @@ pub enum LiteralValue {
 /// Scalar parameter serialization (Java
 /// `scalarValue`, lines 396-425).
 #[must_use]
-pub fn scalar_value(
-    parameter: &crate::flash::xfl::component_definition::ComponentParameter,
-    value: &LiteralValue,
-) -> Option<String> {
+pub fn scalar_value(parameter: &ComponentParameter, value: &LiteralValue) -> Option<String> {
     match parameter.parameter_type.as_str() {
         "Boolean" => match value {
             LiteralValue::Bool(b) => Some(b.to_string()),
@@ -297,20 +297,18 @@ impl super::converter::context::Converter<'_> {
             // empty by construction).
             if !self.components.components.is_empty() {
                 let packs = self.swf.get_as3_packs();
-                let analysis =
-                    crate::flash::xfl::initializer_analysis::InitializerAnalysis::analyze_as3_components(
-                        self.swf,
-                        &packs,
-                        self.settings.convert_deobfuscation_mode(),
-                    );
+                let analysis = InitializerAnalysis::analyze_as3_components(
+                    self.swf,
+                    &packs,
+                    self.settings.convert_deobfuscation_mode(),
+                );
                 self.components
                     .components
                     .retain(|_, class| !analysis.blocked_classes.contains(class));
                 self.initializer_analysis = Some(std::sync::Arc::new(analysis));
             }
         } else {
-            self.as2_components =
-                crate::flash::xfl::as2_component_converter::As2State::collect(self.swf);
+            self.as2_components = As2State::collect(self.swf);
         }
     }
 }

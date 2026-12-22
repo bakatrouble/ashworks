@@ -13,23 +13,19 @@ pub mod set_property_late_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::SetPropertyLate;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// SetPropertyLateIns instruction behavior (Java `SetPropertyLateIns`).
     pub struct SetPropertyLateIns;
 
     impl InsBehavior for SetPropertyLateIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::SetPropertyLate,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::SetPropertyLate,
-                )
-            })
+            instruction_set_at(SetPropertyLate)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(SetPropertyLate))
         }
 
         fn verify(
@@ -74,23 +70,19 @@ pub mod sweep_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Sweep;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// SweepIns instruction behavior (Java `SweepIns`).
     pub struct SweepIns;
 
     impl InsBehavior for SweepIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Sweep,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Sweep,
-                )
-            })
+            instruction_set_at(Sweep)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Sweep))
         }
 
         fn verify(
@@ -135,23 +127,19 @@ pub mod verify_op_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::VerifyOp;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// VerifyOpIns instruction behavior (Java `VerifyOpIns`).
     pub struct VerifyOpIns;
 
     impl InsBehavior for VerifyOpIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::VerifyOp,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::VerifyOp,
-                )
-            })
+            instruction_set_at(VerifyOp)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(VerifyOp))
         }
 
         fn verify(
@@ -196,23 +184,19 @@ pub mod verify_pass_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::VerifyPass;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// VerifyPassIns instruction behavior (Java `VerifyPassIns`).
     pub struct VerifyPassIns;
 
     impl InsBehavior for VerifyPassIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::VerifyPass,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::VerifyPass,
-                )
-            })
+            instruction_set_at(VerifyPass)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(VerifyPass))
         }
 
         fn verify(
@@ -257,23 +241,19 @@ pub mod wb_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Wb;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// WbIns instruction behavior (Java `WbIns`).
     pub struct WbIns;
 
     impl InsBehavior for WbIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Wb,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Wb,
-                )
-            })
+            instruction_set_at(Wb)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Wb))
         }
 
         fn verify(

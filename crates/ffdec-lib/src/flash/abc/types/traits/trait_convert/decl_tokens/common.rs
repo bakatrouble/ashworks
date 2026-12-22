@@ -14,6 +14,9 @@ use crate::flash::abc::types::traits::trait_convert::get_metadata_table;
 use crate::flash::abc::types::traits::trait_convert::value_kind::{
     is_namespace_value_kind, value_kind_as_string,
 };
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::flash::identifiers_deobfuscation::print::print_identifier_detached;
+use crate::graph::dotted_chain::DottedChain;
 
 pub const METADATA_DEFINITION: &str = "__go_to_definition_help";
 pub const METADATA_CTOR_DEFINITION: &str = "__go_to_ctor_definition_help";
@@ -99,15 +102,7 @@ pub fn modifiers_string(
             // the custom-namespace alias prints via
             // `printIdentifier`.
             let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
-            out.push_str(
-                &crate::flash::identifiers_deobfuscation::print::print_identifier(
-                    None,
-                    &mut used,
-                    true,
-                    nsname,
-                    &[],
-                ),
-            );
+            out.push_str(&print_identifier(None, &mut used, true, nsname, &[]));
             out.push(' ');
         }
     } else if nskind != 0 {
@@ -142,26 +137,22 @@ pub fn metadata_entries(
         if name == METADATA_DEFINITION || name == METADATA_CTOR_DEFINITION {
             continue;
         }
-        let args: Vec<std::rc::Rc<str>> = data
+        let args: Vec<Rc<str>> = data
             .iter()
             .map(|(key, value)| {
                 let escaped = escape_action_script_string(value);
                 let text = if key.is_empty() {
                     format!("\"{escaped}\"")
                 } else {
-                    let printed_key =
-                        crate::flash::identifiers_deobfuscation::print::print_identifier_detached(
-                            true, key,
-                        );
+                    let printed_key = print_identifier_detached(true, key);
                     format!("{printed_key}=\"{escaped}\"")
                 };
-                std::rc::Rc::from(text.as_str())
+                Rc::from(text.as_str())
             })
             .collect();
-        let printed_name =
-            crate::flash::identifiers_deobfuscation::print::print_identifier_detached(true, &name);
+        let printed_name = print_identifier_detached(true, &name);
         out.push(crate::ir::As3Metadata {
-            name: std::rc::Rc::from(printed_name.as_str()),
+            name: Rc::from(printed_name.as_str()),
             args,
         });
     }
@@ -178,10 +169,10 @@ pub fn metadata_entries(
 )]
 pub fn adjusted_fqn(
     abc: &Rc<Abc>,
-    base: &[crate::graph::dotted_chain::DottedChain],
+    base: &[DottedChain],
     body_traits: &[Trait],
     used_deobfuscations: &std::collections::HashSet<String>,
-) -> Vec<crate::graph::dotted_chain::DottedChain> {
+) -> Vec<DottedChain> {
     let pool = Avm2ConstantPool::new(abc.clone());
     let mut out = base.to_vec();
     for trait_ in body_traits {
@@ -192,7 +183,7 @@ pub fn adjusted_fqn(
             false,
             true,
         );
-        let chain = crate::graph::dotted_chain::DottedChain::parse_with_suffix(Some(&name));
+        let chain = DottedChain::parse_with_suffix(Some(&name));
         out.retain(|existing| *existing != chain);
     }
     out
@@ -205,14 +196,14 @@ pub fn owned_parameters(
     abc: &Rc<Abc>,
     method: &ash_abc_core::structured::Method,
     body: Option<&ash_abc_core::structured::MethodBody>,
-    fqn: &[crate::graph::dotted_chain::DottedChain],
+    fqn: &[DottedChain],
 ) -> Vec<crate::ir::As3Param> {
     method_param_specs(pool, abc, method, body, fqn)
         .into_iter()
         .map(|spec| crate::ir::As3Param {
-            name: std::rc::Rc::from(spec.name.as_str()),
-            ty: spec.ty.as_ref().map(|ty| std::rc::Rc::from(ty.as_str())),
-            default: spec.default.as_ref().map(|d| std::rc::Rc::from(d.as_str())),
+            name: Rc::from(spec.name.as_str()),
+            ty: spec.ty.as_ref().map(|ty| Rc::from(ty.as_str())),
+            default: spec.default.as_ref().map(|d| Rc::from(d.as_str())),
         })
         .collect()
 }

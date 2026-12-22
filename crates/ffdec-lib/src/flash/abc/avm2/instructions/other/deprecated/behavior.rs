@@ -7,7 +7,9 @@ use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2Execution
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+use crate::graph::item_arena::ItemId;
 use ash_abc_core::structured::Abc;
 
 /// `other/deprecated` opcode behavior (Java `*Ins` classes, one variant each).
@@ -61,7 +63,7 @@ impl InsBehavior for DeprecatedBehavior {
             Self::CoerceUIns => super::coerce_u_ins::CoerceUIns.stack_push_count(ins, abc),
         }
     }
-    fn target_type(&self, ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+    fn target_type(&self, ctx: &InsTranslateCtx) -> Option<ItemId> {
         match self {
             Self::CoerceBIns => super::coerce_b_ins::CoerceBIns.target_type(ctx),
             Self::CoerceDIns => super::coerce_d_ins::CoerceDIns.target_type(ctx),
@@ -71,8 +73,4 @@ impl InsBehavior for DeprecatedBehavior {
     }
 }
 
-impl
-    crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns
-    for DeprecatedBehavior
-{
-}
+impl CoerceOrConvertTypeIns for DeprecatedBehavior {}

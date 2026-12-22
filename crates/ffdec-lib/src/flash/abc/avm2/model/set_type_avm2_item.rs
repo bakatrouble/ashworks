@@ -8,15 +8,18 @@
 use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::clauses::declaration_avm2_item::DeclarationAvm2Item;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::with_item;
 
 /// Set-type assignment interface (Java
 /// `SetTypeAVM2Item`).
 pub trait SetTypeAvm2Item: GraphTargetItem {
     /// Gets object (Java `getObject`).
-    fn get_object(&self) -> crate::graph::item_arena::ItemId;
+    fn get_object(&self) -> ItemId;
 
     /// Gets value (Java `getValue`).
-    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId>;
+    fn get_value(&self) -> Option<ItemId>;
 
     /// Gets declaration (Java `getDeclaration`).
     fn get_declaration(&self) -> Option<&DeclarationAvm2Item>;
@@ -25,10 +28,10 @@ pub trait SetTypeAvm2Item: GraphTargetItem {
     fn set_declaration(&mut self, declaration: Option<Box<DeclarationAvm2Item>>);
 
     /// Gets compound value (Java `getCompoundValue`).
-    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc>;
+    fn get_compound_value(&self) -> Option<ItemRc>;
 
     /// Sets compound value (Java `setCompoundValue`).
-    fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>);
+    fn set_compound_value(&mut self, value: Option<ItemId>);
 
     /// Sets compound operator (Java
     /// `setCompoundOperator`).
@@ -42,9 +45,8 @@ pub trait SetTypeAvm2Item: GraphTargetItem {
 /// Whether `item` is a set-type item (Java
 /// `instanceof SetTypeAVM2Item`).
 #[must_use]
-pub fn is_set_type_item(item_id: crate::graph::item_arena::ItemId) -> bool {
-    crate::graph::item_arena::with_item(item_id, |item| is_set_type_item_inner(item))
-        .unwrap_or_default()
+pub fn is_set_type_item(item_id: ItemId) -> bool {
+    with_item(item_id, |item| is_set_type_item_inner(item)).unwrap_or_default()
 }
 
 fn is_set_type_item_inner<T: GraphTargetItem + ?Sized>(item: &T) -> bool {

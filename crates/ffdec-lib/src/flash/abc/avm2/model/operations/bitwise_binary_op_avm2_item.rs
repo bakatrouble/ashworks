@@ -9,7 +9,10 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
+use crate::graph::unit_arena::alloc_source_current;
 
 /// Shared bitwise-binary-operation state (Java
 /// `BitwiseBinaryOpAVM2Item` fields via `BinaryOpItem`).
@@ -31,7 +34,7 @@ impl BitwiseBinaryOpAvm2ItemBase {
     /// Field-wise mapped copy (sub-item ids remapped via
     /// `ItemArena::copy_subtree`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             bin: self.bin.arena_copy_mapped(arena),
         }
@@ -44,8 +47,8 @@ impl BitwiseBinaryOpAvm2ItemBase {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         precedence: i32,
-        left_side: crate::graph::item_arena::ItemId,
-        right_side: crate::graph::item_arena::ItemId,
+        left_side: ItemId,
+        right_side: ItemId,
         operator: impl Into<String>,
         coerce_left: Option<String>,
         coerce_right: Option<String>,
@@ -53,8 +56,8 @@ impl BitwiseBinaryOpAvm2ItemBase {
         Self {
             bin: BinaryOpItemBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
-                line_start_ins.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+                instruction.map(|ins| alloc_source_current(ins)),
+                line_start_ins.map(|ins| alloc_source_current(ins)),
                 precedence,
                 left_side,
                 right_side,

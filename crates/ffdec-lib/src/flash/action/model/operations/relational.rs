@@ -22,6 +22,13 @@ use crate::graph::type_item::TypeItem;
 use super::comparison_macro::comparison_item;
 use super::comparison_macro2::comparison_item_plain;
 use super::inverted::Inverted;
+use crate::flash::action::swf4::ActionNot;
+use crate::flash::action::swf5::ActionLess2;
+use crate::flash::action::swf6::ActionGreater;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::unit_arena::alloc_source_box_current;
 
 #[expect(
     clippy::unnecessary_wraps,
@@ -65,9 +72,7 @@ comparison_item!(
     None,
     lt_result,
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
-    vec![crate::graph::unit_arena::alloc_source_box_current(
-        Box::new(crate::flash::action::swf5::ActionLess2::new())
-    )],
+    vec![alloc_source_box_current(Box::new(ActionLess2::new()))],
     v2,
     "Less than (Java `LtActionItem`)."
 );
@@ -86,12 +91,8 @@ comparison_item_plain!(
     },
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
     vec![
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf6::ActionGreater::new()
-        )),
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf4::ActionNot::new()
-        )),
+        alloc_source_box_current(Box::new(ActionGreater::new())),
+        alloc_source_box_current(Box::new(ActionNot::new())),
     ],
     plain,
     "Less or equals (Java `LeActionItem`)."
@@ -110,9 +111,7 @@ comparison_item_plain!(
         })
     },
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
-    vec![crate::graph::unit_arena::alloc_source_box_current(
-        Box::new(crate::flash::action::swf6::ActionGreater::new())
-    )],
+    vec![alloc_source_box_current(Box::new(ActionGreater::new()))],
     plain,
     "Greater than (Java `GtActionItem`)."
 );
@@ -124,9 +123,7 @@ comparison_item!(
     None,
     ge_result,
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
-    vec![crate::graph::unit_arena::alloc_source_box_current(
-        Box::new(crate::flash::action::swf5::ActionLess2::new())
-    )],
+    vec![alloc_source_box_current(Box::new(ActionLess2::new()))],
     v2,
     "Greater or equals (Java `GeActionItem`)."
 );
@@ -134,8 +131,8 @@ comparison_item!(
 impl LtActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(GeActionItem::new(
+    pub fn invert_item(&self) -> ItemId {
+        alloc_current(Box::new(GeActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             self.bin.left_side,
@@ -148,8 +145,8 @@ impl LtActionItem {
 impl LeActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(GtActionItem::new(
+    pub fn invert_item(&self) -> ItemId {
+        alloc_current(Box::new(GtActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             self.bin.left_side,
@@ -161,8 +158,8 @@ impl LeActionItem {
 impl GtActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(LeActionItem::new(
+    pub fn invert_item(&self) -> ItemId {
+        alloc_current(Box::new(LeActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             self.bin.left_side,
@@ -174,8 +171,8 @@ impl GtActionItem {
 impl GeActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(LtActionItem::new(
+    pub fn invert_item(&self) -> ItemId {
+        alloc_current(Box::new(LtActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             self.bin.left_side,
@@ -186,61 +183,37 @@ impl GeActionItem {
 }
 
 impl LogicalOpItem for LtActionItem {
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         self.invert_item()
     }
 }
 
 impl LogicalOpItem for GtActionItem {
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         self.invert_item()
     }
 }
 
 impl LogicalOpItem for LeActionItem {
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         self.invert_item()
     }
 }
 
 impl Inverted for LeActionItem {
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         self.invert_item()
     }
 }
 
 impl LogicalOpItem for GeActionItem {
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         self.invert_item()
     }
 }
 
 impl Inverted for GeActionItem {
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         self.invert_item()
     }
 }

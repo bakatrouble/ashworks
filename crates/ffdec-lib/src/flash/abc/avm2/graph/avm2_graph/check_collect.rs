@@ -14,6 +14,7 @@ use crate::ir::{ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
 use super::check_hook_helpers::{StrictSides, opt_part_eq, strict_sides};
+use crate::graph::graph_part::reachability::leads_to;
 
 /// Collected dispatch-chain state (Java `check`
 /// locals threaded through the collect loop).
@@ -93,7 +94,7 @@ impl Avm2Graph {
                     );
                 if linear_case {
                     let borrowed = cx.local_data.borrow();
-                    reached_from_case_body = crate::graph::graph_part::reachability::leads_to(
+                    reached_from_case_body = leads_to(
                         &*borrowed,
                         graph,
                         code.as_ref(),
@@ -110,7 +111,7 @@ impl Avm2Graph {
                             break;
                         }
                         let borrowed = cx.local_data.borrow();
-                        if crate::graph::graph_part::reachability::leads_to(
+                        if leads_to(
                             &*borrowed,
                             graph,
                             code.as_ref(),

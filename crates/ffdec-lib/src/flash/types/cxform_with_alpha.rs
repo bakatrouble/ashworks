@@ -9,6 +9,8 @@ use std::fmt;
 
 use super::color_transform::{ColorTransform, color_transform_hash, format_color_transform};
 use super::cxform::Cxform;
+use crate::flash::types::grad_record::GradRecord;
+use crate::flash::types::rgba::Rgba;
 
 /// CXFORMWITHALPHA color transform (Java
 /// `CXFORMWITHALPHA`).
@@ -256,18 +258,13 @@ impl CxformWithAlpha {
     /// ColorTransform.java:122-134: ratio/flag
     /// copied, color transformed).
     #[must_use]
-    pub fn apply_grad_records(
-        &self,
-        records: &[crate::flash::types::grad_record::GradRecord],
-    ) -> Vec<crate::flash::types::grad_record::GradRecord> {
+    pub fn apply_grad_records(&self, records: &[GradRecord]) -> Vec<GradRecord> {
         records
             .iter()
-            .map(|record| crate::flash::types::grad_record::GradRecord {
+            .map(|record| GradRecord {
                 ratio: record.ratio,
                 in_shape3: record.in_shape3,
-                color: crate::flash::types::rgba::Rgba::from_argb_int(
-                    self.apply_int(record.color.to_int()),
-                ),
+                color: Rgba::from_argb_int(self.apply_int(record.color.to_int())),
             })
             .collect()
     }

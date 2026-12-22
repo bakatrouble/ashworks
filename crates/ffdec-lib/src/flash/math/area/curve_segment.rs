@@ -11,6 +11,7 @@
 )]
 
 use super::curve::{Curve, DECREASING, INCREASING};
+use crate::flash::math::point2d::Point2d;
 use crate::flash::math::point2d::Rect2d;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
 
@@ -77,34 +78,32 @@ impl Curve {
     #[must_use]
     pub fn get_segment(&self) -> PathSegment {
         match self {
-            Self::Order0(c) => {
-                PathSegment::MoveTo(crate::flash::math::point2d::Point2d::new(c.x, c.y))
-            }
+            Self::Order0(c) => PathSegment::MoveTo(Point2d::new(c.x, c.y)),
             Self::Order1(c) => PathSegment::LineTo(if c.direction == INCREASING {
-                crate::flash::math::point2d::Point2d::new(c.x1, c.y1)
+                Point2d::new(c.x1, c.y1)
             } else {
-                crate::flash::math::point2d::Point2d::new(c.x0, c.y0)
+                Point2d::new(c.x0, c.y0)
             }),
             Self::Order2(c) => PathSegment::QuadTo(
-                crate::flash::math::point2d::Point2d::new(c.cx0, c.cy0),
+                Point2d::new(c.cx0, c.cy0),
                 if c.direction == INCREASING {
-                    crate::flash::math::point2d::Point2d::new(c.x1, c.y1)
+                    Point2d::new(c.x1, c.y1)
                 } else {
-                    crate::flash::math::point2d::Point2d::new(c.x0, c.y0)
+                    Point2d::new(c.x0, c.y0)
                 },
             ),
             Self::Order3(c) => {
                 if c.direction == INCREASING {
                     PathSegment::CubicTo(
-                        crate::flash::math::point2d::Point2d::new(c.cx0, c.cy0),
-                        crate::flash::math::point2d::Point2d::new(c.cx1, c.cy1),
-                        crate::flash::math::point2d::Point2d::new(c.x1, c.y1),
+                        Point2d::new(c.cx0, c.cy0),
+                        Point2d::new(c.cx1, c.cy1),
+                        Point2d::new(c.x1, c.y1),
                     )
                 } else {
                     PathSegment::CubicTo(
-                        crate::flash::math::point2d::Point2d::new(c.cx1, c.cy1),
-                        crate::flash::math::point2d::Point2d::new(c.cx0, c.cy0),
-                        crate::flash::math::point2d::Point2d::new(c.x0, c.y0),
+                        Point2d::new(c.cx1, c.cy1),
+                        Point2d::new(c.cx0, c.cy0),
+                        Point2d::new(c.x0, c.y0),
                     )
                 }
             }

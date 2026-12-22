@@ -25,24 +25,17 @@ use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
 
-fn opt_item_equals(
-    a: Option<crate::graph::item_arena::ItemId>,
-    b: Option<crate::graph::item_arena::ItemId>,
-) -> bool {
+fn opt_item_equals(a: Option<ItemId>, b: Option<ItemId>) -> bool {
     match (a, b) {
-        (Some(left), Some(right)) => crate::graph::item_arena::with_item(left, |l| {
-            l.item_equals(&crate::graph::unit_arena::must_rc(right))
-        })
-        .unwrap_or_default(),
+        (Some(left), Some(right)) => {
+            with_item(left, |l| l.item_equals(&must_rc(right))).unwrap_or_default()
+        }
         (None, None) => true,
         _ => false,
     }
 }
 
-fn opt_value_equals(
-    a: Option<crate::graph::item_arena::ItemId>,
-    b: Option<crate::graph::item_arena::ItemId>,
-) -> bool {
+fn opt_value_equals(a: Option<ItemId>, b: Option<ItemId>) -> bool {
     match (a, b) {
         (Some(left), Some(right)) => objects_value_equals(left, right),
         (None, None) => true,
@@ -50,29 +43,35 @@ fn opt_value_equals(
     }
 }
 use super::direct_value_action_item::DirectValueActionItem;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Start drag (Java `StartDragActionItem`).
 #[derive(Debug)]
 pub struct StartDragActionItem {
     action_item: ActionItemBase,
     /// Target operand (Java `target`).
-    pub target: crate::graph::item_arena::ItemId,
+    pub target: ItemId,
     /// Lock-center operand (Java `lockCenter`).
-    pub lock_center: crate::graph::item_arena::ItemId,
+    pub lock_center: ItemId,
     /// Constrain operand (Java `constrain`).
-    pub constrain: crate::graph::item_arena::ItemId,
+    pub constrain: ItemId,
     /// Constraint bounds (Java `x1`/`y1`/`x2`/`y2`).
     /// (Java field; absent when unconstrained).
-    pub x1: Option<crate::graph::item_arena::ItemId>,
+    pub x1: Option<ItemId>,
     /// Constraint bounds (Java `x1`/`y1`/`x2`/`y2`).
     /// (Java field; absent when unconstrained).
-    pub y1: Option<crate::graph::item_arena::ItemId>,
+    pub y1: Option<ItemId>,
     /// Constraint bounds (Java `x1`/`y1`/`x2`/`y2`).
     /// (Java field; absent when unconstrained).
-    pub x2: Option<crate::graph::item_arena::ItemId>,
+    pub x2: Option<ItemId>,
     /// Constraint bounds (Java `x1`/`y1`/`x2`/`y2`).
     /// (Java field; absent when unconstrained).
-    pub y2: Option<crate::graph::item_arena::ItemId>,
+    pub y2: Option<ItemId>,
 }
 
 impl StartDragActionItem {
@@ -80,7 +79,7 @@ impl StartDragActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             target: arena.copy_subtree(self.target),
@@ -120,15 +119,15 @@ impl StartDragActionItem {
         reason = "mirrors the Java constructor arity"
     )]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        target: crate::graph::item_arena::ItemId,
-        lock_center: crate::graph::item_arena::ItemId,
-        constrain: crate::graph::item_arena::ItemId,
-        x1: Option<crate::graph::item_arena::ItemId>,
-        y1: Option<crate::graph::item_arena::ItemId>,
-        x2: Option<crate::graph::item_arena::ItemId>,
-        y2: Option<crate::graph::item_arena::ItemId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        target: ItemId,
+        lock_center: ItemId,
+        constrain: ItemId,
+        x1: Option<ItemId>,
+        y1: Option<ItemId>,
+        x2: Option<ItemId>,
+        y2: Option<ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -156,10 +155,7 @@ impl GraphTargetItem for StartDragActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -202,9 +198,9 @@ impl GraphTargetItem for StartDragActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         for child in [
-            &**crate::graph::unit_arena::must_rc(self.target),
-            &**crate::graph::unit_arena::must_rc(self.lock_center),
-            &**crate::graph::unit_arena::must_rc(self.constrain),
+            &**must_rc(self.target),
+            &**must_rc(self.lock_center),
+            &**must_rc(self.constrain),
         ] {
             ret.extend(child.get_needed_sources());
         }
@@ -217,41 +213,35 @@ impl GraphTargetItem for StartDragActionItem {
         .into_iter()
         .flatten()
         {
-            ret.extend(
-                crate::graph::item_arena::with_item(*item, |item| item.get_needed_sources())
-                    .unwrap_or_default(),
-            );
+            ret.extend(with_item(*item, |item| item.get_needed_sources()).unwrap_or_default());
         }
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let literal_constrain = crate::graph::unit_arena::must_rc(self.constrain)
+        let literal_constrain = must_rc(self.constrain)
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
             .is_some()
-            || crate::graph::unit_arena::must_rc(self.constrain)
+            || must_rc(self.constrain)
                 .as_any()
                 .downcast_ref::<TrueItem>()
                 .is_some()
-            || crate::graph::unit_arena::must_rc(self.constrain)
+            || must_rc(self.constrain)
                 .as_any()
                 .downcast_ref::<FalseItem>()
                 .is_some();
         // Java Double.compare(result, 0) == 0 (so
         // -0.0 does not count as zero).
         let constrain_zero = literal_constrain
-            && crate::graph::item_arena::with_item(self.constrain, |item| {
+            && with_item(self.constrain, |item| {
                 item.get_result()
                     .is_some_and(|result| to_number_as2(&result).to_bits() == 0.0f64.to_bits())
             })
             .unwrap_or_default();
         let mut args_toks: Vec<String> = vec![
-            crate::graph::item_arena::with_item(self.target, |item| {
-                item.tokens(local_data).render_as2()
-            })
-            .unwrap_or_default(),
-            crate::graph::item_arena::with_item(self.lock_center, |item| {
+            with_item(self.target, |item| item.tokens(local_data).render_as2()).unwrap_or_default(),
+            with_item(self.lock_center, |item| {
                 item.tokens(local_data).render_as2()
             })
             .unwrap_or_default(),
@@ -267,7 +257,7 @@ impl GraphTargetItem for StartDragActionItem {
             .flatten()
             {
                 args_toks.push(
-                    crate::graph::item_arena::with_item(*item, |item| item.tokens(local_data))
+                    with_item(*item, |item| item.tokens(local_data))
                         .unwrap_or_default()
                         .render_as2(),
                 );
@@ -284,26 +274,23 @@ impl GraphTargetItem for StartDragActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<StartDragActionItem>() {
             Some(other_item) => {
-                crate::graph::item_arena::with_item(self.target, |item| {
-                    item.item_equals(&crate::graph::unit_arena::must_rc(other_item.target))
+                with_item(self.target, |item| {
+                    item.item_equals(&must_rc(other_item.target))
                 })
                 .unwrap_or_default()
-                    && crate::graph::item_arena::with_item(self.lock_center, |item| {
-                        item.item_equals(&crate::graph::unit_arena::must_rc(other_item.lock_center))
+                    && with_item(self.lock_center, |item| {
+                        item.item_equals(&must_rc(other_item.lock_center))
                     })
                     .unwrap_or_default()
-                    && crate::graph::item_arena::with_item(self.constrain, |item| {
-                        item.item_equals(&crate::graph::unit_arena::must_rc(other_item.constrain))
+                    && with_item(self.constrain, |item| {
+                        item.item_equals(&must_rc(other_item.constrain))
                     })
                     .unwrap_or_default()
                     && opt_item_equals(self.x1, other_item.x1)
@@ -315,7 +302,7 @@ impl GraphTargetItem for StartDragActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<StartDragActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.target, other_item.target)
@@ -330,18 +317,12 @@ impl GraphTargetItem for StartDragActionItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

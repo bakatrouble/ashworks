@@ -14,6 +14,11 @@ use super::{InsTranslateCtx, default_verify};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+use crate::flash::abc::sloppy_warnings::trait_scan::resolved_slots;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Resolved method name (Java
 /// `localData.getMethodInfo().get(methodIndex)
@@ -77,10 +82,7 @@ pub fn multiname_str(ctx: &InsTranslateCtx, multiname_index: i32) -> String {
 /// call-stack bodies' slot/const traits for a name
 /// match and types it (AbcIndexing.multinameToType).
 #[must_use]
-pub fn scan_slot_const_type(
-    ctx: &InsTranslateCtx,
-    multiname_str: &str,
-) -> Option<crate::graph::item_arena::ItemId> {
+pub fn scan_slot_const_type(ctx: &InsTranslateCtx, multiname_str: &str) -> Option<ItemId> {
     let constants = ctx.local_data.constants_avm2.as_ref()?;
     for body in ctx.local_data.call_stack.iter().rev() {
         for trait_ in &body.traits {
@@ -111,17 +113,17 @@ fn multiname_str_for(ctx: &InsTranslateCtx, multiname_index: i32) -> String {
 pub fn search_slot_name(
     ctx: &InsTranslateCtx,
     slot_index: i32,
-    obj: crate::graph::item_arena::ItemId,
-) -> (Option<i32>, Option<crate::graph::item_arena::ItemId>) {
+    obj: ItemId,
+) -> (Option<i32>, Option<ItemId>) {
     search_slot_name_inner(ctx, slot_index, obj, -1)
 }
 
 fn search_slot_name_inner(
     ctx: &InsTranslateCtx,
     slot_index: i32,
-    obj: crate::graph::item_arena::ItemId,
+    obj: ItemId,
     multi_name_index: i32,
-) -> (Option<i32>, Option<crate::graph::item_arena::ItemId>) {
+) -> (Option<i32>, Option<ItemId>) {
     use crate::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
     use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
     use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
@@ -131,7 +133,7 @@ fn search_slot_name_inner(
     use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
     use crate::graph::model::comma_expression_item::CommaExpressionItem;
 
-    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    let obj_rc = must_rc(obj);
     let any = obj_rc.as_any();
     if let Some(comma) = any.downcast_ref::<CommaExpressionItem>()
         && let Some(last) = comma.commands.last()
@@ -145,7 +147,7 @@ fn search_slot_name_inner(
         }
     }
     if let Some(find_prop) = any.downcast_ref::<FindPropertyAvm2Item>() {
-        let name_index = crate::graph::unit_arena::must_rc(find_prop.property_name)
+        let name_index = must_rc(find_prop.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .map_or(-1, |multiname| multiname.multiname_index);
@@ -209,7 +211,7 @@ fn resolved_slot_trait(
     slot_index: i32,
 ) -> Option<&ash_abc_core::structured::Trait> {
     let id = u32::try_from(slot_index).ok()?;
-    let resolved = crate::flash::abc::sloppy_warnings::trait_scan::resolved_slots(traits);
+    let resolved = resolved_slots(traits);
     resolved.get(&id).map(|(pos, _)| &traits[*pos])
 }
 
@@ -217,15 +219,11 @@ fn resolved_slot_trait(
 /// NewActivation objects take the matching slot trait's
 /// type, everything else is UNBOUNDED.
 #[must_use]
-pub fn slot_type_of(
-    ctx: &InsTranslateCtx,
-    slot_index: i32,
-    obj: crate::graph::item_arena::ItemId,
-) -> crate::graph::item_arena::ItemId {
+pub fn slot_type_of(ctx: &InsTranslateCtx, slot_index: i32, obj: ItemId) -> ItemId {
     use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
     use crate::graph::type_item::TypeItem;
 
-    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    let obj_rc = must_rc(obj);
     if obj_rc
         .as_any()
         .downcast_ref::<NewActivationAvm2Item>()
@@ -301,21 +299,18 @@ pub fn multiname_stack_extra(
 /// wrapping a FindProperty item and the output holds the
 /// matching SetTemporaryItem, remove it and use the
 /// wrapped value as the object.
-pub fn unwrap_temporary_find_property(
-    ctx: &mut InsTranslateCtx,
-    obj: crate::graph::item_arena::ItemId,
-) -> crate::graph::item_arena::ItemId {
+pub fn unwrap_temporary_find_property(ctx: &mut InsTranslateCtx, obj: ItemId) -> ItemId {
     use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
     use crate::graph::model::set_temporary_item::SetTemporaryItem;
     use crate::graph::model::temporary_item::TemporaryItem;
 
-    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    let obj_rc = must_rc(obj);
     let Some(temp) = obj_rc.as_any().downcast_ref::<TemporaryItem>() else {
         return obj;
     };
     let temp_index = temp.temp_index;
     let Some(value) = temp.base().value.filter(|vid| {
-        crate::graph::item_arena::with_item(*vid, |item| {
+        with_item(*vid, |item| {
             item.as_any()
                 .downcast_ref::<FindPropertyAvm2Item>()
                 .is_some()
@@ -329,7 +324,7 @@ pub fn unwrap_temporary_find_property(
             {
                 {
                     ctx.output.get(index).is_some_and(|id| {
-                        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                        current_arena().is_some_and(|arena| {
                             arena
                                 .borrow()
                                 .get(*id)

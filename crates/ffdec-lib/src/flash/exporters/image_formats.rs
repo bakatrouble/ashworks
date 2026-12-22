@@ -7,6 +7,7 @@
 use image::{DynamicImage, RgbaImage};
 
 use super::image_exporter::ImageExportError;
+use image::codecs::jpeg::JpegEncoder;
 
 /// Image format (Java `flash/tags/enums/ImageFormat`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,7 +83,7 @@ pub(crate) fn encode_image(
             .map_err(|e| ImageExportError::Encode(e.to_string()))?,
         ImageFormat::Jpeg => {
             // ImageIO default quality 0.75 (ImageHelper.write).
-            let mut enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 75);
+            let mut enc = JpegEncoder::new_with_quality(&mut out, 75);
             let rgb = DynamicImage::ImageRgba8(img.clone()).to_rgb8();
             enc.encode(
                 rgb.as_raw(),

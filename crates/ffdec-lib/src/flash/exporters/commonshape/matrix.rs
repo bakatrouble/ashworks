@@ -16,6 +16,7 @@ use crate::flash::types::matrix::Matrix as SwfMatrix;
 use super::super::shape::svg_helpers::java_double;
 use super::export_rectangle::ExportRectangle;
 use super::point::Point;
+use std::f64::consts::PI;
 
 /// Double affine transform (Java commonshape `Matrix`).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -127,7 +128,7 @@ impl Matrix {
     /// Rotate instance (Java `getRotateInstance` :55-69).
     #[must_use]
     pub fn get_rotate_instance(rotate_angle: f64, tx: f64, ty: f64) -> Self {
-        let angle_rad = -rotate_angle * std::f64::consts::PI / 180.0;
+        let angle_rad = -rotate_angle * PI / 180.0;
         let mut mat = Self::new();
         mat.rotate_skew0 = -angle_rad.sin();
         mat.rotate_skew1 = angle_rad.sin();
@@ -141,7 +142,7 @@ impl Matrix {
     #[must_use]
     pub fn get_skew_x_instance(skew_angle: f64) -> Self {
         let mut mat = Self::new();
-        mat.rotate_skew1 = (skew_angle * std::f64::consts::PI / 180.0).tan();
+        mat.rotate_skew1 = (skew_angle * PI / 180.0).tan();
         mat
     }
 
@@ -149,7 +150,7 @@ impl Matrix {
     #[must_use]
     pub fn get_skew_y_instance(skew_angle: f64) -> Self {
         let mut mat = Self::new();
-        mat.rotate_skew0 = (skew_angle * std::f64::consts::PI / 180.0).tan();
+        mat.rotate_skew0 = (skew_angle * PI / 180.0).tan();
         mat
     }
 
@@ -327,14 +328,14 @@ impl Matrix {
     #[must_use]
     pub fn get_total_skew_angle_x(&self) -> f64 {
         let px = self.delta_transform_xy(0.0, 1.0);
-        (180.0 / std::f64::consts::PI) * px.y.atan2(px.x) - 90.0
+        (180.0 / PI) * px.y.atan2(px.x) - 90.0
     }
 
     /// Total skew Y angle (Java `getTotalSkewAngleY` :479-482).
     #[must_use]
     pub fn get_total_skew_angle_y(&self) -> f64 {
         let py = self.delta_transform_xy(1.0, 0.0);
-        (180.0 / std::f64::consts::PI) * py.y.atan2(py.x)
+        (180.0 / PI) * py.y.atan2(py.x)
     }
 
     /// Total scale X (Java `getTotalScaleX` :484-486).

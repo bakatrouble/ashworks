@@ -11,6 +11,7 @@ use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_strin
 use crate::flash::types::text_record::TextRecord;
 
 use super::text_exporter::StaticText;
+use crate::flash::types::matrix::java_float_to_string;
 
 /// Font surface for formatted rendering (Java
 /// `FontTag` subset: code table, advances,
@@ -149,21 +150,21 @@ pub fn get_formatted_text(
     if matrix.has_scale {
         out.push_str(&format!(
             "scalexf {}\n",
-            crate::flash::types::matrix::java_float_to_string(matrix.scale_x)
+            java_float_to_string(matrix.scale_x)
         ));
         out.push_str(&format!(
             "scaleyf {}\n",
-            crate::flash::types::matrix::java_float_to_string(matrix.scale_y)
+            java_float_to_string(matrix.scale_y)
         ));
     }
     if matrix.has_rotate {
         out.push_str(&format!(
             "rotateskew0f {}\n",
-            crate::flash::types::matrix::java_float_to_string(matrix.rotate_skew0)
+            java_float_to_string(matrix.rotate_skew0)
         ));
         out.push_str(&format!(
             "rotateskew1f {}\n",
-            crate::flash::types::matrix::java_float_to_string(matrix.rotate_skew1)
+            java_float_to_string(matrix.rotate_skew1)
         ));
     }
     out.push(']');

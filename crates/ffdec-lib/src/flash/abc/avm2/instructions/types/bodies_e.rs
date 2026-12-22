@@ -19,28 +19,25 @@ pub mod type_of_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::TypeOf;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::type_of_avm2_item::TypeOfAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// TypeOf instruction behavior (Java `TypeOfIns`).
     pub struct TypeOfIns;
 
     impl InsBehavior for TypeOfIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::TypeOf,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::TypeOf,
-                )
-            })
+            instruction_set_at(TypeOf)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(TypeOf))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(TypeOfAvm2Item::new(
+                alloc_current(Box::new(TypeOfAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     value,

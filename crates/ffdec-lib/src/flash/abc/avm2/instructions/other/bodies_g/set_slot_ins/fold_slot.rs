@@ -11,35 +11,37 @@ use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecr
 use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
 use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
+use crate::graph::graph_target_item::helpers::check_dup;
+use crate::graph::graph_target_item::helpers::not_coerced_no_dup_id;
 use crate::graph::graph_target_item::objects_value_equals;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
-#[expect(clippy::too_many_lines, reason = "Java fold locals and guard chain")]
 #[expect(
     clippy::expect_used,
     reason = "unit arena installed by translate entry points"
 )]
 pub(super) fn fold_inc_dec_slot(
     ctx: &mut InsTranslateCtx,
-    obj: crate::graph::item_arena::ItemId,
-    value: crate::graph::item_arena::ItemId,
+    obj: ItemId,
+    value: ItemId,
     slot_index: i32,
     slot_name: Option<i32>,
     increment: bool,
 ) -> bool {
     let not_coerced =
-        crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
-            .expect("unit arena installed");
-    let through_dup = crate::graph::item_arena::with_item(not_coerced, |item| {
-        item.get_through_duplicate(not_coerced)
-    })
-    .expect("unit arena installed");
+        with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
+    let through_dup = with_item(not_coerced, |item| item.get_through_duplicate(not_coerced))
+        .expect("unit arena installed");
     let is_target = if increment {
-        crate::graph::unit_arena::must_rc(through_dup)
+        must_rc(through_dup)
             .as_any()
             .downcast_ref::<IncrementAvm2Item>()
             .is_some()
     } else {
-        crate::graph::unit_arena::must_rc(through_dup)
+        must_rc(through_dup)
             .as_any()
             .downcast_ref::<DecrementAvm2Item>()
             .is_some()
@@ -47,23 +49,16 @@ pub(super) fn fold_inc_dec_slot(
     if !is_target {
         return false;
     }
-    let Some(inner_value) =
-        crate::graph::item_arena::with_item(through_dup, |item| item.base().value)
-            .unwrap_or_default()
+    let Some(inner_value) = with_item(through_dup, |item| item.base().value).unwrap_or_default()
     else {
         return false;
     };
-    let reg = crate::graph::item_arena::with_item(inner_value, |item| {
-        item.get_through_register(inner_value)
-    })
-    .expect("unit arena installed");
-    let inside_nc = crate::graph::item_arena::with_item(reg, |item| item.get_not_coerced(reg))
+    let reg = with_item(inner_value, |item| item.get_through_register(inner_value))
         .expect("unit arena installed");
-    let inside = crate::graph::item_arena::with_item(inside_nc, |item| {
-        item.get_through_duplicate(inside_nc)
-    })
-    .expect("unit arena installed");
-    let inside_holder = crate::graph::unit_arena::must_rc(inside);
+    let inside_nc = with_item(reg, |item| item.get_not_coerced(reg)).expect("unit arena installed");
+    let inside = with_item(inside_nc, |item| item.get_through_duplicate(inside_nc))
+        .expect("unit arena installed");
+    let inside_holder = must_rc(inside);
     let Some(get_slot) = inside_holder.as_any().downcast_ref::<GetSlotAvm2Item>() else {
         return false;
     };
@@ -71,12 +66,11 @@ pub(super) fn fold_inc_dec_slot(
         return false;
     }
     let scope_ok = objects_value_equals(
-        crate::graph::item_arena::with_item(get_slot.scope, |item| {
+        with_item(get_slot.scope, |item| {
             item.get_through_register(get_slot.scope)
         })
         .unwrap_or(get_slot.scope),
-        crate::graph::item_arena::with_item(obj, |item| item.get_through_register(obj))
-            .expect("unit arena installed"),
+        with_item(obj, |item| item.get_through_register(obj)).expect("unit arena installed"),
     );
     if !scope_ok {
         return false;
@@ -87,47 +81,38 @@ pub(super) fn fold_inc_dec_slot(
     ctx.stack.move_to_stack(ctx.output);
     if !ctx.stack.is_empty() {
         let top = ctx.stack.with_peek(|peek_id| {
-            crate::graph::item_arena::with_item(peek_id, |peek| {
+            with_item(peek_id, |peek| {
                 let nc = peek.get_not_coerced(peek_id);
-                crate::graph::item_arena::with_item(nc, |item| item.get_through_duplicate(nc))
-                    .expect("unit arena installed")
+                with_item(nc, |item| item.get_through_duplicate(nc)).expect("unit arena installed")
             })
             .expect("unit arena installed")
         });
         if let Some(top) = top {
             if objects_value_equals(top, inside) {
                 let popped = ctx.stack.pop().unwrap_or(inside);
-                let no_dup = crate::graph::graph_target_item::helpers::not_coerced_no_dup_id(value);
-                let dup_arg = crate::graph::item_arena::with_item(no_dup, |item| item.base().value)
+                let no_dup = not_coerced_no_dup_id(value);
+                let dup_arg = with_item(no_dup, |item| item.base().value)
                     .flatten()
                     .unwrap_or(value);
-                crate::graph::graph_target_item::helpers::check_dup(
-                    ctx.stack, ctx.output, popped, dup_arg,
-                );
+                check_dup(ctx.stack, ctx.output, popped, dup_arg);
                 push_post(ctx, ins_rc, line, inside, number_type, increment);
                 return true;
             }
             let top_is_incdec = if increment {
-                crate::graph::unit_arena::must_rc(top)
+                must_rc(top)
                     .as_any()
                     .downcast_ref::<IncrementAvm2Item>()
                     .is_some()
             } else {
-                crate::graph::unit_arena::must_rc(top)
+                must_rc(top)
                     .as_any()
                     .downcast_ref::<DecrementAvm2Item>()
                     .is_some()
             };
-            let top_inner = crate::graph::item_arena::with_item(top, |item| item.base().value)
-                .unwrap_or_default();
+            let top_inner = with_item(top, |item| item.base().value).unwrap_or_default();
             if top_is_incdec && top_inner.is_some_and(|inner| objects_value_equals(inner, inside)) {
                 let popped = ctx.stack.pop().unwrap_or(inside);
-                crate::graph::graph_target_item::helpers::check_dup(
-                    ctx.stack,
-                    ctx.output,
-                    popped,
-                    crate::graph::graph_target_item::helpers::not_coerced_no_dup_id(value),
-                );
+                check_dup(ctx.stack, ctx.output, popped, not_coerced_no_dup_id(value));
                 push_pre(ctx, ins_rc, line, inside, number_type, increment);
                 return true;
             }
@@ -143,20 +128,26 @@ pub(super) fn push_post(
     ctx: &mut InsTranslateCtx,
     ins: std::rc::Rc<Avm2Instruction>,
     line: Option<std::rc::Rc<Avm2Instruction>>,
-    inside: crate::graph::item_arena::ItemId,
-    number_type: crate::graph::item_arena::ItemId,
+    inside: ItemId,
+    number_type: ItemId,
     increment: bool,
 ) {
     if increment {
         ctx.stack
-            .push(crate::graph::item_arena::alloc_current(Box::new(
-                PostIncrementAvm2Item::new(Some(ins), line, inside, Some(number_type)),
-            )));
+            .push(alloc_current(Box::new(PostIncrementAvm2Item::new(
+                Some(ins),
+                line,
+                inside,
+                Some(number_type),
+            ))));
     } else {
         ctx.stack
-            .push(crate::graph::item_arena::alloc_current(Box::new(
-                PostDecrementAvm2Item::new(Some(ins), line, inside, Some(number_type)),
-            )));
+            .push(alloc_current(Box::new(PostDecrementAvm2Item::new(
+                Some(ins),
+                line,
+                inside,
+                Some(number_type),
+            ))));
     }
 }
 
@@ -164,20 +155,26 @@ pub(super) fn push_pre(
     ctx: &mut InsTranslateCtx,
     ins: std::rc::Rc<Avm2Instruction>,
     line: Option<std::rc::Rc<Avm2Instruction>>,
-    inside: crate::graph::item_arena::ItemId,
-    number_type: crate::graph::item_arena::ItemId,
+    inside: ItemId,
+    number_type: ItemId,
     increment: bool,
 ) {
     if increment {
         ctx.stack
-            .push(crate::graph::item_arena::alloc_current(Box::new(
-                PreIncrementAvm2Item::new(Some(ins), line, inside, Some(number_type)),
-            )));
+            .push(alloc_current(Box::new(PreIncrementAvm2Item::new(
+                Some(ins),
+                line,
+                inside,
+                Some(number_type),
+            ))));
     } else {
         ctx.stack
-            .push(crate::graph::item_arena::alloc_current(Box::new(
-                PreDecrementAvm2Item::new(Some(ins), line, inside, Some(number_type)),
-            )));
+            .push(alloc_current(Box::new(PreDecrementAvm2Item::new(
+                Some(ins),
+                line,
+                inside,
+                Some(number_type),
+            ))));
     }
 }
 
@@ -185,19 +182,25 @@ pub(super) fn add_post(
     ctx: &mut InsTranslateCtx,
     ins: std::rc::Rc<Avm2Instruction>,
     line: Option<std::rc::Rc<Avm2Instruction>>,
-    inside: crate::graph::item_arena::ItemId,
-    number_type: crate::graph::item_arena::ItemId,
+    inside: ItemId,
+    number_type: ItemId,
     increment: bool,
 ) {
     if increment {
         ctx.stack
-            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                PostIncrementAvm2Item::new(Some(ins), line, inside, Some(number_type)),
-            )));
+            .add_to_output(alloc_current(Box::new(PostIncrementAvm2Item::new(
+                Some(ins),
+                line,
+                inside,
+                Some(number_type),
+            ))));
     } else {
         ctx.stack
-            .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                PostDecrementAvm2Item::new(Some(ins), line, inside, Some(number_type)),
-            )));
+            .add_to_output(alloc_current(Box::new(PostDecrementAvm2Item::new(
+                Some(ins),
+                line,
+                inside,
+                Some(number_type),
+            ))));
     }
 }

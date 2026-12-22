@@ -14,6 +14,8 @@ use crate::flash::xfl::export_settings::XflExportSettings;
 use crate::flash::xfl::fla_version::FlaVersion;
 
 pub use super::converter::{ConvertError, XflExport, convert_swf, convert_swf_with_progress};
+use crate::flash::xfl::progress::XflPhase;
+use crate::flash::xfl::progress::XflProgressSink;
 
 /// Export failure (conversion settings or
 /// package I/O).
@@ -126,12 +128,12 @@ pub fn export_package_with_progress(
     settings: XflExportSettings,
     fla_version: FlaVersion,
     base_name: &str,
-    progress: Option<&std::sync::Arc<dyn crate::flash::xfl::progress::XflProgressSink>>,
+    progress: Option<&std::sync::Arc<dyn XflProgressSink>>,
 ) -> Result<XflExport, ExportError> {
     let export =
         convert_swf_with_progress(swf, settings, fla_version, base_name, progress.cloned())?;
     if let Some(sink) = progress {
-        sink.phase(crate::flash::xfl::progress::XflPhase::Writing);
+        sink.phase(XflPhase::Writing);
     }
     write_package_dir_with_files(dir, &export.document, &export.symbols, &export.extra_files)?;
     std::fs::write(

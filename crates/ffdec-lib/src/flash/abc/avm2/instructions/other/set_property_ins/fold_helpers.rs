@@ -11,13 +11,13 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::type_item::TypeItem;
 
 use super::super::super::localregs::get_local_type_ins::fold_unsigned::usages_of;
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 
-pub(super) fn boxes_type_eq(
-    left: crate::graph::item_arena::ItemId,
-    right: crate::graph::item_arena::ItemId,
-) -> bool {
-    crate::graph::item_arena::with_item(left, |left| {
-        crate::graph::item_arena::with_item(right, |right| {
+pub(super) fn boxes_type_eq(left: ItemId, right: ItemId) -> bool {
+    with_item(left, |left| {
+        with_item(right, |right| {
             match (
                 left.as_any().downcast_ref::<TypeItem>(),
                 right.as_any().downcast_ref::<TypeItem>(),
@@ -31,8 +31,8 @@ pub(super) fn boxes_type_eq(
     .unwrap_or_default()
 }
 
-pub(super) fn type_is(item: crate::graph::item_arena::ItemId, expected: &TypeItem) -> bool {
-    crate::graph::item_arena::with_item(item, |item| {
+pub(super) fn type_is(item: ItemId, expected: &TypeItem) -> bool {
+    with_item(item, |item| {
         item.as_any()
             .downcast_ref::<TypeItem>()
             .is_some_and(|ty| ty.type_eq(expected))
@@ -40,10 +40,8 @@ pub(super) fn type_is(item: crate::graph::item_arena::ItemId, expected: &TypeIte
     .unwrap_or_default()
 }
 
-pub(super) fn inc_dec_inner(
-    item: crate::graph::item_arena::ItemId,
-) -> Option<(bool, crate::graph::item_arena::ItemId)> {
-    crate::graph::item_arena::with_item(item, |item| {
+pub(super) fn inc_dec_inner(item: ItemId) -> Option<(bool, ItemId)> {
+    with_item(item, |item| {
         if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
             return inc.base().value.map(|value| (true, value));
         }
@@ -57,12 +55,8 @@ pub(super) fn inc_dec_inner(
 
 pub(super) fn usages_contain_single(
     ctx: &InsTranslateCtx,
-    saved_src: &std::rc::Rc<
-        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-    >,
-    loaded_src: &std::rc::Rc<
-        crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
-    >,
+    saved_src: &std::rc::Rc<Avm2Instruction>,
+    loaded_src: &std::rc::Rc<Avm2Instruction>,
 ) -> bool {
     let Some(code) = ctx.code.clone() else {
         return false;

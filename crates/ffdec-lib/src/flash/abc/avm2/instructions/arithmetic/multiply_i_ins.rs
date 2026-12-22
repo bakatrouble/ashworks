@@ -9,25 +9,22 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+use crate::flash::abc::avm2::instructions::avm2_instructions::MultiplyI;
 use crate::flash::abc::avm2::instructions::ins_behavior::{
     InsBehavior, InsTranslateCtx, pop_operand,
 };
+use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::abc::avm2::model::operations::multiply_avm2_item::MultiplyAvm2Item;
+use crate::graph::item_arena::alloc_current;
 
 /// Multiply-int instruction behavior (Java `MultiplyIIns`).
 pub struct MultiplyIIns;
 
 impl InsBehavior for MultiplyIIns {
     fn definition(&self) -> InstructionDefinition {
-        crate::flash::abc::avm2::instructions::instruction_set_at(
-            crate::flash::abc::avm2::instructions::avm2_instructions::MultiplyI,
-        )
-        .cloned()
-        .unwrap_or_else(|| {
-            InstructionDefinition::unknown(
-                crate::flash::abc::avm2::instructions::avm2_instructions::MultiplyI,
-            )
-        })
+        instruction_set_at(MultiplyI)
+            .cloned()
+            .unwrap_or_else(|| InstructionDefinition::unknown(MultiplyI))
     }
 
     fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -37,7 +34,7 @@ impl InsBehavior for MultiplyIIns {
             crate::ir::BinOp::Mul,
             left_ir,
             right_ir,
-            crate::graph::item_arena::alloc_current(Box::new(MultiplyAvm2Item::new(
+            alloc_current(Box::new(MultiplyAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 v1,

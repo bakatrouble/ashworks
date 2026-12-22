@@ -24,30 +24,28 @@ pub mod if_eq_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IfEq;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::eq_avm2_item::EqAvm2Item;
     use crate::flash::abc::avm2::model::operations::neq_avm2_item::NeqAvm2Item;
+    use crate::flash::ecma::ecma_equals;
+    use crate::graph::item_arena::alloc_current;
 
     /// IfEqIns instruction behavior (Java `IfEqIns`).
     pub struct IfEqIns;
 
     impl InsBehavior for IfEqIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IfEq,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IfEq,
-                )
-            })
+            instruction_set_at(IfEq)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfEq))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(EqAvm2Item::new(
+                alloc_current(Box::new(EqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -66,7 +64,7 @@ pub mod if_eq_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
-            if crate::flash::ecma::ecma_equals(&left, &right) {
+            if ecma_equals(&left, &right) {
                 lda.jump = Some(ins.get_param_as_long(constants, 0));
             }
             Ok(true)
@@ -86,7 +84,7 @@ pub mod if_eq_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(NeqAvm2Item::new(
+                alloc_current(Box::new(NeqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -111,34 +109,31 @@ pub mod if_false_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IfFalse;
     use crate::flash::abc::avm2::instructions::if_type_ins::IfTypeIns;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::SourceId;
+    use crate::graph::item_arena::with_item;
+    use crate::graph::unit_arena::alloc_source_current;
 
     /// IfFalse instruction behavior (Java `IfFalseIns`).
     pub struct IfFalseIns;
 
     impl InsBehavior for IfFalseIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IfFalse,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IfFalse,
-                )
-            })
+            instruction_set_at(IfFalse)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfFalse))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (v1, _v1_ir) = ctx.pop_entry_required();
-            let ins_rc: crate::graph::item_arena::SourceId =
-                crate::graph::unit_arena::alloc_source_current(ctx.ins_rc());
+            let ins_rc: SourceId = alloc_source_current(ctx.ins_rc());
             ctx.stack.push(
-                crate::graph::item_arena::with_item(v1, |item| item.invert(Some(ins_rc), v1))
-                    .expect("unit arena installed"),
+                with_item(v1, |item| item.invert(Some(ins_rc), v1)).expect("unit arena installed"),
             );
         }
 
@@ -186,30 +181,28 @@ pub mod if_ge_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IfGe;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::ge_avm2_item::GeAvm2Item;
     use crate::flash::abc::avm2::model::operations::lt_avm2_item::LtAvm2Item;
+    use crate::flash::ecma::ecma_compare;
+    use crate::graph::item_arena::alloc_current;
 
     /// IfGeIns instruction behavior (Java `IfGeIns`).
     pub struct IfGeIns;
 
     impl InsBehavior for IfGeIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IfGe,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IfGe,
-                )
-            })
+            instruction_set_at(IfGe)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfGe))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GeAvm2Item::new(
+                alloc_current(Box::new(GeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -228,7 +221,7 @@ pub mod if_ge_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
-            let cmp = crate::flash::ecma::ecma_compare(&left, &right);
+            let cmp = ecma_compare(&left, &right);
             if cmp.is_some_and(|c| c != -1) {
                 lda.jump = Some(ins.get_param_as_long(constants, 0));
             }
@@ -249,7 +242,7 @@ pub mod if_ge_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(LtAvm2Item::new(
+                alloc_current(Box::new(LtAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -279,30 +272,28 @@ pub mod if_gt_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IfGt;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::gt_avm2_item::GtAvm2Item;
     use crate::flash::abc::avm2::model::operations::le_avm2_item::LeAvm2Item;
+    use crate::flash::ecma::ecma_compare;
+    use crate::graph::item_arena::alloc_current;
 
     /// IfGtIns instruction behavior (Java `IfGtIns`).
     pub struct IfGtIns;
 
     impl InsBehavior for IfGtIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IfGt,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IfGt,
-                )
-            })
+            instruction_set_at(IfGt)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfGt))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GtAvm2Item::new(
+                alloc_current(Box::new(GtAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -321,7 +312,7 @@ pub mod if_gt_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
-            let cmp = crate::flash::ecma::ecma_compare(&left, &right);
+            let cmp = ecma_compare(&left, &right);
             if cmp == Some(1) {
                 lda.jump = Some(ins.get_param_as_long(constants, 0));
             }
@@ -342,7 +333,7 @@ pub mod if_gt_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(LeAvm2Item::new(
+                alloc_current(Box::new(LeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,

@@ -16,15 +16,11 @@ use crate::flash::xfl::converter::context::Converter;
 use crate::flash::xfl::converter::filter_convert::convert_filters;
 use crate::flash::xfl::converter::shape::{identity_matrix, matrix_to_2d};
 
-pub(super) fn sprite_rect_wh(
-    converter: &Converter<'_>,
-    sprite: &crate::flash::tags::define_sprite_tag::DefineSpriteTag,
-) -> (f64, f64) {
+pub(super) fn sprite_rect_wh(converter: &Converter<'_>, sprite: &DefineSpriteTag) -> (f64, f64) {
     // Java DefineSpriteTag.getRect(): union of
     // placed character bounds over the sprite
     // timeline (SpriteTag.getRect).
-    let timeline =
-        crate::flash::timeline::build_timeline(converter.swf, &sprite.sub_tags, sprite.sprite_id);
+    let timeline = build_timeline(converter.swf, &sprite.sub_tags, sprite.sprite_id);
     let mut bounds: Option<(i32, i32, i32, i32)> = None;
     let mut visited = std::collections::HashSet::from([sprite.sprite_id]);
     for frame in &timeline.frames {
@@ -59,7 +55,7 @@ pub(super) fn character_bounds(
     visited: &mut std::collections::HashSet<i32>,
 ) -> Option<(i32, i32, i32, i32)> {
     let tag = converter.swf.get_character(character_id)?;
-    let rect_of = |r: &crate::flash::types::rect::Rect| Some((r.x_min, r.y_min, r.x_max, r.y_max));
+    let rect_of = |r: &Rect| Some((r.x_min, r.y_min, r.x_max, r.y_max));
     match tag {
         ResolvedTag::DefineShape(t) => rect_of(&t.shape_bounds),
         ResolvedTag::DefineShape2(t) => rect_of(&t.shape_bounds),
@@ -81,11 +77,7 @@ pub(super) fn character_bounds(
             if !visited.insert(character_id) {
                 return None;
             }
-            let timeline = crate::flash::timeline::build_timeline(
-                converter.swf,
-                &sprite.sub_tags,
-                sprite.sprite_id,
-            );
+            let timeline = build_timeline(converter.swf, &sprite.sub_tags, sprite.sprite_id);
             let mut bounds: Option<(i32, i32, i32, i32)> = None;
             for frame in &timeline.frames {
                 for state in frame.layers.values() {
@@ -124,14 +116,13 @@ pub(super) fn shape_elements(
     let Some(tag) = converter.swf.get_character(character_id).cloned() else {
         return Vec::new();
     };
-    let Some((records, fills, strokes)) = crate::flash::xfl::converter::shape::shape_parts(&tag)
-    else {
+    let Some((records, fills, strokes)) = shape_parts(&tag) else {
         return Vec::new();
     };
-    let planes = crate::flash::xfl::converter::shape::convert_shape_planes(
+    let planes = convert_shape_planes(
         converter,
         mat,
-        crate::flash::xfl::converter::character::shape_num(&tag),
+        shape_num(&tag),
         &records,
         &fills,
         &strokes,
@@ -153,7 +144,7 @@ pub(super) fn depth_elements(
             Some(class) => converter
                 .swf
                 .get_character_by_class(class)
-                .and_then(crate::flash::xfl::converter::character::character_id)
+                .and_then(character_id)
                 .unwrap_or(-1),
             None => -1,
         }
@@ -190,21 +181,16 @@ pub(super) fn depth_elements(
     let mat = state.matrix.clone().unwrap_or_default();
     let identity = identity_matrix();
     let _ = identity;
-    if crate::flash::xfl::converter::character::is_shape(&tag)
-        && converter.non_library_shapes.contains(&character_id)
-    {
+    if is_shape(&tag) && converter.non_library_shapes.contains(&character_id) {
         return shape_elements(converter, character_id, &mat, false);
     }
-    if crate::flash::xfl::converter::character::is_morph_shape(&tag)
-        && !converter.morph_symbols.contains(character_id)
-    {
+    if is_morph_shape(&tag) && !converter.morph_symbols.contains(character_id) {
         let ratio = if state.ratio == -1 { 0 } else { state.ratio };
         return morph_elements(converter, character_id, &mat, ratio);
     }
-    if crate::flash::xfl::converter::character::is_text(&tag) {
-        let filters: Vec<Option<crate::flash::types::filters::filter::Filter>> =
-            state.filters.clone();
-        return crate::flash::xfl::converter::text::convert_text_element(
+    if is_text(&tag) {
+        let filters: Vec<Option<Filter>> = state.filters.clone();
+        return convert_text_element(
             converter,
             character_id,
             &mat,
@@ -224,7 +210,7 @@ pub(super) fn depth_elements(
         .into_iter()
         .collect();
     }
-    if crate::flash::xfl::converter::character::is_image(&tag) {
+    if is_image(&tag) {
         return vec![image_instance_element(
             converter,
             character_id,
@@ -232,8 +218,7 @@ pub(super) fn depth_elements(
             &mat,
         )];
     }
-    let small = crate::flash::xfl::converter::character::is_shape(&tag)
-        && converter.small_shapes.contains(&character_id);
+    let small = is_shape(&tag) && converter.small_shapes.contains(&character_id);
     vec![symbol_instance_element(
         converter,
         character_id,
@@ -254,3 +239,16 @@ pub(super) fn depth_elements(
 }
 
 pub(super) use super::depth_collapse::collapse_depth_frames;
+use crate::flash::tags::define_sprite_tag::DefineSpriteTag;
+use crate::flash::timeline::build_timeline;
+use crate::flash::types::filters::filter::Filter;
+use crate::flash::types::rect::Rect;
+use crate::flash::xfl::converter::character::character_id;
+use crate::flash::xfl::converter::character::is_image;
+use crate::flash::xfl::converter::character::is_morph_shape;
+use crate::flash::xfl::converter::character::is_shape;
+use crate::flash::xfl::converter::character::is_text;
+use crate::flash::xfl::converter::character::shape_num;
+use crate::flash::xfl::converter::shape::convert_shape_planes;
+use crate::flash::xfl::converter::shape::shape_parts;
+use crate::flash::xfl::converter::text::convert_text_element;

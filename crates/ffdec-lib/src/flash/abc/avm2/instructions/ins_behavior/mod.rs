@@ -48,6 +48,11 @@ use super::instruction_definition::InstructionDefinition;
 use super::localregs;
 use super::stack;
 use super::types;
+use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::FastHashSet;
+use crate::graph::item_arena::ItemId;
 
 /// Translation context for one instruction (Java
 /// `translate(AVM2LocalData, TranslateStack,
@@ -63,18 +68,16 @@ pub struct InsTranslateCtx<'a> {
     /// Current instruction (Java `ins`).
     pub ins: Rc<Avm2Instruction>,
     /// Output item list (Java `output`).
-    pub output: &'a mut Vec<crate::graph::item_arena::ItemId>,
+    pub output: &'a mut Vec<ItemId>,
     /// Debug path (Java `path`).
     pub path: &'a str,
     /// Line-start instruction (Java
     /// `localData.lineStartInstruction`).
     pub line_start_instruction: Option<Rc<Avm2Instruction>>,
     /// Local register items (Java `localRegs`).
-    pub local_regs:
-        &'a mut crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
+    pub local_regs: &'a mut FastHashMap<i32, ItemId>,
     /// Local register types (Java `localRegTypes`).
-    pub local_reg_types:
-        &'a mut crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
+    pub local_reg_types: &'a mut FastHashMap<i32, ItemId>,
     /// Scope stack (Java `scopeStack`).
     pub scope_stack: &'a mut ScopeStack,
     /// Local scope stack (Java `localScopeStack`).
@@ -89,14 +92,7 @@ pub struct InsTranslateCtx<'a> {
     pub max_temp_index: &'a mut i32,
     /// Setlocal-to-getlocal usage positions (Java
     /// `setLocalPosToGetLocalPos`).
-    pub set_local_pos_to_get_local_pos: Rc<
-        RefCell<
-            crate::graph::fast_hasher::FastHashMap<
-                i32,
-                crate::graph::fast_hasher::FastHashSet<i32>,
-            >,
-        >,
-    >,
+    pub set_local_pos_to_get_local_pos: Rc<RefCell<FastHashMap<i32, FastHashSet<i32>>>>,
     /// Bottom-stack setlocals by source-address key
     /// (Java `bottomSetLocals` identity set).
     pub bottom_set_locals: Rc<RefCell<Vec<usize>>>,
@@ -105,9 +101,9 @@ pub struct InsTranslateCtx<'a> {
     pub this_has_default_to_primitive: bool,
     /// Local register assignment IPs (Java
     /// `localRegAssignmentIps`).
-    pub local_reg_assignment_ips: &'a mut crate::graph::fast_hasher::FastHashMap<i32, i32>,
+    pub local_reg_assignment_ips: &'a mut FastHashMap<i32, i32>,
     /// Whole instruction list (Java `localData.code`).
-    pub code: Option<Rc<crate::flash::abc::avm2::avm2_code::Avm2Code>>,
+    pub code: Option<Rc<Avm2Code>>,
 }
 
 impl InsTranslateCtx<'_> {
@@ -211,7 +207,7 @@ pub trait InsBehavior: Send + Sync {
     /// Coerce/convert target type (Java
     /// `CoerceOrConvertTypeIns.getTargetType`); `None`
     /// for non-coerce instructions.
-    fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+    fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
         None
     }
 }
@@ -243,7 +239,7 @@ pub fn resolve_multiname_translate(
     ctx: &mut InsTranslateCtx,
     property: bool,
     multiname_index: i32,
-) -> crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item {
+) -> FullMultinameAvm2Item {
     use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
 
     ctx.stack.allow_swap(ctx.output);

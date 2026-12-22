@@ -17,6 +17,7 @@ use crate::flash::action::swf7::field::ActionDefineFunction2;
 use crate::flash::action::swf7::try_action::ActionTry;
 
 use super::helpers::{is_action, push_with_values, store_register_number, usize_at};
+use crate::flash::action::swf4::push::ActionPush;
 
 /// Whether the restore sequence for `registers`
 /// (reverse order) matches at `pos` (Java
@@ -61,10 +62,7 @@ pub(super) fn remove_register_pushes(code: &mut ActionList, start_index: i32, re
     let mut pos = start_index;
     let mut registers_left = register_count;
     while let Some(action) = code.get(pos) {
-        let Some(push) = action
-            .as_any()
-            .downcast_ref::<crate::flash::action::swf4::push::ActionPush>()
-        else {
+        let Some(push) = action.as_any().downcast_ref::<ActionPush>() else {
             break;
         };
         let values = push.values.clone();

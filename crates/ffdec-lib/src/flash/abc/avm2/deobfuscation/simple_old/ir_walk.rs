@@ -4,8 +4,10 @@
 
 use std::collections::HashMap;
 
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::translate_stack::TranslateStack;
+use crate::ir::convert::PROD_CONVERSION_BUDGET;
 use crate::ir::convert::size::COMPUTED_LIMIT;
 use crate::ir::convert::{ConvertCtx, convert_expr};
 use crate::ir::{Dialect, ExprRef};
@@ -15,13 +17,13 @@ use crate::ir::{Dialect, ExprRef};
 pub(super) fn convert_stack_item(
     stack: &mut TranslateStack,
     ld: &LocalData,
-    item: crate::graph::item_arena::ItemId,
+    item: ItemId,
 ) -> ExprRef {
     let mut cctx = ConvertCtx::new(ld, Dialect::As3);
     cctx.gen_ns.clone_from(&stack.ir_gen_ns);
     cctx.memo = Some(&mut stack.ir_memo);
     cctx.computed_limit = Some(COMPUTED_LIMIT);
-    cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
+    cctx.budget = Some(PROD_CONVERSION_BUDGET);
     let converted = convert_expr(&mut cctx, item);
     stack.ir_gen_ns.clone_from(&cctx.gen_ns);
     converted
@@ -33,7 +35,7 @@ pub(super) fn static_ir_cached(
     stack: &mut TranslateStack,
     ld: &LocalData,
     reg_id: i32,
-    value: crate::graph::item_arena::ItemId,
+    value: ItemId,
     cache: &mut HashMap<i32, ExprRef>,
 ) -> ExprRef {
     if let Some(ir) = cache.get(&reg_id) {

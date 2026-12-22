@@ -12,29 +12,26 @@ pub mod in_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::In;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::in_avm2_item::InAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// InIns instruction behavior (Java `InIns`).
     pub struct InIns;
 
     impl InsBehavior for InIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::In,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::In,
-                )
-            })
+            instruction_set_at(In)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(In))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (obj, _obj_ir) = ctx.pop_entry_required();
             let (name, _name_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(InAvm2Item::new(
+                alloc_current(Box::new(InAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     name,
@@ -74,22 +71,18 @@ pub mod label_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Label;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// LabelIns instruction behavior (Java `LabelIns`).
     pub struct LabelIns;
 
     impl InsBehavior for LabelIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Label,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Label,
-                )
-            })
+            instruction_set_at(Label)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Label))
         }
 
         fn execute(
@@ -114,29 +107,26 @@ pub mod next_name_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::NextName;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::next_name_avm2_item::NextNameAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// NextNameIns instruction behavior (Java `NextNameIns`).
     pub struct NextNameIns;
 
     impl InsBehavior for NextNameIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::NextName,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::NextName,
-                )
-            })
+            instruction_set_at(NextName)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(NextName))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (index, _index_ir) = ctx.pop_entry_required();
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(NextNameAvm2Item::new(
+                alloc_current(Box::new(NextNameAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     index,
@@ -175,29 +165,26 @@ pub mod next_value_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::NextValue;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::next_value_avm2_item::NextValueAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// NextValueIns instruction behavior (Java `NextValueIns`).
     pub struct NextValueIns;
 
     impl InsBehavior for NextValueIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::NextValue,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::NextValue,
-                )
-            })
+            instruction_set_at(NextValue)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(NextValue))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (index, _index_ir) = ctx.pop_entry_required();
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(NextValueAvm2Item::new(
+                alloc_current(Box::new(NextValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     index,
@@ -237,22 +224,18 @@ pub mod nop_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Nop;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// NopIns instruction behavior (Java `NopIns`).
     pub struct NopIns;
 
     impl InsBehavior for NopIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Nop,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Nop,
-                )
-            })
+            instruction_set_at(Nop)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Nop))
         }
 
         fn execute(
@@ -282,9 +265,14 @@ pub mod return_value_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ReturnValue;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item;
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
     use crate::graph::graph_target_item::GraphTargetItem;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::item_arena::clone_id;
+    use crate::graph::unit_arena::must_rc;
 
     /// ReturnValue instruction behavior (Java
     /// `ReturnValueIns`).
@@ -292,15 +280,9 @@ pub mod return_value_ins {
 
     impl InsBehavior for ReturnValueIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ReturnValue,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ReturnValue,
-                )
-            })
+            instruction_set_at(ReturnValue)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ReturnValue))
         }
 
         fn execute(
@@ -316,24 +298,17 @@ pub mod return_value_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let mut value = ctx.pop_required();
             // Some local register left out (try..finally).
-            if let Some(set_local) = crate::graph::unit_arena::must_rc(value)
-                .as_any()
-                .downcast_ref::<SetLocalAvm2Item>()
-                && let Some(inner) = set_local
-                    .base()
-                    .value
-                    .map(crate::graph::item_arena::clone_id)
+            if let Some(set_local) = must_rc(value).as_any().downcast_ref::<SetLocalAvm2Item>()
+                && let Some(inner) = set_local.base().value.map(clone_id)
             {
-                value = crate::graph::item_arena::alloc_current(inner);
+                value = alloc_current(inner);
             }
             ctx.stack
-                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                    ReturnValueAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        Some(value),
-                    ),
-                )));
+                .add_to_output(alloc_current(Box::new(ReturnValueAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    Some(value),
+                ))));
         }
 
         fn stack_pop_count(

@@ -13,6 +13,7 @@ use super::i_edge::IEdge;
 use super::shape_export_data::ShapeExportData;
 use super::svg_helpers::gradient_parts;
 use super::svg_shape_exporter::{PatternImage, SvgShapeExporter};
+use crate::flash::types::line_style2::LineStyle2;
 
 /// Drive one group's fills+strokes (Java
 /// `ShapeExporterBase.export`, lines 164-176, with
@@ -158,9 +159,9 @@ fn export_line_path(
                 Some(ls) => {
                     let mut scale_mode = "NORMAL";
                     let mut pixel_hinting = false;
-                    let mut start_cap = crate::flash::types::line_style2::LineStyle2::ROUND_CAP;
+                    let mut start_cap = LineStyle2::ROUND_CAP;
                     let mut end_cap = start_cap;
-                    let mut join = crate::flash::types::line_style2::LineStyle2::ROUND_JOIN;
+                    let mut join = LineStyle2::ROUND_JOIN;
                     let mut miter = 3.0f32;
                     let mut has_fill = false;
                     auto_close = true;

@@ -96,7 +96,7 @@ fn collect_from_expr(expr: &ExprRef, out: &mut Vec<Snap>, visited: &mut HashSet<
     // Legacy `visitRecursivelyNoBlock` dedupes by item
     // identity before descending (shared dup DAGs walk
     // once per distinct node).
-    let key = std::rc::Rc::as_ptr(expr).cast::<()>() as usize;
+    let key = Rc::as_ptr(expr).cast::<()>() as usize;
     if !visited.insert(key) {
         return;
     }

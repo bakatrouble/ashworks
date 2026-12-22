@@ -38,6 +38,7 @@ pub(crate) fn is_linear(curve: &[f64; 4]) -> bool {
     (curve[1] - curve[0] - delta / 3.0).abs() <= 0.051
         && (curve[2] - curve[0] - 2.0 * delta / 3.0).abs() <= 0.051
 }
+use crate::flash::xfl::filter_tween_detector::strength_percent;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
 
 #[expect(
@@ -320,11 +321,7 @@ pub(crate) fn native_strengths(samples: &[Sample], start: usize, end: usize) -> 
         let sample = &samples[f];
         for filter in &sample.filters {
             for (pos, name) in filter.numeric.iter().enumerate() {
-                if *name == "strength"
-                    && crate::flash::xfl::filter_tween_detector::strength_percent(
-                        sample.values[filter.offset + pos],
-                    ) < 0
-                {
+                if *name == "strength" && strength_percent(sample.values[filter.offset + pos]) < 0 {
                     return false;
                 }
             }

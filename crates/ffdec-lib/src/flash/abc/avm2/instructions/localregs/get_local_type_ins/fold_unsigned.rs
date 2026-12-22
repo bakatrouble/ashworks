@@ -22,11 +22,19 @@ use crate::graph::type_item::TypeItem;
 
 use super::super::set_local_type_ins::set_local_register_id;
 use super::typed_src_of;
+use crate::graph::fast_hasher::FastHashSet;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
+use crate::graph::unit_arena::must_source_rc;
 
 /// Whether a type item is `uint` (Java
 /// `TypeItem.UINT.equals(...)`).
-fn is_uint(item: crate::graph::item_arena::ItemId) -> bool {
-    crate::graph::item_arena::with_item(item, |item| {
+fn is_uint(item: ItemId) -> bool {
+    with_item(item, |item| {
         item.as_any()
             .downcast_ref::<TypeItem>()
             .is_some_and(|type_item| type_item.type_eq(&TypeItem::uint()))
@@ -36,10 +44,7 @@ fn is_uint(item: crate::graph::item_arena::ItemId) -> bool {
 
 /// Setlocal usages at a position (Java
 /// `AVM2LocalData.getSetLocalUsages`).
-pub(crate) fn usages_of(
-    ctx: &InsTranslateCtx,
-    pos: i32,
-) -> crate::graph::fast_hasher::FastHashSet<i32> {
+pub(crate) fn usages_of(ctx: &InsTranslateCtx, pos: i32) -> FastHashSet<i32> {
     ctx.set_local_pos_to_get_local_pos
         .borrow()
         .get(&pos)
@@ -61,13 +66,13 @@ pub(super) fn fold_unsigned_local_post_update(
         {
             {
                 ctx.output.last().and_then(|id| {
-                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                    current_arena().and_then(|arena| {
                         arena
                             .borrow()
                             .get(*id)
                             .as_any()
                             .downcast_ref::<SetLocalAvm2Item>()
-                            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+                            .map(SetLocalAvm2Item::arena_copy)
                     })
                 })
             }
@@ -81,7 +86,7 @@ pub(super) fn fold_unsigned_local_post_update(
     let Some(write_value_id) = write.get_value() else {
         return false;
     };
-    let write_value = crate::graph::unit_arena::must_rc(write_value_id);
+    let write_value = must_rc(write_value_id);
     if write_value
         .as_any()
         .downcast_ref::<ConvertAvm2Item>()
@@ -90,11 +95,7 @@ pub(super) fn fold_unsigned_local_post_update(
     {
         return false;
     }
-    let Some(update) = write_value
-        .base()
-        .value
-        .and_then(crate::graph::item_arena::item_rc)
-    else {
+    let Some(update) = write_value.base().value.and_then(item_rc) else {
         return false;
     };
     let is_inc = update
@@ -115,16 +116,11 @@ pub(super) fn fold_unsigned_local_post_update(
     if opcode != avm2_instructions::Increment && opcode != avm2_instructions::Decrement {
         return false;
     }
-    let Some(saved) = update
-        .base()
-        .value
-        .and_then(crate::graph::item_arena::item_rc)
-        .and_then(|rc| {
-            rc.as_any().downcast_ref::<SetLocalAvm2Item>().map(
-                crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy,
-            )
-        })
-    else {
+    let Some(saved) = update.base().value.and_then(item_rc).and_then(|rc| {
+        rc.as_any()
+            .downcast_ref::<SetLocalAvm2Item>()
+            .map(SetLocalAvm2Item::arena_copy)
+    }) else {
         return false;
     };
     let saved_clone = saved.arena_copy();
@@ -135,7 +131,7 @@ pub(super) fn fold_unsigned_local_post_update(
         .computed_value
         .as_ref()
         .is_some_and(|computed| objects_value_equals(*computed, saved_value));
-    let saved_rc = crate::graph::unit_arena::must_rc(saved_value);
+    let saved_rc = must_rc(saved_value);
     if saved_clone.reg_index != loaded.reg_index
         || saved_clone.get_src().is_none()
         || !computed_matches
@@ -144,21 +140,19 @@ pub(super) fn fold_unsigned_local_post_update(
             .downcast_ref::<ConvertAvm2Item>()
             .is_none()
         || !is_uint(
-            crate::graph::item_arena::with_item(saved_value, |item| item.return_type(saved_value))
+            with_item(saved_value, |item| item.return_type(saved_value))
                 .expect("unit arena installed"),
         )
     {
         return false;
     }
-    let Some(original_id) =
-        crate::graph::item_arena::with_item(saved_value, |item| item.base().value).flatten()
-    else {
+    let Some(original_id) = with_item(saved_value, |item| item.base().value).flatten() else {
         return false;
     };
-    let Some(original) = crate::graph::unit_arena::must_rc(original_id)
+    let Some(original) = must_rc(original_id)
         .as_any()
         .downcast_ref::<LocalRegAvm2Item>()
-        .map(crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item::arena_copy)
+        .map(LocalRegAvm2Item::arena_copy)
     else {
         return false;
     };
@@ -178,7 +172,7 @@ pub(super) fn fold_unsigned_local_post_update(
     };
     let saved_src_addr = saved_clone
         .get_src()
-        .map(|src| crate::graph::unit_arena::must_source_rc(src).get_address());
+        .map(|src| must_source_rc(src).get_address());
     let Some(saved_src_addr) = saved_src_addr else {
         return false;
     };
@@ -186,9 +180,7 @@ pub(super) fn fold_unsigned_local_post_update(
         return false;
     };
     let usages = usages_of(ctx, saved_ip);
-    let write_src_addr = write
-        .get_src()
-        .map(|src| crate::graph::unit_arena::must_source_rc(src).get_address());
+    let write_src_addr = write.get_src().map(|src| must_source_rc(src).get_address());
     let Some(write_src_addr) = write_src_addr else {
         return false;
     };
@@ -211,7 +203,7 @@ pub(super) fn fold_unsigned_local_post_update(
                 update
                     .as_any()
                     .downcast_ref::<DecrementAvm2Item>()
-                    .map(crate::flash::abc::avm2::model::avm2_item::Avm2Item::typed_line_start)
+                    .map(Avm2Item::typed_line_start)
             },
             |item| Some(item.typed_line_start()),
         )
@@ -221,26 +213,22 @@ pub(super) fn fold_unsigned_local_post_update(
     let original_box = Box::new(original_clone);
     if opcode == avm2_instructions::Increment {
         ctx.stack.push_auto(
-            crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
+            alloc_current(Box::new(PostIncrementAvm2Item::new(
                 Some(update_src),
                 update_line,
-                crate::graph::item_arena::alloc_current(original_box),
-                Some(crate::graph::item_arena::alloc_current(Box::new(
-                    TypeItem::uint(),
-                ))),
+                alloc_current(original_box),
+                Some(alloc_current(Box::new(TypeItem::uint()))),
             ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );
     } else {
         ctx.stack.push_auto(
-            crate::graph::item_arena::alloc_current(Box::new(PostDecrementAvm2Item::new(
+            alloc_current(Box::new(PostDecrementAvm2Item::new(
                 Some(update_src),
                 update_line,
-                crate::graph::item_arena::alloc_current(original_box),
-                Some(crate::graph::item_arena::alloc_current(Box::new(
-                    TypeItem::uint(),
-                ))),
+                alloc_current(original_box),
+                Some(alloc_current(Box::new(TypeItem::uint()))),
             ))),
             ctx.local_data,
             crate::ir::Dialect::As3,

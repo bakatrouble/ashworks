@@ -20,6 +20,7 @@ use crate::ir::{ExprKind, Stmt};
 
 use super::assigned_value::AssignedValueIr;
 use super::method_cache::{CachedMethod, CachedMethodRef, MethodCacheKey, MethodRenderSeed};
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
 /// Structural identity of a trait for
 /// `assigned_values` keys (Java object identity).
@@ -220,10 +221,8 @@ impl ConvertData {
         if self.ignored_instance_methods.is_empty() || class_index < 0 {
             return;
         }
-        let constants = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(
-            std::rc::Rc::new(abc.clone()),
-        );
-        let mut names: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let constants = Avm2ConstantPool::new(Rc::new(abc.clone()));
+        let mut names: HashSet<String> = HashSet::new();
         let Some(instance) = abc
             .instances
             .get(usize::try_from(class_index).unwrap_or(usize::MAX))
@@ -241,7 +240,7 @@ impl ConvertData {
                 let name_index = i32::try_from(trait_.name).unwrap_or(i32::MAX);
                 names.insert(constants.multiname_get_name(
                     name_index,
-                    &std::collections::HashSet::new(),
+                    &HashSet::new(),
                     &[],
                     false,
                     false,

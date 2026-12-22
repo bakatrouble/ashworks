@@ -15,25 +15,22 @@ pub mod divide_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Divide;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Divide instruction behavior (Java `DivideIns`).
     pub struct DivideIns;
 
     impl InsBehavior for DivideIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Divide,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Divide,
-                )
-            })
+            instruction_set_at(Divide)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Divide))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -43,7 +40,7 @@ pub mod divide_ins {
                 crate::ir::BinOp::Div,
                 left_ir,
                 right_ir,
-                crate::graph::item_arena::alloc_current(Box::new(DivideAvm2Item::new(
+                alloc_current(Box::new(DivideAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -95,25 +92,22 @@ pub mod increment_i_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IncrementI;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Increment-int instruction behavior (Java `IncrementIIns`).
     pub struct IncrementIIns;
 
     impl InsBehavior for IncrementIIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IncrementI,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IncrementI,
-                )
-            })
+            instruction_set_at(IncrementI)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IncrementI))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -121,7 +115,7 @@ pub mod increment_i_ins {
             ctx.push_inc_amt_auto(
                 true,
                 operand_ir,
-                crate::graph::item_arena::alloc_current(Box::new(IncrementAvm2Item::new(
+                alloc_current(Box::new(IncrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(object),
@@ -173,25 +167,22 @@ pub mod increment_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Increment;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Increment instruction behavior (Java `IncrementIns`).
     pub struct IncrementIns;
 
     impl InsBehavior for IncrementIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Increment,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Increment,
-                )
-            })
+            instruction_set_at(Increment)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Increment))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -199,7 +190,7 @@ pub mod increment_ins {
             ctx.push_inc_amt_auto(
                 true,
                 operand_ir,
-                crate::graph::item_arena::alloc_current(Box::new(IncrementAvm2Item::new(
+                alloc_current(Box::new(IncrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(object),
@@ -250,25 +241,22 @@ pub mod modulo_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Modulo;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         InsBehavior, InsTranslateCtx, pop_operand,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::modulo_avm2_item::ModuloAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Modulo instruction behavior (Java `ModuloIns`).
     pub struct ModuloIns;
 
     impl InsBehavior for ModuloIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Modulo,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Modulo,
-                )
-            })
+            instruction_set_at(Modulo)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Modulo))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -278,7 +266,7 @@ pub mod modulo_ins {
                 crate::ir::BinOp::Mod,
                 left_ir,
                 right_ir,
-                crate::graph::item_arena::alloc_current(Box::new(ModuloAvm2Item::new(
+                alloc_current(Box::new(ModuloAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,

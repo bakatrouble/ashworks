@@ -34,6 +34,8 @@ use super::whitelist::is_whitelist_action;
 use super::{
     AS12_DEOBFUSCATOR_EXECUTION_LIMIT, can_skip_container_boundary_at_entry, is_fake_name,
 };
+use crate::flash::action::swf4::ActionGetVariable;
+use crate::flash::action::swf4::ActionNot;
 
 /// Executes actions from `item` (Java
 /// `executeActions`); returns the stop item
@@ -133,9 +135,7 @@ pub(super) fn execute_actions(
         let is_pop = any.downcast_ref::<ActionPop>().is_some();
         if !use_variables
             && (any.downcast_ref::<ActionDefineLocal>().is_some()
-                || any
-                    .downcast_ref::<crate::flash::action::swf4::ActionGetVariable>()
-                    .is_some()
+                || any.downcast_ref::<ActionGetVariable>().is_some()
                 || any.downcast_ref::<ActionSetVariable>().is_some()
                 || any.downcast_ref::<ActionConstantPool>().is_some()
                 || any.downcast_ref::<ActionCallFunction>().is_some()
@@ -203,10 +203,7 @@ pub(super) fn execute_actions(
                 None => break,
             };
             result.defines.insert(variable_name);
-        } else if any
-            .downcast_ref::<crate::flash::action::swf4::ActionGetVariable>()
-            .is_some()
-        {
+        } else if any.downcast_ref::<ActionGetVariable>().is_some() {
             if local_data.stack.is_empty() {
                 break;
             }
@@ -247,9 +244,7 @@ pub(super) fn execute_actions(
             push_duplicate_before = true;
         } else if any.downcast_ref::<ActionIf>().is_none()
             && any.downcast_ref::<ActionJump>().is_none()
-            && any
-                .downcast_ref::<crate::flash::action::swf4::ActionNot>()
-                .is_none()
+            && any.downcast_ref::<ActionNot>().is_none()
         {
             push_duplicate_before = false;
         }

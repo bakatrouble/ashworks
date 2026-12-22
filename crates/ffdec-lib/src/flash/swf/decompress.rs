@@ -17,6 +17,7 @@
 use std::io::Read;
 
 use crate::flash::app_resources;
+use crate::flash::harman::harman_swf_encrypt::decrypt_payload;
 use crate::flash::swf_compression::SwfCompression;
 use crate::flash::swf_header::{SwfHeader, decode_header};
 use crate::flash::swf_open_exception::SwfOpenException;
@@ -195,13 +196,9 @@ pub fn decompress(
             // dispatch on the uppercased signature byte.
             header.encrypted = true;
             let mut hdr: [u8; 8] = data[..8].try_into().unwrap_or_default();
-            let decrypted =
-                crate::flash::harman::harman_swf_encrypt::decrypt_payload(&mut hdr, payload)
-                    .ok_or_else(|| {
-                        SwfOpenException::new(&app_resources::translate(
-                            "error.swf.decryptionProblem",
-                        ))
-                    })?;
+            let decrypted = decrypt_payload(&mut hdr, payload).ok_or_else(|| {
+                SwfOpenException::new(&app_resources::translate("error.swf.decryptionProblem"))
+            })?;
             match hdr[0] {
                 b'C' => {
                     let inflated = inflate_limited(&decrypted, payload_limit);

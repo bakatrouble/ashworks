@@ -39,6 +39,15 @@ use super::Avm2Code;
 use super::TO_SOURCE_LIMIT;
 use super::kill_segment::{KillAction, kill_action};
 use super::new_function_name::new_function_name_segment;
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::flash::abc::avm2::model::invalid_avm2_item::InvalidAvm2Item;
+use crate::flash::configuration::simplify_expressions;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::FastHashSet;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item_mut;
+use crate::ir::counters::add_path_step;
 
 /// Java `toSourceOutput` parameters (bundled for the
 /// port; see module doc for omissions).
@@ -46,28 +55,19 @@ pub struct ToSourceParams<'a> {
     /// Max temp index cell (Java `maxTempIndex`).
     pub max_temp_index: &'a mut i32,
     /// Output items (Java `output`).
-    pub output: &'a mut Vec<crate::graph::item_arena::ItemId>,
+    pub output: &'a mut Vec<ItemId>,
     /// SWF version (Java `swfVersion`).
     pub swf_version: i32,
     /// Call stack (Java `callStack`).
     pub call_stack: Vec<Rc<MethodBody>>,
     /// Setlocal-to-getlocal usage map (Java
     /// `setLocalPosToGetLocalPos`).
-    pub set_local_pos_to_get_local_pos: Rc<
-        RefCell<
-            crate::graph::fast_hasher::FastHashMap<
-                i32,
-                crate::graph::fast_hasher::FastHashSet<i32>,
-            >,
-        >,
-    >,
+    pub set_local_pos_to_get_local_pos: Rc<RefCell<FastHashMap<i32, FastHashSet<i32>>>>,
     /// Default-to-primitive flag (Java
     /// `thisHasDefaultToPrimitive`).
     pub this_has_default_to_primitive: bool,
     /// Line-start item cell (Java `lineStartItem`).
-    pub line_start_item: &'a mut Option<
-        Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>,
-    >,
+    pub line_start_item: &'a mut Option<Rc<Avm2Instruction>>,
     /// Debug path (Java `path`).
     pub path: &'a str,
     /// Static operation (Java `isStatic`).
@@ -77,8 +77,7 @@ pub struct ToSourceParams<'a> {
     /// Class index (Java `classIndex`).
     pub class_index: i32,
     /// Local register items (Java `localRegs`).
-    pub local_regs:
-        &'a mut crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
+    pub local_regs: &'a mut FastHashMap<i32, ItemId>,
     /// Operand stack (Java `stack`).
     pub stack: &'a mut TranslateStack,
     /// Scope stack (Java `scopeStack`).
@@ -96,8 +95,7 @@ pub struct ToSourceParams<'a> {
     /// Local register names (Java `localRegNames`).
     pub local_reg_names: HashMap<i32, String>,
     /// Local register types (Java `localRegTypes`).
-    pub local_reg_types:
-        &'a mut crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
+    pub local_reg_types: &'a mut FastHashMap<i32, ItemId>,
     /// Fully qualified names (Java
     /// `fullyQualifiedNames`).
     pub fully_qualified_names: Vec<DottedChain>,
@@ -112,7 +110,7 @@ pub struct ToSourceParams<'a> {
     pub visited: Option<&'a mut Vec<bool>>,
     /// Local register assignment ips (Java
     /// `localRegAssignmentIps`).
-    pub local_reg_assignment_ips: &'a mut crate::graph::fast_hasher::FastHashMap<i32, i32>,
+    pub local_reg_assignment_ips: &'a mut FastHashMap<i32, i32>,
     /// Bottom-stack setlocals by source-address key
     /// (Java `bottomStackSetLocals` identity set;
     /// shared with the translate ctx as upstream).
@@ -196,11 +194,11 @@ impl Avm2Code {
             // Java AVM2Code.java:1938:
             // `if (Configuration.simplifyExpressions.get())
             // stack.simplify();` (default false).
-            if crate::flash::configuration::simplify_expressions() {
+            if simplify_expressions() {
                 params.stack.simplify();
             }
             visited[ip] = true;
-            crate::ir::counters::add_path_step();
+            add_path_step();
             let ins = self.code[ip].dup();
             if params.stack.is_empty() {
                 *params.line_start_item = Some(Rc::new(ins.dup()));
@@ -248,7 +246,7 @@ impl Avm2Code {
                 translate_one(self, &code_rc, &mut local_data, params, &ins, ip);
                 params.stack.with_top_mut(|top_id| {
                     if let Some(id) = top_id {
-                        crate::graph::item_arena::with_item_mut(id, |item| {
+                        with_item_mut(id, |item| {
                             if let Some(function) =
                                 item.as_any_mut().downcast_mut::<NewFunctionAvm2Item>()
                             {
@@ -304,7 +302,7 @@ fn translate_one(
     code_rc: &Rc<Avm2Code>,
     local_data: &mut LocalData,
     params: &mut ToSourceParams<'_>,
-    ins: &crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
+    ins: &Avm2Instruction,
     ip: usize,
 ) {
     let _ = code;
@@ -312,16 +310,14 @@ fn translate_one(
     // definition-polymorphic dispatch; the port
     // marks the instruction instead).
     if let Some(reason) = &ins.invalid_reason {
-        let item = crate::flash::abc::avm2::model::invalid_avm2_item::InvalidAvm2Item::new(
-            Some(std::rc::Rc::new(ins.dup())),
+        let item = InvalidAvm2Item::new(
+            Some(Rc::new(ins.dup())),
             params.line_start_item.clone(),
             reason.clone(),
         );
         params.stack.finish_block(params.output);
         params.stack.clear();
-        params
-            .output
-            .push(crate::graph::item_arena::alloc_current(Box::new(item)));
+        params.output.push(alloc_current(Box::new(item)));
         return;
     }
     let Some(behavior) = behavior_for(ins.definition.code) else {

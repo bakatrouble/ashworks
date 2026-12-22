@@ -27,16 +27,24 @@ use super::direct_value_action_item::DirectValueActionItem;
 use super::get_variable_action_item::GetVariableActionItem;
 use super::set_type_action_item::SetTypeActionItem;
 use super::store_register_action_item::StoreRegisterActionItem;
+use crate::graph::graph_target_item::helpers::objects_value_equals_rc;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Set variable (Java `SetVariableActionItem`).
 #[derive(Debug)]
 pub struct SetVariableActionItem {
     action_item: ActionItemBase,
     /// Variable name item (Java `name`).
-    pub name: crate::graph::item_arena::ItemId,
+    pub name: ItemId,
     /// Compound-assignment right side (Java
     /// `compoundValue`).
-    pub compound_value: Option<crate::graph::item_arena::ItemId>,
+    pub compound_value: Option<ItemId>,
     /// Compound operator text (Java
     /// `compoundOperator`).
     pub compound_operator: Option<String>,
@@ -51,7 +59,7 @@ impl SetVariableActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             name: arena.copy_subtree(self.name),
@@ -83,10 +91,10 @@ impl SetVariableActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        name: crate::graph::item_arena::ItemId,
-        value: crate::graph::item_arena::ItemId,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        name: ItemId,
+        value: ItemId,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_value(
@@ -112,8 +120,8 @@ impl SetVariableActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
-        crate::graph::unit_arena::must_rc(
+    pub fn value(&self) -> ItemRc {
+        must_rc(
             self.action_item
                 .base
                 .value
@@ -129,7 +137,7 @@ impl SetVariableActionItem {
     }
 
     fn is_valid_name(&self, local_data: &LocalData) -> bool {
-        match crate::graph::unit_arena::must_rc(self.name)
+        match must_rc(self.name)
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
         {
@@ -151,10 +159,7 @@ impl GraphTargetItem for SetVariableActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -192,23 +197,20 @@ impl GraphTargetItem for SetVariableActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
-        ret.extend(
-            crate::graph::item_arena::with_item(self.name, |item| item.get_needed_sources())
-                .unwrap_or_default(),
-        );
+        ret.extend(with_item(self.name, |item| item.get_needed_sources()).unwrap_or_default());
         ret.extend(self.value().get_needed_sources());
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if self.is_valid_name(local_data) || self.result_needed() {
-            let name_text = crate::graph::unit_arena::must_rc(self.name)
+            let name_text = must_rc(self.name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_default(|item| item.to_string_no_quotes(local_data));
             let tail: String = if let Some(operator) = &self.compound_operator {
                 let value_toks: String = self.compound_value.map_or_default(|__value_id| {
-                    crate::graph::item_arena::with_item(__value_id, |compound| {
+                    with_item(__value_id, |compound| {
                         compound.tokens(local_data).render_as2()
                     })
                     .unwrap_or_default()
@@ -222,10 +224,7 @@ impl GraphTargetItem for SetVariableActionItem {
         }
         ItemTokens::literal_as2(&format!(
             "set({},{})",
-            crate::graph::item_arena::with_item(self.name, |item| item
-                .tokens(local_data)
-                .render_as2())
-            .unwrap_or_default(),
+            with_item(self.name, |item| item.tokens(local_data).render_as2()).unwrap_or_default(),
             self.value().tokens(local_data).render_as2()
         ))
     }
@@ -242,18 +241,15 @@ impl GraphTargetItem for SetVariableActionItem {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<SetVariableActionItem>() {
             Some(other_item) => {
-                crate::graph::item_arena::with_item(self.name, |item| {
-                    item.item_equals(&crate::graph::unit_arena::must_rc(other_item.name))
+                with_item(self.name, |item| {
+                    item.item_equals(&must_rc(other_item.name))
                 })
                 .unwrap_or_default()
                     && self.value().item_equals(&other_item.value())
@@ -262,31 +258,22 @@ impl GraphTargetItem for SetVariableActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<SetVariableActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.name, other_item.name)
-                    && crate::graph::graph_target_item::helpers::objects_value_equals_rc(
-                        &self.value(),
-                        &other_item.value(),
-                    )
+                    && objects_value_equals_rc(&self.value(), &other_item.value())
             }
             None => false,
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -302,8 +289,8 @@ impl ActionItem for SetVariableActionItem {
 }
 
 impl SetTypeActionItem for SetVariableActionItem {
-    fn get_object(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(GetVariableActionItem::new(
+    fn get_object(&self) -> ItemId {
+        alloc_current(Box::new(GetVariableActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             self.name,
@@ -314,7 +301,7 @@ impl SetTypeActionItem for SetVariableActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    fn get_value(&self) -> crate::graph::item_arena::ItemId {
+    fn get_value(&self) -> ItemId {
         self.action_item
             .base
             .value
@@ -329,15 +316,15 @@ impl SetTypeActionItem for SetVariableActionItem {
         self.temp_register
     }
 
-    fn set_value(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_value(&mut self, value: ItemId) {
         self.action_item.base.value = Some(value);
     }
 
-    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
-        self.compound_value.map(crate::graph::unit_arena::must_rc)
+    fn get_compound_value(&self) -> Option<ItemRc> {
+        self.compound_value.map(must_rc)
     }
 
-    fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>) {
+    fn set_compound_value(&mut self, value: Option<ItemId>) {
         self.compound_value = value;
     }
 

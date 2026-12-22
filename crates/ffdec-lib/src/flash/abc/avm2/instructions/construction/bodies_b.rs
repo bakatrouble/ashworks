@@ -13,15 +13,22 @@ pub mod construct_prop_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConstructProp;
     use crate::flash::abc::avm2::instructions::construction::construct_ins::walk_xml;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
         multiname_required_stack_size_abc, resolve_multiname_translate,
     };
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
     use crate::flash::abc::avm2::model::construct_prop_avm2_item::ConstructPropAvm2Item;
     use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
     use crate::flash::abc::avm2::model::reg_exp_avm2_item::RegExpAvm2Item;
     use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
     use crate::flash::abc::avm2::model::xml_avm2_item::XmlAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::item_arena::with_item;
+    use crate::graph::unit_arena::must_rc;
 
     /// ConstructProp instruction behavior (Java
     /// `ConstructPropIns`).
@@ -29,15 +36,9 @@ pub mod construct_prop_ins {
 
     impl InsBehavior for ConstructPropIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConstructProp,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConstructProp,
-                )
-            })
+            instruction_set_at(ConstructProp)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConstructProp))
         }
 
         // Java execute body is commented out upstream and
@@ -50,7 +51,7 @@ pub mod construct_prop_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
@@ -72,7 +73,7 @@ pub mod construct_prop_ins {
                 let mut xml_lines = Vec::new();
                 if walk_xml(args[0], &mut xml_lines) {
                     ctx.stack.push_auto(
-                        crate::graph::item_arena::alloc_current(Box::new(XmlAvm2Item::new(
+                        alloc_current(Box::new(XmlAvm2Item::new(
                             Some(ctx.ins_rc()),
                             ctx.line_start_instruction.clone(),
                             xml_lines,
@@ -94,25 +95,25 @@ pub mod construct_prop_ins {
             });
             if is_reg_exp
                 && !args.is_empty()
-                && crate::graph::item_arena::with_item(args[0], |i| {
+                && with_item(args[0], |i| {
                     i.as_any().downcast_ref::<StringAvm2Item>().is_some()
                 })
                 .unwrap_or_default()
                 && (args.len() == 1
                     || (args.len() == 2
-                        && crate::graph::item_arena::with_item(args[1], |i| {
+                        && with_item(args[1], |i| {
                             i.as_any().downcast_ref::<StringAvm2Item>().is_some()
                         })
                         .unwrap_or_default()))
             {
-                let pattern = crate::graph::item_arena::with_item(args[0], |i| {
+                let pattern = with_item(args[0], |i| {
                     i.as_any()
                         .downcast_ref::<StringAvm2Item>()
                         .map_or_else(String::new, |item| item.value.clone())
                 })
                 .unwrap_or_default();
                 let modifiers = if args.len() == 2 {
-                    crate::graph::item_arena::with_item(args[1], |i| {
+                    with_item(args[1], |i| {
                         i.as_any()
                             .downcast_ref::<StringAvm2Item>()
                             .map_or_else(String::new, |item| item.value.clone())
@@ -122,7 +123,7 @@ pub mod construct_prop_ins {
                     String::new()
                 };
                 ctx.stack.push_auto(
-                    crate::graph::item_arena::alloc_current(Box::new(RegExpAvm2Item::new(
+                    alloc_current(Box::new(RegExpAvm2Item::new(
                         pattern,
                         modifiers,
                         Some(ctx.ins_rc()),
@@ -134,14 +135,10 @@ pub mod construct_prop_ins {
                 return;
             }
 
-            let resolution = crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type(
-                    ctx,
-                    obj,
-                    &multiname,
-                );
+            let resolution = resolve_property_type(ctx, obj, &multiname);
             let (is_static, type_item) = (resolution.is_static, Some(resolution.type_item));
 
-            if crate::graph::unit_arena::must_rc(obj)
+            if must_rc(obj)
                 .as_any()
                 .downcast_ref::<FindPropertyAvm2Item>()
                 .is_some()
@@ -149,11 +146,11 @@ pub mod construct_prop_ins {
                 multiname.property = false;
             }
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ConstructPropAvm2Item::new(
+                alloc_current(Box::new(ConstructPropAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     obj,
-                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    alloc_current(Box::new(multiname)),
                     args,
                     type_item,
                     is_static,
@@ -203,7 +200,11 @@ pub mod construct_super_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConstructSuper;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::construct_super_avm2_item::ConstructSuperAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// ConstructSuper instruction behavior (Java
     /// `ConstructSuperIns`).
@@ -211,15 +212,9 @@ pub mod construct_super_ins {
 
     impl InsBehavior for ConstructSuperIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConstructSuper,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConstructSuper,
-                )
-            })
+            instruction_set_at(ConstructSuper)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConstructSuper))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
@@ -228,7 +223,7 @@ pub mod construct_super_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
@@ -237,14 +232,12 @@ pub mod construct_super_ins {
             }
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack
-                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                    ConstructSuperAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        obj,
-                        args,
-                    ),
-                )));
+                .add_to_output(alloc_current(Box::new(ConstructSuperAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    obj,
+                    args,
+                ))));
         }
 
         fn execute(
@@ -287,7 +280,10 @@ pub mod new_activation_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::NewActivation;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// NewActivation instruction behavior (Java
     /// `NewActivationIns`).
@@ -295,25 +291,17 @@ pub mod new_activation_ins {
 
     impl InsBehavior for NewActivationIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::NewActivation,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::NewActivation,
-                )
-            })
+            instruction_set_at(NewActivation)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(NewActivation))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    NewActivationAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                    ),
-                )));
+                .push(alloc_current(Box::new(NewActivationAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                ))));
         }
 
         fn stack_push_count(

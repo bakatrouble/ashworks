@@ -31,6 +31,9 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::{direct_value, read_value, value_content_length, value_to_string};
+use crate::flash::action::swf4::translate::line_of;
+use crate::flash::action::swf4::translate::src_of;
+use crate::graph::item_arena::alloc_current;
 
 /// PushSetMember action (Java `ActionPushSetMember`).
 #[derive(Debug, Clone)]
@@ -190,8 +193,8 @@ impl Action for ActionPushSetMember {
         _static_operation: i32,
         _path: &str,
     ) {
-        let src = crate::flash::action::swf4::translate::src_of(self);
-        let line = crate::flash::action::swf4::translate::line_of(local_data);
+        let src = src_of(self);
+        let line = line_of(local_data);
         let member_item = direct_value(
             src.as_ref(),
             line.as_ref(),
@@ -210,8 +213,8 @@ impl Action for ActionPushSetMember {
         stack.move_to_stack(output);
         handle_set_member(
             false,
-            crate::graph::item_arena::alloc_current(Box::new(value_item)),
-            crate::graph::item_arena::alloc_current(Box::new(member_item)),
+            alloc_current(Box::new(value_item)),
+            alloc_current(Box::new(member_item)),
             object,
             &src,
             &line,

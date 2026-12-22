@@ -21,6 +21,12 @@ use super::{
     ResettableLocalRegs, is_get_local, is_set_local, local_reserved_count, new_local_data,
     register_id, required_pops,
 };
+use crate::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes::remove_zero_jumps;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::fast_hash_map;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
 
 fn jump_targets(code: &Avm2Code) -> Vec<i32> {
     let mut ret = Vec::new();
@@ -53,16 +59,13 @@ pub fn remove_obfuscation_ifs(
     if code.code.is_empty() {
         return;
     }
-    let mut static_regs: crate::graph::fast_hasher::FastHashMap<
-        i32,
-        crate::graph::item_arena::ItemId,
-    > = crate::graph::fast_hasher::fast_hash_map();
+    let mut static_regs: FastHashMap<i32, ItemId> = fast_hash_map();
     let mut static_reg_ir = HashMap::new();
     for ins in inline_ins {
         if is_get_local(ins.definition.code) {
             static_regs.insert(
                 register_id(ins),
-                crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(
+                alloc_current(Box::new(UndefinedAvm2Item::new(
                     Some(Rc::new(ins.dup())),
                     None,
                 ))),
@@ -97,8 +100,8 @@ pub fn remove_obfuscation_ifs(
                 }
                 let inline_hit = inline_ins.iter().any(|candidate| {
                     candidate.definition.code == ins.definition.code
-                        && crate::graph::graph_source_item::GraphSourceItem::get_address(candidate)
-                            == crate::graph::graph_source_item::GraphSourceItem::get_address(ins)
+                        && GraphSourceItem::get_address(candidate)
+                            == GraphSourceItem::get_address(ins)
                 });
                 let static_hit = is_get_local(ins.definition.code)
                     && static_regs.contains_key(&register_id(ins));
@@ -148,10 +151,7 @@ pub fn remove_obfuscation_ifs(
         let branches_changed = replacements.flush_branches(body);
         if branches_changed {
             replacements.code_ref_mut().remove_dead_code(body);
-            crate::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes::remove_zero_jumps(
-                replacements.code_ref_mut(),
-                body,
-            );
+            remove_zero_jumps(replacements.code_ref_mut(), body);
             important_offsets = None;
             targets = jump_targets(replacements.code_ref());
         } else {

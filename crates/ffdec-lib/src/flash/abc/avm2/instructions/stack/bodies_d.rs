@@ -15,32 +15,36 @@ pub mod push_true_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushTrue;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::model::true_item::TrueItem;
+    use crate::graph::unit_arena::alloc_source_current;
 
     /// Push-true instruction behavior (Java `PushTrueIns`).
     pub struct PushTrueIns;
 
     impl InsBehavior for PushTrueIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushTrue,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushTrue,
-                )
-            })
+            instruction_set_at(PushTrue)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushTrue))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push_auto(crate::graph::item_arena::alloc_current(Box::new(crate::graph::model::true_item::TrueItem::new(
-                    Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
-                    Some(crate::graph::unit_arena::alloc_source_current(ctx.ins_rc())),
+            ctx.stack.push_auto(
+                alloc_current(Box::new(TrueItem::new(
+                    Some(Avm2GraphTargetDialect::instance()),
+                    Some(alloc_source_current(ctx.ins_rc())),
                     ctx.line_start_instruction
                         .clone()
-                        .map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
-                ))), ctx.local_data, crate::ir::Dialect::As3);
+                        .map(|ins| alloc_source_current(ins)),
+                ))),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn execute(
@@ -85,27 +89,25 @@ pub mod push_uint_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushUInt;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::stack::push_integer_type_ins::PushIntegerTypeIns;
     use crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Push-uint instruction behavior (Java `PushUIntIns`).
     pub struct PushUIntIns;
 
     impl InsBehavior for PushUIntIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushUInt,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushUInt,
-                )
-            })
+            instruction_set_at(PushUInt)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushUInt))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(DoubleValueAvm2Item::new(
+                alloc_current(Box::new(DoubleValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     f64::from(
@@ -147,10 +149,7 @@ pub mod push_uint_ins {
         }
     }
 
-    impl crate::flash::abc::avm2::instructions::stack::push_integer_type_ins::PushIntegerTypeIns
-        for PushUIntIns
-    {
-    }
+    impl PushIntegerTypeIns for PushUIntIns {}
 }
 
 pub mod push_undefined_ins {
@@ -168,27 +167,24 @@ pub mod push_undefined_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushUndefined;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Push-undefined instruction behavior (Java `PushUndefinedIns`).
     pub struct PushUndefinedIns;
 
     impl InsBehavior for PushUndefinedIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushUndefined,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushUndefined,
-                )
-            })
+            instruction_set_at(PushUndefined)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushUndefined))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(
+                alloc_current(Box::new(UndefinedAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                 ))),
@@ -236,23 +232,20 @@ pub mod push_with_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushWith;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::with_avm2_item::WithAvm2Item;
     use crate::flash::abc::avm2::model::with_object_avm2_item::WithObjectAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Push-with instruction behavior (Java `PushWithIns`).
     pub struct PushWithIns;
 
     impl InsBehavior for PushWithIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushWith,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushWith,
-                )
-            })
+            instruction_set_at(PushWith)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushWith))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -262,16 +255,13 @@ pub mod push_with_ins {
                 ctx.line_start_instruction.clone(),
                 value,
             ));
-            ctx.local_scope_stack
-                .push(crate::graph::item_arena::alloc_current(with_object));
+            ctx.local_scope_stack.push(alloc_current(with_object));
             ctx.stack
-                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                    WithAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        value,
-                    ),
-                )));
+                .add_to_output(alloc_current(Box::new(WithAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                ))));
         }
 
         fn stack_pop_count(

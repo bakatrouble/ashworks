@@ -20,6 +20,9 @@ use crate::graph::throw_state::ThrowState;
 use super::finally_switch_helpers::{
     get_local_register_id, is_get_local_ins, is_opcode, is_set_local_ins, set_local_register_id,
 };
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::fast_hash_map;
+use crate::graph::graph_part;
 
 /// Walks register usages from a part (Java
 /// `walkLocalRegsUsage`).
@@ -48,31 +51,28 @@ pub(super) fn walk_local_regs_usage(
     // O(1) per node instead of linear scans over visited and
     // every map value. The maps are immutable for
     // the walk's duration.
-    let mut visited_keys: HashSet<(i32, i32)> = visited
-        .iter()
-        .map(crate::graph::graph_part::part_key)
-        .collect();
+    let mut visited_keys: HashSet<(i32, i32)> = visited.iter().map(graph_part::part_key).collect();
     let finally_keys: HashSet<(i32, i32)> = local_data
         .finally_throw_parts
         .values()
-        .map(crate::graph::graph_part::part_key)
+        .map(graph_part::part_key)
         .collect();
     let ignored_keys: HashSet<(i32, i32)> = local_data
         .ignored_switches
         .values()
-        .map(crate::graph::graph_part::part_key)
+        .map(graph_part::part_key)
         .collect();
     let default_keys: HashSet<(i32, i32)> = local_data
         .default_parts
         .values()
-        .map(crate::graph::graph_part::part_key)
+        .map(graph_part::part_key)
         .collect();
     let mut throw_targets: HashMap<(i32, i32), Vec<GraphPartRef>> = HashMap::new();
     for throw_state in throw_states {
         if let Some(target) = &throw_state.target_part {
             for throwing in &throw_state.throwing_parts {
                 throw_targets
-                    .entry(crate::graph::graph_part::part_key(throwing))
+                    .entry(graph_part::part_key(throwing))
                     .or_default()
                     .push(target.clone());
             }
@@ -82,7 +82,7 @@ pub(super) fn walk_local_regs_usage(
     'loopq: while let Some((window_part, window_ip)) = queue.pop_front() {
         let part = window_part;
         let ip = window_ip;
-        let part_key = crate::graph::graph_part::part_key(&part);
+        let part_key = graph_part::part_key(&part);
 
         if visited_keys.contains(&part_key) && !part_eq(&part, start_part) {
             continue;
@@ -147,7 +147,7 @@ pub(super) fn walk_local_regs_usage(
             // stop on switch (Java `return` in try)
             enqueue_next_parts = false;
         } else if let Some(target_part) = local_data.finally_jump_target(&part) {
-            if default_keys.contains(&crate::graph::graph_part::part_key(&target_part)) {
+            if default_keys.contains(&graph_part::part_key(&target_part)) {
                 // okay, proceed to finally block:
                 // fall through to nextParts enqueue
             } else if target_part.borrow().next_parts.len() == 1 {
@@ -185,8 +185,7 @@ pub(super) fn calculate_local_regs_usage(
     all_parts: &[GraphPartRef],
 ) -> BTreeMap<i32, BTreeSet<i32>> {
     let mut set_local_pos_to_get_local_pos: BTreeMap<i32, BTreeSet<i32>> = BTreeMap::new();
-    let mut set_local_pos_to_register_id: crate::graph::fast_hasher::FastHashMap<i32, i32> =
-        crate::graph::fast_hasher::fast_hash_map();
+    let mut set_local_pos_to_register_id: FastHashMap<i32, i32> = fast_hash_map();
 
     for part in all_parts {
         let (start, end) = {

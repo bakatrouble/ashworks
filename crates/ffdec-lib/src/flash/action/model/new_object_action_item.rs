@@ -23,17 +23,23 @@ use super::action_item::{
     ActionItem, ActionItemBase, items_list_equals, items_list_value_equals, print_identifier,
     to_string_no_quotes_text,
 };
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// New object (Java `NewObjectActionItem`).
 #[derive(Debug)]
 pub struct NewObjectActionItem {
     action_item: ActionItemBase,
     /// Resolved object (Java `resolvedObject`).
-    pub resolved_object: Option<crate::graph::item_arena::ItemId>,
+    pub resolved_object: Option<ItemId>,
     /// Constructor name item (Java `objectName`).
-    pub object_name: crate::graph::item_arena::ItemId,
+    pub object_name: ItemId,
     /// Arguments (Java `arguments`).
-    pub arguments: Vec<crate::graph::item_arena::ItemId>,
+    pub arguments: Vec<ItemId>,
 }
 
 impl NewObjectActionItem {
@@ -41,7 +47,7 @@ impl NewObjectActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             resolved_object: self.resolved_object.map(|id| arena.copy_subtree(id)),
@@ -73,10 +79,10 @@ impl NewObjectActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
-        object_name: crate::graph::item_arena::ItemId,
-        arguments: Vec<crate::graph::item_arena::ItemId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+        object_name: ItemId,
+        arguments: Vec<ItemId>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -100,10 +106,7 @@ impl GraphTargetItem for NewObjectActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -132,31 +135,24 @@ impl GraphTargetItem for NewObjectActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         ret.extend(
-            crate::graph::item_arena::with_item(self.object_name, |item| item.get_needed_sources())
-                .unwrap_or_default(),
+            with_item(self.object_name, |item| item.get_needed_sources()).unwrap_or_default(),
         );
         for arg in &self.arguments {
-            ret.extend(
-                crate::graph::item_arena::with_item(*arg, |item| item.get_needed_sources())
-                    .unwrap_or_default(),
-            );
+            ret.extend(with_item(*arg, |item| item.get_needed_sources()).unwrap_or_default());
         }
         ret
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = print_identifier(&to_string_no_quotes_text(
-            &**crate::graph::unit_arena::must_rc(self.object_name),
+            &**must_rc(self.object_name),
             local_data,
         ));
         let args_toks: Vec<String> = self
             .arguments
             .iter()
             .map(|arg| {
-                crate::graph::item_arena::with_item(*arg, |item| {
-                    item.tokens(local_data).render_as2()
-                })
-                .unwrap_or_default()
+                with_item(*arg, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
             })
             .collect();
         ItemTokens::literal_as2(&format!("new {name}({})", args_toks.join(",")))
@@ -170,18 +166,15 @@ impl GraphTargetItem for NewObjectActionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<NewObjectActionItem>() {
             Some(other_item) => {
-                crate::graph::item_arena::with_item(self.object_name, |item| {
-                    item.item_equals(&crate::graph::unit_arena::must_rc(other_item.object_name))
+                with_item(self.object_name, |item| {
+                    item.item_equals(&must_rc(other_item.object_name))
                 })
                 .unwrap_or_default()
                     && items_list_equals(&self.arguments, &other_item.arguments)
@@ -190,7 +183,7 @@ impl GraphTargetItem for NewObjectActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<NewObjectActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.object_name, other_item.object_name)
@@ -200,18 +193,12 @@ impl GraphTargetItem for NewObjectActionItem {
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

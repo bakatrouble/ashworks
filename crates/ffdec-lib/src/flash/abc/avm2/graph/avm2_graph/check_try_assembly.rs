@@ -22,6 +22,8 @@ use crate::ir::print_arena::{StmtList, sl_push};
 use crate::ir::{Catch, Stmt};
 
 use super::Avm2Graph;
+use crate::graph::item_arena::alloc_current;
+use crate::ir::process_ifs::process_ifs;
 
 /// Assembly inputs (Java `checkTry` locals).
 pub(super) struct AssemblyCtx {
@@ -113,7 +115,7 @@ impl Avm2Graph {
             let parent_catch_commands = vec![std::mem::take(&mut finally_target_items)];
             let parent_catched: Vec<Exception> = finally_exception.clone().into_iter().collect();
             let parent_try_commands = if catched_exceptions.is_empty()
-                && matches!(&try_stmt, Stmt::Try { finally, .. } if finally.as_ref().is_none_or(std::vec::Vec::is_empty))
+                && matches!(&try_stmt, Stmt::Try { finally, .. } if finally.as_ref().is_none_or(Vec::is_empty))
             {
                 match &mut try_stmt {
                     Stmt::Try { body, .. } => std::mem::take(body),
@@ -139,9 +141,7 @@ impl Avm2Graph {
             if catches_empty && finally_nonempty && inner_is_try {
                 let sub_finally_empty = match &try_stmt {
                     Stmt::Try { body, .. } => match &body[0] {
-                        Stmt::Try { finally, .. } => {
-                            finally.as_ref().is_none_or(std::vec::Vec::is_empty)
-                        }
+                        Stmt::Try { finally, .. } => finally.as_ref().is_none_or(Vec::is_empty),
                         _ => false,
                     },
                     _ => false,
@@ -183,18 +183,18 @@ impl Avm2Graph {
 
         //----- Merge continues from catches/try BEGIN
         if let Stmt::Try { body, .. } = &mut try_stmt {
-            crate::ir::process_ifs::process_ifs(body, graph.do_not_process_ifs);
+            process_ifs(body, graph.do_not_process_ifs);
         }
         if let Stmt::Try {
             finally: Some(finally_commands),
             ..
         } = &mut try_stmt
         {
-            crate::ir::process_ifs::process_ifs(finally_commands, graph.do_not_process_ifs);
+            process_ifs(finally_commands, graph.do_not_process_ifs);
         }
         if let Stmt::Try { catches, .. } = &mut try_stmt {
             for catch in catches.iter_mut() {
-                crate::ir::process_ifs::process_ifs(&mut catch.body, graph.do_not_process_ifs);
+                process_ifs(&mut catch.body, graph.do_not_process_ifs);
             }
         }
 
@@ -270,9 +270,7 @@ impl Avm2Graph {
                     })
             };
             if double_push {
-                stack.push(crate::graph::item_arena::alloc_current(Box::new(
-                    AnyItem::new(),
-                )));
+                stack.push(alloc_current(Box::new(AnyItem::new())));
             }
             let after_clone = after.clone();
             graph.print_graph_inner(

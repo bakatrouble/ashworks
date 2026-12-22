@@ -16,6 +16,10 @@ use super::direct_value_action_item::DirectValueActionItem;
 use super::function_action_item::FunctionActionItem;
 use super::get_member_action_item::GetMemberActionItem;
 use super::get_variable_action_item::GetVariableActionItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// AS2 class member scope (Java `As2ClassMemberScope`).
 #[derive(Debug, Clone)]
@@ -30,7 +34,7 @@ impl As2ClassMemberScope {
     /// set (Java `(GraphTargetItem, Set<String>)`
     /// constructor).
     #[must_use]
-    pub fn new(class_name: crate::graph::item_arena::ItemId, members: HashSet<String>) -> Self {
+    pub fn new(class_name: ItemId, members: HashSet<String>) -> Self {
         Self {
             class_path: path(class_name),
             members,
@@ -47,9 +51,9 @@ impl As2ClassMemberScope {
         names.extend(function.param_names.iter().cloned());
         names.extend(function.reg_names.values().cloned());
         let mut visitor = ShadowVisitor { names: &mut names };
-        if crate::graph::item_arena::current_arena().is_some() {
+        if current_arena().is_some() {
             for id in function.actions.clone() {
-                let action_rc = crate::graph::unit_arena::must_rc(id);
+                let action_rc = must_rc(id);
                 if visitor.visit(id) {
                     visit_recursively(&**action_rc, &mut visitor);
                 }
@@ -96,15 +100,11 @@ impl As2ClassMemberScope {
     /// Whether `object.member` may print shortened
     /// (Java static `canShorten`).
     #[must_use]
-    pub fn can_shorten(
-        object: crate::graph::item_arena::ItemId,
-        member: crate::graph::item_arena::ItemId,
-        local_data: &LocalData,
-    ) -> bool {
+    pub fn can_shorten(object: ItemId, member: ItemId, local_data: &LocalData) -> bool {
         let Some(scope) = &local_data.as2_class_member_scope else {
             return false;
         };
-        let Some(name) = crate::graph::item_arena::with_item(member, |item| {
+        let Some(name) = with_item(member, |item| {
             item.as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .filter(|direct| direct.is_string())
@@ -131,15 +131,15 @@ struct ShadowVisitor<'a> {
 }
 
 impl GraphTargetVisitorInterface for ShadowVisitor<'_> {
-    fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool {
-        let item_rc = crate::graph::unit_arena::must_rc(item);
+    fn visit(&mut self, item: ItemId) -> bool {
+        let item_rc = must_rc(item);
         let item = &**item_rc;
         if let Some(inner) = item.as_any().downcast_ref::<FunctionActionItem>() {
             self.names.insert(inner.function_name.clone());
             return false;
         }
         if let Some(define) = item.as_any().downcast_ref::<DefineLocalActionItem>()
-            && let Some(dv) = crate::graph::unit_arena::must_rc(define.name)
+            && let Some(dv) = must_rc(define.name)
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
             && dv.is_string()
@@ -154,18 +154,17 @@ impl GraphTargetVisitorInterface for ShadowVisitor<'_> {
 /// Dotted path of an item chain (Java private static
 /// `path`); `None` where Java returns `null`.
 #[must_use]
-pub fn path(item: crate::graph::item_arena::ItemId) -> Option<Vec<String>> {
+pub fn path(item: ItemId) -> Option<Vec<String>> {
     let mut result: Vec<String> = Vec::new();
     let mut current = item;
-    while let Some((member_name, object_id)) =
-        crate::graph::item_arena::with_item(current, |item| {
-            item.as_any()
-                .downcast_ref::<GetMemberActionItem>()
-                .map(|member| (member.member_name, member.object))
-        })
-        .flatten()
+    while let Some((member_name, object_id)) = with_item(current, |item| {
+        item.as_any()
+            .downcast_ref::<GetMemberActionItem>()
+            .map(|member| (member.member_name, member.object))
+    })
+    .flatten()
     {
-        let name_opt = crate::graph::item_arena::with_item(member_name, |item| {
+        let name_opt = with_item(member_name, |item| {
             item.as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .filter(|direct| direct.is_string())
@@ -175,12 +174,12 @@ pub fn path(item: crate::graph::item_arena::ItemId) -> Option<Vec<String>> {
         result.insert(0, name_opt);
         current = object_id;
     }
-    let root = crate::graph::item_arena::with_item(current, |item| {
+    let root = with_item(current, |item| {
         if let Some(variable) = item.as_any().downcast_ref::<VariableActionItem>() {
             return Some(variable.get_variable_name().to_string());
         }
         let variable = item.as_any().downcast_ref::<GetVariableActionItem>()?;
-        crate::graph::item_arena::with_item(variable.name, |name_item| {
+        with_item(variable.name, |name_item| {
             name_item
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()

@@ -25,6 +25,13 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use crate::flash::abc::avm2::model::in_avm2_item::InAvm2Item;
+use crate::graph::graph_target_item::block_tokens_ids;
+use crate::graph::graph_target_item::objects_value_equals;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::unit_arena::alloc_source_current;
 
 /// for each loop item (Java `ForEachInAVM2Item`).
 #[derive(Debug)]
@@ -42,7 +49,7 @@ impl ForEachInAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             loop_base: self.loop_base.clone(),
             expression: Box::new(self.expression.arena_copy_mapped(arena)),
@@ -82,8 +89,8 @@ impl ForEachInAvm2Item {
         commands: Option<Vec<ItemId>>,
     ) -> Self {
         Self::new_with_src(
-            instruction.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
-            line_start_ins.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+            instruction.map(|ins| alloc_source_current(ins)),
+            line_start_ins.map(|ins| alloc_source_current(ins)),
             loop_,
             expression,
             commands,
@@ -95,8 +102,8 @@ impl ForEachInAvm2Item {
     /// replacing a `WhileItem`, whose sources are untyped).
     #[must_use]
     pub fn new_with_src(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         loop_: LoopRef,
         expression: Box<InAvm2Item>,
         commands: Option<Vec<ItemId>>,
@@ -187,10 +194,7 @@ impl GraphTargetItem for ForEachInAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -203,9 +207,7 @@ impl GraphTargetItem for ForEachInAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(crate::graph::item_arena::alloc_current(Box::new(
-            (*self.expression).arena_copy(),
-        )));
+        visitor.visit(alloc_current(Box::new((*self.expression).arena_copy())));
         if let Some(commands) = &self.commands
             && let Some(arena) = current_arena()
         {
@@ -217,9 +219,7 @@ impl GraphTargetItem for ForEachInAvm2Item {
     }
 
     fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(crate::graph::item_arena::alloc_current(Box::new(
-            (*self.expression).arena_copy(),
-        )));
+        visitor.visit(alloc_current(Box::new((*self.expression).arena_copy())));
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -229,9 +229,7 @@ impl GraphTargetItem for ForEachInAvm2Item {
             String::new()
         };
         let commands: &[ItemId] = self.commands.as_deref().unwrap_or(&[]);
-        let body_toks =
-            crate::graph::graph_target_item::block_tokens_ids(local_data, commands, None)
-                .render_as3();
+        let body_toks = block_tokens_ids(local_data, commands, None).render_as3();
         let expr_text = self.expression.tokens(local_data).render_as3();
         let for_toks = format!("for each({expr_text}) {body_toks}");
         if label_toks.is_empty() {
@@ -249,41 +247,28 @@ impl GraphTargetItem for ForEachInAvm2Item {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<ForEachInAvm2Item>()
             .is_some_and(|other_item| {
-                crate::graph::graph_target_item::objects_value_equals(
-                    crate::graph::item_arena::alloc_current(Box::new(
-                        (*self.expression).arena_copy(),
-                    )),
-                    crate::graph::item_arena::alloc_current(Box::new(
-                        (*other_item.expression).arena_copy(),
-                    )),
+                objects_value_equals(
+                    alloc_current(Box::new((*self.expression).arena_copy())),
+                    alloc_current(Box::new((*other_item.expression).arena_copy())),
                 )
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

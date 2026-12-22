@@ -26,12 +26,18 @@ use std::any::Any;
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
+use crate::flash::action::swf4::{ActionAnd, ActionDivide, ActionMultiply, ActionOr};
+use crate::flash::action::swf5::ActionBitLShift;
+use crate::flash::action::swf5::ActionBitRShift;
+use crate::flash::action::swf5::ActionBitURShift;
+use crate::flash::action::swf5::ActionModulo;
 use crate::flash::ecma::to_number_as2;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_BITWISESHIFT, PRECEDENCE_LOGICALAND, PRECEDENCE_LOGICALOR,
     PRECEDENCE_MULTIPLICATIVE, TargetBase,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::alloc_current;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
@@ -306,7 +312,7 @@ binary_op_item!(
         to_number_as2(left) * to_number_as2(right)
     ),
     TypeItem::unbounded_boxed(),
-    crate::flash::action::swf4::ActionMultiply,
+    ActionMultiply,
     "Multiply (Java `MultiplyActionItem`)."
 );
 binary_op_item!(
@@ -317,7 +323,7 @@ binary_op_item!(
     Some("Number".to_string()),
     divide_result,
     TypeItem::unbounded_boxed(),
-    crate::flash::action::swf4::ActionDivide,
+    ActionDivide,
     "Divide (Java `DivideActionItem`)."
 );
 binary_op_item!(
@@ -328,7 +334,7 @@ binary_op_item!(
     Some("Number".to_string()),
     modulo_result,
     TypeItem::unbounded_boxed(),
-    crate::flash::action::swf5::ActionModulo,
+    ActionModulo,
     "Modulo (Java `ModuloActionItem`)."
 );
 binary_op_item!(
@@ -339,7 +345,7 @@ binary_op_item!(
     Some("Boolean".to_string()),
     |left: &EcmaValue, right: &EcmaValue| EcmaValue::Bool(left.to_boolean() && right.to_boolean()),
     TypeItem::unbounded_boxed(),
-    crate::flash::action::swf4::ActionAnd,
+    ActionAnd,
     "Logical AND (Java `AndActionItem`)."
 );
 binary_op_item!(
@@ -349,8 +355,8 @@ binary_op_item!(
     Some("Boolean".to_string()),
     Some("Boolean".to_string()),
     |left: &EcmaValue, right: &EcmaValue| EcmaValue::Bool(left.to_boolean() || right.to_boolean()),
-    crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean())),
-    crate::flash::action::swf4::ActionOr,
+    alloc_current(Box::new(TypeItem::boolean())),
+    ActionOr,
     "Logical OR (Java `OrActionItem`)."
 );
 binary_op_item!(
@@ -363,7 +369,7 @@ binary_op_item!(
         left.to_int32() << (right.to_int32() & 31)
     )),
     TypeItem::unbounded_boxed(),
-    crate::flash::action::swf5::ActionBitLShift,
+    ActionBitLShift,
     "Left shift (Java `LShiftActionItem`)."
 );
 binary_op_item!(
@@ -376,7 +382,7 @@ binary_op_item!(
         left.to_int32() >> (right.to_int32() & 0x1f)
     )),
     TypeItem::unbounded_boxed(),
-    crate::flash::action::swf5::ActionBitRShift,
+    ActionBitRShift,
     "Right shift (Java `RShiftActionItem`)."
 );
 binary_op_item!(
@@ -387,6 +393,6 @@ binary_op_item!(
     Some("Number".to_string()),
     urshift_result,
     TypeItem::unbounded_boxed(),
-    crate::flash::action::swf5::ActionBitURShift,
+    ActionBitURShift,
     "Unsigned right shift (Java `URShiftActionItem`)."
 );

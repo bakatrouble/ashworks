@@ -27,6 +27,9 @@ use crate::graph::graph_source_item::GraphSourceItem;
 
 use super::ActionDefineFunctionPushRegistersCleaner;
 use super::helpers::{is_action, push_with_values, return_like, store_register_number, usize_at};
+use crate::flash::action::swf5::register::ActionStoreRegister;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::fast_hash_map;
 
 impl ActionDefineFunctionPushRegistersCleaner {
     /// Jump-separated shape (Java
@@ -46,8 +49,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
             return false;
         }
         let mut registers: Vec<i32> = Vec::new();
-        let mut pushes: crate::graph::fast_hasher::FastHashMap<i32, i32> =
-            crate::graph::fast_hasher::fast_hash_map();
+        let mut pushes: FastHashMap<i32, i32> = fast_hash_map();
         let mut prologue: HashSet<i32> = HashSet::new();
         let mut pos = follow_jumps(code, start, start, end, &mut prologue, false);
         while pos >= 0
@@ -95,8 +97,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
             if container_sizes(action).is_some() || store_size(action).is_some() {
                 return false;
             }
-            if !is_action::<crate::flash::action::swf5::register::ActionStoreRegister>(Some(action))
-            {
+            if !is_action::<ActionStoreRegister>(Some(action)) {
                 i += 1;
                 continue;
             }

@@ -15,6 +15,7 @@ use crate::flash::amf::amf3::traits::Traits;
 use crate::flash::amf::amf3::with_sub_values::WithSubValues;
 
 use super::Amf3ValueType;
+use crate::flash::exporters::amf::amf3::amf_to_string;
 
 /// AMF3 object type (Java `ObjectType`).
 #[derive(Debug, Clone, PartialEq)]
@@ -202,10 +203,6 @@ impl Amf3ValueType for ObjectType {}
 impl fmt::Display for ObjectType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let value = Amf3Value::Object(Rc::new(RefCell::new(self.clone())));
-        write!(
-            f,
-            "{}",
-            crate::flash::exporters::amf::amf3::amf_to_string(&value)
-        )
+        write!(f, "{}", amf_to_string(&value))
     }
 }

@@ -9,6 +9,7 @@ use crate::graph::graph_part::{GraphPartRef, part_eq};
 
 use super::Avm2Graph;
 use super::finally_switch_helpers::is_opcode;
+use crate::graph::graph_part::contains_part;
 
 fn state_of(states: &[(GraphPartRef, i32)], part: &GraphPartRef) -> i32 {
     states
@@ -54,7 +55,7 @@ impl Avm2Graph {
             let mut part = entry.clone();
             let mut guard: Vec<GraphPartRef> = Vec::new();
             while !part_eq(&part, &target) {
-                if crate::graph::graph_part::contains_part(&guard, &part) {
+                if contains_part(&guard, &part) {
                     return None;
                 }
                 guard.push(part.clone());
@@ -77,7 +78,7 @@ impl Avm2Graph {
     ) -> Option<GraphPartRef> {
         let mut current = part.clone();
         let mut visited: Vec<GraphPartRef> = Vec::new();
-        while !crate::graph::graph_part::contains_part(&visited, &current) {
+        while !contains_part(&visited, &current) {
             visited.push(current.clone());
             if self.part_is_switch_impl(&current) {
                 return Some(current);
@@ -101,7 +102,7 @@ impl Avm2Graph {
         let mut current = part.clone();
         let mut visited: Vec<GraphPartRef> = Vec::new();
         let mut pushed = false;
-        while !crate::graph::graph_part::contains_part(&visited, &current) {
+        while !contains_part(&visited, &current) {
             visited.push(current.clone());
             let (start, end, next_parts) = {
                 let borrowed = current.borrow();

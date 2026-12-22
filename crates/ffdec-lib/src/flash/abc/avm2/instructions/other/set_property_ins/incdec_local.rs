@@ -8,6 +8,7 @@
 //! that would NPE upstream on a missing
 //! `nameLocalReg` are skipped instead.
 
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
 use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
 use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
@@ -20,7 +21,13 @@ use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2I
 use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::current_arena;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_arena::with_item_mut;
 use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::must_rc;
 
 /// Shared segment inputs (Java locals).
 #[expect(
@@ -36,10 +43,8 @@ pub(super) struct LocalIncDec {
     pub(super) obj_reg: i32,
 }
 
-fn inc_dec(
-    item: crate::graph::item_arena::ItemId,
-) -> Option<(bool, crate::graph::item_arena::ItemId)> {
-    crate::graph::item_arena::with_item(item, |item| {
+fn inc_dec(item: ItemId) -> Option<(bool, ItemId)> {
+    with_item(item, |item| {
         if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
             return inc.base().value.map(|value| (true, value));
         }
@@ -52,12 +57,12 @@ fn inc_dec(
 }
 
 fn typed_src_line(
-    item: crate::graph::item_arena::ItemId,
+    item: ItemId,
 ) -> (
-    Option<std::rc::Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>>,
-    Option<std::rc::Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction>>,
+    Option<std::rc::Rc<Avm2Instruction>>,
+    Option<std::rc::Rc<Avm2Instruction>>,
 ) {
-    crate::graph::item_arena::with_item(item, |item| {
+    with_item(item, |item| {
         if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
             return (inc.typed_instruction(), inc.typed_line_start());
         }
@@ -69,7 +74,7 @@ fn typed_src_line(
     .unwrap_or_default()
 }
 
-pub(super) fn set_local_value(item: &SetLocalAvm2Item) -> Option<crate::graph::item_arena::ItemId> {
+pub(super) fn set_local_value(item: &SetLocalAvm2Item) -> Option<ItemId> {
     item.base().value
 }
 
@@ -77,46 +82,58 @@ pub(super) fn set_local_value(item: &SetLocalAvm2Item) -> Option<crate::graph::i
 /// getprop box (object/name replaced when present).
 pub(super) fn rewritten_getprop(
     get_prop: &GetPropertyAvm2Item,
-    obj_value: Option<crate::graph::item_arena::ItemId>,
-    name_value: Option<crate::graph::item_arena::ItemId>,
-) -> crate::graph::item_arena::ItemId {
+    obj_value: Option<ItemId>,
+    name_value: Option<ItemId>,
+) -> ItemId {
     let mut rewritten = get_prop.arena_copy();
     if let Some(obj_value) = obj_value {
         rewritten.object = obj_value;
     }
     if let Some(name_value) = name_value {
-        crate::graph::item_arena::with_item_mut(rewritten.property_name, |item| {
+        with_item_mut(rewritten.property_name, |item| {
             if let Some(fm) = item.as_any_mut().downcast_mut::<FullMultinameAvm2Item>() {
                 fm.name = Some(name_value);
             }
         });
     }
-    crate::graph::item_arena::alloc_current(Box::new(rewritten))
+    alloc_current(Box::new(rewritten))
 }
 
 pub(super) fn push_pre_post(
     ctx: &mut InsTranslateCtx,
-    inc_item: crate::graph::item_arena::ItemId,
+    inc_item: ItemId,
     is_increment: bool,
     post: bool,
-    property: crate::graph::item_arena::ItemId,
+    property: ItemId,
     to_output: bool,
 ) {
     let (src, line) = typed_src_line(inc_item);
-    let number = crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()));
+    let number = alloc_current(Box::new(TypeItem::number()));
     let new_item = match (is_increment, post) {
-        (true, false) => crate::graph::item_arena::alloc_current(Box::new(
-            PreIncrementAvm2Item::new(src.clone(), line.clone(), property, Some(number)),
-        )),
-        (false, false) => crate::graph::item_arena::alloc_current(Box::new(
-            PreDecrementAvm2Item::new(src.clone(), line.clone(), property, Some(number)),
-        )),
-        (true, true) => crate::graph::item_arena::alloc_current(Box::new(
-            PostIncrementAvm2Item::new(src, line, property, Some(number)),
-        )),
-        (false, true) => crate::graph::item_arena::alloc_current(Box::new(
-            PostDecrementAvm2Item::new(src, line, property, Some(number)),
-        )),
+        (true, false) => alloc_current(Box::new(PreIncrementAvm2Item::new(
+            src.clone(),
+            line.clone(),
+            property,
+            Some(number),
+        ))),
+        (false, false) => alloc_current(Box::new(PreDecrementAvm2Item::new(
+            src.clone(),
+            line.clone(),
+            property,
+            Some(number),
+        ))),
+        (true, true) => alloc_current(Box::new(PostIncrementAvm2Item::new(
+            src,
+            line,
+            property,
+            Some(number),
+        ))),
+        (false, true) => alloc_current(Box::new(PostDecrementAvm2Item::new(
+            src,
+            line,
+            property,
+            Some(number),
+        ))),
     };
     if to_output {
         ctx.stack.add_to_output(new_item);
@@ -130,21 +147,19 @@ pub(super) fn push_pre_post(
 pub(super) fn output_set_local(ctx: &InsTranslateCtx, back: usize) -> Option<SetLocalAvm2Item> {
     let index = ctx.output.len().checked_sub(back + 1)?;
     let id = ctx.output[index];
-    crate::graph::item_arena::current_arena().and_then(|arena| {
+    current_arena().and_then(|arena| {
         arena
             .borrow()
             .get(id)
             .as_any()
             .downcast_ref::<SetLocalAvm2Item>()
-            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+            .map(SetLocalAvm2Item::arena_copy)
     })
 }
 
 /// Unpack a SetLocal holding Inc/Dec(inner): returns
 /// (is_increment, inner, setlocal clone).
-pub(super) fn unpack_set_local_incdec(
-    set_local: &SetLocalAvm2Item,
-) -> Option<(bool, crate::graph::item_arena::ItemId)> {
+pub(super) fn unpack_set_local_incdec(set_local: &SetLocalAvm2Item) -> Option<(bool, ItemId)> {
     let value = set_local_value(set_local)?;
     inc_dec(value)
 }
@@ -205,25 +220,25 @@ fn seg3_with_result(
     let saved = ctx.stack.peek_rc().as_ref().and_then(|peek| {
         peek.as_any()
             .downcast_ref::<SetLocalAvm2Item>()
-            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+            .map(SetLocalAvm2Item::arena_copy)
     })?;
     let (is_increment, inner) = unpack_set_local_incdec(&saved)?;
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let inner_rc = must_rc(inner);
     let get_prop = inner_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()?
         .arena_copy();
-    let set_loc_obj = crate::graph::unit_arena::must_rc(get_prop.object)
+    let set_loc_obj = must_rc(get_prop.object)
         .as_any()
         .downcast_ref::<SetLocalAvm2Item>()?
         .arena_copy();
-    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let fm_rc = must_rc(get_prop.property_name);
     let fm = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>()?;
     let set_loc_name = fm.name.and_then(|__value_id| {
-        crate::graph::item_arena::with_item(__value_id, |name| {
-            name.as_any().downcast_ref::<SetLocalAvm2Item>().map(
-                crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy,
-            )
+        with_item(__value_id, |name| {
+            name.as_any()
+                .downcast_ref::<SetLocalAvm2Item>()
+                .map(SetLocalAvm2Item::arena_copy)
         })
         .unwrap_or_default()
     })?;
@@ -252,28 +267,30 @@ fn seg3_no_result(ctx: &mut InsTranslateCtx, regs: &LocalIncDec, name_reg: Optio
     let Some((is_increment, inner)) = unpack_set_local_incdec(&saved) else {
         return false;
     };
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
-    let Some(get_prop) = inner_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
-        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
-    ) else {
-        return false;
-    };
-    let Some(set_loc_obj) = crate::graph::unit_arena::must_rc(get_prop.object)
+    let inner_rc = must_rc(inner);
+    let Some(get_prop) = inner_rc
         .as_any()
-        .downcast_ref::<SetLocalAvm2Item>()
-        .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+        .downcast_ref::<GetPropertyAvm2Item>()
+        .map(GetPropertyAvm2Item::arena_copy)
     else {
         return false;
     };
-    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let Some(set_loc_obj) = must_rc(get_prop.object)
+        .as_any()
+        .downcast_ref::<SetLocalAvm2Item>()
+        .map(SetLocalAvm2Item::arena_copy)
+    else {
+        return false;
+    };
+    let fm_rc = must_rc(get_prop.property_name);
     let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
     let Some(set_loc_name) = fm.name.and_then(|name_id| {
-        crate::graph::item_arena::with_item(name_id, |name| {
-            name.as_any().downcast_ref::<SetLocalAvm2Item>().map(
-                crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy,
-            )
+        with_item(name_id, |name| {
+            name.as_any()
+                .downcast_ref::<SetLocalAvm2Item>()
+                .map(SetLocalAvm2Item::arena_copy)
         })
         .unwrap_or_default()
     }) else {

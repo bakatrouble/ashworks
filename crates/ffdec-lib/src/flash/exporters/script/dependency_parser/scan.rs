@@ -25,6 +25,9 @@ use super::method_info::parse_dependencies_from_method_info;
 use super::namespace::parse_dependencies_from_ns;
 use super::parse_dependencies_from_multiname_member;
 use super::scan_types::{parse_call_property_return_type, parse_outer_scope};
+use crate::flash::abc::avm2::instructions::alchemy_type_ins::alchemy_package;
+use crate::flash::abc::avm2::instructions::alchemy_type_ins::is_alchemy_type;
+use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 
 fn is_multiname_l(pool: &Avm2ConstantPool, index: i32) -> bool {
     matches!(
@@ -83,10 +86,8 @@ pub(super) fn scan_instructions(
             continue;
         }
 
-        if crate::flash::abc::avm2::instructions::alchemy_type_ins::is_alchemy_type(ins_code) {
-            let nimport =
-                crate::flash::abc::avm2::instructions::alchemy_type_ins::alchemy_package()
-                    .add_with_suffix(Some(ins.definition.name));
+        if is_alchemy_type(ins_code) {
+            let nimport = alchemy_package().add_with_suffix(Some(ins.definition.name));
             let dep_exp = Dependency::new(nimport, DependencyType::Expression);
             if !dependencies.contains(&dep_exp) {
                 dependencies.push(dep_exp);
@@ -241,10 +242,7 @@ pub(super) fn scan_instructions(
     }
 }
 
-fn is_followed_by_set_local(
-    instructions: &[crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction],
-    call_index: usize,
-) -> bool {
+fn is_followed_by_set_local(instructions: &[Avm2Instruction], call_index: usize) -> bool {
     for ins in instructions.iter().skip(call_index + 1) {
         match ins.definition.code {
             code if code == op::DebugLine || code == op::DebugFile || code == op::Debug => {}

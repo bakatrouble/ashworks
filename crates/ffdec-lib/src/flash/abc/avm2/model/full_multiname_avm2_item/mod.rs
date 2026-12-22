@@ -37,6 +37,11 @@ use crate::graph::type_item::TypeItem;
 use self::helpers::{objects_value_equals_opt, same_item_ref};
 use super::avm2_item::format_property::{through_duplicate_id, unwrap_local_reg_chain_id};
 use super::avm2_item::{Avm2ItemBase, objects_hash_code};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_tokens::ItemTokens;
 
 mod append;
 
@@ -48,9 +53,9 @@ pub struct FullMultinameAvm2Item {
     /// Multiname pool index (Java `multinameIndex`).
     pub multiname_index: i32,
     /// Runtime name item (Java `name`).
-    pub name: Option<crate::graph::item_arena::ItemId>,
+    pub name: Option<ItemId>,
     /// Runtime namespace item (Java `namespace`).
-    pub namespace: Option<crate::graph::item_arena::ItemId>,
+    pub namespace: Option<ItemId>,
     /// Property flag (Java `property`).
     pub property: bool,
     /// Resolved multiname name (Java
@@ -63,7 +68,7 @@ impl FullMultinameAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             multiname_index: self.multiname_index,
@@ -100,7 +105,7 @@ impl FullMultinameAvm2Item {
         line_start_ins: Option<Rc<Avm2Instruction>>,
         multiname_index: i32,
         resolved_multiname_name: Option<String>,
-        name: Option<crate::graph::item_arena::ItemId>,
+        name: Option<ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -141,8 +146,8 @@ impl FullMultinameAvm2Item {
         line_start_ins: Option<Rc<Avm2Instruction>>,
         multiname_index: i32,
         resolved_multiname_name: Option<String>,
-        name: Option<crate::graph::item_arena::ItemId>,
-        namespace: Option<crate::graph::item_arena::ItemId>,
+        name: Option<ItemId>,
+        namespace: Option<ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -201,7 +206,7 @@ impl FullMultinameAvm2Item {
         local_data.constants_avm2 = Some(constants_rc.clone());
         let constants_ref: &Avm2ConstantPool = &constants_rc;
         let cname = if let Some(name) = &self.name {
-            crate::graph::item_arena::with_item(*name, |item| item.tokens(&local_data))
+            with_item(*name, |item| item.tokens(&local_data))
                 .unwrap_or_default()
                 .render_as3()
         } else {
@@ -216,7 +221,7 @@ impl FullMultinameAvm2Item {
         };
         let mut cns = String::new();
         if let Some(namespace) = &self.namespace {
-            cns = crate::graph::item_arena::with_item(*namespace, |item| item.tokens(&local_data))
+            cns = with_item(*namespace, |item| item.tokens(&local_data))
                 .unwrap_or_default()
                 .render_as3();
         } else {
@@ -301,10 +306,7 @@ impl GraphTargetItem for FullMultinameAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -325,7 +327,7 @@ impl GraphTargetItem for FullMultinameAvm2Item {
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.tokens_full(local_data, false, None, false)
     }
 
@@ -333,10 +335,7 @@ impl GraphTargetItem for FullMultinameAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
@@ -344,7 +343,7 @@ impl GraphTargetItem for FullMultinameAvm2Item {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
@@ -356,18 +355,12 @@ impl GraphTargetItem for FullMultinameAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

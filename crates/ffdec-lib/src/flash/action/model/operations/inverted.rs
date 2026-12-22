@@ -3,11 +3,9 @@
 //! `com.jpexs.decompiler.flash.action.model.operations.Inverted`.
 
 /// Inverted interface (Java `Inverted`).
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 pub trait Inverted {
     /// Inverts the item (Java `invert(GraphSourceItem)`).
-    fn invert(
-        &self,
-        src: Option<crate::graph::item_arena::SourceId>,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId;
+    fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId;
 }

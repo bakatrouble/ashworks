@@ -12,6 +12,7 @@ use ash_xfl::{
 
 use crate::flash::types::filters::filter::Filter;
 use crate::flash::types::rgba::Rgba;
+use core::f64::consts::PI;
 
 fn hex(color: &Rgba) -> String {
     format!("#{:02X}{:02X}{:02X}", color.red, color.green, color.blue)
@@ -22,7 +23,7 @@ fn alpha_if_translucent(color: &Rgba) -> Option<f64> {
 }
 
 fn rad_to_deg(rad: f64) -> f64 {
-    rad * 180.0 / core::f64::consts::PI
+    rad * 180.0 / PI
 }
 
 fn bevel_type(on_top: bool, inner_shadow: bool) -> Option<String> {
@@ -159,16 +160,12 @@ const CONTRAST_MAP: [f64; 101] = [
 ];
 
 fn norm_hue(h: f64) -> i32 {
-    let h = if h.is_nan() {
-        -core::f64::consts::PI
-    } else {
-        h
-    };
+    let h = if h.is_nan() { -PI } else { h };
     #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) Math.round cast"
     )]
-    let mut ret = (h * 180.0 / core::f64::consts::PI).round() as i32;
+    let mut ret = (h * 180.0 / PI).round() as i32;
     while ret > 180 {
         ret -= 360;
     }
@@ -280,7 +277,7 @@ pub fn convert_from_matrix(matrix: &[f32]) -> (i32, i32, i32, i32) {
         / 717_495.0;
     let mut h = 2.0
         * (((-465.0 * a11 + 287.0 * a12 + 178.0 * a13 + sqrt_term) / (500.0 * (a12 - a13))).atan()
-            + core::f64::consts::PI);
+            + PI);
     let s = (1543.0
         * (-103_355_550.0 * a11 * a11 - 158_872_382.0 * a12 * a12 + 190_161_784.0 * a12 * a13
             - 134_644_952.0 * a13 * a13

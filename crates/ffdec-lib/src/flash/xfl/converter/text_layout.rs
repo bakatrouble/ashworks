@@ -8,6 +8,7 @@ use crate::flash::types::text_record::TextRecord;
 
 use super::context::Converter;
 use super::shape::UNIT_DIVISOR;
+use crate::flash::types::kerning_record::KerningRecord;
 
 /// Default font name fallback (Java
 /// `FontTag.getDefaultFontName` first
@@ -150,7 +151,7 @@ fn fill_layout(
     descent: i32,
     leading: i32,
     advances: &[i32],
-    kerning: &[crate::flash::types::kerning_record::KerningRecord],
+    kerning: &[KerningRecord],
     codes: &[i32],
 ) {
     if info.name == DEFAULT_FONT_NAME && !name.is_empty() {

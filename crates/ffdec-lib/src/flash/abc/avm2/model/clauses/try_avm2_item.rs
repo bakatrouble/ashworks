@@ -25,6 +25,10 @@ use crate::graph::type_item::TypeItem;
 
 use super::exception_avm2_item::{exception_type_name, exception_var_name};
 use crate::flash::abc::avm2::model::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::graph::graph_target_item::block_tokens_ids;
+use crate::graph::graph_target_item::objects_value_equals;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemRc;
 
 /// Try item (Java `TryAVM2Item`).
 #[derive(Debug)]
@@ -54,7 +58,7 @@ impl TryAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             try_commands: self
@@ -210,10 +214,7 @@ impl GraphTargetItem for TryAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -278,9 +279,7 @@ impl GraphTargetItem for TryAvm2Item {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         use std::fmt::Write as _;
         let try_commands: &[ItemId] = self.try_commands.as_deref().unwrap_or(&[]);
-        let try_toks =
-            crate::graph::graph_target_item::block_tokens_ids(local_data, try_commands, None)
-                .render_as3();
+        let try_toks = block_tokens_ids(local_data, try_commands, None).render_as3();
         let catch_toks: Vec<String> = self
             .catch_exceptions
             .iter()
@@ -295,9 +294,7 @@ impl GraphTargetItem for TryAvm2Item {
                 // spans dropped port-wide, text kept (6e-103).
                 let empty: &[ItemId] = &[];
                 let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);
-                let body_toks =
-                    crate::graph::graph_target_item::block_tokens_ids(local_data, commands, None)
-                        .render_as3();
+                let body_toks = block_tokens_ids(local_data, commands, None).render_as3();
                 format!(
                     "catch({local_name}:{}) {body_toks}",
                     exception_type_name(exception, local_data)
@@ -312,12 +309,7 @@ impl GraphTargetItem for TryAvm2Item {
             out.push_str(catch_tok);
         }
         if self.catch_exceptions.is_empty() || !finally_commands.is_empty() {
-            let body_toks = crate::graph::graph_target_item::block_tokens_ids(
-                local_data,
-                finally_commands,
-                None,
-            )
-            .render_as3();
+            let body_toks = block_tokens_ids(local_data, finally_commands, None).render_as3();
             let _ = write!(out, " finally {body_toks}");
         }
         ItemTokens::literal_as3(&out)
@@ -331,14 +323,11 @@ impl GraphTargetItem for TryAvm2Item {
         false
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         // Java has no equals override (identity); the
         // port compares the command lists structurally.
         other
@@ -354,25 +343,19 @@ impl GraphTargetItem for TryAvm2Item {
                 mine.len() == theirs.len()
                     && mine.iter().zip(theirs.iter()).all(|(a, b)| {
                         a.len() == b.len()
-                            && a.iter().zip(b.iter()).all(|(x, y)| {
-                                crate::graph::graph_target_item::objects_value_equals(*x, *y)
-                            })
+                            && a.iter()
+                                .zip(b.iter())
+                                .all(|(x, y)| objects_value_equals(*x, *y))
                     })
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

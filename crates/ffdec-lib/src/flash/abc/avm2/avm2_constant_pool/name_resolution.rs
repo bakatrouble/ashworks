@@ -39,6 +39,7 @@ use ash_abc_core::structured::Trait;
 use crate::graph::dotted_chain::DottedChain;
 
 use super::Avm2ConstantPool;
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
 
 /// Namespace kind: Namespace (Java `Namespace.KIND_NAMESPACE`).
 pub const KIND_NAMESPACE: i32 = 8;
@@ -109,13 +110,7 @@ fn strip_api_mark(name: &str) -> &str {
 /// the module doc).
 pub(crate) fn printable_identifier(name: &str) -> String {
     let mut used: HashSet<String> = HashSet::new();
-    crate::flash::identifiers_deobfuscation::print::print_identifier(
-        None,
-        &mut used,
-        true,
-        name,
-        &[],
-    )
+    print_identifier(None, &mut used, true, name, &[])
 }
 
 /// Whether the trait is a namespace slot/const (Java

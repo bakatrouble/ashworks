@@ -17,6 +17,7 @@ use crate::flash::types::has_character_id::HasCharacterId;
 use super::base::character_id_tag::CharacterIdTag;
 use super::base::character_tag::CharacterTag;
 use super::tag::Tag;
+use crate::flash::types::button_record::button_empty_frames;
 
 /// DefineButton2 tag (Java `DefineButton2Tag`).
 #[derive(Debug, Clone)]
@@ -144,7 +145,7 @@ impl DefineButton2Tag {
     /// `ButtonTag.getEmptyFrames`): states
     /// with no record.
     #[must_use]
-    pub fn get_empty_frames(&self) -> std::collections::HashSet<i32> {
-        crate::flash::types::button_record::button_empty_frames(&self.characters)
+    pub fn get_empty_frames(&self) -> HashSet<i32> {
+        button_empty_frames(&self.characters)
     }
 }

@@ -29,6 +29,9 @@ use crate::ir::{BinOp, Expr, ExprKind, ExprRef, Stmt};
 use super::super::action_local_data::ActionLocalData;
 use super::super::swf4::ActionJump;
 use super::ActionGraph;
+use crate::flash::action::action_second_pass::ActionSecondPassData;
+use crate::graph::unit_arena::must_source_rc;
+use crate::ir::process_switches::fix_switch_end;
 
 /// Finds a part containing an IP (Java `findPart`).
 fn find_part(ip: i32, all_parts: &[GraphPartRef]) -> Option<GraphPartRef> {
@@ -168,7 +171,7 @@ pub(super) fn check_impl(
             .as_any()
             .downcast_ref::<ActionLocalData>()
             .and_then(|data| data.action_second_pass_data.as_ref())
-            .map(crate::flash::action::action_second_pass::ActionSecondPassData::clone_payload)
+            .map(ActionSecondPassData::clone_payload)
     };
     if let Some(spd) = &second_pass_data {
         for si in 0..spd.switch_parts.len() {
@@ -213,7 +216,7 @@ pub(super) fn check_impl(
     let mut default_part = next_part.clone();
     let skip_jump_default = default_part.borrow().start >= 0
         && default_part.borrow().start < code.size()
-        && crate::graph::unit_arena::must_source_rc(code.get(default_part.borrow().start))
+        && must_source_rc(code.get(default_part.borrow().start))
             .source_as_any()
             .downcast_ref::<ActionJump>()
             .is_some()
@@ -240,7 +243,7 @@ pub(super) fn check_impl(
     // Legacy runs fixSwitchEnd a second time here (the
     // first run is inside handleSwitch).
     if let Stmt::Switch { cases, loop_id, .. } = &mut switch_stmt {
-        crate::ir::process_switches::fix_switch_end(cases, *loop_id);
+        fix_switch_end(cases, *loop_id);
     }
     let mut ret = sl_snapshot(output);
     ret.push(switch_stmt);

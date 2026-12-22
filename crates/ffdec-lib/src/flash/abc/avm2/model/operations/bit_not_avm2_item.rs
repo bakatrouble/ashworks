@@ -10,14 +10,21 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::item_rc;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::alloc_source_current;
 
 /// BitNotAvm2Item (Java `BitNotAVM2Item`).
 #[derive(Debug)]
@@ -30,7 +37,7 @@ impl BitNotAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             unary: self.unary.arena_copy_mapped(arena),
         }
@@ -54,13 +61,13 @@ impl BitNotAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        value: crate::graph::item_arena::ItemId,
+        value: ItemId,
     ) -> Self {
         Self {
             unary: UnaryOpItemBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
-                line_start_ins.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+                instruction.map(|ins| alloc_source_current(ins)),
+                line_start_ins.map(|ins| alloc_source_current(ins)),
                 PRECEDENCE_UNARY,
                 Some(value),
                 "~",
@@ -90,10 +97,7 @@ impl GraphTargetItem for BitNotAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -110,25 +114,21 @@ impl GraphTargetItem for BitNotAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: String = if let Some(value) = self
-            .unary
-            .get_value()
-            .and_then(crate::graph::item_arena::item_rc)
-        {
+        let value_toks: String = if let Some(value) = self.unary.get_value().and_then(item_rc) {
             let hex = value
-                    .as_any()
-                    .downcast_ref::<crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item>()
-                    .and_then(|int_item| {
-                        if int_item.value > 9 {
-                            let mut hex = format!("{:X}", int_item.value);
-                            if hex.len() % 2 == 1 {
-                                hex = format!("0{hex}");
-                            }
-                            Some(hex)
-                        } else {
-                            None
+                .as_any()
+                .downcast_ref::<IntegerValueAvm2Item>()
+                .and_then(|int_item| {
+                    if int_item.value > 9 {
+                        let mut hex = format!("{:X}", int_item.value);
+                        if hex.len() % 2 == 1 {
+                            hex = format!("0{hex}");
                         }
-                    });
+                        Some(hex)
+                    } else {
+                        None
+                    }
+                });
             if let Some(hex) = hex {
                 let text = format!("0x{hex}");
                 ItemTokens::literal_as3(&text).render_as3()
@@ -148,10 +148,7 @@ impl GraphTargetItem for BitNotAvm2Item {
         reason = "Java (long)(double)/(int)(double) casts mirror EcmaScript numeric conversion"
     )]
     fn get_result(&self) -> Option<EcmaValue> {
-        let value = self
-            .unary
-            .get_value()
-            .and_then(crate::graph::item_arena::item_rc)?;
+        let value = self.unary.get_value().and_then(item_rc)?;
         Some(EcmaValue::Number(
             !(value.get_result()?.to_number() as i64) as f64,
         ))
@@ -165,49 +162,40 @@ impl GraphTargetItem for BitNotAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::int()))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::int()))
     }
 
     fn needs_semicolon(&self) -> bool {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<BitNotAvm2Item>()
             .is_some_and(|other_item| self.unary.base_equals(&other_item.unary))
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<BitNotAvm2Item>()
             .is_some_and(|other_item| self.unary.base_value_equals(&other_item.unary))
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
 
 impl UnaryOp for BitNotAvm2Item {
-    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_value(&self) -> Option<ItemId> {
         self.unary.get_value()
     }
 

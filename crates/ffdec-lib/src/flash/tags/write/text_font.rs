@@ -15,13 +15,14 @@ use crate::flash::tags::define_font_name_tag::DefineFontNameTag;
 use crate::flash::tags::define_text_format_tag::DefineTextFormatTag;
 use crate::flash::tags::define_text_tag::DefineTextTag;
 use crate::flash::tags::define_text2_tag::DefineText2Tag;
+use crate::flash::types::matrix::Matrix;
 use crate::flash::types::rect::Rect;
 use crate::flash::types::text_record::TextRecord;
 
 fn write_static_text(
     character_id: i32,
     text_bounds: &Rect,
-    text_matrix: &crate::flash::types::matrix::Matrix,
+    text_matrix: &Matrix,
     text_records: &[TextRecord],
     text_num: i32,
     sos: &mut SwfOutputStream,

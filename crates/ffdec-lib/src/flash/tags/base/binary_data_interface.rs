@@ -243,8 +243,11 @@ impl DefineBinaryDataTag {
             let escaped = if export_name.starts_with("__Packages.") {
                 // Java `escapeExportname` __Packages arm:
                 // printable dotted chain, as3=false.
-                crate::graph::dotted_chain::DottedChain::parse_no_suffix(Some(export_name))
-                    .to_printable_string(&mut std::collections::HashSet::new(), None, false)
+                DottedChain::parse_no_suffix(Some(export_name)).to_printable_string(
+                    &mut HashSet::new(),
+                    None,
+                    false,
+                )
             } else {
                 format!("\"{}\"", escape_pcode_string(export_name))
             };

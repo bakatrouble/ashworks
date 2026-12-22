@@ -13,6 +13,7 @@
 
 use super::order2::Order2Curve;
 use super::order3::Order3Curve;
+use std::f64::consts::PI;
 
 impl Order3Curve {
     /// Parameter at `y` (Java `TforY`, with the
@@ -53,22 +54,10 @@ impl Order3Curve {
             let qn = -2.0 * q.sqrt();
             t = self.refine(a, b, c, y, qn * (theta / 3.0).cos() - a_3);
             if t < 0.0 {
-                t = self.refine(
-                    a,
-                    b,
-                    c,
-                    y,
-                    qn * ((theta + std::f64::consts::PI * 2.0) / 3.0).cos() - a_3,
-                );
+                t = self.refine(a, b, c, y, qn * ((theta + PI * 2.0) / 3.0).cos() - a_3);
             }
             if t < 0.0 {
-                t = self.refine(
-                    a,
-                    b,
-                    c,
-                    y,
-                    qn * ((theta - std::f64::consts::PI * 2.0) / 3.0).cos() - a_3,
-                );
+                t = self.refine(a, b, c, y, qn * ((theta - PI * 2.0) / 3.0).cos() - a_3);
             }
         } else {
             let mut rn = r;

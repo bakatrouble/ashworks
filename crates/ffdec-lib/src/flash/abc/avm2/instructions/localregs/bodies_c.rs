@@ -14,26 +14,23 @@ pub mod set_local2_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal2;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::SetLocalTypeIns;
+    use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::translate::translate_set_local;
 
     /// SetLocal2Ins instruction behavior (Java `SetLocal2Ins`).
     pub struct SetLocal2Ins;
 
     impl InsBehavior for SetLocal2Ins {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal2,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal2,
-                )
-            })
+            instruction_set_at(SetLocal2)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(SetLocal2))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::translate::translate_set_local(ctx, self.register_id(&ctx.ins));
+            translate_set_local(ctx, self.register_id(&ctx.ins));
         }
     }
 
@@ -56,26 +53,23 @@ pub mod set_local3_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal3;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::SetLocalTypeIns;
+    use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::translate::translate_set_local;
 
     /// SetLocal3Ins instruction behavior (Java `SetLocal3Ins`).
     pub struct SetLocal3Ins;
 
     impl InsBehavior for SetLocal3Ins {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal3,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal3,
-                )
-            })
+            instruction_set_at(SetLocal3)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(SetLocal3))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::translate::translate_set_local(ctx, self.register_id(&ctx.ins));
+            translate_set_local(ctx, self.register_id(&ctx.ins));
         }
     }
 
@@ -98,26 +92,23 @@ pub mod set_local_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::SetLocalTypeIns;
+    use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::translate::translate_set_local;
 
     /// SetLocalIns instruction behavior (Java `SetLocalIns`).
     pub struct SetLocalIns;
 
     impl InsBehavior for SetLocalIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::SetLocal,
-                )
-            })
+            instruction_set_at(SetLocal)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(SetLocal))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::translate::translate_set_local(ctx, self.register_id(&ctx.ins));
+            translate_set_local(ctx, self.register_id(&ctx.ins));
         }
     }
 

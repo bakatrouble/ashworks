@@ -19,6 +19,10 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::flash::action::execute::execute_action;
+use crate::flash::action::local_data_area::LocalDataArea;
+use crate::flash::action::model::ReturnActionItem;
+use crate::graph::item_arena::alloc_current;
 
 /// Return (Java `ActionReturn`): pops the value and
 /// exits the script.
@@ -57,11 +61,8 @@ impl Action for ActionReturn {
         Box::new(self.clone())
     }
 
-    fn action_execute(
-        &self,
-        lda: &mut crate::flash::action::local_data_area::LocalDataArea,
-    ) -> bool {
-        crate::flash::action::execute::execute_action(self, lda)
+    fn action_execute(&self, lda: &mut LocalDataArea) -> bool {
+        execute_action(self, lda)
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -97,13 +98,11 @@ impl Action for ActionReturn {
         _path: &str,
     ) {
         let value = super::super::swf4::translate::pop_required(stack);
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            crate::flash::action::model::ReturnActionItem::new(
-                super::translate::src_of(self),
-                super::translate::line_of(local_data),
-                value,
-            ),
-        )));
+        stack.add_to_output(alloc_current(Box::new(ReturnActionItem::new(
+            super::translate::src_of(self),
+            super::translate::line_of(local_data),
+            value,
+        ))));
     }
 }
 

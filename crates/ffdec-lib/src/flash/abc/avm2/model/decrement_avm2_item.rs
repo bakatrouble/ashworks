@@ -17,6 +17,13 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Decrement-by-1 item (Java `DecrementAVM2Item`).
 #[derive(Debug)]
@@ -29,7 +36,7 @@ impl DecrementAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
         }
@@ -54,7 +61,7 @@ impl DecrementAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: Option<crate::graph::item_arena::ItemId>,
+        object: Option<ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new_with_value(
@@ -68,7 +75,7 @@ impl DecrementAvm2Item {
 
     /// The decremented object (Java base `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn get_value(&self) -> Option<ItemId> {
         self.avm2.base.value
     }
 
@@ -96,10 +103,7 @@ impl GraphTargetItem for DecrementAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -114,10 +118,10 @@ impl GraphTargetItem for DecrementAvm2Item {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let integer = self.is_integer();
         let value_id = self.get_value();
-        let value = value_id.and_then(crate::graph::item_arena::item_rc);
+        let value = value_id.and_then(item_rc);
         let value_type_is_int = value.as_ref().is_some_and(|value| {
             let return_type = value.return_type(value_id.unwrap_or_default());
-            crate::graph::unit_arena::must_rc(return_type)
+            must_rc(return_type)
                 .as_any()
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|type_item| type_item.type_eq(&TypeItem::int()))
@@ -142,17 +146,12 @@ impl GraphTargetItem for DecrementAvm2Item {
 
     fn is_compile_time(&self) -> bool {
         self.get_value().is_some_and(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |item| {
-                crate::graph::graph_target_item::GraphTargetItem::is_compile_time(item)
-            })
-            .unwrap_or(false)
+            with_item(__value_id, |item| GraphTargetItem::is_compile_time(item)).unwrap_or(false)
         })
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        let value = self
-            .get_value()
-            .and_then(crate::graph::item_arena::item_rc)?;
+        let value = self.get_value().and_then(item_rc)?;
         if self.is_integer() {
             let base = value.get_result()?.to_int32();
             Some(EcmaValue::Number(f64::from(base.wrapping_sub(1))))
@@ -165,14 +164,11 @@ impl GraphTargetItem for DecrementAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         if self.is_integer() {
-            crate::graph::item_arena::alloc_current(Box::new(TypeItem::int()))
+            alloc_current(Box::new(TypeItem::int()))
         } else {
-            crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()))
+            alloc_current(Box::new(TypeItem::number()))
         }
     }
 
@@ -180,7 +176,7 @@ impl GraphTargetItem for DecrementAvm2Item {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<DecrementAvm2Item>()
@@ -194,18 +190,12 @@ impl GraphTargetItem for DecrementAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

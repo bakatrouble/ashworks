@@ -4,6 +4,7 @@
 
 use super::GetURLActionItem;
 use super::GotoFrameActionItem;
+use crate::graph::item_arena::ItemArena;
 
 impl GetURLActionItem {
     /// Field-wise copy (explicit arena copy primitive;
@@ -23,7 +24,7 @@ impl GetURLActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             url_string: self.url_string.clone(),
@@ -49,7 +50,7 @@ impl GotoFrameActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             frame: self.frame,

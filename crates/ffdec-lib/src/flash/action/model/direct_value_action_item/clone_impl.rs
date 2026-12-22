@@ -5,6 +5,8 @@
 use crate::graph::model::local_data::LocalData;
 
 use super::DirectValueActionItem;
+use crate::flash::action::swf4::push::RegisterNumber;
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
 
 impl DirectValueActionItem {
     /// Field-wise copy (explicit arena copy primitive;
@@ -26,16 +28,7 @@ impl DirectValueActionItem {
 /// DirectValueActionItem.java:149-151/:175/:208;
 /// SWF None + cloned used set — see
 /// FindDefAVM2Item doc, 6e-97).
-pub(super) fn printed_register(
-    register: &crate::flash::action::swf4::push::RegisterNumber,
-    local_data: &LocalData,
-) -> String {
+pub(super) fn printed_register(register: &RegisterNumber, local_data: &LocalData) -> String {
     let mut used = local_data.used_deobfuscations.clone();
-    crate::flash::identifiers_deobfuscation::print::print_identifier(
-        None,
-        &mut used,
-        false,
-        &register.translate(),
-        &[],
-    )
+    print_identifier(None, &mut used, false, &register.translate(), &[])
 }

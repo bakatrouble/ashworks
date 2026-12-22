@@ -8,26 +8,23 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
+use crate::flash::abc::avm2::instructions::avm2_instructions::GetLocal3;
+use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::GetLocalTypeIns;
+use crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::translate::translate_get_local;
 
 /// GetLocal3Ins instruction behavior (Java `GetLocal3Ins`).
 pub struct GetLocal3Ins;
 
 impl InsBehavior for GetLocal3Ins {
     fn definition(&self) -> InstructionDefinition {
-        crate::flash::abc::avm2::instructions::instruction_set_at(
-            crate::flash::abc::avm2::instructions::avm2_instructions::GetLocal3,
-        )
-        .cloned()
-        .unwrap_or_else(|| {
-            InstructionDefinition::unknown(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetLocal3,
-            )
-        })
+        instruction_set_at(GetLocal3)
+            .cloned()
+            .unwrap_or_else(|| InstructionDefinition::unknown(GetLocal3))
     }
 
     fn translate(&self, ctx: &mut InsTranslateCtx) {
-        crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::translate::translate_get_local(ctx, self.register_id(&ctx.ins));
+        translate_get_local(ctx, self.register_id(&ctx.ins));
     }
 }
 

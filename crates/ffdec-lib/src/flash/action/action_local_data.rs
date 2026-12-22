@@ -21,14 +21,16 @@ use crate::graph::second_pass_data::SecondPassData;
 
 use super::action_second_pass::ActionSecondPassData;
 use super::as2::trait_::Trait;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
 use crate::helpers::reference::Reference;
 
 /// Shared register-name map (Java `regNames`).
 pub type RegNames = Rc<RefCell<HashMap<i32, String>>>;
 /// Shared variable map (Java `variables`).
-pub type ActionVariables = Rc<RefCell<HashMap<String, crate::graph::item_arena::ItemId>>>;
+pub type ActionVariables = Rc<RefCell<HashMap<String, ItemId>>>;
 /// Shared function map (Java `functions`).
-pub type ActionFunctions = Rc<RefCell<HashMap<String, crate::graph::item_arena::ItemId>>>;
+pub type ActionFunctions = Rc<RefCell<HashMap<String, ItemId>>>;
 /// Uninitialized class traits by class/member name
 /// (Java `uninitializedClassTraits`).
 pub type UninitializedClassTraits = HashMap<String, HashMap<String, Rc<dyn Trait>>>;
@@ -47,7 +49,7 @@ pub struct ActionLocalData {
     /// Functions (Java `functions`).
     pub functions: ActionFunctions,
     /// Line-start action (Java `lineStartAction`).
-    pub line_start_action: Option<crate::graph::item_arena::SourceId>,
+    pub line_start_action: Option<SourceId>,
     /// Inside a DoInitAction script (Java
     /// `insideDoInitAction`).
     pub inside_do_init_action: bool,
@@ -179,11 +181,11 @@ impl ActionLocalData {
 }
 
 impl BaseLocalData for ActionLocalData {
-    fn line_start_instruction(&self) -> Option<crate::graph::item_arena::SourceId> {
+    fn line_start_instruction(&self) -> Option<SourceId> {
         self.base.line_start_instruction()
     }
 
-    fn set_line_start_instruction(&mut self, item: Option<crate::graph::item_arena::SourceId>) {
+    fn set_line_start_instruction(&mut self, item: Option<SourceId>) {
         self.base.set_line_start_instruction(item);
     }
 

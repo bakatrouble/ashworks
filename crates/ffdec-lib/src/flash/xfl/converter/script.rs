@@ -36,6 +36,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::flash::action::action_graph::translate::TranslateViaGraphParams;
+use crate::flash::action::action_graph::translate::translate_via_graph;
 use crate::flash::action::cleaners::clean_actions::actions_to_tree;
 use crate::flash::action::deobfuscation::ActionDeobfuscator;
 use crate::flash::action::reader::entry::{
@@ -43,6 +44,7 @@ use crate::flash::action::reader::entry::{
 };
 use crate::flash::tags::do_action_tag::DoActionTag;
 use crate::graph::model::local_data::LocalData;
+use crate::ir::convert::convert_actions_body;
 use crate::ir::lower::indent_lines;
 use crate::ir::lower_as2::body_source;
 use crate::ir::names::PrintCtx;
@@ -175,7 +177,7 @@ fn append_actions(
             // mirroring the detector entry pattern.
             let mut retry = params.clone();
             retry.second_pass_data = Some(failure.data);
-            match crate::flash::action::action_graph::translate::translate_via_graph(&retry) {
+            match translate_via_graph(&retry) {
                 Ok(pair) => pair,
                 Err(_) => return None,
             }
@@ -194,12 +196,7 @@ fn append_actions(
     local_data
         .used_deobfuscations
         .clone_from(&params.used_deobfuscations);
-    let body = crate::ir::convert::convert_actions_body(
-        tree,
-        &local_data,
-        captured_final_data.as_ref(),
-        version,
-    );
+    let body = convert_actions_body(tree, &local_data, captured_final_data.as_ref(), version);
     let print_ctx = PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As2);
     Some(body_source(&print_ctx, &body))
 }

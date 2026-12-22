@@ -42,13 +42,18 @@ use super::{
     AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS, find_method_class, has_trait_named,
     is_initializer, method_needs_activation,
 };
+use crate::flash::identifiers_deobfuscation::valid::is_valid_name;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// AS3 name validity for square-bracket decisions
 /// (Java `IdentifiersDeobfuscation.isValidName(true,
 /// localName)`, FullMultinameAVM2Item.java:290;
 /// delegated since 6e-93).
 pub(crate) fn is_valid_as3_name(name: &str) -> bool {
-    crate::flash::identifiers_deobfuscation::valid::is_valid_name(true, name, &[])
+    is_valid_name(true, name, &[])
 }
 
 /// Lexical package property name (Java
@@ -69,9 +74,7 @@ pub fn get_lexical_package_property_name(
     let abc = local_data.abc.as_ref()?;
     let package_property =
         abc_index.find_lexical_package_property(abc, local_data.script_index, multiname_index)?;
-    let last = crate::graph::dotted_chain::DottedChain::parse_with_suffix(Some(
-        package_property.get_last(),
-    ));
+    let last = DottedChain::parse_with_suffix(Some(package_property.get_last()));
     if local_data.fully_qualified_names.contains(&last) {
         let mut used = local_data.used_deobfuscations.clone();
         return Some(package_property.to_printable_string(&mut used, None, true));
@@ -89,11 +92,8 @@ pub fn get_lexical_package_property_name(
 /// Shadowed-trait qualifier (Java
 /// `getShadowedTraitQualifier`): `"this"`, the class
 /// name, or `None` when no qualification is needed.
-fn get_shadowed_trait_qualifier(
-    local_data: &LocalData,
-    property_name: crate::graph::item_arena::ItemId,
-) -> Option<String> {
-    crate::graph::item_arena::with_item(property_name, |property_name| {
+fn get_shadowed_trait_qualifier(local_data: &LocalData, property_name: ItemId) -> Option<String> {
+    with_item(property_name, |property_name| {
         get_shadowed_trait_qualifier_inner(local_data, property_name)
     })
     .flatten()
@@ -174,14 +174,14 @@ fn get_shadowed_trait_qualifier_inner<T: GraphTargetItem + ?Sized>(
     reason = "Java formatProperty kept whole (single algorithm); unit arena installed by callers"
 )]
 pub fn format_property_tokens(
-    object: crate::graph::item_arena::ItemId,
-    property_name: crate::graph::item_arena::ItemId,
+    object: ItemId,
+    property_name: ItemId,
     local_data: &LocalData,
     is_static: bool,
     null_condition: bool,
 ) -> ItemTokens {
-    let object_rc = crate::graph::unit_arena::must_rc(object);
-    let mut empty = crate::graph::item_arena::with_item(through_duplicate_id(object), |item| {
+    let object_rc = must_rc(object);
+    let mut empty = with_item(through_duplicate_id(object), |item| {
         item.as_any()
             .downcast_ref::<FindPropertyAvm2Item>()
             .is_some()
@@ -190,12 +190,10 @@ pub fn format_property_tokens(
     if let Some(reg) = object_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
     {
-        let through = crate::graph::item_arena::with_item(*computed, |item| {
-            item.get_through_not_compilable(*computed)
-        })
-        .expect("unit arena installed")
-        .unwrap_or(*computed);
-        if crate::graph::unit_arena::must_rc(through)
+        let through = with_item(*computed, |item| item.get_through_not_compilable(*computed))
+            .expect("unit arena installed")
+            .unwrap_or(*computed);
+        if must_rc(through)
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()
             .is_some()
@@ -211,16 +209,16 @@ pub fn format_property_tokens(
     // the port — see module doc).
     let mut effective_name = property_name;
     let unwrapped = through_duplicate_id(object);
-    let unwrapped_rc = crate::graph::unit_arena::must_rc(unwrapped);
+    let unwrapped_rc = must_rc(unwrapped);
     if let Some(fp) = unwrapped_rc.as_any().downcast_ref::<FindPropertyAvm2Item>()
-        && crate::graph::unit_arena::must_rc(fp.property_name)
+        && must_rc(fp.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .is_some()
     {
         effective_name = fp.property_name;
     }
-    let effective_rc = crate::graph::unit_arena::must_rc(effective_name);
+    let effective_rc = must_rc(effective_name);
 
     let mut head: Option<String> = None;
     if !empty {
@@ -328,7 +326,7 @@ pub fn format_property_tokens(
             // namespace and also works for attribute
             // assignment and deletion.
             let name_toks: String = if let Some(name_item) = &full.name {
-                crate::graph::item_arena::with_item(*name_item, |item| item.tokens(local_data))
+                with_item(*name_item, |item| item.tokens(local_data))
                     .unwrap_or_default()
                     .render_as3()
             } else {
@@ -348,7 +346,7 @@ pub fn format_property_tokens(
             let head: String = head.unwrap_or_default();
             return ItemTokens::literal_as3(&format!(
                 "{head}{operator}@[new QName({},{name_toks})]",
-                crate::graph::item_arena::with_item(*namespace, |item| item.tokens(local_data))
+                with_item(*namespace, |item| item.tokens(local_data))
                     .unwrap_or_default()
                     .render_as3()
             ));
@@ -362,7 +360,7 @@ pub fn format_property_tokens(
             } else {
                 String::new()
             };
-        let return_type_rc = crate::graph::unit_arena::must_rc(return_type);
+        let return_type_rc = must_rc(return_type);
         let full_toks = full
             .tokens_full(
                 local_data,

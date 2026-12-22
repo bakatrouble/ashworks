@@ -23,26 +23,30 @@ pub mod new_object_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::NewObject;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
+    use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
     use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
     use crate::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
     use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
+    use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
     use crate::graph::graph_target_item::GraphTargetItem;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::item_arena::with_item;
     use crate::graph::model::pop_item::PopItem;
+    use crate::graph::unit_arena::must_rc;
+    use crate::ir::query::canonical_type_key;
 
     /// NewObject instruction behavior (Java `NewObjectIns`).
     pub struct NewObjectIns;
 
     impl InsBehavior for NewObjectIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::NewObject,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::NewObject,
-                )
-            })
+            instruction_set_at(NewObject)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(NewObject))
         }
 
         fn execute(
@@ -64,43 +68,29 @@ pub mod new_object_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             let mut pairs_ir: Vec<crate::ir::ObjectPair> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 // No PopItems in this loop (upstream comment).
                 let (value, value_ir) = ctx.pop_entry_required();
-                if crate::graph::unit_arena::must_rc(value)
-                    .as_any()
-                    .downcast_ref::<PopItem>()
-                    .is_some()
-                {
+                if must_rc(value).as_any().downcast_ref::<PopItem>().is_some() {
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
-                        crate::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(
-                            Some(ins_rc),
-                            line,
-                        ))),
+                        alloc_current(Box::new(NullAvm2Item::new(Some(ins_rc), line))),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
                     );
                     return;
                 }
                 let (name, name_ir) = ctx.pop_entry_required();
-                if crate::graph::unit_arena::must_rc(value)
-                    .as_any()
-                    .downcast_ref::<PopItem>()
-                    .is_some()
-                {
+                if must_rc(value).as_any().downcast_ref::<PopItem>().is_some() {
                     // Upstream re-checks `value` (not `name`)
                     // here -- preserved as written (dead).
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
-                        crate::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(
-                            Some(ins_rc),
-                            line,
-                        ))),
+                        alloc_current(Box::new(NullAvm2Item::new(Some(ins_rc), line))),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
                     );
@@ -109,25 +99,18 @@ pub mod new_object_ins {
                 // NameValuePair paren rule (name_value_pair.rs):
                 // parens unless the not-coerced name is a
                 // string/number literal item.
-                let not_coerced =
-                    crate::graph::item_arena::with_item(name, |item| item.get_not_coerced(name))
-                        .expect("unit arena installed");
-                let nc_rc = crate::graph::unit_arena::must_rc(not_coerced);
+                let not_coerced = with_item(name, |item| item.get_not_coerced(name))
+                    .expect("unit arena installed");
+                let nc_rc = must_rc(not_coerced);
                 let nc_any = nc_rc.as_any();
-                let name_paren = nc_any
-                    .downcast_ref::<crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item>()
-                    .is_none()
-                    && nc_any
-                        .downcast_ref::<crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item>()
-                        .is_none()
-                    && nc_any
-                        .downcast_ref::<crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item>()
-                        .is_none();
+                let name_paren = nc_any.downcast_ref::<StringAvm2Item>().is_none()
+                    && nc_any.downcast_ref::<IntegerValueAvm2Item>().is_none()
+                    && nc_any.downcast_ref::<DoubleValueAvm2Item>().is_none();
                 // Convert-String names unwrap (name_value_pair.rs).
                 let name_ir = match &name_ir.kind {
                     crate::ir::ExprKind::Convert { value: inner, ty }
                         if ty.is_type_item
-                            && crate::ir::query::canonical_type_key("String")
+                            && canonical_type_key("String")
                                 .is_some_and(|k| ty.key.as_ref() == Some(&k)) =>
                     {
                         inner.clone()
@@ -136,10 +119,7 @@ pub mod new_object_ins {
                 };
                 args.insert(
                     0,
-                    crate::graph::item_arena::alloc_current(Box::new(NameValuePair::new(
-                        name,
-                        Some(value),
-                    ))),
+                    alloc_current(Box::new(NameValuePair::new(name, Some(value)))),
                 );
                 pairs_ir.insert(
                     0,
@@ -157,7 +137,7 @@ pub mod new_object_ins {
             );
             let line = old_item.get_line();
             ctx.stack.push_ir(
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
                 crate::ir::Expr::at(crate::ir::ExprKind::ObjectLit(pairs_ir), line),
             );
         }

@@ -25,6 +25,14 @@ use crate::graph::type_item::TypeItem;
 use super::action_item::{ActionItem, ActionItemBase, print_identifier};
 use super::direct_value_action_item::DirectValueActionItem;
 use super::set_type_action_item::SetTypeActionItem;
+use crate::graph::graph_target_item::helpers::objects_value_equals_rc;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Store register (Java `StoreRegisterActionItem`).
 #[derive(Debug)]
@@ -40,7 +48,7 @@ pub struct StoreRegisterActionItem {
     pub temporary: bool,
     /// Compound-assignment right side (Java
     /// `compoundValue`).
-    pub compound_value: Option<crate::graph::item_arena::ItemId>,
+    pub compound_value: Option<ItemId>,
     /// Compound operator text (Java
     /// `compoundOperator`).
     pub compound_operator: Option<String>,
@@ -52,7 +60,7 @@ impl StoreRegisterActionItem {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             register: self.register.clone(),
@@ -86,10 +94,10 @@ impl StoreRegisterActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         register: RegisterNumber,
-        value: crate::graph::item_arena::ItemId,
+        value: ItemId,
         define: bool,
     ) -> Self {
         Self {
@@ -115,8 +123,8 @@ impl StoreRegisterActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
-        crate::graph::unit_arena::must_rc(
+    pub fn value(&self) -> ItemRc {
+        must_rc(
             self.action_item
                 .base
                 .value
@@ -134,10 +142,7 @@ impl GraphTargetItem for StoreRegisterActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -193,7 +198,7 @@ impl GraphTargetItem for StoreRegisterActionItem {
         };
         let tail: String = if let Some(operator) = &self.compound_operator {
             let value_toks: String = self.compound_value.map_or_default(|__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |compound| {
+                with_item(__value_id, |compound| {
                     compound.tokens(local_data).render_as2()
                 })
                 .unwrap_or_default()
@@ -226,14 +231,11 @@ impl GraphTargetItem for StoreRegisterActionItem {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<StoreRegisterActionItem>() {
             Some(other_item) => {
                 self.register == other_item.register
@@ -243,31 +245,22 @@ impl GraphTargetItem for StoreRegisterActionItem {
         }
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_any().downcast_ref::<StoreRegisterActionItem>() {
             Some(other_item) => {
                 self.register == other_item.register
-                    && crate::graph::graph_target_item::helpers::objects_value_equals_rc(
-                        &self.value(),
-                        &other_item.value(),
-                    )
+                    && objects_value_equals_rc(&self.value(), &other_item.value())
             }
             None => false,
         }
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -283,7 +276,7 @@ impl ActionItem for StoreRegisterActionItem {
 }
 
 impl SetTypeActionItem for StoreRegisterActionItem {
-    fn get_object(&self) -> crate::graph::item_arena::ItemId {
+    fn get_object(&self) -> ItemId {
         self.get_object_item()
     }
 
@@ -291,7 +284,7 @@ impl SetTypeActionItem for StoreRegisterActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    fn get_value(&self) -> crate::graph::item_arena::ItemId {
+    fn get_value(&self) -> ItemId {
         self.action_item
             .base
             .value
@@ -306,15 +299,15 @@ impl SetTypeActionItem for StoreRegisterActionItem {
         self.temp_register
     }
 
-    fn set_value(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_value(&mut self, value: ItemId) {
         self.action_item.base.value = Some(value);
     }
 
-    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
-        self.compound_value.map(crate::graph::unit_arena::must_rc)
+    fn get_compound_value(&self) -> Option<ItemRc> {
+        self.compound_value.map(must_rc)
     }
 
-    fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>) {
+    fn set_compound_value(&mut self, value: Option<ItemId>) {
         self.compound_value = value;
     }
 
@@ -332,8 +325,8 @@ impl StoreRegisterActionItem {
     /// item over the register; Java passes a null
     /// constant pool, ported as empty).
     #[must_use]
-    pub fn get_object_item(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new(
+    pub fn get_object_item(&self) -> ItemId {
+        alloc_current(Box::new(DirectValueActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             -1,

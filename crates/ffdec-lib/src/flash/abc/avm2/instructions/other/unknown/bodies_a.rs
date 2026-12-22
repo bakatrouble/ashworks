@@ -13,23 +13,19 @@ pub mod abs_jump_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::AbsJump;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// AbsJumpIns instruction behavior (Java `AbsJumpIns`).
     pub struct AbsJumpIns;
 
     impl InsBehavior for AbsJumpIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::AbsJump,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::AbsJump,
-                )
-            })
+            instruction_set_at(AbsJump)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(AbsJump))
         }
 
         fn verify(
@@ -74,23 +70,19 @@ pub mod add_d_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::AddD;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// AddDIns instruction behavior (Java `AddDIns`).
     pub struct AddDIns;
 
     impl InsBehavior for AddDIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::AddD,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::AddD,
-                )
-            })
+            instruction_set_at(AddD)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(AddD))
         }
 
         fn verify(
@@ -130,23 +122,19 @@ pub mod alloc_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Alloc;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// AllocIns instruction behavior (Java `AllocIns`).
     pub struct AllocIns;
 
     impl InsBehavior for AllocIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Alloc,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Alloc,
-                )
-            })
+            instruction_set_at(Alloc)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Alloc))
         }
 
         fn verify(
@@ -191,23 +179,19 @@ pub mod call_interface_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CallInterface;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// CallInterfaceIns instruction behavior (Java `CallInterfaceIns`).
     pub struct CallInterfaceIns;
 
     impl InsBehavior for CallInterfaceIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CallInterface,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CallInterface,
-                )
-            })
+            instruction_set_at(CallInterface)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CallInterface))
         }
 
         fn verify(
@@ -232,23 +216,19 @@ pub mod call_super_id_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CallSuperId;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// CallSuperIdIns instruction behavior (Java `CallSuperIdIns`).
     pub struct CallSuperIdIns;
 
     impl InsBehavior for CallSuperIdIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CallSuperId,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CallSuperId,
-                )
-            })
+            instruction_set_at(CallSuperId)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CallSuperId))
         }
 
         fn verify(
@@ -273,23 +253,19 @@ pub mod code_gen_op_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CodeGenOp;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// CodeGenOpIns instruction behavior (Java `CodeGenOpIns`).
     pub struct CodeGenOpIns;
 
     impl InsBehavior for CodeGenOpIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CodeGenOp,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CodeGenOp,
-                )
-            })
+            instruction_set_at(CodeGenOp)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CodeGenOp))
         }
 
         fn verify(
@@ -334,23 +310,19 @@ pub mod concat_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Concat;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// ConcatIns instruction behavior (Java `ConcatIns`).
     pub struct ConcatIns;
 
     impl InsBehavior for ConcatIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Concat,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Concat,
-                )
-            })
+            instruction_set_at(Concat)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Concat))
         }
 
         fn verify(

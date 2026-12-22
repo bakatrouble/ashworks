@@ -22,13 +22,21 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use super::escape_x_attr_avm2_item::EscapeXAttrAvm2Item;
 use super::escape_x_elem_avm2_item::EscapeXElemAvm2Item;
 use super::string_avm2_item::StringAvm2Item;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::graph_target_item::objects_value_equals;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// XML item (Java `XMLAVM2Item`).
 #[derive(Debug)]
 pub struct XmlAvm2Item {
     avm2: Avm2ItemBase,
     /// Parts (Java `parts`).
-    pub parts: Vec<crate::graph::item_arena::ItemId>,
+    pub parts: Vec<ItemId>,
 }
 
 impl XmlAvm2Item {
@@ -36,7 +44,7 @@ impl XmlAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             parts: self
@@ -66,7 +74,7 @@ impl XmlAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        parts: Vec<crate::graph::item_arena::ItemId>,
+        parts: Vec<ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, NOPRECEDENCE),
@@ -135,10 +143,7 @@ impl GraphTargetItem for XmlAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -160,7 +165,7 @@ impl GraphTargetItem for XmlAvm2Item {
         let mut in_attribute = false;
         let mut in_opening_tag = false;
         if self.parts.len() == 1
-            && let Some(string_item) = crate::graph::unit_arena::must_rc(self.parts[0])
+            && let Some(string_item) = must_rc(self.parts[0])
                 .as_any()
                 .downcast_ref::<StringAvm2Item>()
         {
@@ -175,17 +180,9 @@ impl GraphTargetItem for XmlAvm2Item {
         let mut parts_toks: Vec<String> = Vec::new();
         for index in 0..self.parts.len() {
             let part = &self.parts[index];
-            let part_before = index
-                .checked_sub(1)
-                .map(|i| crate::graph::unit_arena::must_rc(self.parts[i]));
-            let part_after = self
-                .parts
-                .get(index + 1)
-                .map(|id| crate::graph::unit_arena::must_rc(*id));
-            if let Some(string_item) = crate::graph::unit_arena::must_rc(*part)
-                .as_any()
-                .downcast_ref::<StringAvm2Item>()
-            {
+            let part_before = index.checked_sub(1).map(|i| must_rc(self.parts[i]));
+            let part_after = self.parts.get(index + 1).map(|id| must_rc(*id));
+            if let Some(string_item) = must_rc(*part).as_any().downcast_ref::<StringAvm2Item>() {
                 let mut text = string_item.value.clone();
                 if part_after.is_some_and(|item| {
                     item.as_any()
@@ -205,24 +202,24 @@ impl GraphTargetItem for XmlAvm2Item {
                 }
                 let handled = handle_single_xml(&text, &mut in_attribute, &mut in_opening_tag);
                 parts_toks.push(handled);
-            } else if crate::graph::unit_arena::must_rc(*part)
+            } else if must_rc(*part)
                 .as_any()
                 .downcast_ref::<EscapeXElemAvm2Item>()
                 .is_some()
-                || crate::graph::unit_arena::must_rc(*part)
+                || must_rc(*part)
                     .as_any()
                     .downcast_ref::<EscapeXAttrAvm2Item>()
                     .is_some()
             {
                 parts_toks.push(
-                    crate::graph::item_arena::with_item(*part, |item| item.tokens(local_data))
+                    with_item(*part, |item| item.tokens(local_data))
                         .unwrap_or_default()
                         .render_as3(),
                 );
             } else {
                 parts_toks.push(format!(
                     "{{{}}}",
-                    crate::graph::item_arena::with_item(*part, |item| item.tokens(local_data))
+                    with_item(*part, |item| item.tokens(local_data))
                         .unwrap_or_default()
                         .render_as3()
                 ));
@@ -235,16 +232,11 @@ impl GraphTargetItem for XmlAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_chain(
-            crate::graph::dotted_chain::DottedChain::xml(),
-        )))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::from_chain(DottedChain::xml())))
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<XmlAvm2Item>()
@@ -254,22 +246,16 @@ impl GraphTargetItem for XmlAvm2Item {
                         .parts
                         .iter()
                         .zip(other_item.parts.iter())
-                        .all(|(a, b)| crate::graph::graph_target_item::objects_value_equals(*a, *b))
+                        .all(|(a, b)| objects_value_equals(*a, *b))
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

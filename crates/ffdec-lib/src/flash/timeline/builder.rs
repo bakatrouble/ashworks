@@ -29,11 +29,11 @@ pub struct Timeline {
     pub max_depth: i32,
     /// Depth -> last full frame (Java
     /// `depthMaxFrame`).
-    pub depth_max_frame: crate::graph::fast_hasher::FastHashMap<i32, i32>,
+    pub depth_max_frame: FastHashMap<i32, i32>,
     /// Depth -> last button frame (Java
     /// `depthMaxFrameButtons`; non-button
     /// timelines copy `depthMaxFrame`).
-    pub depth_max_frame_buttons: crate::graph::fast_hasher::FastHashMap<i32, i32>,
+    pub depth_max_frame_buttons: FastHashMap<i32, i32>,
     /// Scenes (Java `scenes`).
     pub scenes: Vec<Scene>,
     /// Label -> frame index (Java
@@ -169,15 +169,13 @@ pub fn build_timeline(swf: &Swf, tags: &[ResolvedTag], id: i32) -> Timeline {
     frame.layers_changed = true;
     let mut new_frame_needed = false;
     let mut prev_scene: Option<usize> = None;
-    let mut depth_max_frame: crate::graph::fast_hasher::FastHashMap<i32, i32> =
-        crate::graph::fast_hasher::fast_hash_map();
+    let mut depth_max_frame: FastHashMap<i32, i32> = fast_hash_map();
     let mut full_depths: HashSet<i32> = HashSet::new();
 
     for tag in tags {
         new_frame_needed = true;
         let tag_id = tag.tag().id;
-        let is_nested =
-            crate::flash::tags::show_frame_tag::ShowFrameTag::is_nested_tag_type(tag_id);
+        let is_nested = ShowFrameTag::is_nested_tag_type(tag_id);
         if is_nested {
             frame.inner_tags.push(tag.clone());
         }
@@ -316,15 +314,14 @@ fn calculate_depth_max_frame_buttons(
     id: i32,
     frames: &[Frame],
     max_depth: i32,
-    fallback: &crate::graph::fast_hasher::FastHashMap<i32, i32>,
-) -> crate::graph::fast_hasher::FastHashMap<i32, i32> {
+    fallback: &FastHashMap<i32, i32>,
+) -> FastHashMap<i32, i32> {
     let empty_frames = match swf.get_character(id) {
         Some(ResolvedTag::DefineButton(button)) => button.get_empty_frames(),
         Some(ResolvedTag::DefineButton2(button)) => button.get_empty_frames(),
         _ => return fallback.clone(),
     };
-    let mut result: crate::graph::fast_hasher::FastHashMap<i32, i32> =
-        crate::graph::fast_hasher::fast_hash_map();
+    let mut result: FastHashMap<i32, i32> = fast_hash_map();
     for depth in 0..=max_depth {
         for (f, frame) in frames.iter().enumerate().rev() {
             let f_i32 = i32::try_from(f).unwrap_or(i32::MAX);
@@ -339,3 +336,6 @@ fn calculate_depth_max_frame_buttons(
 
 use super::place::place_object;
 use super::sound::populate_sound_stream_blocks;
+use crate::flash::tags::show_frame_tag::ShowFrameTag;
+use crate::graph::fast_hasher::FastHashMap;
+use crate::graph::fast_hasher::fast_hash_map;

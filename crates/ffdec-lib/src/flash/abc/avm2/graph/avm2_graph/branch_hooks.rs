@@ -12,6 +12,10 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::{BinOp, Dialect, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 use super::Avm2Graph;
+use crate::graph::graph::print_state::PrintCx;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item_mut;
+use crate::ir::print_arena::StmtList;
 
 /// Strip coerce wrappers (Java `getNotCoerced`).
 fn strip_coerce(expr: &ExprRef) -> ExprRef {
@@ -27,7 +31,7 @@ impl Avm2Graph {
     pub(super) fn make_all_commands_impl(
         &self,
         graph: &Graph,
-        commands: &mut Vec<crate::graph::item_arena::ItemId>,
+        commands: &mut Vec<ItemId>,
         stack: &mut TranslateStack,
     ) {
         let _ = self;
@@ -40,7 +44,7 @@ impl Avm2Graph {
     pub(super) fn make_all_commands_stmt_impl(
         &self,
         graph: &Graph,
-        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        cx: &mut PrintCx<'_>,
         commands: &mut Vec<Stmt>,
         stack: &mut TranslateStack,
     ) {
@@ -55,8 +59,8 @@ impl Avm2Graph {
     pub(super) fn make_all_branch_commands_impl(
         &self,
         graph: &Graph,
-        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
-        list: &crate::ir::print_arena::StmtList,
+        cx: &mut PrintCx<'_>,
+        list: &StmtList,
         stack: &mut TranslateStack,
         branches_leave_values: bool,
     ) {
@@ -92,7 +96,7 @@ impl Avm2Graph {
             let cloned_id = stack.mark_id("firstSetLocal").map(|id| stack.copy_id(id));
             stack.with_mark_mut("firstSetLocal", |mark_id| {
                 if let Some(id) = mark_id {
-                    crate::graph::item_arena::with_item_mut(id, |m| {
+                    with_item_mut(id, |m| {
                         if let Some(set_local) = m.as_any_mut().downcast_mut::<SetLocalAvm2Item>() {
                             set_local.hide_value = true;
                         }

@@ -29,22 +29,31 @@ pub mod get_property_ins {
     use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GetProperty;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::fold_unsigned::usages_of;
     use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
     use crate::graph::graph_source_item::GraphSourceItem;
     use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::item_arena::current_arena;
+    use crate::graph::item_arena::with_item;
+    use crate::graph::item_arena::with_item_mut;
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
     use crate::graph::model::set_temporary_item::SetTemporaryItem;
     use crate::graph::type_item::TypeItem;
+    use crate::graph::unit_arena::must_rc;
 
     /// Resolved property type triple (Java `Reference`
     /// out-params of `resolvePropertyType`).
     pub struct PropertyTypeResolution {
         /// Declared type (Java `type`).
-        pub type_item: crate::graph::item_arena::ItemId,
+        pub type_item: ItemId,
         /// Call type (Java `callType`).
-        pub call_type: crate::graph::item_arena::ItemId,
+        pub call_type: ItemId,
         /// Static flag (Java `isStatic`).
         pub is_static: bool,
     }
@@ -57,10 +66,10 @@ pub mod get_property_ins {
     #[must_use]
     pub fn resolve_property_type(
         ctx: &InsTranslateCtx,
-        obj: crate::graph::item_arena::ItemId,
+        obj: ItemId,
         multiname: &FullMultinameAvm2Item,
     ) -> PropertyTypeResolution {
-        let obj_rc = crate::graph::unit_arena::must_rc(obj);
+        let obj_rc = must_rc(obj);
         resolve_property_type_inner(ctx, &**obj_rc, multiname)
     }
 
@@ -70,8 +79,8 @@ pub mod get_property_ins {
         multiname: &FullMultinameAvm2Item,
     ) -> PropertyTypeResolution {
         let mut resolution = PropertyTypeResolution {
-            type_item: crate::graph::item_arena::alloc_current(Box::new(TypeItem::unknown())),
-            call_type: crate::graph::item_arena::alloc_current(Box::new(TypeItem::unknown())),
+            type_item: alloc_current(Box::new(TypeItem::unknown())),
+            call_type: alloc_current(Box::new(TypeItem::unknown())),
             is_static: false,
         };
         let Some(find_prop) = obj.as_any().downcast_ref::<FindPropertyAvm2Item>() else {
@@ -79,7 +88,7 @@ pub mod get_property_ins {
         };
         if !objects_value_equals(
             find_prop.property_name,
-            crate::graph::item_arena::alloc_current(Box::new(multiname.arena_copy())),
+            alloc_current(Box::new(multiname.arena_copy())),
         ) {
             return resolution;
         }
@@ -97,15 +106,9 @@ pub mod get_property_ins {
 
     impl InsBehavior for GetPropertyIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetProperty,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetProperty,
-                )
-            })
+            instruction_set_at(GetProperty)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GetProperty))
         }
 
         fn execute(
@@ -166,15 +169,15 @@ pub mod get_property_ins {
             // structural equality; documented clone
             // deviation as elsewhere).
             let remove_dup_rewrites =
-                |fm_name: &mut Option<crate::graph::item_arena::ItemId>,
-                 multi_name: &mut Option<crate::graph::item_arena::ItemId>,
+                |fm_name: &mut Option<ItemId>,
+                 multi_name: &mut Option<ItemId>,
                  is_namespace: bool,
                  ctx: &mut InsTranslateCtx| {
                     let _ = is_namespace;
                     let Some(name_id) = *fm_name else {
                         return;
                     };
-                    let is_dup = crate::graph::item_arena::with_item(name_id, |item| {
+                    let is_dup = with_item(name_id, |item| {
                         item.as_any().downcast_ref::<DuplicateItem>().is_some()
                             || item
                                 .as_any()
@@ -188,18 +191,15 @@ pub mod get_property_ins {
                     let Some(multi_id) = *multi_name else {
                         return;
                     };
-                    let through_fm = crate::graph::item_arena::with_item(name_id, |item| {
-                        item.get_through_duplicate(name_id)
-                    })
-                    .unwrap_or(name_id);
-                    let through_multi = crate::graph::item_arena::with_item(multi_id, |item| {
-                        item.get_through_duplicate(multi_id)
-                    })
-                    .unwrap_or(multi_id);
+                    let through_fm = with_item(name_id, |item| item.get_through_duplicate(name_id))
+                        .unwrap_or(name_id);
+                    let through_multi =
+                        with_item(multi_id, |item| item.get_through_duplicate(multi_id))
+                            .unwrap_or(multi_id);
                     if !objects_value_equals(through_fm, through_multi) {
                         return;
                     }
-                    let temp_index = crate::graph::item_arena::with_item(name_id, |item| {
+                    let temp_index = with_item(name_id, |item| {
                         item.as_any()
                             .downcast_ref::<DuplicateItem>()
                             .map(|dup| dup.temp_index)
@@ -210,15 +210,13 @@ pub mod get_property_ins {
                             })
                     })
                     .unwrap_or_default();
-                    *fm_name =
-                        crate::graph::item_arena::with_item(name_id, |item| item.base().value)
-                            .unwrap_or_default();
+                    *fm_name = with_item(name_id, |item| item.base().value).unwrap_or_default();
                     *multi_name = Some(through_multi);
                     let tail_temp = {
                         {
                             {
                                 ctx.output.last().and_then(|id| {
-                                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                                    current_arena().and_then(|arena| {
                                         arena
                                             .borrow()
                                             .get(*id)
@@ -237,14 +235,14 @@ pub mod get_property_ins {
                     }
                 };
 
-            if let Some(property_id) = crate::graph::item_arena::with_item(obj, |item| {
+            if let Some(property_id) = with_item(obj, |item| {
                 item.as_any()
                     .downcast_ref::<FindPropertyAvm2Item>()
                     .map(|fp| fp.property_name)
             })
             .flatten()
             {
-                let fm_fields = crate::graph::item_arena::with_item(property_id, |item| {
+                let fm_fields = with_item(property_id, |item| {
                     item.as_any()
                         .downcast_ref::<FullMultinameAvm2Item>()
                         .map(|fm| (fm.name, fm.namespace))
@@ -255,7 +253,7 @@ pub mod get_property_ins {
                     // output tail with exactly two usages.
                     let dedup_local = {
                         let name_is_local = fm_name.and_then(|name_id| {
-                            crate::graph::item_arena::with_item(name_id, |name| {
+                            with_item(name_id, |name| {
                                 name.as_any()
                                     .downcast_ref::<LocalRegAvm2Item>()
                                     .map(|item| item.reg_index)
@@ -263,7 +261,7 @@ pub mod get_property_ins {
                             .unwrap_or_default()
                         });
                         let multi_is_local = multiname.name.and_then(|name_id| {
-                            crate::graph::item_arena::with_item(name_id, |name| {
+                            with_item(name_id, |name| {
                                 name.as_any()
                                     .downcast_ref::<LocalRegAvm2Item>()
                                     .map(|item| item.reg_index)
@@ -276,25 +274,23 @@ pub mod get_property_ins {
                                     {
                                         {
                                             ctx.output.last().and_then(|id| {
-                                                crate::graph::item_arena::current_arena().and_then(
-                                                    |arena| {
-                                                        let arena = arena.borrow();
-                                                        arena
-                                                            .get(*id)
-                                                            .as_any()
-                                                            .downcast_ref::<SetLocalAvm2Item>()
-                                                            .filter(|set_local| {
-                                                                set_local.reg_index == reg1
-                                                                    && set_local.reg_index == reg2
-                                                            })
-                                                            .map(|set_local| {
-                                                                (
-                                                                    set_local.base().value,
-                                                                    set_local.typed_instruction(),
-                                                                )
-                                                            })
-                                                    },
-                                                )
+                                                current_arena().and_then(|arena| {
+                                                    let arena = arena.borrow();
+                                                    arena
+                                                        .get(*id)
+                                                        .as_any()
+                                                        .downcast_ref::<SetLocalAvm2Item>()
+                                                        .filter(|set_local| {
+                                                            set_local.reg_index == reg1
+                                                                && set_local.reg_index == reg2
+                                                        })
+                                                        .map(|set_local| {
+                                                            (
+                                                                set_local.base().value,
+                                                                set_local.typed_instruction(),
+                                                            )
+                                                        })
+                                                })
                                             })
                                         }
                                     }
@@ -307,9 +303,7 @@ pub mod get_property_ins {
                     if let Some((value, src)) = dedup_local
                         && let Some(code) = ctx.code.clone()
                         && let Ok(ip) = code.adr2pos(src.get_address())
-                        && crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::fold_unsigned::usages_of(ctx, ip)
-                            .len()
-                            == 2
+                        && usages_of(ctx, ip).len() == 2
                     {
                         fm_name = value;
                         ctx.output.pop();
@@ -320,7 +314,7 @@ pub mod get_property_ins {
                     // Namespace SetLocal dedup (single usage).
                     let ns_dedup = {
                         let multi_ns_local = multiname.namespace.and_then(|__value_id| {
-                            crate::graph::item_arena::with_item(__value_id, |ns| {
+                            with_item(__value_id, |ns| {
                                 ns.as_any()
                                     .downcast_ref::<LocalRegAvm2Item>()
                                     .map(|item| item.reg_index)
@@ -328,32 +322,30 @@ pub mod get_property_ins {
                             .unwrap_or_default()
                         });
                         fm_namespace
-                                .and_then(|__value_id| {
-                                    crate::graph::item_arena::with_item(__value_id, |ns| {
-                                        ns.as_any()
-                                            .downcast_ref::<SetLocalAvm2Item>()
-                                            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
-                                    })
-                                    .unwrap_or_default()
+                            .and_then(|__value_id| {
+                                with_item(__value_id, |ns| {
+                                    ns.as_any()
+                                        .downcast_ref::<SetLocalAvm2Item>()
+                                        .map(SetLocalAvm2Item::arena_copy)
                                 })
-                                .filter(|set_local| Some(set_local.reg_index) == multi_ns_local)
-                                .map(|set_local| {
-                                    (set_local.base().value, set_local.typed_instruction())
-                                })
-                                .and_then(|(value, src)| src.map(|src| (value, src)))
+                                .unwrap_or_default()
+                            })
+                            .filter(|set_local| Some(set_local.reg_index) == multi_ns_local)
+                            .map(|set_local| {
+                                (set_local.base().value, set_local.typed_instruction())
+                            })
+                            .and_then(|(value, src)| src.map(|src| (value, src)))
                     };
                     if let Some((value, src)) = ns_dedup
                         && let Some(code) = ctx.code.clone()
                         && let Ok(ip) = code.adr2pos(src.get_address())
-                        && crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::fold_unsigned::usages_of(ctx, ip)
-                            .len()
-                            == 1
+                        && usages_of(ctx, ip).len() == 1
                     {
                         fm_namespace = value;
                     }
 
                     remove_dup_rewrites(&mut fm_namespace, &mut multiname.namespace, true, ctx);
-                    crate::graph::item_arena::with_item_mut(property_id, |item| {
+                    with_item_mut(property_id, |item| {
                         if let Some(fm) = item.as_any_mut().downcast_mut::<FullMultinameAvm2Item>()
                         {
                             fm.name = fm_name;
@@ -366,11 +358,11 @@ pub mod get_property_ins {
 
             let resolution = resolve_property_type(ctx, obj, &multiname);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GetPropertyAvm2Item::new(
+                alloc_current(Box::new(GetPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     obj,
-                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    alloc_current(Box::new(multiname)),
                     Some(resolution.type_item),
                     Some(resolution.call_type),
                     resolution.is_static,

@@ -19,22 +19,21 @@ pub mod call_super_ins {
         InsBehavior, InsTranslateCtx, resolve_multiname_lda, resolve_multiname_translate,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CallSuper;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::call_super_avm2_item::CallSuperAvm2Item;
+    use crate::flash::ecma::not_compile_time::NotCompileTime;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// CallSuper instruction behavior (Java `CallSuperIns`).
     pub struct CallSuperIns;
 
     impl InsBehavior for CallSuperIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CallSuper,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CallSuper,
-                )
-            })
+            instruction_set_at(CallSuper)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CallSuper))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
@@ -44,7 +43,7 @@ pub mod call_super_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
                 args.insert(0, item);
@@ -52,12 +51,12 @@ pub mod call_super_ins {
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (receiver, _receiver_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(CallSuperAvm2Item::new(
+                alloc_current(Box::new(CallSuperAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     false,
                     receiver,
-                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    alloc_current(Box::new(multiname)),
                     args,
                 ))),
                 ctx.local_data,
@@ -80,8 +79,7 @@ pub mod call_super_ins {
             }
             resolve_multiname_lda(lda, constants, multiname_index);
             lda.operand_stack.pop();
-            lda.operand_stack
-                .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
+            lda.operand_stack.push(NotCompileTime::value());
             Ok(true)
         }
 
@@ -123,7 +121,11 @@ pub mod call_super_void_ins {
         InsBehavior, InsTranslateCtx, resolve_multiname_lda, resolve_multiname_translate,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::CallSuperVoid;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::call_super_avm2_item::CallSuperAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
 
     /// CallSuperVoid instruction behavior (Java
     /// `CallSuperVoidIns`).
@@ -131,15 +133,9 @@ pub mod call_super_void_ins {
 
     impl InsBehavior for CallSuperVoidIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::CallSuperVoid,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::CallSuperVoid,
-                )
-            })
+            instruction_set_at(CallSuperVoid)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CallSuperVoid))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
@@ -149,7 +145,7 @@ pub mod call_super_void_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let multiname_index = ctx.operand(0);
             let arg_count = ctx.checked_arg_count(ctx.operand(1));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 let (item, _item_ir) = ctx.pop_entry_required();
                 args.insert(0, item);
@@ -157,16 +153,14 @@ pub mod call_super_void_ins {
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (receiver, _receiver_ir) = ctx.pop_entry_required();
             ctx.stack
-                .add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                    CallSuperAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        true,
-                        receiver,
-                        crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                        args,
-                    ),
-                )));
+                .add_to_output(alloc_current(Box::new(CallSuperAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    true,
+                    receiver,
+                    alloc_current(Box::new(multiname)),
+                    args,
+                ))));
         }
 
         fn execute(

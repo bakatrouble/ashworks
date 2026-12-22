@@ -41,6 +41,13 @@ use super::inverted::Inverted;
 
 use super::comparison_macro::comparison_item;
 use super::comparison_macro2::comparison_item_plain;
+use crate::flash::action::swf4::ActionNot;
+use crate::flash::action::swf5::ActionEquals2;
+use crate::flash::action::swf6::ActionStrictEquals;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::unit_arena::alloc_source_box_current;
 
 #[expect(
     clippy::unnecessary_wraps,
@@ -82,9 +89,7 @@ comparison_item!(
     None,
     eq_result,
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
-    vec![crate::graph::unit_arena::alloc_source_box_current(
-        Box::new(crate::flash::action::swf5::ActionEquals2::new())
-    )],
+    vec![alloc_source_box_current(Box::new(ActionEquals2::new()))],
     v2,
     "Equals (Java `EqActionItem`)."
 );
@@ -97,12 +102,8 @@ comparison_item!(
     neq_result,
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
     vec![
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf5::ActionEquals2::new()
-        )),
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf4::ActionNot::new()
-        )),
+        alloc_source_box_current(Box::new(ActionEquals2::new())),
+        alloc_source_box_current(Box::new(ActionNot::new())),
     ],
     v2,
     "Not equals (Java `NeqActionItem`)."
@@ -117,8 +118,8 @@ comparison_item_plain!(
         left, right
     ))),
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
-    vec![crate::graph::unit_arena::alloc_source_box_current(
-        Box::new(crate::flash::action::swf6::ActionStrictEquals::new())
+    vec![alloc_source_box_current(
+        Box::new(ActionStrictEquals::new())
     )],
     plain,
     "Strict equals (Java `StrictEqActionItem`)."
@@ -134,12 +135,8 @@ comparison_item_plain!(
     },
     |bin: &BinaryOpItemBase| bin.is_compile_time(),
     vec![
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf6::ActionStrictEquals::new()
-        )),
-        crate::graph::unit_arena::alloc_source_box_current(Box::new(
-            crate::flash::action::swf4::ActionNot::new()
-        )),
+        alloc_source_box_current(Box::new(ActionStrictEquals::new())),
+        alloc_source_box_current(Box::new(ActionNot::new())),
     ],
     plain,
     "Strict not equals (Java `StrictNeqActionItem`)."
@@ -148,8 +145,8 @@ comparison_item_plain!(
 impl EqActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(NeqActionItem::new(
+    pub fn invert_item(&self) -> ItemId {
+        alloc_current(Box::new(NeqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             self.bin.left_side,
@@ -162,8 +159,8 @@ impl EqActionItem {
 impl NeqActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(EqActionItem::new(
+    pub fn invert_item(&self) -> ItemId {
+        alloc_current(Box::new(EqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             self.bin.left_side,
@@ -176,8 +173,8 @@ impl NeqActionItem {
 impl StrictEqActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(StrictNeqActionItem::new(
+    pub fn invert_item(&self) -> ItemId {
+        alloc_current(Box::new(StrictNeqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             self.bin.left_side,
@@ -189,8 +186,8 @@ impl StrictEqActionItem {
 impl StrictNeqActionItem {
     /// Inverted form (Java `invert`).
     #[must_use]
-    pub fn invert_item(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(StrictEqActionItem::new(
+    pub fn invert_item(&self) -> ItemId {
+        alloc_current(Box::new(StrictEqActionItem::new(
             self.get_src(),
             self.get_line_start_item(),
             self.bin.left_side,
@@ -226,31 +223,19 @@ impl_invert!(StrictEqActionItem);
 impl_invert!(StrictNeqActionItem);
 
 impl LogicalOpItem for EqActionItem {
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         self.invert_item()
     }
 }
 
 impl LogicalOpItem for NeqActionItem {
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         self.invert_item()
     }
 }
 
 impl Inverted for NeqActionItem {
-    fn invert(
-        &self,
-        _src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
         self.invert_item()
     }
 }

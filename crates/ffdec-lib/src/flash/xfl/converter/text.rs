@@ -32,6 +32,7 @@ pub use super::text_edit::convert_edit_text;
 pub use super::text_layout::{
     DEFAULT_FONT_NAME, FontInfo, font_info, glyph_to_char, record_text, records_attributes,
 };
+use crate::flash::types::filters::filter::Filter;
 
 pub(crate) fn twip_to_pixel(tw: f64) -> f64 {
     tw / UNIT_DIVISOR
@@ -81,7 +82,7 @@ pub fn convert_static_text(
     converter: &mut Converter<'_>,
     character_id: i32,
     matrix: &Matrix,
-    filters: &[Option<crate::flash::types::filters::filter::Filter>],
+    filters: &[Option<Filter>],
     instance_name: Option<&str>,
 ) -> Option<TimelineElement> {
     let tag = converter.swf.get_character(character_id)?;
@@ -259,7 +260,7 @@ pub fn convert_text_element(
     converter: &mut Converter<'_>,
     character_id: i32,
     matrix: &Matrix,
-    filters: &[Option<crate::flash::types::filters::filter::Filter>],
+    filters: &[Option<Filter>],
     instance_name: Option<&str>,
 ) -> Option<TimelineElement> {
     match converter.swf.get_character(character_id)? {

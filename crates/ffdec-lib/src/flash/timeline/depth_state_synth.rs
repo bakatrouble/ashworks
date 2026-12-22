@@ -11,6 +11,9 @@ use crate::flash::types::matrix::Matrix;
 use crate::flash::types::rgba::Rgba;
 
 use super::depth_state::DepthState;
+use crate::flash::tags::place_object3_tag::PlaceObject3Tag;
+use crate::flash::tags::place_object4_tag::PlaceObject4Tag;
+use crate::flash::types::cxform_with_alpha::CxformWithAlpha;
 
 /// Shared synthesized-placement field set for
 /// the PO3/PO4 branches of `to_place_object_tag`
@@ -21,7 +24,7 @@ pub(super) struct SynthesizedPlace {
     pub(super) class_name: Option<String>,
     pub(super) character_id: i32,
     pub(super) matrix: Option<Matrix>,
-    pub(super) color_transform: Option<crate::flash::types::cxform_with_alpha::CxformWithAlpha>,
+    pub(super) color_transform: Option<CxformWithAlpha>,
     pub(super) ratio: i32,
     pub(super) name: Option<String>,
     pub(super) clip_depth: i32,
@@ -35,10 +38,7 @@ pub(super) struct SynthesizedPlace {
 }
 
 impl SynthesizedPlace {
-    pub(super) fn from_state(
-        state: &DepthState,
-        color_transform: Option<crate::flash::types::cxform_with_alpha::CxformWithAlpha>,
-    ) -> Self {
+    pub(super) fn from_state(state: &DepthState, color_transform: Option<CxformWithAlpha>) -> Self {
         Self {
             class_name: state.class_name.clone(),
             character_id: state.character_id,
@@ -64,10 +64,7 @@ impl SynthesizedPlace {
         }
     }
 
-    pub(super) fn into_place3(
-        self,
-        depth: i32,
-    ) -> crate::flash::tags::place_object3_tag::PlaceObject3Tag {
+    pub(super) fn into_place3(self, depth: i32) -> PlaceObject3Tag {
         use crate::flash::tags::place_object3_tag::PlaceObject3Tag;
 
         let mut place = PlaceObject3Tag::new();
@@ -102,10 +99,7 @@ impl SynthesizedPlace {
         place
     }
 
-    pub(super) fn into_place4(
-        self,
-        depth: i32,
-    ) -> crate::flash::tags::place_object4_tag::PlaceObject4Tag {
+    pub(super) fn into_place4(self, depth: i32) -> PlaceObject4Tag {
         use crate::flash::tags::place_object4_tag::PlaceObject4Tag;
 
         let mut place = PlaceObject4Tag::new();

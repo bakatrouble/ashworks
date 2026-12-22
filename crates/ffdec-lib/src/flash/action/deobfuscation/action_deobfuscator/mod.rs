@@ -41,6 +41,7 @@ pub mod whitelist;
 
 use crate::flash::action::action::Action;
 use crate::flash::action::action_list::ActionList;
+use crate::flash::action::execute::literal_to_ecma;
 use crate::flash::action::fastactionlist::FastActionList;
 use crate::flash::action::model::action_item::is_valid_name;
 use crate::flash::action::reader::fix::store_size;
@@ -53,6 +54,8 @@ use crate::flash::action::swf7::field::ActionDefineFunction2;
 use crate::flash::action::swf7::try_action::ActionTry;
 use crate::flash::helpers::swf_decompiler_plugin::SWFDecompilerListener;
 use crate::flash::swf::container::Swf;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::push_item::PushItem;
 
@@ -126,14 +129,14 @@ impl ActionDeobfuscator {
 
     /// Strips a leading `false` push from a fresh
     /// tree (Java `actionTreeCreated`).
-    pub fn action_tree_created(&self, tree: &mut Vec<crate::graph::item_arena::ItemId>) {
+    pub fn action_tree_created(&self, tree: &mut Vec<ItemId>) {
         let is_false_push = tree.first().is_some_and(|&first| {
-            crate::graph::item_arena::with_item(first, |item| {
+            with_item(first, |item| {
                 item.as_any()
                     .downcast_ref::<PushItem>()
                     .and_then(PushItem::value)
                     .is_some_and(|vid| {
-                        crate::graph::item_arena::with_item(vid, |inner| {
+                        with_item(vid, |inner| {
                             inner.as_any().downcast_ref::<FalseItem>().is_some()
                         })
                         .unwrap_or(false)
@@ -163,11 +166,7 @@ impl SWFDecompilerListener for ActionDeobfuscator {
         ActionDeobfuscator::action_list_parsed(self, actions);
     }
 
-    fn action_tree_created(
-        &self,
-        tree: &mut Vec<crate::graph::item_arena::ItemId>,
-        _swf: Option<&Swf>,
-    ) {
+    fn action_tree_created(&self, tree: &mut Vec<ItemId>, _swf: Option<&Swf>) {
         ActionDeobfuscator::action_tree_created(self, tree);
     }
 }
@@ -211,5 +210,5 @@ pub(super) fn push_value_to_string(value: &PushValue, pool: Option<&[String]>) -
     {
         return pooled.clone();
     }
-    crate::flash::action::execute::literal_to_ecma(value).to_string_value()
+    literal_to_ecma(value).to_string_value()
 }

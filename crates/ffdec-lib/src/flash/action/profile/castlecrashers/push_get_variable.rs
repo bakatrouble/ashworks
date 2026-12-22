@@ -23,6 +23,8 @@ use crate::graph::translate_stack::TranslateStack;
 use super::{
     direct_value, execute_push_then, name_to_string, read_name, translate_get_variable_named,
 };
+use crate::flash::action::swf4::translate::line_of;
+use crate::flash::action::swf4::translate::src_of;
 
 /// PushGetVariable action (Java
 /// `ActionPushGetVariable`).
@@ -145,8 +147,8 @@ impl Action for ActionPushGetVariable {
         _static_operation: i32,
         _path: &str,
     ) {
-        let src = crate::flash::action::swf4::translate::src_of(self);
-        let line = crate::flash::action::swf4::translate::line_of(local_data);
+        let src = src_of(self);
+        let line = line_of(local_data);
         let name_item = direct_value(
             src.as_ref(),
             line.as_ref(),

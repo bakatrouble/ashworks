@@ -19,6 +19,9 @@ use crate::flash::types::sound::sound_format::format;
 use super::base::character_id_tag::CharacterIdTag;
 use super::base::sound_stream_head_type_tag::SoundStreamHeadTypeTag;
 use super::tag::Tag;
+use crate::flash::exporters::sound_exporter::SoundExportFormat;
+use crate::flash::exporters::sound_exporter::sound_rate_hz;
+use crate::flash::types::sound::sound_format::SoundFormat;
 
 /// Shared sound-stream head fields (Java field
 /// declarations common to both head tags).
@@ -58,10 +61,10 @@ impl SoundStreamHeadFields {
     /// streamSoundType, 16-bit = streamSoundSize;
     /// rate via the exporter-side `sound_rate_hz`).
     #[must_use]
-    pub fn sound_format(&self) -> crate::flash::types::sound::sound_format::SoundFormat {
-        crate::flash::types::sound::sound_format::SoundFormat::with_params_16bit(
+    pub fn sound_format(&self) -> SoundFormat {
+        SoundFormat::with_params_16bit(
             self.stream_sound_compression,
-            crate::flash::exporters::sound_exporter::sound_rate_hz(self.stream_sound_rate),
+            sound_rate_hz(self.stream_sound_rate),
             self.stream_sound_type,
             self.stream_sound_size,
         )
@@ -73,10 +76,7 @@ impl SoundStreamHeadFields {
     /// `isMp3HigherThan160Kbps` probe, ported as
     /// false (MP3 frame parsing deferred)).
     #[must_use]
-    pub fn export_format(
-        &self,
-        mp3_higher_than_160kbps: bool,
-    ) -> crate::flash::exporters::sound_exporter::SoundExportFormat {
+    pub fn export_format(&self, mp3_higher_than_160kbps: bool) -> SoundExportFormat {
         use crate::flash::exporters::sound_exporter::SoundExportFormat;
         use crate::flash::types::sound::sound_format::format;
         match self.stream_sound_compression {
@@ -204,7 +204,7 @@ impl SoundStreamHeadTag {
     /// Export format (Java `getExportFormat`,
     /// SoundStreamHeadTag.java:156-177).
     #[must_use]
-    pub fn get_export_format(&self) -> crate::flash::exporters::sound_exporter::SoundExportFormat {
+    pub fn get_export_format(&self) -> SoundExportFormat {
         // MP3 bitrate probe deferred here: `get_export_format`
         // has no `Swf` (the trait probe needs timeline ranges
         // via `&Swf`); `false` takes the Java
@@ -215,7 +215,7 @@ impl SoundStreamHeadTag {
     /// Sound format (Java `getSoundFormat`,
     /// SoundStreamHeadTag.java:254-257).
     #[must_use]
-    pub fn get_sound_format(&self) -> crate::flash::types::sound::sound_format::SoundFormat {
+    pub fn get_sound_format(&self) -> SoundFormat {
         self.fields.sound_format()
     }
 

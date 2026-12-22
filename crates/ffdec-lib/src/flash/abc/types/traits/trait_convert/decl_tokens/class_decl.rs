@@ -22,6 +22,7 @@ use super::class_setup::{
     initializer_body,
 };
 use super::common::metadata_entries;
+use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::prefetch_class_methods;
 
 /// Class/interface trait declaration statement.
 #[allow(
@@ -60,7 +61,7 @@ pub fn class_trait_stmt(
             false,
         )
         .to_raw_string();
-    crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::prefetch_class_methods(
+    prefetch_class_methods(
         abc,
         convert_data,
         &class,

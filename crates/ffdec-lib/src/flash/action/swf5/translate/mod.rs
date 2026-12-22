@@ -27,7 +27,10 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
+use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
 pub use crate::flash::action::swf4::translate::{line_of, src_of};
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Maximum argument count expanded on missing operands
 /// (Java `MAX_UNKNOWN_ARGUMENTS`).
@@ -39,11 +42,13 @@ pub const MAX_UNKNOWN_ARGUMENTS: i64 = 65536;
 pub fn pop_long(stack: &mut TranslateStack) -> i64 {
     let item_box = pop_required(stack);
     let item_id = item_box;
-    let item =
-        crate::graph::item_arena::with_item(item_id, |item| item.get_through_duplicate(item_id))
-            .unwrap_or(item_id);
-    if crate::graph::unit_arena::must_rc(item).as_any().downcast_ref::<crate::flash::action::model::direct_value_action_item::DirectValueActionItem>().is_some() {
-        return crate::graph::item_arena::with_item(item, |item| item.get_as_long()).unwrap_or_default();
+    let item = with_item(item_id, |item| item.get_through_duplicate(item_id)).unwrap_or(item_id);
+    if must_rc(item)
+        .as_any()
+        .downcast_ref::<DirectValueActionItem>()
+        .is_some()
+    {
+        return with_item(item, |item| item.get_as_long()).unwrap_or_default();
     }
     0
 }
@@ -54,7 +59,7 @@ pub fn pop_initializer_argument(
     stack: &mut TranslateStack,
     argument_count: i64,
     action_name: &str,
-) -> crate::graph::item_arena::ItemId {
+) -> ItemId {
     let empty_pops = stack.empty_pop_count;
     let result = pop_required(stack);
     assert!(

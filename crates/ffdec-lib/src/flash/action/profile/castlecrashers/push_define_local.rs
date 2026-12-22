@@ -28,6 +28,9 @@ use super::{
     direct_value, execute_push_then, name_to_string, read_name, read_value, value_content_length,
     value_to_string,
 };
+use crate::flash::action::swf4::translate::line_of;
+use crate::flash::action::swf4::translate::src_of;
+use crate::graph::item_arena::alloc_current;
 
 /// PushDefineLocal action (Java
 /// `ActionPushDefineLocal`).
@@ -155,8 +158,8 @@ impl Action for ActionPushDefineLocal {
         _static_operation: i32,
         _path: &str,
     ) {
-        let src = crate::flash::action::swf4::translate::src_of(self);
-        let line = crate::flash::action::swf4::translate::line_of(local_data);
+        let src = src_of(self);
+        let line = line_of(local_data);
         let value_item = direct_value(
             src.as_ref(),
             line.as_ref(),
@@ -178,20 +181,15 @@ impl Action for ActionPushDefineLocal {
             .unwrap_or(EcmaValue::Undefined)
             .to_string_value();
         if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
-            ld.variables.borrow_mut().insert(
-                name_str,
-                crate::graph::item_arena::alloc_current(Box::new(value_item.arena_copy())),
-            );
+            ld.variables
+                .borrow_mut()
+                .insert(name_str, alloc_current(Box::new(value_item.arena_copy())));
         }
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            DefineLocalActionItem::new(
-                src,
-                line,
-                crate::graph::item_arena::alloc_current(Box::new(name_item)),
-                Some(crate::graph::item_arena::alloc_current(Box::new(
-                    value_item,
-                ))),
-            ),
-        )));
+        stack.add_to_output(alloc_current(Box::new(DefineLocalActionItem::new(
+            src,
+            line,
+            alloc_current(Box::new(name_item)),
+            Some(alloc_current(Box::new(value_item))),
+        ))));
     }
 }

@@ -37,18 +37,18 @@ type ActionBox = Box<dyn Action>;
 pub(crate) fn container_sizes(action: &dyn Action) -> Option<Vec<i64>> {
     let any = action.as_any();
     any.downcast_ref::<ActionDefineFunction>()
-        .map(super::super::swf5::field::ActionDefineFunction::get_container_sizes)
+        .map(ActionDefineFunction::get_container_sizes)
         .or_else(|| {
             any.downcast_ref::<ActionWith>()
-                .map(super::super::swf5::field_with::ActionWith::get_container_sizes)
+                .map(ActionWith::get_container_sizes)
         })
         .or_else(|| {
             any.downcast_ref::<ActionDefineFunction2>()
-                .map(super::super::swf7::field::ActionDefineFunction2::get_container_sizes)
+                .map(ActionDefineFunction2::get_container_sizes)
         })
         .or_else(|| {
             any.downcast_ref::<ActionTry>()
-                .map(super::super::swf7::try_action::ActionTry::get_container_sizes)
+                .map(ActionTry::get_container_sizes)
         })
 }
 

@@ -11,15 +11,17 @@
 use std::collections::HashSet;
 
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::item_arena::SourceId;
+use crate::graph::model::local_data::LocalData;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::helpers::reference::Reference;
 
 /// Base local data (Java `BaseLocalData`).
 pub trait BaseLocalData {
     /// Line start instruction (Java `lineStartInstruction`).
-    fn line_start_instruction(&self) -> Option<crate::graph::item_arena::SourceId>;
+    fn line_start_instruction(&self) -> Option<SourceId>;
     /// Sets the line start instruction.
-    fn set_line_start_instruction(&mut self, item: Option<crate::graph::item_arena::SourceId>);
+    fn set_line_start_instruction(&mut self, item: Option<SourceId>);
     /// Second pass data (Java `secondPassData`, null on first pass).
     fn second_pass_data(&self) -> Option<&SecondPassData>;
     /// Mutable second pass data.
@@ -35,8 +37,8 @@ pub trait BaseLocalData {
     /// fields (mirrors the AS2 boundary construction);
     /// `Avm2LocalData` overrides with the full ABC-backed
     /// data (mirrors instruction-time construction).
-    fn ir_local_data(&self) -> crate::graph::model::local_data::LocalData {
-        let mut ld = crate::graph::model::local_data::LocalData::new();
+    fn ir_local_data(&self) -> LocalData {
+        let mut ld = LocalData::new();
         ld.used_deobfuscations
             .clone_from(self.used_deobfuscations());
         ld.swf_version = self.swf_version();
@@ -68,7 +70,7 @@ pub trait BaseLocalData {
 /// Concrete base local data holding exactly the Java base fields.
 #[derive(Debug)]
 pub struct BaseLocalDataBase {
-    line_start_instruction: Option<crate::graph::item_arena::SourceId>,
+    line_start_instruction: Option<SourceId>,
     second_pass_data: Option<SecondPassData>,
     swf_version: i32,
     used_deobfuscations: HashSet<String>,
@@ -147,11 +149,11 @@ impl BaseLocalDataBase {
 }
 
 impl BaseLocalData for BaseLocalDataBase {
-    fn line_start_instruction(&self) -> Option<crate::graph::item_arena::SourceId> {
+    fn line_start_instruction(&self) -> Option<SourceId> {
         self.line_start_instruction
     }
 
-    fn set_line_start_instruction(&mut self, item: Option<crate::graph::item_arena::SourceId>) {
+    fn set_line_start_instruction(&mut self, item: Option<SourceId>) {
         self.line_start_instruction = item;
     }
 

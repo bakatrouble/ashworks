@@ -13,6 +13,8 @@ use crate::flash::swf_input_stream::SwfInputStream;
 
 use super::tag::Tag;
 use super::tag_stub::remaining_payload_range;
+use crate::flash::action::ActionList;
+use crate::flash::action::reader::read_action_list_from_bytes;
 
 /// DoAction tag (Java `DoActionTag`).
 #[derive(Debug, Clone)]
@@ -75,11 +77,8 @@ impl DoActionTag {
     /// with the action-model slices). The byte window
     /// is copied out of the shared backing array.
     #[must_use]
-    pub fn actions(&self, version: i32) -> crate::flash::action::ActionList {
-        crate::flash::action::reader::read_action_list_from_bytes(
-            &self.action_bytes.get_range_data(),
-            version,
-        )
+    pub fn actions(&self, version: i32) -> ActionList {
+        read_action_list_from_bytes(&self.action_bytes.get_range_data(), version)
     }
 }
 

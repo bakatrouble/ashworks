@@ -4,6 +4,10 @@
 //! `getDefinitionByName` form shared by
 //! `ConstructAVM2Item` / `ConstructPropAVM2Item`.
 
+use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
+use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 
@@ -15,7 +19,7 @@ use crate::graph::model::local_data::LocalData;
 /// the form was printed in the writer version). A missing
 /// runtime name item (Java NPE) prints nothing extra.
 pub(crate) fn get_definition_by_name_tokens(
-    fm: &crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item,
+    fm: &FullMultinameAvm2Item,
     local_data: &LocalData,
 ) -> Option<ItemTokens> {
     use ash_abc_core::constant_pool::Multiname;
@@ -35,10 +39,7 @@ pub(crate) fn get_definition_by_name_tokens(
         return None;
     }
     let callee = if local_data.fully_qualified_names.iter().any(|qualified| {
-        *qualified
-            == crate::graph::dotted_chain::DottedChain::parse_no_suffix(Some(
-                "flash.utils.getDefinitionByName",
-            ))
+        *qualified == DottedChain::parse_no_suffix(Some("flash.utils.getDefinitionByName"))
     }) {
         "flash.utils.getDefinitionByName"
     } else {
@@ -57,17 +58,14 @@ pub(crate) fn get_definition_by_name_tokens(
             if nname.is_empty() {
                 None
             } else {
-                let escaped =
-                    crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string(
-                        &nname,
-                    );
+                let escaped = escape_action_script_string(&nname);
                 let text = format!("\"{escaped}\".\"+");
                 Some(text)
             }
         })
         .unwrap_or_default();
     let name_toks: String = fm.name.map_or_else(String::new, |__value_id| {
-        crate::graph::item_arena::with_item(__value_id, |name| name.tokens(local_data).render_as3())
+        with_item(__value_id, |name| name.tokens(local_data).render_as3())
             .unwrap_or_else(String::new)
     });
     Some(ItemTokens::literal_as3(&format!(

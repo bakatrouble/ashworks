@@ -31,17 +31,17 @@ use super::fold_helpers::{boxes_type_eq, inc_dec_inner, type_is, usages_contain_
 )]
 pub fn fold_prefix_property_update(
     ctx: &mut InsTranslateCtx,
-    obj: crate::graph::item_arena::ItemId,
+    obj: ItemId,
     name: &FullMultinameAvm2Item,
-    value: crate::graph::item_arena::ItemId,
+    value: ItemId,
 ) -> bool {
     // ASC duplicates the increment result before
     // storing it in a temporary register.
-    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    let obj_rc = must_rc(obj);
     let Some(obj_local) = obj_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
         return false;
     };
-    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let value_rc = must_rc(value);
     let Some(loaded) = value_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
         return false;
     };
@@ -51,7 +51,7 @@ pub fn fold_prefix_property_update(
     let Some(saved) = ctx.stack.peek_rc().as_ref().and_then(|peek| {
         peek.as_any()
             .downcast_ref::<SetLocalAvm2Item>()
-            .map(crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item::arena_copy)
+            .map(SetLocalAvm2Item::arena_copy)
     }) else {
         return false;
     };
@@ -69,30 +69,30 @@ pub fn fold_prefix_property_update(
     if !saved.directly_caused_by_dup
         || saved.reg_index != loaded.reg_index
         || !objects_value_equals(
-            crate::graph::item_arena::with_item(computed, |item| {
-                item.get_through_duplicate(computed)
-            })
-            .expect("unit arena installed"),
+            with_item(computed, |item| item.get_through_duplicate(computed))
+                .expect("unit arena installed"),
             update,
         )
     {
         return false;
     }
-    let update_rc = crate::graph::unit_arena::must_rc(update);
+    let update_rc = must_rc(update);
     let Some((is_increment, inner)) = inc_dec_inner(update) else {
         return false;
     };
-    let inner_rc = crate::graph::unit_arena::must_rc(inner);
-    let Some(property) = inner_rc.as_any().downcast_ref::<GetPropertyAvm2Item>().map(
-        crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item::arena_copy,
-    ) else {
+    let inner_rc = must_rc(inner);
+    let Some(property) = inner_rc
+        .as_any()
+        .downcast_ref::<GetPropertyAvm2Item>()
+        .map(GetPropertyAvm2Item::arena_copy)
+    else {
         return false;
     };
     // uint prefix updates keep a Number result on the
     // stack and coerce only the value stored back.
-    let number_type = crate::graph::item_arena::with_item(update, |item| item.return_type(update))
-        .expect("unit arena installed");
-    let property_object_is_find = crate::graph::unit_arena::must_rc(property.object)
+    let number_type =
+        with_item(update, |item| item.return_type(update)).expect("unit arena installed");
+    let property_object_is_find = must_rc(property.object)
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
         .is_some();
@@ -106,7 +106,7 @@ pub fn fold_prefix_property_update(
     if !property_object_is_find
         || !object_matches
         || !objects_value_equals(
-            crate::graph::item_arena::alloc_current(Box::new(name.arena_copy())),
+            alloc_current(Box::new(name.arena_copy())),
             property.property_name,
         )
         || !type_matches
@@ -127,7 +127,7 @@ pub fn fold_prefix_property_update(
                     .downcast_ref::<DecrementAvm2Item>()
                     .and_then(Avm2Item::typed_instruction)
             },
-            crate::flash::abc::avm2::model::avm2_item::Avm2Item::typed_instruction,
+            Avm2Item::typed_instruction,
         );
     let update_line = update_rc
         .as_any()
@@ -139,32 +139,32 @@ pub fn fold_prefix_property_update(
                     .downcast_ref::<DecrementAvm2Item>()
                     .and_then(Avm2Item::typed_line_start)
             },
-            crate::flash::abc::avm2::model::avm2_item::Avm2Item::typed_line_start,
+            Avm2Item::typed_line_start,
         );
     ctx.stack.pop();
     if is_increment {
         ctx.stack
-            .push(crate::graph::item_arena::alloc_current(Box::new(
-                PreIncrementAvm2Item::new(
-                    update_src,
-                    update_line,
-                    crate::graph::item_arena::alloc_current(Box::new(property)),
-                    Some(number_type),
-                ),
-            )));
+            .push(alloc_current(Box::new(PreIncrementAvm2Item::new(
+                update_src,
+                update_line,
+                alloc_current(Box::new(property)),
+                Some(number_type),
+            ))));
     } else {
         ctx.stack
-            .push(crate::graph::item_arena::alloc_current(Box::new(
-                PreDecrementAvm2Item::new(
-                    update_src,
-                    update_line,
-                    crate::graph::item_arena::alloc_current(Box::new(property)),
-                    Some(number_type),
-                ),
-            )));
+            .push(alloc_current(Box::new(PreDecrementAvm2Item::new(
+                update_src,
+                update_line,
+                alloc_current(Box::new(property)),
+                Some(number_type),
+            ))));
     }
     true
 }
 
 mod fold_postfix;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 pub use fold_postfix::fold_postfix_property_update;

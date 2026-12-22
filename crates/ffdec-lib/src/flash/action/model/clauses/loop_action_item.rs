@@ -9,6 +9,7 @@ use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::loop_::LoopRef;
 
 use super::super::action_item::ActionItemBase;
+use crate::graph::item_arena::SourceId;
 
 /// Shared loop-clause state (Java `LoopActionItem`
 /// superclass fields).
@@ -24,8 +25,8 @@ impl LoopActionItemBase {
     /// Constructs the base (Java constructor).
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         loop_ref: LoopRef,
     ) -> Self {
         Self {

@@ -22,13 +22,19 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 
 /// New-array item (Java `NewArrayAVM2Item`).
 #[derive(Debug)]
 pub struct NewArrayAvm2Item {
     avm2: Avm2ItemBase,
     /// Element values (Java `values`).
-    pub values: Vec<crate::graph::item_arena::ItemId>,
+    pub values: Vec<ItemId>,
 }
 
 impl NewArrayAvm2Item {
@@ -36,7 +42,7 @@ impl NewArrayAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             values: self
@@ -66,7 +72,7 @@ impl NewArrayAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        values: Vec<crate::graph::item_arena::ItemId>,
+        values: Vec<ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -96,10 +102,7 @@ impl GraphTargetItem for NewArrayAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -122,27 +125,22 @@ impl GraphTargetItem for NewArrayAvm2Item {
             .values
             .iter()
             .map(|value| {
-                crate::graph::item_arena::with_item(*value, |item| {
-                    item.tokens(local_data).render_as3()
-                })
-                .unwrap_or_default()
+                with_item(*value, |item| item.tokens(local_data).render_as3()).unwrap_or_default()
             })
             .collect();
         ItemTokens::literal_as3(&format!("[{}]", values_toks.join(",")))
     }
 
     fn is_compile_time(&self) -> bool {
-        self.values.iter().all(|value| {
-            crate::graph::item_arena::with_item(*value, |item| item.is_compile_time())
-                .unwrap_or_default()
-        })
+        self.values
+            .iter()
+            .all(|value| with_item(*value, |item| item.is_compile_time()).unwrap_or_default())
     }
 
     fn has_side_effect(&self) -> bool {
-        self.values.iter().any(|value| {
-            crate::graph::item_arena::with_item(*value, |item| item.has_side_effect())
-                .unwrap_or_default()
-        })
+        self.values
+            .iter()
+            .any(|value| with_item(*value, |item| item.has_side_effect()).unwrap_or_default())
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
@@ -150,10 +148,7 @@ impl GraphTargetItem for NewArrayAvm2Item {
         // null element result voids the whole result.
         let mut values = Vec::with_capacity(self.values.len());
         for item in &self.values {
-            values.push(
-                crate::graph::item_arena::with_item(*item, |i| i.get_result())
-                    .unwrap_or_default()?,
-            );
+            values.push(with_item(*item, |i| i.get_result()).unwrap_or_default()?);
         }
         Some(EcmaValue::Array(Rc::new(ArrayType::new(values))))
     }
@@ -162,31 +157,22 @@ impl GraphTargetItem for NewArrayAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_chain(
-            crate::graph::dotted_chain::DottedChain::array(),
-        )))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::from_chain(DottedChain::array())))
     }
 
     fn needs_semicolon(&self) -> bool {
         true
     }
 
-    fn simplify(
-        &self,
-        implicit_coerce: &str,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn simplify(&self, implicit_coerce: &str, self_id: ItemId) -> ItemId {
         if implicit_coerce.is_empty() {
             return self_id;
         }
         GraphTargetItem::simplify(self, implicit_coerce, self_id)
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<NewArrayAvm2Item>()
@@ -200,18 +186,12 @@ impl GraphTargetItem for NewArrayAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

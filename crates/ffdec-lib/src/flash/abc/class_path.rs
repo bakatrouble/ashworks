@@ -8,6 +8,7 @@
 //! here, as elsewhere in the port).
 
 use crate::graph::dotted_chain::DottedChain;
+use std::collections::hash_map::DefaultHasher;
 
 /// Class path (Java `ClassPath`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,7 +62,7 @@ impl ClassPath {
             reason = "Java int hashCode wraps the 64-bit hash to 32 bits"
         )]
         fn field_hash<T: Hash>(value: &T) -> i32 {
-            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            let mut hasher = DefaultHasher::new();
             value.hash(&mut hasher);
             hasher.finish() as i32
         }

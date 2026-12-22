@@ -18,6 +18,10 @@ use crate::flash::abc::types::traits::trait_convert::write_imports::build_import
 use crate::graph::dotted_chain::DottedChain;
 
 use super::{ScriptPack, find_body_rc, is_package_kind, simple_kind};
+use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
+use crate::flash::abc::types::method_cache::CachedMethod;
+use crate::flash::abc::types::method_cache::MethodCacheKey;
+use crate::ir::lower::program_source;
 
 impl ScriptPack {
     /// Pre-converts into a scratch pass (Java
@@ -51,7 +55,7 @@ impl ScriptPack {
         if (self.is_simple || self.trait_indices.is_empty())
             && let Some(body_rc) = find_body_rc(&self.abc, script.init_method)
         {
-            let key = crate::flash::abc::types::method_cache::MethodCacheKey {
+            let key = MethodCacheKey {
                 method: script.init_method,
                 class_index: -1,
                 script_index: self.script_index,
@@ -62,27 +66,26 @@ impl ScriptPack {
                 cached
             } else {
                 let mut seen: HashSet<i32> = HashSet::new();
-                let (items, local_reg_names) =
-                    crate::flash::abc::types::method_body::convert_method_body_items_with_names(
-                        &self.abc,
-                        abc_index,
-                        &body_rc,
-                        swf_version,
-                        self.script_index,
-                        -1,
-                        convert_data,
-                        vec![body_rc.clone()],
-                        "",
-                        &[],
-                        true,
-                        TRAIT_SCRIPT_INITIALIZER,
-                        Some(script.traits.clone()),
-                        &mut seen,
-                        used_deobfuscations,
-                    );
+                let (items, local_reg_names) = convert_method_body_items_with_names(
+                    &self.abc,
+                    abc_index,
+                    &body_rc,
+                    swf_version,
+                    self.script_index,
+                    -1,
+                    convert_data,
+                    vec![body_rc.clone()],
+                    "",
+                    &[],
+                    true,
+                    TRAIT_SCRIPT_INITIALIZER,
+                    Some(script.traits.clone()),
+                    &mut seen,
+                    used_deobfuscations,
+                );
                 convert_data.store_method(
                     key,
-                    crate::flash::abc::types::method_cache::CachedMethod {
+                    CachedMethod {
                         body: items,
                         seen_methods: seen,
                         used_deobfuscations: used_deobfuscations.clone(),
@@ -172,6 +175,6 @@ impl ScriptPack {
             generated,
         );
         let ctx = pack_print_ctx(self, abc_index, swf_version);
-        crate::ir::lower::program_source(&ctx, &stmts)
+        program_source(&ctx, &stmts)
     }
 }

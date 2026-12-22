@@ -3,13 +3,14 @@
 //! (split for the layout limit).
 
 use super::DirectValueActionItem;
+use crate::graph::item_arena::ItemArena;
 
 impl DirectValueActionItem {
     /// Field-wise mapped copy (sub-item ids remapped
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             action_item: self.action_item.clone(),
             value: self.value.clone(),

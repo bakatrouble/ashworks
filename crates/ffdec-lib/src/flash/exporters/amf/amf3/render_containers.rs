@@ -10,6 +10,9 @@ use crate::flash::amf::amf3::Amf3Value;
 
 use super::amf3_exporter::{byte_array_to_hex, indent};
 use super::render::render_value;
+use crate::flash::amf::amf3::types::array_type::ArrayType;
+use crate::flash::amf::amf3::types::dictionary_type::DictionaryType;
+use crate::flash::amf::amf3::types::object_type::ObjectType;
 
 #[expect(
     clippy::too_many_arguments,
@@ -21,9 +24,7 @@ pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
     new_line: &str,
     processed: &mut Vec<Amf3Value>,
     level: i32,
-    object: &std::rc::Rc<
-        std::cell::RefCell<crate::flash::amf::amf3::types::object_type::ObjectType>,
-    >,
+    object: &std::rc::Rc<std::cell::RefCell<ObjectType>>,
     add_id: &str,
     reference_count: &HashMap<usize, i32, S1>,
     object_alias: &HashMap<usize, String, S2>,
@@ -235,7 +236,7 @@ pub(crate) fn render_array<S1: BuildHasher, S2: BuildHasher>(
     new_line: &str,
     processed: &mut Vec<Amf3Value>,
     level: i32,
-    array: &std::rc::Rc<std::cell::RefCell<crate::flash::amf::amf3::types::array_type::ArrayType>>,
+    array: &std::rc::Rc<std::cell::RefCell<ArrayType>>,
     add_id: &str,
     reference_count: &HashMap<usize, i32, S1>,
     object_alias: &HashMap<usize, String, S2>,
@@ -325,9 +326,7 @@ pub(crate) fn render_dictionary<S1: BuildHasher, S2: BuildHasher>(
     new_line: &str,
     processed: &mut Vec<Amf3Value>,
     level: i32,
-    dictionary: &std::rc::Rc<
-        std::cell::RefCell<crate::flash::amf::amf3::types::dictionary_type::DictionaryType>,
-    >,
+    dictionary: &std::rc::Rc<std::cell::RefCell<DictionaryType>>,
     add_id: &str,
     reference_count: &HashMap<usize, i32, S1>,
     object_alias: &HashMap<usize, String, S2>,

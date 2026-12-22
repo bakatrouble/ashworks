@@ -19,30 +19,28 @@ pub mod if_ngt_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IfNGt;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::gt_avm2_item::GtAvm2Item;
     use crate::flash::abc::avm2::model::operations::le_avm2_item::LeAvm2Item;
+    use crate::flash::ecma::ecma_compare;
+    use crate::graph::item_arena::alloc_current;
 
     /// IfNGtIns instruction behavior (Java `IfNGtIns`).
     pub struct IfNGtIns;
 
     impl InsBehavior for IfNGtIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IfNGt,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IfNGt,
-                )
-            })
+            instruction_set_at(IfNGt)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfNGt))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(LeAvm2Item::new(
+                alloc_current(Box::new(LeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -61,7 +59,7 @@ pub mod if_ngt_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
-            let cmp = crate::flash::ecma::ecma_compare(&left, &right);
+            let cmp = ecma_compare(&left, &right);
             if cmp.is_none() || cmp != Some(1) {
                 lda.jump = Some(ins.get_param_as_long(constants, 0));
             }
@@ -82,7 +80,7 @@ pub mod if_ngt_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GtAvm2Item::new(
+                alloc_current(Box::new(GtAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -112,30 +110,28 @@ pub mod if_nle_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IfNLe;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::gt_avm2_item::GtAvm2Item;
     use crate::flash::abc::avm2::model::operations::le_avm2_item::LeAvm2Item;
+    use crate::flash::ecma::ecma_compare;
+    use crate::graph::item_arena::alloc_current;
 
     /// IfNLeIns instruction behavior (Java `IfNLeIns`).
     pub struct IfNLeIns;
 
     impl InsBehavior for IfNLeIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IfNLe,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IfNLe,
-                )
-            })
+            instruction_set_at(IfNLe)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfNLe))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GtAvm2Item::new(
+                alloc_current(Box::new(GtAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -154,7 +150,7 @@ pub mod if_nle_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
-            let cmp = crate::flash::ecma::ecma_compare(&left, &right);
+            let cmp = ecma_compare(&left, &right);
             if cmp.is_none() || cmp == Some(1) {
                 lda.jump = Some(ins.get_param_as_long(constants, 0));
             }
@@ -175,7 +171,7 @@ pub mod if_nle_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(LeAvm2Item::new(
+                alloc_current(Box::new(LeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -205,30 +201,28 @@ pub mod if_nlt_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IfNLt;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::ge_avm2_item::GeAvm2Item;
     use crate::flash::abc::avm2::model::operations::lt_avm2_item::LtAvm2Item;
+    use crate::flash::ecma::ecma_compare;
+    use crate::graph::item_arena::alloc_current;
 
     /// IfNLtIns instruction behavior (Java `IfNLtIns`).
     pub struct IfNLtIns;
 
     impl InsBehavior for IfNLtIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IfNLt,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IfNLt,
-                )
-            })
+            instruction_set_at(IfNLt)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfNLt))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GeAvm2Item::new(
+                alloc_current(Box::new(GeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -247,7 +241,7 @@ pub mod if_nlt_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
-            let cmp = crate::flash::ecma::ecma_compare(&left, &right);
+            let cmp = ecma_compare(&left, &right);
             if cmp.is_none() || cmp != Some(-1) {
                 lda.jump = Some(ins.get_param_as_long(constants, 0));
             }
@@ -268,7 +262,7 @@ pub mod if_nlt_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(LtAvm2Item::new(
+                alloc_current(Box::new(LtAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -298,30 +292,28 @@ pub mod if_strict_eq_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::IfStrictEq;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::strict_eq_avm2_item::StrictEqAvm2Item;
     use crate::flash::abc::avm2::model::operations::strict_neq_avm2_item::StrictNeqAvm2Item;
+    use crate::flash::ecma::ecma_strict_equals;
+    use crate::graph::item_arena::alloc_current;
 
     /// IfStrictEqIns instruction behavior (Java `IfStrictEqIns`).
     pub struct IfStrictEqIns;
 
     impl InsBehavior for IfStrictEqIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::IfStrictEq,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::IfStrictEq,
-                )
-            })
+            instruction_set_at(IfStrictEq)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfStrictEq))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(StrictEqAvm2Item::new(
+                alloc_current(Box::new(StrictEqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,
@@ -340,7 +332,7 @@ pub mod if_strict_eq_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
-            if crate::flash::ecma::ecma_strict_equals(&left, &right) {
+            if ecma_strict_equals(&left, &right) {
                 lda.jump = Some(ins.get_param_as_long(constants, 0));
             }
             Ok(true)
@@ -360,7 +352,7 @@ pub mod if_strict_eq_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(StrictNeqAvm2Item::new(
+                alloc_current(Box::new(StrictNeqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     v1,

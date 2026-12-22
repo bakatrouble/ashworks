@@ -15,6 +15,9 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::ActionGraphSource;
+use crate::flash::action::action_graph::ActionGraph;
+use crate::flash::action::action_graph::parts_to_tree::actions_part_to_tree;
+use crate::graph::item_arena::SourceId;
 
 impl GraphSource for ActionGraphSource {
     fn start_ip(&self) -> i32 {
@@ -29,7 +32,7 @@ impl GraphSource for ActionGraphSource {
         i32::try_from(self.actions.borrow().len()).unwrap_or(i32::MAX)
     }
 
-    fn get(&self, pos: i32) -> crate::graph::item_arena::SourceId {
+    fn get(&self, pos: i32) -> SourceId {
         let index = usize::try_from(pos).unwrap_or(usize::MAX);
         let borrowed = self.actions.borrow();
         match borrowed.get(index) {
@@ -38,7 +41,7 @@ impl GraphSource for ActionGraphSource {
         }
     }
 
-    fn try_get(&self, pos: i32) -> Result<crate::graph::item_arena::SourceId, GraphSourceError> {
+    fn try_get(&self, pos: i32) -> Result<SourceId, GraphSourceError> {
         let index =
             usize::try_from(pos).map_err(|_| GraphSourceError::PositionOutOfRange { pos })?;
         match self.actions.borrow().get(index) {
@@ -145,11 +148,9 @@ impl GraphSource for ActionGraphSource {
         path: Option<&str>,
     ) -> Result<(), GraphPartChangeException> {
         if let Some(hooks) = &graph.hooks
-            && let Some(state) = hooks
-                .as_any()
-                .downcast_ref::<crate::flash::action::action_graph::ActionGraph>()
+            && let Some(state) = hooks.as_any().downcast_ref::<ActionGraph>()
         {
-            return crate::flash::action::action_graph::parts_to_tree::actions_part_to_tree(
+            return actions_part_to_tree(
                 state,
                 graph,
                 output,

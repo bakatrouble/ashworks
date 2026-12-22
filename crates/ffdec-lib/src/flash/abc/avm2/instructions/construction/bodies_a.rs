@@ -16,6 +16,8 @@ pub mod construct_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Construct;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::construct_avm2_item::ConstructAvm2Item;
     use crate::flash::abc::avm2::model::escape_x_attr_avm2_item::EscapeXAttrAvm2Item;
     use crate::flash::abc::avm2::model::escape_x_elem_avm2_item::EscapeXElemAvm2Item;
@@ -27,20 +29,18 @@ pub mod construct_ins {
     use crate::flash::abc::avm2::model::reg_exp_avm2_item::RegExpAvm2Item;
     use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
     use crate::flash::abc::avm2::model::xml_avm2_item::XmlAvm2Item;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::item_arena::with_item;
+    use crate::graph::unit_arena::must_rc;
     /// Construct instruction behavior (Java `ConstructIns`).
     pub struct ConstructIns;
 
     impl InsBehavior for ConstructIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Construct,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Construct,
-                )
-            })
+            instruction_set_at(Construct)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Construct))
         }
 
         fn is_not_compile_time_supported(&self) -> bool {
@@ -53,7 +53,7 @@ pub mod construct_ins {
         )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+            let mut args: Vec<ItemId> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
@@ -63,17 +63,15 @@ pub mod construct_ins {
             let (obj, _obj_ir) = ctx.pop_entry_required();
 
             let mut is_xml = false;
-            if let Some(gpt) = crate::graph::unit_arena::must_rc(obj)
-                .as_any()
-                .downcast_ref::<GetPropertyAvm2Item>()
-                && let Some(fpt) = crate::graph::unit_arena::must_rc(gpt.object)
+            if let Some(gpt) = must_rc(obj).as_any().downcast_ref::<GetPropertyAvm2Item>()
+                && let Some(fpt) = must_rc(gpt.object)
                     .as_any()
                     .downcast_ref::<FindPropertyAvm2Item>()
                 && let Some(abc) = ctx.local_data.abc.as_ref()
-                && let Some(fpt_mult) = crate::graph::unit_arena::must_rc(fpt.property_name)
+                && let Some(fpt_mult) = must_rc(fpt.property_name)
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
-                && let Some(gpt_mult) = crate::graph::unit_arena::must_rc(gpt.property_name)
+                && let Some(gpt_mult) = must_rc(gpt.property_name)
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
             {
@@ -92,9 +90,7 @@ pub mod construct_ins {
                     &ctx.local_data.seen_methods,
                 );
             }
-            if let Some(glt) = crate::graph::unit_arena::must_rc(obj)
-                .as_any()
-                .downcast_ref::<GetLexAvm2Item>()
+            if let Some(glt) = must_rc(obj).as_any().downcast_ref::<GetLexAvm2Item>()
                 && let Some(constants) = &ctx.local_data.constants_avm2
             {
                 is_xml = constants.multiname_get_name(
@@ -110,7 +106,7 @@ pub mod construct_ins {
                 let mut xml_lines = Vec::new();
                 if walk_xml(args[0], &mut xml_lines) {
                     ctx.stack.push_auto(
-                        crate::graph::item_arena::alloc_current(Box::new(XmlAvm2Item::new(
+                        alloc_current(Box::new(XmlAvm2Item::new(
                             Some(ctx.ins_rc()),
                             ctx.line_start_instruction.clone(),
                             xml_lines,
@@ -123,17 +119,15 @@ pub mod construct_ins {
             }
 
             let mut is_reg_exp = false;
-            if let Some(gpt) = crate::graph::unit_arena::must_rc(obj)
-                .as_any()
-                .downcast_ref::<GetPropertyAvm2Item>()
-                && let Some(fpt) = crate::graph::unit_arena::must_rc(gpt.object)
+            if let Some(gpt) = must_rc(obj).as_any().downcast_ref::<GetPropertyAvm2Item>()
+                && let Some(fpt) = must_rc(gpt.object)
                     .as_any()
                     .downcast_ref::<FindPropertyAvm2Item>()
                 && let Some(abc) = ctx.local_data.abc.as_ref()
-                && let Some(fpt_mult) = crate::graph::unit_arena::must_rc(fpt.property_name)
+                && let Some(fpt_mult) = must_rc(fpt.property_name)
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
-                && let Some(gpt_mult) = crate::graph::unit_arena::must_rc(gpt.property_name)
+                && let Some(gpt_mult) = must_rc(gpt.property_name)
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
             {
@@ -151,9 +145,7 @@ pub mod construct_ins {
                     &ctx.local_data.seen_methods,
                 );
             }
-            if let Some(glt) = crate::graph::unit_arena::must_rc(obj)
-                .as_any()
-                .downcast_ref::<GetLexAvm2Item>()
+            if let Some(glt) = must_rc(obj).as_any().downcast_ref::<GetLexAvm2Item>()
                 && let Some(constants) = &ctx.local_data.constants_avm2
             {
                 is_reg_exp = constants.multiname_get_name(
@@ -167,25 +159,25 @@ pub mod construct_ins {
 
             if is_reg_exp
                 && !args.is_empty()
-                && crate::graph::item_arena::with_item(args[0], |i| {
+                && with_item(args[0], |i| {
                     i.as_any().downcast_ref::<StringAvm2Item>().is_some()
                 })
                 .unwrap_or_default()
                 && (args.len() == 1
                     || (args.len() == 2
-                        && crate::graph::item_arena::with_item(args[1], |i| {
+                        && with_item(args[1], |i| {
                             i.as_any().downcast_ref::<StringAvm2Item>().is_some()
                         })
                         .unwrap_or_default()))
             {
-                let pattern = crate::graph::item_arena::with_item(args[0], |i| {
+                let pattern = with_item(args[0], |i| {
                     i.as_any()
                         .downcast_ref::<StringAvm2Item>()
                         .map_or_else(String::new, |item| item.value.clone())
                 })
                 .unwrap_or_default();
                 let modifiers = if args.len() == 2 {
-                    crate::graph::item_arena::with_item(args[1], |i| {
+                    with_item(args[1], |i| {
                         i.as_any()
                             .downcast_ref::<StringAvm2Item>()
                             .map_or_else(String::new, |item| item.value.clone())
@@ -195,7 +187,7 @@ pub mod construct_ins {
                     String::new()
                 };
                 ctx.stack.push_auto(
-                    crate::graph::item_arena::alloc_current(Box::new(RegExpAvm2Item::new(
+                    alloc_current(Box::new(RegExpAvm2Item::new(
                         pattern,
                         modifiers,
                         Some(ctx.ins_rc()),
@@ -208,7 +200,7 @@ pub mod construct_ins {
             }
 
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(ConstructAvm2Item::new(
+                alloc_current(Box::new(ConstructAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     obj,
@@ -258,24 +250,18 @@ pub mod construct_ins {
     }
 
     /// Java `ConstructIns.walkXML`.
-    pub fn walk_xml(
-        item: crate::graph::item_arena::ItemId,
-        list: &mut Vec<crate::graph::item_arena::ItemId>,
-    ) -> bool {
+    pub fn walk_xml(item: ItemId, list: &mut Vec<ItemId>) -> bool {
         let ret = walk_xml_sub(item, list);
         ret || (list.len() == 1
-            && crate::graph::item_arena::with_item(list[0], |i| {
+            && with_item(list[0], |i| {
                 i.as_any().downcast_ref::<StringAvm2Item>().is_some()
             })
             .unwrap_or_default())
     }
 
     /// Java `ConstructIns.walkXMLSub`.
-    pub fn walk_xml_sub(
-        item: crate::graph::item_arena::ItemId,
-        list: &mut Vec<crate::graph::item_arena::ItemId>,
-    ) -> bool {
-        let item_rc = crate::graph::unit_arena::must_rc(item);
+    pub fn walk_xml_sub(item: ItemId, list: &mut Vec<ItemId>) -> bool {
+        let item_rc = must_rc(item);
         if let Some(add) = item_rc.as_any().downcast_ref::<AddAvm2Item>() {
             let base = add.binary_base();
             let left_ret = walk_xml_sub(base.left_side, list);

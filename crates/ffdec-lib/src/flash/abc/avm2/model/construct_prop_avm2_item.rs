@@ -22,19 +22,24 @@ use super::avm2_item::{
     objects_hash_code,
 };
 use super::full_multiname_avm2_item::FullMultinameAvm2Item;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Construct-property item (Java `ConstructPropAVM2Item`).
 #[derive(Debug)]
 pub struct ConstructPropAvm2Item {
     avm2: Avm2ItemBase,
     /// Object (Java `object`).
-    pub object: crate::graph::item_arena::ItemId,
+    pub object: ItemId,
     /// Property name (Java `propertyName`).
-    pub property_name: crate::graph::item_arena::ItemId,
+    pub property_name: ItemId,
     /// Arguments (Java `args`).
-    pub args: Vec<crate::graph::item_arena::ItemId>,
+    pub args: Vec<ItemId>,
     /// Declared type (Java `type`).
-    pub type_item: Option<crate::graph::item_arena::ItemId>,
+    pub type_item: Option<ItemId>,
     /// Static flag (Java `isStatic`).
     pub is_static: bool,
 }
@@ -44,7 +49,7 @@ impl ConstructPropAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             object: arena.copy_subtree(self.object),
@@ -78,10 +83,10 @@ impl ConstructPropAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: crate::graph::item_arena::ItemId,
-        property_name: crate::graph::item_arena::ItemId,
-        args: Vec<crate::graph::item_arena::ItemId>,
-        type_item: Option<crate::graph::item_arena::ItemId>,
+        object: ItemId,
+        property_name: ItemId,
+        args: Vec<ItemId>,
+        type_item: Option<ItemId>,
         is_static: bool,
     ) -> Self {
         Self {
@@ -120,10 +125,7 @@ impl GraphTargetItem for ConstructPropAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -144,7 +146,7 @@ impl GraphTargetItem for ConstructPropAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let definition = crate::graph::unit_arena::must_rc(self.property_name)
+        let definition = must_rc(self.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .and_then(|fm| get_definition_by_name_tokens(fm, local_data));
@@ -164,10 +166,7 @@ impl GraphTargetItem for ConstructPropAvm2Item {
             .args
             .iter()
             .map(|arg| {
-                crate::graph::item_arena::with_item(*arg, |item| {
-                    item.tokens(local_data).render_as3()
-                })
-                .unwrap_or_default()
+                with_item(*arg, |item| item.tokens(local_data).render_as3()).unwrap_or_default()
             })
             .collect();
         ItemTokens::literal_as3(&format!("new {head}({})", args_toks.join(",")))
@@ -181,10 +180,7 @@ impl GraphTargetItem for ConstructPropAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         match &self.type_item {
             Some(type_item) => *type_item,
             None => TypeItem::unbounded_boxed(),
@@ -195,7 +191,7 @@ impl GraphTargetItem for ConstructPropAvm2Item {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<ConstructPropAvm2Item>()
@@ -211,18 +207,12 @@ impl GraphTargetItem for ConstructPropAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

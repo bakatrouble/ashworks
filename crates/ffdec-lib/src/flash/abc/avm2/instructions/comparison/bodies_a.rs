@@ -19,22 +19,20 @@ pub mod equals_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Equals;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::eq_avm2_item::EqAvm2Item;
+    use crate::flash::ecma::ecma_equals;
+    use crate::graph::item_arena::alloc_current;
 
     /// Equals instruction behavior (Java `EqualsIns`).
     pub struct EqualsIns;
 
     impl InsBehavior for EqualsIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Equals,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Equals,
-                )
-            })
+            instruction_set_at(Equals)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Equals))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -56,7 +54,7 @@ pub mod equals_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -69,9 +67,7 @@ pub mod equals_ins {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
             lda.operand_stack
-                .push(EcmaValue::Bool(crate::flash::ecma::ecma_equals(
-                    &right, &left,
-                )));
+                .push(EcmaValue::Bool(ecma_equals(&right, &left)));
             Ok(true)
         }
 
@@ -110,22 +106,20 @@ pub mod greater_equals_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GreaterEquals;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::ge_avm2_item::GeAvm2Item;
+    use crate::flash::ecma::ecma_compare;
+    use crate::graph::item_arena::alloc_current;
 
     /// GreaterEqualsIns instruction behavior (Java `GreaterEqualsIns`).
     pub struct GreaterEqualsIns;
 
     impl InsBehavior for GreaterEqualsIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GreaterEquals,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GreaterEquals,
-                )
-            })
+            instruction_set_at(GreaterEquals)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GreaterEquals))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -147,7 +141,7 @@ pub mod greater_equals_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -159,7 +153,7 @@ pub mod greater_equals_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
-            let cmp = crate::flash::ecma::ecma_compare(&left, &right);
+            let cmp = ecma_compare(&left, &right);
             lda.operand_stack
                 .push(EcmaValue::Bool(cmp.is_some_and(|c| c != -1)));
             Ok(true)
@@ -200,22 +194,20 @@ pub mod greater_than_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GreaterThan;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::gt_avm2_item::GtAvm2Item;
+    use crate::flash::ecma::ecma_compare;
+    use crate::graph::item_arena::alloc_current;
 
     /// GreaterThanIns instruction behavior (Java `GreaterThanIns`).
     pub struct GreaterThanIns;
 
     impl InsBehavior for GreaterThanIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GreaterThan,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GreaterThan,
-                )
-            })
+            instruction_set_at(GreaterThan)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GreaterThan))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -237,7 +229,7 @@ pub mod greater_than_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -249,7 +241,7 @@ pub mod greater_than_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
-            let cmp = crate::flash::ecma::ecma_compare(&left, &right);
+            let cmp = ecma_compare(&left, &right);
             lda.operand_stack.push(EcmaValue::Bool(cmp == Some(1)));
             Ok(true)
         }
@@ -289,22 +281,20 @@ pub mod less_equals_ins {
         InsBehavior, InsTranslateCtx, pop_operand,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::LessEquals;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::le_avm2_item::LeAvm2Item;
+    use crate::flash::ecma::ecma_compare;
+    use crate::graph::item_arena::alloc_current;
 
     /// LessEqualsIns instruction behavior (Java `LessEqualsIns`).
     pub struct LessEqualsIns;
 
     impl InsBehavior for LessEqualsIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::LessEquals,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::LessEquals,
-                )
-            })
+            instruction_set_at(LessEquals)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(LessEquals))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -326,7 +316,7 @@ pub mod less_equals_ins {
                 right_ir,
                 coerce_left,
                 coerce_right,
-                crate::graph::item_arena::alloc_current(Box::new(old_item)),
+                alloc_current(Box::new(old_item)),
             );
         }
 
@@ -338,7 +328,7 @@ pub mod less_equals_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let right = pop_operand(lda);
             let left = pop_operand(lda);
-            let cmp = crate::flash::ecma::ecma_compare(&left, &right);
+            let cmp = ecma_compare(&left, &right);
             lda.operand_stack
                 .push(EcmaValue::Bool(cmp.is_some_and(|c| c != 1)));
             Ok(true)

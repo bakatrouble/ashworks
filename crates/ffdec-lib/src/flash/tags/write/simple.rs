@@ -11,14 +11,17 @@ use crate::flash::tags::define_video_tag::DefineVideoTag;
 use crate::flash::tags::enable_debugger_tag::EnableDebuggerTag;
 use crate::flash::tags::enable_debugger2_tag::EnableDebugger2Tag;
 use crate::flash::tags::enable_telemetry_tag::EnableTelemetryTag;
+use crate::flash::tags::end_tag::EndTag;
 use crate::flash::tags::file_attributes_tag::FileAttributesTag;
 use crate::flash::tags::font_ref_tag::FontRefTag;
 use crate::flash::tags::frame_label_tag::FrameLabelTag;
+use crate::flash::tags::free_all_tag::FreeAllTag;
 use crate::flash::tags::free_character_tag::FreeCharacterTag;
 use crate::flash::tags::gen_command_tag::GenCommandTag;
 use crate::flash::tags::jpeg_tables_tag::JpegTablesTag;
 use crate::flash::tags::metadata_tag::MetadataTag;
 use crate::flash::tags::name_character_tag::NameCharacterTag;
+use crate::flash::tags::paths_are_post_script_tag::PathsArePostScriptTag;
 use crate::flash::tags::product_info_tag::ProductInfoTag;
 use crate::flash::tags::protect_tag::ProtectTag;
 use crate::flash::tags::remove_object_tag::RemoveObjectTag;
@@ -27,44 +30,35 @@ use crate::flash::tags::script_limits_tag::ScriptLimitsTag;
 use crate::flash::tags::serial_number_tag::SerialNumberTag;
 use crate::flash::tags::set_background_color_tag::SetBackgroundColorTag;
 use crate::flash::tags::set_tab_index_tag::SetTabIndexTag;
+use crate::flash::tags::show_frame_tag::ShowFrameTag;
+use crate::flash::tags::sync_frame_tag::SyncFrameTag;
+use crate::flash::tags::video_frame_tag::VideoFrameTag;
 
 /// EndTag.getData (EndTag.java:69, empty).
-pub fn write_end(
-    _tag: &crate::flash::tags::end_tag::EndTag,
-    _sos: &mut SwfOutputStream,
-) -> SwfOutputResult<()> {
+pub fn write_end(_tag: &EndTag, _sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     Ok(())
 }
 
 /// ShowFrameTag.getData (ShowFrameTag.java:93, empty).
-pub fn write_show_frame(
-    _tag: &crate::flash::tags::show_frame_tag::ShowFrameTag,
-    _sos: &mut SwfOutputStream,
-) -> SwfOutputResult<()> {
+pub fn write_show_frame(_tag: &ShowFrameTag, _sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     Ok(())
 }
 
 /// PathsArePostScriptTag.getData (:63, empty).
 pub fn write_paths_are_post_script(
-    _tag: &crate::flash::tags::paths_are_post_script_tag::PathsArePostScriptTag,
+    _tag: &PathsArePostScriptTag,
     _sos: &mut SwfOutputStream,
 ) -> SwfOutputResult<()> {
     Ok(())
 }
 
 /// SyncFrameTag.getData (:63, empty).
-pub fn write_sync_frame(
-    _tag: &crate::flash::tags::sync_frame_tag::SyncFrameTag,
-    _sos: &mut SwfOutputStream,
-) -> SwfOutputResult<()> {
+pub fn write_sync_frame(_tag: &SyncFrameTag, _sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     Ok(())
 }
 
 /// FreeAllTag.getData (:63, empty).
-pub fn write_free_all(
-    _tag: &crate::flash::tags::free_all_tag::FreeAllTag,
-    _sos: &mut SwfOutputStream,
-) -> SwfOutputResult<()> {
+pub fn write_free_all(_tag: &FreeAllTag, _sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     Ok(())
 }
 
@@ -240,10 +234,7 @@ pub fn write_define_video(tag: &DefineVideoTag, sos: &mut SwfOutputStream) -> Sw
 }
 
 /// VideoFrameTag.getData (:86).
-pub fn write_video_frame(
-    tag: &crate::flash::tags::video_frame_tag::VideoFrameTag,
-    sos: &mut SwfOutputStream,
-) -> SwfOutputResult<()> {
+pub fn write_video_frame(tag: &VideoFrameTag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     sos.write_ui16(tag.stream_id)?;
     sos.write_ui16(tag.frame_num)?;
     sos.write_range(&tag.video_data);

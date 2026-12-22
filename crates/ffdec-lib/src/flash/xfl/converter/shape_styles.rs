@@ -12,6 +12,9 @@ use crate::flash::types::rgba::Rgba;
 
 use super::context::Converter;
 use super::shape::{UNIT_DIVISOR, compose_matrices};
+use crate::flash::types::grad_record::GradRecord;
+use crate::flash::types::line_style::LineStyle;
+use crate::flash::types::line_style_array::LineStyleArray;
 
 fn rgba_hex(color: &Rgba) -> String {
     format!("#{:02X}{:02X}{:02X}", color.red, color.green, color.blue)
@@ -82,7 +85,7 @@ pub fn fill_style_to_kind(
             let (spread_mode, interpolation_mode, records, focal): (
                 i32,
                 i32,
-                Vec<crate::flash::types::grad_record::GradRecord>,
+                Vec<GradRecord>,
                 Option<f64>,
             ) = match &fill.gradient {
                 Some(FillGradient::Gradient(g)) => (
@@ -160,7 +163,7 @@ fn scale_mode(ls: &LineStyle2) -> &'static str {
 pub(crate) fn convert_line_style1(
     converter: &mut Converter<'_>,
     _mat: &Matrix,
-    ls: &crate::flash::types::line_style::LineStyle,
+    ls: &LineStyle,
     shape_num: i32,
     index: u16,
     small: bool,
@@ -278,7 +281,7 @@ pub(crate) fn fill_entries(
 pub(crate) fn stroke_entries(
     converter: &mut Converter<'_>,
     mat: &Matrix,
-    strokes: &crate::flash::types::line_style_array::LineStyleArray,
+    strokes: &LineStyleArray,
     shape_num: i32,
     small: bool,
 ) -> Vec<StrokeStyleEntry> {

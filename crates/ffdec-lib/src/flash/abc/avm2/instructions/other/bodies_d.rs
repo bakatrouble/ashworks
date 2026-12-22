@@ -16,7 +16,10 @@ pub mod get_scope_object_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GetScopeObject;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::alloc_current;
 
     /// GetScopeObject instruction behavior (Java
     /// `GetScopeObjectIns`).
@@ -24,15 +27,9 @@ pub mod get_scope_object_ins {
 
     impl InsBehavior for GetScopeObjectIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetScopeObject,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetScopeObject,
-                )
-            })
+            instruction_set_at(GetScopeObject)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GetScopeObject))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -52,7 +49,7 @@ pub mod get_scope_object_ins {
                 .get(usize::try_from(index).unwrap_or(usize::MAX))
                 .copied()
                 .unwrap_or_else(|| {
-                    crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(
+                    alloc_current(Box::new(UndefinedAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                     )))
@@ -84,38 +81,34 @@ pub mod get_slot_ins {
         search_slot_name, slot_type_of,
     };
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GetSlot;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::get_slot_avm2_item::GetSlotAvm2Item;
+    use crate::graph::item_arena::alloc_current;
+    use crate::graph::item_arena::with_item;
 
     /// GetSlot instruction behavior (Java `GetSlotIns`).
     pub struct GetSlotIns;
 
     impl InsBehavior for GetSlotIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetSlot,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetSlot,
-                )
-            })
+            instruction_set_at(GetSlot)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GetSlot))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let slot_index = ctx.operand(0);
             let (obj_in_reg, _obj_in_reg_ir) = ctx.pop_entry_required();
-            let mut obj = crate::graph::item_arena::with_item(obj_in_reg, |item| {
-                item.get_through_register(obj_in_reg)
-            })
-            .expect("unit arena installed");
+            let mut obj = with_item(obj_in_reg, |item| item.get_through_register(obj_in_reg))
+                .expect("unit arena installed");
             let (slot_name, real_obj) = search_slot_name(ctx, slot_index, obj);
             if let Some(real_obj) = real_obj {
                 obj = real_obj;
             }
             let slot_type = slot_type_of(ctx, slot_index, obj);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GetSlotAvm2Item::new(
+                alloc_current(Box::new(GetSlotAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     obj,
@@ -161,22 +154,19 @@ pub mod get_super_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_translate;
     use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::GetSuper;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::get_super_avm2_item::GetSuperAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// GetSuper instruction behavior (Java `GetSuperIns`).
     pub struct GetSuperIns;
 
     impl InsBehavior for GetSuperIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::GetSuper,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::GetSuper,
-                )
-            })
+            instruction_set_at(GetSuper)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(GetSuper))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -185,11 +175,11 @@ pub mod get_super_ins {
             let (obj, _obj_ir) = ctx.pop_entry_required();
             let resolution = resolve_property_type(ctx, obj, &multiname);
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(GetSuperAvm2Item::new(
+                alloc_current(Box::new(GetSuperAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     obj,
-                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    alloc_current(Box::new(multiname)),
                     Some(resolution.type_item),
                     Some(resolution.call_type),
                     resolution.is_static,
@@ -228,8 +218,11 @@ pub mod has_next2_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::HasNext2;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::type_item::TypeItem;
 
     /// HasNext2 instruction behavior (Java `HasNext2Ins`).
@@ -237,15 +230,9 @@ pub mod has_next2_ins {
 
     impl InsBehavior for HasNext2Ins {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::HasNext2,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::HasNext2,
-                )
-            })
+            instruction_set_at(HasNext2)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(HasNext2))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -254,27 +241,23 @@ pub mod has_next2_ins {
             let computed_index = ctx.local_regs.get(&index_reg).copied();
             let computed_object = ctx.local_regs.get(&object_reg).copied();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(HasNextAvm2Item::new(
+                alloc_current(Box::new(HasNextAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        LocalRegAvm2Item::new_rc(
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                            index_reg,
-                            computed_index,
-                            Some(TypeItem::unbounded_boxed()),
-                        ),
-                    ))),
-                    Some(crate::graph::item_arena::alloc_current(Box::new(
-                        LocalRegAvm2Item::new_rc(
-                            Some(ctx.ins_rc()),
-                            ctx.line_start_instruction.clone(),
-                            object_reg,
-                            computed_object,
-                            Some(TypeItem::unbounded_boxed()),
-                        ),
-                    ))),
+                    Some(alloc_current(Box::new(LocalRegAvm2Item::new_rc(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        index_reg,
+                        computed_index,
+                        Some(TypeItem::unbounded_boxed()),
+                    )))),
+                    Some(alloc_current(Box::new(LocalRegAvm2Item::new_rc(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        object_reg,
+                        computed_object,
+                        Some(TypeItem::unbounded_boxed()),
+                    )))),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -301,29 +284,26 @@ pub mod has_next_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::HasNext;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// HasNextIns instruction behavior (Java `HasNextIns`).
     pub struct HasNextIns;
 
     impl InsBehavior for HasNextIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::HasNext,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::HasNext,
-                )
-            })
+            instruction_set_at(HasNext)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(HasNext))
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (cur_index, _cur_index_ir) = ctx.pop_entry_required();
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                crate::graph::item_arena::alloc_current(Box::new(HasNextAvm2Item::new(
+                alloc_current(Box::new(HasNextAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(cur_index),

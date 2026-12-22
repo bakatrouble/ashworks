@@ -22,7 +22,7 @@ use super::action_item::{ActionItem, ActionItemBase};
 
 pub(super) fn needed<T: GraphTargetItem + ?Sized>(
     item: &T,
-    children: &[crate::graph::item_arena::ItemRc],
+    children: &[ItemRc],
 ) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
     if let Some(src) = &item.base().src {
@@ -267,4 +267,5 @@ two_operand!(
 
 mod clone_sprite;
 
+use crate::graph::item_arena::ItemRc;
 pub use clone_sprite::CloneSpriteActionItem;

@@ -21,6 +21,12 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
 use super::double_value_avm2_item::DoubleValueAvm2Item;
 use super::integer_value_avm2_item::IntegerValueAvm2Item;
 use super::string_avm2_item::StringAvm2Item;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::item_rc;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 
 /// Name-value pair for object literals (Java
 /// `NameValuePair`).
@@ -28,7 +34,7 @@ use super::string_avm2_item::StringAvm2Item;
 pub struct NameValuePair {
     avm2: Avm2ItemBase,
     /// Name (Java `name`).
-    pub name: crate::graph::item_arena::ItemId,
+    pub name: ItemId,
 }
 
 impl NameValuePair {
@@ -36,7 +42,7 @@ impl NameValuePair {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             name: arena.copy_subtree(self.name),
@@ -65,15 +71,9 @@ impl NameValuePair {
     /// port `Rc<dyn GraphSourceItem>` cannot express;
     /// the source references themselves are preserved.
     #[must_use]
-    pub fn new(
-        name: crate::graph::item_arena::ItemId,
-        value: Option<crate::graph::item_arena::ItemId>,
-    ) -> Self {
-        let src =
-            crate::graph::item_arena::with_item(name, |item| item.base().src).unwrap_or_default();
-        let line_start =
-            crate::graph::item_arena::with_item(name, |item| item.base().line_start_item)
-                .unwrap_or_default();
+    pub fn new(name: ItemId, value: Option<ItemId>) -> Self {
+        let src = with_item(name, |item| item.base().src).unwrap_or_default();
+        let line_start = with_item(name, |item| item.base().line_start_item).unwrap_or_default();
         Self {
             avm2: Avm2ItemBase {
                 base: TargetBase::new(
@@ -92,7 +92,7 @@ impl NameValuePair {
 
     /// The pair value (Java base `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn get_value(&self) -> Option<ItemId> {
         self.avm2.base.value
     }
 
@@ -114,10 +114,7 @@ impl GraphTargetItem for NameValuePair {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -138,9 +135,8 @@ impl GraphTargetItem for NameValuePair {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let not_coerced =
-            crate::graph::item_arena::with_item(self.name, |item| item.get_not_coerced(self.name))
-                .unwrap_or(self.name);
-        let needs_parents = crate::graph::unit_arena::must_rc(not_coerced)
+            with_item(self.name, |item| item.get_not_coerced(self.name)).unwrap_or(self.name);
+        let needs_parents = must_rc(not_coerced)
             .as_any()
             .downcast_ref::<StringAvm2Item>()
             .is_none()
@@ -148,33 +144,28 @@ impl GraphTargetItem for NameValuePair {
         // Java NameValuePair.appendTo (:63-66): a
         // ConvertAVM2Item name typed STRING unwraps to
         // its inner value before printing.
-        let unwrapped = crate::graph::unit_arena::must_rc(self.name)
+        let unwrapped = must_rc(self.name)
             .as_any()
             .downcast_ref::<super::convert_avm2_item::ConvertAvm2Item>()
             .filter(|convert| {
-                crate::graph::unit_arena::must_rc(convert.type_item)
+                must_rc(convert.type_item)
                     .as_any()
-                    .downcast_ref::<crate::graph::type_item::TypeItem>()
-                    .is_some_and(|type_item| {
-                        type_item.type_eq(&crate::graph::type_item::TypeItem::string())
-                    })
+                    .downcast_ref::<TypeItem>()
+                    .is_some_and(|type_item| type_item.type_eq(&TypeItem::string()))
             })
             .and_then(super::convert_avm2_item::ConvertAvm2Item::get_value)
-            .and_then(crate::graph::item_arena::item_rc);
+            .and_then(item_rc);
         let name_toks: String = match unwrapped {
             Some(inner) => inner.tokens(local_data).render_as3(),
-            None => crate::graph::item_arena::with_item(self.name, |item| {
-                item.tokens(local_data).render_as3()
-            })
-            .unwrap_or_default(),
+            None => with_item(self.name, |item| item.tokens(local_data).render_as3())
+                .unwrap_or_default(),
         };
         let name_toks: String = if needs_parents {
             format!("({name_toks})")
         } else {
             name_toks
         };
-        let value_toks: String = match self.get_value().and_then(crate::graph::item_arena::item_rc)
-        {
+        let value_toks: String = match self.get_value().and_then(item_rc) {
             Some(value) if value.as_any().downcast_ref::<TernarOpItem>().is_some() => {
                 let value_toks = value.tokens(local_data).render_as3();
                 format!("({value_toks})")
@@ -186,13 +177,10 @@ impl GraphTargetItem for NameValuePair {
     }
 
     fn has_side_effect(&self) -> bool {
-        crate::graph::item_arena::with_item(self.name, |item| item.has_side_effect())
-            .unwrap_or_default()
+        with_item(self.name, |item| item.has_side_effect()).unwrap_or_default()
             || self.get_value().is_some_and(|__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |item| {
-                    crate::graph::graph_target_item::GraphTargetItem::has_side_effect(item)
-                })
-                .unwrap_or(false)
+                with_item(__value_id, |item| GraphTargetItem::has_side_effect(item))
+                    .unwrap_or(false)
             })
     }
 
@@ -200,10 +188,7 @@ impl GraphTargetItem for NameValuePair {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
@@ -211,7 +196,7 @@ impl GraphTargetItem for NameValuePair {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<NameValuePair>()
@@ -225,18 +210,12 @@ impl GraphTargetItem for NameValuePair {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -261,8 +240,8 @@ impl SimpleValue for NameValuePair {
 /// `instanceof NumberValueAVM2Item`): the ported
 /// numeric value items are the downcast targets (the
 /// marker trait itself is not `Any`-downcastable).
-fn is_number_value(item_id: crate::graph::item_arena::ItemId) -> bool {
-    crate::graph::item_arena::with_item(item_id, |item| {
+fn is_number_value(item_id: ItemId) -> bool {
+    with_item(item_id, |item| {
         let any = item.as_any();
         any.downcast_ref::<IntegerValueAvm2Item>().is_some()
             || any.downcast_ref::<DoubleValueAvm2Item>().is_some()

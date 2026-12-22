@@ -22,6 +22,10 @@ pub mod convert_f4_ins {
 
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConvertF4;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::type_item::TypeItem;
 
     /// ConvertF4Ins instruction behavior (Java `ConvertF4Ins`).
@@ -29,15 +33,9 @@ pub mod convert_f4_ins {
 
     impl InsBehavior for ConvertF4Ins {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConvertF4,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConvertF4,
-                )
-            })
+            instruction_set_at(ConvertF4)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConvertF4))
         }
 
         fn verify(
@@ -87,23 +85,16 @@ pub mod convert_f4_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let value = ctx.pop_required();
-            ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    ConvertAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        value,
-                        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(
-                            Some("float4"),
-                        ))),
-                    ),
-                )));
+            ctx.stack.push(alloc_current(Box::new(ConvertAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                value,
+                alloc_current(Box::new(TypeItem::from_name(Some("float4")))),
+            ))));
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::from_name(Some("float4")),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::from_name(Some("float4")))))
         }
     }
 
@@ -130,6 +121,10 @@ pub mod convert_f_ins {
 
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::ConvertF;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
+    use crate::graph::item_arena::ItemId;
+    use crate::graph::item_arena::alloc_current;
     use crate::graph::type_item::TypeItem;
 
     /// ConvertFIns instruction behavior (Java `ConvertFIns`).
@@ -137,15 +132,9 @@ pub mod convert_f_ins {
 
     impl InsBehavior for ConvertFIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::ConvertF,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::ConvertF,
-                )
-            })
+            instruction_set_at(ConvertF)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(ConvertF))
         }
 
         fn verify(
@@ -192,23 +181,16 @@ pub mod convert_f_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let value = ctx.pop_required();
-            ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    ConvertAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        value,
-                        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(
-                            Some("float"),
-                        ))),
-                    ),
-                )));
+            ctx.stack.push(alloc_current(Box::new(ConvertAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                value,
+                alloc_current(Box::new(TypeItem::from_name(Some("float")))),
+            ))));
         }
 
-        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
-            Some(crate::graph::item_arena::alloc_current(Box::new(
-                TypeItem::from_name(Some("float")),
-            )))
+        fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<ItemId> {
+            Some(alloc_current(Box::new(TypeItem::from_name(Some("float")))))
         }
     }
 
@@ -229,22 +211,19 @@ pub mod lf32x4_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::Lf32x4;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::alchemy_load_avm2_item::AlchemyLoadAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// Lf32x4 instruction behavior (Java `Lf32x4Ins`).
     pub struct Lf32x4Ins;
 
     impl InsBehavior for Lf32x4Ins {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Lf32x4,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Lf32x4,
-                )
-            })
+            instruction_set_at(Lf32x4)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Lf32x4))
         }
         fn verify(
             &self,
@@ -258,15 +237,13 @@ pub mod lf32x4_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let ofs = ctx.pop_required();
             ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    AlchemyLoadAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        ofs,
-                        "f4".to_string(),
-                        32,
-                    ),
-                )));
+                .push(alloc_current(Box::new(AlchemyLoadAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    ofs,
+                    "f4".to_string(),
+                    32,
+                ))));
         }
 
         fn stack_pop_count(
@@ -302,22 +279,19 @@ pub mod push_float4_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushFloat4;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::float4_value_avm2_item::Float4ValueAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// PushFloat4Ins instruction behavior (Java `PushFloat4Ins`).
     pub struct PushFloat4Ins;
 
     impl InsBehavior for PushFloat4Ins {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushFloat4,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushFloat4,
-                )
-            })
+            instruction_set_at(PushFloat4)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushFloat4))
         }
 
         fn verify(
@@ -371,13 +345,11 @@ pub mod push_float4_ins {
                     constants.get_float4(ctx.operand(0))
                 });
             ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    Float4ValueAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        value,
-                    ),
-                )));
+                .push(alloc_current(Box::new(Float4ValueAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                ))));
         }
     }
 

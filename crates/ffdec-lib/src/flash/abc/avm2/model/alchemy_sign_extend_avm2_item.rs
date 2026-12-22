@@ -14,6 +14,13 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
+use crate::graph::graph_target_item::objects_value_equals;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 
 /// Alchemy sign-extend item (Java `AlchemySignExtendAVM2Item`).
 #[derive(Debug)]
@@ -28,7 +35,7 @@ impl AlchemySignExtendAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, _arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             avm2: self.avm2.clone(),
             size: self.size,
@@ -55,14 +62,14 @@ impl AlchemySignExtendAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        value: crate::graph::item_arena::ItemId,
+        value: ItemId,
         size: i32,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new_with_value(
                 instruction,
                 line_start_ins,
-                crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
+                PRECEDENCE_PRIMARY,
                 Some(value),
             ),
             size,
@@ -71,7 +78,7 @@ impl AlchemySignExtendAvm2Item {
 
     /// The extended value (Java base `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+    pub fn get_value(&self) -> Option<ItemId> {
         self.avm2.base.value
     }
 
@@ -91,10 +98,7 @@ impl GraphTargetItem for AlchemySignExtendAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -108,10 +112,7 @@ impl GraphTargetItem for AlchemySignExtendAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let value_toks: String = self.get_value().map_or_default(|__value_id| {
-            crate::graph::item_arena::with_item(__value_id, |value| {
-                value.tokens(local_data).render_as3()
-            })
-            .unwrap_or_default()
+            with_item(__value_id, |value| value.tokens(local_data).render_as3()).unwrap_or_default()
         });
         let name = format!("si{}", self.size);
         ItemTokens::literal_as3(&format!("{name}({value_toks})"))
@@ -121,14 +122,11 @@ impl GraphTargetItem for AlchemySignExtendAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::int()))
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::int()))
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<AlchemySignExtendAvm2Item>()
@@ -136,26 +134,18 @@ impl GraphTargetItem for AlchemySignExtendAvm2Item {
                 other_item.size == self.size
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
-                        (Some(a), Some(b)) => {
-                            crate::graph::graph_target_item::objects_value_equals(a, b)
-                        }
+                        (Some(a), Some(b)) => objects_value_equals(a, b),
                         _ => false,
                     }
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

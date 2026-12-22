@@ -22,6 +22,7 @@ use crate::flash::timeline::build_timeline;
 
 use super::context::Converter;
 use super::media::{SoundMediaSource, define_sound_source};
+use crate::flash::xfl::morph_shape_endings::restore;
 
 /// Convert all media (Java `convertMedia`).
 pub fn convert_media_all(converter: &mut Converter<'_>, timestamp: i64) -> Vec<MediaItem> {
@@ -272,11 +273,7 @@ pub(super) fn convert_one_symbol(
         // Java convertTimelines restore
         // (XFLConverter.java:4866) before
         // depth-state building.
-        let restored_tags = crate::flash::xfl::morph_shape_endings::restore(
-            converter.swf,
-            &sprite.sub_tags,
-            &converter.morph_symbols,
-        );
+        let restored_tags = restore(converter.swf, &sprite.sub_tags, &converter.morph_symbols);
         let timeline = build_timeline(converter.swf, &restored_tags, character_id);
         let mut scenes = super::timeline::convert_timeline_scenes(
             converter,

@@ -12,6 +12,7 @@ use crate::flash::types::line_style_array::LineStyleArray;
 
 use super::morph_shape_fixer_holes::fix_holes_and_anti_clockwise;
 use super::morph_shape_fixer_merge::merge_similar;
+use crate::flash::xfl::shapefixer::shape_fixer::ShapeFixerHook;
 
 /// Morph shape fixer (Java `MorphShapeFixer`).
 #[derive(Debug, Clone, Copy, Default)]
@@ -220,11 +221,11 @@ fn merge_with_same_prefix(
     }
 }
 
-impl crate::flash::xfl::shapefixer::shape_fixer::ShapeFixerHook for MorphShapeFixer {
+impl ShapeFixerHook for MorphShapeFixer {
     fn before_handle(
         &self,
         shape_num: i32,
-        shapes: &mut Vec<Vec<crate::flash::math::bezier_edge::BezierEdge>>,
+        shapes: &mut Vec<Vec<BezierEdge>>,
         fill_styles0: &mut Vec<i32>,
         fill_styles1: &mut Vec<i32>,
         line_styles: &mut Vec<i32>,

@@ -251,12 +251,12 @@ pub fn detect_tweens<S: std::hash::BuildHasher, T: std::hash::BuildHasher>(
     let mut budget = TweenDetectionBudget::new(quality, samples.len());
     let mut tweens = Vec::new();
     let mut start = 0_usize;
-    let mut motion_cache = crate::flash::xfl::motion_tween_segments::FitCache::new();
+    let mut motion_cache = FitCache::new();
     let mut cached_run_end: Option<usize> = None;
     while start < samples.len() {
         let limit = run_ends[start];
         if cached_run_end != Some(limit) {
-            motion_cache = crate::flash::xfl::motion_tween_segments::FitCache::new();
+            motion_cache = FitCache::new();
             cached_run_end = Some(limit);
         }
         let mut end = budget.last_candidate(&indices, start, limit);
@@ -280,7 +280,7 @@ pub fn detect_tweens<S: std::hash::BuildHasher, T: std::hash::BuildHasher>(
                             .or(identity.name.as_ref())
                     })
                     .and_then(|name| registration_points.get(name))
-                && let Some(object) = crate::flash::xfl::motion_tween_detector::fit(
+                && let Some(object) = motion_tween_detector_fit(
                     &samples,
                     start,
                     end,
@@ -319,11 +319,10 @@ fn unwrap_angles(samples: &mut [Sample]) {
             && a == b
         {
             for axis in 4..6 {
-                next.values[axis] += ((previous.values[axis] - next.values[axis])
-                    / (2.0 * std::f64::consts::PI))
+                next.values[axis] += ((previous.values[axis] - next.values[axis]) / (2.0 * PI))
                     .round_ties_even()
                     * 2.0
-                    * std::f64::consts::PI;
+                    * PI;
             }
         }
     }
@@ -354,3 +353,6 @@ fn compute_run_ends<S: std::hash::BuildHasher>(
 }
 
 pub use super::classic_tween_apply::apply_classic_tweens;
+use crate::flash::xfl::motion_tween_detector::fit as motion_tween_detector_fit;
+use crate::flash::xfl::motion_tween_segments::FitCache;
+use std::f64::consts::PI;

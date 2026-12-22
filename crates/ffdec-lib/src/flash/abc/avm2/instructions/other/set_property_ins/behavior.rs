@@ -10,6 +10,7 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+use crate::graph::item_arena::ItemId;
 use ash_abc_core::structured::Abc;
 
 /// `set_property_ins` opcode behavior (Java `*Ins` classes, one variant each).
@@ -109,7 +110,7 @@ impl InsBehavior for SetPropertyBehavior {
         }
     }
 
-    fn target_type(&self, ctx: &InsTranslateCtx) -> Option<crate::graph::item_arena::ItemId> {
+    fn target_type(&self, ctx: &InsTranslateCtx) -> Option<ItemId> {
         match self {
             Self::SetPropertyIns => super::SetPropertyIns.target_type(ctx),
             Self::InitPropertyIns => super::init_property_ins::InitPropertyIns.target_type(ctx),

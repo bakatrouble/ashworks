@@ -16,22 +16,19 @@ pub mod multiply_p_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::MultiplyP;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::multiply_avm2_item::MultiplyAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// MultiplyPIns instruction behavior (Java `MultiplyPIns`).
     pub struct MultiplyPIns;
 
     impl InsBehavior for MultiplyPIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::MultiplyP,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::MultiplyP,
-                )
-            })
+            instruction_set_at(MultiplyP)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(MultiplyP))
         }
 
         fn verify(
@@ -46,15 +43,12 @@ pub mod multiply_p_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let v2 = ctx.pop_required();
             let v1 = ctx.pop_required();
-            ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    MultiplyAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        v1,
-                        v2,
-                    ),
-                )));
+            ctx.stack.push(alloc_current(Box::new(MultiplyAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                v1,
+                v2,
+            ))));
         }
     }
 }
@@ -73,22 +67,19 @@ pub mod negate_p_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::NegateP;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::neg_avm2_item::NegAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// NegatePIns instruction behavior (Java `NegatePIns`).
     pub struct NegatePIns;
 
     impl InsBehavior for NegatePIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::NegateP,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::NegateP,
-                )
-            })
+            instruction_set_at(NegateP)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(NegateP))
         }
 
         fn verify(
@@ -102,14 +93,11 @@ pub mod negate_p_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let value = ctx.pop_required();
-            ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    NegAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        value,
-                    ),
-                )));
+            ctx.stack.push(alloc_current(Box::new(NegAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                value,
+            ))));
         }
 
         fn stack_pop_count(
@@ -145,7 +133,11 @@ pub mod push_decimal_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushDecimal;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::decimal_value_avm2_item::DecimalValueAvm2Item;
+    use crate::flash::abc::types::decimal128::Decimal128;
+    use crate::graph::item_arena::alloc_current;
 
     /// PushDecimal instruction behavior (Java
     /// `PushDecimalIns`).
@@ -153,15 +145,9 @@ pub mod push_decimal_ins {
 
     impl InsBehavior for PushDecimalIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushDecimal,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushDecimal,
-                )
-            })
+            instruction_set_at(PushDecimal)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushDecimal))
         }
         fn verify(
             &self,
@@ -199,18 +185,19 @@ pub mod push_decimal_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let value = ctx.local_data.constants_avm2.as_ref().map_or_else(
-                crate::flash::abc::types::decimal128::Decimal128::zero,
-                |constants| constants.get_decimal128(ctx.operand(0)),
-            );
+            let value = ctx
+                .local_data
+                .constants_avm2
+                .as_ref()
+                .map_or_else(Decimal128::zero, |constants| {
+                    constants.get_decimal128(ctx.operand(0))
+                });
             ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    DecimalValueAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        value,
-                    ),
-                )));
+                .push(alloc_current(Box::new(DecimalValueAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                ))));
         }
     }
 }
@@ -230,22 +217,19 @@ pub mod push_dnan_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::PushDNan;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::d_nan_avm2_item::DNanAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// PushDNan instruction behavior (Java `PushDNanIns`).
     pub struct PushDNanIns;
 
     impl InsBehavior for PushDNanIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::PushDNan,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::PushDNan,
-                )
-            })
+            instruction_set_at(PushDNan)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(PushDNan))
         }
         fn verify(
             &self,
@@ -286,10 +270,10 @@ pub mod push_dnan_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    DNanAvm2Item::new(Some(ctx.ins_rc()), ctx.line_start_instruction.clone()),
-                )));
+            ctx.stack.push(alloc_current(Box::new(DNanAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+            ))));
         }
     }
 }
@@ -308,22 +292,19 @@ pub mod subtract_p_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::flash::abc::avm2::instructions::avm2_instructions::SubtractP;
+    use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
+    use crate::graph::item_arena::alloc_current;
 
     /// SubtractPIns instruction behavior (Java `SubtractPIns`).
     pub struct SubtractPIns;
 
     impl InsBehavior for SubtractPIns {
         fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::SubtractP,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::SubtractP,
-                )
-            })
+            instruction_set_at(SubtractP)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(SubtractP))
         }
 
         fn verify(
@@ -338,15 +319,12 @@ pub mod subtract_p_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let v2 = ctx.pop_required();
             let v1 = ctx.pop_required();
-            ctx.stack
-                .push(crate::graph::item_arena::alloc_current(Box::new(
-                    SubtractAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        v1,
-                        v2,
-                    ),
-                )));
+            ctx.stack.push(alloc_current(Box::new(SubtractAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                v1,
+                v2,
+            ))));
         }
     }
 }

@@ -19,8 +19,12 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::vars::handle_set_member;
 use super::{line_of, pop_initializer_argument, pop_long, src_of};
+use crate::flash::action::model::action_item::to_string_no_quotes_text;
+use crate::flash::action::swf4::push::PushValue;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::unit_arena::must_rc;
 
-fn pop_args(stack: &mut TranslateStack, count: i64) -> Vec<crate::graph::item_arena::ItemId> {
+fn pop_args(stack: &mut TranslateStack, count: i64) -> Vec<ItemId> {
     let mut args = Vec::new();
     let mut remaining = count;
     while remaining > 0 {
@@ -30,11 +34,7 @@ fn pop_args(stack: &mut TranslateStack, count: i64) -> Vec<crate::graph::item_ar
     args
 }
 
-fn pop_init_args(
-    stack: &mut TranslateStack,
-    count: i64,
-    action_name: &str,
-) -> Vec<crate::graph::item_arena::ItemId> {
+fn pop_init_args(stack: &mut TranslateStack, count: i64, action_name: &str) -> Vec<ItemId> {
     let mut args = Vec::new();
     let mut remaining = count;
     while remaining > 0 {
@@ -57,14 +57,11 @@ pub fn call_function(
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);
     let mut item = CallFunctionActionItem::new(src, line, function_name, args);
-    let key = crate::flash::action::model::action_item::to_string_no_quotes_text(
-        &**crate::graph::unit_arena::must_rc(function_name),
-        &LocalData::empty(),
-    );
+    let key = to_string_no_quotes_text(&**must_rc(function_name), &LocalData::empty());
     if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
         item.calculated_function = ld.functions.borrow().get(&key).copied();
     }
-    stack.push(crate::graph::item_arena::alloc_current(Box::new(item)));
+    stack.push(alloc_current(Box::new(item)));
 }
 
 /// Java `ActionCallMethod.translate` (with the
@@ -81,7 +78,7 @@ pub fn call_method(
     let script_object = pop_required(stack);
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);
-    if let Some(direct) = crate::graph::unit_arena::must_rc(method_name)
+    if let Some(direct) = must_rc(method_name)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
         && direct.is_string()
@@ -94,14 +91,12 @@ pub fn call_method(
                 src,
                 line,
                 script_object,
-                crate::graph::item_arena::alloc_current(Box::new(
-                    DirectValueActionItem::new_value(
-                        crate::flash::action::swf4::push::PushValue::Str(var_name.to_string()),
-                    ),
-                )),
+                alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Str(
+                    var_name.to_string(),
+                )))),
             );
             member.is_getter = true;
-            stack.push(crate::graph::item_arena::alloc_current(Box::new(member)));
+            stack.push(alloc_current(Box::new(member)));
             return;
         }
         if let Some(var_name) = method_text.strip_prefix("__set__")
@@ -110,13 +105,13 @@ pub fn call_method(
             let Some(value) = args.into_iter().next() else {
                 return;
             };
-            let member_name_item = Box::new(DirectValueActionItem::new_value(
-                crate::flash::action::swf4::push::PushValue::Str(var_name.to_string()),
-            ));
+            let member_name_item = Box::new(DirectValueActionItem::new_value(PushValue::Str(
+                var_name.to_string(),
+            )));
             handle_set_member(
                 true,
                 value,
-                crate::graph::item_arena::alloc_current(member_name_item),
+                alloc_current(member_name_item),
                 script_object,
                 &src,
                 &line,
@@ -127,9 +122,13 @@ pub fn call_method(
             return;
         }
     }
-    stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        CallMethodActionItem::new(src, line, script_object, method_name, args),
-    )));
+    stack.push(alloc_current(Box::new(CallMethodActionItem::new(
+        src,
+        line,
+        script_object,
+        method_name,
+        args,
+    ))));
 }
 
 /// Java `ActionNewObject.translate`.
@@ -142,9 +141,12 @@ pub fn new_object(
     let object_name = pop_required(stack);
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);
-    stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        NewObjectActionItem::new(src_of(action), line_of(local_data), object_name, args),
-    )));
+    stack.push(alloc_current(Box::new(NewObjectActionItem::new(
+        src_of(action),
+        line_of(local_data),
+        object_name,
+        args,
+    ))));
 }
 
 /// Java `ActionNewMethod.translate`.
@@ -158,15 +160,13 @@ pub fn new_method(
     let script_object = pop_required(stack);
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);
-    stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        NewMethodActionItem::new(
-            src_of(action),
-            line_of(local_data),
-            script_object,
-            method_name,
-            args,
-        ),
-    )));
+    stack.push(alloc_current(Box::new(NewMethodActionItem::new(
+        src_of(action),
+        line_of(local_data),
+        script_object,
+        method_name,
+        args,
+    ))));
 }
 
 /// Java `ActionInitArray.translate`.
@@ -178,9 +178,11 @@ pub fn init_array(
 ) {
     let num_args = pop_long(stack);
     let args = pop_init_args(stack, num_args, "ActionInitArray");
-    stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        InitArrayActionItem::new(src_of(action), line_of(local_data), args),
-    )));
+    stack.push(alloc_current(Box::new(InitArrayActionItem::new(
+        src_of(action),
+        line_of(local_data),
+        args,
+    ))));
 }
 
 /// Java `ActionInitObject.translate`.
@@ -207,9 +209,12 @@ pub fn init_object(
         ));
         remaining -= 1;
     }
-    stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        InitObjectActionItem::new(src_of(action), line_of(local_data), names, values),
-    )));
+    stack.push(alloc_current(Box::new(InitObjectActionItem::new(
+        src_of(action),
+        line_of(local_data),
+        names,
+        values,
+    ))));
 }
 
 /// Java `ActionImplementsOp.translate` (SWF7).
@@ -222,9 +227,12 @@ pub fn implements_op(
     let subclass = pop_required(stack);
     let count = pop_long(stack);
     let superclasses = pop_args(stack, count);
-    stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-        ImplementsOpActionItem::new(src_of(action), line_of(local_data), subclass, superclasses),
-    )));
+    stack.add_to_output(alloc_current(Box::new(ImplementsOpActionItem::new(
+        src_of(action),
+        line_of(local_data),
+        subclass,
+        superclasses,
+    ))));
 }
 
 /// Java flashlite `ActionFSCommand2.translate` (note:
@@ -237,7 +245,9 @@ pub fn fscommand2(
 ) {
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);
-    stack.push(crate::graph::item_arena::alloc_current(Box::new(
-        FSCommand2ActionItem::new(src_of(action), line_of(local_data), args),
-    )));
+    stack.push(alloc_current(Box::new(FSCommand2ActionItem::new(
+        src_of(action),
+        line_of(local_data),
+        args,
+    ))));
 }

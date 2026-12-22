@@ -46,6 +46,9 @@ use crate::flash::action::model::new_method_action_item::NewMethodActionItem;
 use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
 use crate::flash::action::model::set_variable_action_item::SetVariableActionItem;
 use crate::flash::action::swf4::push::PushValue;
+use crate::flash::swf::Swf;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::with_item;
 
 /// Detector entry point (Java
 /// `UninitializedClassFieldsDetector`).
@@ -65,15 +68,13 @@ impl UninitializedClassFieldsDetector {
     /// Calculates uninitialized class traits for an SWF
     /// (Java `calculateAs2UninitializedClassTraits`).
     #[must_use]
-    pub fn calculate_as2_uninitialized_class_traits(
-        swf: &crate::flash::swf::Swf,
-    ) -> UninitializedClassTraits {
+    pub fn calculate_as2_uninitialized_class_traits(swf: &Swf) -> UninitializedClassTraits {
         entry::calculate(swf)
     }
 }
 
-fn direct_string(item: crate::graph::item_arena::ItemId) -> Option<String> {
-    crate::graph::item_arena::with_item(item, |item| {
+fn direct_string(item: ItemId) -> Option<String> {
+    with_item(item, |item| {
         let dv = item.as_any().downcast_ref::<DirectValueActionItem>()?;
         if dv.is_string() {
             dv.get_as_string()
@@ -87,22 +88,21 @@ fn direct_string(item: crate::graph::item_arena::ItemId) -> Option<String> {
 /// Members path including the `this` register root
 /// (Java `getMembersPath` of this class).
 #[must_use]
-pub fn get_members_path(item: crate::graph::item_arena::ItemId) -> Option<Vec<String>> {
+pub fn get_members_path(item: ItemId) -> Option<Vec<String>> {
     let mut ret: Vec<String> = Vec::new();
     let mut current = item;
-    while let Some((member_name_id, object_id)) =
-        crate::graph::item_arena::with_item(current, |item| {
-            item.as_any()
-                .downcast_ref::<GetMemberActionItem>()
-                .map(|mem| (mem.member_name, mem.object))
-        })
-        .flatten()
+    while let Some((member_name_id, object_id)) = with_item(current, |item| {
+        item.as_any()
+            .downcast_ref::<GetMemberActionItem>()
+            .map(|mem| (mem.member_name, mem.object))
+    })
+    .flatten()
     {
         let member_name = direct_string(member_name_id)?;
         ret.insert(0, member_name);
         current = object_id;
     }
-    let is_this = crate::graph::item_arena::with_item(current, |item| {
+    let is_this = with_item(current, |item| {
         item.as_any()
             .downcast_ref::<DirectValueActionItem>()
             .is_some_and(|dv| {
@@ -114,7 +114,7 @@ pub fn get_members_path(item: crate::graph::item_arena::ItemId) -> Option<Vec<St
         ret.insert(0, "this".to_string());
         return Some(ret);
     }
-    let var_name_id = crate::graph::item_arena::with_item(current, |item| {
+    let var_name_id = with_item(current, |item| {
         item.as_any()
             .downcast_ref::<GetVariableActionItem>()
             .map(|var| var.name)
@@ -127,17 +127,14 @@ pub fn get_members_path(item: crate::graph::item_arena::ItemId) -> Option<Vec<St
 
 /// Full assignment path of an item (Java `getFullPath`).
 #[must_use]
-pub fn get_full_path(item: crate::graph::item_arena::ItemId) -> Option<Vec<String>> {
+pub fn get_full_path(item: ItemId) -> Option<Vec<String>> {
     enum Kind {
         MembersPath,
-        Name(crate::graph::item_arena::ItemId),
-        Member(
-            crate::graph::item_arena::ItemId,
-            Option<crate::graph::item_arena::ItemId>,
-        ),
+        Name(ItemId),
+        Member(ItemId, Option<ItemId>),
         Other,
     }
-    let kind = crate::graph::item_arena::with_item(item, |item| {
+    let kind = with_item(item, |item| {
         let any = item.as_any();
         if any.downcast_ref::<GetMemberActionItem>().is_some() {
             Kind::MembersPath

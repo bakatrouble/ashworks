@@ -29,9 +29,10 @@ use super::pools::{get_constant_pool, get_known_constant_pools};
 use super::replace::{get_loop_headers, replace_execution_result};
 use super::results::ExecutionResult;
 use super::{is_container_action, is_store_action};
+use crate::flash::action::stage::Stage;
 
-fn stage_cell() -> Rc<RefCell<crate::flash::action::stage::Stage>> {
-    Rc::new(RefCell::new(crate::flash::action::stage::Stage::new(None)))
+fn stage_cell() -> Rc<RefCell<Stage>> {
+    Rc::new(RefCell::new(Stage::new(None)))
 }
 
 /// Removes try headers whose body is immediately

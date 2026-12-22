@@ -15,6 +15,7 @@ use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt, UnOp};
 
 use super::super::model::action_item::is_valid_name;
 use super::ActionGraph;
+use crate::ir::query::children;
 
 /// Whether an expression is an `§§enumerate`/
 /// `§§enumeration` call shape (legacy
@@ -199,7 +200,7 @@ fn is_legacy_comma_command(stmt: &Stmt) -> bool {
         {
             return true;
         }
-        crate::ir::query::children(expr)
+        children(expr)
             .iter()
             .any(|child| expr_excluded(child, seen))
     }

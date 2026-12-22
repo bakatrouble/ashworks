@@ -7,6 +7,8 @@ use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTransl
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 
 use super::handle::handle_set_property;
+use crate::flash::abc::avm2::instructions::avm2_instructions::InitProperty;
+use crate::flash::abc::avm2::instructions::instruction_set_at;
 
 /// InitProperty instruction behavior (Java
 /// `InitPropertyIns`).
@@ -14,15 +16,9 @@ pub struct InitPropertyIns;
 
 impl InsBehavior for InitPropertyIns {
     fn definition(&self) -> InstructionDefinition {
-        crate::flash::abc::avm2::instructions::instruction_set_at(
-            crate::flash::abc::avm2::instructions::avm2_instructions::InitProperty,
-        )
-        .cloned()
-        .unwrap_or_else(|| {
-            InstructionDefinition::unknown(
-                crate::flash::abc::avm2::instructions::avm2_instructions::InitProperty,
-            )
-        })
+        instruction_set_at(InitProperty)
+            .cloned()
+            .unwrap_or_else(|| InstructionDefinition::unknown(InitProperty))
     }
 
     fn translate(&self, ctx: &mut InsTranslateCtx) {

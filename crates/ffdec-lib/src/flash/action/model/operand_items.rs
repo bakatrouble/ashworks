@@ -22,10 +22,11 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
+use crate::graph::item_arena::ItemRc;
 
 fn base_needed_sources<T: GraphTargetItem + ?Sized>(
     item: &T,
-    extra: &[crate::graph::item_arena::ItemRc],
+    extra: &[ItemRc],
 ) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
     if let Some(src) = &item.base().src {

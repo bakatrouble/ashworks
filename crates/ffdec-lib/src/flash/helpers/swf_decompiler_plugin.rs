@@ -19,6 +19,7 @@ use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
 use crate::flash::action::action_list::ActionList;
 use crate::flash::swf::Swf;
+use crate::graph::item_arena::ItemId;
 
 /// Decompiler plugin listener (Java
 /// `SWFDecompilerListener`; Java adapter = these
@@ -69,12 +70,7 @@ pub trait SWFDecompilerListener {
     /// `actionTreeCreated`); the AS1/2 deobfuscator
     /// strips a leading `false` push here. `swf` is
     /// `None` where Java passes null.
-    fn action_tree_created(
-        &self,
-        _tree: &mut Vec<crate::graph::item_arena::ItemId>,
-        _swf: Option<&Swf>,
-    ) {
-    }
+    fn action_tree_created(&self, _tree: &mut Vec<ItemId>, _swf: Option<&Swf>) {}
 }
 
 thread_local! {
@@ -202,10 +198,7 @@ pub fn fire_avm2_code_remove_traps(
 /// Fires `actionTreeCreated` on all listeners
 /// (Java `fireActionTreeCreated`); returns whether
 /// any listener exists.
-pub fn fire_action_tree_created(
-    tree: &mut Vec<crate::graph::item_arena::ItemId>,
-    swf: Option<&Swf>,
-) -> bool {
+pub fn fire_action_tree_created(tree: &mut Vec<ItemId>, swf: Option<&Swf>) -> bool {
     let listeners: Vec<Rc<dyn SWFDecompilerListener>> =
         LISTENERS.with(|listeners| listeners.borrow().clone());
     let has_listeners = !listeners.is_empty();

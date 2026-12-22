@@ -31,7 +31,10 @@ pub mod restore_shapes;
 
 use crate::flash::action::action_list::ActionList;
 use crate::flash::action::reader::list::{container_sizes, header_len};
+use crate::flash::action::reader::mutate::action_key;
+use crate::flash::action::reader::mutate::index_of_key;
 use crate::flash::action::reader::mutate::{add_action, get_index_by_address, references_for};
+use crate::flash::action::swf4::ActionPop;
 use crate::flash::action::swf4::jump_if::{ActionIf, ActionJump};
 use crate::flash::action::swf4::push::{ActionPush, PushValue};
 use crate::flash::action::swf5::field::ActionDefineFunction;
@@ -164,7 +167,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
             }
         }
         for expected in &pushed_registers {
-            if !is_action::<crate::flash::action::swf4::ActionPop>(code.get(pos)) {
+            if !is_action::<ActionPop>(code.get(pos)) {
                 return false;
             }
             pos -= 1;
@@ -188,7 +191,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
         let mut action_before_finish_part: Option<BeforeFinish> = None;
         let mut shared_return_target_key: Option<usize> = None;
         if return_reg > -1 {
-            if !is_action::<crate::flash::action::swf4::ActionPop>(code.get(pos)) {
+            if !is_action::<ActionPop>(code.get(pos)) {
                 return false;
             }
             pos -= 1;
@@ -204,7 +207,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
             if actual != return_reg {
                 return false;
             }
-            let asr_key = crate::flash::action::reader::mutate::action_key(asr_action);
+            let asr_key = action_key(asr_action);
             let mut action_with_refs_index = pos;
             // A zero jump may replace an unreachable
             // push of undefined; keep it as the shared
@@ -273,7 +276,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
         }
 
         if let Some(key) = shared_return_target_key
-            && let index = crate::flash::action::reader::mutate::index_of_key(&code.actions, key)
+            && let index = index_of_key(&code.actions, key)
             && index >= 0
             && let Some(original) = code.get(index)
         {

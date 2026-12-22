@@ -30,15 +30,9 @@ pub struct SetSlotIns;
 
 impl InsBehavior for SetSlotIns {
     fn definition(&self) -> InstructionDefinition {
-        crate::flash::abc::avm2::instructions::instruction_set_at(
-            crate::flash::abc::avm2::instructions::avm2_instructions::SetSlot,
-        )
-        .cloned()
-        .unwrap_or_else(|| {
-            InstructionDefinition::unknown(
-                crate::flash::abc::avm2::instructions::avm2_instructions::SetSlot,
-            )
-        })
+        instruction_set_at(SetSlot)
+            .cloned()
+            .unwrap_or_else(|| InstructionDefinition::unknown(SetSlot))
     }
 
     fn translate(&self, ctx: &mut InsTranslateCtx) {
@@ -46,14 +40,12 @@ impl InsBehavior for SetSlotIns {
         ctx.stack.allow_swap(ctx.output);
         let value = ctx.pop_required();
         let obj_in_reg = ctx.pop_required();
-        let obj_through = crate::graph::item_arena::with_item(obj_in_reg, |item| {
-            item.get_through_register(obj_in_reg)
-        })
-        .expect("unit arena installed");
+        let obj_through = with_item(obj_in_reg, |item| item.get_through_register(obj_in_reg))
+            .expect("unit arena installed");
         // Java mutates the shared activation item's
         // slots map; the port's through-register clone
         // loses that persistence (documented deviation).
-        if let Some(activation) = crate::graph::unit_arena::must_rc(obj_through)
+        if let Some(activation) = must_rc(obj_through)
             .as_any()
             .downcast_ref::<NewActivationAvm2Item>()
         {
@@ -75,15 +67,13 @@ impl InsBehavior for SetSlotIns {
 pub fn handle_set_slot(
     ctx: &mut InsTranslateCtx,
     slot_index: i32,
-    obj_in_reg: crate::graph::item_arena::ItemId,
-    value: crate::graph::item_arena::ItemId,
+    obj_in_reg: ItemId,
+    value: ItemId,
 ) {
-    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let value_rc = must_rc(value);
     let obj_no_reg = obj_in_reg;
-    let mut obj = crate::graph::item_arena::with_item(obj_in_reg, |item| {
-        item.get_through_register(obj_in_reg)
-    })
-    .expect("unit arena installed");
+    let mut obj = with_item(obj_in_reg, |item| item.get_through_register(obj_in_reg))
+        .expect("unit arena installed");
     let (slot_name, real_obj) = search_slot_name(ctx, slot_index, obj);
     if let Some(real_obj) = real_obj {
         obj = real_obj;
@@ -134,21 +124,17 @@ pub fn handle_set_slot(
     );
 
     let not_coerced =
-        crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
-            .expect("unit arena installed");
+        with_item(value, |item| item.get_not_coerced(value)).expect("unit arena installed");
     if is_compoundable_binary_op(not_coerced)
-        && !crate::graph::item_arena::with_item(obj, |item| item.has_side_effect())
-            .unwrap_or_default()
+        && !with_item(obj, |item| item.has_side_effect()).unwrap_or_default()
         && let Some((left, right, operator)) = binary_op_sides(not_coerced)
     {
-        let left_nc = crate::graph::item_arena::with_item(left, |item| item.get_not_coerced(left))
-            .expect("unit arena installed");
-        if let Some(get_slot) = crate::graph::unit_arena::must_rc(left_nc)
-            .as_any()
-            .downcast_ref::<GetSlotAvm2Item>()
+        let left_nc =
+            with_item(left, |item| item.get_not_coerced(left)).expect("unit arena installed");
+        if let Some(get_slot) = must_rc(left_nc).as_any().downcast_ref::<GetSlotAvm2Item>()
             && objects_value_equals(
                 obj,
-                crate::graph::item_arena::with_item(get_slot.scope, |item| {
+                with_item(get_slot.scope, |item| {
                     item.get_through_duplicate(get_slot.scope)
                 })
                 .unwrap_or(get_slot.scope),
@@ -166,11 +152,17 @@ pub fn handle_set_slot(
         ctx.output,
         ctx.local_reg_types,
         ctx.line_start_instruction.clone(),
-        crate::graph::item_arena::alloc_current(Box::new(result)),
+        alloc_current(Box::new(result)),
         -1,
         slot_type,
     );
 }
 
 mod fold_slot;
+use crate::flash::abc::avm2::instructions::avm2_instructions::SetSlot;
+use crate::flash::abc::avm2::instructions::instruction_set_at;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
 use fold_slot::fold_inc_dec_slot;

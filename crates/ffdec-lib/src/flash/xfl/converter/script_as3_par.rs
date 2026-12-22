@@ -28,6 +28,9 @@ use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::convert_method_body_items;
 
 use super::script_as3::is_set_tab_call;
+use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
+use crate::flash::abc::types::method_body::method_body_source_full;
+use crate::ir::lower::indent_lines;
 
 /// One resolved frame-body job (frame index +
 /// method index into the pack ABC).
@@ -57,7 +60,7 @@ pub(super) fn render_frame_body(
     script_index: i32,
     class_index: i32,
     heuristic_local_names: bool,
-    deobfuscation_level: Option<crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel>,
+    deobfuscation_level: Option<DeobfuscationLevel>,
 ) -> String {
     let mut seen_methods: HashSet<i32> = HashSet::new();
     let used_deobfuscations: HashSet<String> = HashSet::new();
@@ -82,7 +85,7 @@ pub(super) fn render_frame_body(
         &used_deobfuscations,
     );
     items.stmts.retain(|item| !is_set_tab_call(item));
-    let source = crate::flash::abc::types::method_body::method_body_source_full(
+    let source = method_body_source_full(
         abc,
         body,
         &items,
@@ -96,7 +99,7 @@ pub(super) fn render_frame_body(
         heuristic_local_names,
         convert_data.deobfuscation_mode,
     );
-    crate::ir::lower::indent_lines(&source, 3)
+    indent_lines(&source, 3)
 }
 
 /// Per-thread worker state: snapshot pack ABC
@@ -159,7 +162,7 @@ pub(super) fn render_frame_bodies_parallel(
     class_index: i32,
     threads: usize,
     heuristic_local_names: bool,
-    deobfuscation_level: Option<crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel>,
+    deobfuscation_level: Option<DeobfuscationLevel>,
 ) -> Vec<Option<String>> {
     let mut shared: Vec<Abc> = index_abcs.iter().map(|abc| abc.as_ref().clone()).collect();
     let pack_pos = if let Some(pos) = index_abcs.iter().position(|abc| abc.as_ref() == pack_abc) {
@@ -206,7 +209,7 @@ fn render_frame_body_opt(
     script_index: i32,
     class_index: i32,
     heuristic_local_names: bool,
-    deobfuscation_level: Option<crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel>,
+    deobfuscation_level: Option<DeobfuscationLevel>,
 ) -> Option<String> {
     let body = pack_abc
         .bodies

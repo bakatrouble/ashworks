@@ -21,6 +21,11 @@ use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::local_data::LocalData;
 
 use super::super::direct_value_action_item::DirectValueActionItem;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::with_item;
+use crate::graph::item_tokens::ItemTokens;
 
 /// Shared bitwise-binary-operation state (Java
 /// `BitwiseBinaryOpActionItem` fields via `BinaryOpItem`).
@@ -42,7 +47,7 @@ impl BitwiseBinaryOpActionItemBase {
     /// Field-wise mapped copy (sub-item ids remapped via
     /// `ItemArena::copy_subtree`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             bin: self.bin.arena_copy_mapped(arena),
         }
@@ -55,11 +60,11 @@ impl BitwiseBinaryOpActionItemBase {
     )]
     #[must_use]
     pub fn new(
-        instruction: Option<crate::graph::item_arena::SourceId>,
-        line_start_ins: Option<crate::graph::item_arena::SourceId>,
+        instruction: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
         precedence: i32,
-        left_side: crate::graph::item_arena::ItemId,
-        right_side: crate::graph::item_arena::ItemId,
+        left_side: ItemId,
+        right_side: ItemId,
         operator: impl Into<String>,
         coerce_left: Option<String>,
         coerce_right: Option<String>,
@@ -84,11 +89,8 @@ impl BitwiseBinaryOpActionItemBase {
 /// direct numeric literals above 9 print as even-length
 /// uppercase hex (`0x…`), everything else delegates.
 #[must_use]
-pub fn operand_bitwise_tokens(
-    operand: crate::graph::item_arena::ItemId,
-    local_data: &LocalData,
-) -> crate::graph::item_tokens::ItemTokens {
-    crate::graph::item_arena::with_item(operand, |operand| {
+pub fn operand_bitwise_tokens(operand: ItemId, local_data: &LocalData) -> ItemTokens {
+    with_item(operand, |operand| {
         if let Some(item) = operand.as_any().downcast_ref::<DirectValueActionItem>()
             && matches!(
                 item.value,
@@ -101,7 +103,7 @@ pub fn operand_bitwise_tokens(
                 if hex.len() % 2 == 1 {
                     hex.insert(0, '0');
                 }
-                return crate::graph::item_tokens::ItemTokens::literal_as2(&format!("0x{hex}"));
+                return ItemTokens::literal_as2(&format!("0x{hex}"));
             }
         }
         operand.tokens(local_data)
@@ -112,23 +114,18 @@ pub fn operand_bitwise_tokens(
 /// `BinaryOpItem.appendTo` parenthesis rules with the
 /// bitwise operand printing (see the module doc).
 #[must_use]
-pub fn binary_bitwise_tokens(
-    bin: &BinaryOpItemBase,
-    local_data: &LocalData,
-) -> crate::graph::item_tokens::ItemTokens {
+pub fn binary_bitwise_tokens(bin: &BinaryOpItemBase, local_data: &LocalData) -> ItemTokens {
     let precedence = bin.get_precedence();
     let left_toks = operand_bitwise_tokens(bin.left_side, local_data).render_as2();
     let left_precedence =
-        crate::graph::item_arena::with_item(bin.left_side, |item| item.get_precedence())
-            .unwrap_or_default();
+        with_item(bin.left_side, |item| item.get_precedence()).unwrap_or_default();
     let left_toks: String = if left_precedence > precedence && left_precedence != NOPRECEDENCE {
         format!("({left_toks})")
     } else {
         left_toks
     };
     let right_precedence =
-        crate::graph::item_arena::with_item(bin.right_side, |item| item.get_precedence())
-            .unwrap_or_default();
+        with_item(bin.right_side, |item| item.get_precedence()).unwrap_or_default();
     let right_toks = operand_bitwise_tokens(bin.right_side, local_data).render_as2();
     let right_toks: String = if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
         format!("({right_toks})")
@@ -136,7 +133,5 @@ pub fn binary_bitwise_tokens(
         right_toks
     };
     let operator = &bin.operator;
-    crate::graph::item_tokens::ItemTokens::literal_as2(&format!(
-        "{left_toks} {operator} {right_toks}"
-    ))
+    ItemTokens::literal_as2(&format!("{left_toks} {operator} {right_toks}"))
 }

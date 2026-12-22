@@ -18,6 +18,12 @@ use crate::flash::xfl::fla_version::FlaVersion;
 use crate::flash::xfl::morph_shape_symbols::MorphShapeSymbols;
 
 use super::character::library_kind;
+use crate::flash::abc::types::method_body::batch::build_decompile_pool;
+use crate::flash::xfl::as2_component_converter::As2State;
+use crate::flash::xfl::component_converter::ComponentState;
+use crate::flash::xfl::initializer_analysis::InitializerAnalysis;
+use crate::flash::xfl::progress::XflPhase;
+use crate::flash::xfl::progress::XflProgressSink;
 
 /// Conversion error (Java `IllegalArgumentException` for the AS-version guard).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -101,16 +107,15 @@ pub struct Converter<'a> {
     /// Wrapped morph profiles (Java `MorphShapeSymbols`).
     pub morph_symbols: MorphShapeSymbols,
     /// AS3 matched components (Java `ComponentConverter`).
-    pub components: crate::flash::xfl::component_converter::ComponentState,
+    pub components: ComponentState,
     /// AS2 matched components (Java `As2ComponentConverter`).
-    pub as2_components: crate::flash::xfl::as2_component_converter::As2State,
+    pub as2_components: As2State,
     /// AS3 initializer analysis outcome (Java
     /// `ComponentConverter` fields `initializers` /
     /// `blockedClasses` / `ignoredMethods`), computed
     /// when AS3 components preselect; consumed by the
     /// component-payload post-pass.
-    pub initializer_analysis:
-        Option<std::sync::Arc<crate::flash::xfl::initializer_analysis::InitializerAnalysis>>,
+    pub initializer_analysis: Option<std::sync::Arc<InitializerAnalysis>>,
     /// Whether the SWF is AS3 (FileAttributes flag).
     pub is_as3: bool,
     /// Component-instance uniqueID counter (Java convertInstances).
@@ -148,7 +153,7 @@ pub struct Converter<'a> {
     /// Progress sink; `None` = silent.
     /// Cloned into pool workers by `worker_clone`
     /// (the sink itself is the shared atomic state).
-    pub progress: Option<std::sync::Arc<dyn crate::flash::xfl::progress::XflProgressSink>>,
+    pub progress: Option<std::sync::Arc<dyn XflProgressSink>>,
 }
 
 /// java.util.Random multiplier (0x5DEECE66D).
@@ -200,8 +205,8 @@ impl<'a> Converter<'a> {
             folders: IndexSet::new(),
             morph_multi_usage: HashSet::new(),
             morph_symbols: MorphShapeSymbols::default(),
-            components: crate::flash::xfl::component_converter::ComponentState::default(),
-            as2_components: crate::flash::xfl::as2_component_converter::As2State::default(),
+            components: ComponentState::default(),
+            as2_components: As2State::default(),
             initializer_analysis: None,
             is_as3: use_as3,
             component_instance_counter: 0,
@@ -348,18 +353,12 @@ impl<'a> Converter<'a> {
     /// thread set) per converted symbol).
     pub fn scene_pool_shared(&mut self) -> std::sync::Arc<rayon::ThreadPool> {
         self.scene_pool
-            .get_or_insert_with(|| {
-                std::sync::Arc::new(
-                    crate::flash::abc::types::method_body::batch::build_decompile_pool(
-                        self.settings.threads,
-                    ),
-                )
-            })
+            .get_or_insert_with(|| std::sync::Arc::new(build_decompile_pool(self.settings.threads)))
             .clone()
     }
 
     /// Report entering a phase (no-op without a sink).
-    pub fn progress_phase(&self, phase: crate::flash::xfl::progress::XflPhase) {
+    pub fn progress_phase(&self, phase: XflPhase) {
         if let Some(sink) = &self.progress {
             sink.phase(phase);
         }

@@ -9,6 +9,7 @@ use crate::flash::xfl::filter_tween_detector;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
 
 use super::classic_tween_detector::Sample;
+use std::f64::consts::PI;
 
 pub(crate) const MATRIX_TOLERANCE: f64 = 2.0 / 65536.0;
 /// Position tolerance (Java `POSITION_TOLERANCE`).
@@ -62,9 +63,7 @@ pub fn fit(
     let first = &samples[start].values;
     let last = &samples[end].values;
     // Automatic rotation uses the shortest path.
-    if (last[4] - first[4]).abs() >= std::f64::consts::PI
-        || (last[5] - first[5]).abs() >= std::f64::consts::PI
-    {
+    if (last[4] - first[4]).abs() >= PI || (last[5] - first[5]).abs() >= PI {
         return Ok(None);
     }
     let width = first.len().min(last.len());
@@ -200,7 +199,7 @@ pub fn fit_rotated(
     let first = &samples[start];
     let last = &samples[end];
     let rotation = last.values[4] - first.values[4];
-    if rotation.abs() >= std::f64::consts::PI {
+    if rotation.abs() >= PI {
         return Ok(None);
     }
     for f in start..=end {

@@ -10,6 +10,7 @@ use crate::flash::types::clip_actions::ClipActions;
 use crate::flash::types::matrix::Matrix;
 
 use super::base::place_object_type_tag::PlaceObjectTypeTag;
+use crate::flash::types::filters::filter::Filter;
 
 impl PlaceObjectTypeTag for PlaceObject2Tag {
     fn get_place_object_num(&self) -> i32 {
@@ -93,7 +94,7 @@ impl PlaceObjectTypeTag for PlaceObject2Tag {
         }
     }
 
-    fn get_filters(&self) -> Option<&Vec<Option<crate::flash::types::filters::filter::Filter>>> {
+    fn get_filters(&self) -> Option<&Vec<Option<Filter>>> {
         None
     }
 

@@ -9,8 +9,20 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::abc::avm2::instructions::avm2_instructions::Add;
+use crate::flash::abc::avm2::model::avm2_item::ins;
+use crate::flash::ecma::ecma_script::to_number;
+use crate::flash::ecma::ecma_script::to_primitive;
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_ADDITIVE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
@@ -18,6 +30,8 @@ use crate::graph::model::compoundable_binary_op::CompoundableBinaryOp;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::alloc_source_box_current;
+use crate::graph::unit_arena::alloc_source_current;
 
 /// AddAvm2Item (Java `AddAVM2Item`).
 #[derive(Debug)]
@@ -30,7 +44,7 @@ impl AddAvm2Item {
     /// via `ItemArena::copy_subtree`; engine of
     /// `GraphTargetItem::arena_deep_copy`).
     #[must_use]
-    pub fn arena_copy_mapped(&self, arena: &mut crate::graph::item_arena::ItemArena) -> Self {
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
         Self {
             bin: self.bin.arena_copy_mapped(arena),
         }
@@ -54,14 +68,14 @@ impl AddAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        left_side: crate::graph::item_arena::ItemId,
-        right_side: crate::graph::item_arena::ItemId,
+        left_side: ItemId,
+        right_side: ItemId,
     ) -> Self {
         Self {
             bin: BinaryOpItemBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
-                line_start_ins.map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
+                instruction.map(|ins| alloc_source_current(ins)),
+                line_start_ins.map(|ins| alloc_source_current(ins)),
                 PRECEDENCE_ADDITIVE,
                 left_side,
                 right_side,
@@ -93,10 +107,7 @@ impl GraphTargetItem for AddAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(
-        &self,
-        self_id: crate::graph::item_arena::ItemId,
-    ) -> Option<crate::graph::item_arena::ItemId> {
+    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
         Some(self_id)
     }
 
@@ -112,45 +123,37 @@ impl GraphTargetItem for AddAvm2Item {
         <BinaryOpItemBase as GraphTargetItem>::visit_children(self.binary_base(), visitor);
     }
 
-    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         self.binary_base().needed_sources(self)
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let bin = self.binary_base();
-        let left_toks = crate::graph::item_arena::with_item(bin.left_side, |item| {
-            item.tokens(local_data).render_as3()
-        })
-        .unwrap_or_default();
+        let left_toks = with_item(bin.left_side, |item| item.tokens(local_data).render_as3())
+            .unwrap_or_default();
         let operator = &bin.operator;
-        let body: String =
-            if crate::graph::item_arena::with_item(bin.right_side, |item| item.get_precedence())
+        let body: String = if with_item(bin.right_side, |item| item.get_precedence())
+            .unwrap_or_default()
+            >= bin.base().precedence
+        {
+            let left_toks: String = if with_item(bin.left_side, |item| item.get_precedence())
                 .unwrap_or_default()
-                >= bin.base().precedence
+                > bin.base().precedence
             {
-                let left_toks: String =
-                    if crate::graph::item_arena::with_item(bin.left_side, |item| {
-                        item.get_precedence()
-                    })
-                    .unwrap_or_default()
-                        > bin.base().precedence
-                    {
-                        format!("({left_toks})")
-                    } else {
-                        left_toks
-                    };
-                format!(
-                    "{left_toks} {operator} ({})",
-                    crate::graph::item_arena::with_item(bin.right_side, |item| item
-                        .tokens(local_data)
-                        .render_as3())
-                    .unwrap_or_default()
-                )
+                format!("({left_toks})")
             } else {
-                // into_as3 extracts the dialect tokens: the body
-                // is assembled as dialect Tokens in this branch.
-                bin.tokens_binary(local_data).render_as3()
+                left_toks
             };
+            format!(
+                "{left_toks} {operator} ({})",
+                with_item(bin.right_side, |item| item.tokens(local_data).render_as3())
+                    .unwrap_or_default()
+            )
+        } else {
+            // into_as3 extracts the dialect tokens: the body
+            // is assembled as dialect Tokens in this branch.
+            bin.tokens_binary(local_data).render_as3()
+        };
         ItemTokens::literal_as3(&(body))
     }
 
@@ -168,17 +171,12 @@ impl GraphTargetItem for AddAvm2Item {
         // (objects become their toString form); string
         // concatenation when either side is a string,
         // else numeric addition.
-        let left_raw = crate::graph::item_arena::with_item(self.binary_base().left_side, |item| {
-            item.get_result()
-        })
-        .unwrap_or_default()?;
-        let right_raw =
-            crate::graph::item_arena::with_item(self.binary_base().right_side, |item| {
-                item.get_result()
-            })
+        let left_raw = with_item(self.binary_base().left_side, |item| item.get_result())
             .unwrap_or_default()?;
-        let left = crate::flash::ecma::ecma_script::to_primitive(&left_raw, "");
-        let right = crate::flash::ecma::ecma_script::to_primitive(&right_raw, "");
+        let right_raw = with_item(self.binary_base().right_side, |item| item.get_result())
+            .unwrap_or_default()?;
+        let left = to_primitive(&left_raw, "");
+        let right = to_primitive(&right_raw, "");
         if matches!(left, EcmaValue::Str(_)) || matches!(right, EcmaValue::Str(_)) {
             return Some(EcmaValue::Str(format!(
                 "{}{}",
@@ -186,17 +184,14 @@ impl GraphTargetItem for AddAvm2Item {
                 right.to_string_value()
             )));
         }
-        Some(EcmaValue::Number(
-            crate::flash::ecma::ecma_script::to_number(&left)
-                + crate::flash::ecma::ecma_script::to_number(&right),
-        ))
+        Some(EcmaValue::Number(to_number(&left) + to_number(&right)))
     }
 
     fn has_side_effect(&self) -> bool {
         self.binary_base().has_side_effect()
     }
 
-    fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
+    fn get_first_part(&self) -> Option<GraphPartRef> {
         self.binary_base().get_first_part()
     }
 
@@ -204,20 +199,17 @@ impl GraphTargetItem for AddAvm2Item {
         true
     }
 
-    fn return_type(
-        &self,
-        _self_id: crate::graph::item_arena::ItemId,
-    ) -> crate::graph::item_arena::ItemId {
-        let left_type = crate::graph::item_arena::with_item(self.binary_base().left_side, |i| {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        let left_type = with_item(self.binary_base().left_side, |i| {
             i.return_type(self.binary_base().left_side)
         })
-        .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
-        let right_type = crate::graph::item_arena::with_item(self.binary_base().right_side, |i| {
+        .unwrap_or_else(TypeItem::unbounded_boxed);
+        let right_type = with_item(self.binary_base().right_side, |i| {
             i.return_type(self.binary_base().right_side)
         })
-        .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
-        let is_string = |item: crate::graph::item_arena::ItemId| {
-            crate::graph::item_arena::with_item(item, |item| {
+        .unwrap_or_else(TypeItem::unbounded_boxed);
+        let is_string = |item: ItemId| {
+            with_item(item, |item| {
                 item.as_any()
                     .downcast_ref::<TypeItem>()
                     .is_some_and(|type_item| type_item.type_eq(&TypeItem::string()))
@@ -225,23 +217,23 @@ impl GraphTargetItem for AddAvm2Item {
             .unwrap_or_default()
         };
         if is_string(left_type) || is_string(right_type) {
-            return crate::graph::item_arena::alloc_current(Box::new(TypeItem::string()));
+            return alloc_current(Box::new(TypeItem::string()));
         }
-        crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()))
+        alloc_current(Box::new(TypeItem::number()))
     }
 
     fn needs_semicolon(&self) -> bool {
         true
     }
 
-    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<AddAvm2Item>()
             .is_some_and(|other_item| self.binary_base().base_equals(other_item.binary_base()))
     }
 
-    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<AddAvm2Item>()
@@ -251,36 +243,30 @@ impl GraphTargetItem for AddAvm2Item {
             })
     }
 
-    fn arena_deep_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(
-        &self,
-        arena: &mut crate::graph::item_arena::ItemArena,
-    ) -> crate::graph::item_arena::ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
 
 impl BinaryOp for AddAvm2Item {
-    fn get_left_side(&self) -> crate::graph::item_arena::ItemId {
+    fn get_left_side(&self) -> ItemId {
         self.binary_base().get_left_side()
     }
 
-    fn get_right_side(&self) -> crate::graph::item_arena::ItemId {
+    fn get_right_side(&self) -> ItemId {
         self.binary_base().get_right_side()
     }
 
-    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_left_side(&mut self, value: ItemId) {
         self.binary_base_mut().set_left_side(value);
     }
 
-    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
+    fn set_right_side(&mut self, value: ItemId) {
         self.binary_base_mut().set_right_side(value);
     }
 
@@ -288,7 +274,7 @@ impl BinaryOp for AddAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_precedence(self.binary_base())
     }
 
-    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
+    fn get_all_sub_items(&self) -> Vec<ItemId> {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
     }
 
@@ -296,13 +282,8 @@ impl BinaryOp for AddAvm2Item {
         self.binary_base().get_operator()
     }
 
-    fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
-        vec![crate::graph::unit_arena::alloc_source_box_current(
-            Box::new(crate::flash::abc::avm2::model::avm2_item::ins(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Add,
-                &[],
-            )),
-        )]
+    fn get_operator_instruction(&self) -> Vec<SourceId> {
+        vec![alloc_source_box_current(Box::new(ins(Add, &[])))]
     }
 }
 impl CompoundableBinaryOp for AddAvm2Item {}

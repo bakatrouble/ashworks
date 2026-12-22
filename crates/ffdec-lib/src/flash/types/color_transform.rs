@@ -10,6 +10,7 @@
 use std::fmt;
 
 use super::rgb::Rgb;
+use crate::flash::types::rgba::Rgba;
 
 /// Identity color transform base (Java
 /// `ColorTransform`); private term fields are
@@ -107,22 +108,15 @@ impl ColorTransform {
     /// :87-92: returns RGBA from the packed int;
     /// null ports as `None`).
     #[must_use]
-    pub fn apply_rgb(&self, color: Option<&Rgb>) -> Option<crate::flash::types::rgba::Rgba> {
-        color.map(|color| {
-            crate::flash::types::rgba::Rgba::from_argb_int(self.apply_int(color.to_int()))
-        })
+    pub fn apply_rgb(&self, color: Option<&Rgb>) -> Option<Rgba> {
+        color.map(|color| Rgba::from_argb_int(self.apply_int(color.to_int())))
     }
 
     /// Applies to an RGBA color (Java `apply(RGBA)`
     /// :100-105; null ports as `None`).
     #[must_use]
-    pub fn apply_rgba(
-        &self,
-        color: Option<&crate::flash::types::rgba::Rgba>,
-    ) -> Option<crate::flash::types::rgba::Rgba> {
-        color.map(|color| {
-            crate::flash::types::rgba::Rgba::from_argb_int(self.apply_int(color.to_int()))
-        })
+    pub fn apply_rgba(&self, color: Option<&Rgba>) -> Option<Rgba> {
+        color.map(|color| Rgba::from_argb_int(self.apply_int(color.to_int())))
     }
 
     /// Rescale-op parameters (Java `toRescaleOp`

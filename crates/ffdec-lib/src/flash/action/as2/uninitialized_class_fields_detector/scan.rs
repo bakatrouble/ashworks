@@ -12,6 +12,7 @@ use crate::flash::action::as2::variable::Variable;
 use crate::ir::{As2ClassMemberKind, ExprKind, ExprRef, Lit, Stmt};
 
 use super::{ClassInheritanceMap, ClassTraitsMap, TraitAccumulator, contains_trait};
+use crate::ir::query::children;
 
 /// String carried by a name expression (Java
 /// `direct_string` over DirectValue name items).
@@ -112,8 +113,7 @@ pub(super) fn register_packages_tree(
                                 setter,
                                 ..
                             } => (
-                                name.as_ref()
-                                    .map_or_default(std::string::ToString::to_string),
+                                name.as_ref().map_or_default(ToString::to_string),
                                 *getter,
                                 *setter,
                             ),
@@ -176,7 +176,7 @@ pub(super) fn register_packages_tree(
 fn walk_exprs(stmts: &[Stmt], visit: &mut dyn FnMut(&ExprRef)) {
     fn walk_expr(expr: &ExprRef, visit: &mut dyn FnMut(&ExprRef)) {
         visit(expr);
-        for child in crate::ir::query::children(expr) {
+        for child in children(expr) {
             walk_expr(&child, visit);
         }
     }

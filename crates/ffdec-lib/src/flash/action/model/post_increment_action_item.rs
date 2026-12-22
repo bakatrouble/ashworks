@@ -32,6 +32,9 @@ use super::set_property_action_item::SetPropertyActionItem;
 use super::set_type_action_item::SetTypeActionItem;
 use super::set_variable_action_item::SetVariableActionItem;
 use super::store_register_action_item::StoreRegisterActionItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
 
 macro_rules! post_op_item {
     ($name:ident, $suffix:expr, $value_ctor:expr, $doc:expr) => {
@@ -248,17 +251,17 @@ macro_rules! post_op_item {
     };
 }
 
-fn one_value() -> crate::graph::item_arena::ItemId {
-    crate::graph::item_arena::alloc_current(Box::new(DirectValueActionItem::new_value(
-        PushValue::Int(1),
-    )))
+fn one_value() -> ItemId {
+    alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Int(
+        1,
+    ))))
 }
 
 post_op_item!(
     PostIncrementActionItem,
     "++",
-    |object: crate::graph::item_arena::ItemId| -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(AddActionItem::new(
+    |object: ItemId| -> ItemId {
+        alloc_current(Box::new(AddActionItem::new(
             None,
             None,
             object,
@@ -271,8 +274,8 @@ post_op_item!(
 post_op_item!(
     PostDecrementActionItem,
     "--",
-    |object: crate::graph::item_arena::ItemId| -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(Box::new(SubtractActionItem::new(
+    |object: ItemId| -> ItemId {
+        alloc_current(Box::new(SubtractActionItem::new(
             None,
             None,
             object,
@@ -285,9 +288,8 @@ post_op_item!(
 /// Whether `item` is a set-type action item (Java
 /// `instanceof SetTypeActionItem`).
 #[must_use]
-pub fn is_set_type_action_item(item_id: crate::graph::item_arena::ItemId) -> bool {
-    crate::graph::item_arena::with_item(item_id, |item| is_set_type_action_item_inner(item))
-        .unwrap_or_default()
+pub fn is_set_type_action_item(item_id: ItemId) -> bool {
+    with_item(item_id, |item| is_set_type_action_item_inner(item)).unwrap_or_default()
 }
 
 fn is_set_type_action_item_inner<T: GraphTargetItem + ?Sized>(item: &T) -> bool {

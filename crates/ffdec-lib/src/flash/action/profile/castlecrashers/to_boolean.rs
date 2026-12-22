@@ -12,9 +12,12 @@ use crate::flash::action::local_data_area::{LocalDataArea, ScriptValue};
 use crate::flash::action::model::profile::castlecrashers::ToBooleanActionItem;
 use crate::flash::action::script_value::value_to_ecma_primitive;
 use crate::flash::action::skip_next_action::SkipNextAction;
+use crate::flash::action::swf4::translate::line_of;
 use crate::flash::action::swf4::translate::pop_required;
+use crate::flash::action::swf4::translate::src_of;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
 use crate::graph::translate_stack::TranslateStack;
 
 /// ToBoolean action (Java `ActionToBoolean`).
@@ -103,11 +106,11 @@ impl Action for ActionToBoolean {
         _static_operation: i32,
         _path: &str,
     ) {
-        let src = crate::flash::action::swf4::translate::src_of(self);
-        let line = crate::flash::action::swf4::translate::line_of(local_data);
+        let src = src_of(self);
+        let line = line_of(local_data);
         let value = pop_required(stack);
-        stack.push(crate::graph::item_arena::alloc_current(Box::new(
-            ToBooleanActionItem::new(src, line, value),
-        )));
+        stack.push(alloc_current(Box::new(ToBooleanActionItem::new(
+            src, line, value,
+        ))));
     }
 }

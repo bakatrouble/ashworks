@@ -20,6 +20,8 @@ use ash_xfl::{RawAttrs, SymbolItem};
 use super::context::Converter;
 use super::library::convert_one_symbol;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;
+use crate::flash::abc::types::method_body::install_panic_message_hook;
+use crate::flash::xfl::progress::XflPhase;
 
 struct SymbolWork {
     symbol: Option<(String, SymbolItem)>,
@@ -37,7 +39,7 @@ pub fn convert_symbols_parallel(
     converter: &mut Converter<'_>,
     timestamp: i64,
 ) -> Vec<(String, SymbolItem)> {
-    crate::flash::abc::types::method_body::install_panic_message_hook();
+    install_panic_message_hook();
     let ids = converter.character_ids();
     // Build the shared scene pool once here so
     // every worker clone inherits the same pool
@@ -45,7 +47,7 @@ pub fn convert_symbols_parallel(
     // 2275 thread sets on the sample SWF).
     let _shared_pool = converter.scene_pool_shared();
     if let Some(sink) = &converter.progress {
-        sink.phase(crate::flash::xfl::progress::XflPhase::Symbols);
+        sink.phase(XflPhase::Symbols);
         sink.symbols_total(ids.len());
     }
     let template = converter.worker_clone();

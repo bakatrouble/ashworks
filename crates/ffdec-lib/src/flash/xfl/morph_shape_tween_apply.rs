@@ -11,6 +11,7 @@ use ash_xfl::{Frame as XflFrame, MorphHint, RawAttrs};
 
 use super::classic_tween_detector::TweenRange;
 use super::morph_shape_tween::{Curve, MorphSample, sample_element};
+use crate::flash::xfl::converter::timeline::KEY_MODE_SHAPE_TWEEN;
 
 struct Match {
     end_pos: usize,
@@ -290,10 +291,9 @@ pub fn apply_shape_tweens<S: std::hash::BuildHasher>(
         let mut frame = work[i].clone();
         frame.duration = u32::try_from(end_index - first_index).unwrap_or(u32::MAX);
         frame.tween_type = Some("shape".to_string());
-        frame.raw_attrs.insert(
-            "keyMode".to_string(),
-            crate::flash::xfl::converter::timeline::KEY_MODE_SHAPE_TWEEN.to_string(),
-        );
+        frame
+            .raw_attrs
+            .insert("keyMode".to_string(), KEY_MODE_SHAPE_TWEEN.to_string());
         frame
             .raw_attrs
             .insert("acceleration".to_string(), m.acceleration.to_string());

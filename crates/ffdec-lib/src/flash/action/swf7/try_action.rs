@@ -26,6 +26,9 @@ use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
 use super::super::model::clauses::try_action_item::TryActionItem;
 use super::field::ub_i32;
 use super::try_catch_parse::{parse_catch_typed, take_part};
+use crate::graph::item_arena::SourceId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::model::ir_only_item::IrOnlyItem;
 
 /// Try/catch/finally (Java `ActionTry`).
 #[derive(Debug, Clone)]
@@ -186,7 +189,7 @@ impl Action for ActionTry {
     fn action_translate_container(
         &self,
         mut content: Vec<Vec<crate::ir::Stmt>>,
-        _line_start_item: Option<crate::graph::item_arena::SourceId>,
+        _line_start_item: Option<SourceId>,
         stack: &mut TranslateStack,
         _output: &mut Vec<ItemId>,
         _reg_names: &SharedRegNames,
@@ -252,13 +255,13 @@ impl Action for ActionTry {
                 }
             })
             .collect();
-        stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-            crate::graph::model::ir_only_item::IrOnlyItem::new_stmts(vec![crate::ir::Stmt::Try {
+        stack.add_to_output(alloc_current(Box::new(IrOnlyItem::new_stmts(vec![
+            crate::ir::Stmt::Try {
                 body: try_commands,
                 catches,
                 finally: Some(finally_commands),
-            }]),
-        )));
+            },
+        ]))));
     }
 
     fn content_bytes_length(&self) -> i32 {

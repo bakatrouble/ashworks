@@ -20,6 +20,7 @@ use super::base::character_id_tag::CharacterIdTag;
 use super::base::depth_tag::DepthTag;
 use super::base::place_object_type_tag::PlaceObjectTypeTag;
 use super::tag::Tag;
+use crate::flash::types::filters::filter::Filter;
 
 /// PlaceObject tag (Java `PlaceObjectTag`).
 #[derive(Debug, Clone)]
@@ -221,7 +222,7 @@ impl PlaceObjectTypeTag for PlaceObjectTag {
         -1
     }
 
-    fn get_filters(&self) -> Option<&Vec<Option<crate::flash::types::filters::filter::Filter>>> {
+    fn get_filters(&self) -> Option<&Vec<Option<Filter>>> {
         None
     }
 }

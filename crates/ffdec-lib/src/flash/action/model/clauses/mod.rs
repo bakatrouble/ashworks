@@ -40,6 +40,9 @@ use crate::flash::action::swf4::push::PushValue;
 use super::direct_value_action_item::DirectValueActionItem;
 use super::get_member_action_item::GetMemberActionItem;
 use super::get_variable_action_item::GetVariableActionItem;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::unit_arena::must_rc;
 
 /// `_global`-stripped form of a member chain (Java
 /// `Action.getWithoutGlobal`): returns an owned clone
@@ -47,12 +50,12 @@ use super::get_variable_action_item::GetVariableActionItem;
 /// the innermost member name; other items clone
 /// unchanged.
 #[must_use]
-pub fn without_global(item: crate::graph::item_arena::ItemId) -> crate::graph::item_arena::ItemId {
+pub fn without_global(item: ItemId) -> ItemId {
     // Collect member names outermost-first.
-    let mut members: Vec<crate::graph::item_arena::ItemId> = Vec::new();
+    let mut members: Vec<ItemId> = Vec::new();
     let mut current_id = item;
     loop {
-        let rc = crate::graph::unit_arena::must_rc(current_id);
+        let rc = must_rc(current_id);
         let Some(member) = rc.as_any().downcast_ref::<GetMemberActionItem>() else {
             break;
         };
@@ -62,11 +65,11 @@ pub fn without_global(item: crate::graph::item_arena::ItemId) -> crate::graph::i
     if members.is_empty() {
         return item;
     }
-    let current_rc = crate::graph::unit_arena::must_rc(current_id);
+    let current_rc = must_rc(current_id);
     let Some(variable) = current_rc.as_any().downcast_ref::<GetVariableActionItem>() else {
         return item;
     };
-    let root_is_global = crate::graph::unit_arena::must_rc(variable.name)
+    let root_is_global = must_rc(variable.name)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
         .is_some_and(
@@ -80,11 +83,10 @@ pub fn without_global(item: crate::graph::item_arena::ItemId) -> crate::graph::i
     let Some(innermost) = members.last() else {
         return item;
     };
-    let mut result: crate::graph::item_arena::ItemId = crate::graph::item_arena::alloc_current(
-        Box::new(GetVariableActionItem::new(None, None, *innermost)),
-    );
+    let mut result: ItemId =
+        alloc_current(Box::new(GetVariableActionItem::new(None, None, *innermost)));
     for member_name in members.iter().rev().skip(1) {
-        result = crate::graph::item_arena::alloc_current(Box::new(GetMemberActionItem::new(
+        result = alloc_current(Box::new(GetMemberActionItem::new(
             None,
             None,
             result,

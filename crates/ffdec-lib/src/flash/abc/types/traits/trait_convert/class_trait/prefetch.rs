@@ -7,6 +7,7 @@ use std::rc::Rc;
 use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::abc::types::traits::trait_convert::script_pack::method_prefetch::prefetch_method_bodies;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Collects the class's method trait bodies and pre-renders them
@@ -40,7 +41,7 @@ pub(crate) fn prefetch_class_methods(
             method_traits.push((trait_.clone(), false));
         }
     }
-    crate::flash::abc::types::traits::trait_convert::script_pack::method_prefetch::prefetch_method_bodies(
+    prefetch_method_bodies(
         abc,
         convert_data,
         script_index,
