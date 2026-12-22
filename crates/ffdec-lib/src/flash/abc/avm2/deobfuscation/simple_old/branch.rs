@@ -48,17 +48,25 @@ pub(super) struct HandleBranchArgs<'a1, 'a2, 'a3, 'a4, 'a5, 'a6, 'a7, 'a8, 'a9> 
     pub execution_path: &'a9 [i32],
 }
 
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "branch block arity is intentional; intValue truncates toward zero"
-)]
 #[must_use]
 pub(super) fn handle_branch(
-    args: HandleBranchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
+    mut args: HandleBranchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
 ) -> BranchOutcome {
+    let idx_usize = usize::try_from(args.idx).unwrap_or(usize::MAX);
+    let branch_address = args.replacements.code_ref().pos2adr(args.idx);
+    if args.important_offsets.is_none() {
+        *args.important_offsets = Some(
+            args.replacements
+                .code_ref()
+                .get_important_offsets(Some(args.body), false),
+        );
+    }
+    if args.path_invalidated {
+        return BranchOutcome::FoldedReturn;
+    }
+    if branch_path_folded(&mut args, branch_address) {
+        return BranchOutcome::FoldedReturn;
+    }
     let HandleBranchArgs {
         replacements,
         important_offsets,
@@ -68,53 +76,8 @@ pub(super) fn handle_branch(
         local_data,
         ins,
         idx,
-        execution_start,
-        linear_execution,
-        path_invalidated,
-        execution_path,
+        ..
     } = args;
-    let idx_usize = usize::try_from(idx).unwrap_or(usize::MAX);
-    let branch_address = replacements.code_ref().pos2adr(idx);
-    if important_offsets.is_none() {
-        *important_offsets = Some(
-            replacements
-                .code_ref()
-                .get_important_offsets(Some(body), false),
-        );
-    }
-    let Some(offsets) = important_offsets.as_ref() else {
-        return BranchOutcome::FoldedReturn;
-    };
-    if path_invalidated {
-        return BranchOutcome::FoldedReturn;
-    }
-    if linear_execution {
-        if offsets.contains(&branch_address) {
-            return BranchOutcome::FoldedReturn;
-        }
-        for ip in (execution_start + 1)..idx {
-            let Some(target_ins) = replacements
-                .code_ref()
-                .code
-                .get(usize::try_from(ip).unwrap_or(usize::MAX))
-            else {
-                continue;
-            };
-            if offsets.contains(&target_ins.get_address()) {
-                return BranchOutcome::FoldedReturn;
-            }
-        }
-    } else {
-        let predecessors = replacements.get_predecessors(body);
-        for ip in 1..execution_path.len() {
-            let current = execution_path[ip];
-            let previous = execution_path[ip - 1];
-            let incoming = predecessors.get(&current);
-            if incoming.is_none_or(|list| list.len() != 1 || list[0] != previous) {
-                return BranchOutcome::FoldedReturn;
-            }
-        }
-    }
     if stack.is_empty() {
         return BranchOutcome::FoldedReturn;
     }
@@ -124,26 +87,10 @@ pub(super) fn handle_branch(
     let top_ir =
         top_ir.unwrap_or_else(|| super::ir_walk::convert_stack_item(stack, local_data, top));
     let (res, address) = if ins.definition.code == op::LookupSwitch {
-        if !is_compile_time(&top_ir) || has_side_effect(&top_ir) {
-            return BranchOutcome::FoldedReturn;
+        match branch_switch_address(ins, &top_ir, &mut *stack) {
+            Some(pair) => pair,
+            None => return BranchOutcome::FoldedReturn,
         }
-        let Some(EcmaValue::Number(number)) = eval_const(&top_ir, &mut stack.ir_eval) else {
-            return BranchOutcome::FoldedReturn;
-        };
-        let index = number as i32;
-        if number != f64::from(index) {
-            return BranchOutcome::FoldedReturn;
-        }
-        let case_count = ins.operands.get(1).copied().unwrap_or(0);
-        let offset = if index >= 0 && index <= case_count {
-            ins.operands
-                .get(usize::try_from(index).unwrap_or(0) + 2)
-                .copied()
-                .unwrap_or(0)
-        } else {
-            ins.operands.first().copied().unwrap_or(0)
-        };
-        (true, ins.get_address() + i64::from(offset))
     } else {
         (
             result_as_boolean(&top_ir, &mut stack.ir_eval),
@@ -203,6 +150,79 @@ pub(super) fn handle_branch(
     important_offsets.take();
     replacements.invalidate_control_flow();
     BranchOutcome::EagerChanged(min_changed)
+}
+
+/// LookupSwitch target resolution of [`handle_branch`].
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::float_cmp,
+    reason = "lookupswitch index conversion truncates toward zero; integral check is exact"
+)]
+fn branch_switch_address(
+    ins: &Avm2Instruction,
+    top_ir: &crate::ir::ExprRef,
+    stack: &mut TranslateStack,
+) -> Option<(bool, i64)> {
+    if !is_compile_time(top_ir) || has_side_effect(top_ir) {
+        return None;
+    }
+    let Some(EcmaValue::Number(number)) = eval_const(top_ir, &mut stack.ir_eval) else {
+        return None;
+    };
+    let index = number as i32;
+    if number != f64::from(index) {
+        return None;
+    }
+    let case_count = ins.operands.get(1).copied().unwrap_or(0);
+    let offset = if index >= 0 && index <= case_count {
+        ins.operands
+            .get(usize::try_from(index).unwrap_or(0) + 2)
+            .copied()
+            .unwrap_or(0)
+    } else {
+        ins.operands.first().copied().unwrap_or(0)
+    };
+    Some((true, ins.get_address() + i64::from(offset)))
+}
+
+/// Path-fold gate of [`handle_branch`].
+fn branch_path_folded(
+    args: &mut HandleBranchArgs<'_, '_, '_, '_, '_, '_, '_, '_, '_>,
+    branch_address: i64,
+) -> bool {
+    let Some(offsets) = args.important_offsets.as_ref() else {
+        return true;
+    };
+    if args.linear_execution {
+        if offsets.contains(&branch_address) {
+            return true;
+        }
+        for ip in (args.execution_start + 1)..args.idx {
+            let Some(target_ins) = args
+                .replacements
+                .code_ref()
+                .code
+                .get(usize::try_from(ip).unwrap_or(usize::MAX))
+            else {
+                continue;
+            };
+            if offsets.contains(&target_ins.get_address()) {
+                return true;
+            }
+        }
+        false
+    } else {
+        let predecessors = args.replacements.get_predecessors(args.body);
+        for ip in 1..args.execution_path.len() {
+            let current = args.execution_path[ip];
+            let previous = args.execution_path[ip - 1];
+            let incoming = predecessors.get(&current);
+            if incoming.is_none_or(|list| list.len() != 1 || list[0] != previous) {
+                return true;
+            }
+        }
+        false
+    }
 }
 
 fn eager_cleanup(

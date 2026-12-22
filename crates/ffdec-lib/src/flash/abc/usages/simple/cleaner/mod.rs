@@ -38,8 +38,8 @@ use crate::flash::abc::avm2::instructions::generated::definition_table::{
 };
 
 use super::detector::{
-    AbcSimpleUsageDetector, FLAG_HAS_OPTIONAL, FLAG_HAS_PARAMNAMES, ItemKind, has_decimal_support,
-    has_float_support,
+    AbcSimpleUsageDetector, FLAG_HAS_OPTIONAL, FLAG_HAS_PARAMNAMES, ItemKind, UsagesMap,
+    has_decimal_support, has_float_support,
 };
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::fast_hash_map;
@@ -61,11 +61,6 @@ pub struct AbcCleaner;
 impl AbcCleaner {
     /// Cleans unused items from an ABC (Java `clean`,
     /// ABCCleaner.java:66-351).
-    #[expect(
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
-        reason = "sequential phases over shared mutable state; splitting would thread the same locals through helpers"
-    )]
     pub fn clean(abc: &mut Abc) {
         let has_float = has_float_support(abc);
         let has_decimal = has_decimal_support(abc);
@@ -73,28 +68,7 @@ impl AbcCleaner {
         detector.detect();
         let usages = detector.usages();
 
-        let mut not_referenced: NotReferencedMap = HashMap::new();
-        let mut replace: ReplaceMap = HashMap::new();
-        for (kind, lists) in usages {
-            let mut replaced: FastHashMap<i32, i32> = fast_hash_map();
-            let mut unreferenced: HashSet<i32> = HashSet::new();
-            let start = usize::from(kind.has_reserved_zero_index());
-            if kind.has_reserved_zero_index() {
-                replaced.insert(0, 0);
-            }
-            let mut pos = i32::try_from(start).unwrap_or(0);
-            for (offset, list) in lists.iter().enumerate().skip(start) {
-                let i = i32::try_from(offset).unwrap_or(i32::MAX);
-                if list.is_empty() {
-                    unreferenced.insert(i);
-                } else {
-                    replaced.insert(i, pos);
-                    pos += 1;
-                }
-            }
-            not_referenced.insert(*kind, unreferenced);
-            replace.insert(*kind, replaced);
-        }
+        let (not_referenced, replace) = build_replace_maps(usages);
 
         for script_pos in 0..abc.scripts.len() {
             remap_field(
@@ -107,96 +81,9 @@ impl AbcCleaner {
             abc.scripts[script_pos].traits = traits;
         }
 
-        for method_pos in 0..abc.methods.len() {
-            if is_not_referenced(&not_referenced, ItemKind::MethodInfo, method_pos) {
-                continue;
-            }
-            let method = &mut abc.methods[method_pos];
-            remap_field(&mut method.name, ItemKind::String, &replace);
-            if method.flags & FLAG_HAS_PARAMNAMES != 0 {
-                for param_name in &mut method.param_names {
-                    remap_field(param_name, ItemKind::String, &replace);
-                }
-            }
-            if method.flags & FLAG_HAS_OPTIONAL != 0 {
-                for (value_index, value_kind) in &mut method.optional {
-                    let replaced = handle_replace_value_kind(
-                        has_float,
-                        has_decimal,
-                        *value_kind,
-                        i32::try_from(*value_index).unwrap_or(-1),
-                        &replace,
-                    );
-                    if let Ok(v) = u32::try_from(replaced) {
-                        *value_index = v;
-                    }
-                }
-            }
-            for param_type in &mut method.params {
-                remap_field(param_type, ItemKind::Multiname, &replace);
-            }
-            remap_field(&mut method.return_type, ItemKind::Multiname, &replace);
-        }
+        remap_methods_and_metadata(abc, &not_referenced, &replace, has_float, has_decimal);
 
-        for metadata_pos in 0..abc.metadata.len() {
-            if is_not_referenced(&not_referenced, ItemKind::MetadataInfo, metadata_pos) {
-                continue;
-            }
-            let metadata = &mut abc.metadata[metadata_pos];
-            remap_field(&mut metadata.name, ItemKind::String, &replace);
-            for key in &mut metadata.keys {
-                remap_field(key, ItemKind::String, &replace);
-            }
-            for value in &mut metadata.values {
-                remap_field(value, ItemKind::String, &replace);
-            }
-        }
-
-        for mn_pos in 1..abc.pool.multinames.len() {
-            if is_not_referenced(&not_referenced, ItemKind::Multiname, mn_pos) {
-                continue;
-            }
-            match &mut abc.pool.multinames[mn_pos] {
-                Multiname::QName { ns, name } | Multiname::QNameA { ns, name } => {
-                    remap_field(name, ItemKind::String, &replace);
-                    remap_field(ns, ItemKind::Namespace, &replace);
-                }
-                Multiname::RTQName { name } | Multiname::RTQNameA { name } => {
-                    remap_field(name, ItemKind::String, &replace);
-                }
-                Multiname::Multiname { name, ns_set } | Multiname::MultinameA { name, ns_set } => {
-                    remap_field(name, ItemKind::String, &replace);
-                    remap_field(ns_set, ItemKind::NamespaceSet, &replace);
-                }
-                Multiname::MultinameL { ns_set } | Multiname::MultinameLA { ns_set } => {
-                    remap_field(ns_set, ItemKind::NamespaceSet, &replace);
-                }
-                Multiname::TypeName { name, params } => {
-                    remap_field(name, ItemKind::Multiname, &replace);
-                    for param in params.iter_mut() {
-                        remap_field(param, ItemKind::Multiname, &replace);
-                    }
-                }
-                Multiname::RTQNameL | Multiname::RTQNameLA => {}
-            }
-        }
-
-        for ns_pos in 1..abc.pool.namespaces.len() {
-            if is_not_referenced(&not_referenced, ItemKind::Namespace, ns_pos) {
-                continue;
-            }
-            let name = &mut abc.pool.namespaces[ns_pos].1;
-            remap_field(name, ItemKind::String, &replace);
-        }
-
-        for set_pos in 1..abc.pool.ns_sets.len() {
-            if is_not_referenced(&not_referenced, ItemKind::NamespaceSet, set_pos) {
-                continue;
-            }
-            for member in &mut abc.pool.ns_sets[set_pos] {
-                remap_field(member, ItemKind::Namespace, &replace);
-            }
-        }
+        remap_pool(abc, &not_referenced, &replace);
 
         clean_bodies(abc, &not_referenced, &replace, has_float, has_decimal);
         rebuild_pool(abc, &not_referenced);
@@ -213,6 +100,136 @@ impl AbcCleaner {
                     abc.classes.remove(class_pos);
                 }
             }
+        }
+    }
+}
+
+/// Replace/unreferenced maps of [`clean`].
+fn build_replace_maps(usages: &UsagesMap) -> (NotReferencedMap, ReplaceMap) {
+    let mut not_referenced: NotReferencedMap = HashMap::new();
+    let mut replace: ReplaceMap = HashMap::new();
+    for (kind, lists) in usages {
+        let mut replaced: FastHashMap<i32, i32> = fast_hash_map();
+        let mut unreferenced: HashSet<i32> = HashSet::new();
+        let start = usize::from(kind.has_reserved_zero_index());
+        if kind.has_reserved_zero_index() {
+            replaced.insert(0, 0);
+        }
+        let mut pos = i32::try_from(start).unwrap_or(0);
+        for (offset, list) in lists.iter().enumerate().skip(start) {
+            let i = i32::try_from(offset).unwrap_or(i32::MAX);
+            if list.is_empty() {
+                unreferenced.insert(i);
+            } else {
+                replaced.insert(i, pos);
+                pos += 1;
+            }
+        }
+        not_referenced.insert(*kind, unreferenced);
+        replace.insert(*kind, replaced);
+    }
+    (not_referenced, replace)
+}
+
+/// Method/metadata remap phase of [`clean`].
+fn remap_methods_and_metadata(
+    abc: &mut Abc,
+    not_referenced: &NotReferencedMap,
+    replace: &ReplaceMap,
+    has_float: bool,
+    has_decimal: bool,
+) {
+    for method_pos in 0..abc.methods.len() {
+        if is_not_referenced(not_referenced, ItemKind::MethodInfo, method_pos) {
+            continue;
+        }
+        let method = &mut abc.methods[method_pos];
+        remap_field(&mut method.name, ItemKind::String, replace);
+        if method.flags & FLAG_HAS_PARAMNAMES != 0 {
+            for param_name in &mut method.param_names {
+                remap_field(param_name, ItemKind::String, replace);
+            }
+        }
+        if method.flags & FLAG_HAS_OPTIONAL != 0 {
+            for (value_index, value_kind) in &mut method.optional {
+                let replaced = handle_replace_value_kind(
+                    has_float,
+                    has_decimal,
+                    *value_kind,
+                    i32::try_from(*value_index).unwrap_or(-1),
+                    replace,
+                );
+                if let Ok(v) = u32::try_from(replaced) {
+                    *value_index = v;
+                }
+            }
+        }
+        for param_type in &mut method.params {
+            remap_field(param_type, ItemKind::Multiname, replace);
+        }
+        remap_field(&mut method.return_type, ItemKind::Multiname, replace);
+    }
+
+    for metadata_pos in 0..abc.metadata.len() {
+        if is_not_referenced(not_referenced, ItemKind::MetadataInfo, metadata_pos) {
+            continue;
+        }
+        let metadata = &mut abc.metadata[metadata_pos];
+        remap_field(&mut metadata.name, ItemKind::String, replace);
+        for key in &mut metadata.keys {
+            remap_field(key, ItemKind::String, replace);
+        }
+        for value in &mut metadata.values {
+            remap_field(value, ItemKind::String, replace);
+        }
+    }
+}
+
+/// Pool remap phase of [`clean`].
+fn remap_pool(abc: &mut Abc, not_referenced: &NotReferencedMap, replace: &ReplaceMap) {
+    for mn_pos in 1..abc.pool.multinames.len() {
+        if is_not_referenced(not_referenced, ItemKind::Multiname, mn_pos) {
+            continue;
+        }
+        match &mut abc.pool.multinames[mn_pos] {
+            Multiname::QName { ns, name } | Multiname::QNameA { ns, name } => {
+                remap_field(name, ItemKind::String, replace);
+                remap_field(ns, ItemKind::Namespace, replace);
+            }
+            Multiname::RTQName { name } | Multiname::RTQNameA { name } => {
+                remap_field(name, ItemKind::String, replace);
+            }
+            Multiname::Multiname { name, ns_set } | Multiname::MultinameA { name, ns_set } => {
+                remap_field(name, ItemKind::String, replace);
+                remap_field(ns_set, ItemKind::NamespaceSet, replace);
+            }
+            Multiname::MultinameL { ns_set } | Multiname::MultinameLA { ns_set } => {
+                remap_field(ns_set, ItemKind::NamespaceSet, replace);
+            }
+            Multiname::TypeName { name, params } => {
+                remap_field(name, ItemKind::Multiname, replace);
+                for param in params.iter_mut() {
+                    remap_field(param, ItemKind::Multiname, replace);
+                }
+            }
+            Multiname::RTQNameL | Multiname::RTQNameLA => {}
+        }
+    }
+
+    for ns_pos in 1..abc.pool.namespaces.len() {
+        if is_not_referenced(not_referenced, ItemKind::Namespace, ns_pos) {
+            continue;
+        }
+        let name = &mut abc.pool.namespaces[ns_pos].1;
+        remap_field(name, ItemKind::String, replace);
+    }
+
+    for set_pos in 1..abc.pool.ns_sets.len() {
+        if is_not_referenced(not_referenced, ItemKind::NamespaceSet, set_pos) {
+            continue;
+        }
+        for member in &mut abc.pool.ns_sets[set_pos] {
+            remap_field(member, ItemKind::Namespace, replace);
         }
     }
 }
