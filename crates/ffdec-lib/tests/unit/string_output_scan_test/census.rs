@@ -13,16 +13,16 @@ use syn::visit::Visit;
 /// Directory prefixes (relative to `crates/ffdec-lib/src`)
 /// scanned for `as-format`.
 const FORMAT_PREFIXES: &[&str] = &[
-    "flash/action/model/",
-    "flash/abc/avm2/model/",
+    "graph/action_model/",
+    "graph/avm2_model/",
     "graph/",
     "graph/ir/tokens/",
 ];
 
 /// Directory prefixes scanned for `op-literal`.
 const OP_PREFIXES: &[&str] = &[
-    "flash/action/model/",
-    "flash/abc/avm2/model/",
+    "graph/action_model/",
+    "graph/avm2_model/",
     "graph/",
     "graph/ir/tokens/",
     "graph/ir/convert/",
