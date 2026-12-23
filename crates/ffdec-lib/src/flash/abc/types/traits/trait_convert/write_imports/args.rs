@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Argument bundle for
+//! Input/output contexts for
 //! `write_imports::build_imports` (split out of
 //! `mod` for the 400-line layout limit).
 
@@ -12,8 +12,8 @@ use crate::graph::dotted_chain::DottedChain;
 
 use super::super::namespaces::GeneratedNamespaces;
 
-/// Arguments for [`super::build_imports`].
-pub struct BuildImportsArgs<'a> {
+/// Read-only inputs of [`super::build_imports`].
+pub struct BuildImportsInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub traits: &'a [Trait],
@@ -22,6 +22,10 @@ pub struct BuildImportsArgs<'a> {
     pub class_index: i32,
     pub is_static: bool,
     pub ignore_package: Option<&'a DottedChain>,
+}
+
+/// Mutable outputs of [`super::build_imports`].
+pub struct BuildImportsOutputs<'a> {
     pub fully_qualified_names: &'a mut Vec<DottedChain>,
     pub generated: &'a mut GeneratedNamespaces,
 }

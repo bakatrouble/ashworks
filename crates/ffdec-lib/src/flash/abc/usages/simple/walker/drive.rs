@@ -8,7 +8,7 @@ use crate::flash::abc::usages::simple::walker::optional::OptionalHandleMethodInf
 use crate::flash::abc::usages::simple::walker::optional::{
     OptionalHandleClassInputs, OptionalHandleClassOutputs,
 };
-use crate::flash::abc::usages::simple::walker::traits_walk::WalkTraitsArgs;
+use crate::flash::abc::usages::simple::walker::traits_walk::{WalkTraitsInputs, WalkTraitsOutputs};
 use std::collections::HashSet;
 
 use ash_abc_core::structured::Abc;
@@ -42,21 +42,25 @@ pub fn walk_abc(walker: &mut dyn AbcWalker, abc: &Abc, walk_orphan_items: bool) 
             initializer: true,
             call_stack: &mut Vec::new(),
         });
-        walk_traits(WalkTraitsArgs {
-            walker,
-            abc,
-            traits: &script.traits,
-            script_index,
-            script_trait_index: -1,
-            class_index: -1,
-            trait_index: -1,
-            body_index: -1,
-            handled_bodies: &mut handled_bodies,
-            handled_infos: &mut handled_infos,
-            handled_classes: &handled_classes,
-            walk_type: WalkType::Script,
-            call_stack: &mut Vec::new(),
-        });
+        walk_traits(
+            WalkType::Script,
+            &WalkTraitsInputs {
+                abc,
+                traits: &script.traits,
+                script_index,
+                script_trait_index: -1,
+                class_index: -1,
+                trait_index: -1,
+                body_index: -1,
+                handled_classes: &handled_classes,
+            },
+            &mut WalkTraitsOutputs {
+                walker,
+                handled_bodies: &mut handled_bodies,
+                handled_infos: &mut handled_infos,
+                call_stack: &mut Vec::new(),
+            },
+        );
     }
 
     if walk_orphan_items {

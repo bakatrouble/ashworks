@@ -259,19 +259,20 @@ fn phase_render_import_block(
 }
 
 #[must_use]
-pub fn build_imports(args: args::BuildImportsArgs) -> ImportBlock {
-    let args::BuildImportsArgs {
-        abc,
-        abc_index,
-        traits,
-        method_index,
-        script_index,
-        class_index,
-        is_static,
-        ignore_package,
-        fully_qualified_names,
-        generated,
-    } = args;
+pub fn build_imports(
+    inputs: &args::BuildImportsInputs<'_>,
+    outputs: &mut args::BuildImportsOutputs<'_>,
+) -> ImportBlock {
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let traits = inputs.traits;
+    let method_index = inputs.method_index;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let is_static = inputs.is_static;
+    let ignore_package = inputs.ignore_package;
+    let fully_qualified_names = &mut *outputs.fully_qualified_names;
+    let generated = &mut *outputs.generated;
     let pool = Avm2ConstantPool::new(abc.clone());
     let names = phase_collect_names(abc, abc_index, &pool, script_index, ignore_package);
     // Collect dependencies.

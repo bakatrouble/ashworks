@@ -3,8 +3,6 @@ borrowed-bundle|flash/abc/avm2/avm2_code/to_graph_ir_promote_loop_helpers.rs|1|p
 borrowed-bundle|flash/abc/avm2/graph/avm2_graph/check_try_finally_helpers.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_try_finally_helpers.rs
 borrowed-bundle|flash/abc/avm2/instructions/ins_behavior/mod.rs|1|pending dissolution in flash/abc/avm2/instructions/ins_behavior/mod.rs
 borrowed-bundle|flash/abc/types/traits/trait_convert/decl_tokens/class_decl.rs|1|pending dissolution in flash/abc/types/traits/trait_convert/decl_tokens/class_decl.rs
-borrowed-bundle|flash/abc/types/traits/trait_convert/write_imports/args.rs|1|pending dissolution in flash/abc/types/traits/trait_convert/write_imports/args.rs
-borrowed-bundle|flash/abc/usages/simple/walker/traits_walk.rs|1|pending dissolution in flash/abc/usages/simple/walker/traits_walk.rs
 borrowed-bundle|flash/action/reader/list/read_inner.rs|1|pending dissolution in flash/action/reader/list/read_inner.rs
 borrowed-bundle|flash/xfl/shapefixer/morph_shape_fixer_merge.rs|1|pending dissolution in flash/xfl/shapefixer/morph_shape_fixer_merge.rs
 borrowed-bundle|flash/xfl/shapefixer/shape_fixer.rs|1|pending dissolution in flash/xfl/shapefixer/shape_fixer.rs
@@ -128,13 +126,11 @@ mech-name|flash/abc/types/traits/trait_convert/decl_tokens/method.rs|2|pending d
 mech-name|flash/abc/types/traits/trait_convert/dependencies/class_deps.rs|1|pending dissolution in flash/abc/types/traits/trait_convert/dependencies/class_deps.rs
 mech-name|flash/abc/types/traits/trait_convert/dependencies/mod.rs|1|pending dissolution in flash/abc/types/traits/trait_convert/dependencies/mod.rs
 mech-name|flash/abc/types/traits/trait_convert/traps.rs|1|pending dissolution in flash/abc/types/traits/trait_convert/traps.rs
-mech-name|flash/abc/types/traits/trait_convert/write_imports/args.rs|1|pending dissolution in flash/abc/types/traits/trait_convert/write_imports/args.rs
 mech-name|flash/abc/usages/multiname_usage_detector/mod.rs|1|pending dissolution in flash/abc/usages/multiname_usage_detector/mod.rs
 mech-name|flash/abc/usages/simple/detector/expand.rs|1|pending dissolution in flash/abc/usages/simple/detector/expand.rs
 mech-name|flash/abc/usages/simple/detector/hooks.rs|1|pending dissolution in flash/abc/usages/simple/detector/hooks.rs
 mech-name|flash/abc/usages/simple/walker/mod.rs|7|pending dissolution in flash/abc/usages/simple/walker/mod.rs
 mech-name|flash/abc/usages/simple/walker/optional.rs|3|pending dissolution in flash/abc/usages/simple/walker/optional.rs
-mech-name|flash/abc/usages/simple/walker/traits_walk.rs|1|pending dissolution in flash/abc/usages/simple/walker/traits_walk.rs
 mech-name|flash/action/action_graph/before_loops.rs|1|pending dissolution in flash/action/action_graph/before_loops.rs
 mech-name|flash/action/action_graph/check_hook.rs|3|pending dissolution in flash/action/action_graph/check_hook.rs
 mech-name|flash/action/action_graph/make_commands.rs|2|pending dissolution in flash/action/action_graph/make_commands.rs
@@ -510,4 +506,3 @@ mega:TranslateViaGraphParams|flash/action/action_graph/translate.rs|1|pending di
 mega:TryDetectWalk|flash/abc/avm2/graph/avm2_graph/check_try_detect_walk.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_try_detect_walk.rs
 mega:TryDetection|flash/abc/avm2/graph/avm2_graph/check_try.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_try.rs
 mega:VisitWalk|flash/abc/avm2/deobfuscation/registers_old_walk.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/registers_old_walk.rs
-mega:WalkTraitsArgs|flash/abc/usages/simple/walker/traits_walk.rs|1|pending dissolution in flash/abc/usages/simple/walker/traits_walk.rs

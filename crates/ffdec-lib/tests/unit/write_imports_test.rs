@@ -3,7 +3,9 @@
 //! core (signature + inheritance deps,
 //! packaged script import block).
 
-use ffdec_lib::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
+use ffdec_lib::flash::abc::types::traits::trait_convert::write_imports::args::{
+    BuildImportsInputs, BuildImportsOutputs,
+};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -107,18 +109,22 @@ fn render_imports(
     use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
     use ffdec_lib::flash::abc::types::traits::trait_convert::write_imports::build_imports;
     let mut generated = GeneratedNamespaces::new();
-    let block = build_imports(BuildImportsArgs {
-        abc,
-        abc_index: index,
-        traits,
-        method_index: -1,
-        script_index: 0,
-        class_index: -1,
-        is_static: false,
-        ignore_package,
-        fully_qualified_names: fqn,
-        generated: &mut generated,
-    });
+    let block = build_imports(
+        &BuildImportsInputs {
+            abc,
+            abc_index: index,
+            traits,
+            method_index: -1,
+            script_index: 0,
+            class_index: -1,
+            is_static: false,
+            ignore_package,
+        },
+        &mut BuildImportsOutputs {
+            fully_qualified_names: fqn,
+            generated: &mut generated,
+        },
+    );
     let mut lines: Vec<String> = Vec::new();
     for imp in &block.import_names {
         lines.push(format!("import {imp};"));

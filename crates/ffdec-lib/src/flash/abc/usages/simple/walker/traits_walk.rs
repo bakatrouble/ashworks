@@ -18,9 +18,8 @@ use super::{
     HandleTraitSlotConstArgs, WalkType,
 };
 
-/// Arguments for [`walk_traits`].
-pub struct WalkTraitsArgs<'a, S> {
-    pub walker: &'a mut dyn AbcWalker,
+/// Read-only inputs of [`walk_traits`].
+pub struct WalkTraitsInputs<'a, S> {
     pub abc: &'a Abc,
     pub traits: &'a [Trait],
     pub script_index: i32,
@@ -28,24 +27,31 @@ pub struct WalkTraitsArgs<'a, S> {
     pub class_index: i32,
     pub trait_index: i32,
     pub body_index: i32,
+    pub handled_classes: &'a HashSet<i32, S>,
+}
+
+/// Mutable outputs of [`walk_traits`].
+pub struct WalkTraitsOutputs<'a, S> {
+    pub walker: &'a mut dyn AbcWalker,
     pub handled_bodies: &'a mut HashSet<i32, S>,
     pub handled_infos: &'a mut HashSet<i32, S>,
-    pub handled_classes: &'a HashSet<i32, S>,
-    pub walk_type: WalkType,
     pub call_stack: &'a mut [i32],
 }
 
 /// Trait walk (Java `walkTraits`, ABCWalker.java:214-255).
-pub fn walk_traits<S: BuildHasher + Clone>(args: WalkTraitsArgs<S>) {
-    let mut args = args;
-    let traits = args.traits;
+pub fn walk_traits<S: BuildHasher + Clone>(
+    walk_type: WalkType,
+    inputs: &WalkTraitsInputs<'_, S>,
+    outputs: &mut WalkTraitsOutputs<'_, S>,
+) {
+    let traits = inputs.traits;
     let mut indices = TraitWalkIndices {
-        script: args.script_trait_index,
-        current: args.trait_index,
+        script: inputs.script_trait_index,
+        current: inputs.trait_index,
         body: -1,
     };
     for (pos, trait_) in traits.iter().enumerate() {
-        walk_one_trait(&mut args, &mut indices, pos, trait_);
+        walk_one_trait(walk_type, inputs, outputs, &mut indices, pos, trait_);
     }
 }
 
@@ -58,116 +64,135 @@ struct TraitWalkIndices {
 
 /// One trait of [`walk_traits`].
 fn walk_one_trait<S: BuildHasher + Clone>(
-    args: &mut WalkTraitsArgs<S>,
+    walk_type: WalkType,
+    inputs: &WalkTraitsInputs<'_, S>,
+    outputs: &mut WalkTraitsOutputs<'_, S>,
     indices: &mut TraitWalkIndices,
     pos: usize,
     trait_: &Trait,
 ) {
     let i = i32::try_from(pos).unwrap_or(i32::MAX);
-    if args.class_index == -1 {
+    if inputs.class_index == -1 {
         indices.script = i;
     }
-    if args.body_index == -1 && args.class_index != -1 {
+    if inputs.body_index == -1 && inputs.class_index != -1 {
         indices.current = i;
     }
-    if args.body_index != -1 {
+    if inputs.body_index != -1 {
         indices.body = i;
     }
-    walk_trait_metadata(args, indices, i, trait_);
+    walk_trait_metadata(walk_type, inputs, outputs, indices, i, trait_);
     match trait_.tag() {
         4 => {
-            args.walker
-                .handle_trait_class(args.abc, trait_, args.script_index, i);
+            outputs
+                .walker
+                .handle_trait_class(inputs.abc, trait_, inputs.script_index, i);
             let _ = optional_handle_class(
                 &OptionalHandleClassInputs {
-                    abc: args.abc,
-                    handled_classes: args.handled_classes,
+                    abc: inputs.abc,
+                    handled_classes: inputs.handled_classes,
                     index: i32::try_from(trait_.type_or_target).unwrap_or(-1),
-                    script_index: args.script_index,
+                    script_index: inputs.script_index,
                     script_trait_index: indices.script,
                     trait_index: i,
-                    walk_type: args.walk_type,
+                    walk_type,
                 },
                 &mut OptionalHandleClassOutputs {
-                    walker: args.walker,
-                    handled_bodies: args.handled_bodies,
-                    handled_infos: args.handled_infos,
+                    walker: outputs.walker,
+                    handled_bodies: outputs.handled_bodies,
+                    handled_infos: outputs.handled_infos,
                 },
             );
         }
-        1..=3 => {
-            optional_handle_method_info(OptionalHandleMethodInfoArgs {
-                walker: args.walker,
-                abc: args.abc,
-                handled_bodies: args.handled_bodies,
-                handled_infos: args.handled_infos,
-                index: i32::try_from(trait_.method_info()).unwrap_or(-1),
-                script_index: args.script_index,
-                script_trait_index: indices.script,
-                class_index: args.class_index,
-                trait_index: i,
-                walk_type: args.walk_type,
-                initializer: false,
-                call_stack: &mut Vec::new(),
-            });
-            args.walker
-                .handle_trait_method_getter_setter(HandleTraitMethodGetterSetterArgs {
-                    abc: args.abc,
-                    trait_,
-                    script_index: args.script_index,
-                    script_trait_index: indices.script,
-                    class_index: args.class_index,
-                    trait_index: i,
-                    walk_type: args.walk_type,
-                });
-        }
+        1..=3 => walk_one_trait_method(walk_type, inputs, outputs, indices, i, trait_),
         5 => {
             optional_handle_method_info(OptionalHandleMethodInfoArgs {
-                walker: args.walker,
-                abc: args.abc,
-                handled_bodies: args.handled_bodies,
-                handled_infos: args.handled_infos,
+                walker: outputs.walker,
+                abc: inputs.abc,
+                handled_bodies: outputs.handled_bodies,
+                handled_infos: outputs.handled_infos,
                 index: i32::try_from(trait_.method_info()).unwrap_or(-1),
-                script_index: args.script_index,
+                script_index: inputs.script_index,
                 script_trait_index: indices.script,
-                class_index: args.class_index,
+                class_index: inputs.class_index,
                 trait_index: i,
-                walk_type: args.walk_type,
+                walk_type,
                 initializer: false,
                 call_stack: &mut Vec::new(),
             });
-            args.walker.handle_trait_function(HandleTraitFunctionArgs {
-                abc: args.abc,
-                trait_,
-                script_index: args.script_index,
-                script_trait_index: indices.script,
-                class_index: args.class_index,
-                trait_index: i,
-                walk_type: args.walk_type,
-            });
+            outputs
+                .walker
+                .handle_trait_function(HandleTraitFunctionArgs {
+                    abc: inputs.abc,
+                    trait_,
+                    script_index: inputs.script_index,
+                    script_trait_index: indices.script,
+                    class_index: inputs.class_index,
+                    trait_index: i,
+                    walk_type,
+                });
         }
         0 | 6 => {
-            args.walker
+            outputs
+                .walker
                 .handle_trait_slot_const(HandleTraitSlotConstArgs {
-                    abc: args.abc,
+                    abc: inputs.abc,
                     trait_,
-                    script_index: args.script_index,
+                    script_index: inputs.script_index,
                     script_trait_index: indices.script,
-                    class_index: args.class_index,
+                    class_index: inputs.class_index,
                     trait_index: indices.current,
-                    body_index: args.body_index,
+                    body_index: inputs.body_index,
                     body_trait_index: indices.body,
-                    walk_type: args.walk_type,
-                    call_stack: args.call_stack,
+                    walk_type,
+                    call_stack: outputs.call_stack,
                 });
         }
         _ => {}
     }
 }
 
+/// Method/getter/setter arm of [`walk_one_trait`].
+fn walk_one_trait_method<S: BuildHasher + Clone>(
+    walk_type: WalkType,
+    inputs: &WalkTraitsInputs<'_, S>,
+    outputs: &mut WalkTraitsOutputs<'_, S>,
+    indices: &TraitWalkIndices,
+    i: i32,
+    trait_: &Trait,
+) {
+    optional_handle_method_info(OptionalHandleMethodInfoArgs {
+        walker: outputs.walker,
+        abc: inputs.abc,
+        handled_bodies: outputs.handled_bodies,
+        handled_infos: outputs.handled_infos,
+        index: i32::try_from(trait_.method_info()).unwrap_or(-1),
+        script_index: inputs.script_index,
+        script_trait_index: indices.script,
+        class_index: inputs.class_index,
+        trait_index: i,
+        walk_type,
+        initializer: false,
+        call_stack: &mut Vec::new(),
+    });
+    outputs
+        .walker
+        .handle_trait_method_getter_setter(HandleTraitMethodGetterSetterArgs {
+            abc: inputs.abc,
+            trait_,
+            script_index: inputs.script_index,
+            script_trait_index: indices.script,
+            class_index: inputs.class_index,
+            trait_index: i,
+            walk_type,
+        });
+}
+
 /// Metadata walk of one trait in [`walk_one_trait`].
 fn walk_trait_metadata<S: BuildHasher + Clone>(
-    args: &mut WalkTraitsArgs<S>,
+    walk_type: WalkType,
+    inputs: &WalkTraitsInputs<'_, S>,
+    outputs: &mut WalkTraitsOutputs<'_, S>,
     indices: &TraitWalkIndices,
     i: i32,
     trait_: &Trait,
@@ -176,16 +201,16 @@ fn walk_trait_metadata<S: BuildHasher + Clone>(
         && let Some(metadata) = &trait_.metadata
     {
         for (m_pos, md_index) in metadata.iter().enumerate() {
-            args.walker.handle_metadata_info(HandleMetadataInfoArgs {
-                abc: args.abc,
+            outputs.walker.handle_metadata_info(HandleMetadataInfoArgs {
+                abc: inputs.abc,
                 index: i32::try_from(*md_index).unwrap_or(-1),
                 trait_,
-                script_index: args.script_index,
+                script_index: inputs.script_index,
                 script_trait_index: indices.script,
-                class_index: args.class_index,
+                class_index: inputs.class_index,
                 trait_index: i,
                 trait_metadata_index: i32::try_from(m_pos).unwrap_or(i32::MAX),
-                walk_type: args.walk_type,
+                walk_type,
             });
         }
     }

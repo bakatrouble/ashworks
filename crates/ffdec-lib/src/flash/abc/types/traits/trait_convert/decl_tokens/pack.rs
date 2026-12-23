@@ -8,7 +8,9 @@ use crate::flash::abc::types::method_body::to_source::{
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::{
     TraitDeclStmtInputs, TraitDeclStmtOutputs,
 };
-use crate::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
+use crate::flash::abc::types::traits::trait_convert::write_imports::args::{
+    BuildImportsInputs, BuildImportsOutputs,
+};
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 use std::rc::Rc;
@@ -66,18 +68,22 @@ pub(super) fn packaged_trait_stmt(
     let pkg_chain = pool
         .multiname_get_name_with_namespace(name_idx, &HashSet::new(), true)
         .get_without_last();
-    let block = build_imports(BuildImportsArgs {
-        abc: &pack.abc,
-        abc_index,
-        traits: std::slice::from_ref(trait_),
-        method_index: -1,
-        script_index: pack.script_index,
-        class_index: -1,
-        is_static: false,
-        ignore_package: Some(&pkg_chain),
-        fully_qualified_names,
-        generated,
-    });
+    let block = build_imports(
+        &BuildImportsInputs {
+            abc: &pack.abc,
+            abc_index,
+            traits: std::slice::from_ref(trait_),
+            method_index: -1,
+            script_index: pack.script_index,
+            class_index: -1,
+            is_static: false,
+            ignore_package: Some(&pkg_chain),
+        },
+        &mut BuildImportsOutputs {
+            fully_qualified_names,
+            generated,
+        },
+    );
     let body = trait_decl_stmt(
         fully_qualified_names.as_slice(),
         &TraitDeclStmtInputs {

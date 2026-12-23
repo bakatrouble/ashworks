@@ -15,7 +15,9 @@ use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::{
 use crate::flash::abc::types::traits::trait_convert::script_pack::{
     ScriptPack, is_package_kind, simple_kind,
 };
-use crate::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
+use crate::flash::abc::types::traits::trait_convert::write_imports::args::{
+    BuildImportsInputs, BuildImportsOutputs,
+};
 use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
 use crate::graph::dotted_chain::DottedChain;
 use crate::ir::Stmt;
@@ -106,18 +108,22 @@ pub(super) fn pack_directives(
         } else {
             -1
         };
-        let block = build_imports(BuildImportsArgs {
-            abc: ctx.abc,
-            abc_index: ctx.abc_index,
-            traits: remaining,
-            method_index,
-            script_index: ctx.pack.script_index,
-            class_index: -1,
-            is_static: true,
-            ignore_package: None,
-            fully_qualified_names: fqn,
-            generated: ctx.generated,
-        });
+        let block = build_imports(
+            &BuildImportsInputs {
+                abc: ctx.abc,
+                abc_index: ctx.abc_index,
+                traits: remaining,
+                method_index,
+                script_index: ctx.pack.script_index,
+                class_index: -1,
+                is_static: true,
+                ignore_package: None,
+            },
+            &mut BuildImportsOutputs {
+                fully_qualified_names: fqn,
+                generated: ctx.generated,
+            },
+        );
         out.extend(directive_stmts(&block));
     }
 }

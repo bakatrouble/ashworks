@@ -9,7 +9,9 @@ use crate::flash::abc::types::method_body::to_source::{
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::{
     TraitDeclStmtInputs, TraitDeclStmtOutputs,
 };
-use crate::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
+use crate::flash::abc::types::traits::trait_convert::write_imports::args::{
+    BuildImportsInputs, BuildImportsOutputs,
+};
 use std::collections::HashSet;
 
 use ash_abc_core::structured::Script;
@@ -75,18 +77,22 @@ impl ScriptPack {
                     .multiname_get_name_with_namespace(name_idx, &HashSet::new(), true)
                     .get_without_last();
                 let mut fresh_fqn: Vec<DottedChain> = Vec::new();
-                let _ = build_imports(BuildImportsArgs {
-                    abc: &self.abc,
-                    abc_index,
-                    traits: std::slice::from_ref(&trait_),
-                    method_index: -1,
-                    script_index: self.script_index,
-                    class_index: -1,
-                    is_static: false,
-                    ignore_package: Some(&pkg_chain),
-                    fully_qualified_names: &mut fresh_fqn,
-                    generated: &mut generated,
-                });
+                let _ = build_imports(
+                    &BuildImportsInputs {
+                        abc: &self.abc,
+                        abc_index,
+                        traits: std::slice::from_ref(&trait_),
+                        method_index: -1,
+                        script_index: self.script_index,
+                        class_index: -1,
+                        is_static: false,
+                        ignore_package: Some(&pkg_chain),
+                    },
+                    &mut BuildImportsOutputs {
+                        fully_qualified_names: &mut fresh_fqn,
+                        generated: &mut generated,
+                    },
+                );
                 let _ = trait_decl_stmt(
                     &fresh_fqn,
                     &TraitDeclStmtInputs {

@@ -3,7 +3,7 @@
 //! (ABCWalker.java:116-196; split of the `walker`
 //! module for the layout limit).
 
-use crate::flash::abc::usages::simple::walker::traits_walk::WalkTraitsArgs;
+use crate::flash::abc::usages::simple::walker::traits_walk::{WalkTraitsInputs, WalkTraitsOutputs};
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 
@@ -82,21 +82,25 @@ pub fn optional_handle_class<S: BuildHasher + Clone>(
         initializer: true,
         call_stack: &mut Vec::new(),
     });
-    walk_traits(WalkTraitsArgs {
-        walker,
-        abc,
-        traits: &instance.traits,
-        script_index,
-        script_trait_index,
-        class_index: index,
-        trait_index: -1,
-        body_index: -1,
-        handled_bodies,
-        handled_infos,
-        handled_classes,
-        walk_type: WalkType::Instance,
-        call_stack: &mut Vec::new(),
-    });
+    walk_traits(
+        WalkType::Instance,
+        &WalkTraitsInputs {
+            abc,
+            traits: &instance.traits,
+            script_index,
+            script_trait_index,
+            class_index: index,
+            trait_index: -1,
+            body_index: -1,
+            handled_classes,
+        },
+        &mut WalkTraitsOutputs {
+            walker,
+            handled_bodies,
+            handled_infos,
+            call_stack: &mut Vec::new(),
+        },
+    );
     optional_handle_method_info(OptionalHandleMethodInfoArgs {
         walker,
         abc,
@@ -111,21 +115,25 @@ pub fn optional_handle_class<S: BuildHasher + Clone>(
         initializer: true,
         call_stack: &mut Vec::new(),
     });
-    walk_traits(WalkTraitsArgs {
-        walker,
-        abc,
-        traits: &class.traits,
-        script_index,
-        script_trait_index,
-        class_index: index,
-        trait_index: -1,
-        body_index: -1,
-        handled_bodies,
-        handled_infos,
-        handled_classes,
-        walk_type: WalkType::Class,
-        call_stack: &mut Vec::new(),
-    });
+    walk_traits(
+        WalkType::Class,
+        &WalkTraitsInputs {
+            abc,
+            traits: &class.traits,
+            script_index,
+            script_trait_index,
+            class_index: index,
+            trait_index: -1,
+            body_index: -1,
+            handled_classes,
+        },
+        &mut WalkTraitsOutputs {
+            walker,
+            handled_bodies,
+            handled_infos,
+            call_stack: &mut Vec::new(),
+        },
+    );
     true
 }
 
@@ -284,19 +292,23 @@ pub fn optional_handle_method_body<S: BuildHasher + Clone>(args: OptionalHandleM
     // Java ABCWalker.java:195 passes handledMethodInfos
     // where handledClasses belongs (see doc above).
     let infos_as_classes = handled_infos.clone();
-    walk_traits(WalkTraitsArgs {
-        walker,
-        abc,
-        traits: &body.traits,
-        script_index,
-        script_trait_index,
-        class_index,
-        trait_index,
-        body_index: index,
-        handled_bodies,
-        handled_infos,
-        handled_classes: &infos_as_classes,
+    walk_traits(
         walk_type,
-        call_stack,
-    });
+        &WalkTraitsInputs {
+            abc,
+            traits: &body.traits,
+            script_index,
+            script_trait_index,
+            class_index,
+            trait_index,
+            body_index: index,
+            handled_classes: &infos_as_classes,
+        },
+        &mut WalkTraitsOutputs {
+            walker,
+            handled_bodies,
+            handled_infos,
+            call_stack,
+        },
+    );
 }
