@@ -24,6 +24,52 @@ use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 
 use super::Avm2Code;
 
+/// Dialect-side code statistics on [`Avm2Code`].
+pub trait Avm2CodeStatsExt {
+    /// Walks code filling stats (Java `walkCode`).
+    fn walk_code(
+        &self,
+        stats: &mut CodeStats,
+        start_pos: i32,
+        start_stack: i32,
+        start_scope: i32,
+        abc: &Abc,
+    ) -> bool;
+
+    /// One queued window of `walk_code`.
+    fn walk_window(
+        &self,
+        stats: &mut CodeStats,
+        abc: &Abc,
+        queue: &mut VecDeque<WalkCodeWindow>,
+        code_len: i32,
+        window: WalkCodeWindow,
+    ) -> bool;
+
+    /// Queues switch jump targets (Java `walkCode` arm).
+    fn queue_switch_targets(
+        &self,
+        ins: &Avm2Instruction,
+        pos: i32,
+        stack: i32,
+        scope: i32,
+        queue: &mut VecDeque<WalkCodeWindow>,
+    ) -> bool;
+
+    /// Gets code stats (Java `getStats`); `None` when
+    /// a walk fails (Java `null`).
+    fn get_stats(
+        &self,
+        abc: &Abc,
+        body: &MethodBody,
+        init_scope: i32,
+        auto_fill: bool,
+    ) -> Option<CodeStats>;
+
+    /// Max local register stats (Java `getMaxLocal`).
+    fn get_max_local(&self) -> CodeStats;
+}
+
 /// Stack delta of an instruction (Java
 /// `definition.getStackDelta(ins, abc)`).
 pub(crate) fn ins_stack_delta(ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
@@ -70,13 +116,13 @@ fn register_ids(ins: &Avm2Instruction) -> Vec<i32> {
 }
 
 #[derive(Clone, Copy)]
-struct WalkCodeWindow {
+pub struct WalkCodeWindow {
     pos: i32,
     stack: i32,
     scope: i32,
 }
 
-impl Avm2Code {
+impl Avm2CodeStatsExt for Avm2Code {
     /// Walks code filling stats (Java `walkCode`).
     /// Returns `false` when a jump target is invalid
     /// (Java `ConvertException` → false).
@@ -231,8 +277,7 @@ impl Avm2Code {
 
     /// Gets code stats (Java `getStats`); `None`
     /// when a walk fails (Java `null`).
-    #[must_use]
-    pub fn get_stats(
+    fn get_stats(
         &self,
         abc: &Abc,
         body: &MethodBody,
@@ -289,8 +334,7 @@ impl Avm2Code {
     }
 
     /// Calculates maxlocal (Java `getMaxLocal`).
-    #[must_use]
-    pub fn get_max_local(&self) -> CodeStats {
+    fn get_max_local(&self) -> CodeStats {
         let mut stats = CodeStats::new();
         for ins in &self.code {
             let _ = is_set_local_ins(ins);

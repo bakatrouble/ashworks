@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.graph.model.ExitItem`: marker
+//! interface for commands like return, throw, etc.
+
+/// Exit item interface (Java `ExitItem`).
+use crate::avm2_model::invalid_avm2_item::InvalidAvm2Item;
+use crate::avm2_model::return_value_avm2_item::ReturnValueAvm2Item;
+use crate::avm2_model::return_void_avm2_item::ReturnVoidAvm2Item;
+use crate::avm2_model::throw_avm2_item::ThrowAvm2Item;
+use crate::item_arena::ItemId;
+use crate::item_arena::with_item;
+use crate::model::script_end_item::ScriptEndItem;
+pub trait ExitItem {}
+
+/// Whether `item` is an exit item (Java `instanceof ExitItem`).
+/// `ScriptEndItem` and the flash return/throw items register
+/// here; further flash exit items join as they land.
+#[must_use]
+pub fn is_exit_item(item_id: ItemId) -> bool {
+    with_item(item_id, |item| {
+        item.as_item::<ScriptEndItem>().is_some()
+            || item.as_item::<ReturnValueAvm2Item>().is_some()
+            || item.as_item::<ReturnVoidAvm2Item>().is_some()
+            || item.as_item::<ThrowAvm2Item>().is_some()
+            || item.as_item::<InvalidAvm2Item>().is_some()
+    })
+    .unwrap_or_default()
+}

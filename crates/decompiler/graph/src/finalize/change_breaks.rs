@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Continue-to-break retargeting helper of `Graph`
+//! (split of `Graph.java`): `changeContinueToBreak`.
+//! (`propagateBreaks`/`changeBreakToBreak` moved to
+//! the IR in step 5a, `ir::propagate_*`.)
+
+use crate::GraphContext;
+use crate::block::is_block_item;
+use crate::block::with_block_subs_mut;
+use crate::graph_target_item::GraphTargetItem;
+
+use crate::item_arena::ensure_unit;
+use crate::item_arena::{ItemId, current_arena};
+use crate::model::break_item::BreakItem;
+use crate::model::continue_item::ContinueItem;
+use crate::model::switch_item::SwitchItem;
+
+use crate::switches::fix_switch_end::fix_switch_end;
+
+pub fn change_continue_to_break_block(
+    blk: ItemId,
+    continue_loop_id: i64,
+    break_loop_id: i64,
+    graph: &mut GraphContext,
+) {
+    let (_unit, _unit_guard) = ensure_unit();
+    change_continue_to_break_block_ids(blk, continue_loop_id, break_loop_id, graph);
+}
+
+pub(super) fn change_continue_to_break_block_ids(
+    id: ItemId,
+    continue_loop_id: i64,
+    break_loop_id: i64,
+    graph: &mut GraphContext,
+) {
+    let Some(arena) = current_arena() else {
+        return;
+    };
+    let mut sub_lists: Vec<Vec<ItemId>> = {
+        let mut arena = arena.borrow_mut();
+        with_block_subs_mut(arena.get_mut(id), |subs| {
+            subs.iter().map(|s| (**s).clone()).collect()
+        })
+        .unwrap_or_default()
+    };
+    for sub in &mut sub_lists {
+        change_continue_to_break_ids(sub, continue_loop_id, break_loop_id, graph);
+    }
+    if !sub_lists.is_empty() {
+        let mut arena = arena.borrow_mut();
+        with_block_subs_mut(arena.get_mut(id), |subs| {
+            for (dst, src) in subs.iter_mut().zip(sub_lists) {
+                **dst = src;
+            }
+        });
+    }
+    let mut arena = arena.borrow_mut();
+    if let Some(switch_item) = arena.get_mut(id).downcast_mut::<SwitchItem>() {
+        fix_switch_end(graph, switch_item);
+    }
+}
+
+pub fn change_continue_to_break(
+    items: &mut [ItemId],
+    continue_loop_id: i64,
+    break_loop_id: i64,
+    graph: &mut GraphContext,
+) {
+    let (_unit, _unit_guard) = ensure_unit();
+    change_continue_to_break_ids(items, continue_loop_id, break_loop_id, graph);
+}
+
+pub fn change_continue_to_break_ids(
+    items: &mut [ItemId],
+    continue_loop_id: i64,
+    break_loop_id: i64,
+    graph: &mut GraphContext,
+) {
+    let Some(arena) = current_arena() else {
+        return;
+    };
+    for item in items.iter_mut() {
+        let id = *item;
+        if is_block_item(id) {
+            change_continue_to_break_block_ids(id, continue_loop_id, break_loop_id, graph);
+        }
+        let cont_src = {
+            let arena = arena.borrow();
+            arena
+                .get(id)
+                .as_item::<ContinueItem>()
+                .filter(|cont| cont.loop_id == continue_loop_id)
+                .map(|cont| (cont.get_src(), cont.get_line_start_item()))
+        };
+        if let Some((src, line_start)) = cont_src {
+            let replacement = arena.borrow_mut().alloc(Box::new(BreakItem::new(
+                graph.dialect.clone(),
+                src,
+                line_start,
+                break_loop_id,
+            )));
+            *item = replacement;
+        }
+    }
+}

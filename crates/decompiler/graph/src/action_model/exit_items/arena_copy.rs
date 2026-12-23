@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Generated `arena_copy` / `arena_copy_mapped` impls
+//! (split for the layout limit).
+
+use super::ReturnActionItem;
+use super::ThrowActionItem;
+use crate::item_arena::ItemArena;
+
+impl ThrowActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+        }
+    }
+}
+
+impl ThrowActionItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+        }
+    }
+}
+
+impl ReturnActionItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+        }
+    }
+}
+
+impl ReturnActionItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+        }
+    }
+}

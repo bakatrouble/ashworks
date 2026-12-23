@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.ApplyTypeAVM2Item`
+//! (`toSource` deferred with `AVM2SourceGenerator`; the
+//! Java `toString()` convenience form is not ported —
+//! printing goes through `appendTo`/`format!` via the
+//! writer in the port).
+
+use std::rc::Rc;
+
+use crate::avm2_instructions::Avm2Instruction;
+use crate::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
+use crate::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{
+    Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind, TypeRef,
+};
+
+use crate::item_tokens::ItemTokens;
+use crate::model::local_data::{RenderState, SharedContext};
+use crate::simple_value::SimpleValue;
+use crate::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
+use super::null_avm2_item::NullAvm2Item;
+use crate::item_arena::ItemArena;
+use crate::item_arena::ItemId;
+use crate::item_arena::ItemRc;
+use crate::item_arena::with_item;
+use crate::unit_arena::must_rc;
+
+/// Generic type application item (Java
+/// `ApplyTypeAVM2Item`).
+#[derive(Debug)]
+pub struct ApplyTypeAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Applied-to object (Java `object`).
+    pub object: ItemId,
+    /// Type parameters (Java `params`).
+    pub params: Vec<ItemId>,
+}
+
+impl ApplyTypeAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            object: arena.copy_subtree(self.object),
+            params: self
+                .params
+                .iter()
+                .map(|id| arena.copy_subtree(*id))
+                .collect(),
+        }
+    }
+}
+
+impl ApplyTypeAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            object: self.object,
+            params: self.params.clone(),
+        }
+    }
+}
+
+impl ApplyTypeAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        object: ItemId,
+        params: Vec<ItemId>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
+            object,
+            params,
+        }
+    }
+
+    /// Java `hashCode()` (`79`-based over object and
+    /// params; child hashes via `objects_hash_code`, see
+    /// `avm2_item`).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        let mut hash = 3;
+        hash = 79 * hash + objects_hash_code(Some(self.object));
+        let params_hash: i32 = self
+            .params
+            .iter()
+            .fold(1, |acc, param| 31 * acc + objects_hash_code(Some(*param)));
+        hash = 79 * hash + params_hash;
+        hash
+    }
+}
+
+use crate::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for ApplyTypeAvm2Item {
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.object);
+        for param in &self.params {
+            visitor.visit(*param);
+        }
+    }
+
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let base = with_item(self.object, |item| item.tokens(shared, state)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        if self.params.is_empty() {
+            return ItemTokens::as3_expr(base);
+        }
+        let params: Vec<TypeRef> = self
+            .params
+            .iter()
+            .map(|param| {
+                if must_rc(*param).as_item::<NullAvm2Item>().is_some() {
+                    return TypeRef::any_spanless();
+                }
+                let text = with_item(*param, |item| item.tokens(shared, state).render_as3())
+                    .unwrap_or_default();
+                let ty = TypeRef::from_printed_spanless(&text);
+                if ty.printed() == text {
+                    ty
+                } else {
+                    TypeRef::raw_spanless(text)
+                }
+            })
+            .collect();
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
+            base: Box::new(base),
+            selector: Selector::spanless(SelectorKind::ApplyType(params)),
+        }))
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn item_equals(&self, other: &ItemRc) -> bool {
+        other
+            .as_item::<ApplyTypeAvm2Item>()
+            .is_some_and(|other_item| {
+                objects_value_equals(self.object, other_item.object)
+                    && self.params.len() == other_item.params.len()
+                    && self
+                        .params
+                        .iter()
+                        .zip(other_item.params.iter())
+                        .all(|(param, other_param)| objects_value_equals(*param, *other_param))
+            })
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
+}
+
+impl Avm2Item for ApplyTypeAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for ApplyTypeAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

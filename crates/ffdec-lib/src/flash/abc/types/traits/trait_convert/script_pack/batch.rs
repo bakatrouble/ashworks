@@ -62,6 +62,7 @@ use crate::flash::abc::types::method_body::panic_message;
 use crate::flash::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
 
 use super::ScriptPack;
+use super::ScriptPackSourceExt;
 use crate::flash::abc::types::method_body::install_panic_message_hook;
 use crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
 

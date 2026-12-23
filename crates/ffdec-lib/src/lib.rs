@@ -25,9 +25,11 @@ pub use ffdec_swf::{
     swf_input_stream,
 };
 pub mod flash;
-pub mod graph;
+/// Graph engine (defined in `ffdec-graph`); re-exported
+/// here for the existing `graph::` path.
+pub use ffdec_graph as graph;
 
-/// IR lowering/printing passes (`graph::ir`): graph and IR are
-/// mutually dependent, so they form one module tree; re-exported
+/// IR lowering/printing passes (`ffdec-graph`'s `ir`
+/// submodule, internal to the graph crate); re-exported
 /// here for the existing `ir::` path.
-pub use graph::ir;
+pub use ffdec_graph::ir;

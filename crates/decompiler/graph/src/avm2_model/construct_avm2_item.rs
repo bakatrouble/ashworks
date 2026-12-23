@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.ConstructAVM2Item`
+//! (`toSource` has no Java counterpart here — none
+//! ported; `InitVectorAVM2Item` early-out waits for
+//! that item; `spaceBeforeCallParenthesis` /
+//! `allowWrapHere` dropped with the plain-core writer).
+
+use std::rc::Rc;
+
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
+use crate::avm2_instructions::Avm2Instruction;
+use crate::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
+use crate::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::item_enum::GraphItem;
+use crate::item_tokens::ItemTokens;
+use crate::model::local_data::{RenderState, SharedContext};
+use crate::simple_value::SimpleValue;
+use crate::token_render::as3_option_expr;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase, get_definition_by_name_tokens, objects_hash_code};
+use super::call_avm2_item::CallAvm2Item;
+use super::call_method_avm2_item::CallMethodAvm2Item;
+use super::call_property_avm2_item::CallPropertyAvm2Item;
+use super::call_static_avm2_item::CallStaticAvm2Item;
+use super::call_super_avm2_item::CallSuperAvm2Item;
+use super::full_multiname_avm2_item::FullMultinameAvm2Item;
+use super::get_property_avm2_item::GetPropertyAvm2Item;
+use super::new_function_avm2_item::NewFunctionAvm2Item;
+use crate::item_arena::ItemArena;
+use crate::item_arena::ItemId;
+use crate::item_arena::ItemRc;
+use crate::item_arena::with_item;
+use crate::type_item::TypeItem;
+use crate::unit_arena::must_rc;
+
+/// Construct item (Java `ConstructAVM2Item`).
+#[derive(Debug)]
+pub struct ConstructAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Constructor object (Java `object`).
+    pub object: ItemId,
+    /// Arguments (Java `args`).
+    pub args: Vec<ItemId>,
+}
+
+impl ConstructAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            object: arena.copy_subtree(self.object),
+            args: self.args.iter().map(|id| arena.copy_subtree(*id)).collect(),
+        }
+    }
+}
+
+impl ConstructAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            object: self.object,
+            args: self.args.clone(),
+        }
+    }
+}
+
+impl ConstructAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        object: ItemId,
+        args: Vec<ItemId>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
+            object,
+            args,
+        }
+    }
+
+    /// Java `hashCode()` (`59`-based over object and
+    /// args list hash; child hashes via
+    /// `objects_hash_code`, see `avm2_item`).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        let mut hash = 7;
+        hash = 59 * hash + objects_hash_code(Some(self.object));
+        let args_hash: i32 = self
+            .args
+            .iter()
+            .fold(1, |acc, arg| 31 * acc + objects_hash_code(Some(*arg)));
+        hash = 59 * hash + args_hash;
+        hash
+    }
+}
+
+use crate::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for ConstructAvm2Item {
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.object);
+        for arg in &self.args {
+            visitor.visit(*arg);
+        }
+    }
+
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let object_rc = must_rc(self.object);
+        let object_expr =
+            as3_option_expr(with_item(self.object, |item| item.tokens(shared, state)));
+        if object_rc.as_item::<NewFunctionAvm2Item>().is_some() {
+            return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::New {
+                callee: Box::new(object_expr),
+                args: Vec::new(),
+            }));
+        }
+        let object_is_call = object_rc.as_item::<CallAvm2Item>().is_some()
+            || object_rc.as_item::<CallPropertyAvm2Item>().is_some()
+            || object_rc.as_item::<CallMethodAvm2Item>().is_some()
+            || object_rc.as_item::<CallStaticAvm2Item>().is_some()
+            || object_rc.as_item::<CallSuperAvm2Item>().is_some();
+        let definition = object_rc
+            .as_item::<GetPropertyAvm2Item>()
+            .and_then(|get_property| {
+                let prop_rc = must_rc(get_property.property_name);
+                let fm = prop_rc.as_item::<FullMultinameAvm2Item>()?;
+                get_definition_by_name_tokens(fm, shared, state)
+            });
+        let callee: As3Expr = if let Some(definition) = definition {
+            definition.expr_as3()
+        } else {
+            let parenthesize = with_item(self.object, GraphItem::get_precedence)
+                .unwrap_or_default()
+                > PRECEDENCE_PRIMARY
+                || object_is_call;
+            if parenthesize {
+                As3Expr::spanless(As3ExprKind::Paren(vec![object_expr]))
+            } else {
+                object_expr
+            }
+        };
+        // Java ConstructAVM2Item.appendTo (:121-124):
+        // after the object (and spaceBeforeCallParenthesis,
+        // which has no plain-core writer hook), an
+        // InitVectorAVM2Item object returns without the
+        // argument list.
+        if object_rc
+            .as_item::<super::init_vector_avm2_item::InitVectorAvm2Item>()
+            .is_some()
+        {
+            return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::New {
+                callee: Box::new(callee),
+                args: Vec::new(),
+            }));
+        }
+        let args: Vec<As3Expr> = self
+            .args
+            .iter()
+            .map(|arg| as3_option_expr(with_item(*arg, |item| item.tokens(shared, state))))
+            .collect();
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::New {
+            callee: Box::new(callee),
+            args,
+        }))
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        with_item(self.object, |item| item.return_type(self.object))
+            .unwrap_or_else(TypeItem::unbounded_boxed)
+    }
+
+    fn item_equals(&self, other: &ItemRc) -> bool {
+        other
+            .as_item::<ConstructAvm2Item>()
+            .is_some_and(|other_item| {
+                objects_value_equals(self.object, other_item.object)
+                    && self.args.len() == other_item.args.len()
+                    && self
+                        .args
+                        .iter()
+                        .zip(other_item.args.iter())
+                        .all(|(arg, other_arg)| objects_value_equals(*arg, *other_arg))
+                    && match (&self.avm2.base.value, &other_item.avm2.base.value) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => objects_value_equals(*a, *b),
+                        _ => false,
+                    }
+            })
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
+}
+
+impl Avm2Item for ConstructAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for ConstructAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

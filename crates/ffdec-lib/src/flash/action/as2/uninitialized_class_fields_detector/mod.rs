@@ -34,7 +34,7 @@ pub mod scan;
 /// Natural-order comparison (defined in
 /// `graph::identifiers::natural_compare`); re-exported
 /// here for `entry`.
-pub(crate) use crate::graph::identifiers::natural_compare::natural_compare;
+pub(crate) use crate::identifiers::natural_compare::natural_compare;
 
 use std::collections::HashMap;
 use std::rc::Rc;

@@ -34,7 +34,42 @@ use crate::flash::abc::types::method_cache::CachedMethod;
 use crate::flash::abc::types::method_cache::MethodCacheKey;
 use crate::ir::lower::program_source;
 
-impl ScriptPack {
+/// Dialect-side `ScriptPack` conversion behavior
+/// (see `super::ScriptPackExt`).
+pub trait ScriptPackSourceExt {
+    /// Pre-converts into a scratch pass (Java
+    /// `ScriptPack.convert`).
+    fn convert_pack(
+        &self,
+        abc_index: &AbcIndexing,
+        convert_data: &mut ConvertData,
+        swf_version: i32,
+        used_deobfuscations: &HashSet<String>,
+    ) -> bool;
+
+    /// Script-initializer emptiness pre-pass arm.
+    fn prepass_initializer_empty(
+        &self,
+        abc_index: &AbcIndexing,
+        convert_data: &mut ConvertData,
+        swf_version: i32,
+        used_deobfuscations: &HashSet<String>,
+        script: &Script,
+    ) -> bool;
+
+    /// Script text source (AST print path).
+    fn to_source_pack_source(
+        &self,
+        abc_index: &AbcIndexing,
+        convert_data: &mut ConvertData,
+        swf_version: i32,
+        script_initializer_is_empty: bool,
+        used_deobfuscations: &HashSet<String>,
+        generated: &mut GeneratedNamespaces,
+    ) -> String;
+}
+
+impl ScriptPackSourceExt for ScriptPack {
     /// Pre-converts into a scratch pass (Java
     /// `ScriptPack.convert`, ScriptPack.java:262-290):
     /// the script initializer when simple/empty, then every pack
@@ -42,7 +77,7 @@ impl ScriptPack {
     /// otherwise), populating shared `ConvertData` before
     /// `to_source_pack_source` prints. Returns whether the script
     /// initializer is empty.
-    pub fn convert_pack(
+    fn convert_pack(
         &self,
         abc_index: &AbcIndexing,
         convert_data: &mut ConvertData,
@@ -199,8 +234,7 @@ impl ScriptPack {
 
     /// Script text source (AST print path): the same IR
     /// statements lowered to the asc AST and printed.
-    #[must_use]
-    pub fn to_source_pack_source(
+    fn to_source_pack_source(
         &self,
         abc_index: &AbcIndexing,
         convert_data: &mut ConvertData,

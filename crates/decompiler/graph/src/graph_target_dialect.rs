@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.graph.GraphTargetDialect`.
+//!
+//! Java: abstract high-level-language dialect (AS2 / AS3
+//! implementations in `flash/action` and `flash/abc/avm2`).
+//! `copyCoerce` has the Java default body (identity).
+
+use std::rc::Rc;
+
+use crate::eval_value::EcmaValue;
+use crate::item_arena::ItemId;
+use crate::item_tokens::ItemTokens;
+use crate::model::local_data::{RenderState, SharedContext};
+
+/// Dialect — high level language type (Java `GraphTargetDialect`).
+pub trait GraphTargetDialect {
+    /// Identifier of the dialect (Java `getName()`).
+    fn get_name(&self) -> String;
+
+    /// Conversion of an ECMA value back to a graph target item
+    /// (Java `valToItem(Object)`).
+    fn val_to_item(&self, value: &EcmaValue) -> ItemId;
+
+    /// Whether multilevel breaks are allowed (Java
+    /// `doesAllowMultilevelBreaks()`).
+    fn does_allow_multilevel_breaks(&self) -> bool;
+
+    /// Temporary declaration tokens (Java
+    /// `writeTemporaryDeclaration`).
+    fn temporary_declaration_tokens(
+        &self,
+        shared: &SharedContext,
+        state: &RenderState,
+        suffix: &str,
+        temp_index: i32,
+        value: ItemId,
+    ) -> ItemTokens;
+
+    /// Copy coerce value (Java `copyCoerce` default: identity).
+    fn copy_coerce(&self, _coerced_original: ItemId, new_value: ItemId) -> ItemId {
+        new_value
+    }
+}
+
+/// Shared dialect reference (Java `GraphTargetDialect` object).
+pub type DialectRef = Rc<dyn GraphTargetDialect>;

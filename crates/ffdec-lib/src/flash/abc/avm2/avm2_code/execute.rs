@@ -20,15 +20,48 @@ use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::flash::abc::types::traits::trait_convert::hook_install::install_shared_hooks;
 
 use super::Avm2Code;
+
+/// Dialect-side execution on [`Avm2Code`].
+pub trait Avm2CodeExecuteExt {
+    /// Java `execute(arguments, constants)`.
+    fn execute(
+        &self,
+        arguments: HashMap<i32, EcmaValue>,
+        constants: &Avm2ConstantPool,
+    ) -> Result<Option<EcmaValue>, Avm2ExecutionException>;
+
+    /// Java `execute(arguments, constants, runtimeInfo)`.
+    fn execute_with_runtime(
+        &self,
+        arguments: HashMap<i32, EcmaValue>,
+        constants: &Avm2ConstantPool,
+        runtime_info: Option<Avm2RuntimeInfo>,
+    ) -> Result<Option<EcmaValue>, Avm2ExecutionException>;
+
+    /// Java `getRegisterCount`.
+    fn get_register_count(&self) -> i32;
+
+    /// Java `getLocalRegTypes`.
+    fn get_local_reg_types(
+        &self,
+        used_deobfuscations: &std::collections::HashSet<String>,
+        abc: &Abc,
+        constants: &Avm2ConstantPool,
+        fully_qualified_names: &[DottedChain],
+    ) -> FastHashMap<i32, ItemId>;
+
+    /// Java `initToSource`: reset the subsource counter.
+    fn init_to_source(&mut self);
+}
 use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::BRANCH_TARGET_INVALID_INSTRUCTION;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::item_arena::ItemId;
 
-impl Avm2Code {
+impl Avm2CodeExecuteExt for Avm2Code {
     /// Java `execute(arguments, constants)`.
-    pub fn execute(
+    fn execute(
         &self,
         arguments: HashMap<i32, EcmaValue>,
         constants: &Avm2ConstantPool,
@@ -38,7 +71,7 @@ impl Avm2Code {
 
     /// Java `execute(arguments, constants, runtimeInfo)`.
     /// Java `null` (not executed) ports as `None`.
-    pub fn execute_with_runtime(
+    fn execute_with_runtime(
         &self,
         arguments: HashMap<i32, EcmaValue>,
         constants: &Avm2ConstantPool,
@@ -60,12 +93,12 @@ impl Avm2Code {
                     }
                     None => {
                         super::super::instructions::ins_behavior::multiname_to_type::default_verify(
-                            &ins.definition,
-                            &lda,
-                            constants,
-                            ins,
-                        )
-                        .map_err(|err| err.base)?;
+                        &ins.definition,
+                        &lda,
+                        constants,
+                        ins,
+                    )
+                    .map_err(|err| err.base)?;
                     }
                 }
             }
@@ -107,8 +140,7 @@ impl Avm2Code {
     }
 
     /// Java `getRegisterCount`.
-    #[must_use]
-    pub fn get_register_count(&self) -> i32 {
+    fn get_register_count(&self) -> i32 {
         let mut max_register = -1;
         for ins in &self.code {
             let mut reg_id = -1;
@@ -132,8 +164,7 @@ impl Avm2Code {
     }
 
     /// Java `getLocalRegTypes`.
-    #[must_use]
-    pub fn get_local_reg_types(
+    fn get_local_reg_types(
         &self,
         used_deobfuscations: &std::collections::HashSet<String>,
         abc: &Abc,
@@ -212,7 +243,7 @@ impl Avm2Code {
     }
 
     /// Java `initToSource`: reset the subsource counter.
-    pub fn init_to_source(&mut self) {
+    fn init_to_source(&mut self) {
         self.to_source_count = 0;
     }
 }

@@ -38,8 +38,11 @@ pub mod as2;
 pub mod cleaners;
 pub mod constant_pool_aware_action;
 pub mod constant_pool_too_big_exception;
-pub mod container_impls;
-pub mod container_try;
+/// Graph-source container impls (defined in
+/// `ffdec-graph::action_wire`); re-exported here for
+/// the existing paths.
+pub use ffdec_graph::action_wire::container_impls;
+pub use ffdec_graph::action_wire::container_try;
 pub mod deobfuscation;
 pub use crate::graph::action_execute as execute;
 /// Depth-state adapter (defined in

@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.SetLocalAVM2Item`
+//! (Implements the ported `SetTypeAVM2Item` /
+//! `AssignmentAVM2Item` clause traits, delegating to the
+//! inherent accessors; `toSource` deferred with
+//! `AVM2SourceGenerator`; the
+//! `SetTypeIns.handleSetCoerce`
+//! insertion is deferred with the coerce items, so the
+//! assigned value prints directly. `getFirstPart` needs
+//! no override: the port trait default already delegates
+//! to the base value, matching the Java shape used by
+//! sibling set items. Src-data `localName` assignment
+//! is not ported, as in `LocalRegAVM2Item`.)
+
+use ash_ast::as2::ast::BinaryOperator;
+use std::rc::Rc;
+
+use crate::avm2_instructions::Avm2Instruction;
+use crate::graph_target_item::PRECEDENCE_ASSIGNMENT;
+use crate::item_arena::{ItemArena, ItemId};
+use crate::simple_value::SimpleValue;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use super::clauses::assignment_avm2_item::AssignmentAvm2Item;
+use super::clauses::declaration_avm2_item::DeclarationAvm2Item;
+use super::local_reg_avm2_item::LocalRegAvm2Item;
+use super::set_type_avm2_item::SetTypeAvm2Item;
+
+mod tokens;
+use crate::item_arena::ItemRc;
+use crate::item_arena::alloc_current;
+use crate::item_arena::with_item;
+use crate::unit_arena::must_rc;
+
+/// Set-local item (Java `SetLocalAVM2Item`).
+#[derive(Debug)]
+pub struct SetLocalAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Register index (Java `regIndex`).
+    pub reg_index: i32,
+    /// Declaration (Java `declaration`).
+    pub declaration: Option<Box<DeclarationAvm2Item>>,
+    /// Compound-assignment value (Java `compoundValue`).
+    pub compound_value: Option<ItemId>,
+    /// Compound-assignment operator (Java
+    /// `compoundOperator`).
+    pub compound_operator: Option<BinaryOperator>,
+    /// Declared type (Java `type`).
+    pub type_item: Option<ItemId>,
+    /// Hide-value flag (Java `hideValue`).
+    pub hide_value: bool,
+    /// Caused-by-duplicate flag (Java `causedByDup`).
+    pub caused_by_dup: bool,
+    /// Directly-caused-by-duplicate flag (Java
+    /// `directlyCausedByDup`).
+    pub directly_caused_by_dup: bool,
+}
+
+impl SetLocalAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            reg_index: self.reg_index,
+            declaration: self
+                .declaration
+                .as_ref()
+                .map(|v| Box::new(v.arena_copy_mapped(arena))),
+            compound_value: self.compound_value.map(|id| arena.copy_subtree(id)),
+            compound_operator: self.compound_operator,
+            type_item: self.type_item.map(|id| arena.copy_subtree(id)),
+            hide_value: self.hide_value,
+            caused_by_dup: self.caused_by_dup,
+            directly_caused_by_dup: self.directly_caused_by_dup,
+        }
+    }
+}
+
+impl SetLocalAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            reg_index: self.reg_index,
+            declaration: self.declaration.as_ref().map(|v| Box::new(v.arena_copy())),
+            compound_value: self.compound_value,
+            compound_operator: self.compound_operator,
+            type_item: self.type_item,
+            hide_value: self.hide_value,
+            caused_by_dup: self.caused_by_dup,
+            directly_caused_by_dup: self.directly_caused_by_dup,
+        }
+    }
+}
+
+impl SetLocalAvm2Item {
+    /// Constructs the item (Java constructor; the value
+    /// is stored in the base `value` field as in Java).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        reg_index: i32,
+        value: Option<ItemId>,
+        type_item: Option<ItemId>,
+    ) -> Self {
+        Self::new_rc(instruction, line_start_ins, reg_index, value, type_item)
+    }
+
+    /// Constructs with a shared assigned value (Java
+    /// constructor assignment shares the reference).
+    #[must_use]
+    pub fn new_rc(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        reg_index: i32,
+        value: Option<ItemId>,
+        type_item: Option<ItemId>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new_with_value_rc(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_ASSIGNMENT,
+                value,
+            ),
+            reg_index,
+            declaration: None,
+            compound_value: None,
+            compound_operator: None,
+            type_item,
+            hide_value: false,
+            caused_by_dup: false,
+            directly_caused_by_dup: false,
+        }
+    }
+
+    /// The assigned value (Java `getValue` / base
+    /// `value` field).
+    #[must_use]
+    pub fn get_value(&self) -> Option<ItemId> {
+        self.avm2.base.value
+    }
+
+    /// The corresponding local-register item (Java
+    /// `SetTypeAVM2Item.getObject`).
+    #[must_use]
+    pub fn get_object(&self) -> ItemId {
+        alloc_current(Box::new(LocalRegAvm2Item::new(
+            self.avm2.instruction.clone(),
+            self.avm2.line_start_ins.clone(),
+            self.reg_index,
+            None,
+            self.get_value()
+                .and_then(|__value_id| with_item(__value_id, |item| item.return_type(__value_id))),
+        )))
+    }
+
+    /// Declaration (Java `getDeclaration`).
+    #[must_use]
+    pub fn get_declaration(&self) -> Option<&DeclarationAvm2Item> {
+        self.declaration.as_deref()
+    }
+
+    /// Sets the declaration (Java `setDeclaration`).
+    pub fn set_declaration(&mut self, declaration: Option<Box<DeclarationAvm2Item>>) {
+        self.declaration = declaration;
+    }
+
+    /// Compound value (Java `getCompoundValue`).
+    #[must_use]
+    pub fn get_compound_value(&self) -> Option<ItemRc> {
+        self.compound_value.map(must_rc)
+    }
+
+    /// Sets the compound value (Java `setCompoundValue`).
+    pub fn set_compound_value(&mut self, value: Option<ItemId>) {
+        self.compound_value = value;
+    }
+
+    /// Compound operator (Java `getCompoundOperator`).
+    #[must_use]
+    pub fn get_compound_operator(&self) -> Option<BinaryOperator> {
+        self.compound_operator
+    }
+
+    /// Sets the compound operator (Java
+    /// `setCompoundOperator`).
+    pub fn set_compound_operator(&mut self, operator: Option<BinaryOperator>) {
+        self.compound_operator = operator;
+    }
+
+    /// Java `hashCode()` (`67`-based over the register).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        67 * 7 + self.reg_index
+    }
+}
+
+impl Avm2Item for SetLocalAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for SetLocalAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl SetTypeAvm2Item for SetLocalAvm2Item {
+    fn get_object(&self) -> ItemId {
+        self.get_object()
+    }
+
+    fn get_value(&self) -> Option<ItemId> {
+        self.get_value()
+    }
+
+    fn get_declaration(&self) -> Option<&DeclarationAvm2Item> {
+        self.get_declaration()
+    }
+
+    fn set_declaration(&mut self, declaration: Option<Box<DeclarationAvm2Item>>) {
+        self.set_declaration(declaration);
+    }
+
+    fn get_compound_value(&self) -> Option<ItemRc> {
+        self.get_compound_value()
+    }
+
+    fn set_compound_value(&mut self, value: Option<ItemId>) {
+        self.set_compound_value(value);
+    }
+
+    fn set_compound_operator(&mut self, operator: Option<BinaryOperator>) {
+        self.set_compound_operator(operator);
+    }
+
+    fn get_compound_operator(&self) -> Option<BinaryOperator> {
+        self.get_compound_operator()
+    }
+}
+
+impl AssignmentAvm2Item for SetLocalAvm2Item {
+    fn get_object(&self) -> ItemId {
+        self.get_object()
+    }
+}

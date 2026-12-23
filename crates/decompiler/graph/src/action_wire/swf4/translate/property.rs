@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Java `ActionGetProperty.translate` and
+//! `ActionSetProperty.translate` (long overloads).
+//! See the `translate` module doc for deviations.
+
+use crate::graph_target_item::GraphTargetItem;
+
+use crate::action_model::operations::pre_increment_action_item::{
+    PreDecrementActionItem, PreIncrementActionItem,
+};
+use crate::action_model::{
+    DecrementActionItem, GetPropertyActionItem, IncrementActionItem, PostDecrementActionItem,
+    PostIncrementActionItem, SetPropertyActionItem, SetTypeActionItem, StoreRegisterActionItem,
+    TemporaryRegister, TemporaryRegisterMark,
+};
+use crate::action_wire::swf4::push::PushValue;
+use crate::base_local_data::BaseLocalData;
+
+use crate::item_arena::ItemId;
+use crate::translate_stack::TranslateStack;
+
+use super::pop_required;
+use super::vars::{mark_obfuscated, variables_put};
+use crate::action_model::direct_value_action_item::DirectValueActionItem;
+use crate::item_arena::SourceId;
+use crate::item_arena::alloc_current;
+use crate::item_arena::clone_id;
+use crate::item_arena::must_with_item;
+use crate::item_arena::with_item;
+use crate::item_arena::with_item_mut;
+use crate::unit_arena::must_rc;
+use ffdec_swf::numconv::round_to_i32;
+
+/// Property index resolution (Java `ActionGetProperty`
+/// inline code; the SEVERE log lines are dropped).
+#[must_use]
+pub fn property_index(item: ItemId) -> i32 {
+    with_item(item, |item| {
+        let Some(direct) = item.as_item::<DirectValueActionItem>() else {
+            return 0;
+        };
+        match &direct.value {
+            PushValue::Int(value) => {
+                i32::try_from(*value).unwrap_or(if *value < 0 { i32::MIN } else { i32::MAX })
+            }
+            PushValue::Double(value) => round_to_i32(*value),
+            PushValue::Float(value) => round_to_i32(f64::from(*value)),
+            _ if direct.is_string() => direct.java_to_string().trim().parse::<i32>().unwrap_or(0),
+            _ => 0,
+        }
+    })
+    .unwrap_or_default()
+}
+
+/// Java `ActionGetProperty.translate`.
+pub fn translate_get_property(
+    src: Option<SourceId>,
+    line: Option<SourceId>,
+    stack: &mut TranslateStack,
+) {
+    let index = pop_required(stack);
+    let target = pop_required(stack);
+    let index_int = property_index(index);
+    stack.push(alloc_current(Box::new(GetPropertyActionItem::new(
+        src, line, target, index_int,
+    ))));
+}
+
+/// Post-increment/decrement conversion for SetProperty
+/// (Java branches; returns true when handled).
+fn try_post_property(
+    value: ItemId,
+    target: ItemId,
+    index_int: i32,
+    src: Option<&SourceId>,
+    line: Option<&SourceId>,
+    stack: &mut TranslateStack,
+    increment: bool,
+) -> bool {
+    let through = must_with_item(value, |item| item.get_through_duplicate(value));
+    let through_rc = must_rc(through);
+    let object = if increment {
+        through_rc
+            .as_item::<IncrementActionItem>()
+            .map(|item| item.object)
+    } else {
+        through_rc
+            .as_item::<DecrementActionItem>()
+            .map(|item| item.object)
+    };
+    let Some(object) = object else {
+        return false;
+    };
+    let stack_matches = stack
+        .peek_ref_rc()
+        .is_some_and(|top| top.value_equals(&must_rc(object)));
+    if stack_matches {
+        stack.pop();
+        mark_obfuscated(object);
+        if increment {
+            stack.push(alloc_current(Box::new(PostIncrementActionItem::new(
+                src.copied(),
+                line.copied(),
+                object,
+            ))));
+        } else {
+            stack.push(alloc_current(Box::new(PostDecrementActionItem::new(
+                src.copied(),
+                line.copied(),
+                object,
+            ))));
+        }
+        return true;
+    }
+    let object_rc = must_rc(object);
+    if let Some(property) = object_rc.as_item::<GetPropertyActionItem>()
+        && with_item(property.target, |item| item.value_equals(&must_rc(target)))
+            .unwrap_or_default()
+        && property.property_index == index_int
+    {
+        mark_obfuscated(object);
+        if increment {
+            stack.add_to_output(alloc_current(Box::new(PostIncrementActionItem::new(
+                src.copied(),
+                line.copied(),
+                object,
+            ))));
+        } else {
+            stack.add_to_output(alloc_current(Box::new(PostDecrementActionItem::new(
+                src.copied(),
+                line.copied(),
+                object,
+            ))));
+        }
+        return true;
+    }
+    false
+}
+
+/// Java `ActionSetProperty.translate`.
+pub fn translate_set_property(
+    src: Option<SourceId>,
+    line: Option<SourceId>,
+    local_data: &mut dyn BaseLocalData,
+    stack: &mut TranslateStack,
+    _output: &mut Vec<ItemId>,
+) {
+    let value_box = pop_required(stack);
+    let value_id = value_box;
+    let value =
+        with_item(value_id, |item| item.get_through_duplicate(value_id)).unwrap_or(value_id);
+    let index_box = pop_required(stack);
+    let index_id = index_box;
+    let index =
+        with_item(index_id, |item| item.get_through_duplicate(index_id)).unwrap_or(index_id);
+    let target_box = pop_required(stack);
+    let target_id = target_box;
+    let target =
+        with_item(target_id, |item| item.get_through_duplicate(target_id)).unwrap_or(target_id);
+    let index_int = property_index(index);
+    if try_post_property(
+        value,
+        target,
+        index_int,
+        src.as_ref(),
+        line.as_ref(),
+        stack,
+        true,
+    ) {
+        return;
+    }
+    if try_post_property(
+        value,
+        target,
+        index_int,
+        src.as_ref(),
+        line.as_ref(),
+        stack,
+        false,
+    ) {
+        return;
+    }
+    let mut set_property = SetPropertyActionItem::new(src, line, target, index_int, value);
+    if let Some(register) = must_rc(value).as_item::<StoreRegisterActionItem>()
+        && register.define
+    {
+        let register_number = register.register.number;
+        let inner_value = register.value();
+        let inner_value_id = register.base().value_required();
+        set_property.set_value(inner_value_id);
+        let object_item = set_property.get_object();
+        let mut replacement: Option<ItemId> = None;
+        if let Some(increment) = inner_value.as_item::<IncrementActionItem>()
+            && let Some(property) = must_rc(increment.object).as_item::<GetPropertyActionItem>()
+            && property.value_equals(&must_rc(object_item))
+        {
+            mark_obfuscated(increment.object);
+            replacement = Some(alloc_current(Box::new(PreIncrementActionItem::new(
+                src,
+                line,
+                increment.object,
+            ))));
+        } else if let Some(decrement) = inner_value.as_item::<DecrementActionItem>()
+            && let Some(property) = must_rc(decrement.object).as_item::<GetPropertyActionItem>()
+            && property.value_equals(&must_rc(object_item))
+        {
+            mark_obfuscated(decrement.object);
+            replacement = Some(alloc_current(Box::new(PreDecrementActionItem::new(
+                src,
+                line,
+                decrement.object,
+            ))));
+        } else {
+            let owned_register = alloc_current(clone_id(value));
+            with_item_mut(owned_register, |item| {
+                if let Some(item) = item.downcast_mut::<StoreRegisterActionItem>() {
+                    item.temporary = true;
+                }
+            });
+            set_property.set_value(owned_register);
+        }
+        let ret_item = replacement.unwrap_or_else(|| alloc_current(Box::new(set_property)));
+        let temporary = TemporaryRegister::new(register_number, ret_item);
+        variables_put(
+            local_data,
+            format!("__register{register_number}"),
+            alloc_current(Box::new(temporary.arena_copy())),
+        );
+        stack.add_to_output(alloc_current(Box::new(TemporaryRegisterMark::new(
+            temporary,
+        ))));
+        return;
+    }
+    stack.add_to_output(alloc_current(Box::new(set_property)));
+}

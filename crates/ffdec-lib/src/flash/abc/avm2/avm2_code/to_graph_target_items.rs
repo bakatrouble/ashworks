@@ -8,6 +8,27 @@ use crate::flash::abc::avm2::graph::TranslateViaGraphInputs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+/// Dialect-side graph-target translation on
+/// [`Avm2Code`] (Java `toGraphTargetItems`).
+pub trait Avm2CodeToGraphExt {
+    /// Runs graph translation with the second-pass retry.
+    fn translate_items(
+        args: &ToGraphTargetItemsInputs,
+        outputs: &ToGraphTargetItemsOutputs,
+        code_cell: &Rc<RefCell<Avm2Code>>,
+        local_regs_cell: &Rc<RefCell<FastHashMap<i32, ItemId>>>,
+        local_reg_types_cell: &Rc<RefCell<FastHashMap<i32, ItemId>>>,
+    ) -> (Vec<Stmt>, Option<FinalProcessLocalData>);
+
+    /// Java `toGraphTargetItems`, returning the
+    /// structured IR body (the cutover happens inside
+    /// this fn).
+    fn to_graph_target_items(
+        &mut self,
+        inputs: &ToGraphTargetItemsInputs,
+        outputs: &mut ToGraphTargetItemsOutputs,
+    ) -> Body;
+}
 use crate::flash::abc::avm2::avm2_code::inject_declare_ir::{DeclaredReg, DeclaredRegisters};
 use crate::flash::abc::avm2::avm2_code::inject_ir::{InjectState, inject_declarations_ir};
 use crate::flash::abc::avm2::avm2_code::inject_ir_begin::unite_locals_declaration_types_ir;
@@ -25,6 +46,8 @@ use crate::ir::final_passes;
 use crate::ir::{Body, Dialect, Stmt};
 
 use super::Avm2Code;
+use super::dup::Avm2CodeDupExt;
+use super::execute::Avm2CodeExecuteExt;
 
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::item_arena::alloc_current;
@@ -40,11 +63,10 @@ use super::to_graph_target_items_phases::{
     structure_and_passes,
 };
 
-impl Avm2Code {
+impl Avm2CodeToGraphExt for Avm2Code {
     /// Java `toGraphTargetItems`, returning the
     /// structured IR body (the cutover happens inside this fn).
-    #[must_use]
-    pub fn to_graph_target_items(
+    fn to_graph_target_items(
         &mut self,
         inputs: &ToGraphTargetItemsInputs,
         outputs: &mut ToGraphTargetItemsOutputs,

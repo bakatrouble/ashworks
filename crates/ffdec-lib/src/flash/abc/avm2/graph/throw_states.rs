@@ -8,6 +8,7 @@ use crate::flash::abc::avm2::graph::catch_walks::WalkCatchPartsInputs;
 use ash_abc_core::structured::{Exception, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::avm2::avm2_code::Avm2CodeStatsExt;
 use crate::flash::abc::avm2::code_stats::CodeStats;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;

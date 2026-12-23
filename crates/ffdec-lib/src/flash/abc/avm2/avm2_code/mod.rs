@@ -6,6 +6,12 @@
 
 pub mod declaration_handler_inputs;
 pub mod dup;
+pub use dup::Avm2CodeDupExt;
+pub use execute::Avm2CodeExecuteExt;
+pub use remove_traps::Avm2CodeRemoveTrapsExt;
+pub use stats::Avm2CodeStatsExt;
+pub use to_graph_target_items::Avm2CodeToGraphExt;
+pub use to_source_output::Avm2CodeToSourceExt;
 pub mod execute;
 pub mod inject_declare_ir;
 pub mod inject_declare_type;

@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.CallPropertyAVM2Item`
+//! (`toSource` deferred with `AVM2SourceGenerator`;
+//! `spaceBeforeCallParenthesis` / `allowWrapHere` have
+//! no plain-core writer equivalents and are dropped).
+
+use std::rc::Rc;
+
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
+use crate::avm2_instructions::Avm2Instruction;
+use crate::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
+use crate::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::item_tokens::ItemTokens;
+use crate::model::local_data::{RenderState, SharedContext};
+use crate::simple_value::SimpleValue;
+use crate::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase, format_property_tokens, objects_hash_code};
+use crate::item_arena::ItemArena;
+use crate::item_arena::ItemId;
+use crate::item_arena::ItemRc;
+use crate::item_arena::with_item;
+
+/// Call-property item (Java `CallPropertyAVM2Item`).
+#[derive(Debug)]
+pub struct CallPropertyAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Receiver (Java `receiver`).
+    pub receiver: ItemId,
+    /// Property name (Java `propertyName`).
+    pub property_name: ItemId,
+    /// Arguments (Java `arguments`).
+    pub arguments: Vec<ItemId>,
+    /// Void-call flag (Java `isVoid`).
+    pub is_void: bool,
+    /// Declared type (Java `type`).
+    pub type_item: Option<ItemId>,
+    /// Static flag (Java `isStatic`).
+    pub is_static: bool,
+}
+
+impl CallPropertyAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            receiver: arena.copy_subtree(self.receiver),
+            property_name: arena.copy_subtree(self.property_name),
+            arguments: self
+                .arguments
+                .iter()
+                .map(|id| arena.copy_subtree(*id))
+                .collect(),
+            is_void: self.is_void,
+            type_item: self.type_item.map(|id| arena.copy_subtree(id)),
+            is_static: self.is_static,
+        }
+    }
+}
+
+impl CallPropertyAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            receiver: self.receiver,
+            property_name: self.property_name,
+            arguments: self.arguments.clone(),
+            is_void: self.is_void,
+            type_item: self.type_item,
+            is_static: self.is_static,
+        }
+    }
+}
+
+/// Arguments for [`new`].
+pub struct CallPropertyAvm2ItemInputs {
+    pub instruction: Option<Rc<Avm2Instruction>>,
+    pub line_start_ins: Option<Rc<Avm2Instruction>>,
+    pub is_void: bool,
+    pub receiver: ItemId,
+    pub property_name: ItemId,
+    pub arguments: Vec<ItemId>,
+    pub type_item: Option<ItemId>,
+    pub is_static: bool,
+}
+
+impl CallPropertyAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(args: CallPropertyAvm2ItemInputs) -> Self {
+        let CallPropertyAvm2ItemInputs {
+            instruction,
+            line_start_ins,
+            is_void,
+            receiver,
+            property_name,
+            arguments,
+            type_item,
+            is_static,
+        } = args;
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
+            receiver,
+            property_name,
+            arguments,
+            is_void,
+            type_item,
+            is_static,
+        }
+    }
+
+    /// Java `hashCode()` (`17`-based over receiver,
+    /// property name, arguments list hash, void flag;
+    /// child hashes via `objects_hash_code`, see
+    /// `avm2_item`).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        let mut hash = 5;
+        hash = 17 * hash + objects_hash_code(Some(self.receiver));
+        hash = 17 * hash + objects_hash_code(Some(self.property_name));
+        let args_hash: i32 = self
+            .arguments
+            .iter()
+            .fold(1, |acc, arg| 31 * acc + objects_hash_code(Some(*arg)));
+        hash = 17 * hash + args_hash;
+        hash = 17 * hash + i32::from(self.is_void);
+        hash
+    }
+}
+
+use crate::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for CallPropertyAvm2Item {
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.receiver);
+        visitor.visit(self.property_name);
+        for argument in &self.arguments {
+            visitor.visit(*argument);
+        }
+    }
+
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let head = format_property_tokens(
+            self.receiver,
+            self.property_name,
+            shared,
+            state,
+            self.is_static,
+            false,
+        );
+        let callee = head.expr_as3();
+        let args: Vec<As3Expr> = self
+            .arguments
+            .iter()
+            .map(|argument| {
+                with_item(*argument, |item| item.tokens(shared, state)).map_or_else(
+                    || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as3,
+                )
+            })
+            .collect();
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
+            callee: Box::new(callee),
+            args,
+        }))
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        match &self.type_item {
+            Some(type_item) => *type_item,
+            None => TypeItem::unbounded_boxed(),
+        }
+    }
+
+    fn item_equals(&self, other: &ItemRc) -> bool {
+        other
+            .as_item::<CallPropertyAvm2Item>()
+            .is_some_and(|other_item| {
+                self.is_void == other_item.is_void
+                    && objects_value_equals(self.receiver, other_item.receiver)
+                    && objects_value_equals(self.property_name, other_item.property_name)
+                    && self.arguments.len() == other_item.arguments.len()
+                    && self
+                        .arguments
+                        .iter()
+                        .zip(other_item.arguments.iter())
+                        .all(|(arg, other_arg)| objects_value_equals(*arg, *other_arg))
+            })
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
+}
+
+impl Avm2Item for CallPropertyAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for CallPropertyAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

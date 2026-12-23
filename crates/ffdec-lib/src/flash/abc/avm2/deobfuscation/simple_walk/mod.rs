@@ -34,6 +34,7 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::avm2::avm2_code::Avm2CodeDupExt;
 use crate::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes::remove_null_pushes;
 use crate::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes::remove_zero_jumps;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;

@@ -22,6 +22,7 @@ use ash_abc_core::structured::{Abc, MethodBody};
 use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_code::to_source_output::ToSourceParams;
+use crate::flash::abc::avm2::avm2_code::{Avm2CodeDupExt, Avm2CodeToSourceExt};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;

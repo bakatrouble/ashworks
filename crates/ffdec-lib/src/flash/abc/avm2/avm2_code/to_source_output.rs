@@ -15,17 +15,7 @@
 //! see `flash::configuration`).
 //! `DEBUG_MODE` is false upstream, so the debug
 //! prints are omitted.
-
-use std::cell::RefCell;
-
-use crate::flash::abc::types::traits::trait_convert::hook_install::install_shared_hooks;
-use crate::graph::graph_target_item::GraphTargetItem;
-use std::collections::{HashMap, HashSet};
-use std::rc::Rc;
-use std::sync::atomic::Ordering;
-
-use ash_abc_core::structured::{Abc, MethodBody};
-
+use super::Avm2Code;
 use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::convert_exception::ConvertException;
@@ -33,12 +23,33 @@ use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behavior_for};
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-
+use crate::flash::abc::types::traits::trait_convert::hook_install::install_shared_hooks;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
-
-use super::Avm2Code;
+use ash_abc_core::structured::{Abc, MethodBody};
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+use std::sync::atomic::Ordering;
+/// Dialect-side source output on [`Avm2Code`].
+pub trait Avm2CodeToSourceExt {
+    /// Java `toSourceOutput`.
+    fn to_source_output(&mut self, params: &mut ToSourceParams<'_>)
+    -> Result<(), ConvertException>;
+    /// One source-output step (Java `toSourceOutput`
+    /// statement arm).
+    fn emit_next_source_statement(
+        &mut self,
+        params: &mut ToSourceParams<'_>,
+        visited: &mut [bool],
+        local_data: &mut LocalDataParts,
+        code_rc: &Rc<Avm2Code>,
+        ip: &mut usize,
+        end: usize,
+    ) -> Result<StepOutcome, ConvertException>;
+}
 use super::TO_SOURCE_LIMIT;
 use super::kill_segment::{KillAction, kill_action};
 use super::new_function_name::new_function_name_segment;
@@ -128,14 +139,14 @@ pub struct ToSourceParams<'a> {
 }
 
 /// Outcome of one source-output step.
-enum StepOutcome {
+pub enum StepOutcome {
     Advance,
     Break,
 }
 
-impl Avm2Code {
+impl Avm2CodeToSourceExt for Avm2Code {
     /// Java `toSourceOutput`.
-    pub fn to_source_output(
+    fn to_source_output(
         &mut self,
         params: &mut ToSourceParams<'_>,
     ) -> Result<(), ConvertException> {

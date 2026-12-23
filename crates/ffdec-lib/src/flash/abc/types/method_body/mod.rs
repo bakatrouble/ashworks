@@ -53,6 +53,7 @@ use ash_abc_core::structured::Abc;
 use ash_abc_core::structured::{MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::avm2::avm2_code::Avm2CodeRemoveTrapsExt;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
 use crate::flash::abc::avm2::deobfuscation::push_false_if_false;

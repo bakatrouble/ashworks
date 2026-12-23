@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! IR-only stack value carrier (step-7 flip):
+//! flipped print handlers push computation results
+//! (ternar/short-circuit) onto the translate stack as
+//! IR expressions; instruction handlers still consume
+//! legacy boxes, so the value rides in a minimal item
+//! whose `recorded_ir` is authoritative (production
+//! conversion contexts honor it — see
+//! `ir::convert::convert_expr`). Deleted with the
+//! legacy stack in S4.
+
+use crate::graph_target_item::GraphTargetItem;
+use crate::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
+use crate::ir::Stmt;
+use crate::item_arena::ItemArena;
+use crate::item_arena::ItemId;
+use crate::item_arena::ItemRc;
+use crate::item_tokens::ItemTokens;
+use crate::item_tokens::shared_is_as3;
+use crate::model::local_data::{RenderState, SharedContext};
+use crate::simple_value::SimpleValue;
+use crate::type_item::TypeItem;
+
+/// Placeholder item carrying only recorded IR.
+#[derive(Debug)]
+pub struct IrOnlyItem {
+    base: TargetBase,
+    /// Recorded statements for statement-level items
+    /// (step-7 flip bridge for AS2 container emission;
+    /// honored by `ir::convert::stmt::convert_stmt`).
+    pub recorded_stmts: Option<Vec<Stmt>>,
+}
+
+impl IrOnlyItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
+        Self {
+            base: self.base.clone(),
+            recorded_stmts: self.recorded_stmts.clone(),
+        }
+    }
+}
+
+impl IrOnlyItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            recorded_stmts: self.recorded_stmts.clone(),
+        }
+    }
+}
+
+impl IrOnlyItem {
+    /// Constructs an empty carrier (recorded IR is set
+    /// by the pushing stack helper).
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            base: TargetBase::new(None, None, None, PRECEDENCE_PRIMARY, None),
+            recorded_stmts: None,
+        }
+    }
+
+    /// Constructs a statement carrier (AS2 container
+    /// emission bridge).
+    #[must_use]
+    pub fn new_stmts(stmts: Vec<Stmt>) -> Self {
+        let mut item = Self::new();
+        if let Some(Stmt::Expr(expr)) = stmts.first() {
+            item.base.recorded_ir = Some(expr.clone());
+        }
+        item.recorded_stmts = Some(stmts);
+        item
+    }
+}
+
+impl Default for IrOnlyItem {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SimpleValue for IrOnlyItem {
+    fn is_simple_value(&self) -> bool {
+        // Never renders as a simple legacy value; the
+        // recorded IR decides downstream.
+        false
+    }
+}
+
+impl GraphTargetItem for IrOnlyItem {
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let acc = ItemTokens::empty(shared_is_as3(self.base().dialect.as_deref(), shared, state));
+        // IR-only carrier: never rendered on the legacy
+        // path (converted before printing).
+        acc
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn item_equals(&self, other: &ItemRc) -> bool {
+        other
+            .as_item::<IrOnlyItem>()
+            .is_some_and(|other_item| other_item.base.recorded_ir == self.base.recorded_ir)
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
+}
+
+impl PartialEq for IrOnlyItem {
+    fn eq(&self, other: &Self) -> bool {
+        self.base.recorded_ir == other.base.recorded_ir
+            && self.recorded_stmts == other.recorded_stmts
+    }
+}
+
+impl Eq for IrOnlyItem {}

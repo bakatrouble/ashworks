@@ -1,0 +1,264 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Item-search helpers of `Graph` (split of `Graph.java`):
+//! unresolved-pop / stack-operation scans and the
+//! continues-command search. See `print_helpers.rs` for the
+//! module-level porting notes.
+
+use crate::block::{block_subs_ref, is_block_item, with_block_subs_mut};
+use crate::graph_target_item::helpers::visit_recursively;
+use crate::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::ir::node::Node;
+use crate::ir::query::children;
+use crate::ir::{ExprKind, ExprRef, Stmt};
+use crate::item_arena::ItemId;
+use crate::item_arena::current_arena;
+use crate::item_arena::with_item;
+use crate::model::continue_item::ContinueItem;
+use crate::model::pop_item::PopItem;
+use crate::model::push_item::PushItem;
+use crate::unit_arena::must_rc;
+
+/// Visitor adapter recording the first matching item (Java
+/// anonymous `AbstractGraphTargetVisitor` searches).
+struct SearchFlag<'a, F: Fn(ItemId) -> bool> {
+    found: &'a mut bool,
+    pred: F,
+}
+
+impl<F: Fn(ItemId) -> bool> GraphTargetVisitorInterface for SearchFlag<'_, F> {
+    fn visit(&mut self, item: ItemId) -> bool {
+        if (self.pred)(item) {
+            *self.found = true;
+            false
+        } else {
+            true
+        }
+    }
+}
+
+#[must_use]
+pub fn contains_pop_items(list: &[ItemId]) -> bool {
+    contains_pop_id(list.iter().copied())
+}
+
+#[must_use]
+pub fn contains_pop_items_nodes(list: &[Node]) -> bool {
+    list.iter().any(|node| contains_pop_items(&[node.id()]))
+}
+
+fn contains_pop_id(items: impl Iterator<Item = ItemId>) -> bool {
+    fn is_unresolved_pop(item: ItemId) -> bool {
+        with_item(item, |item| {
+            item.as_item::<PopItem>()
+                .is_some_and(|pop| pop.resolved_value.is_none())
+        })
+        .unwrap_or_default()
+    }
+    for item in items {
+        if is_unresolved_pop(item) {
+            return true;
+        }
+        let mut found = false;
+        let item_rc = must_rc(item);
+        visit_recursively(
+            &item_rc,
+            &mut SearchFlag {
+                found: &mut found,
+                pred: is_unresolved_pop,
+            },
+        );
+        if found {
+            return true;
+        }
+    }
+    false
+}
+
+#[must_use]
+pub fn contains_stack_operations(expression: ItemId) -> bool {
+    fn is_stack_op(item: ItemId) -> bool {
+        with_item(item, |item| {
+            item.as_item::<PushItem>().is_some()
+                    // BranchStackResistant: no ported implementors yet.
+                    || item.as_item::<PopItem>()
+                        .is_some_and(|pop| pop.resolved_value.is_none())
+        })
+        .unwrap_or_default()
+    }
+    if is_stack_op(expression) {
+        return true;
+    }
+    let mut found = false;
+    let expression_rc = must_rc(expression);
+    visit_recursively(
+        &expression_rc,
+        &mut SearchFlag {
+            found: &mut found,
+            pred: is_stack_op,
+        },
+    );
+    found
+}
+
+#[must_use]
+pub fn item_tree_contains_push(item: ItemId) -> bool {
+    fn is_push(candidate: ItemId) -> bool {
+        with_item(candidate, |item| item.as_item::<PushItem>().is_some()).unwrap_or_default()
+    }
+    if is_push(item) {
+        return true;
+    }
+    let mut found = false;
+    let item_rc = must_rc(item);
+    visit_recursively(
+        &item_rc,
+        &mut SearchFlag {
+            found: &mut found,
+            pred: is_push,
+        },
+    );
+    found
+}
+
+#[must_use]
+pub fn count_continues_commands(commands: &[ItemId], loop_id: i64) -> usize {
+    let Some(arena) = current_arena() else {
+        return 0;
+    };
+    let mut count = 0;
+    for id in commands {
+        let arena_ref = arena.borrow();
+        let item = arena_ref.get(*id);
+        if let Some(cont) = item.as_item::<ContinueItem>()
+            && cont.loop_id == loop_id
+        {
+            count += 1;
+        }
+        if is_block_item(*id)
+            && let Some(subs) = block_subs_ref(*id)
+        {
+            // Recurse through reference subs (read-only count;
+            // Java `Block.getSubs()` is a live view).
+            for sub in &subs {
+                count += count_continues_commands(sub, loop_id);
+            }
+        }
+    }
+    count
+}
+
+pub fn insert_into_first_continue_list(
+    commands: &mut Vec<ItemId>,
+    loop_id: i64,
+    items: Vec<ItemId>,
+) -> bool {
+    let Some(arena) = current_arena() else {
+        return false;
+    };
+    for idx in 0..commands.len() {
+        let id = commands[idx];
+        let is_continue = arena
+            .borrow()
+            .get(id)
+            .as_item::<ContinueItem>()
+            .is_some_and(|cont| cont.loop_id == loop_id);
+        if is_continue {
+            let at = commands.len() - 1;
+            for (offset, new_item) in items.into_iter().enumerate() {
+                commands.insert(at + offset, new_item);
+            }
+            return true;
+        }
+        if is_block_item(id) {
+            let mut sub_lists: Vec<Vec<ItemId>> = {
+                let mut arena = arena.borrow_mut();
+                with_block_subs_mut(arena.get_mut(id), |subs| {
+                    subs.iter().map(|s| (**s).clone()).collect()
+                })
+                .unwrap_or_default()
+            };
+            let mut inserted = false;
+            for sub in &mut sub_lists {
+                if insert_into_first_continue_list(sub, loop_id, items.clone()) {
+                    inserted = true;
+                    break;
+                }
+            }
+            if !sub_lists.is_empty() {
+                let mut arena = arena.borrow_mut();
+                with_block_subs_mut(arena.get_mut(id), |subs| {
+                    for (dst, src) in subs.iter_mut().zip(sub_lists) {
+                        **dst = src;
+                    }
+                });
+            }
+            if inserted {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+#[must_use]
+pub fn contains_pop_items_stmt(list: &[Stmt]) -> bool {
+    fn expr_has_pop(expr: &ExprRef, seen: &mut std::collections::HashSet<usize>) -> bool {
+        let ptr = std::rc::Rc::as_ptr(expr).cast::<()>() as usize;
+        if !seen.insert(ptr) {
+            return false;
+        }
+        if matches!(expr.kind, ExprKind::Pop(None, _)) {
+            return true;
+        }
+        children(expr)
+            .into_iter()
+            .any(|child| expr_has_pop(&child, seen))
+    }
+    fn list_has_pop(list: &[Stmt], seen: &mut std::collections::HashSet<usize>) -> bool {
+        list.iter().any(|stmt| {
+            matches!(stmt, Stmt::Pop(None, _))
+                || stmt
+                    .direct_exprs()
+                    .iter()
+                    .any(|expr| expr_has_pop(expr, seen))
+                || stmt.subs().iter().any(|sub| list_has_pop(sub, seen))
+        })
+    }
+    list_has_pop(list, &mut std::collections::HashSet::new())
+}
+
+#[must_use]
+pub fn count_continues_commands_stmt(commands: &[Stmt], loop_id: i64) -> usize {
+    let mut count = 0;
+    for item in commands {
+        if matches!(item, Stmt::Continue { loop_id: id, .. } if *id == loop_id) {
+            count += 1;
+        }
+        for sub in item.subs() {
+            count += count_continues_commands_stmt(sub, loop_id);
+        }
+    }
+    count
+}
+
+pub fn insert_into_first_continue_list_stmt(
+    commands: &mut Vec<Stmt>,
+    loop_id: i64,
+    items: Vec<Stmt>,
+) -> bool {
+    for index in 0..commands.len() {
+        if matches!(&commands[index], Stmt::Continue { loop_id: id, .. } if *id == loop_id) {
+            let at = commands.len() - 1;
+            for (offset, new_item) in items.into_iter().enumerate() {
+                commands.insert(at + offset, new_item);
+            }
+            return true;
+        }
+        for sub in commands[index].subs_mut() {
+            if insert_into_first_continue_list_stmt(sub, loop_id, items.clone()) {
+                return true;
+            }
+        }
+    }
+    false
+}

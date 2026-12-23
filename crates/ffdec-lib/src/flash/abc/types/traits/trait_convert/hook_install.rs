@@ -9,8 +9,12 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::MethodBody;
 
+use crate::flash::abc::avm2::avm2_code::Avm2CodeToGraphExt;
 use crate::flash::abc::types::method_body::convert_method_body;
 use crate::graph::avm2_code::Avm2Code;
+use crate::graph::avm2_code::to_graph_target_items_inputs::{
+    ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
+};
 use crate::graph::convert_data::ConvertData;
 use crate::graph::model::local_data::SharedContext;
 use crate::graph::trait_convert_hooks::{
@@ -47,6 +51,15 @@ impl TraitConvertHooks for FlashTraitConvertHooks {
         inputs: &ConvertMethodBodyInputs<'_>,
     ) -> (MethodBody, Avm2Code, Vec<String>) {
         convert_method_body(inputs)
+    }
+
+    fn to_graph_items(
+        &self,
+        code: &mut Avm2Code,
+        inputs: &ToGraphTargetItemsInputs,
+        outputs: &mut ToGraphTargetItemsOutputs,
+    ) -> crate::ir::Body {
+        code.to_graph_target_items(inputs, outputs)
     }
 }
 

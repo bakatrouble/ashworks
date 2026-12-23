@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Default `getNeededSources` body (Java
+//! `GraphTargetItem.getNeededSources`): `(src, pos)`,
+//! then `moreSrc`, then the wrapped value's. Shared
+//! by the trait default and the `BinaryOpItem`
+//! override (Java `super.getNeededSources()`).
+
+use crate::graph_source_item_pos::GraphSourceItemPos;
+use crate::graph_target_item::target_base::TargetBase;
+
+use crate::item_arena::item_rc;
+
+/// See module doc.
+#[must_use]
+pub fn default_needed_sources(item: &TargetBase) -> Vec<GraphSourceItemPos> {
+    let mut ret: Vec<GraphSourceItemPos> = Vec::new();
+    if let Some(src) = &item.src {
+        ret.push(GraphSourceItemPos::new(*src, item.pos));
+    }
+    ret.extend(
+        item.more_src
+            .iter()
+            .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
+    );
+    if let Some(value_id) = item.value
+        && let Some(rc) = item_rc(value_id)
+    {
+        ret.extend(rc.get_needed_sources());
+    }
+    ret
+}

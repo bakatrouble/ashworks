@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Identity-walk ports (split of `format_property`):
+//! Java `AVM2Item.isIdentical` reference unwrapping
+//! through local registers / duplicates, the shared
+//! `same_item_object` identity predicate, and the
+//! `mustStayIntact1/2` statics. See `format_property`
+//! for the `mustStayIntact*` deferral note.
+
+use crate::avm2_model::local_reg_avm2_item::LocalRegAvm2Item;
+use crate::item_arena::ItemId;
+use crate::item_arena::must_with_item;
+use crate::item_arena::with_item;
+use crate::model::duplicate_item::DuplicateItem;
+use crate::model::duplicate_source_item::DuplicateSourceItem;
+use crate::model::push_item::PushItem;
+use crate::model::set_temporary_item::SetTemporaryItem;
+use crate::model::temporary_item::TemporaryItem;
+use crate::unit_arena::must_rc;
+
+/// Gets through duplicate items by arena id (Java
+/// `getThroughDuplicate` for the wrapper items that
+/// override it: `DuplicateItem`, `DuplicateSourceItem`,
+/// `PushItem`, `SetTemporaryItem`, `TemporaryItem` —
+/// each delegates to its wrapped value).
+#[must_use]
+pub fn through_duplicate_id(item: ItemId) -> ItemId {
+    let mut current = item;
+    loop {
+        let next = with_item(current, |item| {
+            item.as_item::<DuplicateItem>()
+                .and_then(DuplicateItem::value)
+                .or_else(|| {
+                    item.as_item::<DuplicateSourceItem>()
+                        .and_then(DuplicateSourceItem::value)
+                })
+                .or_else(|| item.as_item::<PushItem>().and_then(PushItem::value))
+                .or_else(|| {
+                    item.as_item::<SetTemporaryItem>()
+                        .and_then(SetTemporaryItem::value)
+                })
+                .or_else(|| {
+                    item.as_item::<TemporaryItem>()
+                        .and_then(TemporaryItem::value)
+                })
+        })
+        .flatten();
+        match next {
+            Some(inner_id) => current = inner_id,
+            None => break,
+        }
+    }
+    current
+}
+
+/// Unwraps one local-register step by arena id (Java
+/// `isIdentical` / `compareSame` loops:
+/// `computedValue.getThroughNotCompilable()
+/// .getThroughDuplicate()` while the item is a
+/// `LocalRegAVM2Item` with a computed value).
+fn reg_step_id(current: ItemId) -> Option<ItemId> {
+    let computed = with_item(current, |item| {
+        item.as_item::<LocalRegAvm2Item>()
+            .and_then(|reg| reg.computed_value)
+    })
+    .flatten()?;
+    match must_with_item(computed, |item| item.get_through_not_compilable(computed)) {
+        None => Some(through_duplicate_id(computed)),
+        Some(through) if through == computed => Some(through_duplicate_id(computed)),
+        Some(through) => Some(through_duplicate_id(through)),
+    }
+}
+
+/// Unwraps a local-register chain by arena id.
+#[must_use]
+pub fn unwrap_local_reg_chain_id(item: ItemId) -> ItemId {
+    let mut current = item;
+    while let Some(next) = reg_step_id(current) {
+        current = next;
+    }
+    current
+}
+
+/// Java `AVM2Item.isIdentical`: unwraps both sides
+/// through local registers (the other side additionally
+/// through duplicates first — Java asymmetry preserved)
+/// and compares by arena identity (same slot). Cloned
+/// subtrees live in distinct slots and compare unequal
+/// (the documented clone-identity limitation).
+#[must_use]
+pub fn items_are_identical(this_item: ItemId, other: ItemId) -> bool {
+    unwrap_local_reg_chain_id(this_item) == unwrap_local_reg_chain_id(through_duplicate_id(other))
+}
+
+/// Whether the target must stay intact (Java
+/// `mustStayIntact1`): unwraps coercion, then checks
+/// `ExceptionAVM2Item`.
+#[must_use]
+pub fn must_stay_intact1(target: ItemId) -> bool {
+    use crate::avm2_model::clauses::exception_avm2_item::ExceptionAvm2Item;
+
+    let uncoerced = must_with_item(target, |item| item.get_not_coerced(target));
+    must_rc(uncoerced).as_item::<ExceptionAvm2Item>().is_some()
+}
+
+/// Whether the target must stay intact (Java
+/// `mustStayIntact2`): unwraps coercion, then checks
+/// `NextValueAVM2Item`/`NextNameAVM2Item`.
+#[must_use]
+pub fn must_stay_intact2(target: ItemId) -> bool {
+    use crate::avm2_model::next_name_avm2_item::NextNameAvm2Item;
+    use crate::avm2_model::next_value_avm2_item::NextValueAvm2Item;
+
+    let uncoerced = must_with_item(target, |item| item.get_not_coerced(target));
+    let uncoerced_rc = must_rc(uncoerced);
+    uncoerced_rc.as_item::<NextValueAvm2Item>().is_some()
+        || uncoerced_rc.as_item::<NextNameAvm2Item>().is_some()
+}

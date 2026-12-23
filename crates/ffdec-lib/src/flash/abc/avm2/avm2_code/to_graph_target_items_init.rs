@@ -16,6 +16,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 
 use super::Avm2Code;
+use super::execute::Avm2CodeExecuteExt;
 
 /// Register-map seeding of
 /// `to_graph_target_items::Avm2Code::to_graph_target_items`.

@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! `isDowncast`/`isAssignableTo` of `CoerceAVM2Item`
+//! (split of `coerce_avm2_item` for the layout limit;
+//! CoerceAVM2Item.java:154-209).
+
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use ash_abc_core::structured::Abc;
+
+use crate::abc_indexing::{AbcIndexing, ClassIndexRec};
+use crate::avm2_constant_pool::Avm2ConstantPool;
+use crate::item_arena::ItemId;
+use crate::item_arena::must_with_item;
+use crate::item_arena::with_item;
+use crate::model::and_or_items::AndItem;
+use crate::model::and_or_items::OrItem;
+use crate::model::ternar_op_item::TernarOpItem;
+use crate::type_item::TypeItem;
+use crate::unit_arena::must_rc;
+use ffdec_swf::dotted_chain::DottedChain;
+
+/// Whether coercing `value` to `type_item` is a
+/// downcast (Java `isDowncast`, CoerceAVM2Item.java:154-182).
+/// Documented adaptation: the class lookup tries the
+/// local ABC position first, then the null-ABC name
+/// scan (Java `findClass(valueType, null, null)` keys
+/// on type+package only).
+pub fn is_downcast(
+    abc_index: Option<&AbcIndexing>,
+    value: ItemId,
+    value_type: ItemId,
+    type_item: ItemId,
+    abc: Option<&Rc<Abc>>,
+) -> bool {
+    let Some(abc_index) = abc_index else {
+        return false;
+    };
+    let Some(value_type_name_owned) = with_item(value_type, |item| {
+        item.as_item::<TypeItem>().map(|t| t.full_type_name.clone())
+    })
+    .flatten() else {
+        return false;
+    };
+    let Some(type_name_owned) = with_item(type_item, |item| {
+        item.as_item::<TypeItem>().map(|t| t.full_type_name.clone())
+    })
+    .flatten() else {
+        return false;
+    };
+    let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
+    if must_rc(not_coerced).as_item::<OrItem>().is_some()
+        || must_rc(not_coerced).as_item::<AndItem>().is_some()
+        || must_rc(not_coerced).as_item::<TernarOpItem>().is_some()
+    {
+        // AS3 gives them any type.
+        return false;
+    }
+    let type_name = &type_name_owned;
+    let value_type_name = &value_type_name_owned;
+    if type_name == value_type_name || type_name.to_raw_string() == "Object" {
+        return false;
+    }
+    if value_type_name.to_raw_string() == "Class" {
+        // `new` on a Class value gives any type.
+        return false;
+    }
+    if value_type_name.to_raw_string() == "Object" {
+        return true;
+    }
+    let abc_pos = abc.and_then(|abc| abc_index.abc_pos_of(abc));
+    let value_type_str = value_type_name.to_string();
+    let Some(ci) = abc_index
+        .find_class(&value_type_str, abc_pos, None)
+        .or_else(|| abc_index.find_class(&value_type_str, None, None))
+        .cloned()
+    else {
+        return false;
+    };
+    let mut visited = HashSet::new();
+    let assignable = is_assignable_to(abc_index, &ci, type_name, &mut visited);
+    assignable == Some(false)
+}
+
+/// Whether a class is a type or one of its subtypes
+/// (Java `isAssignableTo`, CoerceAVM2Item.java:191-209);
+/// `None` = part of the hierarchy unknown. The
+/// visited set keys on `(abc_pos, index)` (Java
+/// `ClassIndex` equality also compares parent/script).
+fn is_assignable_to(
+    abc_index: &AbcIndexing,
+    ci: &ClassIndexRec,
+    type_name: &DottedChain,
+    visited: &mut HashSet<(usize, usize)>,
+) -> Option<bool> {
+    if !visited.insert((ci.abc_pos, ci.index)) {
+        return Some(false);
+    }
+    let abc_rc = abc_index.abcs().get(ci.abc_pos)?.clone();
+    let instance = abc_rc.instances.get(ci.index)?;
+    let pool = Avm2ConstantPool::new(abc_rc.clone());
+    let own_name = pool.multiname_get_name_with_namespace(
+        i32::try_from(instance.name).unwrap_or(0),
+        &HashSet::new(),
+        false,
+    );
+    if *type_name == own_name {
+        return Some(true);
+    }
+    let mut supers: Vec<u32> = Vec::new();
+    if instance.super_name > 0 {
+        supers.push(instance.super_name);
+    }
+    supers.extend(instance.interfaces.iter().copied());
+    let mut unknown = false;
+    for sup in supers {
+        let super_name = pool.multiname_get_name_with_namespace(
+            i32::try_from(sup).unwrap_or(0),
+            &HashSet::new(),
+            false,
+        );
+        if *type_name == super_name {
+            return Some(true);
+        }
+        let super_str = super_name.to_string();
+        let Some(sci) = abc_index
+            .find_class(&super_str, Some(ci.abc_pos), None)
+            .or_else(|| abc_index.find_class(&super_str, None, None))
+            .cloned()
+        else {
+            unknown = true;
+            continue;
+        };
+        match is_assignable_to(abc_index, &sci, type_name, visited) {
+            None => unknown = true,
+            Some(true) => return Some(true),
+            Some(false) => {}
+        }
+    }
+    if unknown { None } else { Some(false) }
+}

@@ -14,6 +14,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
+use ffdec_lib::flash::abc::avm2::avm2_code::Avm2CodeToGraphExt;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::method_body::panic_message;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;

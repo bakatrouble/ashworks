@@ -33,6 +33,7 @@ use std::fmt::Write as _;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::traits::trait_convert::ScriptPack;
+use crate::flash::abc::types::traits::trait_convert::script_pack::ScriptPackExt;
 use crate::flash::exporters::binary_data_exporter::export_binary_data;
 use crate::flash::exporters::exported_file::{
     ExportedFile, character_export_file_name, make_file_name,

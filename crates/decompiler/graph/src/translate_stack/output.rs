@@ -1,0 +1,320 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Output mechanics of `TranslateStack` (split of
+//! `TranslateStack.java`): `push`/`pop`, `popFromOutput`,
+//! `moveToStack`, `addToOutput`, `finishBlock`, `allowSwap`.
+
+use crate::avm2_model::clauses::exception_avm2_item::ExceptionAvm2Item;
+use crate::avm2_model::new_activation_avm2_item::NewActivationAvm2Item;
+use crate::graph_target_item::GraphTargetItem;
+use crate::item_enum::GraphItem;
+
+use crate::ir::ExprRef;
+use crate::ir::node::Node;
+use crate::item_arena::ItemId;
+use crate::model::exit_item::is_exit_item;
+use crate::model::has_temp_index::HasTempIndex;
+use crate::model::pop_item::PopItem;
+use crate::model::push_item::PushItem;
+use crate::model::script_end_item::ScriptEndItem;
+use crate::model::set_temporary_item::SetTemporaryItem;
+use crate::model::temporary_item::TemporaryItem;
+use crate::translate_stack::TranslateStack;
+
+use super::sink::OutputSink;
+use crate::item_arena::alloc_current;
+use crate::item_arena::item_rc;
+use crate::model::shared_item::SharedItem;
+use crate::unit_arena::must_rc;
+
+impl TranslateStack {
+    /// `pop()` with the recorded IR counterpart (S3 dual-carry).
+    pub fn pop_entry_and_ir(&mut self) -> Option<(ItemId, Option<ExprRef>)> {
+        if !self.output_queue.is_empty() {
+            let old_queue: Vec<Node> = std::mem::take(&mut self.output_queue);
+            self.finish_block_connected(false);
+            if let Some(connected) = &mut self.connected_output {
+                connected.extend(old_queue);
+            }
+        }
+
+        if self.items.is_empty()
+            && let Some(mut connected) = self.connected_output.take()
+        {
+            self.move_nodes_to_stack(&mut connected);
+            self.connected_output = Some(connected);
+            if !self.items.is_empty() {
+                // Java: `return pop();` (recursive).
+                return self.pop_entry_and_ir();
+            }
+            if let Some(mut connected) = self.connected_output.take() {
+                let value = self.pop_from_connected_output(&mut connected, 0, true);
+                self.connected_output = Some(connected);
+                if let Some(value) = value {
+                    return Some((value, None));
+                }
+            }
+        }
+
+        // Flip seam: Java `pop()` recovers from the one
+        // aliased connected output list, which holds push
+        // items drained by earlier parts' `finishBlock`
+        // calls. In the flip those drained values live as
+        // `Stmt::Push` in the checked-out statement list;
+        // move its trailing push segment back (Java
+        // `moveToStack`) before underflowing to a pop item.
+        if self.items.is_empty()
+            && let Some(mut stmts) = self.connected_stmt_output.take()
+        {
+            self.move_push_stmts_to_stack(&mut stmts);
+            self.connected_stmt_output = Some(stmts);
+            if !self.items.is_empty() {
+                let ir = self.ir_items.pop().flatten();
+                let id = self.items.pop()?;
+                return Some((id, ir));
+            }
+        }
+
+        if self.path.is_some() && self.items.is_empty() {
+            // Java: oldpop = getPop(); pop = null; log; emptyPopCount++.
+            self.pop = None;
+            self.empty_pop_count += 1;
+            return Some((alloc_current(Box::new(PopItem::fresh_for_stack())), None));
+        }
+        self.heal_ir_alignment();
+        let ir = self.ir_items.pop().flatten();
+        let id = self.items.pop()?;
+        Some((id, ir))
+    }
+
+    /// Java `moveToStack(List)`: pushes the trailing push
+    /// segment's values (bottom-to-top) onto the stack.
+    pub fn move_to_stack(&mut self, output: &mut Vec<ItemId>) {
+        if !self.items.is_empty() {
+            return;
+        }
+        let mut start = output.len();
+        while start > 0 {
+            let id = output[start - 1];
+            let (is_shared, is_push) = {
+                let arena = self.arena.borrow();
+                let item = arena.get(id);
+                (
+                    item.is_shared_carrier(),
+                    item.as_item::<PushItem>().is_some(),
+                )
+            };
+            if !(is_shared || is_push) {
+                break;
+            }
+            start -= 1;
+        }
+        // The segment is the output tail: drain it in one
+        // pass (per-element `remove(start)` shifts are
+        // quadratic on long straight-line parts).
+        let segment: Vec<ItemId> = output.drain(start..).collect();
+        for id in segment {
+            let (is_shared, value_rc) = {
+                let arena = self.arena.borrow();
+                let item = arena.get(id);
+                (
+                    item.is_shared_carrier(),
+                    item.as_item::<PushItem>()
+                        .and_then(|push_item| push_item.base().value)
+                        .and_then(item_rc),
+                )
+            };
+            if is_shared {
+                // Already a bare value (finish_block put
+                // it back unwrapped); push the id as-is.
+                self.heal_ir_alignment();
+                let recorded = self.arena.borrow().get(id).base().recorded_ir.clone();
+                self.ir_items.push(recorded);
+                self.items.push(id);
+            } else if let Some(value_rc) = value_rc {
+                // Java pushes the value reference itself
+                // (`TranslateStack.moveToStack`); share the
+                // `Rc` instead of deep-cloning the tree.
+                self.push(alloc_current(Box::new(SharedItem::new(value_rc))));
+            }
+        }
+    }
+
+    /// Java `addToOutput(GraphTargetItem)`.
+    pub fn add_to_output(&mut self, item: ItemId) {
+        // Java: stack empty, or peek is ExceptionAVM2Item /
+        // NewActivationAVM2Item (TranslateStack.java:367-368;
+        // peek() only evaluated when the stack is non-empty
+        // by short-circuit, mirrored here; peek_ref avoids
+        // Java peek()'s fallback-item creation).
+        let peek_is_avm2_special = !self.items.is_empty()
+            && self.peek_ref_rc().is_some_and(|top| {
+                top.as_item::<ExceptionAvm2Item>().is_some()
+                    || top.as_item::<NewActivationAvm2Item>().is_some()
+            });
+        if self.items.is_empty() || peek_is_avm2_special {
+            match &mut self.connected_output {
+                Some(connected) => connected.push(Node::from_id(item)),
+                // Java NPEs without a connected output; Rust queues
+                // the item instead (documented guard).
+                None => self.output_queue.push(Node::from_id(item)),
+            }
+            return;
+        }
+        let is_exit = is_exit_item(item);
+        self.output_queue.push(Node::from_id(item));
+        if is_exit {
+            self.finish_block_connected(false);
+        }
+    }
+
+    /// Java `finishBlock(List)` (no-branch form).
+    pub fn finish_block(&mut self, output: &mut Vec<ItemId>) {
+        self.finish_block_make_branch(output, false);
+    }
+
+    /// Java `finishBlock(List, boolean)`.
+    pub fn finish_block_make_branch(&mut self, output: &mut Vec<ItemId>, make_branch: bool) {
+        if self.connected_output.is_none() {
+            return;
+        }
+        let mut target = OutputSink::Boxes(output);
+        self.finish_block_to_sink(&mut target, make_branch);
+    }
+
+    /// Internal finish against the owned connected output
+    /// (Java `finishBlock(connectedOutput)` call sites).
+    pub fn finish_block_connected(&mut self, make_branch: bool) {
+        let Some(mut connected) = self.connected_output.take() else {
+            return;
+        };
+        {
+            let mut target = OutputSink::Nodes(&mut connected);
+            self.finish_block_to_sink(&mut target, make_branch);
+        }
+        self.connected_output = Some(connected);
+    }
+
+    fn finish_block_to_sink(&mut self, output: &mut OutputSink<'_>, make_branch: bool) {
+        if self.do_no_push_items_to_output {
+            output.take_queue(&mut self.output_queue);
+            return;
+        }
+
+        let mut clen = output.len();
+        let mut is_exit = false;
+
+        if let Some(last) = self.output_queue.last()
+            && self.discards_stack(last.id())
+        {
+            is_exit = true;
+        }
+        if clen > 0 && output.is_script_end(clen - 1) {
+            clen -= 1;
+            is_exit |= !self.preserve_stack_on_script_end;
+        }
+        if clen > 0 && output.is_exit(clen - 1) {
+            is_exit = true;
+            clen -= 1;
+        }
+        if clen > 0 && output.is_break(clen - 1) {
+            clen -= 1;
+        }
+        if clen > 0 && output.is_continue(clen - 1) {
+            clen -= 1;
+        }
+
+        // Collect-then-splice: same order, one tail move.
+        let stack_ids: Vec<ItemId> = std::mem::take(&mut self.items);
+        let mut retained: Vec<ItemId> = Vec::new();
+        let mut wrapped: Vec<ItemId> = Vec::new();
+        for id in stack_ids {
+            let (resistant, not_pop) = {
+                let arena = self.arena.borrow();
+                let item = arena.get(id);
+                (
+                    make_branch && is_branch_stack_resistant(id),
+                    item.as_item::<PopItem>().is_none(),
+                )
+            };
+            if resistant {
+                retained.push(id);
+                continue;
+            }
+            if not_pop {
+                let item = self.arena.borrow_mut().take_or_clone(id);
+                let wrapped_box = if is_exit {
+                    item
+                } else {
+                    GraphItem::from(PushItem::new(alloc_current(item)))
+                };
+                wrapped.push(self.arena.borrow_mut().alloc(wrapped_box));
+            }
+        }
+        self.items = retained;
+        self.ir_items = vec![None; self.items.len()];
+        output.splice(clen, wrapped, &mut self.output_queue);
+    }
+
+    pub(super) fn discards_stack(&self, item: ItemId) -> bool {
+        let item_rc = must_rc(item);
+        is_exit_item(item)
+            && !(self.preserve_stack_on_script_end && item_rc.as_item::<ScriptEndItem>().is_some())
+    }
+
+    /// Java `allowSwap(List)` (active path only).
+    pub fn allow_swap(&mut self, output: &mut Vec<ItemId>) {
+        if !self.items.is_empty() {
+            return;
+        }
+        if output.len() < 3 {
+            return;
+        }
+        let len = output.len();
+        let (temp_value, temp_index_ok) = {
+            let arena = self.arena.borrow();
+            let Some(last_push) = arena.get(output[len - 1]).as_item::<PushItem>() else {
+                return;
+            };
+            let Some(last_value) = last_push.value().and_then(item_rc) else {
+                return;
+            };
+            let Some(temp_item) = last_value.as_item::<TemporaryItem>() else {
+                return;
+            };
+            let temp_value = temp_item.value();
+            let temp_index = temp_item.get_temp_index();
+            let set_temp_ok = arena
+                .get(output[len - 3])
+                .as_item::<SetTemporaryItem>()
+                .is_some_and(|set_temp| {
+                    set_temp.suffix() == "swap" && set_temp.get_temp_index() == temp_index
+                });
+            (temp_value, set_temp_ok)
+        };
+        if !temp_index_ok {
+            return;
+        }
+        let second_value = {
+            let arena = self.arena.borrow();
+            arena
+                .get(output[len - 2])
+                .as_item::<PushItem>()
+                .and_then(PushItem::value)
+        };
+        output.truncate(len - 3);
+        if let Some(second) = second_value {
+            self.push(second);
+        }
+        if let Some(temp) = temp_value {
+            self.push(temp);
+        }
+    }
+}
+
+pub fn is_branch_stack_resistant(item: ItemId) -> bool {
+    // Java: `p instanceof BranchStackResistant`. No ported item
+    // implements the marker yet (AS1/2 for..in items land with the
+    // action slice); register concrete types here as they land.
+    let _ = item;
+    false
+}

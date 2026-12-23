@@ -29,6 +29,7 @@ use std::collections::HashSet;
 /// `graph::trait_convert_hooks` with the hooks trait);
 /// re-exported here for the existing path.
 pub use crate::graph::trait_convert_hooks::ScriptPack;
+pub use source::ScriptPackSourceExt;
 use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
@@ -163,11 +164,31 @@ pub fn script_packs(
     packs
 }
 
-impl ScriptPack {
+/// Dialect-side `ScriptPack` behavior (the data type
+/// lives in `graph::trait_convert_hooks`).
+pub trait ScriptPackExt {
+    /// Class-path chain (Java `ClassPath`).
+    fn class_path_chain(&self) -> DottedChain;
+
+    /// Raw class path (Java `ScriptPack.getClassPath().toRawString()`).
+    fn class_path_raw(&self) -> String;
+
+    /// Printable class path (Java `ClassPath.toString()`).
+    fn class_path_printable(&self, used: &mut HashSet<String>, swf: Option<&Swf>) -> String;
+
+    /// Method ids of the pack (Java
+    /// `ScriptPack.getMethodInfos`).
+    fn get_method_infos(&self, method_infos: &mut Vec<MethodId>);
+
+    /// Export file name relative to the export directory
+    /// (Java `ScriptPack.getExportFile`).
+    fn export_file_name(&self, extension: &str, swf: Option<&Swf>) -> String;
+}
+
+impl ScriptPackExt for ScriptPack {
     /// Class-path chain (Java `ClassPath` =
     /// `packageStr.add(className, namespaceSuffix)`).
-    #[must_use]
-    pub fn class_path_chain(&self) -> DottedChain {
+    fn class_path_chain(&self) -> DottedChain {
         DottedChain::parse_no_suffix(Some(&self.package_name)).add(
             false,
             &self.script_name,
@@ -178,16 +199,14 @@ impl ScriptPack {
     /// Raw class path (Java
     /// `ScriptPack.getClassPath().toRawString()`,
     /// ClassPath.java:82-84).
-    #[must_use]
-    pub fn class_path_raw(&self) -> String {
+    fn class_path_raw(&self) -> String {
         self.class_path_chain().to_raw_string()
     }
 
     /// Printable class path (Java
     /// `ClassPath.toString()` = `toPrintableString`,
     /// ClassPath.java:73-75).
-    #[must_use]
-    pub fn class_path_printable(&self, used: &mut HashSet<String>, swf: Option<&Swf>) -> String {
+    fn class_path_printable(&self, used: &mut HashSet<String>, swf: Option<&Swf>) -> String {
         self.class_path_chain().to_printable_string(used, swf, true)
     }
 
@@ -195,7 +214,7 @@ impl ScriptPack {
     /// `ScriptPack.getMethodInfos`, ScriptPack.java:1100-1109):
     /// the script initializer first, then each pack
     /// trait with `TRAIT_UNKNOWN` at class index -1.
-    pub fn get_method_infos(&self, method_infos: &mut Vec<MethodId>) {
+    fn get_method_infos(&self, method_infos: &mut Vec<MethodId>) {
         let Some(script) = self
             .abc
             .scripts
@@ -230,8 +249,7 @@ impl ScriptPack {
     /// from the pack traits (`getPathPackage` /
     /// `getPathScriptName`); the port stores the same
     /// values on the pack at construction.
-    #[must_use]
-    pub fn export_file_name(&self, extension: &str, swf: Option<&Swf>) -> String {
+    fn export_file_name(&self, extension: &str, swf: Option<&Swf>) -> String {
         let package_path = DottedChain::parse_no_suffix(Some(&self.package_name)).to_file_path(swf);
         // Java `getExportFile` (ScriptPack.java:226-232)
         // sanitizes `getPathScriptName()`, which is

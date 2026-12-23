@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.NullAVM2Item`
+//! (`toSource` deferred with `AVM2SourceGenerator`).
+
+use std::hash::{Hash, Hasher};
+
+use crate::graph_target_item::GraphTargetItem;
+use std::rc::Rc;
+
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
+use crate::eval_value::EcmaValue;
+use crate::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
+use crate::item_tokens::ItemTokens;
+use crate::model::local_data::{RenderState, SharedContext};
+use crate::simple_value::SimpleValue;
+use crate::type_item::TypeItem;
+use ffdec_swf::dotted_chain::DottedChain;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::avm2_instructions::Avm2Instruction;
+use crate::item_arena::ItemArena;
+use crate::item_arena::ItemId;
+use crate::item_arena::ItemRc;
+use crate::item_arena::alloc_current;
+
+/// Null value item (Java `NullAVM2Item`).
+#[derive(Debug)]
+pub struct NullAvm2Item {
+    avm2: Avm2ItemBase,
+}
+
+impl NullAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+        }
+    }
+}
+
+impl NullAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+        }
+    }
+}
+
+impl NullAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
+        }
+    }
+}
+
+impl GraphTargetItem for NullAvm2Item {
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Null))
+    }
+
+    fn is_compile_time(&self) -> bool {
+        true
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some(EcmaValue::Null)
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::from_chain(DottedChain::null())))
+    }
+
+    fn item_equals(&self, other: &ItemRc) -> bool {
+        other.as_item::<NullAvm2Item>().is_some()
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
+}
+
+impl Avm2Item for NullAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for NullAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        true
+    }
+}
+
+impl PartialEq for NullAvm2Item {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for NullAvm2Item {}
+
+impl Hash for NullAvm2Item {
+    fn hash<H: Hasher>(&self, _state: &mut H) {
+        // Java hashCode() = 3 for all instances.
+    }
+}
+
+/// Java `hashCode()` = 3.
+#[must_use]
+pub fn java_hash_code() -> i32 {
+    3
+}

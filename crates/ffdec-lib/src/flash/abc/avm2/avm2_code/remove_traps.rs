@@ -18,6 +18,12 @@ use crate::flash::helpers::swf_decompiler_plugin::fire_avm2_code_remove_traps;
 
 use super::Avm2Code;
 
+/// Dialect-side trap removal on [`Avm2Code`].
+pub trait Avm2CodeRemoveTrapsExt {
+    /// Removes traps (Java `removeTraps`).
+    fn remove_traps(&mut self, args: RemoveTrapsInputs) -> i32;
+}
+
 /// Arguments for [`remove_traps`].
 pub struct RemoveTrapsInputs<'a> {
     pub body: &'a mut MethodBody,
@@ -30,10 +36,9 @@ pub struct RemoveTrapsInputs<'a> {
     pub path: &'a str,
 }
 
-impl Avm2Code {
+impl Avm2CodeRemoveTrapsExt for Avm2Code {
     /// Removes traps (Java `removeTraps`).
-    #[must_use]
-    pub fn remove_traps(&mut self, args: RemoveTrapsInputs) -> i32 {
+    fn remove_traps(&mut self, args: RemoveTrapsInputs) -> i32 {
         let RemoveTrapsInputs {
             body,
             abc,

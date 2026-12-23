@@ -1,0 +1,155 @@
+//! // SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.DefaultXMLNamespace`
+//! (`toSource` deferred with `AVM2SourceGenerator`).
+
+use std::rc::Rc;
+
+use crate::avm2_instructions::Avm2Instruction;
+use crate::graph_target_item::TargetBase;
+use crate::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{
+    Expr as As3Expr, ExprKind as As3ExprKind, Stmt as As3Stmt, StmtKind as As3StmtKind,
+};
+
+use crate::item_tokens::ItemTokens;
+use crate::model::local_data::{RenderState, SharedContext};
+use crate::simple_value::SimpleValue;
+use crate::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::graph_target_item::NOPRECEDENCE;
+use crate::graph_target_item::objects_value_equals;
+use crate::item_arena::ItemArena;
+use crate::item_arena::ItemId;
+use crate::item_arena::ItemRc;
+use crate::item_arena::with_item;
+
+/// Default-XML-namespace item (Java `DefaultXMLNamespace`).
+#[derive(Debug)]
+pub struct DefaultXmlNamespace {
+    avm2: Avm2ItemBase,
+    /// Namespace (Java `ns`).
+    pub ns: ItemId,
+}
+
+impl DefaultXmlNamespace {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            ns: arena.copy_subtree(self.ns),
+        }
+    }
+}
+
+impl DefaultXmlNamespace {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            ns: self.ns,
+        }
+    }
+}
+
+impl DefaultXmlNamespace {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        ns: ItemId,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, NOPRECEDENCE),
+            ns,
+        }
+    }
+
+    /// Java `hashCode()` (`97`-based over the namespace).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        97 * 7 + super::avm2_item::objects_hash_code(Some(self.ns))
+    }
+}
+
+use crate::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for DefaultXmlNamespace {
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.ns);
+    }
+
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let expr = with_item(self.ns, |item| item.tokens(shared, state)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::DefaultXmlNamespace(expr)))
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        // Stmt fragments render their own `;`.
+        false
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn item_equals(&self, other: &ItemRc) -> bool {
+        other
+            .as_item::<DefaultXmlNamespace>()
+            .is_some_and(|other_item| {
+                objects_value_equals(self.ns, other_item.ns)
+                    && match (&self.avm2.base.value, &other_item.avm2.base.value) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => objects_value_equals(*a, *b),
+                        _ => false,
+                    }
+            })
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
+}
+
+impl Avm2Item for DefaultXmlNamespace {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for DefaultXmlNamespace {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

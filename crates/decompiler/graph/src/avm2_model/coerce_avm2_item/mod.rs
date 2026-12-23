@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.CoerceAVM2Item`
+//! (`toSource` deferred with `AVM2SourceGenerator`;
+//! `isDowncast`/`isAssignableTo` ported over
+//! `LocalData.abc_index`, CoerceAVM2Item.java:154-209).
+
+pub mod downcast;
+
+use std::rc::Rc;
+
+use crate::avm2_instructions::Avm2Instruction;
+use crate::eval_value::EcmaValue;
+use crate::graph_target_item::{TargetBase, objects_value_equals};
+use crate::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::item_enum::GraphItem;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
+use crate::item_tokens::ItemTokens;
+use crate::model::local_data::{RenderState, SharedContext};
+use crate::model::unbounded_type_item::UnboundedTypeItem;
+use crate::simple_value::SimpleValue;
+use crate::type_item::TypeItem;
+
+use super::apply_type_avm2_item::ApplyTypeAvm2Item;
+use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code, render_item_empty};
+use super::integer_value_avm2_item::IntegerValueAvm2Item;
+use crate::item_arena::ItemArena;
+use crate::item_arena::ItemId;
+use crate::item_arena::ItemRc;
+use crate::item_arena::alloc_current;
+use crate::item_arena::item_rc;
+use crate::item_arena::must_with_item;
+use crate::item_arena::with_item;
+use crate::unit_arena::must_rc;
+
+/// Whether a return-type item equals the expected
+/// `TypeItem` (Java `TypeItem.equals`).
+fn return_type_is(item: ItemId, expected: &TypeItem) -> bool {
+    with_item(item, |item| {
+        item.as_item::<TypeItem>()
+            .is_some_and(|type_item| type_item.type_eq(expected))
+    })
+    .unwrap_or_default()
+}
+
+/// Coerce item (Java `CoerceAVM2Item`).
+#[derive(Debug)]
+pub struct CoerceAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Type (Java `typeObj`).
+    pub type_obj: ItemId,
+}
+
+impl CoerceAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            type_obj: arena.copy_subtree(self.type_obj),
+        }
+    }
+}
+
+impl CoerceAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            type_obj: self.type_obj,
+        }
+    }
+}
+
+impl CoerceAvm2Item {
+    /// Constructs the item (Java constructor; precedence
+    /// and wrapped value from the coerced value).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        value: ItemId,
+        type_obj: ItemId,
+    ) -> Self {
+        let precedence = with_item(value, GraphItem::get_precedence).unwrap_or_default();
+        Self {
+            avm2: Avm2ItemBase::new_with_value(
+                instruction,
+                line_start_ins,
+                precedence,
+                Some(value),
+            ),
+            type_obj,
+        }
+    }
+
+    /// The coerced value (Java base `value` field).
+    #[must_use]
+    pub fn get_value(&self) -> Option<ItemId> {
+        self.avm2.base.value
+    }
+
+    /// Java `hashCode()` (`67`-based over the type;
+    /// child hash via `objects_hash_code`, see
+    /// `avm2_item`).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        67 * 5 + objects_hash_code(Some(self.type_obj))
+    }
+}
+
+use crate::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for CoerceAvm2Item {
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.type_obj);
+        if let Some(value) = self.get_value() {
+            visitor.visit(value);
+        }
+    }
+
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        // Same for ConvertAVM2Item (upstream note).
+        let display_coerce;
+        let Some(value_id) = self.get_value() else {
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(""));
+        };
+        let Some(value) = item_rc(value_id) else {
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(""));
+        };
+        let value_return_type = value.return_type(value_id);
+        let type_name = render_item_empty(self.type_obj);
+        match type_name.as_str() {
+            "Boolean" => {
+                display_coerce = !return_type_is(value_return_type, &TypeItem::boolean());
+            }
+            "Number" => {
+                display_coerce = !return_type_is(value_return_type, &TypeItem::int())
+                    && !return_type_is(value_return_type, &TypeItem::number())
+                    && !return_type_is(value_return_type, &TypeItem::from_name(Some("uint")));
+            }
+            "float" => {
+                display_coerce = !return_type_is(value_return_type, &TypeItem::int())
+                    && !return_type_is(value_return_type, &TypeItem::from_name(Some("float")))
+                    && !return_type_is(value_return_type, &TypeItem::from_name(Some("uint")));
+            }
+            "int" => {
+                display_coerce = !return_type_is(value_return_type, &TypeItem::int());
+            }
+            "uint" => {
+                if return_type_is(value_return_type, &TypeItem::int())
+                    && let Some(int_value) = value.as_item::<IntegerValueAvm2Item>()
+                {
+                    display_coerce = int_value.value < 0;
+                } else {
+                    display_coerce =
+                        !return_type_is(value_return_type, &TypeItem::from_name(Some("uint")));
+                }
+            }
+            // "*" and "String" never display; the default
+            // arm displays only downcasts (Java `isDowncast`).
+            _ => {
+                display_coerce = downcast::is_downcast(
+                    shared.abc_index.as_deref(),
+                    value_id,
+                    value_return_type,
+                    self.type_obj,
+                    shared.abc.as_ref(),
+                );
+            }
+        }
+        if display_coerce {
+            let callee = with_item(self.type_obj, |item| item.tokens(shared, state)).map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
+            );
+            ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
+                callee: Box::new(callee),
+                args: vec![value.tokens(shared, state).expr_as3()],
+            }))
+        } else {
+            value.tokens(shared, state)
+        }
+    }
+
+    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
+        match self.get_value() {
+            Some(value) => must_with_item(value, |item| item.get_not_coerced(value)),
+            None => self_id,
+        }
+    }
+
+    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
+        match self.get_value() {
+            Some(value) => must_with_item(value, |item| item.get_not_coerced_no_dup(value)),
+            None => self_id,
+        }
+    }
+
+    fn is_compile_time(&self) -> bool {
+        let type_name = render_item_empty(self.type_obj);
+        match type_name.as_str() {
+            "String" | "Boolean" | "int" | "uint" | "Number" | "float" | "float4" => {
+                self.get_value().is_some_and(|__value_id| {
+                    with_item(__value_id, GraphItem::is_converted_compile_time).unwrap_or(false)
+                })
+            }
+            _ => false,
+        }
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        let value = self.get_value().and_then(item_rc)?;
+        let result = value.get_result()?;
+        let type_name = render_item_empty(self.type_obj);
+        match type_name.as_str() {
+            "String" => match result {
+                EcmaValue::Null | EcmaValue::Undefined => Some(EcmaValue::Null),
+                _ => Some(EcmaValue::Str(result.to_string_value())),
+            },
+            _ => Some(result),
+        }
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        let type_rc = must_rc(self.type_obj);
+        if type_rc.as_item::<UnboundedTypeItem>().is_some()
+            || type_rc.as_item::<ApplyTypeAvm2Item>().is_some()
+            || type_rc.as_item::<TypeItem>().is_some()
+        {
+            return self.type_obj;
+        }
+        alloc_current(Box::new(TypeItem::from_name(Some(&render_item_empty(
+            self.type_obj,
+        )))))
+    }
+
+    fn item_equals(&self, other: &ItemRc) -> bool {
+        other.as_item::<CoerceAvm2Item>().is_some_and(|other_item| {
+            objects_value_equals(self.type_obj, other_item.type_obj)
+                && match (self.get_value(), other_item.get_value()) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => objects_value_equals(a, b),
+                    _ => false,
+                }
+        })
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
+}
+
+impl Avm2Item for CoerceAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for CoerceAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

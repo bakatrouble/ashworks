@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.graph.model.SwapItem`.
+
+use std::rc::Rc;
+
+use crate::graph_target_item::GraphTargetItem;
+
+use crate::eval_value::EcmaValue;
+use crate::graph_target_dialect::GraphTargetDialect;
+use crate::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
+use crate::item_arena::ItemArena;
+use crate::item_arena::ItemId;
+use crate::item_arena::SourceId;
+use crate::simple_value::SimpleValue;
+use crate::type_item::TypeItem;
+
+/// Swap item (Java `SwapItem`).
+#[derive(Debug)]
+pub struct SwapItem {
+    base: TargetBase,
+}
+
+impl SwapItem {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
+        Self {
+            base: self.base.clone(),
+        }
+    }
+}
+
+impl SwapItem {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+        }
+    }
+}
+
+impl SwapItem {
+    /// Constructs a swap item (Java constructor).
+    #[must_use]
+    pub fn new(
+        dialect: Option<Rc<dyn GraphTargetDialect>>,
+        src: Option<SourceId>,
+        line_start_ins: Option<SourceId>,
+    ) -> Self {
+        Self {
+            base: TargetBase::new(dialect, src, line_start_ins, PRECEDENCE_PRIMARY, None),
+        }
+    }
+}
+
+impl SimpleValue for SwapItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl GraphTargetItem for SwapItem {
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some(EcmaValue::Null)
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
+}

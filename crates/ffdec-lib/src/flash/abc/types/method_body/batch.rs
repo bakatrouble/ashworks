@@ -29,6 +29,7 @@
 //! ACROSS bodies, never inside one graph. Each worker builds
 //! its own `Rc<Abc>` per chunk and returns only `Send` data:
 //! item count + rendered text, or the failure message.
+use crate::flash::abc::avm2::avm2_code::Avm2CodeToGraphExt;
 use crate::flash::abc::avm2::avm2_code::to_graph_target_items_inputs::{
     ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
 };
@@ -52,7 +53,6 @@ use std::rc::Rc;
 /// debug path only). Constant so sequential and
 /// parallel runs agree byte for byte.
 const BATCH_PATH: &str = "batch-decompile";
-
 /// Stack reservation for decompile workers.
 ///
 /// `printGraph` recursion is deep but finite:

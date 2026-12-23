@@ -15,6 +15,7 @@ path = "src/lib.rs"
 
 [dependencies]
 ffdec-swf = { workspace = true }
+ffdec-graph = { workspace = true }
 # Static enum dispatch for the closed GraphItem enum.
 enum_dispatch = { workspace = true }
 quick-xml = { workspace = true }

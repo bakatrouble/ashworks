@@ -1512,6 +1512,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "ffdec-graph"
+version = "0.1.0"
+dependencies = [
+ "ash-abc-core",
+ "ash-as2",
+ "ash-asc-parser",
+ "ash-ast",
+ "ash-ids",
+ "ash-print",
+ "enum_dispatch",
+ "ffdec-swf",
+ "genco-lang-avmasm",
+ "num-bigint",
+ "thiserror",
+]
+
+[[package]]
 name = "ffdec-lib"
 version = "0.1.0"
 dependencies = [
@@ -1527,6 +1544,7 @@ dependencies = [
  "ash-resolve",
  "ash-xfl",
  "enum_dispatch",
+ "ffdec-graph",
  "ffdec-swf",
  "flate2",
  "font-types",
