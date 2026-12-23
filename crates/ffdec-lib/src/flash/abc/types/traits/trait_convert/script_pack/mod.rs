@@ -179,16 +179,6 @@ pub(crate) fn is_package_kind(kind: i32) -> bool {
     kind == KIND_PACKAGE || kind == KIND_PACKAGE_INTERNAL
 }
 
-pub(crate) fn find_body_rc(
-    abc: &Rc<Abc>,
-    method_index: u32,
-) -> Option<Rc<ash_abc_core::structured::MethodBody>> {
-    abc.bodies
-        .iter()
-        .find(|body| body.method == method_index)
-        .map(|body| Rc::new(body.clone()))
-}
-
 /// Packs for one script (Java
 /// `ScriptInfo.getPacks` core; the pack cache
 /// is dropped).

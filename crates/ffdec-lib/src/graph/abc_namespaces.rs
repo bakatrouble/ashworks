@@ -133,3 +133,16 @@ pub fn find_class_namespace(abc: &Rc<Abc>, uri: &str, class_index: i32) -> Optio
     }
     None
 }
+
+/// Method body by method index, shared (Java
+/// `ScriptInfo` body lookup).
+#[must_use]
+pub fn find_body_rc(
+    abc: &Rc<Abc>,
+    method_index: u32,
+) -> Option<Rc<ash_abc_core::structured::MethodBody>> {
+    abc.bodies
+        .iter()
+        .find(|body| body.method == method_index)
+        .map(|body| Rc::new(body.clone()))
+}
