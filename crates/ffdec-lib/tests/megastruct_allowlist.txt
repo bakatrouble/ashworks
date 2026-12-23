@@ -78,70 +78,32 @@ mega:Avm2Code|graph/avm2_code/mod.rs|1|instruction array plus address index; met
 mega:Avm2ConstantPool|graph/avm2_constant_pool/mod.rs|1|constant-pool lookup service; name caches must stay coherent with the pool
 mega:Avm2Graph|flash/abc/avm2/graph/mod.rs|1|graph engine owning code/abc/body plus hook state; ~69 methods operate on the whole record, splitting fields breaks graph-construction invariants
 mega:Avm2LocalData|flash/abc/avm2_local_data/mod.rs|1|per-body local-data state bag threaded through print phases (Java LocalData port)
-mega:BevelFilter|flash/types/filters/bevel_filter.rs|1|SWF bevel filter wire record
-mega:BezierArea|flash/math/area/bezier_area.rs|1|geometry value computed from curve edges (2 fields); method-concentrated
-mega:BezierEdge|flash/math/bezier_edge.rs|1|bezier edge value type; control points are one geometric unit
 mega:BuiltGlyphs|flash/exporters/font_exporter/glyphs.rs|1|glyph collection record produced by font export
-mega:ButtonRecord|flash/types/button_record.rs|1|button record layout state
-mega:ClipEventFlags|flash/types/clip_event_flags.rs|1|flag word mirroring the Java ClipEventFlags type
 mega:CodeFormatting|flash/helpers/code_formatting.rs|1|shared code-formatting settings record
 mega:ComponentDefinition|flash/xfl/component_definition/mod.rs|1|XFL component definition record
 mega:ConvertData|graph/convert_data.rs|1|conversion context state (Java ConvertData port)
 mega:Converter|flash/xfl/converter/context.rs|1|XFL converter context: shared caches and options for the whole conversion
-mega:Curve|flash/xfl/morph_shape_tween.rs|1|morph-tween cubic record; coefficients form one geometric unit
-mega:DefineEditTextTag|flash/tags/define_edit_text_tag.rs|1|SWF DefineEditText wire record mirroring tag layout
-mega:DefineFont2Tag|flash/tags/define_font2_tag.rs|1|SWF DefineFont2 wire record mirroring tag layout
-mega:DefineFont3Tag|flash/tags/define_font3_tag.rs|1|SWF DefineFont3 wire record mirroring tag layout
-mega:DefineMorphShape2Tag|flash/tags/define_morph_shape2_tag.rs|1|SWF DefineMorphShape2 wire record mirroring tag layout
 mega:DepthCollapseWalk|flash/xfl/converter/timeline/depth_collapse.rs|1|walk-state context: seeded once and driven by methods accumulating owned depth-collapse state
-mega:DepthState|flash/timeline/depth_state.rs|1|timeline depth-placement state record
-mega:DottedChain|dotted_chain/mod.rs|1|pending dissolution in dotted_chain/mod.rs
 mega:EdgeWalk|flash/exporters/shape/shape_export_data.rs|1|shape-export walk state: seeded with style tables, driven by edge-walk methods
 mega:FastActionList|flash/action/fastactionlist/fast_action_list.rs|1|action arena plus index caches; methods maintain arena invariants
 mega:FinalProcessLocalData|graph/final_process_local_data.rs|1|final-process state record carried from graph finalization
-mega:FindIntersectState|flash/math/area/curve_find_intersect.rs|1|recursive subdivision state mutated per recursion level (s/t samples)
-mega:Frame|flash/timeline/frame.rs|1|timeline frame record
 mega:FunctionActionItem|graph/action_model/function_action_item/mod.rs|1|pending dissolution in graph/action_model/function_action_item/mod.rs
-mega:GenCommandTag|flash/tags/gen_command_tag.rs|1|SWF generic-command tag wire record
 mega:GetSetWalk|flash/abc/avm2/deobfuscation/get_set_walk.rs|1|deobfuscation walk-state context: seeded from execute args, driven by walk methods over owned accumulators
-mega:GradientBevelFilter|flash/types/filters/gradient_bevel_filter.rs|1|SWF gradient-bevel filter wire record
-mega:GradientGlowFilter|flash/types/filters/gradient_glow_filter.rs|1|SWF gradient-glow filter wire record
 mega:GraphPartMarkedArrayList|graph/graph_part_marked_array_list.rs|1|marked-part list container with marking invariants
 mega:HighlightData|graph/hilight/highlight_data.rs|1|highlight record payload
-mega:IggyExternalImage|flash/tags/profiles/iggy_external_image.rs|1|Iggy profile image tag wire record
 mega:InsTranslateCtx|flash/abc/avm2/instructions/ins_behavior/mod.rs|1|InsBehavior trait context: the trait contract passes one context to every instruction handler; splitting it changes the trait surface
-mega:LineStyle2|flash/types/line_style2.rs|1|SWF line-style wire record
 mega:LocalDataArea|graph/local_data_area.rs|1|AS2 local-data area state record
 mega:LoopDetector|graph/loop_detector/mod.rs|1|detector engine (1 field); method-concentrated
 mega:LoopLocalData|graph/loops/loop_local_data.rs|1|saved loop print state record
 mega:Loop|graph/loop_.rs|1|loop record (loop-head/continue/break parts)
 mega:Lower|graph/ir/lower/mod.rs|1|single-owner lowering engine (1 field, ~80 methods); behavior is method-concentrated, not field-bundled
 mega:Lower|graph/ir/lower_as2/mod.rs|1|single-owner lowering engine (1 field, ~80 methods); behavior is method-concentrated, not field-bundled
-mega:Matrix|flash/math/matrix.rs|1|2D affine matrix value type
-mega:MorphLineStyle2|flash/types/morph_line_style2.rs|1|SWF morph line-style wire record
 mega:NestedConvertKey|graph/avm2_model/new_function_avm2_item/mod.rs|1|pending dissolution in graph/avm2_model/new_function_avm2_item/mod.rs
-mega:NewWithPartsInputs|flash/tags/place_object3_tag/mod.rs|1|all-owned constructor parameter record for PlaceObject3Tag mirroring the Java constructor shape
-mega:ObjectType|flash/amf/amf3/types/object_type/mod.rs|1|AMF3 object model record with traversal methods
-mega:Order2Curve|flash/math/area/quadratic_curve.rs|1|quadratic coefficient record; coefficients are one geometric unit
-mega:Order3Curve|flash/math/area/cubic_curve.rs|1|cubic coefficient record; coefficients are one geometric unit
-mega:PackedBinaryData|flash/tags/base/packed_binary_data.rs|1|binary-data tag payload record
-mega:PixlImage|flash/tags/profiles/pixl_image.rs|1|Pixl profile image tag wire record
-mega:PlaceFields|flash/tags/place_object4_tag/mod.rs|1|field set decoded from one PlaceObject4 record
-mega:PlaceObject2Tag|flash/tags/place_object2_tag.rs|1|SWF PlaceObject2 wire record mirroring tag layout
-mega:PlaceObject3Tag|flash/tags/place_object3_tag/mod.rs|1|SWF PlaceObject3 wire record mirroring tag layout
-mega:PlaceObject4Tag|flash/tags/place_object4_tag/mod.rs|1|SWF PlaceObject4 wire record; 33 fields mirror the tag layout
 mega:PrintSession|graph/print/print_graph.rs|1|print walk session state seeded by print_session_setup and driven by the print loop
 mega:ReachabilityState|graph/reachability/reachability_state.rs|1|reachability state record
 mega:RegionCollect|graph/reachability/reachability_closure.rs|1|reachability region-collection state accumulated by closure walks
 mega:ShapePlaneWalk|flash/xfl/converter/shape_walk.rs|1|shape-plane conversion walk-state context driven by plane-walk methods
 mega:SourceGeneratorLocalData|graph/source_generator_local_data.rs|1|per-body source-generator state record (Java port)
-mega:SplitWalk|flash/types/shape_layers_split.rs|1|shape-layer split walk-state context driven by split methods
-mega:StyleChangeRecord|flash/types/shaperecords/style_change_record.rs|1|shape style-change record wire type
-mega:SwfInputStream|swf_input_stream/mod.rs|1|cursor stream: buffer/position/snapshot state mutated by 100+ read methods as one invariant unit
-mega:SwfOutputStream|flash/swf_output_stream/mod.rs|1|cursor stream: buffer/position state mutated by 100+ write methods as one invariant unit
-mega:Swf|swf/container.rs|1|SWF container record mirroring file layout
-mega:SynthesizedPlace|flash/timeline/depth_state_synth.rs|1|synthesized placement record derived from depth state
-mega:Tag|flash/tags/tag.rs|1|tag header record (id/name/length)
 mega:TargetBase|graph/graph_target_item/target_base.rs|1|shared base fields of graph target items (Java TargetBase port)
 mega:ToGraphTargetItemsInputs|graph/avm2_code/to_graph_target_items_inputs.rs|1|pending dissolution in graph/avm2_code/to_graph_target_items_inputs.rs
 mega:ToSourceParams|flash/abc/avm2/avm2_code/to_source_output.rs|1|source-generation parameter record threaded through emitters as one context
