@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `Order3.insert`/`addInstance`/
 //! `getHorizontalParams`/`split` statics split
-//! from `order3.rs` (Java `Order3`).
+//! from `cubic_curve.rs` (Java `Order3`).
 
-use crate::flash::math::area::order3::Order3CurveInputs;
+use crate::flash::math::area::cubic_curve::Order3CurveInputs;
 use std::rc::Rc;
 
+use super::cubic_curve::Order3Curve;
 use super::curve::{Curve, DECREASING};
-use super::order3::Order3Curve;
 use super::quadratic_equation::QuadraticEquation;
 use crate::numconv::wrap_usize_i32;
 

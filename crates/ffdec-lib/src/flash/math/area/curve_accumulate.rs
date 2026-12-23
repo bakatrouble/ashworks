@@ -17,7 +17,7 @@ impl Curve {
                     && curve.y > c.get_y_lo()
                     && curve.y < c.get_y_hi()
             }
-            Self::Order1(curve) => curve_accumulate_order1(curve, c),
+            Self::Order1(curve) => curve_accumulate_line_curve(curve, c),
             _ => self.accumulate_crossings_default(c),
         }
     }
@@ -80,7 +80,7 @@ impl Curve {
     }
 }
 
-fn curve_accumulate_order1(curve: &super::order1::Order1Curve, c: &mut Crossings) -> bool {
+fn curve_accumulate_line_curve(curve: &super::line_curve::Order1Curve, c: &mut Crossings) -> bool {
     let xlo = c.get_x_lo();
     let ylo = c.get_y_lo();
     let xhi = c.get_x_hi();

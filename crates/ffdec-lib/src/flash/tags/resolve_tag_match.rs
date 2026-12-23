@@ -309,7 +309,7 @@ pub(crate) fn resolve_tag_match(stub: &TagStub) -> ResolvedTag {
     if let Some(resolved) = resolve_tag_match_deferred(stub) {
         return resolved;
     }
-    if let Some(resolved) = super::resolve_tag_group_a::resolve_tag_group_a(stub, data.clone()) {
+    if let Some(resolved) = super::resolve_simple_tags::resolve_simple_tags(stub, data.clone()) {
         return resolved;
     }
     if let Some(resolved) = resolve_tag_group_b(stub, data.clone()) {

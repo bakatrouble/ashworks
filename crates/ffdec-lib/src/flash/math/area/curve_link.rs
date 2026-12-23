@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::curve::Curve;
-use super::order0::Order0Curve;
+use super::point_curve::Order0Curve;
 use crate::numconv::exact_eq;
 
 /// Shared curve-link node (Java `CurveLink`).

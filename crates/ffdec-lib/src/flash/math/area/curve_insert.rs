@@ -2,16 +2,16 @@
 //! `Curve.insert*` statics split from
 //! `curve.rs` (Java `Curve` insertion helpers).
 
-use crate::flash::math::area::order2::Order2InsertInputs;
-use crate::flash::math::area::order3_insert::InsertInputs;
+use crate::flash::math::area::cubic_insert::InsertInputs;
+use crate::flash::math::area::quadratic_curve::Order2InsertInputs;
 use crate::flash::math::point2d::Point2d;
 use std::rc::Rc;
 
+use super::cubic_curve::Order3Curve;
 use super::curve::{Curve, DECREASING, INCREASING};
-use super::order0::Order0Curve;
-use super::order1::Order1Curve;
-use super::order2::Order2Curve;
-use super::order3::Order3Curve;
+use super::line_curve::Order1Curve;
+use super::point_curve::Order0Curve;
+use super::quadratic_curve::Order2Curve;
 use crate::numconv::exact_eq;
 
 impl Curve {

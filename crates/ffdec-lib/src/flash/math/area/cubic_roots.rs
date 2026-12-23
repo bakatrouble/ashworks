@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `Order3.TforY`/`refine` split from
-//! `order3.rs` (Java `Order3` cubic root
+//! `cubic_curve.rs` (Java `Order3` cubic root
 //! solving with memo cache).
 
-use super::order2::Order2Curve;
-use super::order3::Order3Curve;
+use super::cubic_curve::Order3Curve;
+use super::quadratic_curve::Order2Curve;
 use crate::numconv::exact_eq;
 use std::f64::consts::PI;
 

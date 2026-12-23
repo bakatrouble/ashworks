@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! First arm group of `resolve_tag_match` (split
-//! of `resolve_tag_match.rs` for the layout limit).
+//! Simple-tag arm group of `resolve_tag_match`
+//! (split of `resolve_tag_match.rs` for the layout
+//! limit): empty/simple tags resolved through
+//! `resolve_empty`/`resolve_with`.
 
 use super::end_tag::EndTag;
 use super::frame_label_tag::FrameLabelTag;
@@ -20,7 +22,7 @@ use super::tag_stub::TagStub;
 use super::tag_stub_resolution::{finish_remaining, payload_stream, resolve_empty, resolve_with};
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 
-pub(super) fn resolve_tag_group_a(stub: &TagStub, data: ByteArrayRange) -> Option<ResolvedTag> {
+pub(super) fn resolve_simple_tags(stub: &TagStub, data: ByteArrayRange) -> Option<ResolvedTag> {
     match stub.tag.id {
         EndTag::ID => Some(resolve_empty(stub, data, |data| {
             ResolvedTag::End(EndTag::from_data(data))

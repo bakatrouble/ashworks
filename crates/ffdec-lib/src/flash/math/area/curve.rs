@@ -10,10 +10,10 @@
 
 use std::rc::Rc;
 
-use super::order0::Order0Curve;
-use super::order1::Order1Curve;
-use super::order2::Order2Curve;
-use super::order3::Order3Curve;
+use super::cubic_curve::Order3Curve;
+use super::line_curve::Order1Curve;
+use super::point_curve::Order0Curve;
+use super::quadratic_curve::Order2Curve;
 
 /// Y-increasing direction (Java `INCREASING`).
 pub const INCREASING: i32 = 1;

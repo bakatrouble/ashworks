@@ -2,7 +2,7 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.math.area.Order3`
 //! (cubic curve variant of `Curve`; `TforY`/
-//! `refine` split into `order3_tfory`).
+//! `refine` split into `cubic_roots`).
 
 use std::cell::Cell;
 use std::rc::Rc;
