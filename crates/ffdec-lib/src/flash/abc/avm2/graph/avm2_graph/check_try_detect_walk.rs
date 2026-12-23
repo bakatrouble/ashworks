@@ -12,7 +12,7 @@ use crate::graph::graph::GraphContext;
 use crate::graph::graph::common_part::get_most_common_part;
 use crate::graph::graph::make_graph::search_part;
 use crate::graph::graph::print_graph::print_graph_inner;
-use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
+use crate::graph::graph::print_graph_args::PrintGraphInnerInputs;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::stop_part_kind::StopPartKind;
@@ -266,17 +266,19 @@ impl<'a, 'b> TryDetectWalk<'a, 'b> {
             }
         }
         let mut try_stack = self.stack.clone();
-        let ret_cell = print_graph_inner(PrintGraphInnerArgs {
-            graph: &mut *self.graph,
-            cx: &mut *self.cx,
-            stack_in: &mut try_stack,
-            parent_in: None,
-            part_in: Some(self.part.clone()),
-            stop_part_in: Some(stop_part2),
-            stop_part_kind_in: Some(stop_part_kind2),
-            ret_in: None,
-            recursion_level: 0,
-        });
+        let ret_cell = print_graph_inner(
+            &mut *self.graph,
+            &mut *self.cx,
+            &mut try_stack,
+            &PrintGraphInnerInputs {
+                parent_in: None,
+                part_in: Some(self.part.clone()),
+                stop_part_in: Some(stop_part2),
+                stop_part_kind_in: Some(stop_part_kind2),
+                ret_in: None,
+                recursion_level: 0,
+            },
+        );
         self.try_commands = sl_take_items(&ret_cell);
     }
 

@@ -14,7 +14,7 @@
 use crate::flash::abc::types::method_body::to_source::{
     ConvertMethodBodyItemsInputs, ConvertMethodBodyItemsOutputs,
 };
-use crate::flash::xfl::converter::script_as3_par::RenderFrameBodiesParallelArgs;
+use crate::flash::xfl::converter::script_as3_par::RenderFrameBodiesParallelInputs;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
 
@@ -295,8 +295,9 @@ pub fn frame_scripts_from_pack(
     // user direction 2026-12-18) — no sequential
     // path for any size.
     let index_abcs: Vec<Rc<ash_abc_core::structured::Abc>> = indexing.abcs().to_vec();
-    let rendered =
-        super::script_as3_par::render_frame_bodies_parallel(&RenderFrameBodiesParallelArgs {
+    let rendered = super::script_as3_par::render_frame_bodies_parallel(
+        deobfuscation_level,
+        &RenderFrameBodiesParallelInputs {
             jobs: &jobs,
             index_abcs: &index_abcs,
             pack_abc: abc.as_ref(),
@@ -305,8 +306,8 @@ pub fn frame_scripts_from_pack(
             class_index,
             threads,
             heuristic_local_names,
-            deobfuscation_level,
-        });
+        },
+    );
     for (job, text) in jobs.iter().zip(rendered) {
         if let Some(text) = text {
             ret.insert(job.frame, text);

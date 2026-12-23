@@ -2,7 +2,7 @@
 //! `printGraph` entry wrapper and stack holder (split
 //! of `Graph.java`).
 
-use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
+use crate::graph::graph::print_graph_args::PrintGraphInnerInputs;
 use std::rc::Rc;
 
 use super::print_graph::print_graph_inner;
@@ -58,15 +58,17 @@ pub fn print_graph(
     let ret = inputs.ret.clone();
     let recursion_level = inputs.recursion_level;
 
-    print_graph_inner(PrintGraphInnerArgs {
+    print_graph_inner(
         graph,
         cx,
-        stack_in: stack,
-        parent_in: parent,
-        part_in: part,
-        stop_part_in: stop_part,
-        stop_part_kind_in: stop_part_kind,
-        ret_in: ret,
-        recursion_level,
-    })
+        stack,
+        &PrintGraphInnerInputs {
+            parent_in: parent,
+            part_in: part,
+            stop_part_in: stop_part,
+            stop_part_kind_in: stop_part_kind,
+            ret_in: ret,
+            recursion_level,
+        },
+    )
 }

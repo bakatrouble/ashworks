@@ -41,7 +41,7 @@ use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{StmtList, stmt_list_new};
 
-use super::print_graph_args::PrintGraphInnerArgs;
+use super::print_graph_args::PrintGraphInnerInputs;
 use super::print_graph_tail::PrintBudgetGuard;
 
 /// One iteration's translate step: `Ok(parse_next)`
@@ -78,9 +78,14 @@ fn check_recursion_level(level: i32, all_parts_len: usize) {
     );
 }
 
-pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
+pub(crate) fn print_graph_inner<'a>(
+    graph: &'a mut GraphContext,
+    cx: &'a mut PrintCx<'_>,
+    stack_in: &'a mut TranslateStack,
+    inputs: &PrintGraphInnerInputs,
+) -> StmtList {
     let _budget_guard = PrintBudgetGuard;
-    let mut session = print_session_setup(args);
+    let mut session = print_session_setup(graph, cx, stack_in, inputs);
     // Java dereferences the code field throughout; a graph
     // without code (constructor allows it) yields the
     // accumulated output unchanged here.
@@ -192,7 +197,7 @@ pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
 }
 
 /// Session state seeded from
-/// [`PrintGraphInnerArgs`] for one print walk.
+/// [`PrintGraphInnerInputs`] for one print walk.
 /// `graph`/`cx`/`stack_in` pass through to the
 /// loop; the rest is owned walk state.
 struct PrintSession<'a, 'b> {
@@ -217,18 +222,19 @@ struct PrintSession<'a, 'b> {
 
 /// Seeds the print session (depth counters, list
 /// aliases, initial walk state).
-fn print_session_setup<'a, 'b>(args: PrintGraphInnerArgs<'a, 'b>) -> PrintSession<'a, 'b> {
-    let PrintGraphInnerArgs {
-        graph,
-        cx,
-        stack_in,
-        parent_in,
-        part_in,
-        stop_part_in,
-        stop_part_kind_in,
-        ret_in,
-        recursion_level,
-    } = args;
+fn print_session_setup<'a, 'b>(
+    graph: &'a mut GraphContext,
+    cx: &'a mut PrintCx<'b>,
+    stack_in: &'a mut TranslateStack,
+    inputs: &PrintGraphInnerInputs,
+) -> PrintSession<'a, 'b> {
+    let parent_in = inputs.parent_in.clone();
+    let part_in = inputs.part_in.clone();
+    let stop_part_in = inputs.stop_part_in.clone();
+    let stop_part_kind_in = inputs.stop_part_kind_in.clone();
+    let ret_in = inputs.ret_in.clone();
+    let recursion_level = inputs.recursion_level;
+
     PRINT_DEPTH.with(|d| {
         if d.get() == 0 {
             reset_work_counters();

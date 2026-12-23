@@ -13,7 +13,7 @@ use crate::flash::ecma::{ecma_compare, to_float_point};
 use crate::graph::graph_target_item::{PRECEDENCE_RELATIONAL, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::binary_op::BinaryOp;
-use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseArgs};
+use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseInputs};
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::logical_op_item::LogicalOpItem;
 use crate::graph::simple_value::SimpleValue;

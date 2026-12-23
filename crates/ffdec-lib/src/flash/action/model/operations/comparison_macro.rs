@@ -50,17 +50,19 @@ macro_rules! comparison_item {
                 version2: bool,
             ) -> Self {
                 Self {
-                    bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-                        dialect: Some(ActionGraphTargetDialect::instance()),
-                        instruction,
-                        line_start_item: line_start_ins,
-                        precedence: $prec,
-                        left_side,
-                        right_side,
-                        operator: $op,
-                        coerce_left: $cl,
-                        coerce_right: $cr,
-                    }),
+                    bin: BinaryOpItemBase::new(
+                        $cr,
+                        &BinaryOpItemBaseInputs {
+                            dialect: Some(ActionGraphTargetDialect::instance()),
+                            instruction,
+                            line_start_item: line_start_ins,
+                            precedence: $prec,
+                            left_side,
+                            right_side,
+                            operator: $op,
+                            coerce_left: $cl,
+                        },
+                    ),
                     version2,
                 }
             }

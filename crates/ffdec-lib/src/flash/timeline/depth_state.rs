@@ -5,7 +5,7 @@
 //! ; rendering deferred — see
 //! `super` module doc).
 
-use crate::flash::tags::place_object2_tag::WithPartsArgs;
+use crate::flash::tags::place_object2_tag::WithPartsInputs;
 use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -266,18 +266,20 @@ impl DepthState {
             ));
         }
         if self.min_place_object_num == 2 {
-            return ResolvedTag::PlaceObject2(PlaceObject2Tag::with_parts(WithPartsArgs {
-                tag: Tag::new(PlaceObject2Tag::ID, PlaceObject2Tag::NAME, None),
-                place_flag_move: false,
-                depth,
-                character_id: self.character_id,
-                matrix: self.matrix.clone(),
-                color_transform: cxfa,
-                ratio: self.ratio,
-                name: self.instance_name.clone(),
-                clip_depth: self.clip_depth,
-                clip_actions: self.clip_actions.clone(),
-            }));
+            return ResolvedTag::PlaceObject2(PlaceObject2Tag::with_parts(
+                self.clip_depth,
+                self.clip_actions.clone(),
+                &WithPartsInputs {
+                    tag: Tag::new(PlaceObject2Tag::ID, PlaceObject2Tag::NAME, None),
+                    place_flag_move: false,
+                    depth,
+                    character_id: self.character_id,
+                    matrix: self.matrix.clone(),
+                    color_transform: cxfa,
+                    ratio: self.ratio,
+                    name: self.instance_name.clone(),
+                },
+            ));
         }
         let synth = SynthesizedPlace::from_state(self, cxfa);
         if self.min_place_object_num == 3 {

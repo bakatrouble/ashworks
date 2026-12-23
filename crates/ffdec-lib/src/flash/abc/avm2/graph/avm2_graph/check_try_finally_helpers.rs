@@ -5,7 +5,7 @@
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::hooks::make_all_commands_stmt;
 use crate::graph::graph::print_graph::print_graph_inner;
-use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
+use crate::graph::graph::print_graph_args::PrintGraphInnerInputs;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::stop_part_kind::StopPartKind;
@@ -89,17 +89,19 @@ pub(super) fn finally_print_try(
     try_stop_part: Vec<GraphPartRef>,
     try_stop_part_kind: Vec<StopPartKind>,
 ) -> Vec<Stmt> {
-    let ret_cell = print_graph_inner(PrintGraphInnerArgs {
+    let ret_cell = print_graph_inner(
         graph,
         cx,
-        stack_in: stack,
-        parent_in: None,
-        part_in: Some(part.clone()),
-        stop_part_in: Some(try_stop_part),
-        stop_part_kind_in: Some(try_stop_part_kind),
-        ret_in: None,
-        recursion_level: 0,
-    });
+        stack,
+        &PrintGraphInnerInputs {
+            parent_in: None,
+            part_in: Some(part.clone()),
+            stop_part_in: Some(try_stop_part),
+            stop_part_kind_in: Some(try_stop_part_kind),
+            ret_in: None,
+            recursion_level: 0,
+        },
+    );
     let mut try_commands = sl_take_items(&ret_cell);
     make_all_commands_stmt(graph, cx, &mut try_commands, stack);
     process_ifs(&mut try_commands, graph.do_not_process_ifs);
@@ -121,17 +123,19 @@ pub(super) fn finally_print_finally(args: &mut FinallyPrintArgs, finally_command
         finally_stop_part_kind.push(StopPartKind::Other);
     }
     if let Some(finally_ref) = args.finally_part {
-        let ret_cell = print_graph_inner(PrintGraphInnerArgs {
-            graph: &mut *args.graph,
-            cx: &mut *args.cx,
-            stack_in: &mut *args.stack,
-            parent_in: None,
-            part_in: Some(finally_ref.clone()),
-            stop_part_in: Some(finally_stop_part),
-            stop_part_kind_in: Some(finally_stop_part_kind),
-            ret_in: None,
-            recursion_level: 0,
-        });
+        let ret_cell = print_graph_inner(
+            &mut *args.graph,
+            &mut *args.cx,
+            &mut *args.stack,
+            &PrintGraphInnerInputs {
+                parent_in: None,
+                part_in: Some(finally_ref.clone()),
+                stop_part_in: Some(finally_stop_part),
+                stop_part_kind_in: Some(finally_stop_part_kind),
+                ret_in: None,
+                recursion_level: 0,
+            },
+        );
         *finally_commands = sl_take_items(&ret_cell);
     }
 }

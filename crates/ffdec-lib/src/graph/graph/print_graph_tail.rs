@@ -3,7 +3,7 @@
 //! (split of `Graph.java`; step-7 flip onto `StmtList`).
 
 use crate::graph::graph::loop_local_data::LoopLocalDataInputs;
-use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
+use crate::graph::graph::print_graph_args::PrintGraphInnerInputs;
 use crate::graph::graph_target_item::target_base::PRINT_DEPTH;
 use std::rc::Rc;
 
@@ -246,17 +246,19 @@ fn walk_precontinue_commands(
         },
     };
     let mut fresh_stack = create_translate_stack(graph, cx.inputs.path);
-    print_graph_inner(PrintGraphInnerArgs {
+    print_graph_inner(
         graph,
-        cx: &mut sub_cx,
-        stack_in: &mut fresh_stack,
-        parent_in: None,
-        part_in: Some(backup),
-        stop_part_in: Some(stop2),
-        stop_part_kind_in: Some(kinds2),
-        ret_in: None,
-        recursion_level: recursion_level + 1,
-    })
+        &mut sub_cx,
+        &mut fresh_stack,
+        &PrintGraphInnerInputs {
+            parent_in: None,
+            part_in: Some(backup),
+            stop_part_in: Some(stop2),
+            stop_part_kind_in: Some(kinds2),
+            ret_in: None,
+            recursion_level: recursion_level + 1,
+        },
+    )
 }
 
 /// Whether the linear-output window restarts at

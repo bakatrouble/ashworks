@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.operations.IsTypeAVM2Item.java`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
+use crate::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 
 use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
@@ -69,17 +69,19 @@ impl IsTypeAvm2Item {
         right_side: ItemId,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-                dialect: Some(Avm2GraphTargetDialect::instance()),
-                instruction: instruction.map(|ins| alloc_source_current(ins)),
-                line_start_item: line_start_ins.map(|ins| alloc_source_current(ins)),
-                precedence: PRECEDENCE_RELATIONAL,
-                left_side,
-                right_side,
-                operator: BinaryOperator::Is,
-                coerce_left: None,
-                coerce_right: None,
-            }),
+            bin: BinaryOpItemBase::new(
+                None,
+                &BinaryOpItemBaseInputs {
+                    dialect: Some(Avm2GraphTargetDialect::instance()),
+                    instruction: instruction.map(|ins| alloc_source_current(ins)),
+                    line_start_item: line_start_ins.map(|ins| alloc_source_current(ins)),
+                    precedence: PRECEDENCE_RELATIONAL,
+                    left_side,
+                    right_side,
+                    operator: BinaryOperator::Is,
+                    coerce_left: None,
+                },
+            ),
         }
     }
 

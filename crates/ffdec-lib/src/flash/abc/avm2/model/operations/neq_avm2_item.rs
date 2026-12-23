@@ -5,7 +5,7 @@
 //! compile-time results use the primitive-domain ECMA
 //! helpers in `flash::ecma`).
 use crate::graph::item_enum::GraphItem;
-use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
+use crate::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 use std::rc::Rc;
 
 use ash_ast::as2::ast::BinaryOperator;
@@ -81,17 +81,19 @@ impl NeqAvm2Item {
         right_side: ItemId,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-                dialect: Some(Avm2GraphTargetDialect::instance()),
-                instruction: instruction.map(|ins| alloc_source_current(ins)),
-                line_start_item: line_start_ins.map(|ins| alloc_source_current(ins)),
-                precedence: PRECEDENCE_EQUALITY,
-                left_side,
-                right_side,
-                operator: BinaryOperator::NotEqual,
-                coerce_left: None,
-                coerce_right: None,
-            }),
+            bin: BinaryOpItemBase::new(
+                None,
+                &BinaryOpItemBaseInputs {
+                    dialect: Some(Avm2GraphTargetDialect::instance()),
+                    instruction: instruction.map(|ins| alloc_source_current(ins)),
+                    line_start_item: line_start_ins.map(|ins| alloc_source_current(ins)),
+                    precedence: PRECEDENCE_EQUALITY,
+                    left_side,
+                    right_side,
+                    operator: BinaryOperator::NotEqual,
+                    coerce_left: None,
+                },
+            ),
         }
     }
 
@@ -236,17 +238,19 @@ impl IfCondition for NeqAvm2Item {
 
 impl LogicalOpItem for NeqAvm2Item {
     fn invert(&self, _src: Option<SourceId>, _self_id: ItemId) -> ItemId {
-        let other_bin = BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-            dialect: Some(Avm2GraphTargetDialect::instance()),
-            instruction: self.bin.base().src,
-            line_start_item: self.bin.base().line_start_item,
-            precedence: PRECEDENCE_EQUALITY,
-            left_side: self.bin.left_side,
-            right_side: self.bin.right_side,
-            operator: BinaryOperator::Equal,
-            coerce_left: None,
-            coerce_right: None,
-        });
+        let other_bin = BinaryOpItemBase::new(
+            None,
+            &BinaryOpItemBaseInputs {
+                dialect: Some(Avm2GraphTargetDialect::instance()),
+                instruction: self.bin.base().src,
+                line_start_item: self.bin.base().line_start_item,
+                precedence: PRECEDENCE_EQUALITY,
+                left_side: self.bin.left_side,
+                right_side: self.bin.right_side,
+                operator: BinaryOperator::Equal,
+                coerce_left: None,
+            },
+        );
         alloc_current(Box::new(EqAvm2Item::with_binary_base(other_bin)))
     }
 }

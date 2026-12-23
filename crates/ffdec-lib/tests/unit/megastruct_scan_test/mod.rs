@@ -183,7 +183,7 @@ const EXPECTED_MEGA: usize = 84;
 const EXPECTED_BORROWED: usize = 2;
 
 /// Mechanical-name offenders permitted now.
-const EXPECTED_MECH: usize = 701;
+const EXPECTED_MECH: usize = 693;
 
 fn allowlist_path() -> PathBuf {
     lib_src()

@@ -10,7 +10,7 @@
 //! stance, see `arithmetic` module doc).
 
 use crate::graph::item_enum::GraphItem;
-use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
+use crate::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 
 use ash_ast::as2::ast::BinaryOperator;
 
@@ -81,17 +81,19 @@ impl AddActionItem {
         version2: bool,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-                dialect: Some(ActionGraphTargetDialect::instance()),
-                instruction,
-                line_start_item: line_start_ins,
-                precedence: PRECEDENCE_ADDITIVE,
-                left_side,
-                right_side,
-                operator: BinaryOperator::Add,
-                coerce_left: None,
-                coerce_right: None,
-            }),
+            bin: BinaryOpItemBase::new(
+                None,
+                &BinaryOpItemBaseInputs {
+                    dialect: Some(ActionGraphTargetDialect::instance()),
+                    instruction,
+                    line_start_item: line_start_ins,
+                    precedence: PRECEDENCE_ADDITIVE,
+                    left_side,
+                    right_side,
+                    operator: BinaryOperator::Add,
+                    coerce_left: None,
+                },
+            ),
             version2,
         }
     }

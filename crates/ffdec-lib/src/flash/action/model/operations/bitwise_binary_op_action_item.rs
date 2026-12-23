@@ -22,7 +22,7 @@ use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_target_item::NOPRECEDENCE;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
-use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
+use crate::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::super::direct_value_action_item::DirectValueActionItem;
@@ -84,17 +84,19 @@ impl BitwiseBinaryOpActionItemBase {
             coerce_right,
         } = args;
         Self {
-            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-                dialect: Some(ActionGraphTargetDialect::instance()),
-                instruction,
-                line_start_item: line_start_ins,
-                precedence,
-                left_side,
-                right_side,
-                operator,
-                coerce_left,
+            bin: BinaryOpItemBase::new(
                 coerce_right,
-            }),
+                &BinaryOpItemBaseInputs {
+                    dialect: Some(ActionGraphTargetDialect::instance()),
+                    instruction,
+                    line_start_item: line_start_ins,
+                    precedence,
+                    left_side,
+                    right_side,
+                    operator,
+                    coerce_left,
+                },
+            ),
         }
     }
 }

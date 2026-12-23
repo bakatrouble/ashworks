@@ -160,8 +160,8 @@ fn worker_cache(batch_id: usize, shared: &[Abc], pack_pos: usize) -> Rc<WorkerCa
     })
 }
 
-/// Arguments for [`render_frame_bodies_parallel`].
-pub(super) struct RenderFrameBodiesParallelArgs<'a> {
+/// Read-only inputs of [`render_frame_bodies_parallel`].
+pub(super) struct RenderFrameBodiesParallelInputs<'a> {
     pub jobs: &'a [FrameBodyJob],
     pub index_abcs: &'a [Rc<Abc>],
     pub pack_abc: &'a Abc,
@@ -170,7 +170,6 @@ pub(super) struct RenderFrameBodiesParallelArgs<'a> {
     pub class_index: i32,
     pub threads: usize,
     pub heuristic_local_names: bool,
-    pub deobfuscation_level: Option<DeobfuscationLevel>,
 }
 
 /// Renders all jobs in parallel, index-ordered
@@ -182,19 +181,18 @@ pub(super) struct RenderFrameBodiesParallelArgs<'a> {
 /// from; `pack_abc` positions into it by `Rc`
 /// identity (the pack came from that list).
 pub(super) fn render_frame_bodies_parallel(
-    args: &RenderFrameBodiesParallelArgs,
+    deobfuscation_level: Option<DeobfuscationLevel>,
+    inputs: &RenderFrameBodiesParallelInputs<'_>,
 ) -> Vec<Option<String>> {
-    let RenderFrameBodiesParallelArgs {
-        jobs,
-        index_abcs,
-        pack_abc,
-        version,
-        script_index,
-        class_index,
-        threads,
-        heuristic_local_names,
-        deobfuscation_level,
-    } = *args;
+    let jobs = inputs.jobs;
+    let index_abcs = inputs.index_abcs;
+    let pack_abc = inputs.pack_abc;
+    let version = inputs.version;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let threads = inputs.threads;
+    let heuristic_local_names = inputs.heuristic_local_names;
+
     let mut shared: Vec<Abc> = index_abcs.iter().map(|abc| abc.as_ref().clone()).collect();
     let pack_pos = if let Some(pos) = index_abcs.iter().position(|abc| abc.as_ref() == pack_abc) {
         pos

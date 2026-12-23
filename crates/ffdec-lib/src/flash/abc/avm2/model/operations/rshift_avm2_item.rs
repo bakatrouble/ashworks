@@ -4,7 +4,7 @@
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
 use crate::graph::item_enum::GraphItem;
-use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
+use crate::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 
 use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
@@ -74,17 +74,19 @@ impl RShiftAvm2Item {
         right_side: ItemId,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-                dialect: Some(Avm2GraphTargetDialect::instance()),
-                instruction: instruction.map(|ins| alloc_source_current(ins)),
-                line_start_item: line_start_ins.map(|ins| alloc_source_current(ins)),
-                precedence: PRECEDENCE_BITWISESHIFT,
-                left_side,
-                right_side,
-                operator: BinaryOperator::BitShiftRight,
-                coerce_left: Some("Number".to_string()),
-                coerce_right: Some("Number".to_string()),
-            }),
+            bin: BinaryOpItemBase::new(
+                Some("Number".to_string()),
+                &BinaryOpItemBaseInputs {
+                    dialect: Some(Avm2GraphTargetDialect::instance()),
+                    instruction: instruction.map(|ins| alloc_source_current(ins)),
+                    line_start_item: line_start_ins.map(|ins| alloc_source_current(ins)),
+                    precedence: PRECEDENCE_BITWISESHIFT,
+                    left_side,
+                    right_side,
+                    operator: BinaryOperator::BitShiftRight,
+                    coerce_left: Some("Number".to_string()),
+                },
+            ),
         }
     }
 

@@ -8,7 +8,7 @@ use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_switch::{SwitchInputs, handle_switch};
 use crate::graph::graph::hooks::make_all_commands_stmt;
 use crate::graph::graph::print_graph::print_graph_inner;
-use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
+use crate::graph::graph::print_graph_args::PrintGraphInnerInputs;
 use crate::graph::graph::print_helpers::part_is_loop_cont_bre_pre;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::reachability::{LeadsToArgs, leads_to};
@@ -292,17 +292,19 @@ impl Avm2Graph {
             if let Some(ti_item) = ti_ref {
                 ret_items.push(ti_item);
             } else {
-                let ret_cell = print_graph_inner(PrintGraphInnerArgs {
+                let ret_cell = print_graph_inner(
                     graph,
                     cx,
-                    stack_in: stack,
-                    parent_in: None,
-                    part_in: Some(next_part),
-                    stop_part_in: Some(stop_part.to_vec()),
-                    stop_part_kind_in: Some(stop_part_kind.to_vec()),
-                    ret_in: None,
-                    recursion_level: 0,
-                });
+                    stack,
+                    &PrintGraphInnerInputs {
+                        parent_in: None,
+                        part_in: Some(next_part),
+                        stop_part_in: Some(stop_part.to_vec()),
+                        stop_part_kind_in: Some(stop_part_kind.to_vec()),
+                        ret_in: None,
+                        recursion_level: 0,
+                    },
+                );
                 ret_items.extend(sl_take_items(&ret_cell));
             }
         }

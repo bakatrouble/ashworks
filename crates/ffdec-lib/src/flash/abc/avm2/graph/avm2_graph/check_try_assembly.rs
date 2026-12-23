@@ -4,7 +4,7 @@
 //! continue merging, and the after-part print.
 //! Step-7 flip onto IR statements.
 
-use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
+use crate::graph::graph::print_graph_args::PrintGraphInnerInputs;
 use std::collections::HashMap;
 
 use ash_abc_core::structured::Exception;
@@ -304,17 +304,19 @@ pub(super) fn assemble_try_item(args: AssembleTryItemArgs) -> bool {
             stack.push(alloc_current(Box::new(AnyItem::new())));
         }
         let after_clone = after.clone();
-        print_graph_inner(PrintGraphInnerArgs {
+        print_graph_inner(
             graph,
             cx,
-            stack_in: stack,
-            parent_in: None,
-            part_in: Some(after_clone),
-            stop_part_in: Some(stop_part.to_vec()),
-            stop_part_kind_in: Some(stop_part_kind.to_vec()),
-            ret_in: Some(current_ret.clone()),
-            recursion_level,
-        });
+            stack,
+            &PrintGraphInnerInputs {
+                parent_in: None,
+                part_in: Some(after_clone),
+                stop_part_in: Some(stop_part.to_vec()),
+                stop_part_kind_in: Some(stop_part_kind.to_vec()),
+                ret_in: Some(current_ret.clone()),
+                recursion_level,
+            },
+        );
     }
     true
 }

@@ -7,7 +7,7 @@
 //! `comparisons`).
 
 use crate::graph::item_enum::GraphItem;
-use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
+use crate::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 
 use ash_ast::as2::ast::BinaryOperator;
 
@@ -70,17 +70,19 @@ impl StringAddActionItem {
         right_side: ItemId,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-                dialect: Some(ActionGraphTargetDialect::instance()),
-                instruction,
-                line_start_item: line_start_ins,
-                precedence: PRECEDENCE_ADDITIVE,
-                left_side,
-                right_side,
-                operator: BinaryOperator::StringAdd,
-                coerce_left: Some("String".to_string()),
-                coerce_right: Some("String".to_string()),
-            }),
+            bin: BinaryOpItemBase::new(
+                Some("String".to_string()),
+                &BinaryOpItemBaseInputs {
+                    dialect: Some(ActionGraphTargetDialect::instance()),
+                    instruction,
+                    line_start_item: line_start_ins,
+                    precedence: PRECEDENCE_ADDITIVE,
+                    left_side,
+                    right_side,
+                    operator: BinaryOperator::StringAdd,
+                    coerce_left: Some("String".to_string()),
+                },
+            ),
         }
     }
 

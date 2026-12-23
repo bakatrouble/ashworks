@@ -15,8 +15,8 @@ use crate::flash::types::matrix::Matrix;
 use super::context::Converter;
 use super::filter_convert::convert_filters;
 use super::timeline::{
-    KEY_MODE_NORMAL, SymbolInstanceElementArgs, button_color, image_instance_element,
-    symbol_instance_element, video_instance_element,
+    KEY_MODE_NORMAL, SymbolInstanceElementInputs, SymbolInstanceElementOutputs, button_color,
+    image_instance_element, symbol_instance_element, video_instance_element,
 };
 use crate::flash::types::filters::filter::Filter;
 
@@ -74,20 +74,22 @@ fn record_elements(
             matrix,
         )];
     }
-    vec![symbol_instance_element(SymbolInstanceElementArgs {
-        converter,
-        character_id,
-        tag: &tag,
-        name: None,
-        matrix: Some(matrix),
-        color,
-        cache_as_bitmap: false,
-        blend_mode,
-        filters,
-        is_visible: true,
-        small: false,
-        clip_actions: None,
-    })]
+    vec![symbol_instance_element(
+        true,
+        false,
+        None,
+        &SymbolInstanceElementInputs {
+            character_id,
+            tag: &tag,
+            name: None,
+            matrix: Some(matrix),
+            color,
+            cache_as_bitmap: false,
+            blend_mode,
+            filters,
+        },
+        &mut SymbolInstanceElementOutputs { converter },
+    )]
 }
 
 fn empty_button_frame(index: usize, duration: u32) -> XflFrame {

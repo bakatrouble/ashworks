@@ -7,8 +7,8 @@ use super::curve_rect_crossings_cubic::RectCrossingsForCubicInputs;
 use crate::flash::math::point2d::{Point2d, Rect2d};
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
 
-/// Arguments for [`rect_crossings_for_quad`].
-pub struct RectCrossingsForQuadArgs {
+/// Read-only inputs of [`rect_crossings_for_quad`].
+pub struct RectCrossingsForQuadInputs {
     pub crossings_in: i32,
     pub bounds: Rect2d,
     pub x0: f64,
@@ -17,7 +17,6 @@ pub struct RectCrossingsForQuadArgs {
     pub yc_in: f64,
     pub x1: f64,
     pub y1: f64,
-    pub level: i32,
 }
 
 /// Arguments for [`rect_crossings_for_line`].
@@ -71,17 +70,19 @@ impl RectWalkState {
                 self.current = pt;
             }
             PathSegment::QuadTo(ctrl, end) => {
-                self.crossings = Curve::rect_crossings_for_quad(&RectCrossingsForQuadArgs {
-                    crossings_in: self.crossings,
-                    bounds: self.bounds,
-                    x0: self.current.x,
-                    y0: self.current.y,
-                    xc_in: ctrl.x,
-                    yc_in: ctrl.y,
-                    x1: end.x,
-                    y1: end.y,
-                    level: 0,
-                });
+                self.crossings = Curve::rect_crossings_for_quad(
+                    0,
+                    &RectCrossingsForQuadInputs {
+                        crossings_in: self.crossings,
+                        bounds: self.bounds,
+                        x0: self.current.x,
+                        y0: self.current.y,
+                        xc_in: ctrl.x,
+                        yc_in: ctrl.y,
+                        x1: end.x,
+                        y1: end.y,
+                    },
+                );
                 self.current = end;
             }
             PathSegment::CubicTo(c1, c2, end) => {
@@ -228,18 +229,16 @@ impl Curve {
     /// Quad rect crossings (Java
     /// `rectCrossingsForQuad`).
     #[must_use]
-    pub fn rect_crossings_for_quad(args: &RectCrossingsForQuadArgs) -> i32 {
-        let RectCrossingsForQuadArgs {
-            crossings_in,
-            bounds,
-            x0,
-            y0,
-            xc_in,
-            yc_in,
-            x1,
-            y1,
-            level,
-        } = *args;
+    pub fn rect_crossings_for_quad(level: i32, inputs: &RectCrossingsForQuadInputs) -> i32 {
+        let crossings_in = inputs.crossings_in;
+        let bounds = inputs.bounds;
+        let x0 = inputs.x0;
+        let y0 = inputs.y0;
+        let xc_in = inputs.xc_in;
+        let yc_in = inputs.yc_in;
+        let x1 = inputs.x1;
+        let y1 = inputs.y1;
+
         let mut crossings = crossings_in;
         let (mut xc, mut yc) = (xc_in, yc_in);
         if (y0 >= bounds.max_y() && yc >= bounds.max_y() && y1 >= bounds.max_y())
@@ -298,29 +297,33 @@ impl Curve {
         if xc.is_nan() || yc.is_nan() {
             return 0;
         }
-        crossings = Self::rect_crossings_for_quad(&RectCrossingsForQuadArgs {
-            crossings_in: crossings,
-            bounds,
-            x0,
-            y0,
-            xc_in: x0c,
-            yc_in: y0c,
-            x1: xc,
-            y1: yc,
-            level: level + 1,
-        });
-        if crossings != RECT_INTERSECTS {
-            crossings = Self::rect_crossings_for_quad(&RectCrossingsForQuadArgs {
+        crossings = Self::rect_crossings_for_quad(
+            level + 1,
+            &RectCrossingsForQuadInputs {
                 crossings_in: crossings,
                 bounds,
-                x0: xc,
-                y0: yc,
-                xc_in: xc1,
-                yc_in: yc1,
-                x1,
-                y1,
-                level: level + 1,
-            });
+                x0,
+                y0,
+                xc_in: x0c,
+                yc_in: y0c,
+                x1: xc,
+                y1: yc,
+            },
+        );
+        if crossings != RECT_INTERSECTS {
+            crossings = Self::rect_crossings_for_quad(
+                level + 1,
+                &RectCrossingsForQuadInputs {
+                    crossings_in: crossings,
+                    bounds,
+                    x0: xc,
+                    y0: yc,
+                    xc_in: xc1,
+                    yc_in: yc1,
+                    x1,
+                    y1,
+                },
+            );
         }
         crossings
     }

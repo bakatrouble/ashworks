@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use ash_ast::as2::ast::BinaryOperator;
 
-use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
+use crate::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
@@ -70,17 +70,19 @@ impl BitwiseBinaryOpAvm2ItemBase {
             coerce_right,
         } = args;
         Self {
-            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-                dialect: Some(Avm2GraphTargetDialect::instance()),
-                instruction: instruction.map(|ins| alloc_source_current(ins)),
-                line_start_item: line_start_ins.map(|ins| alloc_source_current(ins)),
-                precedence,
-                left_side,
-                right_side,
-                operator,
-                coerce_left,
+            bin: BinaryOpItemBase::new(
                 coerce_right,
-            }),
+                &BinaryOpItemBaseInputs {
+                    dialect: Some(Avm2GraphTargetDialect::instance()),
+                    instruction: instruction.map(|ins| alloc_source_current(ins)),
+                    line_start_item: line_start_ins.map(|ins| alloc_source_current(ins)),
+                    precedence,
+                    left_side,
+                    right_side,
+                    operator,
+                    coerce_left,
+                },
+            ),
         }
     }
 }

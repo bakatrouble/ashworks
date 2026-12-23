@@ -62,8 +62,8 @@ pub struct BinaryOpItemBase {
     pub coerce_right: Option<String>,
 }
 
-/// Arguments for [`new`].
-pub struct BinaryOpItemBaseArgs {
+/// Read-only inputs of [`new`].
+pub struct BinaryOpItemBaseInputs {
     pub dialect: Option<Rc<dyn GraphTargetDialect>>,
     pub instruction: Option<SourceId>,
     pub line_start_item: Option<SourceId>,
@@ -72,25 +72,22 @@ pub struct BinaryOpItemBaseArgs {
     pub right_side: ItemId,
     pub operator: BinaryOperator,
     pub coerce_left: Option<String>,
-    pub coerce_right: Option<String>,
 }
 
 impl BinaryOpItemBase {
     /// Constructs the shared binary-operation state (Java
     /// `BinaryOpItem` constructor).
     #[must_use]
-    pub fn new(args: BinaryOpItemBaseArgs) -> Self {
-        let BinaryOpItemBaseArgs {
-            dialect,
-            instruction,
-            line_start_item,
-            precedence,
-            left_side,
-            right_side,
-            operator,
-            coerce_left,
-            coerce_right,
-        } = args;
+    pub fn new(coerce_right: Option<String>, inputs: &BinaryOpItemBaseInputs) -> Self {
+        let dialect = inputs.dialect.clone();
+        let instruction = inputs.instruction;
+        let line_start_item = inputs.line_start_item;
+        let precedence = inputs.precedence;
+        let left_side = inputs.left_side;
+        let right_side = inputs.right_side;
+        let operator = inputs.operator;
+        let coerce_left = inputs.coerce_left.clone();
+
         Self {
             base: TargetBase::new(dialect, instruction, line_start_item, precedence, None),
             left_side,

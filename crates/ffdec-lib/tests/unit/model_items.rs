@@ -15,7 +15,7 @@ use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::any_item::AnyItem;
 use ffdec_lib::graph::model::binary_op::BinaryOp;
 use ffdec_lib::graph::model::binary_op_item::BinaryOpItemBase;
-use ffdec_lib::graph::model::binary_op_item::BinaryOpItemBaseArgs;
+use ffdec_lib::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 use ffdec_lib::graph::model::comment_item::CommentItem;
 use ffdec_lib::graph::model::doc_comment_item::DocCommentItem;
 use ffdec_lib::graph::model::empty_command::EmptyCommand;
@@ -168,17 +168,19 @@ fn binary_op_item_parentheses() {
     // right wraps when rightPrec >= prec (NOPRECEDENCE exempt).
     let left = GraphItem::from(IntegerValueItem::new(None, None, None, 1));
     let right = Box::new(IntegerValueItem::new(None, None, None, 2));
-    let add = BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-        dialect: None,
-        instruction: None,
-        line_start_item: None,
-        precedence: PRECEDENCE_ADDITIVE,
-        left_side: id(left),
-        right_side: id(GraphItem::from(right.arena_copy())),
-        operator: BinaryOperator::Add,
-        coerce_left: None,
-        coerce_right: None,
-    });
+    let add = BinaryOpItemBase::new(
+        None,
+        &BinaryOpItemBaseInputs {
+            dialect: None,
+            instruction: None,
+            line_start_item: None,
+            precedence: PRECEDENCE_ADDITIVE,
+            left_side: id(left),
+            right_side: id(GraphItem::from(right.arena_copy())),
+            operator: BinaryOperator::Add,
+            coerce_left: None,
+        },
+    );
     assert_eq!(render(&GraphItem::from(add.arena_copy())), "1 + 2");
     assert_eq!(add.get_operator(), BinaryOperator::Add);
     assert!(GraphItem::from(add.arena_copy()).has_return_value());
@@ -189,36 +191,40 @@ fn binary_op_item_parentheses() {
     // own). Build a low-precedence (comma=16) left operand inside
     // an additive op: 16 > 4 so it wraps.
     let inner_left = InferenceBox::boxed_binary(16, BinaryOperator::Sub, 3, 4);
-    let outer = BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-        dialect: None,
-        instruction: None,
-        line_start_item: None,
-        precedence: PRECEDENCE_ADDITIVE,
-        left_side: id(inner_left),
-        right_side: id(GraphItem::from(IntegerValueItem::new(None, None, None, 5))),
-        operator: BinaryOperator::Add,
-        coerce_left: None,
-        coerce_right: None,
-    });
+    let outer = BinaryOpItemBase::new(
+        None,
+        &BinaryOpItemBaseInputs {
+            dialect: None,
+            instruction: None,
+            line_start_item: None,
+            precedence: PRECEDENCE_ADDITIVE,
+            left_side: id(inner_left),
+            right_side: id(GraphItem::from(IntegerValueItem::new(None, None, None, 5))),
+            operator: BinaryOperator::Add,
+            coerce_left: None,
+        },
+    );
     assert_eq!(render(&GraphItem::from(outer.arena_copy())), "(3 - 4) + 5");
 
     // Right-assoc wrap: right precedence == own wraps (>=).
-    let outer_r = BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-        dialect: None,
-        instruction: None,
-        line_start_item: None,
-        precedence: PRECEDENCE_ADDITIVE,
-        left_side: id(GraphItem::from(IntegerValueItem::new(None, None, None, 1))),
-        right_side: id(InferenceBox::boxed_binary(
-            PRECEDENCE_ADDITIVE,
-            BinaryOperator::Add,
-            2,
-            3,
-        )),
-        operator: BinaryOperator::Add,
-        coerce_left: None,
-        coerce_right: None,
-    });
+    let outer_r = BinaryOpItemBase::new(
+        None,
+        &BinaryOpItemBaseInputs {
+            dialect: None,
+            instruction: None,
+            line_start_item: None,
+            precedence: PRECEDENCE_ADDITIVE,
+            left_side: id(GraphItem::from(IntegerValueItem::new(None, None, None, 1))),
+            right_side: id(InferenceBox::boxed_binary(
+                PRECEDENCE_ADDITIVE,
+                BinaryOperator::Add,
+                2,
+                3,
+            )),
+            operator: BinaryOperator::Add,
+            coerce_left: None,
+        },
+    );
     assert_eq!(
         render(&GraphItem::from(outer_r.arena_copy())),
         "1 + (2 + 3)"
@@ -229,21 +235,23 @@ struct InferenceBox;
 
 impl InferenceBox {
     fn boxed_binary(precedence: i32, operator: BinaryOperator, left: i32, right: i32) -> GraphItem {
-        GraphItem::from(BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-            dialect: None,
-            instruction: None,
-            line_start_item: None,
-            precedence,
-            left_side: id(GraphItem::from(IntegerValueItem::new(
-                None, None, None, left,
-            ))),
-            right_side: id(GraphItem::from(IntegerValueItem::new(
-                None, None, None, right,
-            ))),
-            operator,
-            coerce_left: None,
-            coerce_right: None,
-        }))
+        GraphItem::from(BinaryOpItemBase::new(
+            None,
+            &BinaryOpItemBaseInputs {
+                dialect: None,
+                instruction: None,
+                line_start_item: None,
+                precedence,
+                left_side: id(GraphItem::from(IntegerValueItem::new(
+                    None, None, None, left,
+                ))),
+                right_side: id(GraphItem::from(IntegerValueItem::new(
+                    None, None, None, right,
+                ))),
+                operator,
+                coerce_left: None,
+            },
+        ))
     }
 }
 

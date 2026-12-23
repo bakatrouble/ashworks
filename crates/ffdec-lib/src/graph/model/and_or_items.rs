@@ -13,7 +13,7 @@ use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{PRECEDENCE_LOGICALAND, PRECEDENCE_LOGICALOR, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
-use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseArgs};
+use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseInputs};
 use crate::graph::model::compoundable_binary_op::CompoundableBinaryOp;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
@@ -60,17 +60,19 @@ macro_rules! logical_item {
                 right_side: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
-                    bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-                        dialect,
-                        instruction: src,
-                        line_start_item: line_start_ins,
-                        precedence: $precedence,
-                        left_side,
-                        right_side,
-                        operator: $operator,
-                        coerce_left: Some("Boolean".to_string()),
-                        coerce_right: Some("Boolean".to_string()),
-                    }),
+                    bin: BinaryOpItemBase::new(
+                        Some("Boolean".to_string()),
+                        &BinaryOpItemBaseInputs {
+                            dialect,
+                            instruction: src,
+                            line_start_item: line_start_ins,
+                            precedence: $precedence,
+                            left_side,
+                            right_side,
+                            operator: $operator,
+                            coerce_left: Some("Boolean".to_string()),
+                        },
+                    ),
                 }
             }
 

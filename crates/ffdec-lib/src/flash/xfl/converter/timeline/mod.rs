@@ -24,6 +24,7 @@
 use ash_xfl::{ElementKind, InstanceColor, Matrix2d, RawAttrs, TimelineElement};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::flash::types::clip_actions::ClipActions;
 use crate::flash::types::color_transform::ColorTransform;
 use crate::flash::types::cxform_with_alpha::CxformWithAlpha;
 use crate::flash::types::matrix::Matrix;
@@ -45,7 +46,7 @@ use depth::sprite_rect_wh;
 
 pub(crate) use morph::morph_pose;
 
-pub use args::SymbolInstanceElementArgs;
+pub use args::{SymbolInstanceElementInputs, SymbolInstanceElementOutputs};
 
 use crate::flash::xfl::fla_version::FlaVersion;
 use crate::numconv::narrow_f32;
@@ -139,21 +140,23 @@ fn instance_color_from_cxform(cx: &CxformWithAlpha) -> InstanceColor {
 /// `XFLConverter.java:1738-1934`, script and
 /// matte-color children at integration/model
 /// gaps documented in `super::script`).
-pub fn symbol_instance_element(args: SymbolInstanceElementArgs) -> TimelineElement {
-    let SymbolInstanceElementArgs {
-        converter,
-        character_id,
-        tag,
-        name,
-        matrix,
-        color,
-        cache_as_bitmap,
-        blend_mode,
-        filters,
-        is_visible,
-        small,
-        clip_actions,
-    } = args;
+pub fn symbol_instance_element(
+    is_visible: bool,
+    small: bool,
+    clip_actions: Option<&ClipActions>,
+    inputs: &SymbolInstanceElementInputs<'_>,
+    outputs: &mut SymbolInstanceElementOutputs<'_, '_>,
+) -> TimelineElement {
+    let character_id = inputs.character_id;
+    let tag = inputs.tag;
+    let name = inputs.name;
+    let matrix = inputs.matrix;
+    let color = inputs.color.clone();
+    let cache_as_bitmap = inputs.cache_as_bitmap;
+    let blend_mode = inputs.blend_mode;
+    let filters = inputs.filters.clone();
+    let converter = &mut *outputs.converter;
+
     let mut raw_attrs = RawAttrs::new();
     if let Some(blend) = BLEND_MODES
         .get(usize::try_from(blend_mode).unwrap_or(usize::MAX))

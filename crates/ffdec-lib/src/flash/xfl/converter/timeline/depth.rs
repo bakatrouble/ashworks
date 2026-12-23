@@ -12,8 +12,8 @@ use crate::flash::types::matrix::Matrix;
 
 use super::morph::morph_elements;
 use super::{
-    SymbolInstanceElementArgs, image_instance_element, symbol_instance_element,
-    video_instance_element,
+    SymbolInstanceElementInputs, SymbolInstanceElementOutputs, image_instance_element,
+    symbol_instance_element, video_instance_element,
 };
 use super::{instance_color_from_transform, shape_element};
 use crate::flash::xfl::converter::context::Converter;
@@ -223,23 +223,25 @@ pub(super) fn depth_elements(
         )];
     }
     let small = is_shape(&tag) && converter.small_shapes.contains(&character_id);
-    vec![symbol_instance_element(SymbolInstanceElementArgs {
-        converter,
-        character_id,
-        tag: &tag,
-        name: state.instance_name.as_deref(),
-        matrix: Some(&mat),
-        color: state
-            .color_trans_form
-            .as_ref()
-            .map(instance_color_from_transform),
-        cache_as_bitmap: state.cache_as_bitmap(),
-        blend_mode: state.blend_mode,
-        filters: convert_filters(&state.filters),
-        is_visible: state.is_visible(),
+    vec![symbol_instance_element(
+        state.is_visible(),
         small,
-        clip_actions: state.clip_actions.as_ref(),
-    })]
+        state.clip_actions.as_ref(),
+        &SymbolInstanceElementInputs {
+            character_id,
+            tag: &tag,
+            name: state.instance_name.as_deref(),
+            matrix: Some(&mat),
+            color: state
+                .color_trans_form
+                .as_ref()
+                .map(instance_color_from_transform),
+            cache_as_bitmap: state.cache_as_bitmap(),
+            blend_mode: state.blend_mode,
+            filters: convert_filters(&state.filters),
+        },
+        &mut SymbolInstanceElementOutputs { converter },
+    )]
 }
 
 pub(super) use super::depth_collapse::collapse_depth_frames;

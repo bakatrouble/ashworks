@@ -6,14 +6,13 @@
 use ash_xfl::InstanceColor;
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
-use crate::flash::types::clip_actions::ClipActions;
 use crate::flash::types::matrix::Matrix;
 
 use crate::flash::xfl::converter::context::Converter;
 
 /// Arguments for [`super::symbol_instance_element`].
-pub struct SymbolInstanceElementArgs<'a, 'b> {
-    pub converter: &'a mut Converter<'b>,
+/// Read-only inputs of [`symbol_instance_element`].
+pub struct SymbolInstanceElementInputs<'a> {
     pub character_id: i32,
     pub tag: &'a ResolvedTag,
     pub name: Option<&'a str>,
@@ -22,7 +21,9 @@ pub struct SymbolInstanceElementArgs<'a, 'b> {
     pub cache_as_bitmap: bool,
     pub blend_mode: i32,
     pub filters: Vec<ash_xfl::FilterEntry>,
-    pub is_visible: bool,
-    pub small: bool,
-    pub clip_actions: Option<&'a ClipActions>,
+}
+
+/// Mutable outputs of [`symbol_instance_element`].
+pub struct SymbolInstanceElementOutputs<'a, 'b> {
+    pub converter: &'a mut Converter<'b>,
 }

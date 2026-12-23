@@ -71,8 +71,8 @@ pub struct PlaceObject2Tag {
     pub clip_actions: Option<ClipActions>,
 }
 
-/// Arguments for [`with_parts`].
-pub struct WithPartsArgs {
+/// Read-only inputs of [`with_parts`].
+pub struct WithPartsInputs {
     pub tag: Tag,
     pub place_flag_move: bool,
     pub depth: i32,
@@ -81,8 +81,6 @@ pub struct WithPartsArgs {
     pub color_transform: Option<CxformWithAlpha>,
     pub ratio: i32,
     pub name: Option<String>,
-    pub clip_depth: i32,
-    pub clip_actions: Option<ClipActions>,
 }
 
 impl PlaceObject2Tag {
@@ -121,19 +119,20 @@ impl PlaceObject2Tag {
     /// name, clipDepth, clipActions)`; flags derived
     /// upstream: presence / `>= 0` tests).
     #[must_use]
-    pub fn with_parts(args: WithPartsArgs) -> Self {
-        let WithPartsArgs {
-            tag,
-            place_flag_move,
-            depth,
-            character_id,
-            matrix,
-            color_transform,
-            ratio,
-            name,
-            clip_depth,
-            clip_actions,
-        } = args;
+    pub fn with_parts(
+        clip_depth: i32,
+        clip_actions: Option<ClipActions>,
+        inputs: &WithPartsInputs,
+    ) -> Self {
+        let tag = inputs.tag.clone();
+        let place_flag_move = inputs.place_flag_move;
+        let depth = inputs.depth;
+        let character_id = inputs.character_id;
+        let matrix = inputs.matrix.clone();
+        let color_transform = inputs.color_transform.clone();
+        let ratio = inputs.ratio;
+        let name = inputs.name.clone();
+
         Self {
             place_flag_has_clip_actions: clip_actions.is_some(),
             place_flag_has_clip_depth: clip_depth >= 0,

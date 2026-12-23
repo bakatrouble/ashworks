@@ -14,7 +14,7 @@ use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_graph::print_graph_inner;
-use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
+use crate::graph::graph::print_graph_args::PrintGraphInnerInputs;
 use crate::graph::graph::print_state::{PrintCx, PrintInputs, PrintOutput};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::item_arena::alloc_current;
@@ -112,17 +112,19 @@ impl Avm2Graph {
                 path: cx.inputs.path,
             },
         };
-        let ret_cell = print_graph_inner(PrintGraphInnerArgs {
+        let ret_cell = print_graph_inner(
             graph,
-            cx: &mut catch_cx,
-            stack_in: &mut st2,
-            parent_in: None,
-            part_in: catch_part,
-            stop_part_in: Some(stop_part2),
-            stop_part_kind_in: Some(stop_part_kind2),
-            ret_in: None,
-            recursion_level: 0,
-        });
+            &mut catch_cx,
+            &mut st2,
+            &PrintGraphInnerInputs {
+                parent_in: None,
+                part_in: catch_part,
+                stop_part_in: Some(stop_part2),
+                stop_part_kind_in: Some(stop_part_kind2),
+                ret_in: None,
+                recursion_level: 0,
+            },
+        );
         let mut current_catch_commands = sl_take_items(&ret_cell);
 
         catch_discard_selector(

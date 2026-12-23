@@ -5,7 +5,7 @@
 //! missing-result stance, see `arithmetic` module doc).
 
 use crate::graph::item_enum::GraphItem;
-use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
+use crate::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 
 use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind, UnaryOperator};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
@@ -75,17 +75,19 @@ impl SubtractActionItem {
         right_side: ItemId,
     ) -> Self {
         Self {
-            bin: BinaryOpItemBase::new(BinaryOpItemBaseArgs {
-                dialect: Some(ActionGraphTargetDialect::instance()),
-                instruction,
-                line_start_item: line_start_ins,
-                precedence: PRECEDENCE_ADDITIVE,
-                left_side,
-                right_side,
-                operator: BinaryOperator::Sub,
-                coerce_left: Some("Number".to_string()),
-                coerce_right: Some("Number".to_string()),
-            }),
+            bin: BinaryOpItemBase::new(
+                Some("Number".to_string()),
+                &BinaryOpItemBaseInputs {
+                    dialect: Some(ActionGraphTargetDialect::instance()),
+                    instruction,
+                    line_start_item: line_start_ins,
+                    precedence: PRECEDENCE_ADDITIVE,
+                    left_side,
+                    right_side,
+                    operator: BinaryOperator::Sub,
+                    coerce_left: Some("Number".to_string()),
+                },
+            ),
         }
     }
 

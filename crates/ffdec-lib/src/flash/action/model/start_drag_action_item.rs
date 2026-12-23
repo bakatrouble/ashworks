@@ -111,8 +111,8 @@ impl StartDragActionItem {
     }
 }
 
-/// Arguments for [`new`].
-pub struct StartDragActionItemArgs {
+/// Read-only inputs of [`new`].
+pub struct StartDragActionItemInputs {
     pub instruction: Option<SourceId>,
     pub line_start_ins: Option<SourceId>,
     pub target: ItemId,
@@ -121,24 +121,21 @@ pub struct StartDragActionItemArgs {
     pub x1: Option<ItemId>,
     pub y1: Option<ItemId>,
     pub x2: Option<ItemId>,
-    pub y2: Option<ItemId>,
 }
 
 impl StartDragActionItem {
     /// Constructs the item (Java constructor).
     #[must_use]
-    pub fn new(args: &StartDragActionItemArgs) -> Self {
-        let StartDragActionItemArgs {
-            instruction,
-            line_start_ins,
-            target,
-            lock_center,
-            constrain,
-            x1,
-            y1,
-            x2,
-            y2,
-        } = *args;
+    pub fn new(y2: Option<ItemId>, inputs: &StartDragActionItemInputs) -> Self {
+        let instruction = inputs.instruction;
+        let line_start_ins = inputs.line_start_ins;
+        let target = inputs.target;
+        let lock_center = inputs.lock_center;
+        let constrain = inputs.constrain;
+        let x1 = inputs.x1;
+        let y1 = inputs.y1;
+        let x2 = inputs.x2;
+
         Self {
             action_item: ActionItemBase::with_precedence(
                 instruction,

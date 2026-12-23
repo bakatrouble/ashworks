@@ -8,7 +8,8 @@ use crate::flash::math::point2d::{Point2d, Rect2d};
 
 /// Arguments for the early-exit phase of
 /// `rect_crossings_for_cubic`.
-struct RectCubicEarlyExitArgs {
+/// Read-only inputs of [`rect_cubic_early_exit`].
+struct RectCubicEarlyExitInputs {
     pub crossings: i32,
     pub bounds: Rect2d,
     pub x0: f64,
@@ -17,9 +18,6 @@ struct RectCubicEarlyExitArgs {
     pub yc0: f64,
     pub xc1: f64,
     pub yc1: f64,
-    pub x1: f64,
-    pub y1: f64,
-    pub level: i32,
 }
 
 /// Read-only inputs of [`rect_crossings_for_cubic`].
@@ -35,20 +33,21 @@ pub struct RectCrossingsForCubicInputs {
 }
 
 impl Curve {
-    fn rect_cubic_early_exit(args: &RectCubicEarlyExitArgs) -> Option<i32> {
-        let RectCubicEarlyExitArgs {
-            crossings: crossings_in,
-            bounds,
-            x0,
-            y0,
-            xc0,
-            yc0,
-            xc1,
-            yc1,
-            x1,
-            y1,
-            level,
-        } = *args;
+    fn rect_cubic_early_exit(
+        x1: f64,
+        y1: f64,
+        level: i32,
+        inputs: &RectCubicEarlyExitInputs,
+    ) -> Option<i32> {
+        let crossings_in = inputs.crossings;
+        let bounds = inputs.bounds;
+        let x0 = inputs.x0;
+        let y0 = inputs.y0;
+        let xc0 = inputs.xc0;
+        let yc0 = inputs.yc0;
+        let xc1 = inputs.xc1;
+        let yc1 = inputs.yc1;
+
         let mut crossings = crossings_in;
         if (y0 >= bounds.max_y()
             && yc0 >= bounds.max_y()
@@ -132,19 +131,21 @@ impl Curve {
 
         let mut crossings = crossings_in;
         let (mut xc0, mut yc0, mut xc1, mut yc1) = (xc0_in, yc0_in, xc1_in, yc1_in);
-        if let Some(done) = Self::rect_cubic_early_exit(&RectCubicEarlyExitArgs {
-            crossings,
-            bounds,
-            x0,
-            y0,
-            xc0,
-            yc0,
-            xc1,
-            yc1,
+        if let Some(done) = Self::rect_cubic_early_exit(
             x1,
             y1,
             level,
-        }) {
+            &RectCubicEarlyExitInputs {
+                crossings,
+                bounds,
+                x0,
+                y0,
+                xc0,
+                yc0,
+                xc1,
+                yc1,
+            },
+        ) {
             return done;
         }
         let mut mid = Point2d::new(f64::midpoint(xc0, xc1), f64::midpoint(yc0, yc1));
