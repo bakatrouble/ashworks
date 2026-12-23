@@ -74,7 +74,7 @@ impl Printer<'_> {
                     .iter()
                     .map(|(key, value)| {
                         Doc::concat([
-                            Self::object_key_doc(key),
+                            self.object_key_doc(key),
                             Doc::text(": "),
                             self.expr_doc(value),
                         ])
@@ -137,11 +137,21 @@ impl Printer<'_> {
         }
     }
 
-    fn object_key_doc(key: &ObjectKey) -> Doc {
+    fn object_key_doc(&self, key: &ObjectKey) -> Doc {
         match key {
             ObjectKey::Ident(name) => Doc::text(name.as_str()),
             ObjectKey::Str(value) => Doc::text(text::quoted(value)),
             ObjectKey::Num(raw) => Doc::text(if raw.is_empty() { "0" } else { raw.as_str() }),
+            ObjectKey::Computed {
+                expr,
+                parenthesized,
+            } => {
+                if *parenthesized {
+                    Doc::concat([Doc::text("("), self.expr_doc(expr), Doc::text(")")])
+                } else {
+                    self.expr_doc(expr)
+                }
+            }
         }
     }
 

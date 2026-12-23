@@ -118,7 +118,10 @@ impl Lower<'_> {
             Stmt::TempDecl { header, value, .. } => self.temp_decl_stmt(stmt, header, Some(value)),
             Stmt::Push { value, as_comment } => {
                 if *as_comment {
-                    self.raw_stmt(stmt)
+                    Spanned::expr_stmt(value.as_ref().map_or_else(
+                        || ast::Expr::placeholder(String::new()),
+                        |v| self.try_expr(v, "", false),
+                    ))
                 } else {
                     Spanned::expr_stmt(ast::Expr::pseudo_call(
                         "§§push",

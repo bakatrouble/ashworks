@@ -253,6 +253,14 @@ impl Lower<'_> {
                     is_attr: false,
                 }));
             }
+            if let Some(computed) = names::computed_part(rest) {
+                return ast::Expr::spanless(ast::ExprKind::Qualified(Qualified {
+                    qualifier: Some(Box::new(self.expr(base))),
+                    name: None,
+                    computed: Some(Box::new(computed)),
+                    is_attr: false,
+                }));
+            }
             return self.raw_expr(expr);
         }
         match names::member_selector(display, dot) {

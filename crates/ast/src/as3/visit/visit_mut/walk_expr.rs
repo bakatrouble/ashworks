@@ -2,7 +2,7 @@
 //! explicitly, in source order.
 
 use super::VisitMut;
-use crate::as3::ast::{Expr, ExprKind};
+use crate::as3::ast::{Expr, ExprKind, ObjectKey};
 use crate::xml::{XmlAttrValue, XmlDoc, XmlElement, XmlFragment, XmlName, XmlNode};
 
 /// Walk one expression mutably by kind.
@@ -55,7 +55,10 @@ pub fn walk_expr_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Expr) {
             }
         }
         ExprKind::Object(fields) => {
-            for (_, value) in fields {
+            for (key, value) in fields {
+                if let ObjectKey::Computed { expr, .. } = key {
+                    v.visit_expr(expr);
+                }
                 v.visit_expr(value);
             }
         }

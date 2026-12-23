@@ -177,10 +177,10 @@ impl Lower<'_> {
         let name = Symbol::intern(&self.ctx().reg_name(reg));
         let init = match self.declared_init(name, value, compound, ty) {
             Some(init) => Some(init),
-            None if value.is_some() || compound.is_some() => {
-                // Compound text with no asc binary form.
-                return self.raw_stmt(whole);
-            }
+            // Full-form compound whose operator has no asc
+            // binary spelling; every other `None` is the
+            // token printer's var-only form (`var name`).
+            None if value.is_some() => return self.raw_stmt(whole),
             None => None,
         };
         self.var_stmt(name, ty, init)
@@ -211,7 +211,7 @@ impl Lower<'_> {
         let name = Symbol::intern(&name_text);
         let init = match self.declared_init(name, value, compound, ty) {
             Some(init) => Some(init),
-            None if value.is_some() || compound.is_some() => return self.raw_stmt(whole),
+            None if value.is_some() => return self.raw_stmt(whole),
             None => None,
         };
         self.var_stmt(name, ty, init)
@@ -230,25 +230,32 @@ impl Lower<'_> {
         ast::Stmt::new(ast::StmtKind::Var(ast::VarDef::new(false, vec![binding])))
     }
 
-    /// Object literal (raw fallback for parenthesized keys and
-    /// non-literal non-identifier keys).
-    pub(super) fn object(&self, whole: &ExprRef, pairs: &[ObjectPair]) -> ast::Expr {
-        if pairs.iter().any(|pair| pair.name_paren) {
-            return self.raw_expr(whole);
-        }
+    /// Object literal lowering (computed keys keep their
+    /// parenthesized/bare spellings as `ObjectKey::Computed`).
+    pub(super) fn object(&self, _whole: &ExprRef, pairs: &[ObjectPair]) -> ast::Expr {
         let mut fields: Vec<(ObjectKey, ast::Expr)> = Vec::with_capacity(pairs.len());
         for pair in pairs {
-            let key = match &pair.name.kind {
-                ExprKind::Lit(Lit::Str(text)) => ObjectKey::Str(text.to_string()),
-                ExprKind::Lit(Lit::Int(_, display, _)) => ObjectKey::Num(display.to_string()),
-                ExprKind::Lit(Lit::Number(value)) => ObjectKey::Num(number_to_string(*value)),
-                ExprKind::NameExpr { text, .. } if names::is_plain_segment(text) => {
-                    ObjectKey::Ident(Symbol::intern(text))
+            let key = if pair.name_paren {
+                ObjectKey::Computed {
+                    expr: Box::new(self.expr(&pair.name)),
+                    parenthesized: true,
                 }
-                _ => match self.expr(&pair.name).kind {
-                    ast::ExprKind::Ident(name) => ObjectKey::Ident(name),
-                    _ => return self.raw_expr(whole),
-                },
+            } else {
+                match &pair.name.kind {
+                    ExprKind::Lit(Lit::Str(text)) => ObjectKey::Str(text.to_string()),
+                    ExprKind::Lit(Lit::Int(_, display, _)) => ObjectKey::Num(display.to_string()),
+                    ExprKind::Lit(Lit::Number(value)) => ObjectKey::Num(number_to_string(*value)),
+                    ExprKind::NameExpr { text, .. } if names::is_plain_segment(text) => {
+                        ObjectKey::Ident(Symbol::intern(text))
+                    }
+                    _ => match self.expr(&pair.name).kind {
+                        ast::ExprKind::Ident(name) => ObjectKey::Ident(name),
+                        other => ObjectKey::Computed {
+                            expr: Box::new(ast::Expr::spanless(other)),
+                            parenthesized: false,
+                        },
+                    },
+                }
             };
             let value = self.expr(&pair.value);
             let value = if matches!(pair.value.kind, ExprKind::Conditional { .. }) {

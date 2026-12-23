@@ -12,6 +12,24 @@ use crate::ir::lower::names::is_plain_segment;
 
 pub use crate::graph::item_tokens::as2_parsed_expr as parsed_expr;
 
+/// Splice a parsed null-conditional display onto `base`
+/// (leftmost identifier rides the `NullConditional`).
+fn splice_null_onto(base: Expr, parsed: Expr) -> Option<Expr> {
+    match parsed.value {
+        ExprKind::Constant(ConstantKind::Identifier(seg)) => {
+            Some(Expr::null_conditional(base, seg))
+        }
+        ExprKind::Field(object, field) => {
+            let spliced = splice_null_onto(base, *object)?;
+            Some(Spanned::new(
+                Span::default(),
+                ExprKind::Field(Box::new(spliced), field),
+            ))
+        }
+        _ => None,
+    }
+}
+
 /// Splice a parsed member-display expression onto `base`
 /// by replacing its leftmost identifier leaf.
 fn splice_onto(base: Expr, parsed: Expr) -> Option<Expr> {
@@ -98,7 +116,7 @@ pub fn member_field(base: Expr, display: &str) -> Option<Expr> {
 pub fn null_cond_field(base: Expr, display: &str) -> Option<Expr> {
     let segments: Vec<&str> = display.split('.').collect();
     if segments.is_empty() || !segments.iter().all(|seg| is_dot_segment(seg)) {
-        return None;
+        return splice_null_onto(base, parsed_expr(display)?);
     }
     let mut iter = segments.into_iter();
     let first = iter.next()?;

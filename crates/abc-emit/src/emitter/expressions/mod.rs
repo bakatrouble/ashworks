@@ -130,6 +130,10 @@ impl super::Emitter<'_> {
                             self.gen_number(fr, raw, e.span)?;
                             fr.op0(OP_CONVERT_S, 0);
                         }
+                        A::ObjectKey::Computed { expr, .. } => {
+                            self.gen_value(fr, expr)?;
+                            fr.op0(OP_CONVERT_S, 0);
+                        }
                     }
                     self.gen_value(fr, v)?;
                 }

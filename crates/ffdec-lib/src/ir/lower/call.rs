@@ -42,22 +42,34 @@ impl Lower<'_> {
     /// Super member target (`super.name`, optionally behind a
     /// receiver prefix printed before `super`).
     fn super_member(&self, prefix: Option<&ExprRef>, name: &ExprRef) -> Option<ast::Expr> {
-        let selector = match self.expr(name).kind {
-            ast::ExprKind::Ident(sym) => SelectorKind::Name(sym),
-            ast::ExprKind::Qualified(q) => SelectorKind::Qualified(q),
-            _ => return None,
-        };
-        let base = match prefix {
+        /// Selector chain of a lowered name (`a.b.c` forms).
+        fn chain_selectors(expr: &ast::Expr) -> Option<Vec<SelectorKind>> {
+            match &expr.kind {
+                ast::ExprKind::Ident(sym) => Some(vec![SelectorKind::Name(*sym)]),
+                ast::ExprKind::Qualified(q) => Some(vec![SelectorKind::Qualified(q.clone())]),
+                ast::ExprKind::Member { base, selector } => {
+                    let mut selectors = chain_selectors(base)?;
+                    selectors.push(selector.kind.clone());
+                    Some(selectors)
+                }
+                _ => None,
+            }
+        }
+        let selectors = chain_selectors(&self.expr(name))?;
+        let mut result = match prefix {
             Some(prefix) => ast::Expr::spanless(ast::ExprKind::Member {
                 base: Box::new(self.expr(prefix)),
                 selector: ast::Selector::spanless(SelectorKind::Name(Symbol::intern("super"))),
             }),
             None => ast::Expr::spanless(ast::ExprKind::Super),
         };
-        Some(ast::Expr::spanless(ast::ExprKind::Member {
-            base: Box::new(base),
-            selector: ast::Selector::spanless(selector),
-        }))
+        for selector in selectors {
+            result = ast::Expr::spanless(ast::ExprKind::Member {
+                base: Box::new(result),
+                selector: ast::Selector::spanless(selector),
+            });
+        }
+        Some(result)
     }
 
     /// `§§pop()` or the resolved popped value (wrapped when
@@ -83,16 +95,20 @@ impl Lower<'_> {
                 receiver,
                 method,
                 args,
-            } => match names::member_selector(method, true) {
-                Some(selector) => ast::Expr::spanless(ast::ExprKind::Call {
+            } => {
+                // Non-plain method texts ride as verbatim
+                // `Name` selectors (the token printer's
+                // `{base}.{method}` spelling, byte-identical).
+                let selector = names::member_selector(method, true)
+                    .unwrap_or_else(|| SelectorKind::Name(Symbol::intern(method)));
+                ast::Expr::spanless(ast::ExprKind::Call {
                     callee: Box::new(ast::Expr::spanless(ast::ExprKind::Member {
                         base: Box::new(self.base(receiver)),
                         selector: ast::Selector::spanless(selector),
                     })),
                     args: self.args(args),
-                }),
-                None => self.raw_expr(expr),
-            },
+                })
+            }
             ExprKind::New { callee, args } => {
                 let lowered = self.expr(callee);
                 let callee_is_call = matches!(

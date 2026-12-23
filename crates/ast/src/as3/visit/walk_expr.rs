@@ -2,7 +2,7 @@
 //! explicitly, in source order.
 
 use super::Visit;
-use crate::as3::ast::{Expr, ExprKind};
+use crate::as3::ast::{Expr, ExprKind, ObjectKey};
 use crate::xml::{XmlAttrValue, XmlDoc, XmlElement, XmlFragment, XmlName, XmlNode};
 
 /// Walk one expression: dispatch to the visitor's `visit_expr` is the
@@ -56,7 +56,10 @@ pub fn walk_expr<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast Expr) {
             }
         }
         ExprKind::Object(fields) => {
-            for (_, value) in fields {
+            for (key, value) in fields {
+                if let ObjectKey::Computed { expr, .. } = key {
+                    v.visit_expr(expr);
+                }
                 v.visit_expr(value);
             }
         }

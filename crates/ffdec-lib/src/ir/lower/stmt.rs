@@ -124,7 +124,10 @@ impl Lower<'_> {
             Stmt::TempDecl { header, value, .. } => self.temp_decl_stmt(stmt, header, Some(value)),
             Stmt::Push { value, as_comment } => {
                 if *as_comment {
-                    self.raw_stmt(stmt)
+                    ast::Stmt::new(ast::StmtKind::Expr(value.as_ref().map_or_else(
+                        || ast::Expr::spanless(ast::ExprKind::Placeholder(String::new())),
+                        |v| self.try_expr(v, "", false),
+                    )))
                 } else {
                     ast::Stmt::new(ast::StmtKind::Expr(ast::Expr::spanless(
                         ast::ExprKind::PseudoCall {

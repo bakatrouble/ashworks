@@ -179,7 +179,7 @@ impl Lower<'_> {
         let name = self.ctx().reg_name(reg);
         let init = match self.declared_init(&name, value, compound, ty) {
             Some(init) => Some(init),
-            None if value.is_some() || compound.is_some() => {
+            None if value.is_some() => {
                 // Compound text with no AS2 binary form.
                 return self.raw_stmt(whole);
             }
@@ -212,7 +212,7 @@ impl Lower<'_> {
         };
         let init = match self.declared_init(&name_text, value, compound, ty) {
             Some(init) => Some(init),
-            None if value.is_some() || compound.is_some() => return self.raw_stmt(whole),
+            None if value.is_some() => return self.raw_stmt(whole),
             None => None,
         };
         declare_stmt(name_text, ty.map(|t| self.declared_type_text(t)), init)

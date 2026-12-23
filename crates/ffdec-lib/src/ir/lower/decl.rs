@@ -74,12 +74,11 @@ fn params_of(parameters: &[As3Param]) -> Vec<ast::Param> {
             };
             ast::Param::new(Symbol::intern(name))
                 .with_type(param.ty.as_deref().map(names::type_ref))
-                .with_default(
-                    param
-                        .default
-                        .as_deref()
-                        .map(|d| ast::Expr::spanless(ast::ExprKind::Placeholder(d.to_string()))),
-                )
+                .with_default(param.default.as_deref().map(|d| {
+                    names::parsed_expr(d).unwrap_or_else(|| {
+                        ast::Expr::spanless(ast::ExprKind::Placeholder(d.to_string()))
+                    })
+                }))
                 .with_rest(rest)
         })
         .collect()

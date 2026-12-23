@@ -73,6 +73,14 @@ pub enum ObjectKey {
     Str(String),
     /// `42:` — numeric literal (raw text).
     Num(String),
+    /// Computed key expression (`(expr):` when
+    /// parenthesized, bare `expr:` otherwise;
+    /// decompiler-emitted only — the parser never
+    /// produces it).
+    Computed {
+        expr: Box<Expr>,
+        parenthesized: bool,
+    },
 }
 
 impl ObjectKey {
@@ -82,6 +90,8 @@ impl ObjectKey {
         match self {
             ObjectKey::Ident(s) => s.as_str(),
             ObjectKey::Str(s) | ObjectKey::Num(s) => s,
+            // Computed keys have no static name text.
+            ObjectKey::Computed { .. } => "",
         }
     }
 }

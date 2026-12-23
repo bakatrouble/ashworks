@@ -3,7 +3,8 @@
 //! overflow on adversarial left-deep or mixed nesting.
 
 use crate::ast::{
-    Expr, ExprKind, FunctionDef, InterfaceMember, SelectorKind, Stmt, StmtKind, TypeRef, VarDef,
+    Expr, ExprKind, FunctionDef, InterfaceMember, ObjectKey, SelectorKind, Stmt, StmtKind, TypeRef,
+    VarDef,
 };
 use crate::diag::AscCode;
 use crate::lexer::Span;
@@ -126,7 +127,10 @@ fn push_expr<'a>(stack: &mut Stack<'a>, e: &'a Expr, d: u32) {
             }
         }
         ExprKind::Object(xs) => {
-            for (_, x) in xs {
+            for (key, x) in xs {
+                if let ObjectKey::Computed { expr, .. } = key {
+                    push!(E(expr));
+                }
                 push!(E(x));
             }
         }
