@@ -17,6 +17,7 @@ use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2Verify
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
 
 use super::Avm2Code;
 use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::BRANCH_TARGET_INVALID_INSTRUCTION;
@@ -161,6 +162,7 @@ impl Avm2Code {
                 // throwaway one is built here.
                 let abc_rc = Rc::new(abc.clone());
                 let mut local_data = LocalDataParts::new();
+                install_shared_hooks(&mut local_data.shared);
                 local_data.shared.abc = Some(abc_rc.clone());
                 local_data.shared.constants_avm2 =
                     Some(Rc::new(Avm2ConstantPool::new(abc_rc.clone())));

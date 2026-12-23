@@ -18,6 +18,7 @@
 
 use std::cell::RefCell;
 
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
 use crate::graph::graph_target_item::GraphTargetItem;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -309,6 +310,7 @@ impl Avm2Code {
 /// Source-output local data seeded from params.
 fn make_source_local_data(params: &ToSourceParams<'_>) -> LocalDataParts {
     let mut local_data = LocalDataParts::new();
+    install_shared_hooks(&mut local_data.shared);
     local_data.shared.abc = Some(params.abc.clone());
     local_data.shared.constants_avm2 = Some(Rc::new(Avm2ConstantPool::new(params.abc.clone())));
     local_data.shared.class_index = params.class_index;

@@ -29,17 +29,13 @@
 //! ACROSS bodies, never inside one graph. Each worker builds
 //! its own `Rc<Abc>` per chunk and returns only `Send` data:
 //! item count + rendered text, or the failure message.
-
 use crate::flash::abc::avm2::avm2_code::to_graph_target_items_inputs::{
     ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
 };
-use std::cell::RefCell;
-use std::collections::HashSet;
-use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::rc::Rc;
-
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::{
+    install_convert_hooks, install_shared_hooks,
+};
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::scope_stack::ScopeStack;
@@ -47,7 +43,10 @@ use crate::ir::lower::body_source;
 use crate::ir::names::PrintCtx;
 use ash_abc_core::structured::{Abc, MethodBody};
 use rayon::prelude::*;
-
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::rc::Rc;
 /// Path label handed to `toGraphTargetItems`
 /// (the probe uses `"sdt-probe"`; Java uses a
 /// debug path only). Constant so sequential and
@@ -295,7 +294,8 @@ fn decompile_render_one_method(abc: &Rc<Abc>, body: &MethodBody) -> (usize, Stri
         },
     );
     let count = body_ir.stmts.len();
-    let local_data = LocalDataParts::new();
+    let mut local_data = LocalDataParts::new();
+    install_shared_hooks(&mut local_data.shared);
     let print_ctx = PrintCtx::from_local_data(
         &local_data.shared,
         &local_data.state,
