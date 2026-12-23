@@ -171,3 +171,92 @@ pub fn script_packs(
     }
     packs
 }
+
+impl ScriptPack {
+    /// Class-path chain (Java `ClassPath` =
+    /// `packageStr.add(className, namespaceSuffix)`).
+    #[must_use]
+    pub fn class_path_chain(&self) -> DottedChain {
+        DottedChain::parse_no_suffix(Some(&self.package_name)).add(
+            false,
+            &self.script_name,
+            &self.namespace_suffix,
+        )
+    }
+
+    /// Raw class path (Java
+    /// `ScriptPack.getClassPath().toRawString()`,
+    /// ClassPath.java:82-84).
+    #[must_use]
+    pub fn class_path_raw(&self) -> String {
+        self.class_path_chain().to_raw_string()
+    }
+
+    /// Printable class path (Java
+    /// `ClassPath.toString()` = `toPrintableString`,
+    /// ClassPath.java:73-75).
+    #[must_use]
+    pub fn class_path_printable(&self, used: &mut HashSet<String>, swf: Option<&Swf>) -> String {
+        self.class_path_chain().to_printable_string(used, swf, true)
+    }
+
+    /// Method ids of the pack (Java
+    /// `ScriptPack.getMethodInfos`, ScriptPack.java:1100-1109):
+    /// the script initializer first, then each pack
+    /// trait with `TRAIT_UNKNOWN` at class index -1.
+    pub fn get_method_infos(&self, method_infos: &mut Vec<MethodId>) {
+        let Some(script) = self
+            .abc
+            .scripts
+            .get(usize::try_from(self.script_index).unwrap_or(usize::MAX))
+        else {
+            return;
+        };
+        method_infos.push(MethodId::new(
+            TRAIT_SCRIPT_INITIALIZER,
+            -1,
+            i32::try_from(script.init_method).unwrap_or(i32::MAX),
+        ));
+        for trait_index in &self.trait_indices {
+            let Some(trait_) = script.traits.get(*trait_index) else {
+                continue;
+            };
+            super::method_infos::trait_get_method_infos(
+                &self.abc,
+                trait_,
+                TRAIT_UNKNOWN,
+                -1,
+                method_infos,
+            );
+        }
+    }
+
+    /// Export file name relative to the export
+    /// directory (Java `ScriptPack.getExportFile`,
+    /// ScriptPack.java:226-237: package file path +
+    /// sanitized script name + extension). Documented
+    /// deviation: Java re-derives package/script name
+    /// from the pack traits (`getPathPackage` /
+    /// `getPathScriptName`); the port stores the same
+    /// values on the pack at construction.
+    #[must_use]
+    pub fn export_file_name(&self, extension: &str, swf: Option<&Swf>) -> String {
+        let package_path = DottedChain::parse_no_suffix(Some(&self.package_name)).to_file_path(swf);
+        // Java `getExportFile` (ScriptPack.java:226-232)
+        // sanitizes `getPathScriptName()`, which is
+        // `Multiname.getName` with deobfuscation
+        // printing on (ScriptPack.java:206-220): the
+        // stored name is raw here, so print it
+        // (`§...§` for invalid names) before
+        // `makeFileName` percent-escapes file-invalid
+        // characters (Helper.java:1004-1038).
+        let mut used: HashSet<String> = HashSet::new();
+        let printed_name = print_identifier(swf, &mut used, true, &self.script_name, &[]);
+        let file_name = format!("{}{extension}", make_file_name(&printed_name));
+        if package_path.is_empty() {
+            file_name
+        } else {
+            format!("{package_path}/{file_name}")
+        }
+    }
+}
