@@ -22,6 +22,10 @@ use crate::graph::hooks::graph_hooks_base::{BaseCheckInputs, BaseCheckPartOutput
 use crate::graph::hooks::hooks_dispatch::check;
 use crate::graph::hooks::hooks_dispatch::check_part_output;
 use crate::graph::hooks::hooks_dispatch::get_next_parts;
+use crate::graph::ir::node::Node;
+use crate::graph::ir::print_arena::{
+    StmtList, empty_stmt_list, sl_extend_plain, sl_last, sl_len, sl_snapshot,
+};
 use crate::graph::item_arena::ItemId;
 use crate::graph::loop_::LoopRef;
 use crate::graph::print::print_state::{PrintCx, is_exit_stmt};
@@ -29,10 +33,6 @@ use crate::graph::print::print_stmt_connected::stack_restore_connected_stmt;
 use crate::graph::print::print_stmt_connected::stack_set_connected_stmt;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::node::Node;
-use crate::ir::print_arena::{
-    StmtList, empty_stmt_list, sl_extend_plain, sl_last, sl_len, sl_snapshot,
-};
 
 /// Arguments for [`translate_into_output`].
 pub(crate) struct TranslateIntoOutputInputs<'a, 'b> {

@@ -9,11 +9,11 @@
 //! statement clones (`Stmt` clones share expression `Rc`s).
 
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::ir::Stmt;
+use crate::graph::ir::print_arena::StmtList;
 use crate::graph::loop_::LoopRef;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::Stmt;
-use crate::ir::print_arena::StmtList;
 
 /// Saved loop state (Java inner class `LoopLocalData`).
 #[derive(Debug)]

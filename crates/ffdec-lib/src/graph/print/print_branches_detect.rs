@@ -22,6 +22,8 @@ use crate::graph::fast_hasher::fast_hash_set;
 use crate::graph::graph_part::reachability::{get_reachable_parts, leads_to};
 use crate::graph::hooks::graph_hooks_base::create_translate_stack;
 use crate::graph::hooks::graph_hooks_base::is_terminal_exit_part;
+use crate::graph::ir::print_arena::{StmtList, empty_stmt_list, sl_push};
+use crate::graph::ir::{Expr, ExprKind, Lit, Stmt};
 use crate::graph::loop_::Loop;
 use crate::graph::loops::handle_loop::handle_loop;
 use crate::graph::reachability::closure_plumbing::closure_reachable_bits;
@@ -29,8 +31,6 @@ use crate::graph::reachability::reachability_cache::GraphPartBitSet;
 use crate::graph::reachability::reachability_plumbing::get_reachability_part_index;
 use crate::graph::reachability::reachable_parts::get_common_part;
 use crate::graph::stop_part_kind::StopPartKind;
-use crate::ir::print_arena::{StmtList, empty_stmt_list, sl_push};
-use crate::ir::{Expr, ExprKind, Lit, Stmt};
 
 /// Loop key sets of [`detect_always_break_loops`].
 pub(super) fn detect_break_key_sets(

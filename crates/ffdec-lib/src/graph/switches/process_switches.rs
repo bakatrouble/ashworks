@@ -76,7 +76,7 @@ fn process_switches_with_loop_ids(
 
 pub fn base_process_other(
     _graph: &mut GraphContext,
-    _list: &mut Vec<crate::ir::Stmt>,
+    _list: &mut Vec<crate::graph::ir::Stmt>,
     _last_loop_id: i64,
 ) {
 }

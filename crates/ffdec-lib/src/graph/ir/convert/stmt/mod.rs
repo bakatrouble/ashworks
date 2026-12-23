@@ -1,0 +1,306 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Converter: statement families (if-inversion applied once).
+
+use std::rc::Rc;
+
+use crate::graph::graph_target_item::GraphTargetItem;
+
+use crate::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item;
+use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
+use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
+use crate::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item;
+use crate::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item;
+use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
+use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
+use crate::flash::abc::avm2::model::with_avm2_item::WithAvm2Item;
+use crate::flash::abc::avm2::model::with_end_avm2_item::WithEndAvm2Item;
+use crate::flash::action::model::action_item::{is_valid_name, print_identifier};
+use crate::flash::action::model::clauses::try_action_item::TryActionItem;
+use crate::flash::action::model::define_local_action_item::DefineLocalActionItem;
+use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
+use crate::flash::action::model::exit_items::{ReturnActionItem, ThrowActionItem};
+use crate::flash::action::model::post_increment_action_item::{
+    PostDecrementActionItem, PostIncrementActionItem,
+};
+use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
+use crate::flash::action::model::set_property_action_item::SetPropertyActionItem;
+use crate::flash::action::model::set_type_action_item::SetTypeActionItem;
+use crate::flash::action::model::set_variable_action_item::SetVariableActionItem;
+use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
+use crate::flash::action::model::temporary_register_mark::TemporaryRegisterMark;
+
+use crate::graph::model::block_item::BlockItem;
+use crate::graph::model::break_item::BreakItem;
+use crate::graph::model::comment_item::CommentItem;
+use crate::graph::model::continue_item::ContinueItem;
+use crate::graph::model::doc_comment_item::DocCommentItem;
+use crate::graph::model::dowhile_item::DoWhileItem;
+use crate::graph::model::empty_command::EmptyCommand;
+use crate::graph::model::for_item::ForItem;
+use crate::graph::model::goto_item::GotoItem;
+use crate::graph::model::if_item::IfItem;
+use crate::graph::model::label_item::LabelItem;
+use crate::graph::model::pop_item::PopItem;
+use crate::graph::model::push_item::PushItem;
+use crate::graph::model::script_end_item::ScriptEndItem;
+use crate::graph::model::set_temporary_item::SetTemporaryItem;
+use crate::graph::model::universal_loop_item::UniversalLoopItem;
+use crate::graph::model::while_item::WhileItem;
+
+use super::{ConvertCtx, convert_expr, has_children};
+use crate::graph::ir::expr::ExprKind;
+use crate::graph::ir::{Catch, Dialect, ExprRef, Stmt};
+
+mod clauses;
+mod helpers;
+use crate::graph::ir::temp_walk::temp_decl_header;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::model::has_temp_index::unwrap_temp_chain;
+use crate::graph::unit_arena::must_rc;
+use helpers::{collect_captured_temps, convert_try, list_ids, opt_exprs_ids, text_stmt};
+pub(crate) use helpers::{convert_list, convert_trimmed};
+
+fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
+    let item_rc = must_rc(item_id);
+    let item = &*item_rc;
+    if let Some(stmts) = helpers::carrier_stmts(item_id) {
+        return stmts;
+    }
+    let any = item;
+    if let Some(while_item) = any.as_item::<WhileItem>() {
+        return vec![Stmt::While {
+            cond: opt_exprs_ids(ctx, while_item.expression.as_deref()),
+            body: list_ids(ctx, while_item.commands.as_deref()),
+            label: while_item
+                .label_used()
+                .then_some(while_item.loop_base().loop_id()),
+            line: while_item.get_line(),
+            loop_id: while_item.loop_base().loop_id(),
+        }];
+    }
+    if let Some(v) = any.as_item::<WithAvm2Item>() {
+        return vec![Stmt::With {
+            target: convert_expr(ctx, v.scope),
+            body: convert_list(ctx, &v.items),
+        }];
+    }
+    if let Some(v) = any.as_item::<UniversalLoopItem>() {
+        let while_item = v.while_item();
+        return vec![Stmt::UniversalLoop {
+            cond: opt_exprs_ids(ctx, while_item.expression.as_deref()),
+            body: list_ids(ctx, while_item.commands.as_deref()),
+            label: while_item
+                .label_used()
+                .then_some(while_item.loop_base().loop_id()),
+            loop_id: while_item.loop_base().loop_id(),
+            line: while_item.get_line(),
+        }];
+    }
+    if let Some(stmts) = clauses::convert_with_forin(ctx, any, item_id) {
+        return stmts;
+    }
+    if let Some(v) = any.as_item::<TryActionItem>() {
+        return convert_try(ctx, v);
+    }
+    if any.as_item::<TemporaryRegisterMark>().is_some() {
+        return vec![Stmt::Empty];
+    }
+    if let Some(v) = any.as_item::<ReturnActionItem>() {
+        return vec![Stmt::Return(v.base().value.map(|id| convert_expr(ctx, id)))];
+    }
+    if let Some(v) = any.as_item::<ThrowActionItem>() {
+        return vec![Stmt::Throw(convert_expr(ctx, v.base().value_required()))];
+    }
+    if let Some(v) = any.as_item::<IfItem>() {
+        return vec![super::stmt_if::convert_if(ctx, v)];
+    }
+    if let Some(v) = any.as_item::<DoWhileItem>() {
+        return vec![Stmt::DoWhile {
+            body: list_ids(ctx, v.commands.as_deref()),
+            cond: opt_exprs_ids(ctx, v.expression.as_deref()),
+            label: v.label_used().then_some(v.loop_base().loop_id()),
+            line: v.get_line(),
+            loop_id: v.loop_base().loop_id(),
+        }];
+    }
+    convert_stmt_control_flow(ctx, item_id)
+}
+
+/// Middle of [`convert_stmt`].
+fn convert_stmt_control_flow(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
+    let item_rc = must_rc(item_id);
+    let item = &*item_rc;
+    let any = item;
+    if let Some(v) = any.as_item::<ForItem>() {
+        let cond = convert_expr(ctx, v.expression);
+        return vec![Stmt::For {
+            init: opt_exprs_ids(ctx, v.first_commands.as_deref()),
+            cond,
+            step: opt_exprs_ids(ctx, v.final_commands.as_deref()),
+            body: list_ids(ctx, v.commands.as_deref()),
+            label: v.label_used().then_some(v.loop_base().loop_id()),
+            line: v.get_line(),
+            loop_id: v.loop_base().loop_id(),
+        }];
+    }
+    if let Some(v) = any.as_item::<ForInAvm2Item>() {
+        return vec![Stmt::ForIn {
+            each: false,
+            expr: convert_expr(ctx, alloc_current(Box::new(v.expression.arena_copy()))),
+            body: list_ids(ctx, v.commands.as_deref()),
+            label: v.label_used().then_some(v.loop_base().loop_id()),
+            loop_id: v.loop_base().loop_id(),
+        }];
+    }
+    if let Some(v) = any.as_item::<ForEachInAvm2Item>() {
+        return vec![Stmt::ForIn {
+            each: true,
+            expr: convert_expr(ctx, alloc_current(Box::new(v.expression.arena_copy()))),
+            body: list_ids(ctx, v.commands.as_deref()),
+            label: v.label_used().then_some(v.loop_base().loop_id()),
+            loop_id: v.loop_base().loop_id(),
+        }];
+    }
+    if let Some(out) = clauses::convert_switch_try(ctx, any) {
+        return out;
+    }
+    if let Some(v) = any.as_item::<BreakItem>() {
+        let required = v.label_required();
+        return vec![Stmt::Break {
+            label: required.then_some(v.loop_id),
+            script_end_return: required && v.is_script_end && ctx.dialect == Dialect::As2,
+            loop_id: v.loop_id,
+        }];
+    }
+    if let Some(v) = any.as_item::<ContinueItem>() {
+        return vec![Stmt::Continue {
+            label: v.label_required().then_some(v.loop_id),
+            loop_id: v.loop_id,
+        }];
+    }
+    if let Some(v) = any.as_item::<LabelItem>() {
+        return vec![Stmt::Label(Rc::from(v.label_name.as_str()))];
+    }
+    if let Some(v) = any.as_item::<GotoItem>() {
+        return vec![Stmt::Goto {
+            label: v.label_name.clone().map(|s| Rc::from(s.as_str())),
+            body: v.target_commands.as_ref().map(|c| convert_list(ctx, c)),
+        }];
+    }
+    if let Some(v) = any.as_item::<BlockItem>() {
+        return vec![Stmt::Block(convert_list(ctx, &v.commands))];
+    }
+    if let Some(v) = any.as_item::<ReturnValueAvm2Item>() {
+        let value = v.get_value().map(|x| convert_expr(ctx, x));
+        return vec![Stmt::Return(value)];
+    }
+    if any.as_item::<ReturnVoidAvm2Item>().is_some() {
+        return vec![Stmt::Return(None)];
+    }
+    if let Some(v) = any.as_item::<ThrowAvm2Item>() {
+        let value = v.get_value().map_or_else(
+            || crate::graph::ir::Expr::new(ExprKind::Empty),
+            |x| convert_expr(ctx, x),
+        );
+        return vec![Stmt::Throw(value)];
+    }
+    if let Some(v) = any.as_item::<PushItem>() {
+        let value = v.value().map(|x| convert_expr(ctx, x));
+        return vec![Stmt::Push {
+            value,
+            as_comment: v.as_comment,
+        }];
+    }
+    if let Some(v) = any.as_item::<PopItem>() {
+        let value = v.resolved_value.map(|x| convert_expr(ctx, x));
+        return vec![Stmt::Pop(value, v.order)];
+    }
+    convert_stmt_markers_and_decls(ctx, item_id)
+}
+
+/// Tail of [`convert_stmt`].
+fn convert_stmt_markers_and_decls(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
+    let item_rc = must_rc(item_id);
+    let item = &*item_rc;
+    let any = item;
+    if any.as_item::<EmptyCommand>().is_some() {
+        return vec![Stmt::Empty];
+    }
+    if any.as_item::<CommentItem>().is_some() {
+        let rendered = ctx.render_item(item_id);
+        return vec![Stmt::Comment(Rc::from(rendered.as_str()))];
+    }
+    if any.as_item::<DocCommentItem>().is_some() {
+        let rendered = ctx.render_item(item_id);
+        return vec![Stmt::Comment(Rc::from(rendered.as_str()))];
+    }
+    if any.as_item::<ScriptEndItem>().is_some() {
+        let rendered = ctx.render_item(item_id);
+        return vec![Stmt::ScriptEnd(Rc::from(rendered.as_str()))];
+    }
+    if let Some(decl) = any.as_item::<DeclarationAvm2Item>() {
+        let rendered = ctx.render_item(item_id);
+        ctx.report.name_captured += 1;
+        let (reads, defs) = collect_captured_temps(decl.assignment);
+        return vec![Stmt::CapturedDecl {
+            text: Rc::from(rendered.as_str()),
+            semi: item.needs_semicolon(),
+            reads: Rc::from(reads),
+            defs: Rc::from(defs),
+        }];
+    }
+    if let Some(v) = any.as_item::<SetTemporaryItem>() {
+        if let Some(value_id) = v.value() {
+            if v.declaration {
+                let unwrapped = unwrap_temp_chain(value_id, v.temp_index);
+                let header = temp_decl_header(ctx.dialect, v.temp_index);
+                return vec![Stmt::TempDecl {
+                    index: v.temp_index,
+                    header,
+                    value: convert_expr(ctx, unwrapped),
+                }];
+            }
+            return vec![Stmt::TempAssign {
+                index: v.temp_index,
+                value: Some(convert_expr(ctx, value_id)),
+            }];
+        }
+        return vec![text_stmt(ctx, item_id, "SetTemporaryItem")];
+    }
+    if any.as_item::<SetSlotAvm2Item>().is_some() {
+        let converted = convert_expr(ctx, item_id);
+        if let ExprKind::Assign {
+            target,
+            value,
+            compound,
+            ty,
+            declared_ty: None,
+            init_property: _,
+        } = &converted.kind
+        {
+            return vec![Stmt::Assign {
+                target: target.clone(),
+                value: value.clone(),
+                compound: compound.clone(),
+                ty: ty.clone(),
+                declared: false,
+            }];
+        }
+        return vec![Stmt::Expr(converted)];
+    }
+    // Everything else (set-local/property expr forms,
+    // construct-super, inc-local, AS2 statements) rides
+    // the expression converter; unmodelled statements fall
+    // back to counted captured text.
+    let converted = convert_expr(ctx, item_id);
+    if matches!(converted.kind, ExprKind::Opaque { .. }) {
+        // Re-render as statement text with the old
+        // semicolon flag (the opaque expr already captured
+        // the text; reuse it).
+        if let ExprKind::Opaque { rendered, .. } = &converted.kind {
+            return vec![Stmt::Text(rendered.clone(), item.needs_semicolon())];
+        }
+    }
+    vec![Stmt::Expr(converted)]
+}

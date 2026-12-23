@@ -35,12 +35,12 @@ use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_target_item::target_base::reset_work_counters;
 use crate::graph::graph_target_item::target_base::set_path_budget_limit;
 use crate::graph::graph_target_item::target_base::{PRINT_DEPTH, check_print_budget};
+use crate::graph::ir::print_arena::{StmtList, empty_stmt_list};
 use crate::graph::loops::loop_local_data::LoopLocalData;
 use crate::graph::print::print_stack_ref::StackRef;
 use crate::graph::print::print_state::{PrintCx, PrintState};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::{StmtList, empty_stmt_list};
 
 use crate::graph::loops::loop_precontinue::PrintBudgetGuard;
 use crate::graph::print::print_inputs::PrintGraphInnerInputs;

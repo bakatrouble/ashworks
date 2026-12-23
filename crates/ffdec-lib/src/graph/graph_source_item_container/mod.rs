@@ -52,7 +52,7 @@ pub(super) mod try_container;
 /// `Action::action_translate_container` (identical
 /// working sets; the container trait delegates).
 pub struct TranslateContainerInputs<'a> {
-    pub contents: Vec<Vec<crate::ir::Stmt>>,
+    pub contents: Vec<Vec<crate::graph::ir::Stmt>>,
     pub line_start_item: Option<SourceId>,
     pub stack: &'a mut TranslateStack,
     pub output: &'a mut Vec<ItemId>,

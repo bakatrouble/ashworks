@@ -7,11 +7,11 @@ use std::rc::Rc;
 
 use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::ir::print_arena::StmtList;
 use crate::graph::print::print_graph::print_graph_with_cx;
 use crate::graph::print::print_state::PrintCx;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::StmtList;
 
 pub(crate) fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))

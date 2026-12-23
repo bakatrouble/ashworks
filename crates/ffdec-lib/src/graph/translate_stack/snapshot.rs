@@ -7,9 +7,9 @@
 //! at the end of the legacy translate phase; the
 //! IR boundary drains it (`ir::stack_finish`).
 
+use crate::graph::ir::node::Node;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
-use crate::ir::node::Node;
 
 /// Captured `finishBlock` inputs at the cut.
 #[derive(Debug)]

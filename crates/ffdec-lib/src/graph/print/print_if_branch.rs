@@ -18,6 +18,9 @@ use super::print_if_setup::{
 };
 use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::ir::print_arena::{StmtList, sl_take_items};
+use crate::graph::ir::query::children;
+use crate::graph::ir::{Expr, ExprKind, ExprRef, Stmt};
 use crate::graph::loops::handle_loop::stmt_cond_expr;
 use crate::graph::print::if_branch_printing::{
     IfBranchesPrintInputs, IfFinishInputs, IfFinishOutputs, handle_if_finish, handle_if_make_all,
@@ -26,9 +29,6 @@ use crate::graph::print::if_branch_printing::{
 use crate::graph::print::print_state::{PrintCx, PrintState};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::{StmtList, sl_take_items};
-use crate::ir::query::children;
-use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 fn continue_loop_id(stmt: &Stmt) -> Option<i64> {
     match stmt {

@@ -8,10 +8,10 @@
 use std::rc::Rc;
 
 use crate::graph::GraphContext;
+use crate::graph::ir::Stmt;
+use crate::graph::ir::print_arena::{StmtList, sl_extend_plain, sl_take_items};
 use crate::graph::print::print_state::PrintCx;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::Stmt;
-use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_take_items};
 
 pub fn make_all_commands_cmd(
     _graph: &GraphContext,

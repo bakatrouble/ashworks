@@ -16,14 +16,14 @@ use std::rc::Rc;
 
 use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::ir::print_arena::{StmtList, sl_last, sl_push};
+use crate::graph::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 use crate::graph::print::print_state::{PrintCx, PrintState};
 use crate::graph::print::print_stmt_connected::make_all_commands_cmd;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::switches::handle_switch::handle_switch;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::unit_arena::must_source_rc;
-use crate::ir::print_arena::{StmtList, sl_last, sl_push};
-use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 
 fn is_lit_bool(expr: &ExprRef, value: bool) -> bool {
     matches!(expr.kind, ExprKind::Lit(Lit::Bool(b)) if b == value)

@@ -42,17 +42,17 @@ use std::rc::Rc;
 
 use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::dotted_chain::DottedChain;
+use crate::graph::ir::convert::ConversionMemo;
+use crate::graph::ir::counters::add_cloned;
+use crate::graph::ir::eval::EvalCtx;
+use crate::graph::ir::print_arena::StmtList;
+use crate::graph::ir::simplify::simplify;
+use crate::graph::ir::{ExprRef, node::Node};
 use crate::graph::item_arena::{
     ItemArena, ItemId, ItemRc, UnitArenaGuard, current_arena, open_unit,
 };
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::structure::cmd_list::CmdList;
-use crate::ir::convert::ConversionMemo;
-use crate::ir::counters::add_cloned;
-use crate::ir::eval::EvalCtx;
-use crate::ir::print_arena::StmtList;
-use crate::ir::simplify::simplify;
-use crate::ir::{ExprRef, node::Node};
 
 /// Stack for translation (Java `TranslateStack extends Stack`).
 pub struct TranslateStack {
@@ -85,7 +85,7 @@ pub struct TranslateStack {
     /// (port-only; see module doc).
     pub connected_origin: Option<CmdList>,
     /// IR connected output + its origin cell (step 7).
-    pub connected_stmt_output: Option<Vec<crate::ir::Stmt>>,
+    pub connected_stmt_output: Option<Vec<crate::graph::ir::Stmt>>,
     pub connected_stmt_origin: Option<StmtList>,
     /// Preceding output for `popFromOutput` recursion (Java
     /// `precedingOutput` + `precedingOutputStart`).

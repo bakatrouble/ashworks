@@ -9,6 +9,12 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::ir::convert::PROD_CONVERSION_BUDGET;
+use crate::graph::ir::convert::size::COMPUTED_LIMIT;
+use crate::graph::ir::convert::stmt::convert_list;
+use crate::graph::ir::convert::{ConvertCtx, convert_expr};
+use crate::graph::ir::node::Node;
+use crate::graph::ir::{Dialect, ExprKind, ExprRef, Stmt};
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::model::local_data::{RenderState, SharedContext};
@@ -16,12 +22,6 @@ use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::translate_stack::output::is_branch_stack_resistant;
-use crate::ir::convert::PROD_CONVERSION_BUDGET;
-use crate::ir::convert::size::COMPUTED_LIMIT;
-use crate::ir::convert::stmt::convert_list;
-use crate::ir::convert::{ConvertCtx, convert_expr};
-use crate::ir::node::Node;
-use crate::ir::{Dialect, ExprKind, ExprRef, Stmt};
 
 impl TranslateStack {
     /// Sets the IR connected output (step 7 flip

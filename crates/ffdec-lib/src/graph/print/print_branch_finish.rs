@@ -5,11 +5,11 @@
 
 use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::ir::print_arena::{StmtList, sl_len};
 use crate::graph::loops::loop_local_data::LoopLocalData;
 use crate::graph::print::print_state::{PrintCx, PrintState};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::{StmtList, sl_len};
 
 use super::print_branches::{GraphPartBranchInputs, GraphPartBranchOutputs, handle_part_branches};
 use crate::graph::loops::handle_loop::handle_loop;

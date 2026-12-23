@@ -13,6 +13,8 @@ use crate::graph::hooks::graph_hooks_base::BaseCheckPartWithOutputInputs;
 use crate::graph::hooks::graph_hooks_base::is_loop_break_target;
 use crate::graph::hooks::hooks_dispatch::check_part_with_output;
 use crate::graph::hooks::loop_hooks::can_handle_loop;
+use crate::graph::ir::Stmt;
+use crate::graph::ir::print_arena::{StmtList, empty_stmt_list, sl_push};
 use crate::graph::item_arena::SourceId;
 use crate::graph::loop_::LoopRef;
 use crate::graph::print::print_stack_ref::opt_ptr_eq;
@@ -20,8 +22,6 @@ use crate::graph::print::print_state::{PrintCx, PrintState};
 use crate::graph::print::print_stmt_connected::make_all_commands_cmd;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::Stmt;
-use crate::ir::print_arena::{StmtList, empty_stmt_list, sl_push};
 
 /// Arguments for [`check_loop_boundaries`].
 pub(crate) struct CheckLoopBoundariesInputs<'a, 'b> {

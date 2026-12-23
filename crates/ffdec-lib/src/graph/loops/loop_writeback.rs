@@ -2,10 +2,10 @@
 //! Loop-item write-back helpers of `handleLoop` (split of
 //! `Graph.java`; step-7 flip onto `StmtList`).
 
+use crate::graph::ir::Stmt;
+use crate::graph::ir::print_arena::StmtList;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
-use crate::ir::Stmt;
-use crate::ir::print_arena::StmtList;
 
 pub(crate) fn put_back_loop_item(ret: &StmtList, index: usize, loop_item: Option<&Stmt>) {
     if let Some(item) = loop_item {

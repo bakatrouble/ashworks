@@ -4,6 +4,9 @@
 //! submodule parts for the layout limit; the driver stays
 //! in `handle_loop.rs`; step-7 flip onto `Stmt`).
 
+use crate::graph::ir::print_arena::{sl_is_empty, sl_take_items};
+use crate::graph::ir::process_ifs::check_continue_at_the_end;
+use crate::graph::ir::{Expr, ExprKind, ExprRef, Stmt, UnOp};
 use crate::graph::loop_::LoopRef;
 use crate::graph::loops::handle_loop::find_loop_item_index;
 use crate::graph::loops::handle_loop::{
@@ -13,9 +16,6 @@ use crate::graph::loops::loop_local_data::LoopLocalData;
 use crate::graph::loops::loop_writeback::put_back_loop_item;
 use crate::graph::structure::continue_search::count_continues_commands_stmt;
 use crate::graph::structure::continue_search::insert_into_first_continue_list_stmt;
-use crate::ir::print_arena::{sl_is_empty, sl_take_items};
-use crate::ir::process_ifs::check_continue_at_the_end;
-use crate::ir::{Expr, ExprKind, ExprRef, Stmt, UnOp};
 
 /// Exit-item predicate over IR statements (mirrors
 /// `ir::resolve_pops::is_exit_stmt`).

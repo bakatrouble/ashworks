@@ -8,6 +8,9 @@ use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::hooks::loop_hooks::can_handle_visited;
+use crate::graph::ir::Stmt;
+use crate::graph::ir::print_arena::sl_extend_plain;
+use crate::graph::ir::print_arena::{StmtList, sl_last, sl_len, sl_push};
 use crate::graph::item_arena::SourceId;
 use crate::graph::loops::loop_precontinue::ensure_part_label;
 use crate::graph::print::print_state::{PrintCx, PrintState, is_exit_stmt};
@@ -15,9 +18,6 @@ use crate::graph::print::print_stmt_connected::stack_restore_connected_stmt;
 use crate::graph::print::print_stmt_connected::stack_set_connected_stmt;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::Stmt;
-use crate::ir::print_arena::sl_extend_plain;
-use crate::ir::print_arena::{StmtList, sl_last, sl_len, sl_push};
 
 /// Read-only inputs of [`check_stop_and_visited`].
 pub(crate) struct CheckStopAndVisitedInputs<'a> {

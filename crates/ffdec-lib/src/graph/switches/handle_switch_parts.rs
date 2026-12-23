@@ -17,8 +17,8 @@ use crate::graph::translate_stack::TranslateStack;
 use super::handle_switch_cases::{merge_single_break_case_runs, print_switch_case_commands};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::hooks::hooks_dispatch::check_loop;
-use crate::ir::process_switches::fix_switch_end;
-use crate::ir::{ExprRef, Stmt, SwitchCase};
+use crate::graph::ir::process_switches::fix_switch_end;
+use crate::graph::ir::{ExprRef, Stmt, SwitchCase};
 
 use super::handle_switch_cases::{have_independent_switch_cases, sort_switch_case_bodies};
 use crate::graph::hooks::loop_hooks::is_part_return_only;

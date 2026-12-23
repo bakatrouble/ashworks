@@ -3,8 +3,8 @@
 //! (split out for the 400-line layout limit).
 
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::ir::print_arena::StmtList;
 use crate::graph::stop_part_kind::StopPartKind;
-use crate::ir::print_arena::StmtList;
 
 /// Arguments for [`super::print_graph::print_graph_inner`].
 /// Read-only inputs of [`print_session_setup`].

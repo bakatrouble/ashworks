@@ -16,6 +16,12 @@ use crate::graph::GraphContext;
 use crate::graph::hooks::graph_hooks_base::create_translate_stack;
 use crate::graph::hooks::hooks_dispatch::supports_labeled_breaks_and_continues;
 use crate::graph::hooks::loop_hooks::process_other;
+use crate::graph::ir::print_arena::{StmtList, sl_is_empty, sl_take_items};
+use crate::graph::ir::process_ifs::check_continue_at_the_end;
+use crate::graph::ir::process_ifs::process_ifs;
+use crate::graph::ir::process_switches::process_switches_with_loop;
+use crate::graph::ir::query::invert;
+use crate::graph::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 use crate::graph::loop_::LoopRef;
 use crate::graph::loops::handle_loop_transform::handle_loop_dowhile_transform;
 use crate::graph::loops::handle_loop_transform::handle_loop_while_transform;
@@ -25,12 +31,6 @@ use crate::graph::print::print_stack_ref::print_graph;
 use crate::graph::print::print_state::PrintCx;
 use crate::graph::structure::continue_search::count_continues_commands_stmt;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::{StmtList, sl_is_empty, sl_take_items};
-use crate::ir::process_ifs::check_continue_at_the_end;
-use crate::ir::process_ifs::process_ifs;
-use crate::ir::process_switches::process_switches_with_loop;
-use crate::ir::query::invert;
-use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 
 pub(crate) fn single_break_id(items: &[Stmt]) -> Option<i64> {
     if items.len() == 1 {
@@ -74,9 +74,12 @@ pub(crate) fn invert_cond(expr: &ExprRef) -> ExprRef {
 pub(crate) fn is_logical_op_expr(expr: &ExprRef) -> bool {
     match &expr.kind {
         ExprKind::Lit(Lit::Bool(_)) => true,
-        ExprKind::Unary { op, .. } => *op == crate::ir::UnOp::Not,
+        ExprKind::Unary { op, .. } => *op == crate::graph::ir::UnOp::Not,
         ExprKind::Binary { op, .. } => {
-            matches!(op, crate::ir::BinOp::And | crate::ir::BinOp::Or)
+            matches!(
+                op,
+                crate::graph::ir::BinOp::And | crate::graph::ir::BinOp::Or
+            )
         }
         _ => false,
     }

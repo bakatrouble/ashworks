@@ -18,13 +18,13 @@ use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::hooks::hooks_trait_check::GraphHooksCheck;
+use crate::graph::ir::print_arena::StmtList;
 use crate::graph::item_arena::ItemId;
 use crate::graph::loop_::LoopRef;
 use crate::graph::print::print_state::PrintCx;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::StmtList;
 
 use crate::graph::base_restore_walked_local_data;
 use crate::graph::finalize::final_process::base_final_process_stack;
@@ -66,8 +66,8 @@ pub trait GraphHooks: GraphHooksCheck {
     fn get_short_circuit_right_side(
         &self,
         graph: &GraphContext,
-        commands: &[crate::ir::Stmt],
-    ) -> Option<crate::ir::ExprRef> {
+        commands: &[crate::graph::ir::Stmt],
+    ) -> Option<crate::graph::ir::ExprRef> {
         base_get_short_circuit_right_side(graph, commands)
     }
 
@@ -175,7 +175,7 @@ pub trait GraphHooks: GraphHooksCheck {
     fn process_other(
         &self,
         graph: &mut GraphContext,
-        list: &mut Vec<crate::ir::Stmt>,
+        list: &mut Vec<crate::graph::ir::Stmt>,
         last_loop_id: i64,
     ) {
         base_process_other(graph, list, last_loop_id);
@@ -267,7 +267,7 @@ pub trait GraphHooks: GraphHooksCheck {
         &self,
         graph: &GraphContext,
         cx: &mut PrintCx<'_>,
-        commands: &mut Vec<crate::ir::Stmt>,
+        commands: &mut Vec<crate::graph::ir::Stmt>,
         stack: &mut TranslateStack,
     ) {
         base_make_all_commands_stmt(graph, cx, commands, stack);
@@ -291,8 +291,8 @@ pub trait GraphHooks: GraphHooksCheck {
         graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &mut Vec<crate::ir::Stmt>,
-    ) -> Option<crate::ir::ExprRef> {
+        output: &mut Vec<crate::graph::ir::Stmt>,
+    ) -> Option<crate::graph::ir::ExprRef> {
         base_get_if_expression(graph, local_data, stack, output)
     }
 
@@ -300,10 +300,10 @@ pub trait GraphHooks: GraphHooksCheck {
     fn handle_ternar(
         &self,
         graph: &GraphContext,
-        condition: crate::ir::ExprRef,
-        on_true: crate::ir::ExprRef,
-        on_false: crate::ir::ExprRef,
-    ) -> crate::ir::ExprRef {
+        condition: crate::graph::ir::ExprRef,
+        on_true: crate::graph::ir::ExprRef,
+        on_false: crate::graph::ir::ExprRef,
+    ) -> crate::graph::ir::ExprRef {
         base_handle_ternar(graph, &condition, on_true, on_false)
     }
 
@@ -316,10 +316,10 @@ pub trait GraphHooks: GraphHooksCheck {
     fn prepare_short_circuit_condition(
         &self,
         graph: &GraphContext,
-        condition: crate::ir::ExprRef,
-        output: &mut Vec<crate::ir::Stmt>,
+        condition: crate::graph::ir::ExprRef,
+        output: &mut Vec<crate::graph::ir::Stmt>,
         stack: &mut TranslateStack,
-    ) -> crate::ir::ExprRef {
+    ) -> crate::graph::ir::ExprRef {
         base_prepare_short_circuit_condition(graph, condition, output, stack)
     }
 
@@ -345,7 +345,7 @@ pub trait GraphHooks: GraphHooksCheck {
         local_data: &dyn BaseLocalData,
         loops: &[LoopRef],
         throw_states: &[ThrowState],
-        list: &[crate::ir::Stmt],
+        list: &[crate::graph::ir::Stmt],
     ) -> Option<SecondPassData> {
         base_prepare_second_pass(graph, local_data, loops, throw_states, list)
     }
@@ -355,7 +355,7 @@ pub trait GraphHooks: GraphHooksCheck {
         &self,
         graph: &mut GraphContext,
         stack: &mut TranslateStack,
-        output: &mut Vec<crate::ir::Stmt>,
+        output: &mut Vec<crate::graph::ir::Stmt>,
         path: Option<&str>,
     ) {
         base_final_process_stack(graph, stack, output, path);

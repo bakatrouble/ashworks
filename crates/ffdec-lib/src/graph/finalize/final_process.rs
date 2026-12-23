@@ -11,7 +11,7 @@ use crate::graph::translate_stack::TranslateStack;
 pub fn base_final_process_stack(
     _graph: &mut GraphContext,
     _stack: &mut TranslateStack,
-    _output: &mut Vec<crate::ir::Stmt>,
+    _output: &mut Vec<crate::graph::ir::Stmt>,
     _path: Option<&str>,
 ) {
 }

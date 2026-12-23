@@ -10,13 +10,13 @@ use std::rc::Rc;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::ir::print_arena::{StmtList, empty_stmt_list};
+use crate::graph::ir::{Dialect, ExprKind, ExprRef, Stmt};
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::helpers::reference::Reference;
-use crate::ir::print_arena::{StmtList, empty_stmt_list};
-use crate::ir::{Dialect, ExprKind, ExprRef, Stmt};
 
 /// Shared print-graph context (Java `printGraph`
 /// parameters), split by concern: mutable output
@@ -145,7 +145,7 @@ pub fn format_address(address: i64) -> String {
 /// Exit-item predicate over IR statements (mirrors
 /// `ir::resolve_pops::is_exit_stmt`).
 pub(crate) fn is_exit_stmt(stmt: &Stmt) -> bool {
-    use crate::ir::ExprKind;
+    use crate::graph::ir::ExprKind;
 
     matches!(stmt, Stmt::ScriptEnd(_) | Stmt::Return(_) | Stmt::Throw(_))
         || matches!(stmt, Stmt::Text(text, _) if text.starts_with("§§invalid("))

@@ -17,6 +17,9 @@ use crate::graph::hooks::hooks_dispatch::backup_walked_local_data;
 use crate::graph::hooks::hooks_dispatch::get_next_parts;
 use crate::graph::hooks::hooks_dispatch::restore_walked_local_data;
 use crate::graph::hooks::loop_hooks::can_use_precontinue;
+use crate::graph::ir::Stmt;
+use crate::graph::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_take_items};
+use crate::graph::ir::process_ifs::check_continue_at_the_end;
 use crate::graph::item_arena::SourceId;
 use crate::graph::loops::loop_local_data::LoopLocalData;
 use crate::graph::print::print_graph::print_graph_with_cx;
@@ -28,9 +31,6 @@ use crate::graph::print::print_stmt_connected::{
 };
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::structure::continue_search::contains_pop_items_stmt;
-use crate::ir::Stmt;
-use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_take_items};
-use crate::ir::process_ifs::check_continue_at_the_end;
 
 /// RAII decrement of the print-depth counter.
 pub(crate) struct PrintBudgetGuard;

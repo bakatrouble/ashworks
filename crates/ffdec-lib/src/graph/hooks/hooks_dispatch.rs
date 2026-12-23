@@ -39,10 +39,10 @@ use crate::graph::translate_stack::TranslateStack;
 
 pub fn prepare_short_circuit_condition(
     graph: &GraphContext,
-    condition: crate::ir::ExprRef,
-    output: &mut Vec<crate::ir::Stmt>,
+    condition: crate::graph::ir::ExprRef,
+    output: &mut Vec<crate::graph::ir::Stmt>,
     stack: &mut TranslateStack,
-) -> crate::ir::ExprRef {
+) -> crate::graph::ir::ExprRef {
     match &graph.hooks {
         Some(hooks) => hooks.prepare_short_circuit_condition(graph, condition, output, stack),
         None => base_prepare_short_circuit_condition(graph, condition, output, stack),
@@ -78,7 +78,7 @@ pub fn prepare_second_pass(
     local_data: &dyn BaseLocalData,
     loops: &[LoopRef],
     throw_states: &[ThrowState],
-    list: &[crate::ir::Stmt],
+    list: &[crate::graph::ir::Stmt],
 ) -> Option<SecondPassData> {
     if let Some(hooks) = graph.hooks.clone() {
         return hooks.prepare_second_pass(graph, local_data, loops, throw_states, list);
@@ -89,7 +89,7 @@ pub fn prepare_second_pass(
 pub fn final_process_stack(
     graph: &mut GraphContext,
     stack: &mut TranslateStack,
-    output: &mut Vec<crate::ir::Stmt>,
+    output: &mut Vec<crate::graph::ir::Stmt>,
     path: Option<&str>,
 ) {
     if let Some(hooks) = graph.hooks.clone() {
@@ -173,8 +173,8 @@ pub fn restore_walked_local_data(
 #[must_use]
 pub fn get_short_circuit_right_side(
     graph: &GraphContext,
-    commands: &[crate::ir::Stmt],
-) -> Option<crate::ir::ExprRef> {
+    commands: &[crate::graph::ir::Stmt],
+) -> Option<crate::graph::ir::ExprRef> {
     match &graph.hooks {
         Some(hooks) => hooks.get_short_circuit_right_side(graph, commands),
         None => base_get_short_circuit_right_side(graph, commands),
@@ -187,7 +187,7 @@ pub fn check(
     cx: &mut PrintCx<'_>,
     stack: &mut TranslateStack,
     inputs: &BaseCheckInputs<'_>,
-) -> Option<Vec<crate::ir::Stmt>> {
+) -> Option<Vec<crate::graph::ir::Stmt>> {
     if let Some(hooks) = graph.hooks.clone() {
         return hooks.check(graph, cx, stack, inputs);
     }
@@ -223,12 +223,12 @@ pub fn check_part_with_output(
 
 pub fn check_loop(
     graph: &GraphContext,
-    output: &[crate::ir::Stmt],
+    output: &[crate::graph::ir::Stmt],
     part: &GraphPartRef,
     stop_part: &[GraphPartRef],
     loops: &[LoopRef],
     throw_states: &[ThrowState],
-) -> Option<crate::ir::Stmt> {
+) -> Option<crate::graph::ir::Stmt> {
     match &graph.hooks {
         Some(hooks) => hooks.check_loop(graph, output, part, stop_part, loops, throw_states),
         None => base_check_loop(graph, output, part, stop_part, loops, throw_states),

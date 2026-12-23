@@ -5,6 +5,7 @@
 //! `dyn GraphTargetItem` downcasts.
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::ir::node::{Node, NodeKind};
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::item_rc;
@@ -18,7 +19,6 @@ use crate::graph::model::temporary_item::TemporaryItem;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::unit_arena::must_rc;
-use crate::ir::node::{Node, NodeKind};
 
 impl TranslateStack {
     /// Java private `popFromOutput(List, int)` (`is_connected`

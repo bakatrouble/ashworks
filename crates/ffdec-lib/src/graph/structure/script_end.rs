@@ -8,8 +8,8 @@
 //! exactly — the step-6b post-conversion reach problem
 //! no longer applies).
 
+use crate::graph::ir::Stmt;
 use crate::graph::print::print_state::is_block_stmt;
-use crate::ir::Stmt;
 
 pub fn process_script_end(ret: &mut Vec<Stmt>) {
     if ret

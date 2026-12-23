@@ -27,13 +27,13 @@ use crate::graph::fast_hasher::fast_hash_set;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::hooks::hooks_dispatch::get_next_parts;
 use crate::graph::hooks::loop_hooks::part_is_switch;
+use crate::graph::ir::print_arena::StmtList;
 use crate::graph::print::print_if_branch::handle_if_branch;
 use crate::graph::print::print_stmt_connected::make_all_commands_cmd;
 use crate::graph::print::print_switch_branch::handle_switch_branch;
 use crate::graph::reachability::reachability_cache::GraphPartBitSet;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::StmtList;
 
 pub fn base_make_all_branch_commands_cmd(
     graph: &GraphContext,

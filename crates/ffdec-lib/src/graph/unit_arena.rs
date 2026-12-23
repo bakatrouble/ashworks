@@ -8,6 +8,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::graph::ir::node::Node;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::SourceBox;
@@ -15,7 +16,6 @@ use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::SourceRc;
 use crate::graph::item_arena::item_rc;
 use crate::graph::item_arena::{ItemArena, SourceArena};
-use crate::ir::node::Node;
 
 thread_local! {
     /// Unit arena current on this thread (one decompile

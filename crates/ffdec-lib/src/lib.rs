@@ -20,5 +20,9 @@
 pub mod flash;
 pub mod graph;
 pub mod helpers;
-pub mod ir;
 pub mod numconv;
+
+/// IR lowering/printing passes (`graph::ir`): graph and IR are
+/// mutually dependent, so they form one module tree; re-exported
+/// here for the existing `ir::` path.
+pub use graph::ir;

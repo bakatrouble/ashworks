@@ -66,7 +66,7 @@ pub struct FinalProcessLocalData {
     /// Conversion harvest at capture (step-7 flip:
     /// dup reads served during print-time conversions;
     /// boundary unread-temp sweep accounting).
-    pub conversion_dup_reads: Vec<(i32, crate::ir::ExprRef)>,
+    pub conversion_dup_reads: Vec<(i32, crate::graph::ir::ExprRef)>,
     /// Source addresses by converted-expr `Rc` pointer
     /// harvested during print (final-process
     /// register-usage keys).

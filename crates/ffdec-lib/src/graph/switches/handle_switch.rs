@@ -22,6 +22,7 @@ use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::hooks::hooks_dispatch::check_part;
 use crate::graph::hooks::loop_hooks::get_independent_switch_case_tail;
+use crate::graph::ir::{Expr, ExprKind, ExprRef, Stmt};
 use crate::graph::item_arena::SourceId;
 use crate::graph::loop_::Loop;
 use crate::graph::loop_::LoopRef;
@@ -29,7 +30,6 @@ use crate::graph::print::print_state::PrintCx;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 pub(crate) fn unique_parts(parts: &[GraphPartRef]) -> Vec<GraphPartRef> {
     let mut ret: Vec<GraphPartRef> = Vec::new();

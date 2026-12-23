@@ -20,6 +20,8 @@ use crate::graph::graph_source::GraphSource;
 use crate::graph::hooks::hooks_dispatch::check_part;
 use crate::graph::hooks::hooks_dispatch::get_next_parts;
 use crate::graph::hooks::hooks_dispatch::has_shared_operand_stack;
+use crate::graph::ir::print_arena::StmtList;
+use crate::graph::ir::{Expr, ExprKind, ExprRef, Stmt};
 use crate::graph::loop_::LoopRef;
 use crate::graph::loops::handle_loop::stmt_cond_expr;
 use crate::graph::print::print_state::{
@@ -30,8 +32,6 @@ use crate::graph::structure::cmd_list::CmdList;
 use crate::graph::structure::cmd_list::cmd_take_nodes;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::StmtList;
-use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))

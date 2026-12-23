@@ -7,6 +7,9 @@
 use crate::graph::block::{block_subs_ref, is_block_item, with_block_subs_mut};
 use crate::graph::graph_target_item::helpers::visit_recursively;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::ir::node::Node;
+use crate::graph::ir::query::children;
+use crate::graph::ir::{ExprKind, ExprRef, Stmt};
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::with_item;
@@ -14,9 +17,6 @@ use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::push_item::PushItem;
 use crate::graph::unit_arena::must_rc;
-use crate::ir::node::Node;
-use crate::ir::query::children;
-use crate::ir::{ExprKind, ExprRef, Stmt};
 
 /// Visitor adapter recording the first matching item (Java
 /// anonymous `AbstractGraphTargetVisitor` searches).

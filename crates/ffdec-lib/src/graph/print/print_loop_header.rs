@@ -5,15 +5,15 @@
 use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
+use crate::graph::ir::print_arena::{StmtList, empty_stmt_list, sl_push};
 use crate::graph::item_arena::SourceId;
 use crate::graph::print::print_stack_ref::StackRef;
 use crate::graph::print::print_state::{PrintCx, PrintState};
 use crate::graph::stop_part_kind::StopPartKind;
-use crate::ir::print_arena::{StmtList, empty_stmt_list, sl_push};
 
 use super::print_loop_boundary::{EntryChecksInputs, EntryOutcome, entry_checks};
+use crate::graph::ir::{Expr, ExprKind, Lit, Stmt};
 use crate::graph::loops::loop_precontinue::loop_precontinue_walk;
-use crate::ir::{Expr, ExprKind, Lit, Stmt};
 
 /// Outcome of the loop-header setup.
 pub(crate) enum LoopHeaderOutcome {

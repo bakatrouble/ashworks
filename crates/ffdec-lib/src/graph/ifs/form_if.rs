@@ -9,16 +9,16 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::hooks::graph_hooks_base::get_short_circuit_left_side;
 use crate::graph::hooks::hooks_dispatch::get_short_circuit_right_side;
 use crate::graph::hooks::hooks_dispatch::prepare_short_circuit_condition;
+use crate::graph::ir::print_arena::{
+    StmtList, sl_extend_plain, sl_is_empty, sl_len, sl_push, sl_snapshot, sl_take_items,
+};
+use crate::graph::ir::{BinOp, ExprKind, ExprRef, Lit, Stmt, UnOp};
 use crate::graph::item_arena::alloc_current;
 use crate::graph::loops::handle_loop::invert_cond;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::print::print_state::{PrintCx, is_block_stmt, is_exit_stmt, through_duplicate};
 use crate::graph::print::print_stmt_connected::make_all_commands_cmd;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::{
-    StmtList, sl_extend_plain, sl_is_empty, sl_len, sl_push, sl_snapshot, sl_take_items,
-};
-use crate::ir::{BinOp, ExprKind, ExprRef, Lit, Stmt, UnOp};
 
 /// Strip coerce wrappers (Java `getNotCoercedNoDup`:
 /// duplicate items stay, coercions unwrap).
@@ -171,7 +171,7 @@ fn push_short_circuit_binary(
         stack.push_ir_only(prev_expr);
     } else {
         let line = prev_expr.line;
-        stack.push_ir_only(crate::ir::Expr::at(
+        stack.push_ir_only(crate::graph::ir::Expr::at(
             ExprKind::Binary {
                 op,
                 left: prev_expr,

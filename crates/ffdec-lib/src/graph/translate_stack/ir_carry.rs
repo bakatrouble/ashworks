@@ -3,17 +3,17 @@
 //! `translate_stack::mod`).
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::ir::convert::{ConvertCtx, convert_expr};
+use crate::graph::ir::{Dialect, ExprRef};
 use crate::graph::model::local_data::{RenderState, SharedContext};
-use crate::ir::convert::{ConvertCtx, convert_expr};
-use crate::ir::{Dialect, ExprRef};
 
 use super::TranslateStack;
+use crate::graph::ir::convert::PROD_CONVERSION_BUDGET;
+use crate::graph::ir::convert::expr_exotic::record_src_addr_to;
+use crate::graph::ir::convert::size::COMPUTED_LIMIT;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::model::ir_only_item::IrOnlyItem;
-use crate::ir::convert::PROD_CONVERSION_BUDGET;
-use crate::ir::convert::expr_exotic::record_src_addr_to;
-use crate::ir::convert::size::COMPUTED_LIMIT;
 
 impl TranslateStack {
     /// Heals IR alignment after direct `items` mutation
@@ -105,17 +105,17 @@ impl TranslateStack {
     /// Java `moveToStack(List)` over IR statements
     /// (step-7 counterpart of `move_nodes_to_stack`):
     /// trailing push segment values move to the stack.
-    pub fn move_push_stmts_to_stack(&mut self, output: &mut Vec<crate::ir::Stmt>) {
+    pub fn move_push_stmts_to_stack(&mut self, output: &mut Vec<crate::graph::ir::Stmt>) {
         if !self.items.is_empty() {
             return;
         }
         let mut start = output.len();
-        while start > 0 && matches!(&output[start - 1], crate::ir::Stmt::Push { .. }) {
+        while start > 0 && matches!(&output[start - 1], crate::graph::ir::Stmt::Push { .. }) {
             start -= 1;
         }
         while start < output.len() {
             let stmt = output.remove(start);
-            if let crate::ir::Stmt::Push {
+            if let crate::graph::ir::Stmt::Push {
                 value: Some(value), ..
             } = stmt
             {

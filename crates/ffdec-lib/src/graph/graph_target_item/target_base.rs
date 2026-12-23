@@ -11,10 +11,10 @@ use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::NOPRECEDENCE;
 use crate::graph::hilight::highlight_data::HighlightData;
+use crate::graph::ir::ExprRef;
 use crate::graph::item_arena::ARENA_COPY_BUDGET;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
-use crate::ir::ExprRef;
 
 /// Shared state every target item carries (Java base-class fields).
 pub struct TargetBase {

@@ -5,14 +5,14 @@
 use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::ifs::form_if::{FormIfOrShortCircuitInputs, FormIfOrShortCircuitOutputs};
+use crate::graph::ir::print_arena::{
+    StmtList, empty_stmt_list, sl_is_empty_list, sl_len, sl_pop, sl_push,
+};
+use crate::graph::ir::{ExprRef, Stmt};
 use crate::graph::loops::handle_loop::invert_cond;
 use crate::graph::print::print_state::{PrintCx, PrintInputs, PrintOutput, PrintState};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::{
-    StmtList, empty_stmt_list, sl_is_empty_list, sl_len, sl_pop, sl_push,
-};
-use crate::ir::{ExprRef, Stmt};
 
 use super::print_stack_ref::{PrintGraphInputs, print_graph};
 use crate::graph::hooks::graph_hooks_base::can_be_commaised;

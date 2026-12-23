@@ -16,8 +16,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::graph::graph_part_marked_array_list::GraphPartMarkedArrayList;
+use crate::graph::ir::node::{Node, NodeKind};
 use crate::graph::item_arena::ItemId;
-use crate::ir::node::{Node, NodeKind};
 
 /// Shared marked command list (Java `List<GraphTargetItem>`
 /// aliasing in `printGraph`).

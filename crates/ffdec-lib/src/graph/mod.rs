@@ -37,6 +37,7 @@ pub mod hilight;
 pub mod hooks;
 pub mod ifs;
 pub mod ignore_edges_prev_next_walker;
+pub mod ir;
 pub mod item_arena;
 pub mod item_enum;
 pub mod item_tokens;
@@ -283,7 +284,7 @@ pub fn base_make_all_commands(
 pub fn base_make_all_commands_stmt(
     _graph: &GraphContext,
     cx: &print::print_state::PrintCx<'_>,
-    commands: &mut Vec<crate::ir::Stmt>,
+    commands: &mut Vec<ir::Stmt>,
     stack: &mut TranslateStack,
 ) {
     let ld = cx.inputs.ir_ld();

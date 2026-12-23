@@ -12,6 +12,8 @@ use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::hooks::hooks_dispatch::check_part;
 use crate::graph::hooks::hooks_dispatch::prepare_branch_local_data;
+use crate::graph::ir::Stmt;
+use crate::graph::ir::print_arena::sl_take_items;
 use crate::graph::item_arena::SourceId;
 use crate::graph::loop_::LoopRef;
 use crate::graph::print::print_stack_ref::print_graph;
@@ -20,8 +22,6 @@ use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::switches::handle_switch::unique_parts;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::Stmt;
-use crate::ir::print_arena::sl_take_items;
 use std::cell::RefCell;
 
 pub(crate) fn sort_switch_case_bodies(

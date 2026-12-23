@@ -5,8 +5,8 @@
 
 use std::fmt;
 
+use crate::graph::ir::Stmt;
 use crate::graph::second_pass_data::SecondPassData;
-use crate::ir::Stmt;
 
 /// Second pass exception (Java `SecondPassException`).
 #[derive(thiserror::Error)]

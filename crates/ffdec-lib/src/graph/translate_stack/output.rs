@@ -8,6 +8,7 @@ use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2I
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_enum::GraphItem;
 
+use crate::graph::ir::node::Node;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::exit_item::is_exit_item;
 use crate::graph::model::has_temp_index::HasTempIndex;
@@ -17,7 +18,6 @@ use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::model::temporary_item::TemporaryItem;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::node::Node;
 
 use super::sink::OutputSink;
 use crate::graph::item_arena::alloc_current;
@@ -27,7 +27,9 @@ use crate::graph::unit_arena::must_rc;
 
 impl TranslateStack {
     /// `pop()` with the recorded IR counterpart (S3 dual-carry).
-    pub(crate) fn pop_entry_and_ir(&mut self) -> Option<(ItemId, Option<crate::ir::ExprRef>)> {
+    pub(crate) fn pop_entry_and_ir(
+        &mut self,
+    ) -> Option<(ItemId, Option<crate::graph::ir::ExprRef>)> {
         if !self.output_queue.is_empty() {
             let old_queue: Vec<Node> = std::mem::take(&mut self.output_queue);
             self.finish_block_connected(false);

@@ -9,11 +9,11 @@ use std::rc::Rc;
 use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
+use crate::graph::ir::print_arena::StmtList;
 use crate::graph::print::print_branches::{AlwaysBreakInputs, AlwaysBreakOutputs};
 use crate::graph::print::print_state::{PrintCx, PrintState};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::StmtList;
 
 use crate::graph::print::print_branches::detect_always_break_loops;
 
@@ -23,8 +23,8 @@ use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::hooks::graph_hooks_base::is_terminal_exit_part;
 use crate::graph::hooks::hooks_dispatch::get_next_parts;
 use crate::graph::hooks::loop_hooks::get_if_expression;
+use crate::graph::ir::ExprRef;
 use crate::graph::reachability::reachable_parts::get_common_part;
-use crate::ir::ExprRef;
 
 pub(super) struct IfSetup {
     pub(super) code: Rc<dyn GraphSource>,

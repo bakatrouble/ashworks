@@ -3,6 +3,7 @@
 //! output list or the IR node queue (split from
 //! `output` for the layout limit).
 
+use crate::graph::ir::node::Node;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::current_arena;
@@ -12,7 +13,6 @@ use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::exit_item::is_exit_item;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::script_end_item::ScriptEndItem;
-use crate::ir::node::Node;
 
 pub(crate) enum OutputSink<'a> {
     Boxes(&'a mut Vec<ItemId>),
