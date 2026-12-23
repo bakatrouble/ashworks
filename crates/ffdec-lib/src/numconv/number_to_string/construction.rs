@@ -11,7 +11,7 @@ use super::{
     EXP_BIAS, EXP_MASK, EXP_ONE, EXP_SHIFT, EcmaNumberToString, FRACT_HOB, FRACT_MASK,
     MAX_SMALL_BIN_EXP, MIN_SMALL_BIN_EXP, POWERS_OF_5, ZEROES, infinity_digits, nan_digits,
 };
-use crate::graph::ecma::number_to_string::big_path::HardBigLoopInputs;
+use crate::numconv::number_to_string::big_path::HardBigLoopInputs;
 use crate::numconv::{
     sat_i32, wrap_i32, wrap_i32_u32, wrap_i32_u64, wrap_i32_usize, wrap_i64_u64, wrap_u8_i32,
     wrap_u32, wrap_u32_u64, wrap_usize_i32,

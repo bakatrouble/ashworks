@@ -6,7 +6,7 @@
 //! algorithm produces (exponent form at >= 1e21 and
 //! < 1e-6, signed two-digit-minimum exponent).
 
-use ffdec_lib::flash::ecma::{number_to_string, number_to_string::string_for};
+use ffdec_lib::numconv::{number_to_string, number_to_string::string_for};
 
 #[test]
 #[expect(

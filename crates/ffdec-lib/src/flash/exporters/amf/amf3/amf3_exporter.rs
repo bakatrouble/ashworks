@@ -17,7 +17,7 @@ use std::hash::BuildHasher;
 
 use crate::flash::amf::amf3::Amf3Value;
 use crate::flash::amf::amf3::list_map::ListMap;
-use crate::flash::ecma::number_to_string;
+use crate::numconv::number_to_string;
 
 use super::render;
 use crate::identifiers::string_escape::escape_action_script_string as string_avm2_item_escape_action_script_string;

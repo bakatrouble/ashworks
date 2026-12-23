@@ -10,7 +10,6 @@ pub mod ecma_script_parse;
 pub mod ecma_script_uri;
 pub mod ecma_type;
 pub mod not_compile_time;
-pub mod number_to_string;
 pub mod object_type;
 
 use crate::graph::eval_value::EcmaValue;
@@ -20,29 +19,11 @@ pub use self::ecma_type::EcmaType;
 
 /// ECMAScript `Number::toString` for a double (radix 10):
 /// Java `EcmaScript.toString(Object)` number arm
-/// (EcmaScript.java:585-619) — the `(int)dn == dn`
-/// shortcut first, then infinities/NaN, then
-/// `EcmaNumberToString.stringFor` (faithful port in
-/// `number_to_string`, landed).
+/// (EcmaScript.java:585-619); the implementation lives
+/// in `numconv` (leaf numeric conversion).
 #[must_use]
 pub fn number_to_string(value: f64) -> String {
-    let dn = value;
-    // Java `(int) dn` saturates (NaN -> 0); Rust `as i32`
-    // saturates identically.
-    let as_int = sat_i32(dn);
-    if exact_eq(f64::from(as_int), dn) {
-        return as_int.to_string();
-    }
-    if exact_eq(dn, f64::INFINITY) {
-        return "Infinity".to_string();
-    }
-    if exact_eq(dn, f64::NEG_INFINITY) {
-        return "-Infinity".to_string();
-    }
-    if dn.is_nan() {
-        return "NaN".to_string();
-    }
-    number_to_string::string_for(dn)
+    crate::numconv::number_to_string(value)
 }
 
 /// JavaScript truthiness (Java `EcmaScript.toBoolean`).
