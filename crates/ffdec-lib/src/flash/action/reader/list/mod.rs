@@ -28,7 +28,7 @@ mod read_at_pos;
 /// Container helpers (defined in `graph::action_list_fix`
 /// with the action-list fixup passes); re-exported here
 /// for the existing `reader::list::` paths.
-pub(crate) use crate::graph::action_list_fix::{
+pub(crate) use crate::graph::container_helpers::{
     container_sizes, header_len, is_jump_action, set_container_size,
 };
 
