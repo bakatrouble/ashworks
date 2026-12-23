@@ -4,28 +4,10 @@
 //! the plain shapes into structured asc nodes and leaves the
 //! rest to raw-text fallbacks at the call site.
 
-use ash_ast::as3::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, StmtKind, TypeRef};
+use ash_ast::as3::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, TypeRef};
 use ash_ids::Symbol;
 
-use crate::graph::item_tokens::as3_expr_text;
-
-/// Parse a rendered expression text into a structured
-/// node when it reparses and reprints byte-identically
-/// (the same guard `type_ref` applies to type texts).
-#[must_use]
-pub fn parsed_expr(text: &str) -> Option<Expr> {
-    let program = ash_asc_parser::parser::parse(&format!("{text};")).ok()?;
-    let stmt = program.statements.first()?;
-    let expr = match &stmt.kind {
-        StmtKind::Expr(expr) => expr.clone(),
-        _ => return None,
-    };
-    if as3_expr_text(expr.clone()) == text {
-        Some(expr)
-    } else {
-        None
-    }
-}
+pub use crate::graph::item_tokens::as3_parsed_expr as parsed_expr;
 
 /// Whether `text` is one plain identifier segment (`ident`, `*`).
 #[must_use]

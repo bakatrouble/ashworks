@@ -16,7 +16,10 @@
 /// Dialect choice for a shared graph item: the item's own
 /// dialect (`"AVM2"` / `"Action"`) wins, then the print
 /// context (AS3 when an AVM2 constant pool is present).
-use ash_ast::as2::ast::{Document as As2Document, Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::ast::{
+    Document as As2Document, Expr as As2Expr, ExprKind as As2ExprKind,
+    StatementKind as As2StatementKind,
+};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::{
     Expr as As3Expr, ExprKind as As3ExprKind, Program as As3Program, Stmt as As3Stmt,
@@ -213,12 +216,53 @@ pub fn as2_expr_text(expr: As2Expr) -> String {
     text.strip_suffix(';').unwrap_or(text).to_string()
 }
 
+/// Parse a rendered AS2 expression text into a
+/// structured node when it reparses and reprints
+/// byte-identically.
+#[must_use]
+pub fn as2_parsed_expr(text: &str) -> Option<As2Expr> {
+    let mut source = text.to_string();
+    source.push(';');
+    let document = ash_as2::parse_document(&source, ash_as2::FileId::new(0), None).ok()?;
+    let stmt = document.statements.first()?;
+    let expr = match &stmt.value {
+        As2StatementKind::Expr(expr) => expr.clone(),
+        _ => return None,
+    };
+    if as2_expr_text(expr.clone()) == text {
+        Some(expr)
+    } else {
+        None
+    }
+}
+
+/// Parse a rendered AS3 expression text into a
+/// structured node when it reparses and reprints
+/// byte-identically.
+#[must_use]
+pub fn as3_parsed_expr(text: &str) -> Option<As3Expr> {
+    let mut source = text.to_string();
+    source.push(';');
+    let program = ash_asc_parser::parser::parse(&source).ok()?;
+    let stmt = program.statements.first()?;
+    let expr = match &stmt.kind {
+        As3StmtKind::Expr(expr) => expr.clone(),
+        _ => return None,
+    };
+    if as3_expr_text(expr.clone()) == text {
+        Some(expr)
+    } else {
+        None
+    }
+}
+
 /// `delete <inner>` AS2 text through the AST printer.
 #[must_use]
 pub fn as2_delete_text(inner: &str) -> String {
+    let operand = as2_parsed_expr(inner).unwrap_or_else(|| As2Expr::placeholder(inner.to_string()));
     as2_expr_text(As2Spanned::new(
         As2Span::default(),
-        As2ExprKind::Delete(Box::new(As2Expr::raw_text(inner))),
+        As2ExprKind::Delete(Box::new(operand)),
     ))
 }
 
@@ -226,7 +270,7 @@ pub fn as2_delete_text(inner: &str) -> String {
 /// parenthesizing the operand when requested.
 #[must_use]
 pub fn as2_typeof_text(inner: &str, parenthesized: bool) -> String {
-    let operand = As2Expr::raw_text(inner);
+    let operand = as2_parsed_expr(inner).unwrap_or_else(|| As2Expr::placeholder(inner.to_string()));
     let operand = if parenthesized {
         As2Spanned::new(
             As2Span::default(),
@@ -242,15 +286,18 @@ pub fn as2_typeof_text(inner: &str, parenthesized: bool) -> String {
 }
 
 /// `new <head>(<joined_args>)` AS2 text through the AST
-/// printer (the argument list arrives pre-joined, as one
-/// raw operand, preserving the legacy joining spelling).
+/// printer (the argument list arrives pre-joined and
+/// rides as one placeholder operand until graph items
+/// carry argument nodes, preserving the legacy joining
+/// spelling).
 #[must_use]
 pub fn as2_new_text(head: &str, joined_args: &str) -> String {
+    let callee = as2_parsed_expr(head).unwrap_or_else(|| As2Expr::placeholder(head.to_string()));
     as2_expr_text(As2Spanned::new(
         As2Span::default(),
         As2ExprKind::New {
-            name: Box::new(As2Expr::raw_text(head)),
-            args: vec![As2Expr::raw_text(joined_args)],
+            name: Box::new(callee),
+            args: vec![As2Expr::placeholder(joined_args.to_string())],
         },
     ))
 }
@@ -273,18 +320,22 @@ pub fn as3_expr_text(expr: As3Expr) -> String {
 /// `delete <inner>` AS3 text through the AST printer.
 #[must_use]
 pub fn as3_delete_text(inner: &str) -> String {
-    as3_expr_text(As3Expr::spanless(As3ExprKind::Delete(Box::new(
-        As3Expr::spanless(As3ExprKind::RawText(inner.to_string())),
-    ))))
+    let operand = as3_parsed_expr(inner)
+        .unwrap_or_else(|| As3Expr::spanless(As3ExprKind::Placeholder(inner.to_string())));
+    as3_expr_text(As3Expr::spanless(As3ExprKind::Delete(Box::new(operand))))
 }
 
 /// `new <head>(<joined_args>)` AS3 text through the AST
-/// printer (arguments pre-joined as one raw operand).
+/// printer (arguments pre-joined, riding as one
+/// placeholder operand until graph items carry
+/// argument nodes).
 #[must_use]
 pub fn as3_new_text(head: &str, joined_args: &str) -> String {
+    let callee = as3_parsed_expr(head)
+        .unwrap_or_else(|| As3Expr::spanless(As3ExprKind::Placeholder(head.to_string())));
     as3_expr_text(As3Expr::spanless(As3ExprKind::New {
-        callee: Box::new(As3Expr::spanless(As3ExprKind::RawText(head.to_string()))),
-        args: vec![As3Expr::spanless(As3ExprKind::RawText(
+        callee: Box::new(callee),
+        args: vec![As3Expr::spanless(As3ExprKind::Placeholder(
             joined_args.to_string(),
         ))],
     }))

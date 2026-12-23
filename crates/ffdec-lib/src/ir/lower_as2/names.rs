@@ -5,29 +5,12 @@
 //! raw-text fallbacks at the call site.
 
 use ash_as2::tokens::Keyword;
-use ash_ast::as2::ast::{ConstantKind, Expr, ExprKind, StatementKind};
+use ash_ast::as2::ast::{ConstantKind, Expr, ExprKind};
 use ash_ast::as2::span::{Span, Spanned};
 
-use crate::graph::item_tokens::as2_expr_text;
 use crate::ir::lower::names::is_plain_segment;
 
-/// Parse a rendered expression text into a structured
-/// node when it reparses and reprints byte-identically.
-#[must_use]
-pub fn parsed_expr(text: &str) -> Option<Expr> {
-    let document =
-        ash_as2::parse_document(&format!("{text};"), ash_as2::FileId::new(0), None).ok()?;
-    let stmt = document.statements.first()?;
-    let expr = match &stmt.value {
-        StatementKind::Expr(expr) => expr.clone(),
-        _ => return None,
-    };
-    if as2_expr_text(expr.clone()) == text {
-        Some(expr)
-    } else {
-        None
-    }
-}
+pub use crate::graph::item_tokens::as2_parsed_expr as parsed_expr;
 
 /// Splice a parsed member-display expression onto `base`
 /// by replacing its leftmost identifier leaf.
