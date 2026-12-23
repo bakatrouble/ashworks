@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_part::part_key;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;

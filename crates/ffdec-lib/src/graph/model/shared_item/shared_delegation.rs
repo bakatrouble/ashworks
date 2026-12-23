@@ -12,7 +12,6 @@ use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 
 use super::SharedItem;
-use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -25,6 +24,7 @@ use crate::graph::item_arena::SourceId;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::source_generator::SourceGenerator;
+use crate::graph::source_generator_local_data::SourceGeneratorLocalData;
 
 impl SharedItem {
     pub(crate) fn is_shared_carrier() -> bool {

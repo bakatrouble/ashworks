@@ -6,8 +6,8 @@ use crate::graph::graph_part::reachability::LeadsToInputs;
 use crate::graph::print::print_stack_ref::PrintGraphInputs;
 use std::rc::Rc;
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::hooks::hooks_dispatch::check_part;

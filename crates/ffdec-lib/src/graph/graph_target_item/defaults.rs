@@ -11,7 +11,6 @@
 use std::collections::HashSet;
 
 use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
-use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_target_item::target_base::TargetBase;
 use crate::graph::item_enum::GraphItem;
@@ -19,6 +18,7 @@ use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::not_item::NotItem;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::source_generator::SourceGenerator;
+use crate::graph::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::type_item::TypeItem;
 
 use crate::flash::configuration::simplify_expressions;

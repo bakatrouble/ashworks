@@ -21,7 +21,7 @@ use super::expr::TypeExpr;
 use super::{Body, Dialect, Expr, ExprKind, ExprRef, Stmt};
 
 mod capture;
-use crate::flash::final_process_local_data::FinalProcessLocalData;
+use crate::graph::final_process_local_data::FinalProcessLocalData;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;

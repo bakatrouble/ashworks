@@ -40,7 +40,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::item_arena::{
     ItemArena, ItemId, ItemRc, UnitArenaGuard, current_arena, open_unit,

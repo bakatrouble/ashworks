@@ -12,8 +12,8 @@
 //! Java `==` identity checks on parts are `Rc::ptr_eq`;
 //! list/set membership is `(start, end)` equality.
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::finalize::loop_finalize::{FinalizeLoopInputs, FinalizeLoopOutputs};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::loop_::LoopRef;

@@ -8,8 +8,8 @@
 use crate::graph::loops::loop_walk_inputs::{GetLoopsWalkInputs, GetLoopsWalkOutputs};
 use std::rc::Rc;
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::hooks::loop_hooks::clear_loops;

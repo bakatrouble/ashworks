@@ -16,7 +16,7 @@ use crate::graph::translate_stack::output::is_branch_stack_resistant;
 use super::convert::ConvertCtx;
 use super::resolve_pops::is_exit_stmt;
 use super::{ExprRef, Stmt};
-use crate::flash::final_process_local_data::FinalProcessLocalData;
+use crate::graph::final_process_local_data::FinalProcessLocalData;
 use crate::graph::unit_arena::ids_from_nodes;
 use crate::graph::unit_arena::must_rc;
 

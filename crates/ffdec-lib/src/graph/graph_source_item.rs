@@ -7,7 +7,7 @@
 //! signature; the `InterruptedException` Java declares is not
 //! modeled (no cancellable-worker port yet — see file map).
 
-use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;

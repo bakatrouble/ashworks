@@ -23,7 +23,7 @@ pub(crate) mod tell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use crate::flash::final_process_local_data::FinalProcessLocalData;
+use crate::graph::final_process_local_data::FinalProcessLocalData;
 
 use crate::ir::final_process::base_final_process;
 use crate::ir::final_process::cond_tails::check::is_block_stmt;

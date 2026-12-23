@@ -10,7 +10,6 @@ use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
 use crate::graph::base_backup_walked_local_data;
 use crate::graph::base_check_graph;
@@ -18,6 +17,7 @@ use crate::graph::base_check_ip;
 use crate::graph::base_check_part;
 use crate::graph::base_get_next_parts;
 use crate::graph::base_get_sub_graphs;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::base_prepare_branch_local_data;
 use crate::graph::base_restore_walked_local_data;
 use crate::graph::finalize::final_process::base_final_process_stack;

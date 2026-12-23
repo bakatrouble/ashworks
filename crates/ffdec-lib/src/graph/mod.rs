@@ -4,6 +4,7 @@
 
 pub mod abstract_graph_target_recursive_visitor;
 pub mod abstract_graph_target_visitor;
+pub mod base_local_data;
 pub mod basic_prev_next_walker;
 pub mod block;
 pub mod compilation_exception;
@@ -14,6 +15,7 @@ pub mod ecma;
 pub mod equals_type_item;
 pub mod eval_value;
 pub mod fast_hasher;
+pub mod final_process_local_data;
 pub mod finalize;
 pub mod float4;
 pub mod graph_exception;
@@ -53,6 +55,7 @@ pub mod second_pass_data;
 pub mod second_pass_exception;
 pub mod simple_value;
 pub mod source_generator;
+pub mod source_generator_local_data;
 pub mod stop_part_kind;
 pub mod structure;
 pub mod switches;
@@ -69,8 +72,8 @@ use std::rc::Rc;
 
 use self::reachability::reachability_plumbing::invalidate_reachability_cache;
 use self::structure::make_graph::make_graph;
-use crate::flash::base_local_data::BaseLocalData;
-use crate::flash::final_process_local_data::FinalProcessLocalData;
+use crate::graph::base_local_data::BaseLocalData;
+use crate::graph::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph_exception::GraphException;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;

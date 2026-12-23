@@ -31,8 +31,8 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::fast_hasher::fast_hash_set;

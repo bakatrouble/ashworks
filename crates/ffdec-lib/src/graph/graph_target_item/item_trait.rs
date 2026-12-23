@@ -11,7 +11,6 @@ use std::any::Any;
 
 use enum_dispatch::enum_dispatch;
 
-use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_part::GraphPartRef;
@@ -29,6 +28,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::RenderState;
 use crate::graph::model::local_data::SharedContext;
 use crate::graph::source_generator::SourceGenerator;
+use crate::graph::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::unit_arena::must_source_rc;
 
 /// Closed-enum item operations (Java `GraphTargetItem`).

@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::local_data::LocalDataParts;

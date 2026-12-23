@@ -13,9 +13,9 @@ use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::flash::base_local_data::BaseLocalData;
-use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::GraphContext;
+use crate::graph::base_local_data::BaseLocalData;
+use crate::graph::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::hooks::hooks_trait_check::GraphHooksCheck;
 use crate::graph::item_arena::ItemId;

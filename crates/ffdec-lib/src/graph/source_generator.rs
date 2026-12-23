@@ -5,7 +5,6 @@
 //! (`generate_push`, ...); Java's mutable `localData` parameter
 //! is `&mut` and the generator itself is `&mut self`.
 
-use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
@@ -27,6 +26,7 @@ use crate::graph::model::switch_item::SwitchItem;
 use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::model::true_item::TrueItem;
 use crate::graph::model::while_item::WhileItem;
+use crate::graph::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::type_item::TypeItem;
 
 /// Generated source items (Java `List<GraphSourceItem>`).

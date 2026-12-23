@@ -4,11 +4,11 @@
 //! `simplifySomething`, `objectsValueEquals`, `appendCommands` /
 //! `appendBlock`, `toStringSemicoloned`.
 
-use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_set;
 use crate::graph::item_enum::GraphItem;
+use crate::graph::source_generator_local_data::SourceGeneratorLocalData;
 
 use crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;

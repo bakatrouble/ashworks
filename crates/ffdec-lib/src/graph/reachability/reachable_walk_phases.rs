@@ -7,8 +7,8 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_part::{GraphPartRef, part_key};
 use crate::graph::graph_part_queue::GraphPartQueue;
 use crate::graph::graph_target_item::target_base::{add_path_steps, check_print_budget};

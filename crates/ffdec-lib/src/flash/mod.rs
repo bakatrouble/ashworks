@@ -8,12 +8,18 @@ pub mod abc;
 pub mod action;
 pub mod amf;
 pub mod app_resources;
-pub mod base_local_data;
+/// Base local data trait (defined in `graph::base_local_data`
+/// beside the graph engine seams); re-exported here for the
+/// existing `flash::base_local_data` path.
+pub use crate::graph::base_local_data;
 pub mod configuration;
 pub mod deobfuscation_listener;
 pub mod end_of_stream_exception;
 pub mod exporters;
-pub mod final_process_local_data;
+/// Final-process local data (defined in
+/// `graph::final_process_local_data`); re-exported here for
+/// the existing `flash::final_process_local_data` path.
+pub use crate::graph::final_process_local_data;
 pub mod harman;
 pub mod helpers;
 pub mod identifiers_deobfuscation;
@@ -22,7 +28,11 @@ pub mod math;
 pub mod packers;
 pub mod parse_exception;
 pub mod search;
-pub mod source_generator_local_data;
+/// Source-generator local data (defined in
+/// `graph::source_generator_local_data`); re-exported here
+/// for the existing `flash::source_generator_local_data`
+/// path.
+pub use crate::graph::source_generator_local_data;
 pub mod swf;
 pub mod swf_compression;
 pub mod swf_header;

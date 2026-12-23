@@ -3,8 +3,8 @@
 //! `Graph.java`): `getReachableParts` with stop parts,
 //! loop-snapshot scans included.
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::loop_::LoopRef;
 use crate::graph::reachability::graphreach_memo::graphreach_memo_get;

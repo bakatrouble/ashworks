@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_arena::ItemId;

@@ -4,8 +4,8 @@
 
 use std::rc::Rc;
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::{FastBuildHasher, fast_hash_map};
 use crate::graph::graph_part::part_key;
 use crate::graph::graph_part::reachability::{LeadsToInputs, leads_to};

@@ -3,8 +3,8 @@
 //! `getMostCommonPart` and the `PartCommon` candidate type.
 //! See `reachability.rs` for the module-level porting notes.
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::part_key;

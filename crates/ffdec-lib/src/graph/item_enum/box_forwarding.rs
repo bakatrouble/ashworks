@@ -6,7 +6,6 @@
 
 use std::any::Any;
 
-use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_part::GraphPartRef;
@@ -23,6 +22,7 @@ use crate::graph::model::local_data::RenderState;
 use crate::graph::model::local_data::SharedContext;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::source_generator::SourceGenerator;
+use crate::graph::source_generator_local_data::SourceGeneratorLocalData;
 
 impl<T: GraphTargetItem + 'static> GraphTargetItem for Box<T> {
     fn base(&self) -> &TargetBase {

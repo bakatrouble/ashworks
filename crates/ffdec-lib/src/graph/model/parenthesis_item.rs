@@ -3,7 +3,6 @@
 
 use std::rc::Rc;
 
-use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
@@ -14,6 +13,7 @@ use crate::graph::item_arena::item_rc;
 use crate::graph::item_arena::with_item;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::source_generator::SourceGenerator;
+use crate::graph::source_generator_local_data::SourceGeneratorLocalData;
 
 /// Parenthesis item (Java `ParenthesisItem`); the wrapped value
 /// lives in `TargetBase.value` (Java `super(..., value)`).

@@ -12,8 +12,8 @@
 use crate::graph::graph_part::reachability::LeadsToInputs;
 use std::rc::Rc;
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph_part::reachability::leads_to;

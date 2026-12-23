@@ -8,7 +8,6 @@
 use crate::flash::action::model::function_action_item::FunctionActionItem;
 use crate::flash::action::model::operations::pre_increment_action_item::PreDecrementActionItem;
 use crate::flash::action::model::operations::pre_increment_action_item::PreIncrementActionItem;
-use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::defaults;
@@ -27,6 +26,7 @@ use crate::graph::model::local_data::SharedContext;
 use crate::graph::model::shared_item::SharedItem;
 use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::source_generator::SourceGenerator;
+use crate::graph::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::unit_arena::must_source_rc;
 
 use super::GraphItem;

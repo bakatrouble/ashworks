@@ -3,8 +3,8 @@
 //! `reachability_closure.rs`): memoized `checkPart`
 //! expansion and bit answers over built layers.
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::reachability::reachability_cache::{ClosureData, ExpandMemo, GraphPartBitSet};
 use crate::graph::reachability::reachability_closure::Expand;
