@@ -37,6 +37,7 @@ use ffdec_lib::flash::helpers::collections::FixItemCounterStack;
 use ffdec_lib::flash::timeline::builder::Timeline;
 use ffdec_lib::flash::timeline::depth_state::DepthState;
 use ffdec_lib::flash::timeline::frame::Frame;
+use ffdec_lib::graph::stage::TimelineLike;
 
 fn stage_cell() -> Rc<RefCell<Stage>> {
     Rc::new(RefCell::new(Stage::new(None)))
@@ -141,7 +142,7 @@ fn stage_frame_instance_lookup() {
     frame.layers.insert(3, depth_state);
     let mut timeline = Timeline::default();
     timeline.frames.push(frame);
-    let stage = Stage::new(Some(timeline));
+    let stage = Stage::new(Some(Rc::new(timeline) as Rc<dyn TimelineLike>));
     assert_eq!(stage.enumerate(), vec!["hero".to_string()]);
     let member = stage.get_this_member("hero");
     assert!(matches!(member, Some(ScriptValue::DepthAdapter(_))));

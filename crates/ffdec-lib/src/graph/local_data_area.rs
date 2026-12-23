@@ -29,8 +29,7 @@ use super::action_script_object::ActionScriptObject;
 use super::action_script_with::ActionScriptWith;
 use super::display_object::DisplayObject;
 use super::script_value::{value_to_number_as2, value_to_string};
-use crate::flash::action::depth_state_object_adapter::DepthStateObjectAdapter;
-use crate::flash::action::stage::Stage;
+use super::stage::{DepthAdapterLike, Stage};
 
 /// A runtime value in the execute model (Java
 /// `Object`): primitive ECMA values plus shared
@@ -50,7 +49,7 @@ pub enum ScriptValue {
     /// Stage.
     Stage(Rc<RefCell<Stage>>),
     /// Depth-state adapter.
-    DepthAdapter(Rc<RefCell<DepthStateObjectAdapter>>),
+    DepthAdapter(Rc<RefCell<dyn DepthAdapterLike>>),
 }
 
 impl ScriptValue {
@@ -103,10 +102,10 @@ impl ScriptValue {
         ScriptValue::Stage(stage)
     }
 
-    /// Wraps a depth-state adapter.
+    /// Wraps a depth-state adapter cell.
     #[must_use]
-    pub fn depth_adapter(adapter: DepthStateObjectAdapter) -> Self {
-        ScriptValue::DepthAdapter(Rc::new(RefCell::new(adapter)))
+    pub fn depth_adapter(adapter: Rc<RefCell<dyn DepthAdapterLike>>) -> Self {
+        ScriptValue::DepthAdapter(adapter)
     }
 }
 

@@ -91,7 +91,7 @@ pub fn value_own_members(value: &ScriptValue) -> Vec<(String, ScriptValue)> {
         ScriptValue::Array(cell) => cell.borrow().object.get_own_members(),
         ScriptValue::Display(cell) => cell.borrow().object.get_own_members(),
         ScriptValue::Stage(cell) => cell.borrow().display.object.get_own_members(),
-        ScriptValue::DepthAdapter(cell) => cell.borrow().object.get_own_members(),
+        ScriptValue::DepthAdapter(cell) => cell.borrow().adapter_own_members(),
     }
 }
 
@@ -107,7 +107,7 @@ pub fn value_get_this_member(value: &ScriptValue, name: &str) -> Option<ScriptVa
         ScriptValue::Array(cell) => cell.borrow().object.get_this_member(name),
         ScriptValue::Display(cell) => cell.borrow().object.get_this_member(name),
         ScriptValue::Stage(cell) => cell.borrow().get_this_member(name),
-        ScriptValue::DepthAdapter(cell) => cell.borrow().object.get_this_member(name),
+        ScriptValue::DepthAdapter(cell) => cell.borrow().adapter_this_member(name),
     }
 }
 
@@ -133,7 +133,7 @@ pub fn value_set_this_member(value: &ScriptValue, name: &str, member: ScriptValu
                 .set_own_member(name, member);
         }
         ScriptValue::DepthAdapter(cell) => {
-            cell.borrow_mut().object.set_own_member(name, member);
+            cell.borrow_mut().adapter_set_own_member(name, member);
         }
     }
 }
@@ -157,7 +157,7 @@ pub fn value_remove_this_member(value: &ScriptValue, name: &str) {
             cell.borrow_mut().display.object.remove_own_member(name);
         }
         ScriptValue::DepthAdapter(cell) => {
-            cell.borrow_mut().object.remove_own_member(name);
+            cell.borrow_mut().adapter_remove_own_member(name);
         }
     }
 }
@@ -262,7 +262,7 @@ pub fn value_enumerate(value: &ScriptValue) -> Vec<String> {
         ScriptValue::Array(cell) => cell.borrow().enumerate(),
         ScriptValue::Display(cell) => cell.borrow().object.enumerate(),
         ScriptValue::Stage(cell) => cell.borrow().enumerate(),
-        ScriptValue::DepthAdapter(cell) => cell.borrow().object.enumerate(),
+        ScriptValue::DepthAdapter(cell) => cell.borrow().adapter_enumerate(),
     }
 }
 
@@ -278,7 +278,7 @@ pub fn clear_object_like(value: &ScriptValue) {
         ScriptValue::Array(cell) => cell.borrow_mut().object.clear(),
         ScriptValue::Display(cell) => cell.borrow_mut().object.clear(),
         ScriptValue::Stage(cell) => cell.borrow_mut().display.object.clear(),
-        ScriptValue::DepthAdapter(cell) => cell.borrow_mut().object.clear(),
+        ScriptValue::DepthAdapter(cell) => cell.borrow_mut().adapter_clear(),
     }
 }
 

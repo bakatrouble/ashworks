@@ -101,6 +101,7 @@ pub mod second_pass_exception;
 pub mod simple_value;
 pub mod source_generator;
 pub mod source_generator_local_data;
+pub mod stage;
 pub mod stop_part_kind;
 pub mod structure;
 pub mod switches;
