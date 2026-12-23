@@ -80,7 +80,7 @@ fn as2_get_set_variable_items() {
     assert_eq!(render(&**must_rc(set.get_value())), "5");
 
     let set_reserved = SetVariableActionItem::new(None, None, str_value("while"), int_value(5));
-    assert_eq!(render(&set_reserved), "set(\"while\",5)");
+    assert_eq!(render(&set_reserved), "set(\"while\", 5)");
 }
 
 #[test]

@@ -3,6 +3,11 @@
 //! `DeclarationAVM2Item::tokens` (split of `mod.rs`
 //! for the layout limit).
 
+use ash_ast::as3::ast::{
+    Expr as As3Expr, Stmt as As3Stmt, StmtKind as As3StmtKind, TypeRef, VarBinding, VarDef,
+};
+use ash_ids::Symbol;
+
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
 use crate::flash::abc::avm2::model::avm2_item::local_reg_name;
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
@@ -14,6 +19,7 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
+use crate::graph::token_render::as3_type_ref;
 use crate::graph::unit_arena::must_rc;
 
 use super::super::declaration_traits::declared_type_of;
@@ -45,26 +51,23 @@ impl DeclarationAvm2Item {
                 .unwrap_or_default()
                 .render_as3()
             });
-            let value_toks: String = (if self.show_value() {
-                set_item.get_value().map(|value| {
+            let init: Option<As3Expr> = if self.show_value() {
+                set_item.get_value().and_then(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
-                    let value_toks_inner =
-                        with_item(handle_set_coerce(value, self.type_item), |item| {
-                            item.tokens_try_with(
-                                handle_set_coerce(value, self.type_item),
-                                local_data,
-                                "",
-                                false,
-                            )
-                        })
-                        .map_or_default(|tokens| tokens.render_as3());
-                    format!(" = {value_toks_inner}")
+                    with_item(handle_set_coerce(value, self.type_item), |item| {
+                        item.tokens_try_with(
+                            handle_set_coerce(value, self.type_item),
+                            local_data,
+                            "",
+                            false,
+                        )
+                    })
+                    .map(ItemTokens::expr_as3)
                 })
             } else {
                 None
-            })
-            .unwrap_or_default();
-            return ItemTokens::literal_as3(&format!("var {local_name}:{type_toks}{value_toks}"));
+            };
+            return var_stmt_tokens(&local_name, Some(as3_type_ref(&type_toks)), init);
         }
         if let Some(set_slot) = assignment_any.downcast_ref::<SetSlotAvm2Item>() {
             // Java DeclarationAVM2Item (:163-169).
@@ -82,29 +85,27 @@ impl DeclarationAvm2Item {
                 .unwrap_or_default()
                 .render_as3()
             });
-            let value_toks: String = (if self.show_value() {
-                set_item.get_value().map(|value| {
+            let init: Option<As3Expr> = if self.show_value() {
+                set_item.get_value().and_then(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
-                    let value_toks_inner =
-                        with_item(handle_set_coerce(value, self.type_item), |item| {
-                            item.tokens_try_with(
-                                handle_set_coerce(value, self.type_item),
-                                local_data,
-                                "",
-                                false,
-                            )
-                        })
-                        .map_or_default(|tokens| tokens.render_as3());
-                    format!(" = {value_toks_inner}")
+                    with_item(handle_set_coerce(value, self.type_item), |item| {
+                        item.tokens_try_with(
+                            handle_set_coerce(value, self.type_item),
+                            local_data,
+                            "",
+                            false,
+                        )
+                    })
+                    .map(ItemTokens::expr_as3)
                 })
             } else {
                 None
-            })
-            .unwrap_or_default();
-            return ItemTokens::literal_as3(&format!(
-                "var {}:{type_toks}{value_toks}",
-                set_slot.name_tokens(local_data).render_as3()
-            ));
+            };
+            return var_stmt_tokens(
+                &set_slot.name_tokens(local_data).render_as3(),
+                Some(as3_type_ref(&type_toks)),
+                init,
+            );
         }
         self.tokens_tail(local_data)
     }
@@ -142,26 +143,23 @@ impl DeclarationAvm2Item {
                 .unwrap_or_default()
                 .render_as3()
             });
-            let value_toks: String = (if self.show_value() {
-                set_item.get_value().map(|value| {
+            let init: Option<As3Expr> = if self.show_value() {
+                set_item.get_value().and_then(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
-                    let value_toks_inner =
-                        with_item(handle_set_coerce(value, self.type_item), |item| {
-                            item.tokens_try_with(
-                                handle_set_coerce(value, self.type_item),
-                                local_data,
-                                "",
-                                false,
-                            )
-                        })
-                        .map_or_default(|tokens| tokens.render_as3());
-                    format!(" = {value_toks_inner}")
+                    with_item(handle_set_coerce(value, self.type_item), |item| {
+                        item.tokens_try_with(
+                            handle_set_coerce(value, self.type_item),
+                            local_data,
+                            "",
+                            false,
+                        )
+                    })
+                    .map(ItemTokens::expr_as3)
                 })
             } else {
                 None
-            })
-            .unwrap_or_default();
-            return ItemTokens::literal_as3(&format!("var {printed}:{type_toks}{value_toks}"));
+            };
+            return var_stmt_tokens(&printed, Some(as3_type_ref(&type_toks)), init);
         }
         let assignment_toks = with_item(self.assignment, |item| {
             item.tokens_try_with(self.assignment, local_data, "", false)
@@ -175,6 +173,22 @@ impl DeclarationAvm2Item {
             .unwrap_or_default()
             .render_as3()
         });
-        ItemTokens::literal_as3(&format!("var {assignment_toks}:{type_toks}"))
+        var_stmt_tokens(&assignment_toks, Some(as3_type_ref(&type_toks)), None)
     }
+}
+
+/// One-binding `var` statement fragment (Java
+/// `var <name>:<type> [= <value>]` appends).
+pub(super) fn var_stmt_tokens(
+    name: &str,
+    ty: Option<TypeRef>,
+    init: Option<As3Expr>,
+) -> ItemTokens {
+    let binding = VarBinding::new(Symbol::intern(name))
+        .with_type(ty)
+        .with_init(init);
+    ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Var(VarDef::new(
+        false,
+        vec![binding],
+    ))))
 }

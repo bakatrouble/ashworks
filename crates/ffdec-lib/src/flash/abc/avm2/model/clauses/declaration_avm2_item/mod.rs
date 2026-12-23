@@ -19,8 +19,11 @@ use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::item_tokens::ItemTokens;
+use crate::graph::token_render::as3_type_ref;
+
 use crate::graph::model::local_data::LocalData;
 use crate::graph::type_item::TypeItem;
+use tokens_dispatch::var_stmt_tokens;
 
 use crate::flash::abc::avm2::model::avm2_item::{Avm2ItemBase, local_reg_name};
 
@@ -158,23 +161,22 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.declaration = true;
                 src_data.reg_index = local_reg.reg_index;
             }
-            let type_toks: String = (if let Some(type_item) = &self.type_item
+            let ty = if let Some(type_item) = &self.type_item
                 && type_is_bounded(*type_item)
             {
                 self.base().src_data_mut().declared_type = Some(declared_type_of(Some(*type_item)));
-                Some(format!(
-                    ":{}",
-                    with_item(*type_item, |item| item
-                        .tokens_try_with(*type_item, local_data, "", false))
+                Some(as3_type_ref(
+                    &with_item(*type_item, |item| {
+                        item.tokens_try_with(*type_item, local_data, "", false)
+                    })
                     .unwrap_or_default()
-                    .render_as3()
+                    .render_as3(),
                 ))
             } else {
                 self.base().src_data_mut().declared_type = Some(DottedChain::all());
                 None
-            })
-            .unwrap_or_default();
-            return ItemTokens::literal_as3(&format!("var {local_name}{type_toks}"));
+            };
+            return var_stmt_tokens(&local_name, ty, None);
         }
         if let Some(get_slot) = assignment_any.downcast_ref::<GetSlotAvm2Item>() {
             // Java DeclarationAVM2Item (:127-133).
@@ -183,26 +185,22 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.local_name = Some(get_slot.get_name_as_str(local_data));
                 src_data.declaration = true;
             }
-            let type_toks: String = (if let Some(type_item) = &self.type_item
+            let ty = if let Some(type_item) = &self.type_item
                 && type_is_bounded(*type_item)
             {
                 self.base().src_data_mut().declared_type = Some(declared_type_of(Some(*type_item)));
-                Some(format!(
-                    ":{}",
-                    with_item(*type_item, |item| item
-                        .tokens_try_with(*type_item, local_data, "", false))
+                Some(as3_type_ref(
+                    &with_item(*type_item, |item| {
+                        item.tokens_try_with(*type_item, local_data, "", false)
+                    })
                     .unwrap_or_default()
-                    .render_as3()
+                    .render_as3(),
                 ))
             } else {
                 self.base().src_data_mut().declared_type = Some(DottedChain::all());
                 None
-            })
-            .unwrap_or_default();
-            return ItemTokens::literal_as3(&format!(
-                "var {}{type_toks}",
-                get_slot.name_tokens(local_data).render_as3()
-            ));
+            };
+            return var_stmt_tokens(&get_slot.name_tokens(local_data).render_as3(), ty, None);
         }
         self.tokens_rest(local_data)
     }

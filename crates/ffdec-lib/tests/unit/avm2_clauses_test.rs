@@ -55,10 +55,10 @@ fn declaration_printing_branches() {
         alloc_current(local_reg(2)),
         Some(alloc_current(Box::new(TypeItem::int()))),
     );
-    assert_eq!(render(&decl, &local_data), "var _loc2_:int");
+    assert_eq!(render(&decl, &local_data), "var _loc2_: int;");
 
     let decl_untyped = DeclarationAvm2Item::new_without_type(alloc_current(local_reg(2)));
-    assert_eq!(render(&decl_untyped, &local_data), "var _loc2_");
+    assert_eq!(render(&decl_untyped, &local_data), "var _loc2_;");
 
     // SetLocal assignment with value.
     let set_local = SetLocalAvm2Item::new(None, None, 2, Some(alloc_current(int_item(5))), None);
@@ -66,7 +66,7 @@ fn declaration_printing_branches() {
         alloc_current(Box::new(set_local)),
         Some(alloc_current(Box::new(TypeItem::int()))),
     );
-    assert_eq!(render(&decl_set, &local_data), "var _loc2_:int = 5");
+    assert_eq!(render(&decl_set, &local_data), "var _loc2_: int = 5;");
 
     let set_local2 = SetLocalAvm2Item::new(None, None, 2, Some(alloc_current(int_item(5))), None);
     let mut decl_hidden = DeclarationAvm2Item::new(
@@ -74,14 +74,14 @@ fn declaration_printing_branches() {
         Some(alloc_current(Box::new(TypeItem::int()))),
     );
     decl_hidden.set_show_value(false);
-    assert_eq!(render(&decl_hidden, &local_data), "var _loc2_:int");
+    assert_eq!(render(&decl_hidden, &local_data), "var _loc2_: int;");
 
     // Generic fallback branch.
     let decl_generic = DeclarationAvm2Item::new(
         alloc_current(int_item(5)),
         Some(alloc_current(Box::new(TypeItem::int()))),
     );
-    assert_eq!(render(&decl_generic, &local_data), "var 5:int");
+    assert_eq!(render(&decl_generic, &local_data), "var 5: int;");
     assert!(!decl_generic.has_return_value());
 }
 
