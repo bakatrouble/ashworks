@@ -273,7 +273,7 @@ pub fn encode_model(model: &CodeModel) -> Vec<u8> {
             }
         }
     }
-    let mut out = w.into_inner();
+    let mut out = w.into_bytes();
     out.extend_from_slice(&model.tail);
     out
 }

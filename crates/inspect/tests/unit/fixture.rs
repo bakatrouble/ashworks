@@ -229,7 +229,7 @@ pub fn rich_abc(body0_code: &[u8]) -> Vec<u8> {
     w.write_u30(2);
     write_body(&mut w, 1, 2, 3, body0_code, true);
     write_body(&mut w, 2, 1, 1, &[0x47], false);
-    w.into_inner()
+    w.into_bytes()
 }
 
 fn write_method(w: &mut Writer, params: u32, name_index: u32) {
