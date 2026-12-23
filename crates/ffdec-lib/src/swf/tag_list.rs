@@ -4,12 +4,12 @@
 
 use std::sync::Arc;
 
-use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_header::{SwfHeader, decode_header};
-use crate::flash::swf_input_stream::SwfInputStream;
 use crate::flash::swf_open_exception::SwfOpenException;
 use crate::flash::tags::tag_stub::{TagStub, read_tag_stub};
 use crate::flash::types::rect::Rect;
+use crate::swf_input_stream::SwfInputStream;
 
 /// Parsed SWF header fields + unresolved tags
 /// (Java `SWF` constructor sequence, stub form).

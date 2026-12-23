@@ -11,7 +11,7 @@
 //! pools).
 
 use super::Swf;
-use crate::flash::helpers::utf8_codec::utf8_decode;
+use crate::numconv::utf8_codec::utf8_decode;
 
 impl Swf {
     /// Replacement for an obfuscated identifier

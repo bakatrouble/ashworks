@@ -6,9 +6,9 @@
 //! Java `tag instanceof DefineButton2Tag` test).
 
 use crate::end_of_stream_exception::EndOfStreamException;
-use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::types::button_cond_action::ButtonCondAction;
 use crate::flash::types::button_record::ButtonRecord;
+use crate::numconv::byte_array_range::ByteArrayRange;
 
 use super::SwfInputStream;
 
