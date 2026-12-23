@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! `CallPropLexIns` behavior (split from `bodies_a`
+//! `CallPropLexIns` behavior (split from `call_method`
 //! for the layout limit).
 
 pub mod call_prop_lex_ins {

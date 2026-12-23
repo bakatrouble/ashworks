@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (call_ins, call_method_ins, call_prop_lex_ins) — .
+//! Grouped InsBehavior bodies (call_ins, call_method_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod call_ins {
