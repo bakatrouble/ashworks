@@ -8,7 +8,6 @@ as-format|flash/abc/avm2/model/call_super_avm2_item.rs|2
 as-format|flash/abc/avm2/model/clauses/filter_avm2_item.rs|1
 as-format|flash/abc/avm2/model/clauses/for_each_in_avm2_item.rs|1
 as-format|flash/abc/avm2/model/clauses/for_in_avm2_item.rs|1
-as-format|flash/abc/avm2/model/clauses/try_avm2_item.rs|3
 as-format|flash/abc/avm2/model/coerce_avm2_item/mod.rs|1
 as-format|flash/abc/avm2/model/construct_super_avm2_item.rs|1
 as-format|flash/abc/avm2/model/convert_avm2_item.rs|1

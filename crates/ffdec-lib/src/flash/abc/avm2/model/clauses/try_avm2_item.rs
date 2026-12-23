@@ -12,6 +12,9 @@
 
 use std::any::Any;
 
+use ash_ast::as3::ast::{Catch, Param, Stmt as As3Stmt, StmtKind as As3StmtKind};
+use ash_ids::Symbol;
+
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
@@ -21,6 +24,7 @@ use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
+use crate::graph::token_render::as3_type_ref;
 use crate::graph::type_item::TypeItem;
 
 use super::exception_avm2_item::{exception_type_name, exception_var_name};
@@ -277,10 +281,9 @@ impl GraphTargetItem for TryAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        use std::fmt::Write as _;
         let try_commands: &[ItemId] = self.try_commands.as_deref().unwrap_or(&[]);
-        let try_toks = block_tokens_ids(local_data, try_commands, None).render_as3();
-        let catch_toks: Vec<String> = self
+        let body = block_tokens_ids(local_data, try_commands, None).stmt_as3();
+        let catches: Vec<Catch> = self
             .catch_exceptions
             .iter()
             .enumerate()
@@ -294,25 +297,24 @@ impl GraphTargetItem for TryAvm2Item {
                 // spans dropped port-wide, text kept (6e-103).
                 let empty: &[ItemId] = &[];
                 let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);
-                let body_toks = block_tokens_ids(local_data, commands, None).render_as3();
-                format!(
-                    "catch({local_name}:{}) {body_toks}",
-                    exception_type_name(exception, local_data)
+                let catch_body = block_tokens_ids(local_data, commands, None).stmt_as3();
+                let ty_text = exception_type_name(exception, local_data);
+                Catch::new(
+                    Param::new(Symbol::intern(&local_name))
+                        .with_type((!ty_text.is_empty()).then(|| as3_type_ref(&ty_text))),
+                    Box::new(catch_body),
                 )
             })
             .collect();
         let finally_empty: &[ItemId] = &[];
         let finally_commands = self.finally_commands.as_deref().unwrap_or(finally_empty);
-        let mut out = format!("try {try_toks}");
-        for catch_tok in &catch_toks {
-            out.push(' ');
-            out.push_str(catch_tok);
-        }
-        if self.catch_exceptions.is_empty() || !finally_commands.is_empty() {
-            let body_toks = block_tokens_ids(local_data, finally_commands, None).render_as3();
-            let _ = write!(out, " finally {body_toks}");
-        }
-        ItemTokens::literal_as3(&out)
+        let finally = (self.catch_exceptions.is_empty() || !finally_commands.is_empty())
+            .then(|| Box::new(block_tokens_ids(local_data, finally_commands, None).stmt_as3()));
+        ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Try {
+            body: Box::new(body),
+            catches,
+            finally,
+        }))
     }
 
     fn needs_semicolon(&self) -> bool {
