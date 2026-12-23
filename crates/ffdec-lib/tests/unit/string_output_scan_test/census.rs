@@ -16,7 +16,7 @@ const FORMAT_PREFIXES: &[&str] = &[
     "flash/action/model/",
     "flash/abc/avm2/model/",
     "graph/",
-    "ir/tokens/",
+    "graph/ir/tokens/",
 ];
 
 /// Directory prefixes scanned for `op-literal`.
@@ -24,8 +24,8 @@ const OP_PREFIXES: &[&str] = &[
     "flash/action/model/",
     "flash/abc/avm2/model/",
     "graph/",
-    "ir/tokens/",
-    "ir/convert/",
+    "graph/ir/tokens/",
+    "graph/ir/convert/",
 ];
 
 /// Exact operator / keyword spellings that must not
@@ -155,8 +155,22 @@ struct Collector {
     violations: Vec<(String, String, usize)>,
 }
 
-fn in_scope(prefixes: &[&str], file: &str) -> bool {
-    prefixes.iter().any(|p| file.starts_with(p))
+fn in_format_scope(file: &str) -> bool {
+    // `graph/ir/` (formerly top-level `ir/`) keeps its former
+    // scope: only `tokens/` is format-scanned there.
+    if let Some(rest) = file.strip_prefix("graph/ir/") {
+        return rest.starts_with("tokens/");
+    }
+    FORMAT_PREFIXES.iter().any(|p| file.starts_with(p))
+}
+
+fn in_op_scope(file: &str) -> bool {
+    // `graph/ir/` (formerly top-level `ir/`) keeps its former
+    // scope: only `tokens/` and `convert/` are op-scanned there.
+    if let Some(rest) = file.strip_prefix("graph/ir/") {
+        return rest.starts_with("tokens/") || rest.starts_with("convert/");
+    }
+    OP_PREFIXES.iter().any(|p| file.starts_with(p))
 }
 
 fn lit_value(lit: &proc_macro2::Literal) -> Option<String> {
@@ -231,7 +245,7 @@ impl Collector {
     }
 
     fn check_op_literals(&mut self, values: &[String], line: usize) {
-        if !in_scope(OP_PREFIXES, &self.file) {
+        if !in_op_scope(&self.file) {
             return;
         }
         for value in values {
@@ -262,9 +276,7 @@ impl<'ast> Visit<'ast> for Collector {
             .segments
             .last()
             .map_or_default(|s| s.ident.to_string());
-        if matches!(name.as_str(), "format" | "write" | "writeln")
-            && in_scope(FORMAT_PREFIXES, &self.file)
-        {
+        if matches!(name.as_str(), "format" | "write" | "writeln") && in_format_scope(&self.file) {
             let mut values = Vec::new();
             collect_literals(node.mac.tokens.clone(), &mut values);
             if let Some(first) = values.first()
@@ -278,7 +290,7 @@ impl<'ast> Visit<'ast> for Collector {
 
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
         if matches!(node.method.to_string().as_str(), "push_str" | "write_str")
-            && in_scope(FORMAT_PREFIXES, &self.file)
+            && in_format_scope(&self.file)
             && let Some(syn::Expr::Lit(lit)) = node.args.first()
             && let syn::Lit::Str(s) = &lit.lit
             && has_as_token(&s.value())

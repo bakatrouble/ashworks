@@ -115,8 +115,8 @@ mega:LocalDataArea|flash/action/local_data_area.rs|1|AS2 local-data area state r
 mega:Loop|graph/loop_.rs|1|loop record (loop-head/continue/break parts)
 mega:LoopDetector|graph/loop_detector/mod.rs|1|detector engine (1 field); method-concentrated
 mega:LoopLocalData|graph/loops/loop_local_data.rs|1|saved loop print state record
-mega:Lower|ir/lower/mod.rs|1|single-owner lowering engine (1 field, ~80 methods); behavior is method-concentrated, not field-bundled
-mega:Lower|ir/lower_as2/mod.rs|1|single-owner lowering engine (1 field, ~80 methods); behavior is method-concentrated, not field-bundled
+mega:Lower|graph/ir/lower/mod.rs|1|single-owner lowering engine (1 field, ~80 methods); behavior is method-concentrated, not field-bundled
+mega:Lower|graph/ir/lower_as2/mod.rs|1|single-owner lowering engine (1 field, ~80 methods); behavior is method-concentrated, not field-bundled
 mega:Matrix|flash/exporters/commonshape/matrix.rs|1|2D affine matrix value type
 mega:MorphLineStyle2|flash/types/morph_line_style2.rs|1|SWF morph line-style wire record
 mega:NestedConvertKey|flash/abc/avm2/model/new_function_avm2_item/mod.rs|1|nested-conversion recursion key record

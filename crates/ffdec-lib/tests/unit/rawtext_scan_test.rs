@@ -37,12 +37,7 @@ const EXPECTED_MAX: usize = 0;
 
 /// Directory prefixes (relative to `crates/ffdec-lib/src`)
 /// scanned for `text-helper` definitions.
-const HELPER_PREFIXES: &[&str] = &[
-    "graph/",
-    "ir/",
-    "flash/action/model/",
-    "flash/abc/avm2/model/",
-];
+const HELPER_PREFIXES: &[&str] = &["graph/", "flash/action/model/", "flash/abc/avm2/model/"];
 
 struct Collector {
     file: String,

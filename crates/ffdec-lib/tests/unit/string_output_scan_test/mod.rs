@@ -19,11 +19,11 @@
 //!   `ash-print`.
 //!
 //! Scope: `flash/action/model/`, `flash/abc/avm2/model/`,
-//! `graph/`, `ir/tokens/` for both patterns, plus
-//! `ir/convert/` for `op-literal` (operator-text match
-//! arms at the graph-to-IR boundary). `ir/lower/` and
-//! `ir/lower_as2/` are the AST-construction sites and
-//! are out of scope.
+//! `graph/` (except `graph/ir/`), `graph/ir/tokens/` for both
+//! patterns, plus `graph/ir/convert/` for `op-literal`
+//! (operator-text match arms at the graph-to-IR boundary).
+//! `graph/ir/lower/` and `graph/ir/lower_as2/` are the
+//! AST-construction sites and are out of scope.
 //!
 //! Violations are compared against
 //! `tests/string_allowlist.txt` (per-pattern per-file
@@ -36,13 +36,13 @@
 //! - legacy `GraphTargetItem::tokens` text rendering
 //!   (Java `appendTo` parity surface; final decompiled
 //!   output renders through IR -> `ash-ast` ->
-//!   `ash-print` in `ir/lower` / `ir/lower_as2`)
+//!   `ash-print` in `graph/ir/lower` / `graph/ir/lower_as2`)
 //! - string literal *values* and their escaping
 //! - comment / doc-comment text content
 //! - debug dumps and error-path text
 //! - SWF identifier/name assembly (dotted chains)
 //! - token-printer fallback enum spelling tables
-//!   (`ir/tokens/` maps IR operator enums to text)
+//!   (`graph/ir/tokens/` maps IR operator enums to text)
 //!
 //! Regenerate after an intentional pattern change with
 //! `STRING_SCAN_BLESS=1` set, then lower `EXPECTED_MAX`
