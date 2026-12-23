@@ -4,6 +4,7 @@
 //! own conversion semantics stated once here instead of
 //! per-call-site attributes.
 
+pub mod byte_hex;
 pub mod float;
 pub mod java_double;
 pub mod utf8_codec;

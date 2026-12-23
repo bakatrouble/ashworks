@@ -7,7 +7,10 @@
 pub mod abc;
 pub mod action;
 pub mod amf;
-pub mod app_resources;
+/// App-resources bundle subset (defined in
+/// `graph::app_resources` with the graph items that read
+/// it); re-exported here for the existing path.
+pub use crate::graph::app_resources;
 /// Base local data trait (defined in `graph::base_local_data`
 /// beside the graph engine seams); re-exported here for the
 /// existing `flash::base_local_data` path.

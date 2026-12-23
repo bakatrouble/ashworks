@@ -19,13 +19,10 @@ pub use crate::numconv::utf8_codec;
 
 use std::collections::HashMap;
 
-/// Lowercase two-digit hex form (Java
-/// `Helper.byteToHex`, `Helper.java:681-683`:
-/// cached `String.format("%02x", b & 0xff)`).
-#[must_use]
-pub fn byte_to_hex(byte: u8) -> String {
-    format!("{byte:02x}")
-}
+/// Byte-to-hex formatting (defined in
+/// `numconv::byte_hex`); re-exported here for the existing
+/// `helpers::byte_to_hex` path.
+pub use crate::numconv::byte_hex::byte_to_hex;
 
 /// Counter-backed generated identifier (Java
 /// `Helper.getNextId`, `Helper.java:1790-1804`):
