@@ -46,6 +46,7 @@ pub use crate::graph::source_generator_local_data;
 /// leaf container layer); re-exported here for the existing
 /// `flash::swf` path.
 pub use crate::swf;
+pub mod swf_abc;
 pub mod swf_compression;
 pub mod swf_header;
 /// SWF input stream (defined at crate root

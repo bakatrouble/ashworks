@@ -6,8 +6,6 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, script_packs};
 use crate::flash::swf_compression::SwfCompression;
 use crate::flash::swf_header::SwfHeader;
 use crate::flash::swf_open_exception::SwfOpenException;
@@ -270,21 +268,6 @@ impl Swf {
         result
     }
 
-    /// ABC index over this SWF's ABCs (Java
-    /// `getAbcIndex` core).
-    ///
-    /// Documented deviation: Java parents the index
-    /// on the player-global ABC index
-    /// (`SWF.initPlayer()`); the port SWF reader
-    /// loads no playerglobal, so the parent is
-    /// `None` and the index covers only this SWF's
-    /// ABCs. Rebuilt per call (Java caches).
-    #[must_use]
-    pub fn abc_index(&self) -> AbcIndexing {
-        let abcs = self.abc_list();
-        AbcIndexing::with_abcs(None, &abcs)
-    }
-
     /// Whether this is an AS3 SWF (Java `isAS3`,
     /// SWF.java:1595-1598): the FileAttributes
     /// `actionScript3` flag, else (flag tag absent)
@@ -297,51 +280,5 @@ impl Swf {
             }
         }
         !self.abc_list().is_empty()
-    }
-
-    /// All AS3 script packs (Java `getAS3Packs`,
-    /// SWF.java:3351-3365: every ABC's script packs;
-    /// the duplicate-path warning is a Java log line
-    /// with no port counterpart).
-    #[must_use]
-    pub fn get_as3_packs(&self) -> Vec<ScriptPack> {
-        let mut packs = Vec::new();
-        for abc in self.abc_list() {
-            for script_index in 0..abc.scripts.len() {
-                let script_index = i32::try_from(script_index).unwrap_or(i32::MAX);
-                packs.extend(script_packs(&abc, script_index, None));
-            }
-        }
-        packs
-    }
-
-    /// Script packs by class name (Java
-    /// `getScriptPacksByClassNames` plain-name form:
-    /// pack class path = `package.script`).
-    ///
-    /// Documented deviation: Java's `**`/`.*`
-    /// wildcard forms of `findScriptPacksByPath` are
-    /// not ported (no in-tree caller uses them; the
-    /// shipped definition data carries one plain
-    /// `variantClass`).
-    #[must_use]
-    pub fn get_script_packs_by_class_names(&self, class_names: &[&str]) -> Vec<ScriptPack> {
-        let mut result = Vec::new();
-        for abc in self.abc_list() {
-            for script_index in 0..abc.scripts.len() {
-                let script_index = i32::try_from(script_index).unwrap_or(i32::MAX);
-                for pack in script_packs(&abc, script_index, None) {
-                    let path = if pack.package_name.is_empty() {
-                        pack.script_name.clone()
-                    } else {
-                        format!("{}.{}", pack.package_name, pack.script_name)
-                    };
-                    if class_names.contains(&path.as_str()) {
-                        result.push(pack);
-                    }
-                }
-            }
-        }
-        result
     }
 }
