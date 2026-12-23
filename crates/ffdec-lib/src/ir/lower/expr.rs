@@ -326,7 +326,7 @@ impl Lower<'_> {
             let suffix = format!("::{rest}");
             return Self::placeholder(&format!(
                 "{}{}",
-                Self::render_expr(&self.expr(base)),
+                Self::render_expr(&self.base(base)),
                 suffix
             ));
         }
@@ -347,7 +347,7 @@ impl Lower<'_> {
             }
             None => Self::placeholder(&format!(
                 "{}{}",
-                Self::render_expr(&self.expr(base)),
+                Self::render_expr(&self.base(base)),
                 if dot {
                     format!(".{display}")
                 } else {
