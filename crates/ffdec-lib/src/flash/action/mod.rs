@@ -26,18 +26,18 @@ pub use crate::graph::action_base;
 pub mod action_graph;
 pub mod action_graph_source;
 pub use crate::graph::action_list;
+pub use crate::graph::action_local_data;
 /// Action graph dialect (defined in
 /// `graph::action_model::action_graph_target_dialect` with
 /// the action item model); re-exported here for the
 /// existing `action::` path.
 pub use crate::graph::action_model::action_graph_target_dialect;
-pub mod action_local_data;
 pub mod action_register_usage;
 pub use crate::graph::action_script_array;
 pub use crate::graph::action_script_function;
 pub use crate::graph::action_script_object;
 pub use crate::graph::action_script_with;
-pub mod action_second_pass;
+pub use crate::graph::action_second_pass;
 pub mod as2;
 pub mod cleaners;
 pub mod constant_pool_aware_action;

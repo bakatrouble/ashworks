@@ -11,9 +11,15 @@
 //! subclass); indexed access returns `Option` where Java
 //! would throw.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::graph::graph_source_item::GraphSourceItem;
 
 use super::action::Action;
+
+/// Shared action list cell (Java `List<Action>`).
+pub type SharedActions = Rc<RefCell<Vec<Box<dyn Action>>>>;
 
 /// Ordered action list (Java `ActionList`).
 pub struct ActionList {

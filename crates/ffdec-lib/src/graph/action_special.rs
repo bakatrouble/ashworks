@@ -21,11 +21,11 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use crate::end_of_stream_exception::EndOfStreamException;
-use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
+use crate::numconv::byte_array_range::ByteArrayRange;
 use crate::swf_input_stream::SwfInputStream;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};

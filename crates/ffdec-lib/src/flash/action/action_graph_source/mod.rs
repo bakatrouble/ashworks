@@ -34,13 +34,15 @@ mod action_source_trait;
 use super::action::Action;
 use super::action_list::ActionList;
 
-/// Shared action list cell (Java `List<Action>`).
-pub type SharedActions = Rc<RefCell<Vec<Box<dyn Action>>>>;
 /// Register-name/variable/function registry cells (defined
 /// in `graph::action_graph_source` beside the container
 /// translation inputs); re-exported here for the existing
 /// paths.
 pub use crate::graph::action_graph_source::{SharedActionItems, SharedRegNames};
+/// Shared action list cell (defined in
+/// `graph::action_list`); re-exported here for the
+/// existing path.
+pub use crate::graph::action_list::SharedActions;
 
 /// AS2 graph source (Java `ActionGraphSource`).
 pub struct ActionGraphSource {

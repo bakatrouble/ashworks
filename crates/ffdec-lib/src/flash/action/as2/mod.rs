@@ -16,14 +16,18 @@ pub mod action_script2_classes;
 /// Generated builtin-class tables.
 pub mod generated;
 /// AS2 method trait (Java `Method`).
-pub mod method;
-/// AS2 trait interface (Java `Trait`).
-pub mod trait_;
+/// AS2 method trait (defined in `graph::as2_method` with
+/// the AS2 trait data); re-exported here.
+pub use crate::graph::as2_method as method;
+/// AS2 trait interface (defined in `graph::as2_trait`);
+/// re-exported here.
+pub use crate::graph::as2_trait as trait_;
 /// Uninitialized class fields detector (Java
 /// `UninitializedClassFieldsDetector`).
 pub mod uninitialized_class_fields_detector;
-/// AS2 variable trait (Java `Variable`).
-pub mod variable;
+/// AS2 variable trait (defined in `graph::as2_variable`);
+/// re-exported here.
+pub use crate::graph::as2_variable as variable;
 
 pub use action_script2_classes::ActionScript2Classes;
 pub use method::Method;

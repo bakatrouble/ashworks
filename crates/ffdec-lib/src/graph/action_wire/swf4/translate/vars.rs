@@ -9,7 +9,7 @@
 //! invalid property indexes dropped, index defaults
 //! to 0 as upstream).
 
-use crate::flash::action::action_local_data::ActionLocalData;
+use crate::graph::action_local_data::ActionLocalData;
 use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
 use crate::graph::action_model::operations::pre_increment_action_item::{
     PreDecrementActionItem, PreIncrementActionItem,

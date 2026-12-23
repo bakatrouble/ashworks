@@ -21,7 +21,7 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::print::print_state::format_address;
 use crate::graph::second_pass_data::SecondPassData;
 
-use super::action_graph_source::SharedActions;
+use crate::graph::action_list::SharedActions;
 use crate::graph::item_arena::SourceId;
 
 /// AS1/2 second-pass payload (Java

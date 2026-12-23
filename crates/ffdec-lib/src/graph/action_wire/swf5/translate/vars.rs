@@ -7,7 +7,7 @@
 //! Documented deviations: see the `translate` module
 //! doc (identity branches skipped).
 
-use crate::flash::action::action_local_data::ActionLocalData;
+use crate::graph::action_local_data::ActionLocalData;
 use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
 use crate::graph::action_model::{
     DecrementActionItem, DefineLocalActionItem, IncrementActionItem, PostDecrementActionItem,

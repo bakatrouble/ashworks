@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `flash/action/as2/Trait.java`: the AS2 trait
 //! interface (Java `Trait`). Concrete types are
-//! [`super::variable::Variable`] and
-//! [`super::method::Method`].
+//! `Variable` and `Method` beside this module.
 //!
 //! Documented deviation: Java getters return `String`
 //! (nullable); the port returns owned `String` for the

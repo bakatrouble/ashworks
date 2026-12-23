@@ -119,7 +119,7 @@ macro_rules! simple_action {
                 &self,
                 lda: &mut crate::flash::action::local_data_area::LocalDataArea,
             ) -> bool {
-                crate::flash::action::execute::execute_action(self, lda)
+                crate::graph::action_execute::execute_action(self, lda)
             }
         }
     };

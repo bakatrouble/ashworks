@@ -19,8 +19,8 @@ use crate::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::second_pass_data::SecondPassData;
 
-use super::action_second_pass::ActionSecondPassData;
-use super::as2::trait_::Trait;
+use crate::graph::action_second_pass::ActionSecondPassData;
+use crate::graph::as2_trait::Trait;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::helpers::reference::Reference;

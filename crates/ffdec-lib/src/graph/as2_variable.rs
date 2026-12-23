@@ -1,38 +1,32 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port of `flash/action/as2/Method.java`: the AS2 method
-//! trait (`Method implements Trait`).
+//! Port of `flash/action/as2/Variable.java`: the AS2
+//! variable trait (`Variable implements Trait`).
 
-use super::trait_::Trait;
+use crate::graph::as2_trait::Trait;
 
-/// Method trait (Java `Method`).
+/// Variable trait (Java `Variable`).
 #[derive(Debug, Clone)]
-pub struct Method {
+pub struct Variable {
     is_static: bool,
     name: String,
-    return_type: String,
+    type_: String,
     class_name: String,
 }
 
-impl Method {
-    /// Constructs a method trait (Java constructor).
+impl Variable {
+    /// Constructs a variable trait (Java constructor).
     #[must_use]
-    pub fn new(is_static: bool, name: &str, return_type: &str, class_name: &str) -> Self {
+    pub fn new(is_static: bool, name: &str, type_: &str, class_name: &str) -> Self {
         Self {
             is_static,
             name: name.to_string(),
-            return_type: return_type.to_string(),
+            type_: type_.to_string(),
             class_name: class_name.to_string(),
         }
     }
-
-    /// Return type (Java `getReturnType`).
-    #[must_use]
-    pub fn get_return_type(&self) -> String {
-        self.return_type.clone()
-    }
 }
 
-impl Trait for Method {
+impl Trait for Variable {
     fn is_static(&self) -> bool {
         self.is_static
     }
@@ -42,11 +36,11 @@ impl Trait for Method {
     }
 
     fn get_type(&self) -> String {
-        "Function".to_string()
+        self.type_.clone()
     }
 
     fn get_call_type(&self) -> Option<String> {
-        Some(self.return_type.clone())
+        None
     }
 
     fn get_class_name(&self) -> String {
@@ -55,15 +49,15 @@ impl Trait for Method {
 
     fn trait_to_string(&self) -> String {
         format!(
-            "{}function {}: {}",
+            "{}var {}: {}",
             if self.is_static { "static " } else { "" },
             self.name,
-            self.return_type
+            self.type_
         )
     }
 }
 
-impl std::fmt::Display for Method {
+impl std::fmt::Display for Variable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.trait_to_string())
     }

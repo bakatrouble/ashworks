@@ -4,9 +4,9 @@
 //! for the <400-line layout limit). See the `translate`
 //! module doc for deviations.
 
-use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
-use crate::flash::action::action_local_data::ActionLocalData;
 use crate::graph::action::Action;
+use crate::graph::action_local_data::ActionLocalData;
+use crate::graph::action_model::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
 use crate::graph::action_model::{
     DecrementActionItem, IncrementActionItem, PostDecrementActionItem, PostIncrementActionItem,
